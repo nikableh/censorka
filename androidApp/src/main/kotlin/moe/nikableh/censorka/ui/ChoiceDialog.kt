@@ -114,14 +114,14 @@ private fun <T> ChoiceRow(
                 .fillMaxWidth()
                 .heightIn(min = Sizes.row)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(end = Spacing.s12),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(top = Spacing.s6, bottom = Spacing.s6, end = Spacing.s12),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
     ) {
         Box(modifier = Modifier.size(Sizes.control), contentAlignment = Alignment.Center) {
             RadioMark(selected = selected)
         }
-        Column {
+        // The first line centres on the radio, and a supporting line hangs below it
+        Column(modifier = Modifier.padding(top = Spacing.s10)) {
             Text(text = choice.label, style = MaterialTheme.typography.bodyLarge)
             if (choice.supporting != null) {
                 Text(

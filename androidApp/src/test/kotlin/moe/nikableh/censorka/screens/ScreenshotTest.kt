@@ -28,6 +28,7 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
 import moe.nikableh.censorka.ui.message.MessageKey
+import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
@@ -113,6 +114,15 @@ class ScreenshotTest(
         shoot("settings_save", {
             SettingsContent(SettingsUiState(settings = Settings(), dialog = SettingsDialog.SaveTarget))
         })
+
+    @Test
+    fun settingsNotSaved() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.SettingsNotSaved, kind = MessageKind.Sticky)
+        shoot("settings_not_saved", { SettingsContent(SettingsUiState(userMessage = message)) }) {
+            compose.mainClock.advanceTimeBy(1_000)
+        }
+    }
 
     @Test
     fun about() = shoot("about", { AboutContent(null) })

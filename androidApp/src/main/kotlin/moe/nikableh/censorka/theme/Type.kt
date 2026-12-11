@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import moe.nikableh.censorka.R
 
@@ -28,6 +29,10 @@ val RobotoMono =
         ),
     )
 
+// Half the leading above and half below on every line, as the frames lay out text. Compose would otherwise
+// trim it from the first and last line, and every block of text would come out shorter than its frame.
+private val FrameLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
 private fun style(
     size: Int,
     lineHeight: Int,
@@ -40,6 +45,7 @@ private fun style(
     lineHeight = lineHeight.sp,
     fontWeight = FontWeight(weight),
     letterSpacing = tracking.sp,
+    lineHeightStyle = FrameLineHeight,
 )
 
 /** Every style in docs/theme-tokens.json `typography.styles`, by token name. */
@@ -92,10 +98,10 @@ object TypeTokens {
 internal val CensorkaTypography: Typography by lazy {
     val base = Typography()
     Typography(
-        displayLarge = base.displayLarge.copy(fontFamily = RobotoFlex),
-        displayMedium = base.displayMedium.copy(fontFamily = RobotoFlex),
-        displaySmall = base.displaySmall.copy(fontFamily = RobotoFlex),
-        headlineLarge = base.headlineLarge.copy(fontFamily = RobotoFlex),
+        displayLarge = base.displayLarge.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        displayMedium = base.displayMedium.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        displaySmall = base.displaySmall.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        headlineLarge = base.headlineLarge.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
         headlineMedium = TypeTokens.headlineMedium,
         headlineSmall = TypeTokens.headlineSmallEmphasized,
         titleLarge = TypeTokens.titleLarge,
@@ -105,22 +111,22 @@ internal val CensorkaTypography: Typography by lazy {
         bodyMedium = TypeTokens.bodyMedium,
         bodySmall = TypeTokens.bodySmall,
         labelLarge = TypeTokens.labelLarge,
-        labelMedium = base.labelMedium.copy(fontFamily = RobotoFlex),
+        labelMedium = base.labelMedium.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
         labelSmall = TypeTokens.labelSmall,
-        displayLargeEmphasized = base.displayLargeEmphasized.copy(fontFamily = RobotoFlex),
-        displayMediumEmphasized = base.displayMediumEmphasized.copy(fontFamily = RobotoFlex),
-        displaySmallEmphasized = base.displaySmallEmphasized.copy(fontFamily = RobotoFlex),
-        headlineLargeEmphasized = base.headlineLargeEmphasized.copy(fontFamily = RobotoFlex),
+        displayLargeEmphasized = base.displayLargeEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        displayMediumEmphasized = base.displayMediumEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        displaySmallEmphasized = base.displaySmallEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        headlineLargeEmphasized = base.headlineLargeEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
         headlineMediumEmphasized = TypeTokens.headlineMediumEmphasized,
         headlineSmallEmphasized = TypeTokens.headlineSmallEmphasized,
         titleLargeEmphasized = TypeTokens.titleLargeEmphasized,
         titleMediumEmphasized = TypeTokens.titleMedium,
         titleSmallEmphasized = TypeTokens.titleSmall,
-        bodyLargeEmphasized = base.bodyLargeEmphasized.copy(fontFamily = RobotoFlex),
-        bodyMediumEmphasized = base.bodyMediumEmphasized.copy(fontFamily = RobotoFlex),
-        bodySmallEmphasized = base.bodySmallEmphasized.copy(fontFamily = RobotoFlex),
+        bodyLargeEmphasized = base.bodyLargeEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        bodyMediumEmphasized = base.bodyMediumEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        bodySmallEmphasized = base.bodySmallEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
         labelLargeEmphasized = TypeTokens.labelLargeEmphasized,
-        labelMediumEmphasized = base.labelMediumEmphasized.copy(fontFamily = RobotoFlex),
-        labelSmallEmphasized = base.labelSmallEmphasized.copy(fontFamily = RobotoFlex),
+        labelMediumEmphasized = base.labelMediumEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
+        labelSmallEmphasized = base.labelSmallEmphasized.copy(fontFamily = RobotoFlex, lineHeightStyle = FrameLineHeight),
     )
 }
