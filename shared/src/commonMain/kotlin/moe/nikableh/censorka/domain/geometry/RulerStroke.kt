@@ -1,7 +1,10 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.ImageTransform
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /*
  * The ruler angle is measured on the image as shown: after flips, quarter turns and straighten, before the view
@@ -28,7 +31,8 @@ fun rulerDirection(
     transform: ImageTransform,
 ): Point {
     val origin = sourceToOutput(Point.Zero, imageSize, transform)
-    val ahead = directionLock(origin, Point(origin.x + DIRECTION_REACH, origin.y), rulerDegrees)
+    val radians = rulerDegrees * PI / 180.0
+    val ahead = Point((origin.x + DIRECTION_REACH * cos(radians)).toFloat(), (origin.y - DIRECTION_REACH * sin(radians)).toFloat())
     val (x, y) = outputToSource(ahead, imageSize, transform)
     // The output frame is the source turned and mirrored, so lengths keep and normalizing only clears rounding
     val length = hypot(x, y)
@@ -72,4 +76,4 @@ fun rulerStroke(
     return RulerStroke(listOf(start.point, end.point), guides.distinct(), snapped)
 }
 
-private const val DIRECTION_REACH: Float = 1000f
+private const val DIRECTION_REACH: Double = 1000.0

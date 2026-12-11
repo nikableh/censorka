@@ -47,6 +47,31 @@ class RulerStrokeTest {
     }
 
     @Test
+    fun stepAnglesMapBackUnderEveryTransform() {
+        val transforms =
+            listOf(
+                ImageTransform(flipHorizontal = true),
+                ImageTransform(flipVertical = true),
+                ImageTransform(flipHorizontal = true, flipVertical = true),
+                ImageTransform(quarterTurns = 1),
+                ImageTransform(quarterTurns = 2),
+                ImageTransform(quarterTurns = 3, flipVertical = true),
+                ImageTransform(straightenDegrees = -12.5f),
+                ImageTransform(quarterTurns = 1, straightenDegrees = 3f, crop = Rect(40f, 120f, 500f, 700f)),
+            )
+        for (transform in transforms) {
+            for (degrees in listOf(0f, 45f, 90f, 135f)) {
+                val direction = rulerDirection(degrees, size, transform)
+                assertClose(1f, direction.distanceTo(Point.Zero), message = "$degrees on $transform")
+                val start = Point(300f, 200f)
+                assertSameAngle(degrees, matchRulerAngle(start, start + direction * 100f, size, transform), "$degrees on $transform")
+            }
+        }
+        assertClose(Point(0f, 1f), rulerDirection(90f, size, ImageTransform(flipVertical = true)))
+        assertClose(Point(0f, 1f), rulerDirection(90f, size, ImageTransform(quarterTurns = 2)))
+    }
+
+    @Test
     fun matchAngleIsMeasuredOnTheImageAsShown() {
         assertSameAngle(30f, matchRulerAngle(Point(0f, 0f), unit(30.0) * 100f, size, identity))
         // A vertical line in the source is level after a quarter turn
@@ -83,8 +108,9 @@ class RulerStrokeTest {
                     flipHorizontal = random.nextBoolean(),
                     flipVertical = random.nextBoolean(),
                     straightenDegrees = random.nextFloat() * 90f - 45f,
+                    crop = Rect(random.nextFloat() * 100f, random.nextFloat() * 100f, 500f, 400f).takeIf { random.nextBoolean() },
                 )
-            val degrees = random.nextFloat() * 180f
+            val degrees = if (random.nextBoolean()) random.nextInt(12) * 15f else random.nextFloat() * 180f
             val points = List(1 + random.nextInt(5)) { Point(random.nextFloat() * 800f, random.nextFloat() * 600f) }
             val start = points.first()
             val finger = start + Point(random.nextFloat() * 400f - 200f, random.nextFloat() * 400f - 200f)

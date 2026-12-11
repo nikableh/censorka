@@ -358,6 +358,25 @@ class EditorRulerTest {
         }
 
     @Test
+    fun aVerticalRulerStrokeOnAHalfTurnedImageStaysVertical() =
+        runTest(dispatcher) {
+            val editor = editor(transform = ImageTransform(quarterTurns = 2, flipVertical = true))
+            rulerOn(editor)
+            editor.viewModel.onRulerRotated(90f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 300f), Point(520f, 600f)), viewScale = 1f)
+            advanceUntilIdle()
+            val points =
+                assertIs<LayerShape.Stroke>(
+                    editor
+                        .ready()
+                        .document.layers
+                        .single()
+                        .shape,
+                ).points
+            assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 600f) < 1e-2f, "${points[1]}")
+        }
+
+    @Test
     fun aRulerStrokeEndSnapsToALayerWithinTheScreenDistance() =
         runTest(dispatcher) {
             val editor = editor(withBar = true)
