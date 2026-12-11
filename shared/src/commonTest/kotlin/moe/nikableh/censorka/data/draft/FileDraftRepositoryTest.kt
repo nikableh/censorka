@@ -388,6 +388,41 @@ class FileDraftRepositoryTest {
         }
 
     @Test
+    fun aDraftThatCannotBeReadStaysWhereItIs() =
+        runTest {
+            copyFixture()
+            val failing = FailingFileSystem(fileSystem).apply { failReads = true }
+            val repository = repository(failing)
+            assertNotEquals(DraftStatus.None, repository.status.first())
+            assertNull(repository.load())
+            assertEquals(fixtureText, fileSystem.read(draftDir / "draft.json") { readUtf8() })
+            assertTrue(fileSystem.exists(draftDir / "source"))
+            assertFalse(fileSystem.exists(damagedDir))
+
+            failing.failReads = false
+            assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
+            assertEquals(DraftFixtures.v1, repository.load())
+        }
+
+    @Test
+    fun aDraftLeftUnderItsOldNameIsPutBack() =
+        runTest {
+            copyFixture()
+            fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
+            assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
+            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+
+            fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
+            assertEquals(DraftFixtures.v1, repository().load())
+            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+
+            fileSystem.atomicMove(draftDir / "source", draftDir / "source.old")
+            assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
+            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+            assertFalse(fileSystem.exists(damagedDir))
+        }
+
+    @Test
     fun discardAndDismissReportDeleteFailures() =
         runTest {
             copyFixture()

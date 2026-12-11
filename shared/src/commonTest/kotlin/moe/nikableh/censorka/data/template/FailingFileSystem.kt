@@ -5,6 +5,7 @@ import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
+import okio.Source
 
 /** Passes everything to [delegate] and fails on cue, to test what a failed write leaves behind. */
 class FailingFileSystem(
@@ -16,15 +17,43 @@ class FailingFileSystem(
     /** Every move throws. */
     var failMoves = false
 
+    /** Opening any file for reading throws, while existence checks still pass through. */
+    var failReads = false
+
     var moves = 0
         private set
 
     private val plan = ArrayDeque<Boolean>()
+    private val deletePlan = ArrayDeque<Boolean>()
 
     /** The next moves fail where [pattern] is true and pass where it is false, one entry per move. */
     fun planMoves(vararg pattern: Boolean) {
         plan.clear()
         plan.addAll(pattern.toList())
+    }
+
+    /** The next deletes fail where [pattern] is true and pass where it is false, one entry per delete. */
+    fun planDeletes(vararg pattern: Boolean) {
+        deletePlan.clear()
+        deletePlan.addAll(pattern.toList())
+    }
+
+    override fun source(file: Path): Source {
+        if (failReads) throw IOException("Read failed")
+        return super.source(file)
+    }
+
+    override fun openReadOnly(file: Path): FileHandle {
+        if (failReads) throw IOException("Read failed")
+        return super.openReadOnly(file)
+    }
+
+    override fun delete(
+        path: Path,
+        mustExist: Boolean,
+    ) {
+        if (deletePlan.removeFirstOrNull() == true) throw IOException("Delete failed")
+        super.delete(path, mustExist)
     }
 
     override fun openReadWrite(

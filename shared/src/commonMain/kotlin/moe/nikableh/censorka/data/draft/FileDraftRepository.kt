@@ -48,13 +48,21 @@ class FileDraftRepository(
                     try {
                         readStatus()
                     } catch (e: IOException) {
-                        // The folder cannot even be looked at, so a restore cannot be offered either.
+                        // A failed read says nothing about the draft, so nothing moves and the next collection reads again
                         DraftStatus.Damaged
                     }
                 }
             }.distinctUntilChanged()
 
-    override suspend fun load(): Draft? = locked { readDraft() }
+    override suspend fun load(): Draft? =
+        locked {
+            try {
+                restoreLeftovers()
+                if (fileSystem.exists(sourceFile)) readDraft() else null
+            } catch (e: IOException) {
+                null
+            }
+        }
 
     override suspend fun save(draft: Draft): Boolean {
         val text =
@@ -91,18 +99,19 @@ class FileDraftRepository(
         return written
     }
 
-    private fun readDraft(): Draft? {
-        val text =
-            try {
-                if (!fileSystem.exists(sourceFile)) return null
-                fileSystem.read(draftFile) { readUtf8() }
-            } catch (e: IOException) {
-                return null
-            }
-        return DraftCodec.decode(text)
+    /** Throws when draft.json cannot be read. Null means it was read in full and does not decode. */
+    private fun readDraft(): Draft? = DraftCodec.decode(fileSystem.read(draftFile) { readUtf8() })
+
+    /** Puts back a file that a crash inside the [move] fallback left only under its ".old" name. */
+    private fun restoreLeftovers() {
+        for (target in listOf(draftFile, sourceFile)) {
+            val previous = target.parent!! / "${target.name}$OLD_SUFFIX"
+            if (!fileSystem.exists(target) && fileSystem.exists(previous)) fileSystem.atomicMove(previous, target)
+        }
     }
 
     private fun readStatus(): DraftStatus {
+        restoreLeftovers()
         val hasDraftFile = fileSystem.exists(draftFile)
         val hasSource = fileSystem.exists(sourceFile)
         if (!hasDraftFile) {

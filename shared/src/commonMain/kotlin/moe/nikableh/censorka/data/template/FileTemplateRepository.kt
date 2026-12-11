@@ -22,8 +22,9 @@ import okio.buffer
 import okio.use
 
 /**
- * Keeps the templates in one JSON file. Every write replaces the whole file atomically. A file that cannot be read
- * shows as no templates and is moved aside to [DAMAGED_FILE_NAME] before the next write replaces it.
+ * Keeps the templates in one JSON file. Every write replaces the whole file atomically. A file that reads but does not
+ * decode shows as no templates and is moved aside to [DAMAGED_FILE_NAME] before the next write replaces it. A file
+ * that cannot be read shows as no templates too, but stays untouched and every write is refused until a read works.
  */
 @Inject
 class FileTemplateRepository(
@@ -47,7 +48,7 @@ class FileTemplateRepository(
 
     override val templates: Flow<List<Template>> =
         flow {
-            mutex.withLock { loaded() }
+            if (mutex.withLock { loaded() } == null) emit(emptyList())
             emitAll(state.filterNotNull())
         }
 
@@ -87,7 +88,8 @@ class FileTemplateRepository(
     /** [change] returns null to refuse, which writes nothing and returns false. */
     private suspend fun write(change: (List<Template>) -> List<Template>?): Boolean =
         mutex.withLock {
-            val next = change(loaded()) ?: return@withLock false
+            val current = loaded() ?: return@withLock false
+            val next = change(current) ?: return@withLock false
             val text =
                 try {
                     TemplatesFormat.encode(next)
@@ -112,27 +114,34 @@ class FileTemplateRepository(
             }
         }
 
-    /** Call with [mutex] held. */
-    private suspend fun loaded(): List<Template> {
+    /** Call with [mutex] held. Null when the file could not be read, which caches nothing so the next call retries. */
+    private suspend fun loaded(): List<Template>? {
         state.value?.let { return it }
-        val list = withContext(dispatchers.io) { read() }
+        val list = withContext(dispatchers.io) { read() } ?: return null
         state.value = list
         return list
     }
 
-    private fun read(): List<Template> {
+    private fun read(): List<Template>? {
         val text =
             try {
+                if (!fileSystem.exists(file) && fileSystem.exists(backupFile)) fileSystem.atomicMove(backupFile, file)
                 fileSystem.read(file) { readUtf8() }
-            } catch (e: FileNotFoundException) {
-                return emptyList()
             } catch (e: IOException) {
-                null
+                // The JVM also reports a file it may not open as not found, so only a missing file means no templates
+                return if (e is FileNotFoundException && !fileExists()) emptyList() else null
             }
-        val list = text?.let(TemplatesFormat::decode)
+        val list = TemplatesFormat.decode(text)
         damaged = list == null
         return list.orEmpty()
     }
+
+    private fun fileExists(): Boolean =
+        try {
+            fileSystem.exists(file)
+        } catch (e: IOException) {
+            true
+        }
 
     private fun moveDamagedAside() {
         fileSystem.delete(damagedFile, mustExist = false)
@@ -179,7 +188,11 @@ class FileTemplateRepository(
                 fileSystem.atomicMove(backupFile, target)
                 throw retry
             }
-            fileSystem.delete(backupFile, mustExist = false)
+            try {
+                fileSystem.delete(backupFile, mustExist = false)
+            } catch (_: IOException) {
+                // The new file is in place. The next fallback deletes the stale backup before it moves anything.
+            }
         }
     }
 

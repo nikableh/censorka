@@ -147,6 +147,58 @@ class FileTemplateRepositoryTest {
         }
 
     @Test
+    fun aBackupThatCannotBeDeletedAfterTheRetryStillCountsAsWritten() =
+        runTest {
+            val failing = FailingFileSystem(system)
+            val repository = repository(failing)
+            assertTrue(repository.add(a))
+            failing.planMoves(true)
+            // The stale backup check passes, the delete after the retry fails
+            failing.planDeletes(false, true)
+            assertTrue(repository.add(b))
+            assertEquals(listOf(b, a), repository.templates.first())
+            assertEquals(listOf(b, a), fileTemplates())
+            failing.planMoves(true)
+            assertTrue(repository.add(c))
+            assertEquals(listOf(c, b, a), fileTemplates())
+            assertFalse(system.exists(folder / "templates.json.bak"))
+        }
+
+    @Test
+    fun aFileThatCannotBeReadIsNeitherMovedNorOverwritten() =
+        runTest {
+            writeFile(TemplatesFixture.v1Text())
+            val before = readFile()
+            val failing = FailingFileSystem(system).apply { failReads = true }
+            val repository = repository(failing)
+            assertEquals(emptyList(), repository.templates.first())
+            assertFalse(repository.add(a))
+            assertFalse(repository.delete(fixture.first().id))
+            assertEquals(before, readFile())
+            assertFalse(system.exists(damagedFile))
+
+            failing.failReads = false
+            assertEquals(fixture, repository.templates.first())
+            assertTrue(repository.add(a))
+            assertEquals(listOf(a) + fixture, fileTemplates())
+            assertFalse(system.exists(damagedFile))
+        }
+
+    @Test
+    fun aBackupLeftWithoutTheFileIsPutBack() =
+        runTest {
+            writeFile(TemplatesFixture.v1Text())
+            system.atomicMove(file, folder / "templates.json.bak")
+            assertEquals(fixture, repository().templates.first())
+            assertFalse(system.exists(folder / "templates.json.bak"))
+
+            system.atomicMove(file, folder / "templates.json.bak")
+            assertTrue(repository().add(a))
+            assertEquals(listOf(a) + fixture, fileTemplates())
+            assertFalse(system.exists(folder / "templates.json.bak"))
+        }
+
+    @Test
     fun renameTrimsTheName() =
         runTest {
             val repository = repository()

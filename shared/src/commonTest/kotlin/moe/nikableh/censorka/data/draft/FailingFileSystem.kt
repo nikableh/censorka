@@ -5,6 +5,7 @@ import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
+import okio.Source
 
 /** Passes through to [delegate] and fails the chosen operations the way a full disk or a dying process would. */
 class FailingFileSystem(
@@ -21,6 +22,19 @@ class FailingFileSystem(
 
     /** Refuses to move over an existing file, as Okio documents for Windows. */
     var refuseMoveOverExisting: Boolean = false
+
+    /** Opening any file for reading throws, while existence checks still pass through. */
+    var failReads: Boolean = false
+
+    override fun source(file: Path): Source {
+        if (failReads) throw IOException("Read failed")
+        return super.source(file)
+    }
+
+    override fun openReadOnly(file: Path): FileHandle {
+        if (failReads) throw IOException("Read failed")
+        return super.openReadOnly(file)
+    }
 
     override fun openReadWrite(
         file: Path,
