@@ -21,11 +21,14 @@ fun EndWrapRow(
     Layout(contents = listOf(lead, trail), modifier = modifier) { (leadMeasurables, trailMeasurables), constraints ->
         val gapPx = gap.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val trailPlaceable = trailMeasurables.single().measure(loose)
+        val trailMeasurable = trailMeasurables.single()
+        // A trail that wraps by itself measures narrower once wrapped, so its one line width decides
+        val trailWidth = trailMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        val trailPlaceable = trailMeasurable.measure(loose)
         val leadMeasurable = leadMeasurables.single()
         val width = constraints.maxWidth
         val besideWidth = width - gapPx - trailPlaceable.width
-        val oneLine = leadMeasurable.maxIntrinsicWidth(Constraints.Infinity) <= besideWidth
+        val oneLine = leadMeasurable.maxIntrinsicWidth(Constraints.Infinity) <= width - gapPx - trailWidth
         if (oneLine) {
             val leadPlaceable = leadMeasurable.measure(loose.copy(minWidth = besideWidth, maxWidth = besideWidth))
             val height = maxOf(leadPlaceable.height, trailPlaceable.height, constraints.minHeight)

@@ -7,7 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -48,6 +51,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.ui.geometry.Rect as ScreenRect
@@ -223,6 +227,21 @@ class EditorTemplateCropTest {
         show(EditorFixtures.empty)
         openPickerFromLayers()
         compose.onNodeWithText(string(R.string.templates_empty)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theLayersHeaderPutsBothButtonsUnderTheTitleWhenTheyStack() {
+        RuntimeEnvironment.setQualifiers("+ru")
+        RuntimeEnvironment.setFontScale(1.25f)
+        show(EditorFixtures.empty)
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+
+        val title = compose.onNode(hasText(string(R.string.layers_title)) and isHeading()).getUnclippedBoundsInRoot()
+        val templates = compose.onNodeWithText(string(R.string.templates_title)).getUnclippedBoundsInRoot()
+        val save = compose.onNodeWithText(string(R.string.layers_save_template)).getUnclippedBoundsInRoot()
+        assertTrue(templates.top >= title.bottom)
+        assertTrue(save.top >= templates.bottom)
     }
 
     /** Through the Layers button of the top bar and the Templates button of the sheet. */
