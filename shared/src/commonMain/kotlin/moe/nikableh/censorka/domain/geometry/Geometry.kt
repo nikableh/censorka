@@ -1,0 +1,71 @@
+package moe.nikableh.censorka.domain.geometry
+
+import kotlin.math.hypot
+
+/** A point in source image pixels, x to the right and y down. */
+data class Point(
+    val x: Float,
+    val y: Float,
+) {
+    operator fun plus(other: Point): Point = Point(x + other.x, y + other.y)
+
+    operator fun minus(other: Point): Point = Point(x - other.x, y - other.y)
+
+    operator fun times(factor: Float): Point = Point(x * factor, y * factor)
+
+    fun distanceTo(other: Point): Float = hypot(x - other.x, y - other.y)
+
+    val isFinite: Boolean get() = x.isFinite() && y.isFinite()
+
+    companion object {
+        val Zero: Point = Point(0f, 0f)
+    }
+}
+
+/** An image size in whole pixels. */
+data class ImageSize(
+    val width: Int,
+    val height: Int,
+) {
+    val shorterSide: Int get() = minOf(width, height)
+}
+
+/** An axis-aligned rectangle with [left] <= [right] and [top] <= [bottom]. */
+data class Rect(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val width: Float get() = right - left
+    val height: Float get() = bottom - top
+    val center: Point get() = Point((left + right) / 2f, (top + bottom) / 2f)
+
+    operator fun contains(point: Point): Boolean = point.x in left..right && point.y in top..bottom
+
+    fun union(other: Rect): Rect =
+        Rect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
+
+    fun translate(delta: Point): Rect = Rect(left + delta.x, top + delta.y, right + delta.x, bottom + delta.y)
+
+    fun inflate(amount: Float): Rect = Rect(left - amount, top - amount, right + amount, bottom + amount)
+
+    companion object {
+        fun of(points: Iterable<Point>): Rect {
+            val iterator = points.iterator()
+            require(iterator.hasNext()) { "No points" }
+            val first = iterator.next()
+            var left = first.x
+            var top = first.y
+            var right = first.x
+            var bottom = first.y
+            for (point in iterator) {
+                left = minOf(left, point.x)
+                top = minOf(top, point.y)
+                right = maxOf(right, point.x)
+                bottom = maxOf(bottom, point.y)
+            }
+            return Rect(left, top, right, bottom)
+        }
+    }
+}

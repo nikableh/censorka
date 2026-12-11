@@ -5,6 +5,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 /** Absolute paths the platform hands to shared code. */
 class AppPaths(
     val settingsFile: String,
+    /** Folder of the autosaved draft. A damaged draft is moved aside next to it. */
+    val draftDir: String,
+    val templatesFile: String,
 )
 
 /** Build facts shown on About. */

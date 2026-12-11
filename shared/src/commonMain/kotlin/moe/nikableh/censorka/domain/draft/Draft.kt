@@ -1,0 +1,23 @@
+package moe.nikableh.censorka.domain.draft
+
+import moe.nikableh.censorka.domain.history.History
+
+/**
+ * Where the open image came from. The draft keeps its own copy of the source bytes, so editing never depends on the
+ * original staying readable. [uri], [displayName] and [relativePath] let Export offer Same folder and Overwrite after a
+ * restore, when the platform still grants access.
+ */
+data class SourceInfo(
+    val mimeType: String?,
+    val displayName: String? = null,
+    val uri: String? = null,
+    val relativePath: String? = null,
+)
+
+/** Everything autosave keeps for the open image, the whole undo history included. */
+data class Draft(
+    val source: SourceInfo,
+    val history: History,
+    /** True until a save succeeds. Back from the editor asks first only while this is set. */
+    val hasUnexportedChanges: Boolean,
+)

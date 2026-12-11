@@ -11,7 +11,12 @@ import moe.nikableh.censorka.platform.AppPaths
 class CensorkaApplication : Application() {
     val graph: AppGraph by lazy {
         createGraphFactory<AppGraph.Factory>().create(
-            paths = AppPaths(settingsFile = filesDir.resolve("settings.json").absolutePath),
+            paths =
+                AppPaths(
+                    settingsFile = filesDir.resolve("settings.json").absolutePath,
+                    draftDir = noBackupFilesDir.resolve("draft").absolutePath,
+                    templatesFile = noBackupFilesDir.resolve("templates.json").absolutePath,
+                ),
             appInfo = AppInfo(versionName = BuildConfig.VERSION_NAME, commit = BuildConfig.COMMIT),
             dispatchers = AppDispatchers(io = Dispatchers.IO),
         )
