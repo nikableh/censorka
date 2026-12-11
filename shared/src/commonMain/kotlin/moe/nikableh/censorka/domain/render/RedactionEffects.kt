@@ -158,7 +158,11 @@ internal fun boxesForGauss(sigma: Float): IntArray {
     lower = max(lower, 1)
     val upper = lower + 2
     val lowerCount = ((variance - passes * lower * lower - 4.0 * passes * lower - 3.0 * passes) / (-4.0 * lower - 4.0)).roundToInt()
-    return IntArray(passes) { if (it < lowerCount) lower else upper }
+    val boxes = IntArray(passes) { if (it < lowerCount) lower else upper }
+    // Rounding can leave the passes a little short of the asked variance, which would dip under the strength floor
+    var index = 0
+    while (boxes.sumOf { (it * it - 1) / 12.0 } < sigma.toDouble() * sigma && index < passes) boxes[index++] = upper
+    return boxes
 }
 
 private fun blurBoxes(

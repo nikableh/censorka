@@ -205,10 +205,11 @@ class RedactionRendererTest {
         }
 
     @Test
-    fun boxesApproximateTheGaussiansVariance() {
-        for (sigma in listOf(6f, 12.5f, 40f, 300f)) {
+    fun boxesReachTheGaussiansVarianceAndStayClose() {
+        for (sigma in (6..400).map { it * 0.75f }) {
             val variance = boxesForGauss(sigma).sumOf { (it * it - 1) / 12.0 }
-            assertTrue(abs(variance - sigma * sigma) / (sigma * sigma) < 0.1, "Sigma $sigma gives variance $variance")
+            val asked = sigma.toDouble() * sigma
+            assertTrue(variance >= asked && variance < asked * 1.2, "Sigma $sigma gives variance $variance")
         }
     }
 
