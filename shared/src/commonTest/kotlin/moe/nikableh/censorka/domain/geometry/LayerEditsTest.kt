@@ -243,11 +243,16 @@ class LayerEditsTest {
         val p = Point(1.7136025f, 1.2737597f)
         val v = Point(892.0417f, -280.1948f)
         val n = Point(1.7136008f, 1.2737621f)
-        for (points in listOf(listOf(p, v, n), listOf(Point(-50f, -50f), p, v, n, Point(-50f, 50f)))) {
+        val spiked = listOf(Point(-50f, -50f), p, v, n, Point(-50f, 50f))
+        for (points in listOf(listOf(p, v, n), spiked)) {
             for (amount in listOf(-20f, -1f, 1f, 20f)) {
                 val grown = outlineOf(RegionPrimitive.Lasso(points).grown(amount))
                 assertTrue(grown.all { it.isFinite }, "$points grown by $amount gave $grown")
             }
+        }
+        // A NaN miter would only be caught and the outline left in place, so the spiked outline has to really grow
+        for (amount in listOf(1f, 20f)) {
+            assertTrue(outlineOf(RegionPrimitive.Lasso(spiked).grown(amount)) != spiked, "Spiked outline did not grow by $amount")
         }
     }
 
@@ -333,8 +338,13 @@ class LayerEditsTest {
     ) {
         val outline = outlineOf(primitive)
         val box = Rect.of(outline).inflate(abs(amount) + 2)
-        val cover = rectangle(0f, 0f, 150f, 220f)
-        for (shape in listOf(region(add(cover), add(primitive)), region(add(cover), subtract(primitive)))) {
+        // The Add cover stops halfway so the part decides about half the samples, the Subtract cover holds nearly all of it
+        val shapes =
+            listOf(
+                region(add(rectangle(0f, 0f, 100f, 220f)), add(primitive)),
+                region(add(rectangle(0f, 0f, 150f, 220f)), subtract(primitive)),
+            )
+        for (shape in shapes) {
             for (signed in listOf(amount, -amount)) {
                 val step = 2.3f + random.nextFloat()
                 assertKeepsCoverage(shape, shape.grown(signed) as LayerShape.Region, signed > 0, box, step, "$message, $signed, $shape")
