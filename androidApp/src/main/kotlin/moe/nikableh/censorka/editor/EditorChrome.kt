@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -23,12 +24,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,8 +46,11 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +73,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
@@ -322,9 +332,17 @@ fun ComparePill(modifier: Modifier = Modifier) {
     }
 }
 
+/** What the options row shows of the ruler, frames 5 and 38. Null while the ruler is off. */
+data class RulerOptions(
+    /** The active snap step, or null while angle snap is off. */
+    val snapStep: Int?,
+    val matching: Boolean,
+)
+
 /**
- * The options row above the toolbar for the brush: size, tip and the Snap pair. It scrolls sideways when a long
- * language does not fit. Size and tip open brush settings, frame 4.
+ * The options row above the toolbar for the brush: size, tip and the Snap pair. With the ruler on, frame 5 drops the
+ * tip and adds the snap step chip and Match angle. It scrolls sideways when a long language does not fit. Size and
+ * tip open brush settings, frame 4, and the step chip opens frame 45's menu.
  */
 @Composable
 fun BrushOptionsRow(
@@ -333,13 +351,15 @@ fun BrushOptionsRow(
     onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
     modifier: Modifier = Modifier,
+    ruler: RulerOptions? = null,
+    rulerActions: RulerActions = RulerActions(),
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-        ) { BrushOptions(brush, snapToLayers, onBrushOptionsClick, onSnapToLayersClick) }
+        ) { BrushOptions(brush, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
     }
 }
 
@@ -349,6 +369,8 @@ private fun RowScope.BrushOptions(
     snapToLayers: Boolean,
     onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
+    ruler: RulerOptions?,
+    rulerActions: RulerActions,
 ) {
     val width = brush.width.roundToInt()
     val dotShape: Shape = if (brush.tip == TipShape.Round) CircleShape else CensorkaTheme.extras.glyph
@@ -361,9 +383,11 @@ private fun RowScope.BrushOptions(
         Box(Modifier.size(SpecGaps.brushDot).background(MaterialTheme.colorScheme.onSurface, dotShape))
         Text(text = stringResource(R.string.editor_brush_size, width), style = MaterialTheme.typography.labelLarge)
     }
-    val tip = brush.tip.text()
-    OptionChip(description = tip + ", " + stringResource(R.string.editor_brush_options), onClick = onBrushOptionsClick) {
-        Text(text = tip, style = MaterialTheme.typography.labelLarge)
+    if (ruler == null) {
+        val tip = brush.tip.text()
+        OptionChip(description = tip + ", " + stringResource(R.string.editor_brush_options), onClick = onBrushOptionsClick) {
+            Text(text = tip, style = MaterialTheme.typography.labelLarge)
+        }
     }
     Text(
         text = stringResource(R.string.editor_snap),
@@ -371,6 +395,7 @@ private fun RowScope.BrushOptions(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = Spacing.s4),
     )
+    if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
     OptionChip(
         description = stringResource(R.string.editor_snap_layers_description),
         onClick = onSnapToLayersClick,
@@ -378,6 +403,115 @@ private fun RowScope.BrushOptions(
     ) {
         Text(text = stringResource(R.string.editor_snap_layers), style = MaterialTheme.typography.labelLarge)
     }
+    if (ruler != null) {
+        OptionChip(
+            description = stringResource(R.string.match_angle),
+            onClick = if (ruler.matching) rulerActions.onMatchAngleCancel else rulerActions.onMatchAngleClick,
+            selected = ruler.matching,
+        ) {
+            Icon(painterResource(R.drawable.ic_match_angle), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        }
+    }
+}
+
+/** The angle half of the Snap pair, frame 45. Its menu turns angle snap off or picks a step, which Settings keeps. */
+@Composable
+private fun SnapStepChip(
+    step: Int?,
+    onSelect: (Int?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OptionChip(
+            description =
+                if (step == null) {
+                    stringResource(R.string.snap_angle_off_description)
+                } else {
+                    pluralStringResource(R.plurals.snap_angle_description, step, step)
+                },
+            onClick = { open = true },
+            selected = step != null,
+        ) {
+            Text(
+                text = if (step == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, step),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Icon(
+                painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+                contentDescription = null,
+                modifier = Modifier.size(IconSizes.xsmall),
+            )
+        }
+        SnapStepMenu(
+            expanded = open,
+            step = step,
+            onSelect = {
+                open = false
+                onSelect(it)
+            },
+            onDismiss = { open = false },
+        )
+    }
+}
+
+/** `components.menu`, frame 45: Off, a divider, then every step with a check on the current one. */
+@Composable
+private fun SnapStepMenu(
+    expanded: Boolean,
+    step: Int?,
+    onSelect: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.width(ComponentSizes.menuWidth).padding(horizontal = Spacing.s8),
+        shape = MaterialTheme.shapes.largeIncreased,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = Elevations.level4,
+        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        SnapStepItem(stringResource(R.string.snap_off), checked = step == null) { onSelect(null) }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s4),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        SnapSteps.all.forEach { value ->
+            SnapStepItem(stringResource(R.string.editor_angle, value), checked = step == value) { onSelect(value) }
+        }
+    }
+}
+
+@Composable
+private fun SnapStepItem(
+    text: String,
+    checked: Boolean,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(text = text, style = MaterialTheme.typography.bodyLarge) },
+        onClick = onClick,
+        modifier =
+            Modifier
+                .height(Sizes.controlLarge)
+                .clip(MaterialTheme.shapes.medium)
+                .background(if (checked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                .semantics {
+                    role = Role.RadioButton
+                    selected = checked
+                },
+        leadingIcon = {
+            Box(Modifier.size(IconSizes.large), contentAlignment = Alignment.Center) {
+                if (checked) Icon(painterResource(R.drawable.ic_check), null, modifier = Modifier.size(IconSizes.medium))
+            }
+        },
+        colors =
+            MenuDefaults.itemColors(
+                textColor = if (checked) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                leadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+        contentPadding = PaddingValues(horizontal = Spacing.s12),
+    )
 }
 
 /** `components.chip`. */
@@ -421,8 +555,8 @@ private fun OptionChip(
 }
 
 /**
- * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3. Select, Ruler and Crop
- * draw as drawn and do nothing until their milestones.
+ * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3 and Ruler toggles the
+ * ruler, frame 5. Select and Crop draw as drawn and do nothing until their milestones.
  */
 @Composable
 fun EditorToolbar(
@@ -430,6 +564,8 @@ fun EditorToolbar(
     newLayerStyle: RedactionStyle,
     onStyleClick: () -> Unit,
     modifier: Modifier = Modifier,
+    rulerOn: Boolean = false,
+    onRulerClick: () -> Unit = {},
 ) {
     Row(
         modifier = modifier,
@@ -449,7 +585,7 @@ fun EditorToolbar(
                 ToolItem(R.drawable.ic_brush, stringResource(R.string.editor_tool_brush), selected = tool == EditorTool.Brush)
                 ToolItem(R.drawable.ic_select, stringResource(R.string.editor_tool_select), selected = tool == EditorTool.Select)
                 ToolbarDivider()
-                ToolItem(R.drawable.ic_ruler, stringResource(R.string.editor_ruler), selected = false)
+                RulerToggle(on = rulerOn, onClick = onRulerClick)
                 ToolbarDivider()
                 ToolItem(R.drawable.ic_crop, stringResource(R.string.editor_crop), selected = false)
             }
@@ -482,6 +618,39 @@ private fun ToolItem(
             painter = painterResource(icon),
             contentDescription = null,
             tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(IconSizes.large),
+        )
+    }
+}
+
+/** Frame 5's pressed Ruler: a tonal square with a primary ring in light, the ring left out in dark like the chip border. */
+@Composable
+private fun RulerToggle(
+    on: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.editor_ruler)
+    val shape = if (on) MaterialTheme.shapes.large else CircleShape
+    Box(
+        modifier =
+            Modifier
+                .size(Sizes.controlLarge)
+                .clip(shape)
+                .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                .then(
+                    if (on && !CensorkaTheme.colors.isDark) {
+                        Modifier.border(Strokes.regular, MaterialTheme.colorScheme.primary, shape)
+                    } else {
+                        Modifier
+                    },
+                ).toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+                .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_ruler),
+            contentDescription = null,
+            tint = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(IconSizes.large),
         )
     }
@@ -561,6 +730,74 @@ fun EyedropperStrip(
                     text = stringResource(R.string.eyedropper_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.height(Sizes.control),
+                contentPadding = PaddingValues(horizontal = Spacing.s12),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Frame 38's strip above the options row while match angle waits. The line under the title says what to do, the angle
+ * a lift would set, or why the last lift set nothing.
+ */
+@Composable
+fun MatchAngleStrip(
+    liveAngle: Int?,
+    lift: Availability,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.bar),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = Elevations.level4,
+        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .heightIn(min = Sizes.bar)
+                    .padding(start = Spacing.s20, end = Spacing.s8, top = Spacing.s8, bottom = Spacing.s8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_match_angle),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(IconSizes.medium),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(text = stringResource(R.string.match_angle), style = MaterialTheme.typography.bodyLarge)
+                val reason = (lift as? Availability.Unavailable)?.reason
+                Text(
+                    text =
+                        when {
+                            liveAngle != null -> stringResource(R.string.match_angle_lift, liveAngle)
+                            reason != null -> reason.text()
+                            else -> stringResource(R.string.match_angle_hint)
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (liveAngle == null &&
+                            reason != null
+                        ) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             }
             TextButton(

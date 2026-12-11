@@ -220,4 +220,25 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Изаберите боју</string>
     <string name="eyedropper_hint">Превуците да нациљате, пустите да изаберете</string>
+    <string name="ruler_move">Помери лењир</string>
+    <string name="ruler_rotate">Ротирај лењир</string>
+    <plurals name="ruler_angle_description">
+        <item quantity="one">Угао лењира %d степен, додирните да унесете вредност</item>
+        <item quantity="few">Угао лењира %d степена, додирните да унесете вредност</item>
+        <item quantity="other">Угао лењира %d степени, додирните да унесете вредност</item>
+    </plurals>
+    <plurals name="snap_angle_description">
+        <item quantity="one">Корак угла %d степен, отвори опције привлачења</item>
+        <item quantity="few">Корак угла %d степена, отвори опције привлачења</item>
+        <item quantity="other">Корак угла %d степени, отвори опције привлачења</item>
+    </plurals>
+    <string name="snap_angle_off_description">Привлачење угла је искључено, отвори опције привлачења</string>
+    <string name="snap_off">Искључено</string>
+    <string name="match_angle">Угао по линији</string>
+    <string name="match_angle_hint">Превуците дуж реда текста</string>
+    <string name="match_angle_lift">Подигните прст да поставите лењир на %1$d°</string>
+    <string name="ruler_angle_title">Угао лењира</string>
+    <string name="ruler_angle_field">Угао</string>
+    <string name="ruler_angle_supporting">У односу на слику, од 0 до 179</string>
+    <string name="action_set">Постави</string>
 </resources>

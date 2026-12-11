@@ -37,6 +37,9 @@ enum class CanvasTool {
     None,
     Brush,
     Eyedropper,
+
+    /** Frame 38: the finger goes down on one point of a text line and lifts on another. */
+    MatchAngle,
 }
 
 /** The paint for a stroke in progress, before the view scale turns the brush into a width. */
@@ -53,8 +56,9 @@ sealed interface LivePaint {
 }
 
 /**
- * The image under the editor chrome. Two fingers pan, zoom and turn the view. One finger draws with the brush or
- * aims the eyedropper, and a second finger landing drops that and moves the view instead. [area] is the rectangle,
+ * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
+ * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, or drags the ruler's grip
+ * or handle, and a second finger landing drops a stroke, aim or measure. [area] is the rectangle,
  * in this composable's pixels, the image fits into when the view is reset.
  */
 @Composable
@@ -71,6 +75,10 @@ fun EditorCanvas(
     livePaint: LivePaint = LivePaint.Fixed(StrokePaint.Solid(Color.Black)),
     onStrokeDraw: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     onAimLift: (IntOffset) -> Unit = {},
+    rulerState: RulerViewState = RulerViewState(),
+    ruler: RulerFrame? = null,
+    lock: (List<Point>) -> List<Point> = { it },
+    onMatchFinish: (from: Point, to: Point, viewScale: Float) -> Unit = { _, _, _ -> },
 ) {
     val outputSize = outputSize(imageSize, transform)
     val fit = CanvasFit.of(area, outputSize)
@@ -85,6 +93,9 @@ fun EditorCanvas(
     }
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)
+    val currentRuler by rememberUpdatedState(ruler)
+    val currentLock by rememberUpdatedState(lock)
+    val currentOnMatchFinish by rememberUpdatedState(onMatchFinish)
 
     // The committed stroke gives way to the preview that has it. A refused stroke leaves no new preview, so it times out
     val committed = toolState.committed
@@ -100,84 +111,132 @@ fun EditorCanvas(
 
     Canvas(
         modifier =
-            modifier.pointerInput(viewState, toolState) {
+            modifier.pointerInput(viewState, toolState, rulerState) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val gestureTool = currentTool
                     val gestureFit = currentFit
+                    val hit = currentRuler?.let { rulerState.hit(down.position, it) } ?: RulerHit.None
+                    // The grip and the handle take the finger, so it neither draws nor aims
+                    val gestureTool = if (hit == RulerHit.Grip || hit == RulerHit.Handle) CanvasTool.None else currentTool
                     val toSource = { at: Offset -> viewState.screenToSource(at, gestureFit, currentImageSize, currentTransform) }
                     var oneFinger = true
+                    var twisting = false
                     var last = down.position
                     var lastChange = down
                     when (gestureTool) {
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
                         CanvasTool.Eyedropper -> toolState.aim(down.position, toSource(down.position).pixel())
+                        CanvasTool.MatchAngle -> rulerState.startMatch(toSource(down.position), down.position)
                         CanvasTool.None -> Unit
                     }
+                    if (hit == RulerHit.Handle) currentRuler?.let { rulerState.startRotate(down.position, it) }
                     try {
                         do {
                             val event = awaitPointerEvent()
                             event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }
-                            if (event.changes.count { it.pressed } >= 2) {
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.size >= 2) {
                                 if (oneFinger) {
                                     oneFinger = false
                                     toolState.cancelStroke()
                                     toolState.cancelAim()
+                                    rulerState.cancelMatch()
+                                    val frame = currentRuler
+                                    // A twist that starts on the ruler turns the ruler and leaves the view alone
+                                    if (hit != RulerHit.None && frame != null) {
+                                        twisting = true
+                                        rulerState.startTwist(pressed.map { it.position }, frame)
+                                    }
                                 }
-                                viewState.transformBy(
-                                    centroid = event.calculateCentroid(useCurrent = false) - currentFit.centre,
-                                    panChange = event.calculatePan(),
-                                    zoomChange = event.calculateZoom(),
-                                    rotationChange = event.calculateRotation(),
-                                )
+                                val frame = currentRuler
+                                if (twisting && frame != null) {
+                                    rulerState.twistBy(
+                                        centroid = event.calculateCentroid(useCurrent = false),
+                                        pan = event.calculatePan(),
+                                        rotation = event.calculateRotation(),
+                                        fingers = pressed.map { it.position },
+                                        frame = frame,
+                                    )
+                                } else {
+                                    viewState.transformBy(
+                                        centroid = event.calculateCentroid(useCurrent = false) - currentFit.centre,
+                                        panChange = event.calculatePan(),
+                                        zoomChange = event.calculateZoom(),
+                                        rotationChange = event.calculateRotation(),
+                                    )
+                                }
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
-                            } else if (oneFinger && gestureTool != CanvasTool.None) {
+                            } else if (oneFinger) {
                                 val change = event.changes.firstOrNull { it.id == down.id && it.pressed && it.positionChanged() }
                                 if (change != null) {
                                     val at = change.position
-                                    when (gestureTool) {
-                                        CanvasTool.Brush -> {
+                                    when {
+                                        hit == RulerHit.Grip -> {
+                                            currentRuler?.let { rulerState.moveBy(at - last, it) }
+                                            last = at
+                                        }
+
+                                        hit == RulerHit.Handle -> {
+                                            rulerState.rotateTo(at)
+                                        }
+
+                                        gestureTool == CanvasTool.Brush -> {
                                             if ((at - last).getDistance() >= MIN_STEP_PX) {
                                                 toolState.extendStroke(at, toSource(at))
                                                 last = at
                                             }
                                         }
 
-                                        CanvasTool.Eyedropper -> {
+                                        gestureTool == CanvasTool.Eyedropper -> {
                                             toolState.aim(at, toSource(at).pixel())
                                         }
 
-                                        CanvasTool.None -> {
-                                            Unit
+                                        gestureTool == CanvasTool.MatchAngle -> {
+                                            rulerState.matchTo(toSource(at), at)
                                         }
                                     }
-                                    change.consume()
+                                    if (hit != RulerHit.None || gestureTool != CanvasTool.None) change.consume()
                                 }
                             }
                         } while (event.changes.any { it.pressed })
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         toolState.cancelStroke()
                         toolState.cancelAim()
+                        rulerState.cancelMatch()
+                        rulerState.cancelTwist()
                         throw e
                     }
-                    if (!oneFinger) return@awaitEachGesture
                     // A cancelled stream (system gesture, palm rejection) ends with a consumed up, which is no real lift
-                    if (lastChange.isConsumed) {
+                    val cancelled = lastChange.isConsumed
+                    if (twisting || hit == RulerHit.Handle) {
+                        val frame = currentRuler
+                        if (frame != null && !cancelled) rulerState.finishTwist(frame) else rulerState.cancelTwist()
+                        return@awaitEachGesture
+                    }
+                    if (!oneFinger) return@awaitEachGesture
+                    if (cancelled) {
                         toolState.cancelStroke()
                         toolState.cancelAim()
+                        rulerState.cancelMatch()
                         return@awaitEachGesture
                     }
                     when (gestureTool) {
                         CanvasTool.Brush -> {
                             val viewScale = viewState.screenScale(gestureFit) / density
                             val points = toolState.endStroke()
-                            toolState.committed = CommittedStroke(points, currentLook(viewScale, points), currentImage)
+                            val shown = currentLock(points)
+                            toolState.committed = CommittedStroke(shown, currentLook(viewScale, shown), currentImage)
                             currentOnStrokeDrawn(points, viewScale)
                         }
 
                         CanvasTool.Eyedropper -> {
                             val pixel = toolState.endAim()
                             if (pixel != null && pixel.inside(currentImageSize)) currentOnAimLifted(pixel) else toolState.cancelAim()
+                        }
+
+                        CanvasTool.MatchAngle -> {
+                            val drag = rulerState.endMatch()
+                            if (drag != null) currentOnMatchFinish(drag.from, drag.to, viewState.screenScale(gestureFit) / density)
                         }
 
                         CanvasTool.None -> {
@@ -196,6 +255,7 @@ fun EditorCanvas(
             viewState = viewState,
             toolState = toolState,
             look = { points -> currentLook(viewState.screenScale(fit) / density, points) },
+            lock = lock,
         )
     }
 }
@@ -210,6 +270,7 @@ fun DrawScope.drawScene(
     viewState: CanvasViewState,
     toolState: CanvasToolState,
     look: (List<Point>) -> StrokeLook,
+    lock: (List<Point>) -> List<Point> = { it },
 ) {
     if (image == null) return
     val scale = viewState.screenScale(fit)
@@ -219,7 +280,7 @@ fun DrawScope.drawScene(
     toolState.committed?.takeIf { it.over === image }?.let { stroke ->
         drawStroke(stroke.points, stroke.look, sourceToScreen, outputSize, outputToScreen)
     }
-    val points = toolState.livePoints.toList()
+    val points = lock(toolState.livePoints.toList())
     if (points.isNotEmpty()) drawStroke(points, look(points), sourceToScreen, outputSize, outputToScreen)
 }
 

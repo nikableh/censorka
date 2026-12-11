@@ -227,4 +227,25 @@
     <string name="action_done">Done</string>
     <string name="eyedropper_title">Pick a colour</string>
     <string name="eyedropper_hint">Drag to aim, lift to pick</string>
+    <string name="editor_angle" translatable="false">%1$d°</string>
+    <string name="ruler_angle_suffix" translatable="false">°</string>
+    <string name="ruler_move">Move ruler</string>
+    <string name="ruler_rotate">Rotate ruler</string>
+    <plurals name="ruler_angle_description">
+        <item quantity="one">Ruler angle %d degree, tap to type a value</item>
+        <item quantity="other">Ruler angle %d degrees, tap to type a value</item>
+    </plurals>
+    <plurals name="snap_angle_description">
+        <item quantity="one">Snap angle, %d degree, open snap options</item>
+        <item quantity="other">Snap angle, %d degrees, open snap options</item>
+    </plurals>
+    <string name="snap_angle_off_description">Snap angle off, open snap options</string>
+    <string name="snap_off">Off</string>
+    <string name="match_angle">Match angle</string>
+    <string name="match_angle_hint">Drag along a line of text</string>
+    <string name="match_angle_lift">Lift to set the ruler to %1$d°</string>
+    <string name="ruler_angle_title">Ruler angle</string>
+    <string name="ruler_angle_field">Angle</string>
+    <string name="ruler_angle_supporting">Measured against the image, 0 to 179</string>
+    <string name="action_set">Set</string>
 </resources>

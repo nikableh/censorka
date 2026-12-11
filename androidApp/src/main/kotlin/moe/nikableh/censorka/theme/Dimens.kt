@@ -146,6 +146,7 @@ object ComponentSizes {
     val swatchSelectedDot = 36.dp
     val sliderTrack = 16.dp
     val sliderHandleWidth = 4.dp
+    val menuWidth = 200.dp
 
     val byName: Map<String, Dp>
         get() =
@@ -208,4 +209,36 @@ object SpecGaps {
 
     /** Frame 16 magnifies the view 2.5 times. */
     const val LOUPE_ZOOM = 2.5f
+
+    /** Frame 5's ruler ticks: a 1 wide minor tick 7 long every 10, and a 2 wide major tick 13 long every 50. */
+    val rulerMinorTickSpacing = 10.dp
+    val rulerMinorTickLength = 7.dp
+    val rulerMajorTickSpacing = 50.dp
+    val rulerMajorTickLength = 13.dp
+
+    /** Frame 6's protractor: radius 118, ticks 10 long, the active tick 4 wide and 22 long, a 5 wide ink keyline. */
+    val protractorRadius = 118.dp
+    val protractorTickLength = 10.dp
+    val protractorActiveTickLength = 22.dp
+    val protractorActiveTickWidth = 4.dp
+    val protractorKeyline = 5.dp
+
+    /** Frame 6's snap readout, 88 wide, its centre 166 from the ruler centre along the angle. */
+    val snapReadoutWidth = 88.dp
+    val snapReadoutDistance = 166.dp
+
+    /** Frame 18's diamonds at the snapped ends, 10 across. */
+    val snapDiamond = 10.dp
+
+    /** Frame 38's end dots, 18 across, and the readout 36 off the line's middle. */
+    val matchDot = 18.dp
+    val matchReadoutOffset = 36.dp
+
+    /** Dash and gap lengths: protractor baseline 2 and 6, match line 6 and 5, frame 7's connector 3 and 3, trail dots every 7. */
+    val protractorDash = 2.dp
+    val protractorGap = 6.dp
+    val matchDash = 6.dp
+    val matchGap = 5.dp
+    val connectorDash = 3.dp
+    val trailDotGap = 7.dp
 }

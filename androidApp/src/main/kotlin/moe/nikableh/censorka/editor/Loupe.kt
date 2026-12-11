@@ -204,7 +204,7 @@ private fun Readout(
 }
 
 /** The 44 dp ring under the finger in frames 16 and 34. */
-private fun DrawScope.drawTouchMarker(touch: Offset) {
+internal fun DrawScope.drawTouchMarker(touch: Offset) {
     val overlay = OverlayPalette
     val radius = Sizes.control.toPx() / 2
     val border = Strokes.regular.toPx()

@@ -74,6 +74,7 @@ fun EditorRoute(
     var comparing by remember { mutableStateOf(false) }
     val viewState = remember { CanvasViewState() }
     val toolState = remember { CanvasToolState() }
+    val rulerState = remember { RulerViewState() }
     val currentDocument by rememberUpdatedState(ready?.document)
     val currentSampler by rememberUpdatedState(sampler)
     val pixels =
@@ -110,11 +111,12 @@ fun EditorRoute(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = ready != null && !ready.closed,
         onBackCompleted = {
-            // Back while the eyedropper aims returns to the sheet it came from, as Cancel does
-            if ((viewModel.uiState.value as? EditorUiState.Ready)?.pickingColour == true) {
-                viewModel.onColourPickCancelled()
-            } else {
-                viewModel.onCloseClicked()
+            // Back while the eyedropper aims or match angle waits leaves that mode, as its Cancel does
+            val current = viewModel.uiState.value as? EditorUiState.Ready
+            when {
+                current?.pickingColour == true -> viewModel.onColourPickCancelled()
+                current?.ruler?.matchingAngle == true -> viewModel.onMatchAngleCancelled()
+                else -> viewModel.onCloseClicked()
             }
         },
     )
@@ -148,6 +150,7 @@ fun EditorRoute(
         viewState = viewState,
         toolState = toolState,
         pixels = pixels,
+        rulerState = rulerState,
         actions =
             remember(viewModel) {
                 EditorActions(
@@ -192,6 +195,16 @@ fun EditorRoute(
                     onColourPickCancel = viewModel::onColourPickCancelled,
                     onDialogTextChange = viewModel::onDialogTextChanged,
                     onDialogConfirm = viewModel::onDialogConfirmed,
+                    ruler =
+                        RulerActions(
+                            onToggle = viewModel::onRulerToggled,
+                            onRotate = viewModel::onRulerRotated,
+                            onAngleClick = viewModel::onRulerAngleClicked,
+                            onSnapStepSelect = viewModel::onSnapStepSelected,
+                            onMatchAngleClick = viewModel::onMatchAngleClicked,
+                            onMatchAngleFinish = viewModel::onMatchAngleFinished,
+                            onMatchAngleCancel = viewModel::onMatchAngleCancelled,
+                        ),
                 )
             },
     )

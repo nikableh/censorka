@@ -227,4 +227,27 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Виберіть колір</string>
     <string name="eyedropper_hint">Ведіть, щоб націлитися, відпустіть, щоб вибрати</string>
+    <string name="ruler_move">Перемістити лінійку</string>
+    <string name="ruler_rotate">Повернути лінійку</string>
+    <plurals name="ruler_angle_description">
+        <item quantity="one">Кут лінійки %d градус, натисніть, щоб ввести значення</item>
+        <item quantity="few">Кут лінійки %d градуси, натисніть, щоб ввести значення</item>
+        <item quantity="many">Кут лінійки %d градусів, натисніть, щоб ввести значення</item>
+        <item quantity="other">Кут лінійки %d градуса, натисніть, щоб ввести значення</item>
+    </plurals>
+    <plurals name="snap_angle_description">
+        <item quantity="one">Крок кута %d градус, відкрити налаштування прив\'язки</item>
+        <item quantity="few">Крок кута %d градуси, відкрити налаштування прив\'язки</item>
+        <item quantity="many">Крок кута %d градусів, відкрити налаштування прив\'язки</item>
+        <item quantity="other">Крок кута %d градуса, відкрити налаштування прив\'язки</item>
+    </plurals>
+    <string name="snap_angle_off_description">Прив\'язку кута вимкнено, відкрити налаштування прив\'язки</string>
+    <string name="snap_off">Вимк.</string>
+    <string name="match_angle">Кут за лінією</string>
+    <string name="match_angle_hint">Проведіть уздовж рядка тексту</string>
+    <string name="match_angle_lift">Відпустіть, щоб повернути лінійку на %1$d°</string>
+    <string name="ruler_angle_title">Кут лінійки</string>
+    <string name="ruler_angle_field">Кут</string>
+    <string name="ruler_angle_supporting">Відносно зображення, від 0 до 179</string>
+    <string name="action_set">Задати</string>
 </resources>

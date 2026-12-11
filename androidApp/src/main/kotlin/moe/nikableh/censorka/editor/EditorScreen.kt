@@ -39,7 +39,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -50,8 +52,16 @@ import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.RulerStroke
+import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
+import moe.nikableh.censorka.domain.geometry.Segment
+import moe.nikableh.censorka.domain.geometry.SnapTargets
+import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
+import moe.nikableh.censorka.domain.geometry.rulerStroke
+import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -99,6 +109,20 @@ data class EditorActions(
     val onColourPickCancel: () -> Unit = {},
     val onDialogTextChange: (String) -> Unit = {},
     val onDialogConfirm: () -> Unit = {},
+    val ruler: RulerActions = RulerActions(),
+)
+
+/** Callbacks of the ruler, frames 5 to 7, 37, 38 and 45. */
+data class RulerActions(
+    val onToggle: () -> Unit = {},
+    /** A twist or handle drag ended at this angle. */
+    val onRotate: (Float) -> Unit = {},
+    val onAngleClick: () -> Unit = {},
+    /** Null is Off. */
+    val onSnapStepSelect: (Int?) -> Unit = {},
+    val onMatchAngleClick: () -> Unit = {},
+    val onMatchAngleFinish: (from: Point, to: Point, viewScale: Float) -> Unit = { _, _, _ -> },
+    val onMatchAngleCancel: () -> Unit = {},
 )
 
 /** Reads what the user sees at full resolution for one eyedropper session. */
@@ -147,8 +171,9 @@ private val OptionsGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.c
 private val ImageAreaBottom = Sizes.bar + OptionsGap + Sizes.control + Spacing.s8
 
 /**
- * Frames 2 to 4, 16, 17, 31 to 36. One finger draws with the brush or aims the eyedropper, two move the view. The
- * selection, ruler, layers and crop tools draw as frame 2 does and stay inert until their milestones.
+ * Frames 2 to 7, 16 to 18, 31 to 38 and 45. One finger draws with the brush, aims the eyedropper or measures match
+ * angle, two move the view or turn the ruler. The selection, layers and crop tools draw as frame 2 does and stay inert
+ * until their milestones.
  */
 @Composable
 fun EditorScreen(
@@ -160,6 +185,7 @@ fun EditorScreen(
     modifier: Modifier = Modifier,
     toolState: CanvasToolState = remember { CanvasToolState() },
     pixels: EditorPixels = EditorPixels.None,
+    rulerState: RulerViewState = remember { RulerViewState() },
 ) {
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
@@ -201,9 +227,24 @@ fun EditorScreen(
                     viewState = viewState,
                     toolState = toolState,
                     pixels = pixels,
+                    rulerState = rulerState,
                     actions = actions,
                 )
-                ReadyChrome(state = state, comparing = comparing, viewState = viewState, actions = actions)
+                val matchAngle =
+                    liveMatchAngle(
+                        state,
+                        rulerState,
+                        viewState,
+                        CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform)),
+                    )
+                ReadyChrome(
+                    state = state,
+                    comparing = comparing,
+                    viewState = viewState,
+                    rulerState = rulerState,
+                    matchAngle = matchAngle,
+                    actions = actions,
+                )
                 ReadySheets(
                     state = state,
                     showHint = !hintDismissed,
@@ -216,7 +257,7 @@ fun EditorScreen(
     }
 }
 
-/** The canvas, the stroke or aim in progress and the loupe over it. */
+/** The canvas, the stroke or aim in progress, the ruler and the loupe over it. */
 @Composable
 private fun ReadyCanvas(
     state: EditorUiState.Ready,
@@ -227,6 +268,7 @@ private fun ReadyCanvas(
     viewState: CanvasViewState,
     toolState: CanvasToolState,
     pixels: EditorPixels,
+    rulerState: RulerViewState,
     actions: EditorActions,
 ) {
     val document = state.document
@@ -234,11 +276,24 @@ private fun ReadyCanvas(
     val outputSize = outputSize(document.imageSize, document.transform)
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
+    // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
+    val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
+    val matching = rulerShown && state.ruler.matchingAngle
     val tool =
         when {
             state.pickingColour -> CanvasTool.Eyedropper
+            matching -> CanvasTool.MatchAngle
             state.tool == EditorTool.Brush && state.crop == null && !comparing -> CanvasTool.Brush
             else -> CanvasTool.None
+        }
+    val rulerFrame = if (rulerShown && !matching) rulerFrame(state, fit, viewState, actions.ruler.onRotate) else null
+    val targets =
+        remember(document, state.snapToLayers) { if (state.snapToLayers) snapTargets(document, exclude = null) else SnapTargets.None }
+    val lock: (List<Point>) -> List<Point> =
+        if (rulerFrame == null) {
+            { it }
+        } else {
+            { points -> lockToRuler(points, state, targets, viewState.screenScale(fit) / density).points }
         }
     val livePaint = rememberLivePaint(state, images, fit, viewState, density, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
@@ -254,20 +309,46 @@ private fun ReadyCanvas(
         livePaint = livePaint,
         onStrokeDraw = actions.onStrokeDrawn,
         onAimLift = { toolState.pendingPick = it },
+        rulerState = rulerState,
+        ruler = rulerFrame,
+        lock = lock,
+        onMatchFinish = actions.ruler.onMatchAngleFinish,
         modifier = Modifier.fillMaxSize(),
     )
-    val touch = toolState.touch ?: return
     val screenScale = viewState.screenScale(fit)
+    val loupeShown = state.loupe && toolState.drawing && !state.pickingColour
+    val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
+    if (rulerFrame != null) {
+        val raw = toolState.livePoints.toList()
+        val locked = if (raw.isEmpty()) null else lockToRuler(raw, state, targets, screenScale / density)
+        RulerOverlay(
+            rulerState = rulerState,
+            frame = rulerFrame,
+            toolState = toolState,
+            locked = locked,
+            sourceToScreen = sourceToScreen,
+            showTouch = !loupeShown,
+            onAngleClick = actions.ruler.onAngleClick,
+        )
+        SnapTicks(state.hapticTickOnSnap, rulerState, locked)
+    }
+    if (matching) {
+        rulerState.match?.let { drag ->
+            MatchAngleOverlay(drag = drag, angle = liveMatchAngle(state, rulerState, viewState, fit)?.toFloat())
+        }
+    }
+    LaunchedEffect(matching) { if (!matching) rulerState.cancelMatch() }
+    val touch = toolState.touch ?: return
     if (state.pickingColour) {
         EyedropperLoupe(
             touch = touch,
             top = loupeTop,
             patch = toolState.patch,
             pixel = toolState.aimPixel,
-            sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform),
+            sourceToScreen = sourceToScreen,
             screenScale = screenScale,
         )
-    } else if (state.loupe && toolState.drawing) {
+    } else if (loupeShown) {
         BrushLoupe(
             touch = touch,
             top = loupeTop,
@@ -289,9 +370,103 @@ private fun ReadyCanvas(
                             livePaint.resolveForLoupe(points),
                         )
                     },
+                    lock = lock,
                 )
             },
         )
+    }
+}
+
+/** The whole angle a match angle lift would set now, or null with no drag or points too close to measure. */
+@Composable
+private fun liveMatchAngle(
+    state: EditorUiState.Ready,
+    rulerState: RulerViewState,
+    viewState: CanvasViewState,
+    fit: CanvasFit,
+): Int? {
+    val drag = rulerState.match ?: return null
+    val viewScale = viewState.screenScale(fit) / LocalDensity.current.density
+    val document = state.document
+    return matchRulerAngle(drag.from, drag.to, document.imageSize, document.transform, MATCH_MIN_DISTANCE_DP / viewScale)
+        ?.roundToInt()
+        ?.rem(HALF_TURN)
+}
+
+/** The ruler's sizes and current angle for the canvas gestures. */
+@Composable
+private fun rulerFrame(
+    state: EditorUiState.Ready,
+    fit: CanvasFit,
+    viewState: CanvasViewState,
+    onRotate: (Float) -> Unit,
+): RulerFrame {
+    val density = LocalDensity.current
+    return with(density) {
+        RulerFrame(
+            fit = fit,
+            view = viewState,
+            angle = state.ruler.angleDegrees,
+            step = state.ruler.activeSnapStep,
+            halfHeight = Sizes.bar.toPx() / 2,
+            controlReach = Sizes.touchTarget.toPx() / 2,
+            controlGap = Spacing.s10.toPx(),
+            onRotated = onRotate,
+        )
+    }
+}
+
+/** The stroke as the ruler draws it, with its ends snapped to other layers while snap to layers is on. */
+private fun lockToRuler(
+    points: List<Point>,
+    state: EditorUiState.Ready,
+    targets: SnapTargets,
+    viewScale: Float,
+): RulerStroke =
+    rulerStroke(
+        points = points,
+        rulerDegrees = state.ruler.angleDegrees,
+        imageSize = state.document.imageSize,
+        transform = state.document.transform,
+        targets = targets,
+        tolerance = if (viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f,
+    )
+
+/**
+ * The haptic tick of frames 6 and 18, driven from state: the twist's shown angle moving onto another step, or a
+ * live bar's snap guides changing to a new set.
+ */
+@Composable
+private fun SnapTicks(
+    enabled: Boolean,
+    rulerState: RulerViewState,
+    locked: RulerStroke?,
+) {
+    val haptics = LocalHapticFeedback.current
+    val currentEnabled by rememberUpdatedState(enabled)
+    val guides = locked?.guides.orEmpty()
+    var lastGuides by remember { mutableStateOf(emptyList<Segment>()) }
+    LaunchedEffect(guides) {
+        if (guides.isNotEmpty() && guides != lastGuides && currentEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        lastGuides = guides
+    }
+    LaunchedEffect(rulerState) {
+        var previous: Float? = null
+        snapshotFlow { rulerState.twist }.collect { twist ->
+            val step = twist?.step
+            if (twist != null && step != null && previous != null && twist.shown != previous && currentEnabled) {
+                haptics.performHapticFeedback(
+                    if (step <
+                        FINE_STEP
+                    ) {
+                        HapticFeedbackType.SegmentFrequentTick
+                    } else {
+                        HapticFeedbackType.SegmentTick
+                    },
+                )
+            }
+            previous = twist?.shown
+        }
     }
 }
 
@@ -421,6 +596,10 @@ private fun ReadySheets(
             CustomColourDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
+        is EditorDialog.RulerAngle -> {
+            RulerAngleDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
         else -> {
             Unit
         }
@@ -432,6 +611,8 @@ private fun ReadyChrome(
     state: EditorUiState.Ready,
     comparing: Boolean,
     viewState: CanvasViewState,
+    rulerState: RulerViewState,
+    matchAngle: Int?,
     actions: EditorActions,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -486,14 +667,31 @@ private fun ReadyChrome(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(OptionsGap),
             ) {
+                val ruler = state.ruler
+                if (ruler.isOn && ruler.matchingAngle) {
+                    MatchAngleStrip(
+                        liveAngle = matchAngle.takeIf { rulerState.match != null },
+                        lift = ruler.matchAngleLift,
+                        onCancel = actions.ruler.onMatchAngleCancel,
+                        modifier = Modifier.padding(horizontal = Layout.screenMargin),
+                    )
+                }
                 BrushOptionsRow(
                     brush = state.brush,
                     snapToLayers = state.snapToLayers,
                     onBrushOptionsClick = actions.onBrushOptionsClick,
                     onSnapToLayersClick = actions.onSnapToLayersClick,
                     modifier = Modifier.fillMaxWidth(),
+                    ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
+                    rulerActions = actions.ruler,
                 )
-                EditorToolbar(tool = state.tool, newLayerStyle = state.newLayerStyle, onStyleClick = actions.onStyleClick)
+                EditorToolbar(
+                    tool = state.tool,
+                    newLayerStyle = state.newLayerStyle,
+                    onStyleClick = actions.onStyleClick,
+                    rulerOn = ruler.isOn,
+                    onRulerClick = actions.ruler.onToggle,
+                )
             }
         }
     }
@@ -528,3 +726,7 @@ private fun FailedContent(
 }
 
 private const val OPAQUE = 0xFF000000.toInt()
+
+// Steps below this tick many times per turn, which Android's frequent tick is made for
+private const val FINE_STEP = 5
+private const val HALF_TURN = 180

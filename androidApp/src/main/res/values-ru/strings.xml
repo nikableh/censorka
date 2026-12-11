@@ -227,4 +227,27 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Выберите цвет</string>
     <string name="eyedropper_hint">Ведите, чтобы прицелиться, отпустите, чтобы выбрать</string>
+    <string name="ruler_move">Переместить линейку</string>
+    <string name="ruler_rotate">Повернуть линейку</string>
+    <plurals name="ruler_angle_description">
+        <item quantity="one">Угол линейки %d градус, нажмите, чтобы ввести значение</item>
+        <item quantity="few">Угол линейки %d градуса, нажмите, чтобы ввести значение</item>
+        <item quantity="many">Угол линейки %d градусов, нажмите, чтобы ввести значение</item>
+        <item quantity="other">Угол линейки %d градуса, нажмите, чтобы ввести значение</item>
+    </plurals>
+    <plurals name="snap_angle_description">
+        <item quantity="one">Шаг угла %d градус, открыть настройки привязки</item>
+        <item quantity="few">Шаг угла %d градуса, открыть настройки привязки</item>
+        <item quantity="many">Шаг угла %d градусов, открыть настройки привязки</item>
+        <item quantity="other">Шаг угла %d градуса, открыть настройки привязки</item>
+    </plurals>
+    <string name="snap_angle_off_description">Привязка угла выключена, открыть настройки привязки</string>
+    <string name="snap_off">Выкл.</string>
+    <string name="match_angle">Угол по линии</string>
+    <string name="match_angle_hint">Проведите вдоль строки текста</string>
+    <string name="match_angle_lift">Отпустите, чтобы повернуть линейку на %1$d°</string>
+    <string name="ruler_angle_title">Угол линейки</string>
+    <string name="ruler_angle_field">Угол</string>
+    <string name="ruler_angle_supporting">Относительно изображения, от 0 до 179</string>
+    <string name="action_set">Задать</string>
 </resources>
