@@ -29,6 +29,12 @@ fun add(primitive: RegionPrimitive): Pair<CombineOp, RegionPrimitive> = CombineO
 
 fun subtract(primitive: RegionPrimitive): Pair<CombineOp, RegionPrimitive> = CombineOp.Subtract to primitive
 
+/** [grow] without the reach, for tests that check the reach elsewhere. */
+fun LayerShape.grown(amount: Float): LayerShape = grow(amount).value
+
+/** [grow] without the reach, for tests that check the reach elsewhere. */
+fun RegionPrimitive.grown(amount: Float): List<RegionPrimitive> = grow(amount).value
+
 /** An axis-aligned rectangle given by its edges. */
 fun rectangle(
     left: Float,

@@ -84,9 +84,6 @@ fun growShrink(
     return EditResult(layer.copy(shape = grown.value), grown.reach)
 }
 
-/** [grow] without the reach. */
-fun LayerShape.grown(amount: Float): LayerShape = grow(amount).value
-
 fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
     if (!amount.isFinite()) return EditResult(this, EditReach.None(UnavailableReason.LayerOutOfRange))
     return when (this) {
@@ -101,9 +98,6 @@ fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
         }
     }
 }
-
-/** [grow] without the reach. */
-fun RegionPrimitive.grown(amount: Float): List<RegionPrimitive> = grow(amount).value
 
 /** A rectangle or an ellipse stays one primitive. An outline that crosses itself may split into several. */
 fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
