@@ -14,7 +14,7 @@
     <string name="settings_default_style">Podrazumevani stil</string>
     <string name="settings_default_style_value">Puna boja, crna</string>
     <string name="settings_default_brush">Podrazumevana četkica</string>
-    <string name="settings_default_brush_value">24 px, kvadratna</string>
+    <string name="settings_default_brush_value">24 px, kvadratna</string>
     <string name="settings_section_ruler">Lenjir i poravnanje</string>
     <string name="settings_snap_step">Korak poravnanja</string>
     <string name="settings_haptic_tick">Vibracija pri poravnanju</string>
@@ -254,7 +254,7 @@
     <string name="layer_hide">Sakrij sloj</string>
     <string name="layer_show">Prikaži sloj</string>
     <string name="layer_delete">Obriši sloj</string>
-    <string name="adjust_move">Pomak, 1 px po dodiru</string>
+    <string name="adjust_move">Pomak, 1 px po dodiru</string>
     <string name="adjust_left">Pomeri levo za 1 piksel</string>
     <string name="adjust_up">Pomeri gore za 1 piksel</string>
     <string name="adjust_down">Pomeri dole za 1 piksel</string>

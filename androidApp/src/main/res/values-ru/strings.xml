@@ -263,7 +263,7 @@
     <string name="layer_hide">Скрыть слой</string>
     <string name="layer_show">Показать слой</string>
     <string name="layer_delete">Удалить слой</string>
-    <string name="adjust_move">Сдвиг, 1 px за нажатие</string>
+    <string name="adjust_move">Сдвиг, 1 px за нажатие</string>
     <string name="adjust_left">Сдвинуть влево на 1 пиксель</string>
     <string name="adjust_up">Сдвинуть вверх на 1 пиксель</string>
     <string name="adjust_down">Сдвинуть вниз на 1 пиксель</string>

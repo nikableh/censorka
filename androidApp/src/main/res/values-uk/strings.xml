@@ -263,7 +263,7 @@
     <string name="layer_hide">Сховати шар</string>
     <string name="layer_show">Показати шар</string>
     <string name="layer_delete">Видалити шар</string>
-    <string name="adjust_move">Зсув, 1 px за натискання</string>
+    <string name="adjust_move">Зсув, 1 px за натискання</string>
     <string name="adjust_left">Зсунути ліворуч на 1 піксель</string>
     <string name="adjust_up">Зсунути вгору на 1 піксель</string>
     <string name="adjust_down">Зсунути вниз на 1 піксель</string>

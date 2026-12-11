@@ -14,7 +14,7 @@
     <string name="settings_default_style">Подразумевани стил</string>
     <string name="settings_default_style_value">Пуна боја, црна</string>
     <string name="settings_default_brush">Подразумевана четкица</string>
-    <string name="settings_default_brush_value">24 px, квадратна</string>
+    <string name="settings_default_brush_value">24 px, квадратна</string>
     <string name="settings_section_ruler">Лењир и поравнање</string>
     <string name="settings_snap_step">Корак поравнања</string>
     <string name="settings_haptic_tick">Вибрација при поравнању</string>
@@ -254,7 +254,7 @@
     <string name="layer_hide">Сакриј слој</string>
     <string name="layer_show">Прикажи слој</string>
     <string name="layer_delete">Обриши слој</string>
-    <string name="adjust_move">Помак, 1 px по додиру</string>
+    <string name="adjust_move">Помак, 1 px по додиру</string>
     <string name="adjust_left">Помери лево за 1 пиксел</string>
     <string name="adjust_up">Помери горе за 1 пиксел</string>
     <string name="adjust_down">Помери доле за 1 пиксел</string>
