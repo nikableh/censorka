@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+# cmd.exe misreads labels in batch files with LF endings, which breaks gradlew.bat
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.heic binary
+*.avif binary
+*.ico binary
+*.mp4 binary
+*.jar binary
+*.ttf binary
+*.otf binary
+*.keystore binary
+*.jks binary

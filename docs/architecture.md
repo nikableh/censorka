@@ -281,6 +281,7 @@ Evidence for this section is in [research/languages-and-stores.md](research/lang
 - One `libs.versions.toml`. Binary convention plugins in an included `build-logic`: KMP library, Android app, Compose, tests. No `allprojects` or `subprojects`
 - AGP 9 built-in Kotlin, `compilerOptions`, the new DSL only. Java toolchain set explicitly
 - `FAIL_ON_PROJECT_REPOS`, build cache, configuration cache, parallel execution
+- LF line endings for every text file, set in `.gitattributes` with `* text=auto eol=lf`, so checkouts match on Windows and Linux whatever `core.autocrlf` says. The one exception is `.bat` and `.cmd` files, which keep CRLF because `cmd.exe` misreads labels in LF batch files. Binary types are marked `binary`. Add new binary types there when they appear
 - `targetSdk` set explicitly, never left to default to `compileSdk`
 - Android Lint in CI with `checkDependencies = true` so `shared` is covered, and a baseline
 - ktlint 1.8.x through Spotless, plus the compose-rules ruleset. No detekt until 2.0 is stable
