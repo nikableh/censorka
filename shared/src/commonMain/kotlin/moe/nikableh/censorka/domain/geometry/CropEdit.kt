@@ -1,0 +1,263 @@
+package moe.nikableh.censorka.domain.geometry
+
+import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.ImageTransform
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * One crop and straighten session in progress, frame 12. Every button acts on the image as shown, and the result is
+ * written back in [ImageTransform]'s order (flips, turns, straighten, crop).
+ *
+ * [frame] is the crop the user asked for, in oriented image pixels. [crop] is that frame shrunk about its centre until
+ * it fits inside the straightened image, so the output never has empty corners, and straightening back to 0 gives the
+ * asked frame again.
+ */
+data class CropEdit(
+    val imageSize: ImageSize,
+    val quarterTurns: Int = 0,
+    val flipHorizontal: Boolean = false,
+    val flipVertical: Boolean = false,
+    val straightenDegrees: Float = 0f,
+    val frame: Rect = fullFrame(orientedSize(imageSize, quarterTurns)),
+    val aspect: AspectPreset = AspectPreset.Free,
+) {
+    val orientedSize: ImageSize get() = orientedSize(imageSize, quarterTurns)
+
+    /** The crop Apply records, in oriented image pixels. */
+    val crop: Rect get() = fitCropToImage(frame, orientedSize, straightenDegrees)
+
+    /** Width over height that crop drags keep, or null for Free. */
+    val aspectRatio: Float? get() = aspect.ratio(orientedSize, frame)
+
+    /**
+     * The transform Apply records. Both flips become a half turn, and a crop that keeps the whole unstraightened
+     * image is null, so an Apply that changed nothing records nothing.
+     */
+    val transform: ImageTransform
+        get() {
+            val bothFlips = flipHorizontal && flipVertical
+            val turns = (quarterTurns + if (bothFlips) 2 else 0).mod(4)
+            val crop = crop.takeUnless { straightenDegrees == 0f && it.isWhole(orientedSize) }
+            return ImageTransform(
+                quarterTurns = turns,
+                flipHorizontal = flipHorizontal && !bothFlips,
+                flipVertical = flipVertical && !bothFlips,
+                straightenDegrees = straightenDegrees + 0f,
+                crop = crop,
+                aspect = aspect,
+            )
+        }
+
+    /** Turns the shown image 90 degrees clockwise. The frame turns with it. */
+    fun turnedRight(): CropEdit {
+        val h = orientedSize.height.toFloat()
+        return copy(quarterTurns = (quarterTurns + 1).mod(4), frame = Rect(h - frame.bottom, frame.left, h - frame.top, frame.right))
+    }
+
+    /** Turns the shown image 90 degrees counterclockwise. */
+    fun turnedLeft(): CropEdit {
+        val w = orientedSize.width.toFloat()
+        return copy(quarterTurns = (quarterTurns + 3).mod(4), frame = Rect(frame.top, w - frame.right, frame.bottom, w - frame.left))
+    }
+
+    /**
+     * Mirrors the shown image left to right. After an odd number of turns that is a vertical flip of the source, and
+     * a mirror turns the straighten angle the other way.
+     */
+    fun flippedHorizontally(): CropEdit {
+        val w = orientedSize.width.toFloat()
+        val mirrored = Rect(w - frame.right, frame.top, w - frame.left, frame.bottom)
+        return if (quarterTurns.mod(2) == 0) {
+            copy(flipHorizontal = !flipHorizontal, straightenDegrees = -straightenDegrees + 0f, frame = mirrored)
+        } else {
+            copy(flipVertical = !flipVertical, straightenDegrees = -straightenDegrees + 0f, frame = mirrored)
+        }
+    }
+
+    /** Mirrors the shown image top to bottom. */
+    fun flippedVertically(): CropEdit {
+        val h = orientedSize.height.toFloat()
+        val mirrored = Rect(frame.left, h - frame.bottom, frame.right, h - frame.top)
+        return if (quarterTurns.mod(2) == 0) {
+            copy(flipVertical = !flipVertical, straightenDegrees = -straightenDegrees + 0f, frame = mirrored)
+        } else {
+            copy(flipHorizontal = !flipHorizontal, straightenDegrees = -straightenDegrees + 0f, frame = mirrored)
+        }
+    }
+
+    /** Clamped to [ImageTransform.MAX_STRAIGHTEN_DEGREES] either way. A value that is not finite changes nothing. */
+    fun straightened(degrees: Float): CropEdit {
+        if (!degrees.isFinite()) return this
+        val max = ImageTransform.MAX_STRAIGHTEN_DEGREES
+        return copy(straightenDegrees = degrees.coerceIn(-max, max) + 0f)
+    }
+
+    /** Free keeps the frame. A ratio cuts the largest frame of that ratio out of the middle of the current one. */
+    fun withAspect(preset: AspectPreset): CropEdit {
+        val ratio = preset.ratio(orientedSize, frame) ?: return copy(aspect = preset)
+        return copy(aspect = preset, frame = frame.centredWithRatio(ratio))
+    }
+
+    /** A crop drag ended on [rect]. A rect that is not finite or keeps no image changes nothing. */
+    fun withFrame(rect: Rect): CropEdit = constrainedFrame(rect)?.let { copy(frame = it) } ?: this
+
+    /**
+     * What a drag to [rect] would crop, for drawing it live: kept inside the image, cut to the aspect ratio and fitted
+     * inside the straightened image, the same as [withFrame] then [crop]. Null when [rect] keeps no image.
+     */
+    fun constrained(rect: Rect): Rect? = constrainedFrame(rect)?.let { fitCropToImage(it, orientedSize, straightenDegrees) }
+
+    /** The image as opened: no turns, flips, straighten or crop. */
+    fun reset(): CropEdit = CropEdit(imageSize)
+
+    private fun constrainedFrame(rect: Rect): Rect? {
+        if (!rect.left.isFinite() || !rect.top.isFinite() || !rect.right.isFinite() || !rect.bottom.isFinite()) return null
+        val size = orientedSize
+        val clamped =
+            Rect(
+                max(min(rect.left, rect.right), 0f),
+                max(min(rect.top, rect.bottom), 0f),
+                min(max(rect.left, rect.right), size.width.toFloat()),
+                min(max(rect.top, rect.bottom), size.height.toFloat()),
+            )
+        if (clamped.width < MIN_CROP_SIZE || clamped.height < MIN_CROP_SIZE) return null
+        val ratio = aspect.ratio(size, clamped) ?: return clamped
+        return clamped.centredWithRatio(ratio)
+    }
+
+    companion object {
+        /** Starts a session from the transform the document has now. */
+        fun from(
+            imageSize: ImageSize,
+            transform: ImageTransform,
+        ): CropEdit {
+            val turns = transform.normalizedQuarterTurns
+            return CropEdit(
+                imageSize = imageSize,
+                quarterTurns = turns,
+                flipHorizontal = transform.flipHorizontal,
+                flipVertical = transform.flipVertical,
+                straightenDegrees = transform.straightenDegrees,
+                frame = transform.crop ?: fullFrame(orientedSize(imageSize, turns)),
+                aspect = transform.aspect,
+            )
+        }
+    }
+}
+
+/** A crop is at least this many pixels each way. */
+const val MIN_CROP_SIZE: Float = 1f
+
+/**
+ * Width over height for [this] preset. 4:3 and 16:9 lie the way [frame] lies, so a portrait crop gets 3:4, and a square
+ * frame takes the way the image lies. Original is the image as shown after turns.
+ */
+fun AspectPreset.ratio(
+    orientedSize: ImageSize,
+    frame: Rect,
+): Float? {
+    val landscape =
+        if (frame.width == frame.height) orientedSize.width >= orientedSize.height else frame.width > frame.height
+    return when (this) {
+        AspectPreset.Free -> null
+        AspectPreset.Original -> orientedSize.width.toFloat() / orientedSize.height
+        AspectPreset.Square -> 1f
+        AspectPreset.FourThree -> if (landscape) 4f / 3f else 3f / 4f
+        AspectPreset.SixteenNine -> if (landscape) 16f / 9f else 9f / 16f
+    }
+}
+
+/**
+ * Shrinks [rect] about its centre, keeping its shape, until every corner lies inside the oriented image of [size]
+ * turned clockwise by [degrees] about its centre. A centre outside the turned image moves to the image centre first.
+ */
+fun fitCropToImage(
+    rect: Rect,
+    size: ImageSize,
+    degrees: Float,
+): Rect {
+    val w = size.width.toDouble()
+    val h = size.height.toDouble()
+    val radians = -degrees * PI / 180.0
+    val c = cos(radians)
+    val s = sin(radians)
+    val cx = w / 2.0
+    val cy = h / 2.0
+
+    // A point of the output frame mapped back into the oriented image, before straighten
+    fun back(
+        x: Double,
+        y: Double,
+    ): Pair<Double, Double> = (cx + x * c - y * s) to (cy + x * s + y * c)
+
+    var centreX = (rect.left + rect.right) / 2.0
+    var centreY = (rect.top + rect.bottom) / 2.0
+    val (ux0, uy0) = back(centreX - cx, centreY - cy)
+    if (ux0 !in 0.0..w || uy0 !in 0.0..h) {
+        centreX = cx
+        centreY = cy
+    }
+    val (ux, uy) = back(centreX - cx, centreY - cy)
+    val halfW = rect.width / 2.0
+    val halfH = rect.height / 2.0
+    var scale = 1.0
+    for ((dx, dy) in listOf(-halfW to -halfH, halfW to -halfH, halfW to halfH, -halfW to halfH)) {
+        val vx = dx * c - dy * s
+        val vy = dx * s + dy * c
+        scale = min(scale, limit(ux, vx, w))
+        scale = min(scale, limit(uy, vy, h))
+    }
+    val fitW = max(halfW * scale, MIN_CROP_SIZE / 2.0)
+    val fitH = max(halfH * scale, MIN_CROP_SIZE / 2.0)
+    return Rect((centreX - fitW).toFloat(), (centreY - fitH).toFloat(), (centreX + fitW).toFloat(), (centreY + fitH).toFloat())
+}
+
+/** The largest scale of [v] from [u] that stays within 0 to [extent]. */
+private fun limit(
+    u: Double,
+    v: Double,
+    extent: Double,
+): Double =
+    when {
+        v > EPSILON -> (extent - u) / v
+        v < -EPSILON -> -u / v
+        else -> 1.0
+    }.coerceAtLeast(0.0)
+
+private fun orientedSize(
+    imageSize: ImageSize,
+    quarterTurns: Int,
+): ImageSize = if (quarterTurns.mod(2) == 0) imageSize else ImageSize(imageSize.height, imageSize.width)
+
+private fun fullFrame(size: ImageSize): Rect = Rect(0f, 0f, size.width.toFloat(), size.height.toFloat())
+
+private fun Rect.isWhole(size: ImageSize): Boolean =
+    abs(left) < WHOLE_TOLERANCE &&
+        abs(top) < WHOLE_TOLERANCE &&
+        abs(right - size.width) < WHOLE_TOLERANCE &&
+        abs(bottom - size.height) < WHOLE_TOLERANCE
+
+/** The largest rect of [ratio] centred in this one. */
+private fun Rect.centredWithRatio(ratio: Float): Rect {
+    val w: Float
+    val h: Float
+    if (width / height > ratio) {
+        h = height
+        w = height * ratio
+    } else {
+        w = width
+        h = width / ratio
+    }
+    val centre = center
+    return Rect(centre.x - w / 2f, centre.y - h / 2f, centre.x + w / 2f, centre.y + h / 2f)
+}
+
+private const val EPSILON = 1e-9
+
+/** Float noise from the turn and flip arithmetic is far below a pixel. */
+private const val WHOLE_TOLERANCE = 1e-3f
