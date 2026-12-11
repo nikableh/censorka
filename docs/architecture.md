@@ -385,14 +385,13 @@ These are defaults I picked. Change any of them before the bootstrap build.
 
 ## Not verified
 
-- The bootstrap build covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1 and compileSdk 37.2 with a ViewModel, Compose and Material 3 1.5.0. Navigation 3, Adaptive, DataStore and kotlinx.serialization are pinned but not built yet
+- The bootstrap build covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1 and compileSdk 37.2 with a ViewModel, Compose and Material 3 1.5.0. The Navigation 3, Adaptive, DataStore and kotlinx.serialization pins above are not in the version catalog yet and have not been built
 - The Compose BOM mapping in the Google report was inferred from the order of rows on the mapping page
 - The Sift report's KMP library names were not checked against current docs. This doc relies on the Google report for those
 - The editor model, gesture split and image pipeline sections are my inference and are backed by neither report
 - Decoder API levels for HEIC, AVIF and Ultra HDR were not looked up
 - The save location section rests on the MediaStore reference pages and Sift's code. Photo picker URI behavior, encoder support and Play's `MANAGE_MEDIA` policy were not checked
 - Which permissions the Play library AARs merge into the manifest. Their POMs were read, their manifests were not. The CI check above covers this
-- How `generateLocaleConfig` writes `b+sr+Latn`, and how the two Serbian entries are labelled in system settings
 - The F-Droid metadata folder name for Serbian Latin
 - The design check of 2026-12-11 read the canvas notes and the text of the Settings and Export frames, not every frame's drawing
 - Roboto Flex's variable weight axis at 650 on the chosen `minSdk`, and the size the two bundled fonts add to the APK
@@ -409,7 +408,7 @@ Measured on 2026-12-11 on the API 37.0 emulator (Android 17, x86_64 Google Play 
 - **Pasted images.** Reading the clip before the window has focus returns null. After focus, a content URI from another app reads, and persisting the grant fails. After a force stop, reading the stored URI fails
 - **Encoding.** `Bitmap.compress` writes JPEG, PNG, WEBP_LOSSY and WEBP_LOSSLESS. The emulator has software HEVC and AV1 encoders with constant quality mode. No HEIC or AVIF image encoder was tested
 - **Decoding.** `ImageDecoder.isMimeTypeSupported` is true for HEIF, AVIF, WebP, JPEG and PNG on API 37. No sample HEIC, AVIF or Ultra HDR file was decoded, and nothing ran on API 33
-- **Locale config.** `generateLocaleConfig` writes `en`, `ru`, `uk`, `sr` and `sr-Latn`, with `defaultLocale="en"`. `localeFilters` accepts `b+sr+Latn`
+- **Locale config.** `generateLocaleConfig` writes `en`, `ru`, `uk`, `sr` and `sr-Latn`, with `defaultLocale="en"`. `localeFilters` accepts `b+sr+Latn`. The system's language page for Censorka lists them as English, Русский, Українська, Српски (ћирилица) and Srpski (latinica), so both Serbian entries name their script
 
 ## Build order
 
