@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.SnapFrame
 import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.SelectionCombine
@@ -90,9 +91,17 @@ fun EditOverlay(
             }
         }
 
+        val scale = screenScale / density
+        document.layers.forEach { reviewed ->
+            if (!reviewed.inReview || reviewed.hidden || reviewed.id == selectedLayer?.id) return@forEach
+            val shape = live?.takeIf { it.id == reviewed.id }?.shape ?: reviewed.shape
+            editOutline(shape, document, Spacing.s4.value / scale, Strokes.regular.value / scale)?.let { outline ->
+                drawReviewOutline(outline.corners.map(sourceToScreen::map), outline.keyline.map(sourceToScreen::map))
+            }
+        }
+
         if (selectedLayer != null) {
             val shape = live?.takeIf { it.id == selectedLayer.id }?.shape ?: selectedLayer.shape
-            val scale = screenScale / density
             editOutline(shape, document, SpecGaps.layerOutlineGap.value / scale, Strokes.regular.value / scale)?.let { outline ->
                 val editable = selection.layer?.edit == Availability.Available
                 drawLayerOutline(

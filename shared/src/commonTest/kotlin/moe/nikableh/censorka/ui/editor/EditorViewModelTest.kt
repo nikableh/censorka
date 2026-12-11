@@ -32,6 +32,7 @@ import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.template.Template
+import moe.nikableh.censorka.domain.template.TemplateLayer
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -225,13 +226,19 @@ class EditorViewModelTest {
     @Test
     fun templatesSplitByImageSizeAndTheFirstFittingOneIsOffered() =
         runTest(dispatcher) {
-            val fits = Template("a", "Shipping label", size, emptyList())
+            val bar =
+                TemplateLayer(
+                    LayerShape.Stroke(listOf(Point(0.1f, 0.2f), Point(0.5f, 0.2f)), 0.02f, TipShape.Square, EndCaps.Flat),
+                    RedactionStyle.Solid(),
+                )
+            val fits = Template("a", "Shipping label", size, listOf(bar))
             val other = Template("b", "Chat screenshot", ImageSize(1080, 2400), emptyList())
             val editor = editor(templates = listOf(other, fits))
             advanceUntilIdle()
 
             val templates = editor.ready().templates
             assertEquals(listOf("a"), templates.fitting.map { it.id })
+            assertEquals(listOf(bar), templates.fitting.single().layers)
             assertEquals(Availability.Unavailable(UnavailableReason.TemplateSizeMismatch), templates.otherSizes.single().apply)
             assertEquals(TemplateOffer("a", "Shipping label"), templates.offer)
 

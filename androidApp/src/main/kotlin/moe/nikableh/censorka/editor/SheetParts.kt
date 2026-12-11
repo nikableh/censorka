@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -54,12 +55,16 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 
-/** `components.sheet`: the editor's bottom sheets, over the image with no scrim. */
+/**
+ * `components.sheet`: the editor's bottom sheets, over the image with no scrim. The sheet is its own window, so a
+ * snackbar that has to stay tappable while it is open goes in [overlay], which does not scroll with the content.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -72,13 +77,16 @@ fun EditorBottomSheet(
         tonalElevation = Elevations.none,
         dragHandle = { SheetHandle() },
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = Spacing.s20, end = Spacing.s20, bottom = Sizes.bottomInset),
-            content = content,
-        )
+        Box {
+            Column(
+                modifier =
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = Spacing.s20, end = Spacing.s20, bottom = Sizes.bottomInset),
+                content = content,
+            )
+            overlay()
+        }
     }
 }
 

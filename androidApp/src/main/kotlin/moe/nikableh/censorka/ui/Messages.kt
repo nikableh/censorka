@@ -2,6 +2,7 @@ package moe.nikableh.censorka.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -9,7 +10,9 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +24,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -71,26 +75,41 @@ fun UnavailableReason.text(): String =
         },
     )
 
-/** Shows [message] once and calls [onConsume] when it has gone. Sticky messages wait for a dismiss. */
+/**
+ * Shows [message] once and calls [onConsume] when it has gone. Sticky messages wait for a dismiss. A tap on the
+ * message's action calls [onAction] instead of [onConsume], because the action clears the message itself and a second
+ * call would count a message still waiting as shown.
+ */
 @Composable
 fun MessageEffect(
     message: UserMessage?,
     hostState: SnackbarHostState,
     onConsume: () -> Unit,
+    onAction: () -> Unit = {},
 ) {
     val text = message?.text()
+    val actionLabel = message?.action?.label()
     val currentOnConsume by rememberUpdatedState(onConsume)
+    val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(message) {
         if (message == null || text == null) return@LaunchedEffect
         val sticky = message.kind == MessageKind.Sticky
-        hostState.showSnackbar(
-            message = text,
-            withDismissAction = sticky,
-            duration = if (sticky) SnackbarDuration.Indefinite else SnackbarDuration.Short,
-        )
-        currentOnConsume()
+        val result =
+            hostState.showSnackbar(
+                message = text,
+                actionLabel = actionLabel,
+                withDismissAction = sticky,
+                duration = if (sticky) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+            )
+        if (result == SnackbarResult.ActionPerformed) currentOnAction() else currentOnConsume()
     }
 }
+
+@Composable
+private fun MessageAction.label(): String =
+    when (this) {
+        MessageAction.Undo -> stringResource(R.string.editor_undo)
+    }
 
 /**
  * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom. Built from the content
@@ -107,6 +126,17 @@ fun MessageHost(
     ) { data ->
         Snackbar(
             shape = MaterialTheme.shapes.small,
+            action =
+                data.visuals.actionLabel?.let { label ->
+                    {
+                        TextButton(
+                            onClick = data::performAction,
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
+                        ) {
+                            Text(text = label, style = MaterialTheme.typography.labelLargeEmphasized)
+                        }
+                    }
+                },
             dismissAction =
                 if (data.visuals.withDismissAction) {
                     {

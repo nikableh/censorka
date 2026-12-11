@@ -259,4 +259,18 @@ object SpecGaps {
 
     /** The name pill of frame 10 has no width. Past this a long name ends in an ellipsis so the buttons stay on screen. */
     val layerPillMaxWidth = 160.dp
+
+    /** Frame 21's template tile is 40 by 52. The width is `size.sheetRowThumbnail`, the height has no token. */
+    val templateThumbnailHeight = 52.dp
+
+    /** Frame 12's crop handles: corner arms 22 long, side bars 28 long, both 4 thick, just outside the frame. */
+    val cropCornerLength = 22.dp
+    val cropSideLength = 28.dp
+    val cropHandleWidth = 4.dp
+
+    /** Frame 12's straighten ruler, 300 by 36, with minor ticks 12 tall and major ticks 20 tall. */
+    val straightenWidth = 300.dp
+    val straightenHeight = 36.dp
+    val straightenMinorTick = 12.dp
+    val straightenMajorTick = 20.dp
 }

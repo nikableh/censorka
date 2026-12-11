@@ -305,4 +305,43 @@
         <item quantity="few">Изабрана %1$d</item>
         <item quantity="other">Изабрано %1$d</item>
     </plurals>
+    <string name="templates_title">Шаблони</string>
+    <string name="templates_fits">Одговара овој слици, %1$d × %2$d</string>
+    <string name="templates_other_sizes">Друге величине</string>
+    <string name="templates_empty">Нема више шаблона. Сачувајте шаблон са табле слојева.</string>
+    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
+    <string name="template_apply">Примени</string>
+    <string name="template_apply_named">Примени „%1$s“</string>
+    <string name="template_offer_subtitle">Шаблон одговара овој слици</string>
+    <string name="template_offer_open">%1$s, отвори шаблоне</string>
+    <string name="template_applied">Шаблон „%1$s“ је примењен</string>
+    <string name="template_save_for">За слике %1$d × %2$d</string>
+    <string name="template_save">Сачувај</string>
+    <string name="template_rename_title">Преименуј шаблон</string>
+    <string name="crop_title">Опсецање</string>
+    <string name="crop_cancel">Откажи опсецање</string>
+    <string name="crop_reset">Ресетуј</string>
+    <string name="crop_apply">Примени</string>
+    <string name="crop_straighten">Исправљање</string>
+    <string name="crop_aspect_free">Слободно</string>
+    <string name="crop_aspect_original">Оригинал</string>
+    <string name="crop_turn_left">Окрени улево за 90 степени</string>
+    <string name="crop_turn_right">Окрени удесно за 90 степени</string>
+    <string name="crop_flip_horizontal">Преврни хоризонтално</string>
+    <string name="crop_flip_vertical">Преврни вертикално</string>
+    <plurals name="template_layers">
+        <item quantity="one">%1$d слој</item>
+        <item quantity="few">%1$d слоја</item>
+        <item quantity="other">%1$d слојева</item>
+    </plurals>
+    <plurals name="template_check">
+        <item quantity="one">Проверите %1$d слој</item>
+        <item quantity="few">Проверите ова %1$d слоја</item>
+        <item quantity="other">Проверите ових %1$d слојева</item>
+    </plurals>
+    <plurals name="template_save_body">
+        <item quantity="one">Чува положај и стил %1$d видљивог слоја. Садржај слике се не чува.</item>
+        <item quantity="few">Чува положај и стилове %1$d видљива слоја. Садржај слике се не чува.</item>
+        <item quantity="other">Чува положај и стилове %1$d видљивих слојева. Садржај слике се не чува.</item>
+    </plurals>
 </resources>

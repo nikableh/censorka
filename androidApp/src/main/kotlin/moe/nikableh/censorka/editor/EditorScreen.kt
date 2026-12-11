@@ -91,6 +91,8 @@ class EditorImages(
     /** The preview without the selected layer [withoutLayerId], which a drag of that layer draws over. */
     val withoutLayer: ImageBitmap? = null,
     val withoutLayerId: LayerId? = null,
+    /** The image with its layers in the source frame, which crop turns and flips without a new render. */
+    val cropSource: ImageBitmap? = null,
 )
 
 /** Callbacks of the editor screen. */
@@ -105,6 +107,7 @@ data class EditorActions(
     val onCloseConfirm: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
+    val onUserMessageAction: () -> Unit = {},
     val onCompareChange: (Boolean) -> Unit = {},
     /** Back from the failed state, where there is no draft to close. */
     val onLeave: () -> Unit = {},
@@ -123,6 +126,8 @@ data class EditorActions(
     val onLayersClick: () -> Unit = {},
     val selection: SelectionActions = SelectionActions(),
     val layers: LayerActions = LayerActions(),
+    val templates: TemplateActions = TemplateActions(),
+    val crop: CropActions = CropActions(),
 )
 
 /** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
@@ -235,7 +240,8 @@ private val ImageAreaBottom = Sizes.bar + OptionsGap + Sizes.control + Spacing.s
 /**
  * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
  * selected layer, aims the eyedropper or measures match angle, two move the view or turn the ruler. A long press with
- * any tool selects the layer under the finger. Crop draws as frame 2 does and stays inert until its milestone.
+ * any tool selects the layer under the finger. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
+ * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  */
 @Composable
 fun EditorScreen(
@@ -253,7 +259,14 @@ fun EditorScreen(
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
     var hintDismissed by rememberSaveable { mutableStateOf(false) }
-    MessageEffect(message = ready?.userMessage, hostState = snackbar, onConsume = actions.onUserMessageShown)
+    MessageEffect(
+        message = ready?.userMessage,
+        hostState = snackbar,
+        onConsume = actions.onUserMessageShown,
+        onAction = actions.onUserMessageAction,
+    )
+    // The templates sheet is its own window over this one, so it hosts the snackbar while it is open
+    val sheetHostsMessages = ready?.sheet == EditorSheet.Templates && !ready.pickingColour
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(CensorkaTheme.colors.canvas)) {
         when (state) {
             EditorUiState.Loading -> {
@@ -262,6 +275,20 @@ fun EditorScreen(
 
             is EditorUiState.Failed -> {
                 FailedContent(text = state.reason.text(), onBack = actions.onLeave)
+            }
+
+            is EditorUiState.Ready if state.crop != null -> {
+                state.crop?.let { crop ->
+                    CropContent(crop = crop, imageSize = state.document.imageSize, source = images?.cropSource, actions = actions.crop)
+                }
+                ReadySheets(
+                    state = state,
+                    original = images?.original,
+                    showHint = !hintDismissed,
+                    onHintDismiss = { hintDismissed = true },
+                    actions = actions,
+                    snackbar = snackbar,
+                )
             }
 
             is EditorUiState.Ready -> {
@@ -315,10 +342,11 @@ fun EditorScreen(
                     showHint = !hintDismissed,
                     onHintDismiss = { hintDismissed = true },
                     actions = actions,
+                    snackbar = snackbar,
                 )
             }
         }
-        MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        if (!sheetHostsMessages) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -663,6 +691,7 @@ private fun ReadySheets(
     showHint: Boolean,
     onHintDismiss: () -> Unit,
     actions: EditorActions,
+    snackbar: SnackbarHostState,
 ) {
     // The eyedropper hides the sheet it came from without closing it, so the style step stays open
     if (!state.pickingColour) {
@@ -677,6 +706,16 @@ private fun ReadySheets(
 
             EditorSheet.Layers -> {
                 LayersSheet(state.layersPanel, state.document, original, actions.layers, actions.onSheetDismiss)
+            }
+
+            EditorSheet.Templates -> {
+                TemplatesSheet(
+                    templates = state.templates,
+                    imageSize = state.document.imageSize,
+                    actions = actions.templates,
+                    onDismiss = actions.onSheetDismiss,
+                    overlay = { MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter)) },
+                )
             }
 
             EditorSheet.Style, is EditorSheet.LayerStyle -> {
@@ -710,6 +749,14 @@ private fun ReadySheets(
 
         is EditorDialog.RenameLayer -> {
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        is EditorDialog.SaveTemplate -> {
+            SaveTemplateDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        is EditorDialog.RenameTemplate -> {
+            RenameTemplateDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
         else -> {
@@ -791,37 +838,53 @@ private fun ReadyChrome(
                 }
                 val selection = state.selection
                 val layer = selection.layer?.takeIf { it.layer != null }
-                when {
-                    layer != null -> {
-                        val layerActions = actions.layers.forLayer(layer.id)
-                        if (layer.adjustOpen) AdjustPanel(layer, layerActions, Modifier.padding(horizontal = Layout.screenMargin))
-                        LayerOptionsRow(layer, layerActions)
+                val layerActions = layer?.let { actions.layers.forLayer(it.id) }
+                if (layer != null && layerActions != null && layer.adjustOpen) {
+                    AdjustPanel(layer, layerActions, Modifier.padding(horizontal = Layout.screenMargin))
+                }
+                // Frames 22 and 23 put the chip 6 above the options row, closer than the row is to the toolbar
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s6),
+                ) {
+                    val review = state.templates.review
+                    val offer = state.templates.offer
+                    val chip = Modifier.padding(horizontal = Layout.screenMargin)
+                    when {
+                        comparing -> Unit
+                        review != null -> TemplateReviewStrip(review, actions.templates, chip)
+                        offer != null -> TemplateOfferStrip(offer, actions.templates, chip)
                     }
+                    when {
+                        layer != null && layerActions != null -> {
+                            LayerOptionsRow(layer, layerActions)
+                        }
 
-                    state.tool == EditorTool.Select && selection.parts.isNotEmpty() -> {
-                        SelectEditRow(
-                            selection = selection,
-                            newLayerStyle = state.newLayerStyle,
-                            onCombineSelect = actions.selection.onCombineSelect,
-                            onFillClick = actions.selection.onFillClick,
-                            onShapeSelect = actions.selection.onShapeSelect,
-                        )
-                    }
+                        state.tool == EditorTool.Select && selection.parts.isNotEmpty() -> {
+                            SelectEditRow(
+                                selection = selection,
+                                newLayerStyle = state.newLayerStyle,
+                                onCombineSelect = actions.selection.onCombineSelect,
+                                onFillClick = actions.selection.onFillClick,
+                                onShapeSelect = actions.selection.onShapeSelect,
+                            )
+                        }
 
-                    state.tool == EditorTool.Select -> {
-                        SelectShapeRow(selection.shape, actions.selection.onShapeSelect)
-                    }
+                        state.tool == EditorTool.Select -> {
+                            SelectShapeRow(selection.shape, actions.selection.onShapeSelect)
+                        }
 
-                    else -> {
-                        BrushOptionsRow(
-                            brush = state.brush,
-                            snapToLayers = state.snapToLayers,
-                            onBrushOptionsClick = actions.onBrushOptionsClick,
-                            onSnapToLayersClick = actions.onSnapToLayersClick,
-                            modifier = Modifier.fillMaxWidth(),
-                            ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
-                            rulerActions = actions.ruler,
-                        )
+                        else -> {
+                            BrushOptionsRow(
+                                brush = state.brush,
+                                snapToLayers = state.snapToLayers,
+                                onBrushOptionsClick = actions.onBrushOptionsClick,
+                                onSnapToLayersClick = actions.onSnapToLayersClick,
+                                modifier = Modifier.fillMaxWidth(),
+                                ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
+                                rulerActions = actions.ruler,
+                            )
+                        }
                     }
                 }
                 EditorToolbar(
@@ -831,6 +894,7 @@ private fun ReadyChrome(
                     rulerOn = ruler.isOn,
                     onRulerClick = actions.ruler.onToggle,
                     onToolSelect = actions.onToolSelect,
+                    onCropClick = actions.crop.onCropClick,
                 )
             }
         }

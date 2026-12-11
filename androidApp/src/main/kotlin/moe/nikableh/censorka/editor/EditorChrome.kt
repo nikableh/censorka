@@ -557,7 +557,7 @@ private fun OptionChip(
 
 /**
  * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3 and Ruler toggles the
- * ruler, frame 5. Brush and Select pick the tool. Crop draws as drawn and does nothing until its milestone.
+ * ruler, frame 5. Brush and Select pick the tool. Crop opens frame 12.
  */
 @Composable
 fun EditorToolbar(
@@ -568,6 +568,7 @@ fun EditorToolbar(
     rulerOn: Boolean = false,
     onRulerClick: () -> Unit = {},
     onToolSelect: (EditorTool) -> Unit = {},
+    onCropClick: () -> Unit = {},
 ) {
     Row(
         modifier = modifier,
@@ -599,8 +600,7 @@ fun EditorToolbar(
                 ToolbarDivider()
                 RulerToggle(on = rulerOn, onClick = onRulerClick)
                 ToolbarDivider()
-                // Crop draws as frame 2 does and does nothing until its own milestone
-                ToolItem(R.drawable.ic_crop, stringResource(R.string.editor_crop), selected = false, onClick = {})
+                ToolItem(R.drawable.ic_crop, stringResource(R.string.editor_crop), selected = false, onClick = onCropClick)
             }
         }
         StyleButton(newLayerStyle, onStyleClick)

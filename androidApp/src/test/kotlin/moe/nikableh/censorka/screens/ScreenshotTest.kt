@@ -60,6 +60,7 @@ import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
+import moe.nikableh.censorka.ui.editor.TemplateReview
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -429,6 +430,59 @@ class ScreenshotTest(
                 ),
             )
         })
+
+    @Test
+    fun editorTemplates() =
+        shoot("editor_templates", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
+        })
+
+    @Test
+    fun editorTemplateMenu() =
+        shoot("editor_template_menu", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
+        }) {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Shipping label")).performClick()
+        }
+
+    @Test
+    fun editorTemplateOffer() =
+        shoot("editor_template_offer", { EditorContent(EditorFixtures.ready(EditorFixtures.empty, templates = EditorFixtures.templates)) })
+
+    @Test
+    fun editorTemplateApplied() =
+        shoot("editor_template_applied", {
+            val review = TemplateReview("Shipping label", layerCount = 4)
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.templateApplied,
+                    templates = EditorFixtures.templates.copy(offer = null, review = review),
+                ),
+            )
+        })
+
+    @Test
+    fun editorTemplateSave() =
+        shoot("editor_template_save", {
+            val document = EditorFixtures.fiveLayers.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    sheet = EditorSheet.Layers,
+                    dialog =
+                        EditorDialog.SaveTemplate(
+                            document.imageSize,
+                            layerCount = 4,
+                            text = "Shipping label",
+                            confirm = Availability.Available,
+                        ),
+                ),
+            )
+        })
+
+    @Test
+    fun editorCrop() = shoot("editor_crop", { EditorContent(EditorFixtures.ready(EditorFixtures.empty, crop = EditorFixtures.crop)) })
 
     @Test
     fun editorRulerSnapMenu() =

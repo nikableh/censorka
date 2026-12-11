@@ -180,6 +180,18 @@ fun DrawScope.drawLayerOutline(
     handles.forEach { knob(it, SpecGaps.layerKnob.toPx() / 2, overlay.accent, line) }
 }
 
+/** Frame 23's outline on a layer a template added: a dashed lime line with an ink keyline outside it. */
+fun DrawScope.drawReviewOutline(
+    corners: List<Offset>,
+    keyline: List<Offset>,
+) {
+    val overlay = OverlayColors
+    closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(Strokes.overlayKeyline.toPx())) }
+    closedPath(corners)?.let {
+        drawPath(it, overlay.accent, style = Stroke(Strokes.regular.toPx(), pathEffect = dashes(SpecGaps.matchDash, SpecGaps.matchGap)))
+    }
+}
+
 private fun closedPath(corners: List<Offset>): Path? {
     if (corners.size < 2) return null
     return Path().apply {

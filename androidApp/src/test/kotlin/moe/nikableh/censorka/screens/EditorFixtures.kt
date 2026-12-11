@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
@@ -35,12 +36,19 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
+import moe.nikableh.censorka.domain.template.Template
+import moe.nikableh.censorka.domain.template.TemplateApplied
+import moe.nikableh.censorka.domain.template.TemplateFromDocument
+import moe.nikableh.censorka.domain.template.applyTo
+import moe.nikableh.censorka.domain.template.availabilityFor
+import moe.nikableh.censorka.domain.template.toTemplate
 import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EyedropperReads
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
+import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
@@ -51,6 +59,9 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.TemplateOffer
+import moe.nikableh.censorka.ui.editor.TemplateRow
+import moe.nikableh.censorka.ui.editor.TemplatesState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -160,7 +171,9 @@ object EditorFixtures {
 
     fun images(document: Document): EditorImages {
         val preview = runBlocking { renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined) }
-        return EditorImages(preview.original.asImageBitmap(), preview.redacted.asImageBitmap())
+        val redacted = preview.redacted.asImageBitmap()
+        // With no transform the preview is already in the source frame that crop draws
+        return EditorImages(preview.original.asImageBitmap(), redacted, cropSource = redacted.takeIf { document.transform.isIdentity })
     }
 
     fun thumbnail(document: Document) =
@@ -227,6 +240,8 @@ object EditorFixtures {
         tool: EditorTool = EditorTool.Brush,
         selection: SelectionState = SelectionState(),
         layersPanel: LayersPanelState = layersPanel(history.document),
+        templates: TemplatesState = TemplatesState(),
+        crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
         sourcePath = "/draft/source",
@@ -243,6 +258,8 @@ object EditorFixtures {
         history = history.toHistoryState(),
         sheet = sheet,
         dialog = dialog,
+        templates = templates,
+        crop = crop,
     )
 
     /** Frame 11's panel: rows top first, a locked row refusing style and delete, as the ViewModel builds it. */
@@ -281,6 +298,73 @@ object EditorFixtures {
                 ),
         )
     }
+
+    /** Frame 23's layers, three bars and the smart fill region, which Shipping label saves. */
+    private val shippingLayers: Document by lazy {
+        listOf(bar(80f, 124f), bar(102f, 156f), bar(160f, 124f, height = 17f))
+            .fold(Document(imageSize)) { doc, shape ->
+                doc.addLayer(shape, RedactionStyle.Solid()).first
+            }.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+            .first
+    }
+
+    val shippingLabel: Template by lazy { shippingLayers.template("shipping", "Shipping label") }
+
+    /** Frames 21 and 41: Shipping label fits the image, three templates from other sizes do not. */
+    val templates: TemplatesState by lazy {
+        val others =
+            listOf(
+                bars("chat", "Chat screenshot", ImageSize(1080, 2400), 2),
+                bars("order", "Order confirmation", ImageSize(1240, 1754), 5),
+                bars("boarding", "Boarding pass", ImageSize(1920, 1080), 3),
+            )
+        TemplatesState(
+            fitting = listOf(shippingLabel.row()),
+            otherSizes = others.map { it.row() },
+            offer = TemplateOffer(shippingLabel.id, shippingLabel.name),
+        )
+    }
+
+    /** Frame 23: Shipping label applied to the receipt, its four layers waiting for Done. */
+    val templateApplied: History by lazy {
+        val applied = shippingLabel.applyTo(empty.document) as TemplateApplied.Applied
+        empty.record(HistoryLabel.ApplyTemplate(shippingLabel.name, applied.layers.size), applied.document)
+    }
+
+    /** Frame 12: the receipt straightened 2.5 degrees anticlockwise under a frame inset from the edges. */
+    val crop: CropState by lazy {
+        CropState(CropEdit(imageSize, straightenDegrees = -2.5f, frame = Rect(60f, 80f, 656f, 876f)))
+    }
+
+    private fun Document.template(
+        id: String,
+        name: String,
+    ) = (toTemplate(name, id) as TemplateFromDocument.Created).template
+
+    /** A template of [count] bars down the left of an image of [size]. */
+    private fun bars(
+        id: String,
+        name: String,
+        size: ImageSize,
+        count: Int,
+    ): Template {
+        val w = size.width.toFloat()
+        val h = size.height.toFloat()
+        return (0 until count)
+            .fold(Document(size)) { doc, i ->
+                val y = h * (0.12f + i * 0.1f)
+                val shape =
+                    LayerShape.Stroke(
+                        points = listOf(Point(w * 0.12f, y), Point(w * (0.55f + 0.08f * (i % 2)), y)),
+                        width = size.shorterSide * 0.05f,
+                        tip = TipShape.Square,
+                        caps = EndCaps.Flat,
+                    )
+                doc.addLayer(shape, RedactionStyle.Solid()).first
+            }.template(id, name)
+    }
+
+    private fun Template.row() = TemplateRow(id, name, imageSize, layers, availabilityFor(EditorFixtures.imageSize))
 
     /** Frames 8 and 9: the receipt's four lines under 17 high bars. */
     val fourBars: History by lazy { bars(17f) }

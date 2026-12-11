@@ -1342,7 +1342,7 @@ private fun LayerShape.isKeepable(): Boolean =
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 
 private fun Template.toRow(size: ImageSize): TemplateRow =
-    TemplateRow(id = id, name = name, imageSize = imageSize, layerCount = layers.size, apply = availabilityFor(size))
+    TemplateRow(id = id, name = name, imageSize = imageSize, layers = layers, apply = availabilityFor(size))
 
 /** The chip of frame 23, named after the latest template applied at or below the current step. */
 private fun History.templateReview(): TemplateReview? {

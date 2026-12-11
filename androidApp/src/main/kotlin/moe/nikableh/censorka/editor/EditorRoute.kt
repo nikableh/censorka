@@ -20,6 +20,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -87,14 +88,25 @@ fun EditorRoute(
         val rendered = previewRendering.render(document.copy(layers = document.layers.filterNot { it.id == id }), bitmap, source)
         value = rendered?.let { id to it.redacted.asImageBitmap() }
     }
+    // Crop turns and flips the image as it is before any transform, so one render lasts the whole session
+    val cropping = ready?.crop != null
+    val cropSource by produceState<ImageBitmap?>(null, base, sampler, ready?.document, cropping) {
+        value = null
+        if (!cropping) return@produceState
+        val bitmap = base ?: return@produceState
+        val source = sampler ?: return@produceState
+        val document = ready?.document ?: return@produceState
+        value = previewRendering.render(document.copy(transform = ImageTransform()), bitmap, source)?.redacted?.asImageBitmap()
+    }
     val images =
-        remember(preview, withoutLayer) {
+        remember(preview, withoutLayer, cropSource) {
             preview?.let {
                 EditorImages(
                     it.original.asImageBitmap(),
                     it.redacted.asImageBitmap(),
                     withoutLayer?.second,
                     withoutLayer?.first,
+                    cropSource,
                 )
             }
         }
@@ -138,11 +150,12 @@ fun EditorRoute(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = ready != null && !ready.closed,
         onBackCompleted = {
-            // Back while the eyedropper aims or match angle waits leaves that mode, as its Cancel does
+            // Back while the eyedropper aims, match angle waits or crop is open leaves that mode, as its Cancel does
             val current = viewModel.uiState.value as? EditorUiState.Ready
             when {
                 current?.pickingColour == true -> viewModel.onColourPickCancelled()
                 current?.ruler?.matchingAngle == true -> viewModel.onMatchAngleCancelled()
+                current?.crop != null && current.dialog == null -> viewModel.onCropCancelled()
                 else -> viewModel.onCloseClicked()
             }
         },
@@ -180,91 +193,129 @@ fun EditorRoute(
         rulerState = rulerState,
         actions =
             remember(viewModel) {
-                EditorActions(
-                    onCloseClick = viewModel::onCloseClicked,
-                    onUndoClick = viewModel::onUndoClicked,
-                    onRedoClick = viewModel::onRedoClicked,
-                    onHistoryClick = viewModel::onHistoryClicked,
-                    onHistoryStepClick = viewModel::onHistoryStepClicked,
-                    onSheetDismiss = viewModel::onSheetDismissed,
-                    onSnapToLayersClick = viewModel::onSnapToLayersToggled,
-                    onCloseConfirm = viewModel::onCloseConfirmed,
-                    onDialogDismiss = {
-                        // Keeping the image turns down a share that was waiting for it to close
-                        if ((viewModel.uiState.value as? EditorUiState.Ready)?.dialog is EditorDialog.CloseConfirm) {
-                            currentOnLeaveRequestDrop()
-                        }
-                        viewModel.onDialogDismissed()
-                    },
-                    onUserMessageShown = viewModel::onUserMessageShown,
+                editorActions(
+                    viewModel = viewModel,
                     onCompareChange = { comparing = it },
                     onLeave = { currentOnLeave() },
-                    onBrushOptionsClick = viewModel::onBrushOptionsClicked,
-                    onStyleClick = viewModel::onStyleClicked,
-                    onStrokeDrawn = viewModel::onStrokeDrawn,
-                    brush =
-                        BrushSheetActions(
-                            onWidthChange = viewModel::onBrushWidthChanged,
-                            onTipSelect = viewModel::onBrushTipSelected,
-                            onCapsSelect = viewModel::onBrushCapsSelected,
-                            onFixedSizeToggle = viewModel::onBrushFixedSizeToggled,
-                        ),
-                    style =
-                        StyleSheetActions(
-                            onKindSelect = viewModel::onStyleKindSelected,
-                            onStrengthChange = viewModel::onStyleStrengthChanged,
-                            onColourSelect = viewModel::onStyleColourSelected,
-                            onWidthChange = viewModel::onLayerWidthChanged,
-                            onCustomColourClick = viewModel::onCustomColourClicked,
-                            onEyedropperClick = viewModel::onEyedropperClicked,
-                        ),
-                    onColourPick = viewModel::onColourPicked,
-                    onColourPickCancel = viewModel::onColourPickCancelled,
-                    onDialogTextChange = viewModel::onDialogTextChanged,
-                    onDialogConfirm = viewModel::onDialogConfirmed,
-                    ruler =
-                        RulerActions(
-                            onToggle = viewModel::onRulerToggled,
-                            onRotate = viewModel::onRulerRotated,
-                            onAngleClick = viewModel::onRulerAngleClicked,
-                            onSnapStepSelect = viewModel::onSnapStepSelected,
-                            onMatchAngleClick = viewModel::onMatchAngleClicked,
-                            onMatchAngleFinish = viewModel::onMatchAngleFinished,
-                            onMatchAngleCancel = viewModel::onMatchAngleCancelled,
-                        ),
-                    onToolSelect = viewModel::onToolSelected,
-                    onLayersClick = viewModel::onLayersClicked,
-                    selection =
-                        SelectionActions(
-                            onShapeSelect = viewModel::onSelectionShapeSelected,
-                            onCombineSelect = viewModel::onSelectionCombineSelected,
-                            onSelectionDraw = viewModel::onSelectionDrawn,
-                            onSelectionChange = viewModel::onSelectionChanged,
-                            onFillClick = viewModel::onSelectionFillClicked,
-                            onImageTap = viewModel::onImageTapped,
-                            onImageLongPress = viewModel::onImageLongPressed,
-                            onLayerChange = viewModel::onLayerChanged,
-                        ),
-                    layers =
-                        LayerActions(
-                            onStyleClick = viewModel::onLayerStyleClicked,
-                            onAdjustClick = viewModel::onLayerAdjustClicked,
-                            onNudge = viewModel::onLayerNudged,
-                            onGrowClick = viewModel::onLayerGrowClicked,
-                            onShrinkClick = viewModel::onLayerShrinkClicked,
-                            onDuplicateClick = viewModel::onLayerDuplicateClicked,
-                            onHiddenToggle = viewModel::onLayerHiddenToggled,
-                            onLockedToggle = viewModel::onLayerLockedToggled,
-                            onDeleteClick = viewModel::onLayerDeleteClicked,
-                            onOpacityChange = viewModel::onLayerOpacityChanged,
-                            onRenameClick = viewModel::onLayerRenameClicked,
-                            onCheck = viewModel::onLayerChecked,
-                            onReorder = viewModel::onLayerReordered,
-                            onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
-                            // Frame 40's dialog is drawn in the next step, until then the button stays inert
-                            onSaveTemplateClick = {},
-                        ),
+                    onLeaveRequestDrop = { currentOnLeaveRequestDrop() },
                 )
             },
     )
 }
+
+/** Every editor callback bound to [viewModel]. The Compose tests drive the real ViewModel through it. */
+internal fun editorActions(
+    viewModel: EditorViewModel,
+    onCompareChange: (Boolean) -> Unit,
+    onLeave: () -> Unit,
+    onLeaveRequestDrop: () -> Unit,
+): EditorActions =
+    EditorActions(
+        onCloseClick = viewModel::onCloseClicked,
+        onUndoClick = viewModel::onUndoClicked,
+        onRedoClick = viewModel::onRedoClicked,
+        onHistoryClick = viewModel::onHistoryClicked,
+        onHistoryStepClick = viewModel::onHistoryStepClicked,
+        onSheetDismiss = viewModel::onSheetDismissed,
+        onSnapToLayersClick = viewModel::onSnapToLayersToggled,
+        onCloseConfirm = viewModel::onCloseConfirmed,
+        onDialogDismiss = {
+            // Keeping the image turns down a share that was waiting for it to close
+            if ((viewModel.uiState.value as? EditorUiState.Ready)?.dialog is EditorDialog.CloseConfirm) {
+                onLeaveRequestDrop()
+            }
+            viewModel.onDialogDismissed()
+        },
+        onUserMessageShown = viewModel::onUserMessageShown,
+        onUserMessageAction = viewModel::onUserMessageActionClicked,
+        onCompareChange = onCompareChange,
+        onLeave = onLeave,
+        onBrushOptionsClick = viewModel::onBrushOptionsClicked,
+        onStyleClick = viewModel::onStyleClicked,
+        onStrokeDrawn = viewModel::onStrokeDrawn,
+        brush =
+            BrushSheetActions(
+                onWidthChange = viewModel::onBrushWidthChanged,
+                onTipSelect = viewModel::onBrushTipSelected,
+                onCapsSelect = viewModel::onBrushCapsSelected,
+                onFixedSizeToggle = viewModel::onBrushFixedSizeToggled,
+            ),
+        style =
+            StyleSheetActions(
+                onKindSelect = viewModel::onStyleKindSelected,
+                onStrengthChange = viewModel::onStyleStrengthChanged,
+                onColourSelect = viewModel::onStyleColourSelected,
+                onWidthChange = viewModel::onLayerWidthChanged,
+                onCustomColourClick = viewModel::onCustomColourClicked,
+                onEyedropperClick = viewModel::onEyedropperClicked,
+            ),
+        onColourPick = viewModel::onColourPicked,
+        onColourPickCancel = viewModel::onColourPickCancelled,
+        onDialogTextChange = viewModel::onDialogTextChanged,
+        onDialogConfirm = viewModel::onDialogConfirmed,
+        ruler =
+            RulerActions(
+                onToggle = viewModel::onRulerToggled,
+                onRotate = viewModel::onRulerRotated,
+                onAngleClick = viewModel::onRulerAngleClicked,
+                onSnapStepSelect = viewModel::onSnapStepSelected,
+                onMatchAngleClick = viewModel::onMatchAngleClicked,
+                onMatchAngleFinish = viewModel::onMatchAngleFinished,
+                onMatchAngleCancel = viewModel::onMatchAngleCancelled,
+            ),
+        onToolSelect = viewModel::onToolSelected,
+        onLayersClick = viewModel::onLayersClicked,
+        selection =
+            SelectionActions(
+                onShapeSelect = viewModel::onSelectionShapeSelected,
+                onCombineSelect = viewModel::onSelectionCombineSelected,
+                onSelectionDraw = viewModel::onSelectionDrawn,
+                onSelectionChange = viewModel::onSelectionChanged,
+                onFillClick = viewModel::onSelectionFillClicked,
+                onImageTap = viewModel::onImageTapped,
+                onImageLongPress = viewModel::onImageLongPressed,
+                onLayerChange = viewModel::onLayerChanged,
+            ),
+        layers =
+            LayerActions(
+                onStyleClick = viewModel::onLayerStyleClicked,
+                onAdjustClick = viewModel::onLayerAdjustClicked,
+                onNudge = viewModel::onLayerNudged,
+                onGrowClick = viewModel::onLayerGrowClicked,
+                onShrinkClick = viewModel::onLayerShrinkClicked,
+                onDuplicateClick = viewModel::onLayerDuplicateClicked,
+                onHiddenToggle = viewModel::onLayerHiddenToggled,
+                onLockedToggle = viewModel::onLayerLockedToggled,
+                onDeleteClick = viewModel::onLayerDeleteClicked,
+                onOpacityChange = viewModel::onLayerOpacityChanged,
+                onRenameClick = viewModel::onLayerRenameClicked,
+                onCheck = viewModel::onLayerChecked,
+                onReorder = viewModel::onLayerReordered,
+                onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
+                onSaveTemplateClick = viewModel::onSaveTemplateClicked,
+            ),
+        templates =
+            TemplateActions(
+                onTemplatesClick = viewModel::onTemplatesClicked,
+                onApplyClick = viewModel::onTemplateApplyClicked,
+                onOfferDismiss = viewModel::onTemplateOfferDismissed,
+                onReviewUndoClick = viewModel::onTemplateReviewUndoClicked,
+                onReviewDoneClick = viewModel::onTemplateReviewDoneClicked,
+                onRenameClick = viewModel::onTemplateRenameClicked,
+                onDeleteClick = viewModel::onTemplateDeleteClicked,
+            ),
+        crop =
+            CropActions(
+                onCropClick = viewModel::onCropClicked,
+                onTurnLeftClick = viewModel::onCropTurnLeftClicked,
+                onTurnRightClick = viewModel::onCropTurnRightClicked,
+                onFlipHorizontalClick = viewModel::onCropFlipHorizontalClicked,
+                onFlipVerticalClick = viewModel::onCropFlipVerticalClicked,
+                onStraightenChange = viewModel::onCropStraightenChanged,
+                onAspectSelect = viewModel::onCropAspectSelected,
+                onRectChange = viewModel::onCropRectChanged,
+                onResetClick = viewModel::onCropResetClicked,
+                onApplyClick = viewModel::onCropApplyClicked,
+                onCancel = viewModel::onCropCancelled,
+            ),
+    )

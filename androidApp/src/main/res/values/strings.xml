@@ -311,4 +311,42 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <string name="templates_title">Templates</string>
+    <string name="templates_fits">Fits this image, %1$d × %2$d</string>
+    <string name="templates_other_sizes">Other sizes</string>
+    <string name="templates_empty">No templates left. Save one from the layers panel.</string>
+    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
+    <string name="template_apply">Apply</string>
+    <string name="template_apply_named">Apply %1$s</string>
+    <string name="template_offer_subtitle">Template fits this image</string>
+    <string name="template_offer_open">%1$s, open templates</string>
+    <string name="template_applied">%1$s applied</string>
+    <string name="template_save_for">For images of %1$d × %2$d</string>
+    <string name="template_save">Save</string>
+    <string name="template_rename_title">Rename template</string>
+    <string name="crop_title">Crop</string>
+    <string name="crop_cancel">Cancel crop</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_apply">Apply</string>
+    <string name="crop_straighten">Straighten</string>
+    <string name="crop_aspect_free">Free</string>
+    <string name="crop_aspect_original">Original</string>
+    <string name="crop_turn_left">Turn left 90 degrees</string>
+    <string name="crop_turn_right">Turn right 90 degrees</string>
+    <string name="crop_flip_horizontal">Flip horizontally</string>
+    <string name="crop_flip_vertical">Flip vertically</string>
+    <string name="aspect_one_one" translatable="false">1:1</string>
+    <string name="crop_angle" translatable="false">%1$s°</string>
+    <plurals name="template_layers">
+        <item quantity="one">%1$d layer</item>
+        <item quantity="other">%1$d layers</item>
+    </plurals>
+    <plurals name="template_check">
+        <item quantity="one">Check this layer</item>
+        <item quantity="other">Check these %1$d layers</item>
+    </plurals>
+    <plurals name="template_save_body">
+        <item quantity="one">Saves where the visible layer sits and its style. No image content is saved.</item>
+        <item quantity="other">Saves where the %1$d visible layers sit and their styles. No image content is saved.</item>
+    </plurals>
 </resources>

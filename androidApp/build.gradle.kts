@@ -57,4 +57,5 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     testImplementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.okio)
 }

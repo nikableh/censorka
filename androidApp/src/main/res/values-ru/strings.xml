@@ -317,4 +317,46 @@
         <item quantity="many">Выбрано %1$d</item>
         <item quantity="other">Выбрано %1$d</item>
     </plurals>
+    <string name="templates_title">Шаблоны</string>
+    <string name="templates_fits">Подходят к этому изображению, %1$d × %2$d</string>
+    <string name="templates_other_sizes">Другие размеры</string>
+    <string name="templates_empty">Шаблонов не осталось. Сохраните шаблон из панели слоёв.</string>
+    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
+    <string name="template_apply">Применить</string>
+    <string name="template_apply_named">Применить «%1$s»</string>
+    <string name="template_offer_subtitle">Шаблон подходит к этому изображению</string>
+    <string name="template_offer_open">%1$s, открыть шаблоны</string>
+    <string name="template_applied">Шаблон «%1$s» применён</string>
+    <string name="template_save_for">Для изображений %1$d × %2$d</string>
+    <string name="template_save">Сохранить</string>
+    <string name="template_rename_title">Переименовать шаблон</string>
+    <string name="crop_title">Обрезка</string>
+    <string name="crop_cancel">Отменить обрезку</string>
+    <string name="crop_reset">Сбросить</string>
+    <string name="crop_apply">Применить</string>
+    <string name="crop_straighten">Выравнивание</string>
+    <string name="crop_aspect_free">Свободно</string>
+    <string name="crop_aspect_original">Исходные</string>
+    <string name="crop_turn_left">Повернуть влево на 90 градусов</string>
+    <string name="crop_turn_right">Повернуть вправо на 90 градусов</string>
+    <string name="crop_flip_horizontal">Отразить по горизонтали</string>
+    <string name="crop_flip_vertical">Отразить по вертикали</string>
+    <plurals name="template_layers">
+        <item quantity="one">%1$d слой</item>
+        <item quantity="few">%1$d слоя</item>
+        <item quantity="many">%1$d слоёв</item>
+        <item quantity="other">%1$d слоя</item>
+    </plurals>
+    <plurals name="template_check">
+        <item quantity="one">Проверьте %1$d слой</item>
+        <item quantity="few">Проверьте эти %1$d слоя</item>
+        <item quantity="many">Проверьте эти %1$d слоёв</item>
+        <item quantity="other">Проверьте эти %1$d слоя</item>
+    </plurals>
+    <plurals name="template_save_body">
+        <item quantity="one">Сохраняет положение и стиль %1$d видимого слоя. Содержимое изображения не сохраняется.</item>
+        <item quantity="few">Сохраняет положение и стили %1$d видимых слоёв. Содержимое изображения не сохраняется.</item>
+        <item quantity="many">Сохраняет положение и стили %1$d видимых слоёв. Содержимое изображения не сохраняется.</item>
+        <item quantity="other">Сохраняет положение и стили %1$d видимого слоя. Содержимое изображения не сохраняется.</item>
+    </plurals>
 </resources>

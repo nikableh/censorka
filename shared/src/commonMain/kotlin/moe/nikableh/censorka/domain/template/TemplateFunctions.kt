@@ -76,6 +76,9 @@ fun Template.applyTo(document: Document): TemplateApplied {
     return TemplateApplied.Applied(result, added)
 }
 
+/** This layer's shape in pixels of an image of [size], where applying the template would put it. */
+fun TemplateLayer.shapeIn(size: ImageSize): LayerShape = Scale(size).toPixels(shape)
+
 /** Templates that fit [size] first, then the rest, each group in saved order. */
 fun List<Template>.sortedForPicker(size: ImageSize): List<Template> {
     val (fitting, other) = partition { it.imageSize == size }

@@ -87,7 +87,7 @@ import kotlin.math.abs
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
- * new place and More opens frame 20's menu. Save as template draws as frame 11 does and does nothing until templates.
+ * new place and More opens frame 20's menu. Save as template opens frame 40.
  */
 @Composable
 fun LayersSheet(
