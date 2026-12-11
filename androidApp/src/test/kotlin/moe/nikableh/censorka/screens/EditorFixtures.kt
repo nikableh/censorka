@@ -16,6 +16,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -26,6 +27,7 @@ import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
@@ -41,9 +43,13 @@ import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.LayerRow
+import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.RulerState
+import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
@@ -218,6 +224,9 @@ object EditorFixtures {
         pickingColour: Boolean = false,
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
+        tool: EditorTool = EditorTool.Brush,
+        selection: SelectionState = SelectionState(),
+        layersPanel: LayersPanelState = layersPanel(history.document),
     ) = EditorUiState.Ready(
         document = history.document,
         sourcePath = "/draft/source",
@@ -228,16 +237,80 @@ object EditorFixtures {
         pickingColour = pickingColour,
         ruler = ruler,
         loupe = loupe,
-        layersPanel =
-            LayersPanelState(
-                rows = emptyList(),
-                deleteChecked = Availability.Unavailable(UnavailableReason.NoLayersChecked),
-                saveAsTemplate = Availability.Available,
-            ),
+        tool = tool,
+        selection = selection,
+        layersPanel = layersPanel,
         history = history.toHistoryState(),
         sheet = sheet,
         dialog = dialog,
     )
+
+    /** Frame 11's panel: rows top first, a locked row refusing style and delete, as the ViewModel builds it. */
+    fun layersPanel(
+        document: Document,
+        checked: Set<LayerId> = emptySet(),
+    ) = LayersPanelState(
+        rows =
+            document.layers.reversed().map { layer ->
+                val edit = if (layer.locked) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
+                LayerRow(layer, changeStyle = edit, delete = edit)
+            },
+        checked = checked,
+        deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
+        saveAsTemplate = Availability.Available,
+    )
+
+    /** Frames 10 and 19: the layer [id] selected on the image. */
+    fun layerSelection(
+        document: Document,
+        id: LayerId,
+        adjustOpen: Boolean = false,
+    ): SelectionState {
+        val layer = document.layer(id)
+        return SelectionState(
+            layer =
+                LayerSelection(
+                    id = id,
+                    edit = Availability.Available,
+                    delete = Availability.Available,
+                    grow = Availability.Available,
+                    shrink = Availability.Available,
+                    adjustOpen = adjustOpen,
+                    layer = layer,
+                    box = layer?.shape?.shownBounds(document.imageSize, document.transform),
+                ),
+        )
+    }
+
+    /** Frames 8 and 9: the receipt's four lines under 17 high bars. */
+    val fourBars: History by lazy { bars(17f) }
+
+    /**
+     * Frames 10, 11, 19, 20 and 39: four 24 px bars and the smart fill region. Stroke 2 is hidden and Stroke 1 locked,
+     * as frame 11 lists them.
+     */
+    val fiveLayers: History by lazy {
+        var history = bars(12f)
+        val (next, region) = history.document.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+        history = history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
+        val layers = history.document.layers
+        val doc =
+            history.document
+                .updateLayer(layers[1].id) { it.copy(hidden = true) }
+                .updateLayer(layers[0].id) { it.copy(locked = true) }
+        history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
+    }
+
+    private fun bars(height: Float): History {
+        var history = History.start(Document(imageSize))
+        var doc = history.document
+        listOf(80f to 124f, 102f to 156f, 124f to 112f, 160f to 124f).forEach { (top, width) ->
+            val (next, layer) = doc.addLayer(bar(top, width, height), RedactionStyle.Solid())
+            history = history.record(HistoryLabel.AddStroke(layer.ref), next)
+            doc = next
+        }
+        return history
+    }
 
     // Inset so the straightened image covers the whole crop, as the crop tool would keep it
     private fun cropFourThree(): Rect {

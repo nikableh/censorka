@@ -29,10 +29,15 @@ import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -49,8 +54,10 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
+import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -304,6 +311,126 @@ class ScreenshotTest(
         }
 
     @Test
+    fun editorSelectDraw() =
+        shoot("editor_select_draw", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fourBars,
+                    tool = EditorTool.Select,
+                    selection = SelectionState(shape = SelectionShape.Polygon),
+                    loupe = false,
+                ),
+            )
+        }) {
+            PolygonCorners.forEach { corner ->
+                compose.onRoot().performTouchInput {
+                    down(0, dp(imageDp(corner)))
+                    up(0)
+                }
+            }
+            compose.onRoot().performTouchInput { down(0, dp(imageDp(PolygonFinger))) }
+        }
+
+    @Test
+    fun editorSelectEdit() =
+        shoot("editor_select_edit", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fourBars,
+                    tool = EditorTool.Select,
+                    selection =
+                        SelectionState(
+                            parts = listOf(RegionPart(CombineOp.Add, ZoomedSelection)),
+                            fill = Availability.Available,
+                            subtract = Availability.Available,
+                        ),
+                    loupe = false,
+                ),
+                view = { transformBy(Offset.Zero, ZoomedPan * DENSITY, ZOOMED, ZOOMED_TURN) },
+            )
+        }) {
+            compose.onRoot().performTouchInput { down(0, dp(ZoomedHandle)) }
+        }
+
+    @Test
+    fun editorLayerSelect() =
+        shoot("editor_layer_select", {
+            val document = EditorFixtures.fiveLayers.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    tool = EditorTool.Select,
+                    selection = EditorFixtures.layerSelection(document, document.layers[2].id),
+                ),
+            )
+        })
+
+    @Test
+    fun editorLayerAdjust() =
+        shoot("editor_layer_adjust", {
+            val document = EditorFixtures.fiveLayers.document
+            val selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true)
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    tool = EditorTool.Select,
+                    selection =
+                        selection.copy(
+                            layer = selection.layer?.copy(layer = document.layers[2].copy(previewOpacity = FRAME_OPACITY)),
+                        ),
+                ),
+            )
+        })
+
+    @Test
+    fun editorLayers() =
+        shoot("editor_layers", {
+            val document = EditorFixtures.fiveLayers.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    sheet = EditorSheet.Layers,
+                    layersPanel = EditorFixtures.layersPanel(document, checked = setOf(document.layers[3].id, document.layers[2].id)),
+                ),
+            )
+        })
+
+    @Test
+    fun editorLayerMenu() =
+        shoot("editor_layer_menu", {
+            val document = EditorFixtures.fiveLayers.document
+            val faded = document.updateLayer(document.layers[3].id) { it.copy(previewOpacity = FRAME_OPACITY) }
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    sheet = EditorSheet.Layers,
+                    layersPanel = EditorFixtures.layersPanel(faded, checked = setOf(document.layers[3].id)),
+                ),
+            )
+        }) {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            compose
+                .onNodeWithContentDescription(
+                    context.getString(R.string.layers_row_more, context.getString(R.string.layer_stroke, 4)),
+                ).performClick()
+        }
+
+    @Test
+    fun editorLayerRename() =
+        shoot("editor_layer_rename", {
+            val document = EditorFixtures.fiveLayers.document
+            val layer = document.layers[3]
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    sheet = EditorSheet.Layers,
+                    dialog = EditorDialog.RenameLayer(layer.id, layer.ref, "Account number"),
+                    layersPanel = EditorFixtures.layersPanel(document, checked = setOf(layer.id)),
+                ),
+            )
+        })
+
+    @Test
     fun editorRulerSnapMenu() =
         shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
             val label =
@@ -401,11 +528,12 @@ class ScreenshotTest(
         comparing: Boolean = false,
         pixels: EditorPixels = EditorPixels.None,
         ruler: RulerViewState? = null,
+        view: CanvasViewState.() -> Unit = {},
     ) = EditorScreen(
         state = state,
         images = remember(state.document) { EditorFixtures.images(state.document) },
         comparing = comparing,
-        viewState = remember { CanvasViewState() },
+        viewState = remember { CanvasViewState().apply(view) },
         actions = EditorActions(),
         pixels = pixels,
         rulerState = remember { ruler ?: RulerViewState() },
@@ -484,6 +612,23 @@ class ScreenshotTest(
         private const val TWIST_REACH = 70f
         private const val TWIST_DEGREES = 32.0
         private const val TWIST_STEPS = 8
+
+        /** Frame 8's three placed polygon corners and the finger, in the frames' 358 by 478 image. */
+        private val PolygonCorners = listOf(122.1f to 321.4f, 236.4f to 255.4f, 273.4f to 319.5f)
+        private val PolygonFinger = 170f to 388.4f
+
+        /**
+         * Frame 9's view, 3.2 times and turned 30 degrees, panned so the image lands where the frame draws it. The pan
+         * is in dp from the fit centre at 195 and 420.
+         */
+        private const val ZOOMED = 3.2f
+        private const val ZOOMED_TURN = 30f
+        private val ZoomedPan = Offset(-112.84f, -283.76f)
+
+        /** Frame 9's selection, upright on screen in the turned view, and the corner handle the finger holds. */
+        private val ZoomedSelection = RegionPrimitive.Rectangle(Point(395.5f, 640.9f), 264f, 148f, -30f)
+        private val ZoomedHandle = 215f to 510.4f
+        private const val FRAME_OPACITY = 0.4f
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
