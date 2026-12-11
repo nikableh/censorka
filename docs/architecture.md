@@ -1,6 +1,6 @@
 # Censorka architecture decisions
 
-Draft of 2026-12-10, checked against the design canvas notes and [theme.md](theme.md) on 2026-12-11. Nothing has been built yet.
+Draft of 2026-12-10, checked against the design canvas notes and [theme.md](theme.md) on 2026-12-11. Milestone 1 (Bootstrap) was built on 2026-12-11, see [Bootstrap results](#bootstrap-results).
 
 This file merges two research reports into one set of decisions. The evidence stays in the reports, and each decision links to the section that backs it.
 
@@ -283,7 +283,7 @@ Evidence for this section is in [research/languages-and-stores.md](research/lang
 - `FAIL_ON_PROJECT_REPOS`, build cache, configuration cache, parallel execution
 - LF line endings for every text file, set in `.gitattributes` with `* text=auto eol=lf`, so checkouts match on Windows and Linux whatever `core.autocrlf` says. The one exception is `.bat` and `.cmd` files, which keep CRLF because `cmd.exe` misreads labels in LF batch files. Binary types are marked `binary`. Add new binary types there when they appear
 - `targetSdk` set explicitly, never left to default to `compileSdk`
-- Android Lint in CI with `checkDependencies = true` so `shared` is covered, and a baseline
+- Android Lint in CI with `checkDependencies = true` so `shared` is covered, and a baseline. `checkDependencies` alone does not reach `shared`. At bootstrap a planted `NewApi` error in `shared/androidMain` went unreported until `shared` also applied `com.android.lint`, which adds `:shared:lintAndroidMain` to `check`
 - ktlint 1.8.x through Spotless, plus the compose-rules ruleset. No detekt until 2.0 is stable
 - dependency-analysis plugin for unused dependencies
 - No product flavors (see Play and F-Droid). An opt-in debug `applicationIdSuffix` so a debug build installs beside the release (from Sift's rewrite)
@@ -367,7 +367,11 @@ F-Droid's docs say `baseline.prof` is not always deterministic. If F-Droid's bui
 
 ## Version baseline
 
-Use the [Google report's version table](research/google-guidance.md#version-baseline-december-2026), minus Room 3, KSP and Ktor. The pins that remain are Kotlin 2.5.0, AGP 9.5.x with Gradle 9.6.0, Compose BOM 2026.12.00 with Material 3 1.5.0, Navigation 3 1.2.2, Material 3 Adaptive 1.3.0, Lifecycle 2.11.1, DataStore 1.3.0, kotlinx.serialization 1.13.0, Metro 1.6.1, compileSdk 37.1 and targetSdk 37. The Kotlin and AGP fallback pairs in that table still apply.
+Use the [Google report's version table](research/google-guidance.md#version-baseline-december-2026), minus Room 3, KSP and Ktor. The pins that remain are Kotlin 2.5.0, AGP 9.5.x with Gradle 9.6.0, Compose BOM 2026.12.00 with Material 3 1.5.0, Navigation 3 1.2.2, Material 3 Adaptive 1.3.0, Lifecycle 2.11.1, DataStore 1.3.0, kotlinx.serialization 1.13.0, Metro 1.6.1, compileSdk 37.2 and targetSdk 37. The Kotlin and AGP fallback pairs in that table still apply.
+
+compileSdk moved from 37.1 to 37.2 on 2026-12-11 (decided by the user at bootstrap). 37.2 is Android 17 QPR2, the newest stable minor since 2026-12-03. Compose 1.13 asks for at least 37.1, and AGP's table lists 9.4.0 as the minimum for 37.2. The DSL is `compileSdk { version = release(37) { minorApiLevel = 2 } }`, in `android { }` for the app and in `kotlin { android { } }` for `shared`.
+
+The bootstrap build of 2026-12-11 passed `./gradlew check` with Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0 and Metro 1.6.1, so the default pair stays. Tooling pins the doc did not give are Spotless 8.12.0, ktlint 1.8.0, compose-rules 0.6.10 and dependency-analysis 3.21.0. ktlint 2.0 changed its rule set API, so stay on 1.8 until compose-rules supports 2.0. dependency-analysis 3.21.0 warns that it is tested only up to AGP 9.3.1.
 
 ## To confirm
 
@@ -381,7 +385,7 @@ These are defaults I picked. Change any of them before the bootstrap build.
 
 ## Not verified
 
-- Nothing was built. The version pins, compileSdk 37.1 on AGP 9.5, and the Kotlin 2.5.0 pairings come from release notes only
+- The bootstrap build covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1 and compileSdk 37.2 with a ViewModel, Compose and Material 3 1.5.0. Navigation 3, Adaptive, DataStore and kotlinx.serialization are pinned but not built yet
 - The Compose BOM mapping in the Google report was inferred from the order of rows on the mapping page
 - The Sift report's KMP library names were not checked against current docs. This doc relies on the Google report for those
 - The editor model, gesture split and image pipeline sections are my inference and are backed by neither report
@@ -393,6 +397,19 @@ These are defaults I picked. Change any of them before the bootstrap build.
 - The design check of 2026-12-11 read the canvas notes and the text of the Settings and Export frames, not every frame's drawing
 - Roboto Flex's variable weight axis at 650 on the chosen `minSdk`, and the size the two bundled fonts add to the APK
 - Whether the splash screen API plays the tilt and land animation as drawn, on which API levels, and what older versions show instead
+
+## Bootstrap results
+
+Measured on 2026-12-11 on the API 37.0 emulator (Android 17, x86_64 Google Play image) with a throwaway probe app that is not in the repository. Emulator codecs are software codecs, so encoder results say nothing about real phones.
+
+- **Photo picker URIs.** A picked image comes back as `content://media/picker/0/com.android.providers.media.photopicker/media/<id>`. The query returns only `PickerMediaColumns`. `RELATIVE_PATH` is null, `_data` is a synthetic `/sdcard/.transforms/synthetic/picker/...` path and the display name is `<id>.png`, not the file's name. `takePersistableUriPermission` for read works
+- **Writing a picker URI.** `openOutputStream` throws `SecurityException: PhotoPicker Uris can only be accessed to read`. `MediaStore.createWriteRequest` throws `IllegalArgumentException: All requested items must be referenced by specific ID`. Same folder and Overwrite therefore cannot work for an image opened through the photo picker. This conflicts with the save location section and waits for a decision
+- **Album and same folder inserts.** With no permissions declared, inserting into `Pictures/Censorka/` with `IS_PENDING` works, and so does inserting into another app's folder such as `Pictures/SiftTest/Screens/` when the relative path is known
+- **Shared images.** An image shared from the Files app arrives as a `com.android.externalstorage.documents` URI. Reading works, and persisting the grant fails. After the process is killed in the background, restoring the task from Recents still reads the URI. After a force stop, reading the stored URI fails. So the grant follows the task, not the process
+- **Pasted images.** Reading the clip before the window has focus returns null. After focus, a content URI from another app reads, and persisting the grant fails. After a force stop, reading the stored URI fails
+- **Encoding.** `Bitmap.compress` writes JPEG, PNG, WEBP_LOSSY and WEBP_LOSSLESS. The emulator has software HEVC and AV1 encoders with constant quality mode. No HEIC or AVIF image encoder was tested
+- **Decoding.** `ImageDecoder.isMimeTypeSupported` is true for HEIF, AVIF, WebP, JPEG and PNG on API 37. No sample HEIC, AVIF or Ultra HDR file was decoded, and nothing ran on API 33
+- **Locale config.** `generateLocaleConfig` writes `en`, `ru`, `uk`, `sr` and `sr-Latn`, with `defaultLocale="en"`. `localeFilters` accepts `b+sr+Latn`
 
 ## Build order
 

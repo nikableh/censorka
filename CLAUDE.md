@@ -35,7 +35,16 @@ Never build anything listed under "Not in scope", even as a stub.
 
 ## Build and test
 
-Nothing is built yet. Milestone 1 of the build order creates the Gradle setup. Once it exists, replace this paragraph with the real commands: the full check, the `shared` tests, the screenshot tests and installing the debug build.
+Gradle runs on JDK 21 through `JAVA_HOME`. The Android SDK needs platform `android-37.2` and build-tools 36.0.0. On Windows use `.\gradlew.bat` in place of `./gradlew`.
+
+- `./gradlew check` is the full check. It runs Spotless (ktlint with compose-rules), Android Lint on the app and on `shared`, the `shared` tests and the release manifest check that fails on `INTERNET`
+- `./gradlew :shared:testAndroidHostTest` runs the `shared` tests. `commonTest` runs as Android host tests, because Android is the only target
+- `./gradlew spotlessApply` fixes formatting. A compose-rules finding has to be fixed by hand
+- `./gradlew :androidApp:installDebug` installs the debug build on a running emulator or device. Add `-Pcensorka.debugSuffix=true` to install it beside a release build as `moe.nikableh.censorka.debug`
+- `./gradlew buildHealth` writes dependency advice to `build/reports/dependency-analysis/`. It is advisory and not part of `check`
+- Lint baselines are `androidApp/lint-baseline.xml` and `shared/lint-baseline.xml`. The app baseline holds only `MissingApplicationIcon`, which milestone 2 removes with the launcher icon
+
+There are no screenshot tests yet. Roborazzi arrives in milestone 2.
 
 ## Git
 
