@@ -23,9 +23,9 @@ import kotlin.math.sqrt
 /**
  * Reads the source at full resolution. [BitmapRegionDecoder] decodes the stored pixel grid without the EXIF
  * orientation, so rectangles map through [ExifOrientation] on the way in and pixels on the way out. Its reference
- * page lists JPEG, PNG, WebP, HEIF and AVIF without saying from which API level. AVIF and any other type, a file it
- * refuses, and one whose oriented size disagrees with the document fall back to one [ImageDecoder] decode kept for
- * the reader's life.
+ * page lists JPEG, PNG, WebP, HEIF and AVIF without saying from which API level. AVIF and any other type, PNG or WebP
+ * with any orientation but normal, a file it refuses, and one whose oriented size disagrees with the document fall
+ * back to one [ImageDecoder] decode kept for the reader's life.
  * That decode is at full size up to [FALLBACK_BUDGET] pixels and sampled down past it.
  */
 class AndroidSourceRegionReaders(
@@ -52,6 +52,9 @@ class AndroidSourceRegionReaders(
             } catch (e: IOException) {
                 return null
             }
+        // The size check after opening cannot catch a decoder that skips a flip or a half turn. ImageDecoder applies
+        // EXIF orientation to JPEG and HEIF, but PNG eXIf and WebP EXIF support on API 33 is unconfirmed
+        if (orientation != ExifOrientation.Normal && bounds.outMimeType !in ORIENTATION_APPLIED_TYPES) return null
         val decoder =
             try {
                 BitmapRegionDecoder.newInstance(path)
@@ -172,6 +175,9 @@ class AndroidSourceRegionReaders(
 
     private companion object {
         val ORIENTED_TYPES = setOf("image/jpeg", "image/png", "image/webp", "image/heif", "image/heic")
+
+        /** Types whose EXIF orientation ImageDecoder, which measured the document, is known to apply. */
+        val ORIENTATION_APPLIED_TYPES = setOf("image/jpeg", "image/heif", "image/heic")
 
         /** 64 MB of ARGB, a 16 MP photo at full size. */
         const val FALLBACK_BUDGET = 16L * 1024 * 1024
