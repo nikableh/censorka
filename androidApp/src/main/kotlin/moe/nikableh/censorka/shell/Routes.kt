@@ -11,3 +11,7 @@ data object SettingsKey : NavKey
 
 @Serializable
 data object AboutKey : NavKey
+
+/** The editor always loads the autosaved draft, so the key carries nothing. */
+@Serializable
+data object EditorKey : NavKey

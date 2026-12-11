@@ -96,7 +96,21 @@ class ThemeTokensTest {
         assertDp("components.emptyState.art with a card", art[1], ComponentSizes.emptyStateArtWithCard)
         assertDp("components.radio.ring", leaf("components.radio.ring"), ComponentSizes.radioRing)
         assertDp("components.radio.dot", leaf("components.radio.dot"), ComponentSizes.radioDot)
+        assertDp("components.topBarButton.width", leaf("components.topBarButton.width"), ComponentSizes.topBarButtonWidth)
+        assertDp("components.badge.minSize", leaf("components.badge.minSize"), ComponentSizes.badgeMin)
+        assertDp("components.tooltip.height", leaf("components.tooltip.height"), ComponentSizes.tooltipHeight)
+        val selected = numbersIn(text("components.toolbar.selectedItem"))
+        assertDp("components.toolbar.selectedItem width", selected[0], ComponentSizes.toolbarSelectedItemWidth)
+        val divider = numbersIn(text("components.toolbar.divider"))
+        assertDp("components.toolbar.divider height", divider[1], ComponentSizes.toolbarDividerHeight)
+        assertDp("components.styleButton.glyph", numbersIn(text("components.styleButton.glyph"))[0], ComponentSizes.styleGlyph)
+        val handle = numbersIn(text("components.sheet.handle"))
+        assertDp("components.sheet.handle width", handle[0], ComponentSizes.sheetHandleWidth)
+        assertDp("components.sheet.handle height", handle[1], ComponentSizes.sheetHandleHeight)
     }
+
+    private fun text(path: String): String =
+        group(path.substringBeforeLast('.')).getValue(path.substringAfterLast('.')).jsonPrimitive.content
 
     @Test
     fun elevations() {

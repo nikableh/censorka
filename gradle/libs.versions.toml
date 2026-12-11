@@ -15,6 +15,7 @@ lifecycle = "2.11.1"
 coroutines = "1.11.0"
 turbine = "1.2.1"
 navigation3 = "1.2.2"
+navigationevent = "1.1.1"
 datastore = "1.3.0"
 okio = "3.18.2"
 serialization = "1.13.0"
@@ -27,6 +28,7 @@ composeRules = "0.6.10"
 dependencyAnalysis = "3.21.0"
 
 [libraries]
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }

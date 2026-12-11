@@ -25,6 +25,8 @@ data class CensorkaColors(
     val onSurfaceDisabled: Color,
     val scrim: Color,
     val overlay: OverlayColors = OverlayColors,
+    /** Dark theme drops the level 1 shadow and the edge hairline, as `elevation` says. */
+    val isDark: Boolean = false,
 )
 
 /** Shapes and text styles M3 has no slot for. */
@@ -53,13 +55,14 @@ object CensorkaTheme {
         get() = LocalCensorkaExtras.current
 }
 
-private fun ColorRoles.censorkaColors() =
+private fun ColorRoles.censorkaColors(dark: Boolean = false) =
     CensorkaColors(
         canvas = canvas,
         floatingSurface = floatingSurface,
         onSurfaceMuted = onSurfaceMuted,
         onSurfaceDisabled = onSurfaceDisabled,
         scrim = scrim,
+        isDark = dark,
     )
 
 // The tokens fill 26 slots. The rest take the nearest listed role so no M3 baseline colour shows.
@@ -125,7 +128,7 @@ fun CensorkaTheme(
 ) {
     val roles = if (darkTheme) DarkRoles else LightRoles
     CompositionLocalProvider(
-        LocalCensorkaColors provides roles.censorkaColors(),
+        LocalCensorkaColors provides roles.censorkaColors(darkTheme),
         LocalCensorkaExtras provides CensorkaExtras(),
     ) {
         MaterialExpressiveTheme(

@@ -74,4 +74,118 @@
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
     <string name="message_image_not_supported">This image format is not supported</string>
+    <!-- editor -->
+    <string name="editor_zoom" translatable="false">%1$d%%</string>
+    <string name="editor_rotation" translatable="false">%1$d°</string>
+    <string name="editor_brush_size" translatable="false">%1$d px</string>
+    <string name="aspect_four_three" translatable="false">4:3</string>
+    <string name="aspect_sixteen_nine" translatable="false">16:9</string>
+    <string name="colour_hex" translatable="false">#%1$06X</string>
+    <string name="editor_close_image">Close image</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_compare">Hold to compare with the original</string>
+    <string name="editor_original">Original</string>
+    <string name="editor_layers">Layers, %1$d</string>
+    <string name="editor_export">Export</string>
+    <string name="editor_reset_view">Reset view</string>
+    <string name="editor_brush_options">Open brush settings</string>
+    <string name="editor_tip_round">Round tip</string>
+    <string name="editor_tip_square">Square tip</string>
+    <string name="editor_snap">Snap</string>
+    <string name="editor_snap_layers">Layers</string>
+    <string name="editor_snap_layers_description">Snap to layers</string>
+    <string name="editor_tool_brush">Brush</string>
+    <string name="editor_tool_select">Select</string>
+    <string name="editor_ruler">Ruler</string>
+    <string name="editor_crop">Crop and straighten</string>
+    <string name="editor_style_button">Redaction style, %1$s</string>
+    <string name="style_solid">solid</string>
+    <string name="style_blur">blur</string>
+    <string name="style_pixelate">pixelate</string>
+    <string name="style_smart_fill">smart fill</string>
+    <string name="colour_black">black</string>
+    <string name="colour_white">white</string>
+    <string name="shape_rectangle">rectangle</string>
+    <string name="shape_ellipse">ellipse</string>
+    <string name="shape_lasso">lasso</string>
+    <string name="shape_polygon">polygon</string>
+    <string name="layer_stroke">Stroke %1$d</string>
+    <string name="layer_region">Region %1$d</string>
+    <string name="history_title">History</string>
+    <string name="history_subtitle">Tap a step to go back to it</string>
+    <string name="history_now">Now</string>
+    <string name="history_undone">Undone</string>
+    <string name="history_delete">Delete %1$s</string>
+    <string name="history_layer_removed">Layer removed</string>
+    <string name="history_duplicate">Duplicate %1$s</string>
+    <string name="history_style">%1$s style</string>
+    <string name="history_style_change">%1$s to %2$s</string>
+    <string name="history_rename">Rename %1$s</string>
+    <string name="history_default_name">Default name</string>
+    <string name="history_hide">Hide %1$s</string>
+    <string name="history_show">Show %1$s</string>
+    <string name="history_lock">Lock %1$s</string>
+    <string name="history_unlock">Unlock %1$s</string>
+    <string name="history_reorder">Reorder %1$s</string>
+    <string name="history_move">Move %1$s</string>
+    <string name="history_resize">Resize %1$s</string>
+    <string name="history_opacity">%1$s opacity</string>
+    <string name="history_opacity_value">%1$d%% in the editor</string>
+    <string name="history_crop">Crop</string>
+    <string name="history_straightened">straightened %1$s°</string>
+    <string name="history_turned">turned</string>
+    <string name="history_flipped">flipped</string>
+    <string name="aspect_free">free</string>
+    <string name="aspect_original">original ratio</string>
+    <string name="aspect_square">square</string>
+    <string name="history_apply_template">Apply %1$s</string>
+    <string name="history_review_template">Check template layers</string>
+    <string name="close_title">Close without exporting?</string>
+    <string name="close_body_empty">Your changes will be lost. The original image is not changed.</string>
+    <string name="close_keep">Keep editing</string>
+    <string name="editor_failed_title">This image could not be opened</string>
+    <string name="editor_failed_not_found">The saved copy is gone. Open the image again.</string>
+    <string name="editor_failed_damaged">The saved copy is damaged. The original image was not changed.</string>
+    <string name="editor_failed_unreadable">The saved copy of the image does not decode. The original image was not changed.</string>
+    <string name="reason_nothing_to_undo">Nothing to undo</string>
+    <string name="reason_nothing_to_redo">Nothing to redo</string>
+    <string name="reason_template_size_mismatch">Saved from an image of another size</string>
+    <string name="reason_template_name_empty">Type a name</string>
+    <string name="reason_template_has_no_layers">No visible layers to save</string>
+    <string name="reason_layer_at_minimum_size">The layer is as small as it can get</string>
+    <string name="reason_outline_too_tight">The outline is too narrow to move that far</string>
+    <string name="reason_layer_has_no_area">The layer has no area</string>
+    <string name="reason_layer_out_of_range">The layer would go out of range</string>
+    <string name="reason_layer_is_not_a_stroke">Only strokes have a width</string>
+    <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
+    <string name="reason_no_selection">Draw a selection first</string>
+    <string name="reason_no_layers_checked">Check a layer first</string>
+    <string name="reason_layer_locked">The layer is locked</string>
+    <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 179</string>
+    <string name="reason_colour_hex_invalid">Type six hex digits</string>
+    <plurals name="editor_brush_size_description">
+        <item quantity="one">Brush size %d pixel</item>
+        <item quantity="other">Brush size %d pixels</item>
+    </plurals>
+    <plurals name="history_delete_many">
+        <item quantity="one">Delete %d layer</item>
+        <item quantity="other">Delete %d layers</item>
+    </plurals>
+    <plurals name="history_layers_removed">
+        <item quantity="one">%d layer removed</item>
+        <item quantity="other">%d layers removed</item>
+    </plurals>
+    <plurals name="history_layers_to_check">
+        <item quantity="one">%d layer to check</item>
+        <item quantity="other">%d layers to check</item>
+    </plurals>
+    <plurals name="history_layers_checked">
+        <item quantity="one">%d layer checked</item>
+        <item quantity="other">%d layers checked</item>
+    </plurals>
+    <plurals name="close_body">
+        <item quantity="one">The %d redaction layer will be lost. The original image is not changed.</item>
+        <item quantity="other">The %d redaction layers will be lost. The original image is not changed.</item>
+    </plurals>
 </resources>

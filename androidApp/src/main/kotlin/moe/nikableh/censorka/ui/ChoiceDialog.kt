@@ -164,7 +164,7 @@ private fun Modifier.bleedStart(amount: Dp) =
 
 /** Sets the dialog window's dim to the theme scrim, which differs between light and dark. */
 @Composable
-private fun DialogScrim() {
+internal fun DialogScrim() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     val alpha = CensorkaTheme.colors.scrim.alpha
     SideEffect { window?.setDimAmount(alpha) }

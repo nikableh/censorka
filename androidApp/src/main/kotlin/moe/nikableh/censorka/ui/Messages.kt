@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -34,6 +35,30 @@ fun UserMessage.text(): String =
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
     }
+
+/** The reason an action is refused, shown in a tooltip or under the control. */
+@Composable
+fun UnavailableReason.text(): String =
+    stringResource(
+        when (this) {
+            UnavailableReason.NothingToUndo -> R.string.reason_nothing_to_undo
+            UnavailableReason.NothingToRedo -> R.string.reason_nothing_to_redo
+            UnavailableReason.TemplateSizeMismatch -> R.string.reason_template_size_mismatch
+            UnavailableReason.TemplateNameEmpty -> R.string.reason_template_name_empty
+            UnavailableReason.TemplateHasNoLayers -> R.string.reason_template_has_no_layers
+            UnavailableReason.LayerAtMinimumSize -> R.string.reason_layer_at_minimum_size
+            UnavailableReason.OutlineTooTight -> R.string.reason_outline_too_tight
+            UnavailableReason.LayerHasNoArea -> R.string.reason_layer_has_no_area
+            UnavailableReason.LayerOutOfRange -> R.string.reason_layer_out_of_range
+            UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
+            UnavailableReason.StrokeHasNoDirection -> R.string.reason_stroke_has_no_direction
+            UnavailableReason.NoSelection -> R.string.reason_no_selection
+            UnavailableReason.NoLayersChecked -> R.string.reason_no_layers_checked
+            UnavailableReason.LayerLocked -> R.string.reason_layer_locked
+            UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid
+            UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
+        },
+    )
 
 /** Shows [message] once and calls [onConsume] when it has gone. Sticky messages wait for a dismiss. */
 @Composable

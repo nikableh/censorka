@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.start
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +47,7 @@ private val IconPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20)
 @Composable
 fun DraftCardView(
     card: DraftCard,
+    thumbnail: ImageBitmap?,
     onRestoreClick: () -> Unit,
     onDiscardClick: () -> Unit,
     onDismissDamagedClick: () -> Unit,
@@ -52,7 +56,7 @@ fun DraftCardView(
     when (card) {
         is DraftCard.Restore -> {
             StartCard(
-                lead = { RestoreThumbnail() },
+                lead = { RestoreThumbnail(thumbnail) },
                 title = stringResource(R.string.start_restore_title),
                 body = pluralStringResource(R.plurals.start_restore_layers, card.layerCount, card.layerCount),
                 meta = stringResource(R.string.start_restore_meta),
@@ -160,14 +164,18 @@ private fun LeadTile(
     }
 }
 
-// The redacted thumbnail of frame 15 needs the renderer from milestone 4, so the slot keeps its size with an icon.
+// Until the draft has been decoded and rendered the slot keeps its size with an icon
 @Composable
-private fun RestoreThumbnail() {
+private fun RestoreThumbnail(thumbnail: ImageBitmap?) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.size(width = SpecGaps.startCardLead, height = SpecGaps.startCardThumbnailHeight),
     ) {
+        if (thumbnail != null) {
+            Image(bitmap = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopStart)
+            return@Surface
+        }
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(R.drawable.ic_image),
@@ -183,7 +191,13 @@ private fun RestoreThumbnail() {
 @Composable
 private fun RestoreCardPreview() {
     CensorkaTheme(darkTheme = false) {
-        DraftCardView(DraftCard.Restore(layerCount = 3), onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+        DraftCardView(
+            DraftCard.Restore(layerCount = 3),
+            thumbnail = null,
+            onRestoreClick = {},
+            onDiscardClick = {},
+            onDismissDamagedClick = {},
+        )
     }
 }
 
@@ -191,7 +205,13 @@ private fun RestoreCardPreview() {
 @Composable
 private fun RestoreCardDarkPreview() {
     CensorkaTheme(darkTheme = true) {
-        DraftCardView(DraftCard.Restore(layerCount = 3), onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+        DraftCardView(
+            DraftCard.Restore(layerCount = 3),
+            thumbnail = null,
+            onRestoreClick = {},
+            onDiscardClick = {},
+            onDismissDamagedClick = {},
+        )
     }
 }
 
@@ -199,7 +219,7 @@ private fun RestoreCardDarkPreview() {
 @Composable
 private fun DamagedCardPreview() {
     CensorkaTheme(darkTheme = false) {
-        DraftCardView(DraftCard.Damaged, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+        DraftCardView(DraftCard.Damaged, thumbnail = null, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
     }
 }
 
@@ -207,6 +227,6 @@ private fun DamagedCardPreview() {
 @Composable
 private fun DamagedCardDarkPreview() {
     CensorkaTheme(darkTheme = true) {
-        DraftCardView(DraftCard.Damaged, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+        DraftCardView(DraftCard.Damaged, thumbnail = null, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
     }
 }

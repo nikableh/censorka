@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -55,6 +56,7 @@ fun StartScreen(
     state: StartUiState,
     actions: StartActions,
     modifier: Modifier = Modifier,
+    restoreThumbnail: ImageBitmap? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(message = state.userMessage, hostState = snackbar, onConsume = actions.onUserMessageConsume)
@@ -80,6 +82,7 @@ fun StartScreen(
                     if (card != null) {
                         DraftCardView(
                             card = card,
+                            thumbnail = restoreThumbnail,
                             onRestoreClick = actions.onRestoreDraftClick,
                             onDiscardClick = actions.onDiscardDraftClick,
                             onDismissDamagedClick = actions.onDismissDamagedDraftClick,
@@ -112,12 +115,14 @@ fun StartScreen(
                             icon = R.drawable.ic_content_paste,
                             onClick = actions.onPasteImageClick,
                             tonal = true,
+                            enabled = !state.opening,
                         )
                     }
                     LargeButton(
                         text = stringResource(R.string.start_open_image),
                         icon = R.drawable.ic_add_photo_alternate,
                         onClick = actions.onOpenImageClick,
+                        enabled = !state.opening,
                     )
                 }
             }

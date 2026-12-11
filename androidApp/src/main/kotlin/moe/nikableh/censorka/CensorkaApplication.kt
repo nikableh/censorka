@@ -12,7 +12,8 @@ import moe.nikableh.censorka.platform.AppPaths
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 
 class CensorkaApplication : Application() {
-    private val dispatchers = AppDispatchers(io = Dispatchers.IO, compute = Dispatchers.Default)
+    /** The editor preview copies and transforms bitmaps on [AppDispatchers.compute]. */
+    val dispatchers = AppDispatchers(io = Dispatchers.IO, compute = Dispatchers.Default)
 
     /** The editor decodes its preview through this. Stateless, so one instance serves the graph and the app. */
     val photoDecoder: AndroidPhotoDecoder by lazy { AndroidPhotoDecoder(dispatchers) }

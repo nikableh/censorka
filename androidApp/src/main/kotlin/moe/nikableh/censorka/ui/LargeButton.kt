@@ -31,6 +31,7 @@ fun LargeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tonal: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val sized = modifier.fillMaxWidth().heightIn(min = Sizes.row)
     val content: @Composable RowScope.() -> Unit = {
@@ -39,8 +40,22 @@ fun LargeButton(
         Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
     if (tonal) {
-        FilledTonalButton(onClick = onClick, modifier = sized, shape = CircleShape, contentPadding = LargePadding, content = content)
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = sized,
+            enabled = enabled,
+            shape = CircleShape,
+            contentPadding = LargePadding,
+            content = content,
+        )
     } else {
-        Button(onClick = onClick, modifier = sized, shape = CircleShape, contentPadding = LargePadding, content = content)
+        Button(
+            onClick = onClick,
+            modifier = sized,
+            enabled = enabled,
+            shape = CircleShape,
+            contentPadding = LargePadding,
+            content = content,
+        )
     }
 }

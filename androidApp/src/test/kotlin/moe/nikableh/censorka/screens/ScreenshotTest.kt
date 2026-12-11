@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
@@ -20,7 +24,11 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.about.AboutScreen
+import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.Settings
+import moe.nikableh.censorka.editor.CanvasViewState
+import moe.nikableh.censorka.editor.EditorActions
+import moe.nikableh.censorka.editor.EditorScreen
 import moe.nikableh.censorka.settings.SettingsActions
 import moe.nikableh.censorka.settings.SettingsScreen
 import moe.nikableh.censorka.start.StartActions
@@ -28,6 +36,10 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
+import moe.nikableh.censorka.ui.editor.BrushState
+import moe.nikableh.censorka.ui.editor.EditorDialog
+import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -92,7 +104,34 @@ class ScreenshotTest(
     fun startWithoutPaste() = shoot("start", { StartContent(false) })
 
     @Test
-    fun startRestore() = shoot("start_restore", { StartContent(true, DraftCard.Restore(layerCount = 3)) })
+    fun startRestore() =
+        shoot("start_restore", {
+            StartContent(true, DraftCard.Restore(layerCount = 3), thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument))
+        })
+
+    @Test
+    fun editor() =
+        shoot("editor", { EditorContent(EditorFixtures.ready(EditorFixtures.idleHistory)) }) {
+            compose.onNodeWithContentDescription(string(R.string.editor_redo)).performTouchInput { longClick() }
+        }
+
+    @Test
+    fun editorCompare() =
+        shoot("editor_compare", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = SquareBrush), comparing = true)
+        })
+
+    @Test
+    fun editorHistory() =
+        shoot("editor_history", { EditorContent(EditorFixtures.ready(EditorFixtures.history31, sheet = EditorSheet.History)) })
+
+    @Test
+    fun editorCloseConfirm() =
+        shoot("editor_close_confirm", {
+            EditorContent(
+                EditorFixtures.ready(EditorFixtures.fourLayers, dialog = EditorDialog.CloseConfirm(layerCount = 4), brush = SquareBrush),
+            )
+        })
 
     @Test
     fun startRestoreFailed() = shoot("start_restore_failed", { StartContent(true, DraftCard.Damaged) })
@@ -157,10 +196,26 @@ class ScreenshotTest(
         paste: Boolean,
         card: DraftCard? = null,
         message: UserMessage? = null,
+        thumbnail: ImageBitmap? = null,
     ) = StartScreen(
         state = StartUiState(showPasteImage = paste, draftCard = card, userMessage = message),
         actions = StartActions(),
+        restoreThumbnail = thumbnail,
     )
+
+    @Composable
+    private fun EditorContent(
+        state: EditorUiState.Ready,
+        comparing: Boolean = false,
+    ) = EditorScreen(
+        state = state,
+        images = remember(state.document) { EditorFixtures.images(state.document) },
+        comparing = comparing,
+        viewState = remember { CanvasViewState() },
+        actions = EditorActions(),
+    )
+
+    private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
     @Composable
     private fun SettingsContent(state: SettingsUiState) = SettingsScreen(state = state, actions = SettingsActions())
@@ -178,6 +233,7 @@ class ScreenshotTest(
 
     companion object {
         private const val COMMIT = "3f9c2a1e"
+        private val SquareBrush = BrushState(tip = TipShape.Square)
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

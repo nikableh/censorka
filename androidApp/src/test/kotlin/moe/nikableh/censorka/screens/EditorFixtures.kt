@@ -1,0 +1,227 @@
+package moe.nikableh.censorka.screens
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerKind
+import moe.nikableh.censorka.domain.document.LayerRef
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.editor.EditorImages
+import moe.nikableh.censorka.platform.AppDispatchers
+import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import moe.nikableh.censorka.render.renderPreview
+import moe.nikableh.censorka.ui.editor.BrushState
+import moe.nikableh.censorka.ui.editor.EditorDialog
+import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.editor.toHistoryState
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * The frames' sample photo, a receipt turned 30 degrees on a brown desk, drawn at twice the frames' 358 by 478, and
+ * the documents the editor frames show over it. Layers go through the real renderer and mask rasterizer.
+ */
+object EditorFixtures {
+    private const val SCALE = 2f
+    val imageSize = ImageSize(716, 956)
+
+    private val dispatchers = AppDispatchers(io = Dispatchers.Unconfined, compute = Dispatchers.Unconfined)
+    private val renderer = RedactionRenderer(AndroidMaskRasterizer(), dispatchers)
+
+    fun photo(): Bitmap {
+        val bitmap = Bitmap.createBitmap(imageSize.width, imageSize.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(SCALE, SCALE)
+        canvas.drawColor(0xFF776B5C.toInt())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = 0xFFB9B1A0.toInt()
+        canvas.drawCircle(333f, 13f, 65f, paint)
+        paint.color = 0xFFD8D2C4.toInt()
+        canvas.drawCircle(333f, 13f, 53f, paint)
+        canvas.save()
+        canvas.rotate(-30f, PAPER_CENTRE_X, PAPER_CENTRE_Y)
+        canvas.translate(PAPER_LEFT, PAPER_TOP)
+        paint.color = 0xFFEDEBE3.toInt()
+        canvas.drawRoundRect(RectF(0f, 0f, 220f, 290f), 3f, 3f, paint)
+        paint.color = 0xFF2E2D2A.toInt()
+        canvas.drawRect(22f, 24f, 114f, 37f, paint)
+        paint.color = 0xFF3B3A36.toInt()
+        listOf(84f, 106f, 128f, 164f).forEach { y -> canvas.drawRect(22f, y, 150f, y + 9f, paint) }
+        paint.color = 0xFF1E1E1C.toInt()
+        for (x in 22 until 142 step 5) canvas.drawRect(x.toFloat(), 200f, x + 2f, 250f, paint)
+        paint.color = 0xFFB4574D.toInt()
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 3f
+        canvas.drawCircle(175f, 227f, 21.5f, paint)
+        canvas.restore()
+        return bitmap
+    }
+
+    /** Frame 2: one black stroke across the receipt's first lines. */
+    val idleHistory: History =
+        History.start(Document(imageSize)).let { history ->
+            val (doc, layer) =
+                history.document.addLayer(
+                    stroke(listOf(20f to 90f, 70f to 95f, 138f to 86f), width = 18f, round = true),
+                    RedactionStyle.Solid(),
+                )
+            history.record(HistoryLabel.AddStroke(layer.ref), doc)
+        }
+
+    /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
+    val history31: History by lazy {
+        var history = History.start(Document(imageSize))
+        val crop = ImageTransform(straightenDegrees = 2f, aspect = AspectPreset.FourThree, crop = cropFourThree())
+        var doc = history.document.copy(transform = crop)
+        history = history.record(HistoryLabel.Crop, doc)
+        val (d1, s1) = doc.addLayer(bar(80f, 124f), RedactionStyle.Solid())
+        history = history.record(HistoryLabel.AddStroke(s1.ref), d1)
+        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.Solid())
+        history = history.record(HistoryLabel.AddRegion(r1.ref, r1.shape.let { (it as LayerShape.Region).firstShape }), d2)
+        doc = d2.updateLayer(r1.id) { it.copy(style = RedactionStyle.SmartFill) }
+        history =
+            history.record(HistoryLabel.ChangeStyle(r1.ref, from = RedactionStyle.Solid().kind, to = RedactionStyle.SmartFill.kind), doc)
+        val (d3, s2) = doc.addLayer(bar(102f, 156f), RedactionStyle.Solid())
+        history = history.record(HistoryLabel.AddStroke(s2.ref), d3)
+        val (d4, s3) = d3.addLayer(bar(124f, 112f), RedactionStyle.Solid())
+        history = history.record(HistoryLabel.AddStroke(s3.ref), d4)
+        // Frame 31 deletes a Stroke 4 that its list never shows being drawn
+        val deleted = LayerRef(LayerKind.Stroke, number = 4, name = null)
+        history = history.record(HistoryLabel.DeleteLayers(listOf(deleted)), d4.copy(nextStrokeNumber = 5))
+        history.jumpTo(5)
+    }
+
+    /** Frames 17 and 36: three bars and the smart fill region, square tip. */
+    val fourLayers: History by lazy {
+        var history = History.start(Document(imageSize))
+        var doc = history.document
+        listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).forEach { shape ->
+            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            history = history.record(HistoryLabel.AddStroke(layer.ref), next)
+            doc = next
+        }
+        val (next, region) = doc.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+        history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
+    }
+
+    /** Frame 15's thumbnail: three bars on the receipt. */
+    val restoreDocument: Document by lazy {
+        listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).fold(Document(imageSize)) { doc, shape ->
+            doc.addLayer(shape, RedactionStyle.Solid()).first
+        }
+    }
+
+    fun images(document: Document): EditorImages {
+        val preview = runBlocking { renderer.renderPreview(document, photo(), Dispatchers.Unconfined) }
+        return EditorImages(preview.original.asImageBitmap(), preview.redacted.asImageBitmap())
+    }
+
+    fun thumbnail(document: Document) =
+        runBlocking {
+            renderer.renderPreview(document, photo(), Dispatchers.Unconfined)
+        }.redacted.asImageBitmap()
+
+    fun ready(
+        history: History,
+        sheet: EditorSheet? = null,
+        dialog: EditorDialog? = null,
+        brush: BrushState = BrushState(),
+    ) = EditorUiState.Ready(
+        document = history.document,
+        sourcePath = "/draft/source",
+        brush = brush,
+        layersPanel =
+            LayersPanelState(
+                rows = emptyList(),
+                deleteChecked = Availability.Unavailable(UnavailableReason.NoLayersChecked),
+                saveAsTemplate = Availability.Available,
+            ),
+        history = history.toHistoryState(),
+        sheet = sheet,
+        dialog = dialog,
+    )
+
+    private fun cropFourThree(): Rect {
+        val height = imageSize.width * 4f / 3f
+        return Rect(0f, 0f, imageSize.width.toFloat(), height.coerceAtMost(imageSize.height.toFloat()))
+    }
+
+    private fun stroke(
+        points: List<Pair<Float, Float>>,
+        width: Float,
+        round: Boolean,
+    ) = LayerShape.Stroke(
+        points = points.map { (x, y) -> paperToImage(x, y) },
+        width = width * SCALE,
+        tip = if (round) TipShape.Round else TipShape.Square,
+        caps = if (round) EndCaps.Round else EndCaps.Flat,
+    )
+
+    /** A 12 high (24 image pixels) black bar on the receipt from x 16, as frames 31 and 36 draw them. */
+    private fun bar(
+        top: Float,
+        width: Float,
+    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = 12f, round = false)
+
+    private fun region(
+        left: Float,
+        top: Float,
+        width: Float,
+        height: Float,
+    ) = LayerShape.Region(
+        listOf(
+            RegionPart(
+                CombineOp.Add,
+                RegionPrimitive.Rectangle(
+                    center = paperToImage(left + width / 2, top + height / 2),
+                    width = width * SCALE,
+                    height = height * SCALE,
+                    rotationDegrees = -30f,
+                ),
+            ),
+        ),
+    )
+
+    private fun paperToImage(
+        x: Float,
+        y: Float,
+    ): Point {
+        val radians = -30.0 * PI / 180.0
+        val dx = x - PAPER_WIDTH / 2
+        val dy = y - PAPER_HEIGHT / 2
+        val rx = dx * cos(radians) - dy * sin(radians)
+        val ry = dx * sin(radians) + dy * cos(radians)
+        return Point(((PAPER_CENTRE_X + rx) * SCALE).toFloat(), ((PAPER_CENTRE_Y + ry) * SCALE).toFloat())
+    }
+
+    private const val PAPER_LEFT = 69f
+    private const val PAPER_TOP = 87f
+    private const val PAPER_WIDTH = 220f
+    private const val PAPER_HEIGHT = 290f
+    private const val PAPER_CENTRE_X = PAPER_LEFT + PAPER_WIDTH / 2
+    private const val PAPER_CENTRE_Y = PAPER_TOP + PAPER_HEIGHT / 2
+}

@@ -100,10 +100,22 @@ object Layout {
     val topAppBar = 108.dp
     val startContentTop = 116.dp
     val snackbarBottomOffset = 100.dp
+    val editorTopBarY = 44.dp
+    val editorZoomChipY = 100.dp
+    val editorOptionsY = 696.dp
+    val editorToolbarY = 752.dp
+    val editorBottomInset = 28.dp
+    val editorContentWidth = 358.dp
 
     val byName: Map<String, Dp>
         get() =
             mapOf(
+                "editor.topBarY" to editorTopBarY,
+                "editor.zoomChipY" to editorZoomChipY,
+                "editor.optionsY" to editorOptionsY,
+                "editor.toolbarY" to editorToolbarY,
+                "editor.bottomInset" to editorBottomInset,
+                "editor.contentWidth" to editorContentWidth,
                 "screenMargin" to screenMargin,
                 "pageMargin" to pageMargin,
                 "topAppBar.height" to topAppBar,
@@ -119,6 +131,14 @@ object ComponentSizes {
     val emptyStateArtWithCard = 140.dp
     val radioRing = 20.dp
     val radioDot = 10.dp
+    val topBarButtonWidth = 80.dp
+    val badgeMin = 20.dp
+    val tooltipHeight = 24.dp
+    val toolbarSelectedItemWidth = 64.dp
+    val toolbarDividerHeight = 24.dp
+    val styleGlyph = 28.dp
+    val sheetHandleWidth = 32.dp
+    val sheetHandleHeight = 4.dp
 
     val byName: Map<String, Dp>
         get() =
@@ -139,4 +159,10 @@ object SpecGaps {
     /** Start card lead, "52 dp tile" and "52 by 70 thumbnail" in the prose of `components.startCard`. */
     val startCardLead = 52.dp
     val startCardThumbnailHeight = 70.dp
+
+    /** The Original pill of frame 17, 32 high. `size.pill` matches the height, the 10 and 14 side padding has no token pair. */
+    val comparePillPaddingStart = 10.dp
+
+    /** The swatch dot in the brush size chip, 14 by 14 in frame 2. */
+    val brushDot = 14.dp
 }

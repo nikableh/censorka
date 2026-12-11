@@ -1,0 +1,126 @@
+package moe.nikableh.censorka.editor
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.outputToSource
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Where the output image sits when the view is reset: centred in the canvas area and scaled to fit it.
+ * [fitScale] is screen pixels per output pixel.
+ */
+data class CanvasFit(
+    val centre: Offset,
+    val fitScale: Float,
+    val outputSize: ImageSize,
+) {
+    val outputCentre: Offset get() = Offset(outputSize.width / 2f, outputSize.height / 2f)
+
+    companion object {
+        fun of(
+            area: Rect,
+            outputSize: ImageSize,
+        ): CanvasFit =
+            CanvasFit(
+                centre = area.center,
+                fitScale = min(area.width / outputSize.width, area.height / outputSize.height),
+                outputSize = outputSize,
+            )
+    }
+}
+
+/**
+ * The two-finger view: zoom relative to the fit, rotation in degrees clockwise and pan in screen pixels from the fit
+ * centre. View state only, never saved and never exported.
+ *
+ * A screen point s shows the output point p where s = fit centre + [pan] + R([rotationDegrees]) * ([zoom] * fit scale *
+ * (p - output centre)).
+ */
+@Stable
+class CanvasViewState {
+    var zoom by mutableFloatStateOf(1f)
+        private set
+    var rotationDegrees by mutableFloatStateOf(0f)
+        private set
+    var pan by mutableStateOf(Offset.Zero)
+        private set
+
+    val isReset: Boolean get() = zoom == 1f && rotationDegrees == 0f && pan == Offset.Zero
+
+    /** What the zoom chip shows: zoom in whole percent and the rotation in whole degrees from -179 to 180. */
+    val zoomPercent: Int get() = (zoom * 100).roundToInt()
+    val rotationShown: Int
+        get() {
+            val whole = rotationDegrees.roundToInt().mod(360)
+            return if (whole > 180) whole - 360 else whole
+        }
+
+    fun reset() {
+        zoom = 1f
+        rotationDegrees = 0f
+        pan = Offset.Zero
+    }
+
+    /**
+     * Applies one step of a two-finger gesture. [centroid] is relative to the fit centre. The point under the
+     * centroid stays under it while zoom and rotation turn about it, and [panChange] then moves everything.
+     */
+    fun transformBy(
+        centroid: Offset,
+        panChange: Offset,
+        zoomChange: Float,
+        rotationChange: Float,
+    ) {
+        val newZoom = (zoom * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val appliedZoom = newZoom / zoom
+        pan = centroid + panChange + (pan - centroid).rotate(rotationChange) * appliedZoom
+        zoom = newZoom
+        rotationDegrees += rotationChange
+    }
+
+    fun outputToScreen(
+        point: Offset,
+        fit: CanvasFit,
+    ): Offset = fit.centre + pan + ((point - fit.outputCentre) * (zoom * fit.fitScale)).rotate(rotationDegrees)
+
+    fun screenToOutput(
+        point: Offset,
+        fit: CanvasFit,
+    ): Offset = fit.outputCentre + (point - fit.centre - pan).rotate(-rotationDegrees) / (zoom * fit.fitScale)
+
+    /** Maps a touch to source image pixels, where layer geometry lives. */
+    fun screenToSource(
+        point: Offset,
+        fit: CanvasFit,
+        imageSize: ImageSize,
+        transform: ImageTransform,
+    ): Point {
+        val output = screenToOutput(point, fit)
+        return outputToSource(Point(output.x, output.y), imageSize, transform)
+    }
+
+    companion object {
+        const val MIN_ZOOM = 0.25f
+        const val MAX_ZOOM = 40f
+    }
+}
+
+private fun Offset.rotate(degrees: Float): Offset {
+    if (degrees == 0f) return this
+    val radians = degrees * PI / 180.0
+    val c = cos(radians).toFloat()
+    val s = sin(radians).toFloat()
+    return Offset(x * c - y * s, x * s + y * c)
+}

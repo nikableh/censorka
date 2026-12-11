@@ -1,7 +1,10 @@
 package moe.nikableh.censorka
 
 import android.app.UiModeManager
+import android.content.ContentResolver
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewTreeObserver
@@ -16,6 +19,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import kotlinx.coroutines.flow.MutableStateFlow
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.shell.CensorkaNavigation
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -25,10 +29,15 @@ class MainActivity : ComponentActivity() {
     private val viewModelFactory by lazy { (application as CensorkaApplication).graph.metroViewModelFactory }
     private val shell: ShellViewModel by viewModels { viewModelFactory }
 
+    /** A shared image waiting for the start screen to import it. Cleared once taken, so it imports only once. */
+    private val sharedImage = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         holdFirstFrameUntilThemeLoads()
+        // A recreated activity still holds the launching intent, and importing it again would replace the draft
+        if (savedInstanceState == null) takeSharedImage(intent)
         setContent {
             val state by shell.uiState.collectAsStateWithLifecycle()
             val mode = state.themeMode ?: return@setContent
@@ -46,10 +55,28 @@ class MainActivity : ComponentActivity() {
             }
             CensorkaTheme(darkTheme = darkTheme) {
                 CompositionLocalProvider(LocalMetroViewModelFactory provides viewModelFactory) {
-                    CensorkaNavigation()
+                    val shared by sharedImage.collectAsStateWithLifecycle()
+                    CensorkaNavigation(sharedImage = shared, onSharedImageTake = { sharedImage.value = null })
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeSharedImage(intent)
+    }
+
+    private fun takeSharedImage(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val uri =
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                ?: intent.clipData
+                    ?.takeIf { it.itemCount > 0 }
+                    ?.getItemAt(0)
+                    ?.uri
+        // Only content URIs: a file URI from another app could point into this app's own storage
+        if (uri?.scheme == ContentResolver.SCHEME_CONTENT) sharedImage.value = uri.toString()
     }
 
     // A first frame in the wrong theme would flash, so the splash stays up until the settings file is read.

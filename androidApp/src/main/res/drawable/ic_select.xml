@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stroke icon traced from the design frame -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M4,7V6a2,2 0,0 1,2 -2h1M10.4,4h3.2M17,4h1a2,2 0,0 1,2 2v1M20,10.4v3.2M20,17v1a2,2 0,0 1,-2 2h-1M13.6,20h-3.2M7,20H6a2,2 0,0 1,-2 -2v-1M4,13.6v-3.2"/>
+</vector>
