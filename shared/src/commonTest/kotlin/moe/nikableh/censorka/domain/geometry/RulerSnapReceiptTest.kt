@@ -29,6 +29,9 @@ class RulerSnapReceiptTest {
     private val bars = listOf(88.5f to 140f, 110.5f to 172f, 132.5f to 128f)
     private val alongFeatures = listOf(16f) + bars.map { it.second }
     private val acrossFeatures = bars.map { it.first }
+
+    // Every bar's start and end as paper (along, across)
+    private val features = bars.flatMap { (y, end) -> listOf(Point(16f, y), Point(end, y)) }
     private val document =
         Document(
             size,
@@ -53,8 +56,18 @@ class RulerSnapReceiptTest {
         features: List<Float>,
     ): Boolean {
         val distances = features.map { abs(it - value) }.sorted()
-        return abs(distances[0] - paperTolerance) < 0.05f || distances[1] - distances[0] < 0.05f
+        return distances.any { abs(it - paperTolerance) < 0.05f } || distances[1] - distances[0] < 0.05f
     }
+
+    // Of the ends within reach along the ruler, the one nearest the new bar's line across it
+    private fun expectedEnd(
+        x: Float,
+        row: Float,
+    ): Float? =
+        features
+            .filter { abs(it.x - x) <= paperTolerance }
+            .minWithOrNull(compareBy<Point> { abs(it.y - row) }.thenBy { abs(it.x - x) })
+            ?.x
 
     @Test
     fun aBarEndSnapsOnlyNearABarEndAlongTheRuler() {
@@ -67,14 +80,15 @@ class RulerSnapReceiptTest {
             while (x <= 240f) {
                 if (!borderline(x, alongFeatures)) {
                     checked++
-                    val near = nearest(x, alongFeatures) <= paperTolerance
+                    val want = expectedEnd(x, row)
+                    val near = want != null
                     val result = rulerStroke(listOf(start, paper(x, row + 7f)), 30f, size, identity, targets, tolerance)
                     val end = toPaper(result.points.last())
                     assertEquals(near, result.snapped, "end at paper $x, $row")
                     assertClose(row, end.y, tolerance = 1e-2f, message = "end at paper $x, $row stays on the line")
-                    if (near) {
+                    if (want != null) {
                         expected++
-                        assertClose(alongFeatures.minBy { abs(it - x) }, end.x, tolerance = 1e-2f, message = "end at paper $x, $row")
+                        assertClose(want, end.x, tolerance = 1e-2f, message = "end at paper $x, $row")
                     }
                     if (result.snapped) snapped++
                 }
@@ -101,6 +115,7 @@ class RulerSnapReceiptTest {
                     val result = rulerStroke(listOf(paper(x, y)), 30f, size, identity, targets, tolerance)
                     val start = toPaper(result.points.single())
                     assertEquals(nearAlong || nearAcross, result.snapped, "start at paper $x, $y")
+                    assertTrue(result.guides.isEmpty(), "start at paper $x, $y draws no guide")
                     val wantX = if (nearAlong) alongFeatures.minBy { abs(it - x) } else x
                     val wantY = if (nearAcross) acrossFeatures.minBy { abs(it - y) } else y
                     assertClose(Point(wantX, wantY), start, tolerance = 1e-2f, message = "start at paper $x, $y")
@@ -115,25 +130,24 @@ class RulerSnapReceiptTest {
 
     @Test
     fun frame18TheEndMeetsTheBarAboveWithAGuideTiltedWithThePaper() {
-        // The finger stops 3 units past the end of the bar above. Frame 18 draws it at 135, which is nearer bar 1's end at 140
-        val result = rulerStroke(listOf(paper(16f, 168.5f), paper(131f, 192.5f)), 30f, size, identity, targets, tolerance)
+        // Frame 18's finger at 135 is 7 units from the bar above's end at 128 and 5 from bar 1's end at 140, two rows up
+        val result = rulerStroke(listOf(paper(16f, 168.5f), paper(135f, 192.5f)), 30f, size, identity, targets, tolerance)
         assertTrue(result.snapped)
         assertClose(Point(16f, 168.5f), toPaper(result.points[0]), tolerance = 1e-2f)
         assertClose(Point(128f, 168.5f), toPaper(result.points[1]), tolerance = 1e-2f)
-        // The start lines up with the column of bar starts, and the end with the third bar's end
-        val endGuide = result.guides.single { toPaper(it.start).x > 100f }
-        assertClose(Point(128f, 132.5f), toPaper(endGuide.start), tolerance = 1e-2f)
-        assertClose(Point(128f, 168.5f), toPaper(endGuide.end), tolerance = 1e-2f)
-        val startGuide = result.guides.single { it != endGuide }
-        assertClose(Point(16f, 88.5f), toPaper(startGuide.start), tolerance = 1e-2f)
-        assertClose(Point(16f, 168.5f), toPaper(startGuide.end), tolerance = 1e-2f)
+        // One guide, as the frame draws: the start in the column of bar starts snaps without one
+        val guide = result.guides.single()
+        assertClose(Point(128f, 132.5f), toPaper(guide.start), tolerance = 1e-2f)
+        assertClose(Point(128f, 168.5f), toPaper(guide.end), tolerance = 1e-2f)
+        val again = rulerStroke(result.points, 30f, size, identity, targets, tolerance)
+        assertClose(result.points[1], again.points[1], tolerance = 1e-2f)
     }
 
     @Test
     fun frame7TheEndClearOfEveryBarEndDoesNotSnap() {
         val result = rulerStroke(listOf(paper(16f, 168.5f), paper(104f, 198.5f)), 30f, size, identity, targets, tolerance)
         assertClose(Point(104f, 168.5f), toPaper(result.points[1]), tolerance = 1e-2f)
-        assertTrue(result.guides.none { toPaper(it.start).x > 20f })
+        assertTrue(result.guides.isEmpty())
     }
 
     private fun paper(

@@ -57,9 +57,9 @@ data class RulerStroke(
  * Locks a stroke to the ruler, frame 7. The stroke starts where the finger landed and ends where the last point lands
  * on the ruler's line through that start, so sideways movement is dropped. With [targets], both ends snap to the
  * [SnapTargets.points] of other layers measured in the ruler's frame, frame 18. The start snaps along the ruler and
- * across it, each on its own. The end only slides along the line, so the bar never bends off the ruler. A guide runs
- * through the snapped point and every feature lined up with it, so on screen it tilts with the ruler. [tolerance] is
- * in image pixels.
+ * across it, each on its own, and draws no guide. The end only slides along the line, so the bar never bends off the
+ * ruler. Its guide runs through the snapped end and every feature lined up with it, so on screen it tilts with the
+ * ruler. [tolerance] is in image pixels.
  *
  * The app calls it on every move for the live bar, and the editor calls it again on the finished stroke, which gives
  * the same points for raw finger points and for points this already returned.
@@ -80,21 +80,35 @@ fun rulerStroke(
     val startAcross = nearestFeature(first.across, features, tolerance) { it.across }
     val startAt = RulerCoordinates(startAlong ?: first.along, startAcross ?: first.across)
     val start = points.first() + axes.shift(startAt.along - first.along, startAt.across - first.across)
-    val startGuides =
-        listOfNotNull(
-            startAlong?.let { guide(start, startAt.along, features, axes.across) { it.along } },
-            startAcross?.let { guide(start, startAt.across, features, axes.along) { it.across } },
-        )
     val startSnapped = startAlong != null || startAcross != null
-    if (points.size == 1) return RulerStroke(listOf(start), startGuides, startSnapped)
+    // Frames 7 and 18 draw no guide at the start, and a start in a column of bar starts would get one on almost every bar
+    if (points.size == 1) return RulerStroke(listOf(start), emptyList(), startSnapped)
     val fingerAlong = axes.coordinates(points.last()).along
     // The end comes from the start and the feature alone, so the guide stays equal while the finger moves and ticks once
-    val endAlong = nearestFeature(fingerAlong, features, tolerance) { it.along }
+    val endAlong = endFeature(fingerAlong, startAt.across, features, tolerance)
     val end = start + axes.shift((endAlong ?: fingerAlong) - startAt.along, 0.0)
-    val guides = startGuides + listOfNotNull(endAlong?.let { guide(end, it, features, axes.across) { it.along } })
+    val guides = listOfNotNull(endAlong?.let { guide(end, it, features, axes.across) { it.along } })
     val snapped = startSnapped || endAlong != null
-    if (end == start) return RulerStroke(listOf(start), guides.distinct(), snapped)
-    return RulerStroke(listOf(start, end), guides.distinct(), snapped)
+    if (end == start) return RulerStroke(listOf(start), guides, snapped)
+    return RulerStroke(listOf(start, end), guides, snapped)
+}
+
+/**
+ * The along coordinate the end snaps to: of the features within reach along the ruler, the one nearest the bar's line
+ * across it, so frame 18's end meets the bar directly above rather than a nearer end two rows up. A feature the finger
+ * already sits on wins, so a stroke this returned relocks to itself.
+ */
+private fun endFeature(
+    fingerAlong: Double,
+    lineAcross: Double,
+    features: List<Pair<RulerCoordinates, Point>>,
+    tolerance: Float,
+): Double? {
+    val inReach = features.map { it.first }.filter { abs(it.along - fingerAlong) <= tolerance }
+    val onFeature = inReach.filter { abs(it.along - fingerAlong) <= ON_FEATURE_EPSILON }
+    return (onFeature.ifEmpty { inReach })
+        .minWithOrNull(compareBy<RulerCoordinates> { abs(it.across - lineAcross) }.thenBy { abs(it.along - fingerAlong) })
+        ?.along
 }
 
 /** A source point measured along the ruler's direction and across it, in source pixels from the source origin. */
@@ -148,5 +162,8 @@ private fun guide(
 }
 
 private const val ALIGNED_EPSILON: Double = 1e-3
+
+// Wider than ALIGNED_EPSILON because a returned end went through Float, which rounds by up to 1e-4 px at 1000 px
+private const val ON_FEATURE_EPSILON: Double = 1e-2
 
 private const val DIRECTION_REACH: Double = 1000.0

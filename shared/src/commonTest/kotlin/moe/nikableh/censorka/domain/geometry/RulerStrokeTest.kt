@@ -168,6 +168,25 @@ class RulerStrokeTest {
         assertEquals(Point(200f, 150f), result.points[0])
         assertEquals(150f, result.points[1].y)
         assertTrue(result.snapped)
+        assertTrue(result.guides.isEmpty())
+    }
+
+    @Test
+    fun theEndPrefersTheFeatureNearestTheBarsLineAndRelocksToItself() {
+        // A level ruler measures along source x and across source y. Far sits 400 px off the bar's line, near 50
+        val far = Point(128f, 100f)
+        val near = Point(134f, 450f)
+        val document = Document(size, layers = listOf(testLayer(1, stroke(far)), testLayer(2, stroke(near))))
+        val endTargets = snapTargets(document, null)
+        val start = Point(20f, 500f)
+        val both = rulerStroke(listOf(start, Point(131f, 500f)), 0f, size, identity, endTargets, tolerance = 8f)
+        assertEquals(Point(134f, 500f), both.points[1])
+        // Only far is in reach of 121, and the finished bar ending on it keeps it although near is now in reach too
+        val onlyFar = rulerStroke(listOf(start, Point(121f, 500f)), 0f, size, identity, endTargets, tolerance = 8f)
+        assertEquals(Point(128f, 500f), onlyFar.points[1])
+        val again = rulerStroke(onlyFar.points, 0f, size, identity, endTargets, tolerance = 8f)
+        assertEquals(onlyFar.points, again.points)
+        assertEquals(onlyFar.guides, again.guides)
     }
 
     @Test
