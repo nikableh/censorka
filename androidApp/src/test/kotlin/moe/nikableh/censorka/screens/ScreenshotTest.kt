@@ -201,13 +201,15 @@ class ScreenshotTest(
 
     @Test
     fun editorStrokeStyle() {
-        val history = EditorFixtures.fourLayers
+        val history = EditorFixtures.fiveLayers
         val layer = history.document.layers[2]
         shoot("editor_stroke_style", {
             EditorContent(
                 EditorFixtures.ready(
                     history,
                     sheet = EditorSheet.LayerStyle(layer.id),
+                    tool = EditorTool.Select,
+                    selection = EditorFixtures.layerSelection(history.document, layer.id),
                     brush = SquareBrush,
                     styleSheet =
                         StyleSheetState(
@@ -372,16 +374,14 @@ class ScreenshotTest(
     fun editorLayerAdjust() =
         shoot("editor_layer_adjust", {
             val document = EditorFixtures.fiveLayers.document
-            val selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true)
+            val faded = document.updateLayer(document.layers[2].id) { it.copy(previewOpacity = FRAME_OPACITY) }
             EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.fiveLayers,
-                    tool = EditorTool.Select,
-                    selection =
-                        selection.copy(
-                            layer = selection.layer?.copy(layer = document.layers[2].copy(previewOpacity = FRAME_OPACITY)),
-                        ),
-                ),
+                EditorFixtures
+                    .ready(
+                        EditorFixtures.fiveLayers,
+                        tool = EditorTool.Select,
+                        selection = EditorFixtures.layerSelection(faded, faded.layers[2].id, adjustOpen = true),
+                    ).copy(document = faded),
             )
         })
 

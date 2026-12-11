@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -467,6 +468,8 @@ private fun SnapStepMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = Modifier.width(ComponentSizes.menuWidth).padding(horizontal = Spacing.s8),
+        // The menu opens above the chip, so a negative y widens the gap to frame 45's
+        offset = DpOffset(-Spacing.s16, -Spacing.s8),
         shape = MaterialTheme.shapes.largeIncreased,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = Elevations.level4,

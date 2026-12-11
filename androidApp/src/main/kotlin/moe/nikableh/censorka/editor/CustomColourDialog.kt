@@ -211,8 +211,9 @@ private fun SaturationValueSquare(
                     }
                 },
     ) {
-        drawRect(Brush.horizontalGradient(listOf(overlay.paper, Color.hsv(hue, 1f, 1f))))
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, overlay.ink.copy(alpha = 1f))))
+        // The ends are the HSV values a finger picks there, so the bottom is value 0, not the overlay ink
+        drawRect(Brush.horizontalGradient(listOf(Hsv(hue, 0f, 1f).color(), Hsv(hue, 1f, 1f).color())))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Hsv(hue, 0f, 0f).color())))
         val knob = Offset(saturation * size.width, (1f - value) * size.height)
         val radius = SpecGaps.colourKnob.toPx() / 2
         drawCircle(Hsv(hue, saturation, value).color(), radius, knob)

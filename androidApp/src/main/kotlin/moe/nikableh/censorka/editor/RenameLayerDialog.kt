@@ -69,9 +69,10 @@ fun RenameLayerDialog(
                 SheetTitle(stringResource(R.string.rename_layer_title))
                 val reason = (dialog.confirm as? Availability.Unavailable)?.reason
                 val container = MaterialTheme.colorScheme.surfaceContainerHigh
+                // The floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
                 OutlinedTextField(
                     state = field,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s20).focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(focus),
                     textStyle = MaterialTheme.typography.bodyLarge,
                     label = { Text(stringResource(R.string.rename_layer_field)) },
                     supportingText = reason?.let { { Text(it.text()) } },

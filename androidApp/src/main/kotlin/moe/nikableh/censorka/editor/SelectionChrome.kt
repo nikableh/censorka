@@ -220,11 +220,13 @@ private fun OptionSegment(
     content: @Composable () -> Unit,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    // The floating look is the light theme's edge. In dark the plain container stands off the photo by colour
+    val edge = floating && !CensorkaTheme.colors.isDark
     ReasonTooltip(reason) { showReason ->
         val container =
             when {
                 selected -> MaterialTheme.colorScheme.primary
-                floating -> CensorkaTheme.colors.floatingSurface
+                edge -> CensorkaTheme.colors.floatingSurface
                 else -> MaterialTheme.colorScheme.surfaceContainerHighest
             }
         val contentColor =
@@ -241,7 +243,7 @@ private fun OptionSegment(
                     .clip(shape)
                     .background(container)
                     .then(
-                        if (floating &&
+                        if (edge &&
                             !selected
                         ) {
                             Modifier.border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, shape)

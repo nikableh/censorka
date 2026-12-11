@@ -156,7 +156,7 @@ fun LayersSheet(
                             .graphicsLayer { translationY = if (index == dragging) dragOffset else shift },
                 )
             }
-            OriginalImageRow()
+            OriginalImageRow(document, original)
         }
         // Shown with nothing checked too, as frame 40 draws it, so checking the first row moves no rows
         if (rows.isNotEmpty()) {
@@ -239,6 +239,7 @@ private fun LayerPanelRow(
     val content = if (checked) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val muted = CensorkaTheme.colors.onSurfaceMuted
     val iconTint = if (layer.hidden) muted else content
+    val trailingTint = if (checked) content else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier =
             modifier
@@ -324,7 +325,7 @@ private fun LayerPanelRow(
             Icon(
                 painterResource(R.drawable.ic_reorder),
                 contentDescription = null,
-                tint = iconTint,
+                tint = trailingTint,
                 modifier = Modifier.size(IconSizes.medium),
             )
         }
@@ -345,7 +346,7 @@ private fun LayerPanelRow(
                 Icon(
                     painterResource(R.drawable.ic_more_vert),
                     contentDescription = null,
-                    tint = content,
+                    tint = trailingTint,
                     modifier = Modifier.size(IconSizes.medium),
                 )
             }
@@ -423,7 +424,7 @@ private fun LayerThumbnail(
                 val output = sourceToOutput(Point(x, y), document.imageSize, document.transform)
                 outputToThumbnail.map(Offset(output.x, output.y))
             }
-        val colour = ink.copy(alpha = alpha)
+        val colour = ink.copy(alpha = ink.alpha * alpha)
         when (val s = layer.shape) {
             is LayerShape.Stroke -> {
                 val path =
@@ -465,7 +466,10 @@ private fun Layer.thumbnailColour(): Color =
     }
 
 @Composable
-private fun OriginalImageRow() {
+private fun OriginalImageRow(
+    document: Document,
+    original: ImageBitmap?,
+) {
     Row(
         modifier =
             Modifier
@@ -476,13 +480,23 @@ private fun OriginalImageRow() {
                 .padding(start = Spacing.s8, end = Spacing.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
+        Canvas(
             Modifier
                 .size(ComponentSizes.sheetRowThumbnail)
                 .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
-        )
+                .border(Strokes.hairline, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
+        ) {
+            if (original == null) return@Canvas
+            val output = outputSize(document.imageSize, document.transform)
+            val scale = maxOf(size.width / output.width, size.height / output.height)
+            val outputToThumbnail =
+                Matrix().apply {
+                    scale(scale, scale)
+                    translate(size.width / (2 * scale) - output.width / 2f, size.height / (2 * scale) - output.height / 2f)
+                }
+            drawOutputImage(original, output, outputToThumbnail, FilterQuality.Low)
+        }
         Column(Modifier.weight(1f).padding(horizontal = Spacing.s12)) {
             Text(text = stringResource(R.string.layers_original), style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(
@@ -568,7 +582,10 @@ private fun LayerMenu(
             onChange = { actions.onOpacityChange(layer.id, it) },
             modifier = Modifier.padding(horizontal = Spacing.s12, vertical = Spacing.s8),
         )
-        HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.s4), color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = Spacing.s8, vertical = Spacing.s4),
+            color = MaterialTheme.colorScheme.outline,
+        )
         MenuItem(R.drawable.ic_edit, stringResource(R.string.layer_rename)) {
             onDismiss()
             actions.onRenameClick(layer.id)
