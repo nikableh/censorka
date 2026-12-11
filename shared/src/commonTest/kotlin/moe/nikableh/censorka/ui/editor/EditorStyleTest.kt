@@ -316,6 +316,21 @@ class EditorStyleTest {
         }
 
     @Test
+    fun aChangeStyleSheetSetsTheColourTheNextSheetKeeps() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Solid(0x123456)))
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            // Layer 1 is solid black
+            editor.viewModel.onLayerStyleClicked(strokeId)
+            editor.viewModel.onSheetDismissed()
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Solid)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(), editor.ready().newLayerStyle)
+        }
+
+    @Test
     fun strengthOutsideTheSliderIsClampedAndIgnoredForSolid() =
         runTest(dispatcher) {
             val editor = editor()
