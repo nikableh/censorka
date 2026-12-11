@@ -82,6 +82,15 @@ class RulerStrokeTest {
     }
 
     @Test
+    fun matchMinimumIsSixteenDpButNeverUnderOnePixel() {
+        assertEquals(8f, matchMinDistance(2f))
+        // At 80 dp per pixel 16 dp is a fifth of a pixel, which the lift refuses, so the live readout must too
+        assertEquals(MIN_MATCH_DISTANCE, matchMinDistance(80f))
+        assertEquals(MIN_MATCH_DISTANCE, matchMinDistance(0f))
+        assertEquals(MIN_MATCH_DISTANCE, matchMinDistance(Float.NaN))
+    }
+
+    @Test
     fun aLockedStrokeDropsSidewaysMovement() {
         val result = rulerStroke(listOf(Point(10f, 10f), Point(50f, 30f), Point(100f, 40f)), 0f, size, identity)
         assertEquals(2, result.points.size)

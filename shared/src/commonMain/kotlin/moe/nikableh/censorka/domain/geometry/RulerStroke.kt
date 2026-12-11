@@ -15,6 +15,12 @@ import kotlin.math.sin
 /** Two match angle points closer than this on screen give no angle. Divide by the view scale for image pixels. */
 const val MATCH_MIN_DISTANCE_DP: Float = 16f
 
+/** The match angle minimum in source pixels at [viewScale] dp per pixel: [MATCH_MIN_DISTANCE_DP] on screen, never under [MIN_MATCH_DISTANCE]. */
+fun matchMinDistance(viewScale: Float): Float {
+    val onScreen = if (viewScale.isFinite() && viewScale > 0f) MATCH_MIN_DISTANCE_DP / viewScale else 0f
+    return maxOf(onScreen, MIN_MATCH_DISTANCE)
+}
+
 /** The ruler angle of the line through two source points, or null when they are closer than [minDistance] pixels. */
 fun matchRulerAngle(
     from: Point,

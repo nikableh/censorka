@@ -157,6 +157,36 @@ class EditorRulerTest {
     }
 
     @Test
+    fun tapOnTheHandleKeepsATypedAngle() {
+        show(ready(RulerState(isOn = true, angleDegrees = 37f)))
+        compose.onNodeWithContentDescription(resources.getString(R.string.ruler_rotate)).performTouchInput {
+            down(0, center)
+            up(0)
+        }
+        compose.waitForIdle()
+        assertTrue(rotations.isEmpty())
+        assertTrue(ticks.isEmpty())
+        assertTrue(strokes.isEmpty())
+    }
+
+    @Test
+    fun twoFingersRestingOnTheBandKeepAMatchedAngle() {
+        show(ready(RulerState(isOn = true, angleDegrees = 3.2f)))
+        compose.onRoot().performTouchInput {
+            down(0, center - Offset(200f, 0f))
+            down(1, center + Offset(200f, 0f))
+            // A pinch without a turn moves the ruler but leaves its angle
+            moveTo(0, center - Offset(180f, 0f))
+            moveTo(1, center + Offset(180f, 0f))
+            up(1)
+            up(0)
+        }
+        compose.waitForIdle()
+        assertTrue(rotations.isEmpty())
+        assertTrue(ticks.isEmpty())
+    }
+
+    @Test
     fun angleChipOpensTheDialog() {
         show(ready(RulerState(isOn = true)))
         compose.onNodeWithContentDescription(resources.getQuantityString(R.plurals.ruler_angle_description, 0, 0)).performClick()

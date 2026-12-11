@@ -52,12 +52,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
-import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
 import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.SnapTargets
+import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.rulerStroke
@@ -388,7 +388,7 @@ private fun liveMatchAngle(
     val drag = rulerState.match ?: return null
     val viewScale = viewState.screenScale(fit) / LocalDensity.current.density
     val document = state.document
-    return matchRulerAngle(drag.from, drag.to, document.imageSize, document.transform, MATCH_MIN_DISTANCE_DP / viewScale)
+    return matchRulerAngle(drag.from, drag.to, document.imageSize, document.transform, matchMinDistance(viewScale))
         ?.roundToInt()
         ?.rem(HALF_TURN)
 }
@@ -434,7 +434,7 @@ private fun lockToRuler(
 
 /**
  * The haptic tick of frames 6 and 18, driven from state: the twist's shown angle moving onto another step, or a
- * live bar's snap guides changing to a new set.
+ * live bar end landing on a snap target it was not on.
  */
 @Composable
 private fun SnapTicks(
@@ -447,7 +447,8 @@ private fun SnapTicks(
     val guides = locked?.guides.orEmpty()
     var lastGuides by remember { mutableStateOf(emptyList<Segment>()) }
     LaunchedEffect(guides) {
-        if (guides.isNotEmpty() && guides != lastGuides && currentEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        // Leaving a target changes the guides too, but only landing on one ticks
+        if (guides.any { it !in lastGuides } && currentEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         lastGuides = guides
     }
     LaunchedEffect(rulerState) {

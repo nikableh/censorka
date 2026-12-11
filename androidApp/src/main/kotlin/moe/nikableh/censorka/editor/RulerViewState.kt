@@ -38,13 +38,21 @@ class RulerFrame(
     val onRotated: (Float) -> Unit,
 )
 
-/** A twist or a handle drag in progress. [shown] is the angle the ruler draws at, snapped while snap is on. */
+/**
+ * A twist or a handle drag in progress. [shown] is the angle the ruler draws at, snapped while snap is on once the
+ * gesture has [turned] past [TWIST_SLOP_DEGREES] from [from], the angle it started at.
+ */
 data class RulerTwist(
     val raw: Float,
     val shown: Float,
     val step: Int?,
     val fingers: List<Offset>,
+    val from: Float = raw,
+    val turned: Boolean = true,
 )
+
+// A touch that never turns this far keeps a typed or matched angle exact instead of snapping it
+const val TWIST_SLOP_DEGREES: Float = 1f
 
 /** Match angle's drag, frame 38: where the finger went down and where it is, in source pixels and on screen. */
 data class MatchDrag(
@@ -122,14 +130,14 @@ class RulerViewState(
     ) {
         rotateCentre = screenCentre(frame)
         rotateFrom = frame.angle to screenAtan(at - rotateCentre)
-        twist = twistAt(frame.angle, frame.step, listOf(at))
+        twist = startAt(frame.angle, frame.step, listOf(at))
     }
 
     fun rotateTo(at: Offset) {
         val (angle, finger) = rotateFrom ?: return
         val current = twist ?: return
         // Screen angles grow clockwise and ruler angles counterclockwise
-        twist = twistAt(angle - (screenAtan(at - rotateCentre) - finger), current.step, listOf(at))
+        twist = twistAt(angle - (screenAtan(at - rotateCentre) - finger), current.step, listOf(at), current)
     }
 
     /** A second finger landed on a gesture that started on the ruler. A handle drag in progress carries on as the twist. */
@@ -138,7 +146,8 @@ class RulerViewState(
         frame: RulerFrame,
     ) {
         rotateFrom = null
-        twist = twistAt(twist?.raw ?: frame.angle, frame.step, fingers)
+        val current = twist
+        twist = if (current != null) twistAt(current.raw, frame.step, fingers, current) else startAt(frame.angle, frame.step, fingers)
     }
 
     /** One step of a twist. [centroid] is in canvas pixels and the ruler turns and moves about it with the fingers. */
@@ -152,12 +161,13 @@ class RulerViewState(
         val current = twist ?: return
         val moved = centroid + pan + rotate(screenCentre(frame) - centroid, rotation)
         centre = frame.view.screenToOutput(moved, frame.fit)
-        twist = twistAt(current.raw - rotation, current.step, fingers)
+        twist = twistAt(current.raw - rotation, current.step, fingers, current)
     }
 
-    /** The twist or handle drag ended. Reports the angle it shows. */
+    /** The twist or handle drag ended. Reports the angle it shows, or nothing when it never turned. */
     fun finishTwist(frame: RulerFrame) {
         val done = twist ?: return
+        if (!done.turned) return cancelTwist()
         twist = null
         rotateFrom = null
         settled = frame.angle to done.shown
@@ -204,11 +214,30 @@ class RulerViewState(
         match = drag
     }
 
+    private fun startAt(
+        angle: Float,
+        step: Int?,
+        fingers: List<Offset>,
+    ) = twistAt(angle, step, fingers, from = angle, turned = false)
+
     private fun twistAt(
         raw: Float,
         step: Int?,
         fingers: List<Offset>,
-    ) = RulerTwist(raw, if (step != null) snapRulerAngle(raw, step) else normalizeRulerAngle(raw), step, fingers)
+        previous: RulerTwist,
+    ) = twistAt(raw, step, fingers, previous.from, previous.turned)
+
+    private fun twistAt(
+        raw: Float,
+        step: Int?,
+        fingers: List<Offset>,
+        from: Float = raw,
+        turned: Boolean = true,
+    ): RulerTwist {
+        val hasTurned = turned || abs(raw - from) >= TWIST_SLOP_DEGREES
+        val shown = if (step != null && hasTurned) snapRulerAngle(raw, step) else normalizeRulerAngle(raw)
+        return RulerTwist(raw, shown, step, fingers, from, hasTurned)
+    }
 }
 
 /** The ruler's turn on screen in degrees clockwise, as `graphicsLayer` takes it. The view rotation turns it with the image. */

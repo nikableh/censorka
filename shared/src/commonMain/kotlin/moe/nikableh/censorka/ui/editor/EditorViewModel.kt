@@ -39,12 +39,12 @@ import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
-import moe.nikableh.censorka.domain.geometry.MIN_MATCH_DISTANCE
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
+import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
 import moe.nikableh.censorka.domain.geometry.rulerStroke
@@ -329,8 +329,7 @@ class EditorViewModel(
     ) {
         if (!controls.value.ruler.matchingAngle || !from.isFinite || !to.isFinite) return
         val document = openDraft()?.history?.document ?: return
-        val minDistance = if (viewScale.isFinite() && viewScale > 0f) MATCH_MIN_DISTANCE_DP / viewScale else 0f
-        val angle = matchRulerAngle(from, to, document.imageSize, document.transform, maxOf(minDistance, MIN_MATCH_DISTANCE))
+        val angle = matchRulerAngle(from, to, document.imageSize, document.transform, matchMinDistance(viewScale))
         controls.update {
             it.copy(
                 ruler =
