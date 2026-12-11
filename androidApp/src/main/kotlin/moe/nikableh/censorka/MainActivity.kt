@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
                 ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
             }
-        val uiModeManager = getSystemService(UiModeManager::class.java)
-        if (uiModeManager.nightMode != night) uiModeManager.setApplicationNightMode(night)
+        // No equality check: the nightMode getter reports the system setting, not this app override
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(night)
     }
 }
