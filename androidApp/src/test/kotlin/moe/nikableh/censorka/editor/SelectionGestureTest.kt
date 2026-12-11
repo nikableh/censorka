@@ -178,6 +178,7 @@ class SelectionGestureTest {
                         onSelectionDraw = { edits += "selection" },
                         onLayerChange = { _, _ -> edits += "layer" },
                         onImageTap = { _, _ -> edits += "tap" },
+                        onImageLongPress = { _, _ -> edits += "long press" },
                     ),
             )
         }
@@ -186,6 +187,12 @@ class SelectionGestureTest {
         compose.waitForIdle()
         compose.onNodeWithText(text).assertDoesNotExist()
         assertEquals(if (tool == EditorTool.Select) listOf("tap") else emptyList(), edits)
+        edits.clear()
+
+        compose.onRoot().performTouchInput { longClick(dp(onBar(STROKE_3))) }
+        compose.waitForIdle()
+        compose.onNodeWithText(text).assertDoesNotExist()
+        assertEquals(listOf("long press"), edits)
         edits.clear()
 
         repeat(2) {

@@ -416,10 +416,11 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
-    /** Takes a drag on a locked layer, which would move it if it were unlocked, so it neither draws nor refuses silently. */
+    /**
+     * Takes a drag on a locked layer, which would move it if it were unlocked, so it neither draws nor refuses silently.
+     * It yields to a long press, since there is no drag a pause to aim could lose.
+     */
     private inner class LockedDrag : CanvasDrag {
-        override val yieldsToLongPress: Boolean get() = false
-
         override fun moveTo(source: Point) = Unit
 
         override fun end() {
