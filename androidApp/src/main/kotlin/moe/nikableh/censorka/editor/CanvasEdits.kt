@@ -241,9 +241,9 @@ class CanvasEdits(
         screen: Offset,
         source: Point,
     ): CanvasDrag? {
+        if (state.tool == EditorTool.Select && editState.polygon.isNotEmpty()) return PolygonDrag(source)
         layerDrag(screen, source)?.let { return it }
         if (state.tool != EditorTool.Select) return null
-        if (editState.polygon.isNotEmpty()) return PolygonDrag(source)
         selectionDrag(screen, source)?.let { return it }
         return when (state.selection.shape) {
             SelectionShape.Rectangle, SelectionShape.Ellipse -> ShapeDrag(source)

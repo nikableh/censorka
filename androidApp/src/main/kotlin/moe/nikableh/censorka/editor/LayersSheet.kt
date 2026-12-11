@@ -197,7 +197,7 @@ private fun LayerPanelRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(Sizes.row)
+                .heightIn(min = Sizes.row)
                 .clip(MaterialTheme.shapes.large)
                 .background(if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(role = Role.Checkbox, onClick = { actions.onCheck(layer.id) })
@@ -206,7 +206,7 @@ private fun LayerPanelRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LayerThumbnail(layer, document, original, checked)
-        Column(Modifier.weight(1f).padding(horizontal = Spacing.s12)) {
+        Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleSmall,
@@ -225,8 +225,6 @@ private fun LayerPanelRow(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         if (layer.hidden) {
@@ -330,8 +328,8 @@ private fun RowAction(
 }
 
 /**
- * `components.sheetRow`'s 40 dp thumbnail: the layer alone in its colour over the original image around it, as frame
- * 11 draws a bar on its piece of paper. Other layers stay out so each row shows only its own.
+ * `components.sheetRow`'s 40 dp thumbnail: the layer alone in its colour over the original image around its box. Frame
+ * 11 draws a plain paper tile, which tells two bars apart only by angle.
  */
 @Composable
 private fun LayerThumbnail(
