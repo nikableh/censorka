@@ -88,6 +88,34 @@ fun Layer.detail(): String =
         is LayerShape.Region -> listOf(shape.firstShape.text(), style.kind.text())
     }.joinToString(", ").capitalized()
 
+/**
+ * The short subtitle of frames 10 and 11: hidden or a preview opacity first, since those explain what the user sees,
+ * then the style kind and a stroke's width.
+ */
+@Composable
+fun Layer.rowDetail(): String =
+    when {
+        hidden -> {
+            stringResource(R.string.layer_hidden)
+        }
+
+        previewOpacity < 1f -> {
+            stringResource(R.string.layer_opacity_in_editor, (previewOpacity * PERCENT).roundToInt())
+        }
+
+        else -> {
+            styleDetail()
+        }
+    }
+
+/** The style kind and a stroke's width, as frame 10's name pill shows them under the name. */
+@Composable
+fun Layer.styleDetail(): String =
+    when (val shape = shape) {
+        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_brush_size, shape.width.roundToInt()))
+        is LayerShape.Region -> listOf(style.kind.text())
+    }.joinToString(", ").capitalized()
+
 @Composable
 private fun ImageTransform.detail(): String {
     val parts = mutableListOf<String>()
@@ -253,5 +281,11 @@ fun EditorLoadFailure.text(): String =
             EditorLoadFailure.ImageUnreadable -> R.string.editor_failed_unreadable
         },
     )
+
+/** A shape's name on its own, as frame 8's chosen shape button shows it. */
+@Composable
+fun SelectionShape.label(): String = text().capitalized()
+
+private const val PERCENT = 100
 
 private fun String.capitalized(): String = replaceFirstChar { it.titlecase(Locale.getDefault()) }

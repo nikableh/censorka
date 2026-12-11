@@ -103,8 +103,8 @@ fun RulerAngleDialog(
                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
                 ) {
-                    AngleDialogButton(stringResource(R.string.action_cancel), true, onDismiss)
-                    AngleDialogButton(stringResource(R.string.action_set), dialog.confirm.isAvailable, onConfirm)
+                    DialogTextButton(stringResource(R.string.action_cancel), true, onDismiss)
+                    DialogTextButton(stringResource(R.string.action_set), dialog.confirm.isAvailable, onConfirm)
                 }
             }
         }
@@ -112,7 +112,7 @@ fun RulerAngleDialog(
 }
 
 @Composable
-private fun AngleDialogButton(
+internal fun DialogTextButton(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,

@@ -104,6 +104,7 @@ fun EditorTopBar(
     onRedoClick: () -> Unit,
     onCompareChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onLayersClick: () -> Unit = {},
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(Sizes.controlLarge),
@@ -141,7 +142,7 @@ fun EditorTopBar(
                 EditorIconButton(
                     icon = R.drawable.ic_layers,
                     label = stringResource(R.string.editor_layers, layerCount),
-                    onClick = {},
+                    onClick = onLayersClick,
                 )
             }
             // Frame 16 draws no badge while the image has no layers
@@ -556,7 +557,7 @@ private fun OptionChip(
 
 /**
  * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3 and Ruler toggles the
- * ruler, frame 5. Select and Crop draw as drawn and do nothing until their milestones.
+ * ruler, frame 5. Brush and Select pick the tool. Crop draws as drawn and does nothing until its milestone.
  */
 @Composable
 fun EditorToolbar(
@@ -566,6 +567,7 @@ fun EditorToolbar(
     modifier: Modifier = Modifier,
     rulerOn: Boolean = false,
     onRulerClick: () -> Unit = {},
+    onToolSelect: (EditorTool) -> Unit = {},
 ) {
     Row(
         modifier = modifier,
@@ -582,12 +584,23 @@ fun EditorToolbar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
             ) {
-                ToolItem(R.drawable.ic_brush, stringResource(R.string.editor_tool_brush), selected = tool == EditorTool.Brush)
-                ToolItem(R.drawable.ic_select, stringResource(R.string.editor_tool_select), selected = tool == EditorTool.Select)
+                ToolItem(
+                    R.drawable.ic_brush,
+                    stringResource(R.string.editor_tool_brush),
+                    tool == EditorTool.Brush,
+                    { onToolSelect(EditorTool.Brush) },
+                )
+                ToolItem(
+                    R.drawable.ic_select,
+                    stringResource(R.string.editor_tool_select),
+                    tool == EditorTool.Select,
+                    { onToolSelect(EditorTool.Select) },
+                )
                 ToolbarDivider()
                 RulerToggle(on = rulerOn, onClick = onRulerClick)
                 ToolbarDivider()
-                ToolItem(R.drawable.ic_crop, stringResource(R.string.editor_crop), selected = false)
+                // Crop draws as frame 2 does and does nothing until its own milestone
+                ToolItem(R.drawable.ic_crop, stringResource(R.string.editor_crop), selected = false, onClick = {})
             }
         }
         StyleButton(newLayerStyle, onStyleClick)
@@ -599,6 +612,7 @@ private fun ToolItem(
     @DrawableRes icon: Int,
     label: String,
     selected: Boolean,
+    onClick: () -> Unit,
 ) {
     val shape = if (selected) MaterialTheme.shapes.large else CircleShape
     Box(
@@ -607,7 +621,7 @@ private fun ToolItem(
                 .size(width = if (selected) ComponentSizes.toolbarSelectedItemWidth else Sizes.controlLarge, height = Sizes.controlLarge)
                 .clip(shape)
                 .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                .combinedClickable(role = Role.Button, onClick = {})
+                .combinedClickable(role = Role.Button, onClick = onClick)
                 .semantics {
                     contentDescription = label
                     this.selected = selected

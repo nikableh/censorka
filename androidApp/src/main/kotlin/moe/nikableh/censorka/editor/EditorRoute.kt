@@ -19,6 +19,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -70,7 +72,32 @@ fun EditorRoute(
         val rendered = previewRendering.render(document, bitmap, source)
         if (rendered == null) viewModel.onImageUnreadable() else value = rendered
     }
-    val images = remember(preview) { preview?.let { EditorImages(it.original.asImageBitmap(), it.redacted.asImageBitmap()) } }
+    // A selected layer is dragged in Compose over the preview rendered without it, so the move shows at frame rate
+    val draggable =
+        ready
+            ?.selection
+            ?.layer
+            ?.takeIf { it.edit == Availability.Available }
+            ?.id
+    val withoutLayer by produceState<Pair<LayerId, ImageBitmap>?>(null, base, sampler, ready?.document, draggable) {
+        val bitmap = base ?: return@produceState
+        val source = sampler ?: return@produceState
+        val document = ready?.document ?: return@produceState
+        val id = draggable ?: return@produceState
+        val rendered = previewRendering.render(document.copy(layers = document.layers.filterNot { it.id == id }), bitmap, source)
+        value = rendered?.let { id to it.redacted.asImageBitmap() }
+    }
+    val images =
+        remember(preview, withoutLayer) {
+            preview?.let {
+                EditorImages(
+                    it.original.asImageBitmap(),
+                    it.redacted.asImageBitmap(),
+                    withoutLayer?.second,
+                    withoutLayer?.first,
+                )
+            }
+        }
     var comparing by remember { mutableStateOf(false) }
     val viewState = remember { CanvasViewState() }
     val toolState = remember { CanvasToolState() }
@@ -204,6 +231,37 @@ fun EditorRoute(
                             onMatchAngleClick = viewModel::onMatchAngleClicked,
                             onMatchAngleFinish = viewModel::onMatchAngleFinished,
                             onMatchAngleCancel = viewModel::onMatchAngleCancelled,
+                        ),
+                    onToolSelect = viewModel::onToolSelected,
+                    onLayersClick = viewModel::onLayersClicked,
+                    selection =
+                        SelectionActions(
+                            onShapeSelect = viewModel::onSelectionShapeSelected,
+                            onCombineSelect = viewModel::onSelectionCombineSelected,
+                            onSelectionDraw = viewModel::onSelectionDrawn,
+                            onSelectionChange = viewModel::onSelectionChanged,
+                            onFillClick = viewModel::onSelectionFillClicked,
+                            onImageTap = viewModel::onImageTapped,
+                            onImageLongPress = viewModel::onImageLongPressed,
+                            onLayerChange = viewModel::onLayerChanged,
+                        ),
+                    layers =
+                        LayerActions(
+                            onStyleClick = viewModel::onLayerStyleClicked,
+                            onAdjustClick = viewModel::onLayerAdjustClicked,
+                            onNudge = viewModel::onLayerNudged,
+                            onGrowClick = viewModel::onLayerGrowClicked,
+                            onShrinkClick = viewModel::onLayerShrinkClicked,
+                            onDuplicateClick = viewModel::onLayerDuplicateClicked,
+                            onHiddenToggle = viewModel::onLayerHiddenToggled,
+                            onLockedToggle = viewModel::onLayerLockedToggled,
+                            onDeleteClick = viewModel::onLayerDeleteClicked,
+                            onOpacityChange = viewModel::onLayerOpacityChanged,
+                            onRenameClick = viewModel::onLayerRenameClicked,
+                            onCheck = viewModel::onLayerChecked,
+                            onReorder = viewModel::onLayerReordered,
+                            onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
+                            onSaveTemplateClick = viewModel::onSaveTemplateClicked,
                         ),
                 )
             },

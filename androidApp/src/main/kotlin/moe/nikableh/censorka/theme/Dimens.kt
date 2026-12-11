@@ -147,6 +147,8 @@ object ComponentSizes {
     val sliderTrack = 16.dp
     val sliderHandleWidth = 4.dp
     val menuWidth = 200.dp
+    val menuWidthWithSlider = 260.dp
+    val sheetRowThumbnail = 40.dp
 
     val byName: Map<String, Dp>
         get() =
@@ -241,4 +243,20 @@ object SpecGaps {
     val matchGap = 5.dp
     val connectorDash = 3.dp
     val trailDotGap = 7.dp
+
+    /** Frame 9's selection knobs: 18 across on a corner, 10 across in the middle of a side. */
+    val cornerKnob = 18.dp
+    val sideKnob = 10.dp
+
+    /** Frame 8's ring on the first polygon corner, where the polygon closes: 28 across, a 2.5 lime line on a 5 ink line. */
+    val closeRing = 28.dp
+    val closeRingLine = 2.5.dp
+    val closeRingKeyline = 5.dp
+
+    /** Frame 10's handles on a selected layer, 16 across, and its outline 3 outside the layer. */
+    val layerKnob = 16.dp
+    val layerOutlineGap = 3.dp
+
+    /** The name pill of frame 10 has no width. Past this a long name ends in an ellipsis so the buttons stay on screen. */
+    val layerPillMaxWidth = 160.dp
 }

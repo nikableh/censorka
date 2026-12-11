@@ -50,7 +50,12 @@ import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
@@ -74,6 +79,7 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.SelectionCombine
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -82,6 +88,9 @@ import kotlin.math.roundToInt
 class EditorImages(
     val original: ImageBitmap,
     val redacted: ImageBitmap,
+    /** The preview without the selected layer [withoutLayerId], which a drag of that layer draws over. */
+    val withoutLayer: ImageBitmap? = null,
+    val withoutLayerId: LayerId? = null,
 )
 
 /** Callbacks of the editor screen. */
@@ -110,7 +119,60 @@ data class EditorActions(
     val onDialogTextChange: (String) -> Unit = {},
     val onDialogConfirm: () -> Unit = {},
     val ruler: RulerActions = RulerActions(),
+    val onToolSelect: (EditorTool) -> Unit = {},
+    val onLayersClick: () -> Unit = {},
+    val selection: SelectionActions = SelectionActions(),
+    val layers: LayerActions = LayerActions(),
 )
+
+/** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
+data class SelectionActions(
+    val onShapeSelect: (SelectionShape) -> Unit = {},
+    val onCombineSelect: (SelectionCombine) -> Unit = {},
+    val onSelectionDraw: (RegionPrimitive) -> Unit = {},
+    val onSelectionChange: (List<RegionPart>) -> Unit = {},
+    val onFillClick: () -> Unit = {},
+    val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
+    val onImageLongPress: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
+    /** A move or resize ended. Called once per gesture. */
+    val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
+)
+
+/** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
+data class LayerActions(
+    val onStyleClick: (LayerId) -> Unit = {},
+    val onAdjustClick: () -> Unit = {},
+    /** Pixels in the image as shown. */
+    val onNudge: (Point) -> Unit = {},
+    val onGrowClick: () -> Unit = {},
+    val onShrinkClick: () -> Unit = {},
+    val onDuplicateClick: (LayerId) -> Unit = {},
+    val onHiddenToggle: (LayerId) -> Unit = {},
+    val onLockedToggle: (LayerId) -> Unit = {},
+    val onDeleteClick: (LayerId) -> Unit = {},
+    /** The slider was released, 0 to 1. */
+    val onOpacityChange: (LayerId, Float) -> Unit = { _, _ -> },
+    val onRenameClick: (LayerId) -> Unit = {},
+    val onCheck: (LayerId) -> Unit = {},
+    /** [index] counts from the bottom layer. */
+    val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
+    val onCheckedDeleteClick: () -> Unit = {},
+    val onSaveTemplateClick: () -> Unit = {},
+)
+
+/** The options row and adjust panel callbacks for the layer [id]. */
+fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
+    LayerOptionsActions(
+        onStyleClick = { onStyleClick(id) },
+        onAdjustClick = onAdjustClick,
+        onDuplicateClick = { onDuplicateClick(id) },
+        onHiddenToggle = { onHiddenToggle(id) },
+        onDeleteClick = { onDeleteClick(id) },
+        onNudge = onNudge,
+        onGrowClick = onGrowClick,
+        onShrinkClick = onShrinkClick,
+        onOpacityChange = { onOpacityChange(id, it) },
+    )
 
 /** Callbacks of the ruler, frames 5 to 7, 37, 38 and 45. */
 data class RulerActions(
@@ -171,9 +233,9 @@ private val OptionsGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.c
 private val ImageAreaBottom = Sizes.bar + OptionsGap + Sizes.control + Spacing.s8
 
 /**
- * Frames 2 to 7, 16 to 18, 31 to 38 and 45. One finger draws with the brush, aims the eyedropper or measures match
- * angle, two move the view or turn the ruler. The selection, layers and crop tools draw as frame 2 does and stay inert
- * until their milestones.
+ * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
+ * selected layer, aims the eyedropper or measures match angle, two move the view or turn the ruler. A long press with
+ * any tool selects the layer under the finger. Crop draws as frame 2 does and stays inert until its milestone.
  */
 @Composable
 fun EditorScreen(
@@ -186,6 +248,7 @@ fun EditorScreen(
     toolState: CanvasToolState = remember { CanvasToolState() },
     pixels: EditorPixels = EditorPixels.None,
     rulerState: RulerViewState = remember { RulerViewState() },
+    editState: CanvasEditState = remember { CanvasEditState() },
 ) {
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
@@ -228,6 +291,7 @@ fun EditorScreen(
                     toolState = toolState,
                     pixels = pixels,
                     rulerState = rulerState,
+                    editState = editState,
                     actions = actions,
                 )
                 val matchAngle =
@@ -247,6 +311,7 @@ fun EditorScreen(
                 )
                 ReadySheets(
                     state = state,
+                    original = images?.original,
                     showHint = !hintDismissed,
                     onHintDismiss = { hintDismissed = true },
                     actions = actions,
@@ -269,6 +334,7 @@ private fun ReadyCanvas(
     toolState: CanvasToolState,
     pixels: EditorPixels,
     rulerState: RulerViewState,
+    editState: CanvasEditState,
     actions: EditorActions,
 ) {
     val document = state.document
@@ -284,8 +350,13 @@ private fun ReadyCanvas(
             state.pickingColour -> CanvasTool.Eyedropper
             matching -> CanvasTool.MatchAngle
             state.tool == EditorTool.Brush && state.crop == null && !comparing -> CanvasTool.Brush
+            state.tool == EditorTool.Select && state.crop == null && !comparing -> CanvasTool.Select
             else -> CanvasTool.None
         }
+    LaunchedEffect(state.tool, state.selection.shape, state.selection.combine) {
+        editState.polygon.clear()
+        editState.clearDrag()
+    }
     val rulerFrame = if (rulerShown && !matching) rulerFrame(state, fit, viewState, actions.ruler.onRotate) else null
     val targets =
         remember(document, state.snapToLayers) { if (state.snapToLayers) snapTargets(document, exclude = null) else SnapTargets.None }
@@ -297,6 +368,23 @@ private fun ReadyCanvas(
         }
     val livePaint = rememberLivePaint(state, images, fit, viewState, density, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
+    val screenScale = viewState.screenScale(fit)
+    val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
+    val edits =
+        if (tool == CanvasTool.Brush || tool == CanvasTool.Select) {
+            CanvasEdits(
+                state = state,
+                editState = editState,
+                viewScale = screenScale / density,
+                density = density,
+                viewRotation = viewState.rotationDegrees,
+                sourceToScreen = sourceToScreen,
+                actions = actions,
+                image = images?.redacted,
+            )
+        } else {
+            null
+        }
     EditorCanvas(
         image = image,
         imageSize = document.imageSize,
@@ -313,11 +401,26 @@ private fun ReadyCanvas(
         ruler = rulerFrame,
         lock = lock,
         onMatchFinish = actions.ruler.onMatchAngleFinish,
+        edits = edits,
+        editState = editState,
         modifier = Modifier.fillMaxSize(),
     )
-    val screenScale = viewState.screenScale(fit)
+    if (!comparing && !state.pickingColour) {
+        EditOverlay(
+            document = document,
+            selection = state.selection,
+            editState = editState,
+            images = images,
+            sourceToScreen = sourceToScreen,
+            outputToScreen = viewState.outputToScreenMatrix(fit),
+            outputSize = outputSize,
+            screenScale = screenScale,
+            density = density,
+            showHandles = state.tool == EditorTool.Select,
+        )
+        GuideTicks(state.hapticTickOnSnap, editState.guides)
+    }
     val loupeShown = state.loupe && toolState.drawing && !state.pickingColour
-    val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     if (rulerFrame != null) {
         val raw = toolState.livePoints.toList()
         val locked = if (raw.isEmpty()) null else lockToRuler(raw, state, targets, screenScale / density)
@@ -557,6 +660,7 @@ private fun EyedropperSampling(
 @Composable
 private fun ReadySheets(
     state: EditorUiState.Ready,
+    original: ImageBitmap?,
     showHint: Boolean,
     onHintDismiss: () -> Unit,
     actions: EditorActions,
@@ -570,6 +674,10 @@ private fun ReadySheets(
 
             EditorSheet.Brush -> {
                 BrushSheet(state.brush, actions.brush.copy(onDismiss = actions.onSheetDismiss))
+            }
+
+            EditorSheet.Layers -> {
+                LayersSheet(state.layersPanel, state.document, original, actions.layers, actions.onSheetDismiss)
             }
 
             EditorSheet.Style, is EditorSheet.LayerStyle -> {
@@ -599,6 +707,10 @@ private fun ReadySheets(
 
         is EditorDialog.RulerAngle -> {
             RulerAngleDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        is EditorDialog.RenameLayer -> {
+            RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
         else -> {
@@ -634,6 +746,7 @@ private fun ReadyChrome(
                 onUndoLongClick = if (state.history.rows.isNotEmpty()) actions.onHistoryClick else null,
                 onRedoClick = actions.onRedoClick,
                 onCompareChange = actions.onCompareChange,
+                onLayersClick = actions.onLayersClick,
             )
             Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
             ZoomChip(
@@ -677,21 +790,48 @@ private fun ReadyChrome(
                         modifier = Modifier.padding(horizontal = Layout.screenMargin),
                     )
                 }
-                BrushOptionsRow(
-                    brush = state.brush,
-                    snapToLayers = state.snapToLayers,
-                    onBrushOptionsClick = actions.onBrushOptionsClick,
-                    onSnapToLayersClick = actions.onSnapToLayersClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
-                    rulerActions = actions.ruler,
-                )
+                val selection = state.selection
+                val layer = selection.layer?.takeIf { it.layer != null }
+                when {
+                    layer != null -> {
+                        val layerActions = actions.layers.forLayer(layer.id)
+                        if (layer.adjustOpen) AdjustPanel(layer, layerActions, Modifier.padding(horizontal = Layout.screenMargin))
+                        LayerOptionsRow(layer, layerActions)
+                    }
+
+                    state.tool == EditorTool.Select && selection.parts.isNotEmpty() -> {
+                        SelectEditRow(
+                            selection = selection,
+                            newLayerStyle = state.newLayerStyle,
+                            onCombineSelect = actions.selection.onCombineSelect,
+                            onFillClick = actions.selection.onFillClick,
+                            onShapeSelect = actions.selection.onShapeSelect,
+                        )
+                    }
+
+                    state.tool == EditorTool.Select -> {
+                        SelectShapeRow(selection.shape, actions.selection.onShapeSelect)
+                    }
+
+                    else -> {
+                        BrushOptionsRow(
+                            brush = state.brush,
+                            snapToLayers = state.snapToLayers,
+                            onBrushOptionsClick = actions.onBrushOptionsClick,
+                            onSnapToLayersClick = actions.onSnapToLayersClick,
+                            modifier = Modifier.fillMaxWidth(),
+                            ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
+                            rulerActions = actions.ruler,
+                        )
+                    }
+                }
                 EditorToolbar(
                     tool = state.tool,
                     newLayerStyle = state.newLayerStyle,
                     onStyleClick = actions.onStyleClick,
                     rulerOn = ruler.isOn,
                     onRulerClick = actions.ruler.onToggle,
+                    onToolSelect = actions.onToolSelect,
                 )
             }
         }

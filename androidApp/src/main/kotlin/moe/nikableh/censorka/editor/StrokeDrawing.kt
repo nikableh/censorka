@@ -55,6 +55,7 @@ fun DrawScope.drawOutputImage(
     outputToScreen: Matrix,
     filterQuality: FilterQuality,
     blendMode: BlendMode = BlendMode.SrcOver,
+    alpha: Float = 1f,
 ) = withTransform({ transform(outputToScreen) }) {
     drawImage(
         image = image,
@@ -64,6 +65,7 @@ fun DrawScope.drawOutputImage(
         dstSize = IntSize(outputSize.width, outputSize.height),
         filterQuality = filterQuality,
         blendMode = blendMode,
+        alpha = alpha,
     )
 }
 

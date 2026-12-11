@@ -80,7 +80,7 @@ fun RulerOverlay(
         val touch = toolState.touch
         Canvas(Modifier.fillMaxSize()) {
             locked?.guides?.forEach { guide ->
-                drawGuide(sourceToScreen.map(guide.start.offset()), sourceToScreen.map(guide.end.offset()))
+                drawSnapGuide(sourceToScreen.map(guide.start.offset()), sourceToScreen.map(guide.end.offset()))
             }
             if (locked != null && raw.size > 1) {
                 val trail =
@@ -358,34 +358,6 @@ private fun DrawScope.drawProtractor(
     )
 }
 
-/** Frame 18's guide through both snapped ends, lime on an ink keyline, with a diamond at each end. */
-private fun DrawScope.drawGuide(
-    start: Offset,
-    end: Offset,
-) {
-    val overlay = OverlayPaletteForRuler
-    val span = end - start
-    val length = span.getDistance()
-    val line = Strokes.regular.toPx()
-    if (length > 0f) {
-        val reach = span / length * Spacing.s20.toPx()
-        drawLine(overlay.ink, start - reach, end + reach, line + Strokes.hairline.toPx() * 2)
-        drawLine(overlay.accent, start - reach, end + reach, line)
-    }
-    val side = SpecGaps.snapDiamond.toPx()
-    listOf(start, end).distinct().forEach { point ->
-        rotate(DIAMOND, point) {
-            drawRect(overlay.accent, point - Offset(side / 2, side / 2), Size(side, side))
-            drawRect(
-                overlay.ink,
-                point - Offset(side / 2, side / 2),
-                Size(side, side),
-                style = Stroke(Strokes.overlayKeyline.toPx()),
-            )
-        }
-    }
-}
-
 /** Places the content with its centre on [point], in the parent's pixels. */
 private fun Modifier.centredAt(point: Offset): Modifier =
     layout { measurable, constraints ->
@@ -407,7 +379,6 @@ private val OverlayPaletteForRuler = moe.nikableh.censorka.theme.OverlayColors
 
 private const val QUARTER = 90f
 private const val HALF = 180f
-private const val DIAMOND = 45f
 private const val DOT = 0.1f
 private const val UNSNAPPED_TICKS = 15
 private const val MIN_TICK_STEP = 5

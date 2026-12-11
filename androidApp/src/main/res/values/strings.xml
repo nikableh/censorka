@@ -249,4 +249,59 @@
     <string name="ruler_angle_field">Angle</string>
     <string name="ruler_angle_supporting">Measured against the image, 0 to 179</string>
     <string name="action_set">Set</string>
+    <string name="selection_new">New</string>
+    <string name="selection_add">Add</string>
+    <string name="selection_subtract">Subtract</string>
+    <string name="selection_fill">Fill</string>
+    <string name="selection_fill_description">Fill with %1$s</string>
+    <string name="layer_change_style">Change style</string>
+    <string name="layer_adjust">Adjust position, size and preview opacity</string>
+    <string name="layer_duplicate">Duplicate</string>
+    <string name="layer_duplicate_layer">Duplicate layer</string>
+    <string name="layer_hide">Hide layer</string>
+    <string name="layer_show">Show layer</string>
+    <string name="layer_delete">Delete layer</string>
+    <string name="adjust_move">Move, 1 px per tap</string>
+    <string name="adjust_left">Move left 1 pixel</string>
+    <string name="adjust_up">Move up 1 pixel</string>
+    <string name="adjust_down">Move down 1 pixel</string>
+    <string name="adjust_right">Move right 1 pixel</string>
+    <string name="adjust_grow_or_shrink">Grow or shrink</string>
+    <string name="adjust_x" translatable="false">X</string>
+    <string name="adjust_y" translatable="false">Y</string>
+    <string name="adjust_width">W</string>
+    <string name="adjust_height">H</string>
+    <string name="preview_opacity">Preview opacity</string>
+    <string name="preview_opacity_of">Preview opacity of %1$s</string>
+    <string name="preview_opacity_note">Editor only. Export stays fully opaque.</string>
+    <string name="layer_hidden">Hidden</string>
+    <string name="layer_opacity_in_editor">%1$d%% in editor</string>
+    <string name="layers_title">Layers</string>
+    <string name="layers_save_template">Save as template</string>
+    <string name="layers_row_hide">Hide %1$s</string>
+    <string name="layers_row_show">Show %1$s</string>
+    <string name="layers_row_lock">Lock %1$s</string>
+    <string name="layers_row_unlock">Unlock %1$s</string>
+    <string name="layers_row_reorder">Reorder %1$s</string>
+    <string name="layers_row_more">More for %1$s</string>
+    <string name="layers_original">Original image</string>
+    <string name="layers_bottom">Bottom layer</string>
+    <string name="layers_always_locked">Always locked</string>
+    <string name="layers_delete">Delete</string>
+    <string name="layer_rename">Rename</string>
+    <string name="rename_layer_title">Rename layer</string>
+    <string name="rename_layer_field">Name</string>
+    <string name="rename_layer_confirm">Rename</string>
+    <plurals name="adjust_grow">
+        <item quantity="one">Grow by %1$d pixel</item>
+        <item quantity="other">Grow by %1$d pixels</item>
+    </plurals>
+    <plurals name="adjust_shrink">
+        <item quantity="one">Shrink by %1$d pixel</item>
+        <item quantity="other">Shrink by %1$d pixels</item>
+    </plurals>
+    <plurals name="layers_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
 </resources>

@@ -1,0 +1,585 @@
+package moe.nikableh.censorka.editor
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.zIndex
+import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.outputSize
+import moe.nikableh.censorka.domain.geometry.shownBounds
+import moe.nikableh.censorka.domain.geometry.sourceToOutput
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
+import moe.nikableh.censorka.theme.Elevations
+import moe.nikableh.censorka.theme.IconSizes
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.editor.LayerRow
+import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.text
+import kotlin.math.roundToInt
+
+/**
+ * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
+ * new place and More opens frame 20's menu. Save as template draws as frame 11 does and does nothing until templates.
+ */
+@Composable
+fun LayersSheet(
+    panel: LayersPanelState,
+    document: Document,
+    original: ImageBitmap?,
+    actions: LayerActions,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            SheetTitle(stringResource(R.string.layers_title), Modifier.weight(1f))
+            val reason = (panel.saveAsTemplate as? Availability.Unavailable)?.reason?.text()
+            ReasonTooltip(reason) { showReason ->
+                Button(
+                    onClick = if (reason == null) actions.onSaveTemplateClick else showReason,
+                    modifier = Modifier.heightIn(min = Sizes.control).semantics { if (reason != null) stateDescription = reason },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor =
+                                if (reason ==
+                                    null
+                                ) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    CensorkaTheme.colors.onSurfaceDisabled
+                                },
+                        ),
+                    contentPadding = PaddingValues(start = Spacing.s12, end = Spacing.s16),
+                ) {
+                    Icon(painterResource(R.drawable.ic_template), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                    Text(
+                        text = stringResource(R.string.layers_save_template),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        modifier = Modifier.padding(start = Spacing.s8),
+                    )
+                }
+            }
+        }
+        val rowHeight = with(LocalDensity.current) { (Sizes.row + Spacing.s4).toPx() }
+        var dragging by remember { mutableStateOf<Int?>(null) }
+        var dragOffset by remember { mutableFloatStateOf(0f) }
+        val rows = panel.rows
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
+            rows.forEachIndexed { index, row ->
+                val target = dragging?.let { (it + (dragOffset / rowHeight).roundToInt()).coerceIn(0, rows.lastIndex) }
+                // Rows between the dragged one and its target make room for it
+                val shift =
+                    when {
+                        dragging == null || target == null || index == dragging -> 0f
+                        index in (dragging!! + 1)..target -> -rowHeight
+                        index in target until dragging!! -> rowHeight
+                        else -> 0f
+                    }
+                LayerPanelRow(
+                    row = row,
+                    checked = row.layer.id in panel.checked,
+                    document = document,
+                    original = original,
+                    actions = actions,
+                    onDragStart = {
+                        dragging = index
+                        dragOffset = 0f
+                    },
+                    onDrag = { dragOffset += it },
+                    onDragEnd = {
+                        val to = target ?: index
+                        dragging = null
+                        dragOffset = 0f
+                        if (to != index) actions.onReorder(row.layer.id, rows.lastIndex - to)
+                    },
+                    modifier =
+                        Modifier
+                            .zIndex(if (index == dragging) 1f else 0f)
+                            .graphicsLayer { translationY = if (index == dragging) dragOffset else shift },
+                )
+            }
+            OriginalImageRow()
+        }
+        if (panel.checked.isNotEmpty()) {
+            CheckedBar(panel.checked.size, panel.deleteChecked, actions.onCheckedDeleteClick)
+        }
+    }
+}
+
+@Composable
+private fun LayerPanelRow(
+    row: LayerRow,
+    checked: Boolean,
+    document: Document,
+    original: ImageBitmap?,
+    actions: LayerActions,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val layer = row.layer
+    val name = layer.ref.displayName()
+    val content = if (checked) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    val muted = CensorkaTheme.colors.onSurfaceMuted
+    val iconTint = if (layer.hidden) muted else content
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(Sizes.row)
+                .clip(MaterialTheme.shapes.large)
+                .background(if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clickable(role = Role.Checkbox, onClick = { actions.onCheck(layer.id) })
+                .semantics { selected = checked }
+                .padding(start = Spacing.s8, end = Spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LayerThumbnail(layer, document, original, checked)
+        Column(Modifier.weight(1f).padding(horizontal = Spacing.s12)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (layer.hidden) muted else content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = layer.rowDetail(),
+                style = CensorkaTheme.extras.bodyCompact,
+                color =
+                    if (layer.hidden) {
+                        muted
+                    } else if (checked) {
+                        content
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (layer.hidden) {
+            RowAction(
+                R.drawable.ic_visibility_off,
+                stringResource(R.string.layers_row_show, name),
+                { actions.onHiddenToggle(layer.id) },
+                muted,
+            )
+        } else {
+            RowAction(
+                R.drawable.ic_visibility,
+                stringResource(R.string.layers_row_hide, name),
+                { actions.onHiddenToggle(layer.id) },
+                content,
+            )
+        }
+        if (layer.locked) {
+            val unlock = stringResource(R.string.layers_row_unlock, name)
+            RowAction(R.drawable.ic_lock, unlock, { actions.onLockedToggle(layer.id) }, MaterialTheme.colorScheme.primary)
+        } else {
+            RowAction(
+                R.drawable.ic_lock_open,
+                stringResource(R.string.layers_row_lock, name),
+                { actions.onLockedToggle(layer.id) },
+                iconTint,
+            )
+        }
+        val currentOnDrag by rememberUpdatedState(onDrag)
+        val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+        val currentOnDragStart by rememberUpdatedState(onDragStart)
+        val reorder = stringResource(R.string.layers_row_reorder, name)
+        Box(
+            modifier =
+                Modifier
+                    .size(width = Sizes.touchTarget, height = Sizes.row)
+                    .pointerInput(layer.id) {
+                        detectDragGestures(
+                            onDragStart = { currentOnDragStart() },
+                            onDragEnd = { currentOnDragEnd() },
+                            onDragCancel = { currentOnDragEnd() },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                currentOnDrag(amount.y)
+                            },
+                        )
+                    }.semantics { contentDescription = reorder },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_reorder),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(IconSizes.medium),
+            )
+        }
+        var menuOpen by remember { mutableStateOf(false) }
+        val more = stringResource(R.string.layers_row_more, name)
+        Box {
+            Box(
+                modifier =
+                    Modifier
+                        .size(Sizes.touchTarget)
+                        .clip(CircleShape)
+                        // The open menu's row keeps its More button pressed, the content colour at the pressed state layer's 10%
+                        .background(if (menuOpen) content.copy(alpha = PRESSED_LAYER) else Color.Transparent)
+                        .clickable(role = Role.Button, onClick = { menuOpen = true })
+                        .semantics { contentDescription = more },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_more_vert),
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(IconSizes.medium),
+                )
+            }
+            LayerMenu(expanded = menuOpen, row = row, actions = actions, onDismiss = { menuOpen = false })
+        }
+    }
+}
+
+/** A 48 by 56 icon button inside a row. */
+@Composable
+private fun RowAction(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    tint: Color,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(width = Sizes.touchTarget, height = Sizes.row)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(IconSizes.medium))
+    }
+}
+
+/**
+ * `components.sheetRow`'s 40 dp thumbnail: the layer alone in its colour over the original image around it, as frame
+ * 11 draws a bar on its piece of paper. Other layers stay out so each row shows only its own.
+ */
+@Composable
+private fun LayerThumbnail(
+    layer: Layer,
+    document: Document,
+    original: ImageBitmap?,
+    checked: Boolean,
+) {
+    val shape = MaterialTheme.shapes.medium
+    val ring =
+        if (checked) {
+            BorderStroke(
+                Strokes.regular,
+                MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outline)
+        }
+    val ink = layer.thumbnailColour()
+    val box = layer.shape.shownBounds(document.imageSize, document.transform)
+    Canvas(
+        modifier =
+            Modifier
+                .size(ComponentSizes.sheetRowThumbnail)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .border(ring, shape),
+    ) {
+        if (box == null) return@Canvas
+        val side = maxOf(box.width, box.height) * THUMBNAIL_MARGIN
+        val centre = box.center
+        val scale = size.width / side
+        val outputToThumbnail =
+            Matrix().apply {
+                scale(scale, scale)
+                translate(side / 2 - centre.x, side / 2 - centre.y)
+            }
+        val alpha = if (layer.hidden) HIDDEN_ALPHA else 1f
+        if (original != null) {
+            drawOutputImage(original, outputSize(document.imageSize, document.transform), outputToThumbnail, FilterQuality.Low)
+        }
+        val sourceToThumbnail =
+            affine { x, y ->
+                val output = sourceToOutput(Point(x, y), document.imageSize, document.transform)
+                outputToThumbnail.map(Offset(output.x, output.y))
+            }
+        val colour = ink.copy(alpha = alpha)
+        when (val s = layer.shape) {
+            is LayerShape.Stroke -> {
+                val path =
+                    Path().apply {
+                        s.points.firstOrNull()?.let { moveTo(it.x, it.y) }
+                        s.points.drop(1).forEach { lineTo(it.x, it.y) }
+                    }
+                path.transform(sourceToThumbnail)
+                drawPath(path, colour, style = Stroke(s.width * scale))
+            }
+
+            is LayerShape.Region -> {
+                drawPath(regionPath(s.parts).also { it.transform(sourceToThumbnail) }, colour)
+            }
+        }
+    }
+}
+
+/** The affine matrix that does what [map] does to the origin and the two unit points. */
+private fun affine(map: (Float, Float) -> Offset): Matrix {
+    val origin = map(0f, 0f)
+    val unitX = map(1f, 0f) - origin
+    val unitY = map(0f, 1f) - origin
+    return Matrix().apply {
+        values[Matrix.ScaleX] = unitX.x
+        values[Matrix.SkewY] = unitX.y
+        values[Matrix.SkewX] = unitY.x
+        values[Matrix.ScaleY] = unitY.y
+        values[Matrix.TranslateX] = origin.x
+        values[Matrix.TranslateY] = origin.y
+    }
+}
+
+@Composable
+private fun Layer.thumbnailColour(): Color =
+    when (val style = style) {
+        is RedactionStyle.Solid -> Color(OPAQUE or style.rgb)
+        else -> CensorkaTheme.colors.overlay.inkSoft
+    }
+
+@Composable
+private fun OriginalImageRow() {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(Sizes.row)
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(start = Spacing.s8, end = Spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(ComponentSizes.sheetRowThumbnail)
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+        )
+        Column(Modifier.weight(1f).padding(horizontal = Spacing.s12)) {
+            Text(text = stringResource(R.string.layers_original), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(
+                text = stringResource(R.string.layers_bottom),
+                style = CensorkaTheme.extras.bodyCompact,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        val label = stringResource(R.string.layers_always_locked)
+        Box(
+            Modifier.size(width = Sizes.touchTarget, height = Sizes.row).semantics {
+                contentDescription = label
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSizes.medium),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckedBar(
+    count: Int,
+    delete: Availability,
+    onDeleteClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.s16),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = pluralStringResource(R.plurals.layers_selected, count, count),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+        val reason = (delete as? Availability.Unavailable)?.reason?.text()
+        ReasonTooltip(reason) { showReason ->
+            val colour = if (reason == null) MaterialTheme.colorScheme.error else CensorkaTheme.colors.onSurfaceDisabled
+            OutlinedButton(
+                onClick = if (reason == null) onDeleteClick else showReason,
+                modifier = Modifier.height(Sizes.controlLarge).semantics { if (reason != null) stateDescription = reason },
+                border = BorderStroke(Strokes.hairline, colour),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colour),
+            ) {
+                Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                Text(
+                    text = stringResource(R.string.layers_delete),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    modifier = Modifier.padding(start = Spacing.s8),
+                )
+            }
+        }
+    }
+}
+
+/** Frame 20: preview opacity on top, then Rename, Change style, Duplicate and Delete. */
+@Composable
+private fun LayerMenu(
+    expanded: Boolean,
+    row: LayerRow,
+    actions: LayerActions,
+    onDismiss: () -> Unit,
+) {
+    val layer = row.layer
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.width(ComponentSizes.menuWidthWithSlider).padding(horizontal = Spacing.s8),
+        shape = MaterialTheme.shapes.largeIncreased,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = Elevations.level4,
+        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        OpacitySlider(
+            opacity = layer.previewOpacity,
+            label = stringResource(R.string.preview_opacity_of, layer.ref.displayName()),
+            onChange = { actions.onOpacityChange(layer.id, it) },
+            modifier = Modifier.padding(horizontal = Spacing.s12, vertical = Spacing.s8),
+        )
+        HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.s4), color = MaterialTheme.colorScheme.outlineVariant)
+        MenuItem(R.drawable.ic_edit, stringResource(R.string.layer_rename)) {
+            onDismiss()
+            actions.onRenameClick(layer.id)
+        }
+        MenuItem(R.drawable.ic_drop, stringResource(R.string.layer_change_style), row.changeStyle) {
+            onDismiss()
+            actions.onStyleClick(layer.id)
+        }
+        MenuItem(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate)) {
+            onDismiss()
+            actions.onDuplicateClick(layer.id)
+        }
+        MenuItem(R.drawable.ic_delete, stringResource(R.string.layers_delete), row.delete, danger = true) {
+            onDismiss()
+            actions.onDeleteClick(layer.id)
+        }
+    }
+}
+
+@Composable
+private fun MenuItem(
+    @DrawableRes icon: Int,
+    text: String,
+    availability: Availability = Availability.Available,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    val colour =
+        when {
+            reason != null -> CensorkaTheme.colors.onSurfaceDisabled
+            danger -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurface
+        }
+    ReasonTooltip(reason) { showReason ->
+        DropdownMenuItem(
+            text = { Text(text = text, style = MaterialTheme.typography.bodyLarge) },
+            onClick = if (reason == null) onClick else showReason,
+            modifier =
+                Modifier
+                    .height(Sizes.controlLarge)
+                    .clip(MaterialTheme.shapes.medium)
+                    .semantics {
+                        role = Role.Button
+                        if (reason != null) stateDescription = reason
+                    },
+            leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large)) },
+            colors = MenuDefaults.itemColors(textColor = colour, leadingIconColor = colour),
+            contentPadding = PaddingValues(horizontal = Spacing.s12),
+        )
+    }
+}
+
+private const val OPAQUE = 0xFF000000.toInt()
+private const val HIDDEN_ALPHA = 0.4f
+private const val PRESSED_LAYER = 0.1f
+
+/** The thumbnail shows the layer's box with this much of the original around it. */
+private const val THUMBNAIL_MARGIN = 1.15f
