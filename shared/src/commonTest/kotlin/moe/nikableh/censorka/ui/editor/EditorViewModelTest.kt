@@ -32,6 +32,8 @@ import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.template.Template
 import moe.nikableh.censorka.ui.message.MessageKey
+import moe.nikableh.censorka.ui.message.MessageKind
+import moe.nikableh.censorka.ui.message.UserMessage
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -232,15 +234,79 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun closingAnImageLeftAsOpenedAsksNothing() =
+    fun aFreshImageClosesWithoutAskingUntilItsFirstEdit() =
         runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true))
+            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes().jumpTo(0), hasUnexportedChanges = false))
+            advanceUntilIdle()
+            assertEquals(false, editor.ready().hasUnexportedChanges)
+
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(true, editor.ready().hasUnexportedChanges)
+            assertEquals(
+                true,
+                editor.drafts.saved
+                    .last()
+                    .hasUnexportedChanges,
+            )
+
+            // Back at the opened image it still asks, since only an export clears the flag
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.CloseConfirm(layerCount = 0), editor.ready().dialog)
+        }
+
+    @Test
+    fun closingAnImageWithNothingToExportAsksNothing() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = false))
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
             assertNull(editor.ready().dialog)
             assertTrue(editor.ready().closed)
+        }
+
+    @Test
+    fun aFailedAutosaveIsReportedOncePerRunOfFailures() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+            editor.drafts.results.addAll(listOf(false, false, true, false))
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(UserMessage(MessageKey.DraftNotSaved, kind = MessageKind.Sticky), editor.ready().userMessage)
+            editor.viewModel.onUserMessageShown()
+            advanceUntilIdle()
+            assertNull(editor.ready().userMessage)
+
+            // Still failing, so nothing new to say
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().userMessage)
+
+            // A write succeeds, then the next failure is reported again
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().userMessage)
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(MessageKey.DraftNotSaved, editor.ready().userMessage?.key)
+        }
+
+    @Test
+    fun readyStateNamesTheSourceCopyAndAnUnreadableCopyFails() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+            assertEquals(editor.drafts.sourcePath, editor.ready().sourcePath)
+
+            editor.viewModel.onImageUnreadable()
+            advanceUntilIdle()
+            assertEquals(EditorUiState.Failed(EditorLoadFailure.ImageUnreadable), editor.viewModel.uiState.value)
         }
 
     @Test

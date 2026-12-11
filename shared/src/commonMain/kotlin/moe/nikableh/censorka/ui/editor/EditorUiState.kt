@@ -23,6 +23,11 @@ sealed interface EditorUiState {
     data class Ready(
         /** Everything the canvas draws: image size, transform and layers, bottom first. */
         val document: Document,
+        /**
+         * The draft's copy of the source image. The app decodes it with the orientation applied, downsampled for the
+         * preview, and hands the pixels to the redaction renderer. Reading it again after a restore needs no URI grant.
+         */
+        val sourcePath: String,
         val tool: EditorTool = EditorTool.Brush,
         /** The style new strokes and regions get, shown on the square button beside the toolbar. */
         val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),

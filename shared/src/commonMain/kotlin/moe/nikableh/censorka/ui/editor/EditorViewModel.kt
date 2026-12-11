@@ -67,11 +67,12 @@ class EditorViewModel(
             controls,
             templates.templates,
             settings.settings,
-        ) { session, controls, templates, settings ->
+            autosaver.lastWriteFailed,
+        ) { session, controls, templates, settings, writeFailed ->
             when (session) {
                 Session.NotLoaded -> EditorUiState.Loading
                 is Session.Failed -> EditorUiState.Failed(session.reason)
-                is Session.Open -> readyState(session.draft, controls, templates, settings)
+                is Session.Open -> readyState(session.draft, controls, templates, settings, writeFailed)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EditorUiState.Loading)
 
@@ -80,8 +81,7 @@ class EditorViewModel(
     /** The back arrow and system back. */
     fun onCloseClicked() {
         val draft = openDraft() ?: return
-        // An image left as opened has nothing to lose, even before its first export
-        if (draft.hasUnexportedChanges && draft.history.steps.size > 1) {
+        if (draft.hasUnexportedChanges) {
             controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
         } else {
             close()
@@ -96,6 +96,11 @@ class EditorViewModel(
 
     fun onClosedHandled() {
         controls.update { it.copy(closed = false) }
+    }
+
+    /** The app could not decode the draft's copy of the source for the preview. */
+    fun onImageUnreadable() {
+        session.value = Session.Failed(EditorLoadFailure.ImageUnreadable)
     }
 
     // History
@@ -318,7 +323,9 @@ class EditorViewModel(
     }
 
     fun onUserMessageShown() {
-        controls.update { it.copy(userMessage = null) }
+        controls.update {
+            if (it.userMessage != null) it.copy(userMessage = null) else it.copy(saveFailureShown = true)
+        }
     }
 
     private suspend fun load() {
@@ -338,8 +345,11 @@ class EditorViewModel(
         val draft = openDraft() ?: return
         val history = change(draft.history)
         if (history == draft.history) return
-        val updated = draft.copy(history = history)
+        // Undo back to the opened image still counts, since an export may have saved a later step
+        val updated = draft.copy(history = history, hasUnexportedChanges = true)
         session.value = Session.Open(updated)
+        // Once a write has succeeded, the next failure is news again
+        if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
         autosaver.submit(updated)
     }
 
@@ -364,6 +374,7 @@ class EditorViewModel(
         controls: Controls,
         templates: List<Template>,
         settings: Settings,
+        writeFailed: Boolean,
     ): EditorUiState.Ready {
         val history = draft.history
         val document = history.document
@@ -372,6 +383,7 @@ class EditorViewModel(
         val (fitting, other) = templates.partition { it.availabilityFor(document.imageSize).isAvailable }
         return EditorUiState.Ready(
             document = document,
+            sourcePath = drafts.sourcePath,
             tool = controls.tool,
             newLayerStyle = controls.newLayerStyle,
             brush = controls.brush,
@@ -407,7 +419,12 @@ class EditorViewModel(
             history = history.toHistoryState(),
             sheet = controls.sheet,
             dialog = controls.dialog,
-            userMessage = controls.userMessage,
+            userMessage =
+                controls.userMessage
+                    ?: UserMessage(
+                        MessageKey.DraftNotSaved,
+                        kind = MessageKind.Sticky,
+                    ).takeIf { writeFailed && !controls.saveFailureShown },
             hasUnexportedChanges = draft.hasUnexportedChanges,
             loupe = settings.loupe,
             hapticTickOnSnap = settings.hapticTickOnSnap,
@@ -478,6 +495,8 @@ class EditorViewModel(
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
         val offerDismissed: Boolean = false,
+        /** The current run of failed autosaves was reported and dismissed. */
+        val saveFailureShown: Boolean = false,
         val closed: Boolean = false,
     )
 }
