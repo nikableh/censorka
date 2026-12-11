@@ -41,13 +41,18 @@ internal fun combineReaches(reaches: List<EditReach>): EditReach {
     return if (reaches.all { it is EditReach.None }) EditReach.None(reason) else EditReach.Partial(reason)
 }
 
+/** A move that would push a coordinate past the float range comes back unchanged. */
 fun nudge(
     layer: Layer,
     dx: Float,
     dy: Float,
-): Layer {
+): EditResult<Layer> {
     val shape = layer.shape.translated(Point(dx, dy))
-    return if (shape.isFinite()) layer.copy(shape = shape) else layer
+    return if (shape.isFinite()) {
+        EditResult(layer.copy(shape = shape), EditReach.Full)
+    } else {
+        EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
+    }
 }
 
 fun LayerShape.translated(delta: Point): LayerShape =
@@ -83,7 +88,7 @@ fun growShrink(
 fun LayerShape.grown(amount: Float): LayerShape = grow(amount).value
 
 fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
-    if (!amount.isFinite()) return EditResult(this, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+    if (!amount.isFinite()) return EditResult(this, EditReach.None(UnavailableReason.LayerOutOfRange))
     return when (this) {
         is LayerShape.Stroke -> {
             grownStroke(this, amount)
@@ -102,7 +107,7 @@ fun RegionPrimitive.grown(amount: Float): List<RegionPrimitive> = grow(amount).v
 
 /** A rectangle or an ellipse stays one primitive. An outline that crosses itself may split into several. */
 fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
-    if (!amount.isFinite()) return EditResult(listOf(this), EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+    if (!amount.isFinite()) return EditResult(listOf(this), EditReach.None(UnavailableReason.LayerOutOfRange))
     return when (this) {
         is RegionPrimitive.Rectangle -> {
             val width = grownSize(width, amount)
@@ -126,13 +131,21 @@ fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
     }
 }
 
-/** Leaves anything that is not a stroke as it is. */
+/** The width stays at least [MIN_LAYER_SIZE]. Anything that is not a stroke comes back as it is. */
 fun setStrokeWidth(
     layer: Layer,
     width: Float,
-): Layer {
-    val shape = layer.shape as? LayerShape.Stroke ?: return layer
-    return layer.copy(shape = shape.copy(width = width.coerceAtLeast(MIN_LAYER_SIZE)))
+): EditResult<Layer> {
+    val shape = layer.shape as? LayerShape.Stroke ?: return EditResult(layer, EditReach.None(UnavailableReason.LayerIsNotAStroke))
+    if (!width.isFinite()) return EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
+    val clamped = width.coerceAtLeast(MIN_LAYER_SIZE)
+    val reach =
+        when (clamped) {
+            width -> EditReach.Full
+            shape.width -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
+            else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
+        }
+    return EditResult(layer.copy(shape = shape.copy(width = clamped)), reach)
 }
 
 /**
@@ -143,11 +156,19 @@ fun extendStrokeEnd(
     stroke: LayerShape.Stroke,
     atStart: Boolean,
     newEnd: Point,
-): LayerShape.Stroke {
-    val end = strokeEnd(stroke.points, atStart) ?: return stroke
-    val along = ((newEnd.x - end.neighbour.x) * end.ux + (newEnd.y - end.neighbour.y) * end.uy).coerceAtLeast(MIN_LAYER_SIZE.toDouble())
+): EditResult<LayerShape.Stroke> {
+    val end = strokeEnd(stroke.points, atStart) ?: return EditResult(stroke, EditReach.None(UnavailableReason.StrokeHasNoDirection))
+    val wanted = (newEnd.x - end.neighbour.x) * end.ux + (newEnd.y - end.neighbour.y) * end.uy
+    val along = wanted.coerceAtLeast(MIN_LAYER_SIZE.toDouble())
     val moved = end.neighbour.offset(end.ux, end.uy, along)
-    return if (moved.isFinite) stroke.copy(points = end.replace(stroke.points, moved)) else stroke
+    val reach =
+        when {
+            !moved.isFinite -> return EditResult(stroke, EditReach.None(UnavailableReason.LayerOutOfRange))
+            along == wanted -> EditReach.Full
+            moved == end.tip -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
+            else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
+        }
+    return EditResult(stroke.copy(points = end.replace(stroke.points, moved)), reach)
 }
 
 private fun grownSize(
@@ -157,7 +178,7 @@ private fun grownSize(
     val wanted = size + 2 * amount
     val grown = wanted.coerceAtLeast(minOf(size, MIN_LAYER_SIZE))
     return when {
-        !grown.isFinite() -> EditResult(size, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+        !grown.isFinite() -> EditResult(size, EditReach.None(UnavailableReason.LayerOutOfRange))
         grown == wanted -> EditResult(grown, EditReach.Full)
         grown == size -> EditResult(size, EditReach.None(UnavailableReason.LayerAtMinimumSize))
         else -> EditResult(grown, EditReach.Partial(UnavailableReason.LayerAtMinimumSize))
@@ -186,7 +207,7 @@ private fun grownStroke(
             }
         points = end.replace(points, end.tip.offset(end.ux, end.uy, shift))
     }
-    if (points.any { !it.isFinite }) return EditResult(stroke, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+    if (points.any { !it.isFinite }) return EditResult(stroke, EditReach.None(UnavailableReason.LayerOutOfRange))
     val width = grownSize(stroke.width, amount)
     return EditResult(stroke.copy(points = points, width = width.value), combineReaches(listOf(width.reach) + reaches))
 }

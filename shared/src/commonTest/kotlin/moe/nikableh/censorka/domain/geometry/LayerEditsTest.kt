@@ -30,7 +30,7 @@ class LayerEditsTest {
                 add(RegionPrimitive.Lasso(listOf(Point(0f, 0f), Point(1f, 2f)))),
                 add(RegionPrimitive.Polygon(listOf(Point(3f, 3f)))),
             )
-        val moved = nudge(testLayer(1, shape), 1f, -2f).shape as LayerShape.Region
+        val moved = nudge(testLayer(1, shape), 1f, -2f).value.shape as LayerShape.Region
         assertEquals(
             region(
                 add(RegionPrimitive.Rectangle(Point(6f, 3f), 4f, 4f, 30f)),
@@ -40,7 +40,10 @@ class LayerEditsTest {
             ),
             moved,
         )
-        assertEquals(stroke(Point(1f, -2f), Point(11f, -2f)), nudge(testLayer(2, stroke(Point(0f, 0f), Point(10f, 0f))), 1f, -2f).shape)
+        assertEquals(
+            stroke(Point(1f, -2f), Point(11f, -2f)),
+            nudge(testLayer(2, stroke(Point(0f, 0f), Point(10f, 0f))), 1f, -2f).value.shape,
+        )
     }
 
     @Test
@@ -304,7 +307,7 @@ class LayerEditsTest {
         assertEquals(EditReach.Full, growShrink(squareLayer, 2f).reach)
         assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), growShrink(squareLayer, -100f).reach)
         assertEquals(EditReach.Full, growShrink(squareLayer, 0f).reach)
-        assertEquals(EditReach.None(UnavailableReason.LayerSizeOutOfRange), growShrink(squareLayer, Float.NaN).reach)
+        assertEquals(EditReach.None(UnavailableReason.LayerOutOfRange), growShrink(squareLayer, Float.NaN).reach)
         val dot = testLayer(2, region(add(rectangle(0f, 0f, 1f, 1f))))
         val shrunkDot = growShrink(dot, -3f)
         assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), shrunkDot.reach)
@@ -445,30 +448,56 @@ class LayerEditsTest {
 
     @Test
     fun setStrokeWidthClampsAndLeavesRegionsAlone() {
-        assertEquals(stroke(Point.Zero, width = 1f), setStrokeWidth(testLayer(1, stroke(Point.Zero)), 0.2f).shape)
-        assertEquals(stroke(Point.Zero, width = 30f), setStrokeWidth(testLayer(1, stroke(Point.Zero)), 30f).shape)
+        val thin = setStrokeWidth(testLayer(1, stroke(Point.Zero)), 0.2f)
+        assertEquals(stroke(Point.Zero, width = 1f), thin.value.shape)
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), thin.reach)
+        assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), setStrokeWidth(thin.value, 0.5f).reach)
+        val wide = setStrokeWidth(testLayer(1, stroke(Point.Zero)), 30f)
+        assertEquals(EditResult(testLayer(1, stroke(Point.Zero, width = 30f)), EditReach.Full), wide)
+        assertEquals(EditReach.None(UnavailableReason.LayerOutOfRange), setStrokeWidth(wide.value, Float.NaN).reach)
         val layer = testLayer(2, region(add(rectangle(0f, 0f, 1f, 1f))))
-        assertSame(layer, setStrokeWidth(layer, 30f))
+        val refused = setStrokeWidth(layer, 30f)
+        assertSame(layer, refused.value)
+        assertEquals(EditReach.None(UnavailableReason.LayerIsNotAStroke), refused.reach)
+    }
+
+    @Test
+    fun nudgeRefusesToLeaveTheFloatRange() {
+        val layer = testLayer(1, stroke(Point(0f, 0f), Point(Float.MAX_VALUE, 0f)))
+        val refused = nudge(layer, Float.MAX_VALUE, 0f)
+        assertSame(layer, refused.value)
+        assertEquals(EditReach.None(UnavailableReason.LayerOutOfRange), refused.reach)
+        assertEquals(EditReach.Full, nudge(layer, -1f, 0f).reach)
     }
 
     @Test
     fun extendStrokeEndProjectsOntoTheEndTangent() {
         val line = stroke(Point(0f, 0f), Point(10f, 0f))
-        assertEquals(stroke(Point(0f, 0f), Point(20f, 0f)), extendStrokeEnd(line, atStart = false, newEnd = Point(20f, 5f)))
-        assertEquals(stroke(Point(-4f, 0f), Point(10f, 0f)), extendStrokeEnd(line, atStart = true, newEnd = Point(-4f, 2f)))
+        assertEquals(
+            EditResult(stroke(Point(0f, 0f), Point(20f, 0f)), EditReach.Full),
+            extendStrokeEnd(line, atStart = false, newEnd = Point(20f, 5f)),
+        )
+        assertEquals(stroke(Point(-4f, 0f), Point(10f, 0f)), extendStrokeEnd(line, atStart = true, newEnd = Point(-4f, 2f)).value)
         val bent = stroke(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f))
         assertEquals(
             stroke(Point(0f, 0f), Point(10f, 0f), Point(10f, 25f)),
-            extendStrokeEnd(bent, atStart = false, newEnd = Point(3f, 25f)),
+            extendStrokeEnd(bent, atStart = false, newEnd = Point(3f, 25f)).value,
         )
     }
 
     @Test
     fun extendStrokeEndKeepsOnePixelAndNeedsATangent() {
         val line = stroke(Point(0f, 0f), Point(10f, 0f))
-        assertEquals(stroke(Point(0f, 0f), Point(1f, 0f)), extendStrokeEnd(line, atStart = false, newEnd = Point(-5f, 3f)))
+        val short = extendStrokeEnd(line, atStart = false, newEnd = Point(-5f, 3f))
+        assertEquals(EditResult(stroke(Point(0f, 0f), Point(1f, 0f)), EditReach.Partial(UnavailableReason.LayerAtMinimumSize)), short)
+        assertEquals(
+            EditReach.None(UnavailableReason.LayerAtMinimumSize),
+            extendStrokeEnd(short.value, atStart = false, newEnd = Point(-5f, 0f)).reach,
+        )
         val dot = stroke(Point(2f, 2f), Point(2f, 2f))
-        assertSame(dot, extendStrokeEnd(dot, atStart = true, newEnd = Point(9f, 9f)))
+        val refused = extendStrokeEnd(dot, atStart = true, newEnd = Point(9f, 9f))
+        assertSame(dot, refused.value)
+        assertEquals(EditReach.None(UnavailableReason.StrokeHasNoDirection), refused.reach)
     }
 
     /** Tries [primitive] as an Add and as a Subtract part under a rectangle that leaves part of it out, both ways. */

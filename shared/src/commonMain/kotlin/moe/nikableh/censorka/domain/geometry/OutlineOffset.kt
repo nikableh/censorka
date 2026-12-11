@@ -64,7 +64,7 @@ internal fun offsetOutline(
     if (amount == 0f) return EditResult(points, EditReach.Full)
     if (points.size < 3) return EditResult(points, EditReach.None(UnavailableReason.LayerHasNoArea))
     val area = doubleSignedArea(points)
-    if (!area.isFinite()) return EditResult(points, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+    if (!area.isFinite()) return EditResult(points, EditReach.None(UnavailableReason.LayerOutOfRange))
     if (area == 0.0) return EditResult(points, EditReach.None(UnavailableReason.LayerHasNoArea))
     val check = ContainmentCheck(points, grow = amount > 0)
     val miter = miterOffset(points, amount, area, check)
@@ -138,7 +138,7 @@ private fun halving(
     for (attempt in 0 until OFFSET_TRIES) {
         val moved = move(shift)
         if (moved != null && moved.any { !it.isFinite }) {
-            failure = UnavailableReason.LayerSizeOutOfRange
+            failure = UnavailableReason.LayerOutOfRange
         } else if (moved != null && check.accepts(moved)) {
             val reach =
                 when {

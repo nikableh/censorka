@@ -23,5 +23,9 @@ enum class UnavailableReason {
     /** A lasso or polygon has a neck or crossing too narrow to move the asked amount without uncovering pixels. */
     OutlineTooTight,
     LayerHasNoArea,
-    LayerSizeOutOfRange,
+
+    /** A coordinate or size would stop being a finite float. */
+    LayerOutOfRange,
+    LayerIsNotAStroke,
+    StrokeHasNoDirection,
 }
