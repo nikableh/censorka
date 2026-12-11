@@ -4,8 +4,10 @@
         {
             "id": "b2c4f6a8",
             "name": "Bank statement",
-            "imageWidth": 1080,
-            "imageHeight": 2400,
+            "imageSize": {
+                "width": 1080,
+                "height": 2400
+            },
             "layers": [
                 {
                     "shape": {
@@ -15,10 +17,7 @@
                                 "op": "add",
                                 "primitive": {
                                     "type": "rectangle",
-                                    "center": {
-                                        "x": 0.5,
-                                        "y": 0.25
-                                    },
+                                    "center": [0.5, 0.25],
                                     "width": 0.75,
                                     "height": 0.125,
                                     "rotationDegrees": 90.0
@@ -28,10 +27,7 @@
                                 "op": "subtract",
                                 "primitive": {
                                     "type": "ellipse",
-                                    "center": {
-                                        "x": 0.5,
-                                        "y": 0.25
-                                    },
+                                    "center": [0.5, 0.25],
                                     "width": 0.25,
                                     "height": 0.0625,
                                     "rotationDegrees": -12.5
@@ -41,22 +37,13 @@
                     },
                     "style": {
                         "type": "solid",
-                        "rgb": 16711680
+                        "color": "#FF0000"
                     }
                 },
                 {
                     "shape": {
                         "type": "stroke",
-                        "points": [
-                            {
-                                "x": 0.125,
-                                "y": 0.5
-                            },
-                            {
-                                "x": 0.875,
-                                "y": 0.5
-                            }
-                        ],
+                        "points": [[0.125, 0.5], [0.875, 0.5]],
                         "width": 0.03125,
                         "tip": "square",
                         "caps": "flat"
@@ -71,26 +58,15 @@
         {
             "id": "1d3e5f70",
             "name": "Chat screenshot",
-            "imageWidth": 1920,
-            "imageHeight": 1080,
+            "imageSize": {
+                "width": 1920,
+                "height": 1080
+            },
             "layers": [
                 {
                     "shape": {
                         "type": "stroke",
-                        "points": [
-                            {
-                                "x": 0.25,
-                                "y": 0.25
-                            },
-                            {
-                                "x": 0.375,
-                                "y": 0.3125
-                            },
-                            {
-                                "x": 0.5,
-                                "y": 0.25
-                            }
-                        ],
+                        "points": [[0.25, 0.25], [0.375, 0.3125], [0.5, 0.25]],
                         "width": 0.015625,
                         "tip": "round",
                         "caps": "round"
@@ -108,50 +84,21 @@
                                 "op": "add",
                                 "primitive": {
                                     "type": "lasso",
-                                    "points": [
-                                        {
-                                            "x": 0.0,
-                                            "y": 0.0
-                                        },
-                                        {
-                                            "x": 0.5,
-                                            "y": 0.0
-                                        },
-                                        {
-                                            "x": 0.25,
-                                            "y": 0.5
-                                        }
-                                    ]
+                                    "points": [[0.0, 0.0], [0.5, 0.0], [0.25, 0.5]]
                                 }
                             },
                             {
                                 "op": "subtract",
                                 "primitive": {
                                     "type": "polygon",
-                                    "points": [
-                                        {
-                                            "x": 0.125,
-                                            "y": 0.0625
-                                        },
-                                        {
-                                            "x": 0.375,
-                                            "y": 0.0625
-                                        },
-                                        {
-                                            "x": 0.25,
-                                            "y": 0.25
-                                        }
-                                    ]
+                                    "points": [[0.125, 0.0625], [0.375, 0.0625], [0.25, 0.25]]
                                 }
                             },
                             {
                                 "op": "add",
                                 "primitive": {
                                     "type": "ellipse",
-                                    "center": {
-                                        "x": 0.75,
-                                        "y": 0.75
-                                    },
+                                    "center": [0.75, 0.75],
                                     "width": 0.125,
                                     "height": 0.25
                                 }
@@ -170,31 +117,14 @@
                                 "op": "add",
                                 "primitive": {
                                     "type": "polygon",
-                                    "points": [
-                                        {
-                                            "x": 0.5,
-                                            "y": 0.5
-                                        },
-                                        {
-                                            "x": 0.75,
-                                            "y": 0.5
-                                        },
-                                        {
-                                            "x": 0.75,
-                                            "y": 0.75
-                                        },
-                                        {
-                                            "x": 0.5,
-                                            "y": 0.75
-                                        }
-                                    ]
+                                    "points": [[0.5, 0.5], [0.75, 0.5], [0.75, 0.75], [0.5, 0.75]]
                                 }
                             }
                         ]
                     },
                     "style": {
                         "type": "solid",
-                        "rgb": 0
+                        "color": "#000000"
                     }
                 }
             ]

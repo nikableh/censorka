@@ -1,0 +1,353 @@
+package moe.nikableh.censorka.data.format
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+
+// Shapes, styles, points and image size as draft.json and templates.json both write them, so a client that reads one
+// file reads the other. Every class carries its own serial name, because a Kotlin rename must never change the format.
+
+/** Thrown for a value one of the files cannot hold or a file that cannot be read as it stands. */
+internal class FormatException(
+    message: String,
+) : IllegalArgumentException(message)
+
+@Serializable
+@SerialName("imageSize")
+internal data class ImageSizeDto(
+    @SerialName("width") val width: Int,
+    @SerialName("height") val height: Int,
+)
+
+/** Written as [x, y]. */
+@Serializable(with = PointSerializer::class)
+internal data class PointDto(
+    val x: Float,
+    val y: Float,
+)
+
+internal object PointSerializer : KSerializer<PointDto> {
+    private val delegate = ListSerializer(Float.serializer())
+
+    override val descriptor: SerialDescriptor = SerialDescriptor("point", delegate.descriptor)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PointDto,
+    ) {
+        encoder.encodeSerializableValue(delegate, listOf(value.x, value.y))
+    }
+
+    override fun deserialize(decoder: Decoder): PointDto {
+        val values = decoder.decodeSerializableValue(delegate)
+        if (values.size != 2) throw SerializationException("A point needs 2 numbers, found ${values.size}")
+        return PointDto(values[0], values[1])
+    }
+}
+
+@Serializable
+@SerialName("shape")
+internal sealed interface ShapeDto {
+    @Serializable
+    @SerialName("stroke")
+    data class Stroke(
+        @SerialName("points") val points: List<PointDto>,
+        @SerialName("width") val width: Float,
+        @SerialName("tip") val tip: TipDto,
+        @SerialName("caps") val caps: CapsDto,
+    ) : ShapeDto
+
+    @Serializable
+    @SerialName("region")
+    data class Region(
+        @SerialName("parts") val parts: List<RegionPartDto>,
+    ) : ShapeDto
+}
+
+@Serializable
+@SerialName("tip")
+internal enum class TipDto {
+    @SerialName("round")
+    Round,
+
+    @SerialName("square")
+    Square,
+}
+
+@Serializable
+@SerialName("caps")
+internal enum class CapsDto {
+    @SerialName("round")
+    Round,
+
+    @SerialName("flat")
+    Flat,
+}
+
+@Serializable
+@SerialName("regionPart")
+internal data class RegionPartDto(
+    @SerialName("op") val op: CombineOpDto,
+    @SerialName("primitive") val primitive: PrimitiveDto,
+)
+
+@Serializable
+@SerialName("combineOp")
+internal enum class CombineOpDto {
+    @SerialName("add")
+    Add,
+
+    @SerialName("subtract")
+    Subtract,
+}
+
+@Serializable
+@SerialName("primitive")
+internal sealed interface PrimitiveDto {
+    @Serializable
+    @SerialName("rectangle")
+    data class Rectangle(
+        @SerialName("center") val center: PointDto,
+        @SerialName("width") val width: Float,
+        @SerialName("height") val height: Float,
+        @SerialName("rotationDegrees") val rotationDegrees: Float = 0f,
+    ) : PrimitiveDto
+
+    @Serializable
+    @SerialName("ellipse")
+    data class Ellipse(
+        @SerialName("center") val center: PointDto,
+        @SerialName("width") val width: Float,
+        @SerialName("height") val height: Float,
+        @SerialName("rotationDegrees") val rotationDegrees: Float = 0f,
+    ) : PrimitiveDto
+
+    @Serializable
+    @SerialName("lasso")
+    data class Lasso(
+        @SerialName("points") val points: List<PointDto>,
+    ) : PrimitiveDto
+
+    @Serializable
+    @SerialName("polygon")
+    data class Polygon(
+        @SerialName("points") val points: List<PointDto>,
+    ) : PrimitiveDto
+}
+
+@Serializable
+@SerialName("style")
+internal sealed interface StyleDto {
+    /** [color] is "#RRGGBB", so the file reads like the colour picker. */
+    @Serializable
+    @SerialName("solid")
+    data class Solid(
+        @SerialName("color") val color: String,
+    ) : StyleDto
+
+    @Serializable
+    @SerialName("blur")
+    data class Blur(
+        @SerialName("strength") val strength: Float,
+    ) : StyleDto
+
+    @Serializable
+    @SerialName("pixelate")
+    data class Pixelate(
+        @SerialName("strength") val strength: Float,
+    ) : StyleDto
+
+    @Serializable
+    @SerialName("smartFill")
+    data object SmartFill : StyleDto
+}
+
+// Encode and decode run the same checks, so a file that writes always reads back.
+
+internal fun finite(value: Float): Float {
+    if (!value.isFinite()) throw FormatException("Number is not finite")
+    return value
+}
+
+internal fun ImageSize.toDto(): ImageSizeDto {
+    checkImageSize(width, height)
+    return ImageSizeDto(width, height)
+}
+
+internal fun ImageSizeDto.toDomain(): ImageSize {
+    checkImageSize(width, height)
+    return ImageSize(width, height)
+}
+
+private fun checkImageSize(
+    width: Int,
+    height: Int,
+) {
+    if (width <= 0 || height <= 0) throw FormatException("Image size must be positive")
+}
+
+internal fun Point.toDto() = PointDto(finite(x), finite(y))
+
+internal fun PointDto.toDomain() = Point(finite(x), finite(y))
+
+private fun checkStrokePoints(count: Int) {
+    if (count == 0) throw FormatException("A stroke has no points")
+}
+
+// The domain names a region by its first part, so a region without one cannot exist.
+private fun checkRegionStart(firstIsAdd: Boolean?) {
+    if (firstIsAdd != true) throw FormatException("A region starts with an added part")
+}
+
+internal fun LayerShape.toDto(): ShapeDto =
+    when (this) {
+        is LayerShape.Stroke -> {
+            checkStrokePoints(points.size)
+            ShapeDto.Stroke(
+                points = points.map { it.toDto() },
+                width = finite(width),
+                tip =
+                    when (tip) {
+                        TipShape.Round -> TipDto.Round
+                        TipShape.Square -> TipDto.Square
+                    },
+                caps =
+                    when (caps) {
+                        EndCaps.Round -> CapsDto.Round
+                        EndCaps.Flat -> CapsDto.Flat
+                    },
+            )
+        }
+
+        is LayerShape.Region -> {
+            checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOp.Add })
+            ShapeDto.Region(parts.map { it.toDto() })
+        }
+    }
+
+internal fun ShapeDto.toDomain(): LayerShape =
+    when (this) {
+        is ShapeDto.Stroke -> {
+            checkStrokePoints(points.size)
+            LayerShape.Stroke(
+                points = points.map { it.toDomain() },
+                width = finite(width),
+                tip =
+                    when (tip) {
+                        TipDto.Round -> TipShape.Round
+                        TipDto.Square -> TipShape.Square
+                    },
+                caps =
+                    when (caps) {
+                        CapsDto.Round -> EndCaps.Round
+                        CapsDto.Flat -> EndCaps.Flat
+                    },
+            )
+        }
+
+        is ShapeDto.Region -> {
+            checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOpDto.Add })
+            LayerShape.Region(parts.map { it.toDomain() })
+        }
+    }
+
+private fun RegionPart.toDto() =
+    RegionPartDto(
+        op =
+            when (op) {
+                CombineOp.Add -> CombineOpDto.Add
+                CombineOp.Subtract -> CombineOpDto.Subtract
+            },
+        primitive =
+            when (val p = primitive) {
+                is RegionPrimitive.Rectangle -> {
+                    PrimitiveDto.Rectangle(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                }
+
+                is RegionPrimitive.Ellipse -> {
+                    PrimitiveDto.Ellipse(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                }
+
+                is RegionPrimitive.Lasso -> {
+                    PrimitiveDto.Lasso(p.points.map { it.toDto() })
+                }
+
+                is RegionPrimitive.Polygon -> {
+                    PrimitiveDto.Polygon(p.points.map { it.toDto() })
+                }
+            },
+    )
+
+private fun RegionPartDto.toDomain() =
+    RegionPart(
+        op =
+            when (op) {
+                CombineOpDto.Add -> CombineOp.Add
+                CombineOpDto.Subtract -> CombineOp.Subtract
+            },
+        primitive =
+            when (val p = primitive) {
+                is PrimitiveDto.Rectangle -> {
+                    RegionPrimitive.Rectangle(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                }
+
+                is PrimitiveDto.Ellipse -> {
+                    RegionPrimitive.Ellipse(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                }
+
+                is PrimitiveDto.Lasso -> {
+                    RegionPrimitive.Lasso(p.points.map { it.toDomain() })
+                }
+
+                is PrimitiveDto.Polygon -> {
+                    RegionPrimitive.Polygon(p.points.map { it.toDomain() })
+                }
+            },
+    )
+
+/** Strength is only checked to be finite here. A file that limits its range checks that itself. */
+internal fun RedactionStyle.toDto(): StyleDto =
+    when (this) {
+        is RedactionStyle.Solid -> StyleDto.Solid(formatColor(rgb))
+        is RedactionStyle.Blur -> StyleDto.Blur(finite(strength))
+        is RedactionStyle.Pixelate -> StyleDto.Pixelate(finite(strength))
+        RedactionStyle.SmartFill -> StyleDto.SmartFill
+    }
+
+internal fun StyleDto.toDomain(): RedactionStyle =
+    when (this) {
+        is StyleDto.Solid -> RedactionStyle.Solid(parseColor(color))
+        is StyleDto.Blur -> RedactionStyle.Blur(finite(strength))
+        is StyleDto.Pixelate -> RedactionStyle.Pixelate(finite(strength))
+        StyleDto.SmartFill -> RedactionStyle.SmartFill
+    }
+
+private const val MAX_RGB = 0xFFFFFF
+
+private fun formatColor(rgb: Int): String {
+    if (rgb !in 0..MAX_RGB) throw FormatException("Colour is not opaque 0xRRGGBB")
+    return "#" + rgb.toString(16).uppercase().padStart(6, '0')
+}
+
+private fun parseColor(text: String): Int {
+    val digits = text.removePrefix("#")
+    if (text.length != 7 || !text.startsWith('#') || !digits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+        throw FormatException("Bad colour $text")
+    }
+    return digits.toInt(16)
+}

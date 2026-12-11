@@ -1,14 +1,10 @@
 package moe.nikableh.censorka.data.draft
 
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
+import moe.nikableh.censorka.data.format.ImageSizeDto
+import moe.nikableh.censorka.data.format.ShapeDto
+import moe.nikableh.censorka.data.format.StyleDto
 
 /**
  * The draft.json format. These classes are the file and nothing else. A Kotlin rename must never change the format, so
@@ -26,13 +22,6 @@ internal data class DraftFileDto(
     @SerialName("current") val current: Int,
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,
-)
-
-@Serializable
-@SerialName("imageSize")
-internal data class ImageSizeDto(
-    @SerialName("width") val width: Int,
-    @SerialName("height") val height: Int,
 )
 
 @Serializable
@@ -107,149 +96,6 @@ internal data class LayerDto(
     @SerialName("previewOpacity") val previewOpacity: Float = 1f,
     @SerialName("inReview") val inReview: Boolean = false,
 )
-
-/** Written as [x, y]. */
-@Serializable(with = PointSerializer::class)
-internal data class PointDto(
-    val x: Float,
-    val y: Float,
-)
-
-internal object PointSerializer : KSerializer<PointDto> {
-    private val delegate = ListSerializer(Float.serializer())
-
-    override val descriptor: SerialDescriptor = SerialDescriptor("point", delegate.descriptor)
-
-    override fun serialize(
-        encoder: Encoder,
-        value: PointDto,
-    ) {
-        encoder.encodeSerializableValue(delegate, listOf(value.x, value.y))
-    }
-
-    override fun deserialize(decoder: Decoder): PointDto {
-        val values = decoder.decodeSerializableValue(delegate)
-        if (values.size != 2) throw SerializationException("A point needs 2 numbers, found ${values.size}")
-        return PointDto(values[0], values[1])
-    }
-}
-
-@Serializable
-@SerialName("shape")
-internal sealed interface ShapeDto {
-    @Serializable
-    @SerialName("stroke")
-    data class Stroke(
-        @SerialName("points") val points: List<PointDto>,
-        @SerialName("width") val width: Float,
-        @SerialName("tip") val tip: TipDto,
-        @SerialName("caps") val caps: CapsDto,
-    ) : ShapeDto
-
-    @Serializable
-    @SerialName("region")
-    data class Region(
-        @SerialName("parts") val parts: List<RegionPartDto>,
-    ) : ShapeDto
-}
-
-@Serializable
-@SerialName("tip")
-internal enum class TipDto {
-    @SerialName("round")
-    Round,
-
-    @SerialName("square")
-    Square,
-}
-
-@Serializable
-@SerialName("caps")
-internal enum class CapsDto {
-    @SerialName("round")
-    Round,
-
-    @SerialName("flat")
-    Flat,
-}
-
-@Serializable
-@SerialName("regionPart")
-internal data class RegionPartDto(
-    @SerialName("op") val op: CombineOpDto,
-    @SerialName("primitive") val primitive: PrimitiveDto,
-)
-
-@Serializable
-@SerialName("combineOp")
-internal enum class CombineOpDto {
-    @SerialName("add")
-    Add,
-
-    @SerialName("subtract")
-    Subtract,
-}
-
-@Serializable
-@SerialName("primitive")
-internal sealed interface PrimitiveDto {
-    @Serializable
-    @SerialName("rectangle")
-    data class Rectangle(
-        @SerialName("center") val center: PointDto,
-        @SerialName("width") val width: Float,
-        @SerialName("height") val height: Float,
-        @SerialName("rotationDegrees") val rotationDegrees: Float = 0f,
-    ) : PrimitiveDto
-
-    @Serializable
-    @SerialName("ellipse")
-    data class Ellipse(
-        @SerialName("center") val center: PointDto,
-        @SerialName("width") val width: Float,
-        @SerialName("height") val height: Float,
-        @SerialName("rotationDegrees") val rotationDegrees: Float = 0f,
-    ) : PrimitiveDto
-
-    @Serializable
-    @SerialName("lasso")
-    data class Lasso(
-        @SerialName("points") val points: List<PointDto>,
-    ) : PrimitiveDto
-
-    @Serializable
-    @SerialName("polygon")
-    data class Polygon(
-        @SerialName("points") val points: List<PointDto>,
-    ) : PrimitiveDto
-}
-
-@Serializable
-@SerialName("style")
-internal sealed interface StyleDto {
-    /** [color] is "#RRGGBB", so the file reads like the colour picker. */
-    @Serializable
-    @SerialName("solid")
-    data class Solid(
-        @SerialName("color") val color: String,
-    ) : StyleDto
-
-    @Serializable
-    @SerialName("blur")
-    data class Blur(
-        @SerialName("strength") val strength: Float,
-    ) : StyleDto
-
-    @Serializable
-    @SerialName("pixelate")
-    data class Pixelate(
-        @SerialName("strength") val strength: Float,
-    ) : StyleDto
-
-    @Serializable
-    @SerialName("smartFill")
-    data object SmartFill : StyleDto
-}
 
 @Serializable
 @SerialName("layerKind")

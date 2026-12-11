@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
+import moe.nikableh.censorka.data.format.FormatException
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppPaths
@@ -70,7 +71,7 @@ class FileDraftRepository(
                 DraftCodec.encode(draft)
             } catch (e: SerializationException) {
                 return false
-            } catch (e: DraftFormatException) {
+            } catch (e: FormatException) {
                 return false
             }
         return change { writeAtomically(draftFile) { it.writeUtf8(text) } }

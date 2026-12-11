@@ -5,35 +5,25 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.data.format.finite
+import moe.nikableh.censorka.data.format.toDomain
+import moe.nikableh.censorka.data.format.toDto
 import moe.nikableh.censorka.domain.document.AspectPreset
-import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
-import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.RegionPart
-import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
-import moe.nikableh.censorka.domain.geometry.ImageSize
-import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
-
-/** Thrown for a draft that cannot be stored or read as it stands. */
-internal class DraftFormatException(
-    message: String,
-) : IllegalArgumentException(message)
 
 /** Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged. */
 internal object DraftCodec {
@@ -48,7 +38,7 @@ internal object DraftCodec {
         }
 
     /**
-     * Throws [DraftFormatException] for a draft the format cannot hold, such as a non-finite number or steps of
+     * Throws [FormatException] for a draft the format cannot hold, such as a non-finite number or steps of
      * different image sizes.
      */
     fun encode(draft: Draft): String = json.encodeToString(DraftFileDto.serializer(), draft.toDto())
@@ -74,12 +64,12 @@ internal object DraftCodec {
             history.steps
                 .first()
                 .document.imageSize
-        checkImageSize(imageSize)
+        val imageSizeDto = imageSize.toDto()
         val keys = LayerKeys()
         val steps =
             history.steps.map { step ->
                 val document = step.document
-                if (document.imageSize != imageSize) throw DraftFormatException("Steps differ in image size")
+                if (document.imageSize != imageSize) throw FormatException("Steps differ in image size")
                 checkUniqueIds(document.layers)
                 StepDto(
                     label = step.label.toDto(),
@@ -92,7 +82,7 @@ internal object DraftCodec {
             }
         return DraftFileDto(
             formatVersion = FORMAT_VERSION,
-            imageSize = ImageSizeDto(imageSize.width, imageSize.height),
+            imageSize = imageSizeDto,
             source = SourceInfoDto(source.mimeType, source.displayName, source.uri, source.relativePath),
             hasUnexportedChanges = hasUnexportedChanges,
             current = history.current,
@@ -118,12 +108,11 @@ internal object DraftCodec {
     }
 
     private fun DraftFileDto.toDomain(): Draft {
-        val size = ImageSize(imageSize.width, imageSize.height)
-        checkImageSize(size)
+        val size = imageSize.toDomain()
         val decoded = layers.mapValues { (key, layer) -> layer.toDomain(parseKey(key)) }
         val historySteps =
             steps.map { step ->
-                val stepLayers = step.layers.map { key -> decoded[key] ?: throw DraftFormatException("No layer $key") }
+                val stepLayers = step.layers.map { key -> decoded[key] ?: throw FormatException("No layer $key") }
                 checkUniqueIds(stepLayers)
                 HistoryStep(
                     label = step.label.toDomain(),
@@ -149,27 +138,12 @@ internal object DraftCodec {
         val parts = key.split(':')
         val id = parts.getOrNull(0)?.toLongOrNull()
         val revision = parts.getOrNull(1)?.toIntOrNull()
-        if (parts.size != 2 || id == null || revision == null || revision < 1) throw DraftFormatException("Bad layer key $key")
+        if (parts.size != 2 || id == null || revision == null || revision < 1) throw FormatException("Bad layer key $key")
         return LayerId(id)
     }
 
-    // Encode and decode run the same checks, so a draft that saves always reads back.
-    private fun checkImageSize(size: ImageSize) {
-        if (size.width <= 0 || size.height <= 0) throw DraftFormatException("Image size must be positive")
-    }
-
     private fun checkUniqueIds(layers: List<Layer>) {
-        if (layers.map { it.id }.toSet().size != layers.size) throw DraftFormatException("A step holds one layer id twice")
-    }
-
-    // The domain names a region by its first part, so a region without one cannot exist.
-    private fun checkRegionStart(firstIsAdd: Boolean?) {
-        if (firstIsAdd != true) throw DraftFormatException("A region starts with an added part")
-    }
-
-    private fun finite(value: Float): Float {
-        if (!value.isFinite()) throw DraftFormatException("Number is not finite")
-        return value
+        if (layers.map { it.id }.toSet().size != layers.size) throw FormatException("A step holds one layer id twice")
     }
 
     private fun Layer.toDto() =
@@ -196,10 +170,6 @@ internal object DraftCodec {
             previewOpacity = finite(previewOpacity),
             inReview = inReview,
         )
-
-    private fun Point.toDto() = PointDto(finite(x), finite(y))
-
-    private fun PointDto.toDomain() = Point(finite(x), finite(y))
 
     private fun Rect.toDto() = RectDto(finite(left), finite(top), finite(right), finite(bottom))
 
@@ -238,139 +208,6 @@ internal object DraftCodec {
                     AspectDto.SixteenNine -> AspectPreset.SixteenNine
                 },
         )
-
-    private fun LayerShape.toDto(): ShapeDto =
-        when (this) {
-            is LayerShape.Stroke -> {
-                ShapeDto.Stroke(
-                    points = points.map { it.toDto() },
-                    width = finite(width),
-                    tip =
-                        when (tip) {
-                            TipShape.Round -> TipDto.Round
-                            TipShape.Square -> TipDto.Square
-                        },
-                    caps =
-                        when (caps) {
-                            EndCaps.Round -> CapsDto.Round
-                            EndCaps.Flat -> CapsDto.Flat
-                        },
-                )
-            }
-
-            is LayerShape.Region -> {
-                checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOp.Add })
-                ShapeDto.Region(parts.map { it.toDto() })
-            }
-        }
-
-    private fun ShapeDto.toDomain(): LayerShape =
-        when (this) {
-            is ShapeDto.Stroke -> {
-                LayerShape.Stroke(
-                    points = points.map { it.toDomain() },
-                    width = finite(width),
-                    tip =
-                        when (tip) {
-                            TipDto.Round -> TipShape.Round
-                            TipDto.Square -> TipShape.Square
-                        },
-                    caps =
-                        when (caps) {
-                            CapsDto.Round -> EndCaps.Round
-                            CapsDto.Flat -> EndCaps.Flat
-                        },
-                )
-            }
-
-            is ShapeDto.Region -> {
-                checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOpDto.Add })
-                LayerShape.Region(parts.map { it.toDomain() })
-            }
-        }
-
-    private fun RegionPart.toDto() =
-        RegionPartDto(
-            op =
-                when (op) {
-                    CombineOp.Add -> CombineOpDto.Add
-                    CombineOp.Subtract -> CombineOpDto.Subtract
-                },
-            primitive =
-                when (val p = primitive) {
-                    is RegionPrimitive.Rectangle -> {
-                        PrimitiveDto.Rectangle(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
-                    }
-
-                    is RegionPrimitive.Ellipse -> {
-                        PrimitiveDto.Ellipse(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
-                    }
-
-                    is RegionPrimitive.Lasso -> {
-                        PrimitiveDto.Lasso(p.points.map { it.toDto() })
-                    }
-
-                    is RegionPrimitive.Polygon -> {
-                        PrimitiveDto.Polygon(p.points.map { it.toDto() })
-                    }
-                },
-        )
-
-    private fun RegionPartDto.toDomain() =
-        RegionPart(
-            op =
-                when (op) {
-                    CombineOpDto.Add -> CombineOp.Add
-                    CombineOpDto.Subtract -> CombineOp.Subtract
-                },
-            primitive =
-                when (val p = primitive) {
-                    is PrimitiveDto.Rectangle -> {
-                        RegionPrimitive.Rectangle(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
-                    }
-
-                    is PrimitiveDto.Ellipse -> {
-                        RegionPrimitive.Ellipse(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
-                    }
-
-                    is PrimitiveDto.Lasso -> {
-                        RegionPrimitive.Lasso(p.points.map { it.toDomain() })
-                    }
-
-                    is PrimitiveDto.Polygon -> {
-                        RegionPrimitive.Polygon(p.points.map { it.toDomain() })
-                    }
-                },
-        )
-
-    private fun RedactionStyle.toDto(): StyleDto =
-        when (this) {
-            is RedactionStyle.Solid -> StyleDto.Solid(formatColor(rgb))
-            is RedactionStyle.Blur -> StyleDto.Blur(finite(strength))
-            is RedactionStyle.Pixelate -> StyleDto.Pixelate(finite(strength))
-            RedactionStyle.SmartFill -> StyleDto.SmartFill
-        }
-
-    private fun StyleDto.toDomain(): RedactionStyle =
-        when (this) {
-            is StyleDto.Solid -> RedactionStyle.Solid(parseColor(color))
-            is StyleDto.Blur -> RedactionStyle.Blur(finite(strength))
-            is StyleDto.Pixelate -> RedactionStyle.Pixelate(finite(strength))
-            StyleDto.SmartFill -> RedactionStyle.SmartFill
-        }
-
-    private fun formatColor(rgb: Int): String {
-        if (rgb !in 0..0xFFFFFF) throw DraftFormatException("Colour is not opaque 0xRRGGBB")
-        return "#" + rgb.toString(16).uppercase().padStart(6, '0')
-    }
-
-    private fun parseColor(text: String): Int {
-        val digits = text.removePrefix("#")
-        if (text.length != 7 || !text.startsWith('#') || !digits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
-            throw DraftFormatException("Bad colour $text")
-        }
-        return digits.toInt(16)
-    }
 
     private fun LayerRef.toDto() =
         LayerRefDto(

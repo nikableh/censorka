@@ -22,12 +22,12 @@ class TemplatesFormatTest {
         shape: String,
         style: String = """{"type":"smartFill"}""",
     ) = """
-        {"formatVersion":1,"templates":[{"id":"a","name":"A","imageWidth":10,"imageHeight":20,
+        {"formatVersion":1,"templates":[{"id":"a","name":"A","imageSize":{"width":10,"height":20},
         "layers":[{"shape":$shape,"style":$style}]}]}
         """.trimIndent()
 
     private val rectangle =
-        """{"type":"region","parts":[{"op":"add","primitive":{"type":"rectangle","center":{"x":0.5,"y":0.5},"width":0.1,"height":0.1}}]}"""
+        """{"type":"region","parts":[{"op":"add","primitive":{"type":"rectangle","center":[0.5,0.5],"width":0.1,"height":0.1}}]}"""
 
     @Test
     fun readsTheVersion1Fixture() {
@@ -82,7 +82,7 @@ class TemplatesFormatTest {
         fun stroke(
             tip: String,
             caps: String,
-        ) = """{"type":"stroke","points":[{"x":0.1,"y":0.1}],"width":0.1,"tip":"$tip","caps":"$caps"}"""
+        ) = """{"type":"stroke","points":[[0.1,0.1]],"width":0.1,"tip":"$tip","caps":"$caps"}"""
         assertEquals(1, TemplatesFormat.decode(oneLayer(stroke("round", "flat")))?.size)
         assertNull(TemplatesFormat.decode(oneLayer(stroke("diamond", "flat"))))
         assertNull(TemplatesFormat.decode(oneLayer(stroke("round", "arrow"))))
@@ -98,16 +98,82 @@ class TemplatesFormatTest {
     fun nonFiniteNumbersCannotBeRead() {
         assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""width":0.1""", """"width":1e39"""))))
         assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""width":0.1""", """"width":NaN"""))))
-        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""x":0.5""", """"x":"Infinity""""))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.edit("[0.5,0.5]", """["Infinity",0.5]"""))))
     }
 
     @Test
     fun outOfRangeValuesCannotBeRead() {
-        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"solid","rgb":16777216}""")))
         assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"blur","strength":1.5}""")))
-        assertNull(TemplatesFormat.decode(oneLayer(rectangle).replace(""""imageWidth":10""", """"imageWidth":0""")))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"pixelate","strength":-0.1}""")))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle).edit(""""width":10""", """"width":0""")))
         assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""add"""", """"subtract""""))))
         assertNull(TemplatesFormat.decode(oneLayer("""{"type":"region","parts":[]}""")))
+        assertNull(TemplatesFormat.decode(oneLayer("""{"type":"stroke","points":[],"width":0.1,"tip":"round","caps":"flat"}""")))
+    }
+
+    @Test
+    fun aColourIsAHashAndSixHexDigitsInEitherCase() {
+        fun solid(color: String) = TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"solid","color":"$color"}"""))
+        assertEquals(
+            RedactionStyle.Solid(0xFF0000),
+            solid("#FF0000")
+                ?.single()
+                ?.layers
+                ?.single()
+                ?.style,
+        )
+        assertEquals(
+            RedactionStyle.Solid(0x3366CC),
+            solid("#3366cc")
+                ?.single()
+                ?.layers
+                ?.single()
+                ?.style,
+        )
+        assertNull(solid("#1000000"))
+        assertNull(solid("FF0000"))
+        assertNull(solid("#FF000"))
+        assertNull(solid("#GG0000"))
+        assertNull(solid(""))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"solid","color":16711680}""")))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"solid","rgb":16711680}""")))
+    }
+
+    @Test
+    fun aColourIsWrittenAsUppercaseHex() {
+        val template = TemplatesFixture.v1.first()
+        val text =
+            TemplatesFormat.encode(
+                listOf(template.copy(layers = listOf(TemplateLayer(template.layers.first().shape, RedactionStyle.Solid(0x3366CC))))),
+            )
+        assertTrue(""""color": "#3366CC"""" in text, text)
+    }
+
+    @Test
+    fun aPointIsTwoNumbers() {
+        assertEquals(1, TemplatesFormat.decode(oneLayer(rectangle))?.size)
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.edit("[0.5,0.5]", "[0.5,0.5,0.5]"))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.edit("[0.5,0.5]", "[0.5]"))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.edit("[0.5,0.5]", """{"x":0.5,"y":0.5}"""))))
+    }
+
+    @Test
+    fun theImageSizeIsOneObject() {
+        val text = TemplatesFormat.encode(TemplatesFixture.v1)
+        assertTrue(""""imageSize": {""" in text, text)
+        assertNull(
+            TemplatesFormat.decode(
+                oneLayer(rectangle).edit(""""imageSize":{"width":10,"height":20}""", """"imageWidth":10,"imageHeight":20"""),
+            ),
+        )
+    }
+
+    private fun String.edit(
+        old: String,
+        new: String,
+    ): String {
+        assertTrue(old in this, "No $old in $this")
+        return replace(old, new)
     }
 
     @Test
