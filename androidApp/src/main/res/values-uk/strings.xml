@@ -67,4 +67,6 @@
     <string name="start_damaged_body">Автозбережена чернетка пошкоджена. Оригінальне зображення не змінено.</string>
     <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>
     <string name="message_draft_not_saved">Не вдалося зберегти зміни</string>
+    <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
+    <string name="message_image_not_supported">Цей формат зображень не підтримується</string>
 </resources>

@@ -3,12 +3,19 @@ package moe.nikableh.censorka.ui.start
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.image.FakePhotoDecoder
+import moe.nikableh.censorka.data.image.FakeSourceImporter
+import moe.nikableh.censorka.data.image.ImageOpener
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -16,6 +23,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartViewModelTest {
@@ -31,10 +40,65 @@ class StartViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun TestScope.startViewModel(
+        drafts: FakeDraftRepository,
+        decoder: FakePhotoDecoder = FakePhotoDecoder(),
+    ): StartViewModel = StartViewModel(drafts, ImageOpener(FakeSourceImporter(), decoder, drafts, Autosaver(drafts, backgroundScope)))
+
+    @Test
+    fun choosingAnImageOpensTheEditorOnceTheDraftIsSaved() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.openEditor)
+            assertFalse(viewModel.uiState.value.opening)
+            assertEquals(
+                0,
+                drafts
+                    .load()!!
+                    .history.document.layers.size,
+            )
+
+            viewModel.onEditorOpened()
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.openEditor)
+        }
+
+    @Test
+    fun anImageThatDoesNotDecodeSaysSoAndStays() =
+        runTest(dispatcher) {
+            val viewModel = startViewModel(FakeDraftRepository(), FakePhotoDecoder(size = null))
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.openEditor)
+            assertEquals(UserMessage(MessageKey.ImageNotSupported, kind = MessageKind.Sticky), state.userMessage)
+        }
+
+    @Test
+    fun restoreOpensTheEditor() =
+        runTest(dispatcher) {
+            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Restorable(layerCount = 3)))
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onRestoreClicked()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.openEditor)
+        }
+
     @Test
     fun pasteImageFollowsClipboard() =
         runTest(dispatcher) {
-            val viewModel = StartViewModel(FakeDraftRepository())
+            val viewModel = startViewModel(FakeDraftRepository())
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(showPasteImage = false), awaitItem())
@@ -50,7 +114,7 @@ class StartViewModelTest {
     @Test
     fun restorableDraftShowsTheRestoreCardUntilDiscarded() =
         runTest(dispatcher) {
-            val viewModel = StartViewModel(FakeDraftRepository(DraftStatus.Restorable(layerCount = 3)))
+            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Restorable(layerCount = 3)))
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(), awaitItem())
@@ -64,7 +128,7 @@ class StartViewModelTest {
     @Test
     fun damagedDraftShowsTheDamagedCardUntilDismissed() =
         runTest(dispatcher) {
-            val viewModel = StartViewModel(FakeDraftRepository(DraftStatus.Damaged))
+            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Damaged))
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(), awaitItem())
@@ -79,7 +143,7 @@ class StartViewModelTest {
     fun failedDiscardKeepsTheCardAndSaysSo() =
         runTest(dispatcher) {
             val drafts = FakeDraftRepository(DraftStatus.Restorable(layerCount = 1)).apply { failDeletes = true }
-            val viewModel = StartViewModel(drafts)
+            val viewModel = startViewModel(drafts)
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(), awaitItem())

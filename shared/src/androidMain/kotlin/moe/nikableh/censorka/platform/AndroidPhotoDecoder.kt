@@ -1,0 +1,74 @@
+package moe.nikableh.censorka.platform
+
+import android.graphics.Bitmap
+import android.graphics.ColorSpace
+import android.graphics.ImageDecoder
+import kotlinx.coroutines.withContext
+import moe.nikableh.censorka.data.image.PhotoDecoder
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import java.io.File
+import java.io.IOException
+import kotlin.math.max
+
+/**
+ * Decodes with [ImageDecoder], which applies the EXIF orientation itself. Bitmaps come out mutable, software backed,
+ * ARGB_8888 and in sRGB, so the renderer can read and write their pixels.
+ */
+class AndroidPhotoDecoder(
+    private val dispatchers: AppDispatchers,
+) : PhotoDecoder {
+    override suspend fun readSize(path: String): ImageSize? =
+        withContext(dispatchers.io) {
+            var header: ImageSize? = null
+            val bitmap =
+                decode(path) { width, height ->
+                    header = ImageSize(width, height)
+                    max(1, max(width, height) / PROBE_SIDE)
+                } ?: return@withContext null
+            val size = header ?: return@withContext null
+            bitmap.recycle()
+            // The header size is not documented as oriented, so the probe's own shape settles it
+            val swapped = (bitmap.width > bitmap.height) != (size.width > size.height) && bitmap.width != bitmap.height
+            if (swapped) ImageSize(size.height, size.width) else size
+        }
+
+    /**
+     * Decodes the image at [path] with its longer side at most [maxSide] pixels, or at full size when [maxSide] is null.
+     * Null when it does not decode. Call off the main thread.
+     */
+    fun decode(
+        path: String,
+        maxSide: Int?,
+    ): Bitmap? {
+        val bitmap =
+            decode(path) { width, height ->
+                if (maxSide == null) 1 else max(1, (max(width, height) + maxSide - 1) / maxSide)
+            } ?: return null
+        if (bitmap.config == Bitmap.Config.ARGB_8888) return bitmap
+        // 10 bit HEIC and AVIF decode wider than 8 bits, and the renderer works on 8 bit ARGB
+        val copy = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        bitmap.recycle()
+        return copy
+    }
+
+    private fun decode(
+        path: String,
+        sampleSize: (width: Int, height: Int) -> Int,
+    ): Bitmap? =
+        try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(path))) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = true
+                decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                decoder.setTargetSampleSize(sampleSize(info.size.width, info.size.height))
+            }
+        } catch (e: IOException) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+
+    private companion object {
+        const val PROBE_SIDE = 256
+    }
+}

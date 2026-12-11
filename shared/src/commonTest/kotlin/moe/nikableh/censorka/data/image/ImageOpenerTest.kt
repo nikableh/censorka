@@ -1,0 +1,102 @@
+package moe.nikableh.censorka.data.image
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DraftFixtures
+import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.history.History
+import okio.ByteString.Companion.encodeUtf8
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+
+class ImageOpenerTest {
+    private class Setup(
+        val opener: ImageOpener,
+        val drafts: FakeDraftRepository,
+        val decoder: FakePhotoDecoder,
+    )
+
+    private fun TestScope.setup(drafts: FakeDraftRepository = FakeDraftRepository()): Setup {
+        val decoder = FakePhotoDecoder()
+        val opener = ImageOpener(FakeSourceImporter(), decoder, drafts, Autosaver(drafts, backgroundScope))
+        return Setup(opener, drafts, decoder)
+    }
+
+    @Test
+    fun openingWritesTheCopyAndAFreshDraft() =
+        runTest {
+            val setup = setup()
+
+            assertEquals(OpenResult.Opened, setup.opener.open(FakeSourceImporter.URI))
+
+            val draft = setup.drafts.load()!!
+            assertEquals(History.start(Document(ImageSize(1080, 1440))), draft.history)
+            assertEquals(FakeSourceImporter.URI, draft.source.uri)
+            assertEquals("image/png", draft.source.mimeType)
+            assertFalse(draft.hasUnexportedChanges)
+            assertEquals("image bytes".encodeUtf8(), setup.drafts.sourceBytes)
+            assertEquals(listOf(setup.drafts.sourcePath), setup.decoder.read)
+        }
+
+    @Test
+    fun openingReplacesTheDraftThatWasThere() =
+        runTest {
+            val drafts = FakeDraftRepository()
+            drafts.save(DraftFixtures.v1)
+            val setup = setup(drafts)
+
+            setup.opener.open(FakeSourceImporter.URI)
+
+            assertEquals(
+                0,
+                drafts
+                    .load()!!
+                    .history.document.layers.size,
+            )
+            assertEquals(DraftStatus.Restorable(0), drafts.state.value)
+        }
+
+    @Test
+    fun anUnreadableUriFailsAndLeavesNoDraft() =
+        runTest {
+            val setup = setup()
+
+            assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open("content://elsewhere/2"))
+            assertNull(setup.drafts.load())
+        }
+
+    @Test
+    fun aFailedCopyFailsAndLeavesNoDraft() =
+        runTest {
+            val setup = setup(FakeDraftRepository().apply { failSourceWrites = true })
+
+            assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open(FakeSourceImporter.URI))
+            assertNull(setup.drafts.sourceBytes)
+        }
+
+    @Test
+    fun aCopyThatDoesNotDecodeIsDeleted() =
+        runTest {
+            val setup = setup()
+            setup.decoder.size = null
+
+            assertEquals(OpenResult.Failed(OpenFailure.NotAnImage), setup.opener.open(FakeSourceImporter.URI))
+            assertNull(setup.drafts.sourceBytes)
+            assertNull(setup.drafts.load())
+        }
+
+    @Test
+    fun aFailedDraftSaveFailsAndDeletesTheCopy() =
+        runTest {
+            val setup = setup(FakeDraftRepository().apply { results += false })
+
+            assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open(FakeSourceImporter.URI))
+            assertNull(setup.drafts.sourceBytes)
+        }
+}

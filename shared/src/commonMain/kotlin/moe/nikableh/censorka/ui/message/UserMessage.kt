@@ -14,6 +14,12 @@ enum class MessageKey {
 
     /** Autosave failed. The previous draft stays readable. */
     DraftNotSaved,
+
+    /** An opened, pasted or shared image could not be read or copied into app storage. */
+    ImageNotOpened,
+
+    /** The image does not decode, for example a format the platform cannot read. */
+    ImageNotSupported,
 }
 
 enum class MessageKind {

@@ -72,4 +72,6 @@
     <string name="start_damaged_body">The autosaved draft is damaged. The original image was not changed.</string>
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
     <string name="message_draft_not_saved">Changes could not be saved</string>
+    <string name="message_image_not_opened">The image could not be opened</string>
+    <string name="message_image_not_supported">This image format is not supported</string>
 </resources>

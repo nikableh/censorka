@@ -4,12 +4,15 @@ import android.app.Application
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.di.AppGraph
+import moe.nikableh.censorka.platform.AndroidPhotoDecoder
+import moe.nikableh.censorka.platform.AndroidSourceImporter
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
 
 class CensorkaApplication : Application() {
     val graph: AppGraph by lazy {
+        val dispatchers = AppDispatchers(io = Dispatchers.IO)
         createGraphFactory<AppGraph.Factory>().create(
             paths =
                 AppPaths(
@@ -18,7 +21,9 @@ class CensorkaApplication : Application() {
                     templatesFile = noBackupFilesDir.resolve("templates.json").absolutePath,
                 ),
             appInfo = AppInfo(versionName = BuildConfig.VERSION_NAME, commit = BuildConfig.COMMIT),
-            dispatchers = AppDispatchers(io = Dispatchers.IO),
+            dispatchers = dispatchers,
+            sourceImporter = AndroidSourceImporter(this, dispatchers),
+            photoDecoder = AndroidPhotoDecoder(dispatchers),
         )
     }
 }

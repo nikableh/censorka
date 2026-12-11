@@ -2,6 +2,7 @@ package moe.nikableh.censorka.data.draft
 
 import kotlinx.coroutines.flow.Flow
 import moe.nikableh.censorka.domain.draft.Draft
+import okio.Source
 
 /** What the start screen offers about the autosaved draft. */
 sealed interface DraftStatus {
@@ -23,8 +24,14 @@ interface DraftRepository {
     /** Reads the draft folder on collection and again after every change made through this repository. */
     val status: Flow<DraftStatus>
 
+    /** Absolute path of the draft's copy of the source image. The file exists only while a draft does. */
+    val sourcePath: String
+
     /** Null when there is no draft or it is damaged. */
     suspend fun load(): Draft?
+
+    /** Copies the source image into the draft. Reads [source] to the end and closes it. Returns false when that failed. */
+    suspend fun writeSource(source: Source): Boolean
 
     /** Returns false when the draft could not be written. The previous draft stays readable. */
     suspend fun save(draft: Draft): Boolean

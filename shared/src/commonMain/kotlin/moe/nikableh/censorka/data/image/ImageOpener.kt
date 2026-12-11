@@ -1,0 +1,54 @@
+package moe.nikableh.censorka.data.image
+
+import dev.zacsweers.metro.Inject
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DraftRepository
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.history.History
+
+enum class OpenFailure {
+    /** The URI could not be read, or its bytes could not be copied into app storage. */
+    NotReadable,
+
+    /** The copy does not decode as an image. */
+    NotAnImage,
+}
+
+sealed interface OpenResult {
+    data object Opened : OpenResult
+
+    data class Failed(
+        val reason: OpenFailure,
+    ) : OpenResult
+}
+
+/**
+ * Starts a new draft from an opened, pasted or shared image. The editor then loads it from the draft like a restore,
+ * so both paths are one. Any draft that was there before is replaced.
+ */
+@Inject
+class ImageOpener(
+    private val importer: SourceImporter,
+    private val decoder: PhotoDecoder,
+    private val drafts: DraftRepository,
+    private val autosaver: Autosaver,
+) {
+    suspend fun open(uri: String): OpenResult {
+        // A write still in flight would put the previous draft.json back beside the new image
+        autosaver.flush()
+        // The old draft goes first, so a kill between the two writes below never pairs old layers with the new image
+        if (!drafts.discard()) return OpenResult.Failed(OpenFailure.NotReadable)
+        val imported = importer.open(uri) ?: return OpenResult.Failed(OpenFailure.NotReadable)
+        if (!drafts.writeSource(imported.source)) return failed(OpenFailure.NotReadable)
+        val size = decoder.readSize(drafts.sourcePath) ?: return failed(OpenFailure.NotAnImage)
+        val draft = Draft(imported.info, History.start(Document(size)), hasUnexportedChanges = false)
+        return if (drafts.save(draft)) OpenResult.Opened else failed(OpenFailure.NotReadable)
+    }
+
+    /** Leaves no copy of an image that did not open, since it may be the very image the user wants redacted. */
+    private suspend fun failed(reason: OpenFailure): OpenResult {
+        drafts.discard()
+        return OpenResult.Failed(reason)
+    }
+}

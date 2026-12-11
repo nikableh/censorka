@@ -1,0 +1,89 @@
+package moe.nikableh.censorka.platform
+
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import kotlinx.coroutines.withContext
+import moe.nikableh.censorka.data.image.ImportedSource
+import moe.nikableh.censorka.data.image.SourceImporter
+import moe.nikableh.censorka.domain.draft.SourceInfo
+import okio.source
+import java.io.FileNotFoundException
+
+/** Reads content URIs from the document picker, the clipboard and share intents. */
+class AndroidSourceImporter(
+    private val context: Context,
+    private val dispatchers: AppDispatchers,
+) : SourceImporter {
+    private val resolver: ContentResolver get() = context.contentResolver
+
+    override suspend fun open(uri: String): ImportedSource? =
+        withContext(dispatchers.io) {
+            val parsed = Uri.parse(uri)
+            val stream =
+                try {
+                    resolver.openInputStream(parsed)
+                } catch (e: FileNotFoundException) {
+                    null
+                } catch (e: SecurityException) {
+                    null
+                } ?: return@withContext null
+            val info =
+                SourceInfo(
+                    mimeType = mimeType(parsed),
+                    displayName = queryString(parsed, OpenableColumns.DISPLAY_NAME),
+                    uri = uri,
+                    relativePath = relativePath(parsed),
+                )
+            ImportedSource(info, stream.source())
+        }
+
+    private fun mimeType(uri: Uri): String? =
+        try {
+            resolver.getType(uri)
+        } catch (e: SecurityException) {
+            null
+        }
+
+    /** Same folder needs this. Only MediaStore items have one, and a document picker URI maps to one when it can. */
+    private fun relativePath(uri: Uri): String? {
+        val mediaUri =
+            when {
+                uri.authority == MediaStore.AUTHORITY -> uri
+                DocumentsContract.isDocumentUri(context, uri) -> mediaUriOf(uri)
+                else -> null
+            } ?: return null
+        return queryString(mediaUri, MediaStore.MediaColumns.RELATIVE_PATH)
+    }
+
+    private fun mediaUriOf(documentUri: Uri): Uri? =
+        try {
+            MediaStore.getMediaUri(context, documentUri)
+        } catch (e: SecurityException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: IllegalStateException) {
+            null
+        }
+
+    private fun queryString(
+        uri: Uri,
+        column: String,
+    ): String? =
+        try {
+            resolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
+                val index = cursor.getColumnIndex(column)
+                if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+            }
+        } catch (e: SecurityException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: UnsupportedOperationException) {
+            null
+        }
+}

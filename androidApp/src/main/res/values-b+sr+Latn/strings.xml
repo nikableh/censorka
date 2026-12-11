@@ -66,4 +66,6 @@
     <string name="start_damaged_body">Automatski sačuvana radna verzija je oštećena. Originalna slika nije promenjena.</string>
     <string name="message_draft_not_deleted">Sačuvana kopija nije obrisana</string>
     <string name="message_draft_not_saved">Izmene nisu sačuvane</string>
+    <string name="message_image_not_opened">Slika nije mogla da se otvori</string>
+    <string name="message_image_not_supported">Ovaj format slike nije podržan</string>
 </resources>

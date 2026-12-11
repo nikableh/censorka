@@ -22,6 +22,8 @@ import kotlinx.coroutines.SupervisorJob
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.FileDraftRepository
+import moe.nikableh.censorka.data.image.PhotoDecoder
+import moe.nikableh.censorka.data.image.SourceImporter
 import moe.nikableh.censorka.data.settings.DataStoreSettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsSerializer
@@ -123,6 +125,8 @@ interface AppGraph : ViewModelGraph {
             @Provides paths: AppPaths,
             @Provides appInfo: AppInfo,
             @Provides dispatchers: AppDispatchers,
+            @Provides sourceImporter: SourceImporter,
+            @Provides photoDecoder: PhotoDecoder,
         ): AppGraph
     }
 }

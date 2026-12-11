@@ -38,6 +38,8 @@ class FileDraftRepository(
     private val draftFile: Path = draftDir / DRAFT_FILE
     private val sourceFile: Path = draftDir / SOURCE_FILE
 
+    override val sourcePath: String = sourceFile.toString()
+
     // Status reads may move the folder aside, so they take the same lock as writes.
     private val mutex = Mutex()
     private val changes = MutableStateFlow(0L)
@@ -77,8 +79,9 @@ class FileDraftRepository(
         return change { writeAtomically(draftFile) { it.writeUtf8(text) } }
     }
 
-    /** Copies the source image into the draft folder, atomically like draft.json. Reads [source] to the end and closes it. */
-    suspend fun writeSource(source: Source): Boolean = source.use { input -> change { writeAtomically(sourceFile) { it.writeAll(input) } } }
+    /** Atomic like draft.json. */
+    override suspend fun writeSource(source: Source): Boolean =
+        source.use { input -> change { writeAtomically(sourceFile) { it.writeAll(input) } } }
 
     override suspend fun discard(): Boolean = change { fileSystem.deleteRecursively(draftDir, mustExist = false) }
 

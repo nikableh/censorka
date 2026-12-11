@@ -4,6 +4,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import moe.nikableh.censorka.domain.draft.Draft
+import okio.ByteString
+import okio.Source
+import okio.buffer
+import okio.use
 
 class FakeDraftRepository(
     initial: DraftStatus = DraftStatus.None,
@@ -23,12 +27,29 @@ class FakeDraftRepository(
     var mostActiveWrites = 0
         private set
 
+    /** Makes writeSource fail. */
+    var failSourceWrites = false
+
+    /** The bytes of the last source written, until a discard. */
+    var sourceBytes: ByteString? = null
+        private set
+
     private val draft = MutableStateFlow<Draft?>(null)
     val state = MutableStateFlow(initial)
 
     override val status: Flow<DraftStatus> = state
 
+    override val sourcePath: String = "/draft/source"
+
     override suspend fun load(): Draft? = draft.value
+
+    override suspend fun writeSource(source: Source): Boolean =
+        source.buffer().use {
+            val bytes = it.readByteString()
+            if (failSourceWrites) return false
+            sourceBytes = bytes
+            true
+        }
 
     override suspend fun save(draft: Draft): Boolean {
         activeWrites++
@@ -50,6 +71,7 @@ class FakeDraftRepository(
     override suspend fun discard(): Boolean {
         if (failDeletes) return false
         draft.value = null
+        sourceBytes = null
         state.value = DraftStatus.None
         return true
     }
