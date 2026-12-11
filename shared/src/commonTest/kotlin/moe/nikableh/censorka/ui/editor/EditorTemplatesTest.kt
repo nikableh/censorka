@@ -238,6 +238,21 @@ class EditorTemplatesTest {
         }
 
     @Test
+    fun aFailedSaveLeavesTheOfferOpen() =
+        runTest(dispatcher) {
+            val editor = editor(document = threeLayers())
+            editor.templates.failWrites = true
+            editor.viewModel.onSaveTemplateClicked()
+            editor.viewModel.onDialogTextChanged("Parcel")
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+
+            assertEquals(UserMessage(MessageKey.TemplateNotSaved, kind = MessageKind.Sticky), editor.ready().userMessage)
+            assertEquals(TemplateOffer("ship", "Shipping label"), editor.ready().templates.offer)
+            assertEquals(TemplateOffer("ship", "Shipping label"), restored(editor).ready().templates.offer)
+        }
+
+    @Test
     fun aDismissedOfferStaysDismissedAfterARestore() =
         runTest(dispatcher) {
             val editor = editor()

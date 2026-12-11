@@ -641,7 +641,7 @@ class EditorViewModel(
         changeHistory { it.record(HistoryLabel.ApplyTemplate(template.name, applied.layers.size), applied.document) }
     }
 
-    fun onTemplateOfferDismissed() = closeTemplateOffer()
+    fun onTemplateOfferDismissed() = setTemplateOfferClosed(true)
 
     /**
      * Undo on frame 23's chip goes back to just below the latest template apply, so it takes all of that template's
@@ -946,15 +946,20 @@ class EditorViewModel(
 
     /**
      * Writes a template of the visible layers. The dialog closes at once, and a failed write shows a sticky message.
-     * The template is not offered back to this image, since it was made from it.
+     * The template is not offered back to this image, since it was made from it. A failed write opens the offer again
+     * if this save closed it, since no template came from the image.
      */
     private fun saveTemplate(name: String) {
         val document = openDraft()?.history?.document ?: return
         val template = (document.toTemplate(name, ids.newId()) as? TemplateFromDocument.Created)?.template ?: return
+        val closedHere = openDraft()?.templateOfferClosed == false
         controls.update { it.copy(dialog = null) }
-        closeTemplateOffer()
+        setTemplateOfferClosed(true)
         viewModelScope.launch {
-            if (!templates.add(template)) showFailure(MessageKey.TemplateNotSaved)
+            if (!templates.add(template)) {
+                if (closedHere) setTemplateOfferClosed(false)
+                showFailure(MessageKey.TemplateNotSaved)
+            }
         }
     }
 
@@ -962,11 +967,11 @@ class EditorViewModel(
      * Kept in the draft, so the offer stays closed after a restore. It is not an edit, so history and the unexported
      * flag stay as they are.
      */
-    private fun closeTemplateOffer() {
+    private fun setTemplateOfferClosed(closed: Boolean) {
         if (controls.value.closing) return
         val draft = openDraft() ?: return
-        if (draft.templateOfferClosed) return
-        val updated = draft.copy(templateOfferClosed = true)
+        if (draft.templateOfferClosed == closed) return
+        val updated = draft.copy(templateOfferClosed = closed)
         session.value = Session.Open(updated)
         autosaver.submit(updated)
     }
