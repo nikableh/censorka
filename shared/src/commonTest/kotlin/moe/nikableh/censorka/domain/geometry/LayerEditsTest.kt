@@ -274,11 +274,11 @@ class LayerEditsTest {
         val centre = Point(200f, 200f)
         for (overshoot in listOf(15.0, 40.0)) {
             for (jitter in listOf(0f, 0.2f)) {
-                for (reversed in listOf(false, true)) {
-                    val points = overshootingLasso(overshoot, jitter, random).let { if (reversed) it.reversed() else it }
+                for ((endsInside, reversed) in listOf(false to false, false to true, true to false, true to true)) {
+                    val points = overshootingLasso(overshoot, jitter, endsInside, random).let { if (reversed) it.reversed() else it }
                     val lasso = RegionPrimitive.Lasso(points)
                     for (amount in listOf(1f, -1f, 4f, -4f)) {
-                        val message = "overshoot $overshoot, jitter $jitter, reversed $reversed, amount $amount"
+                        val message = "overshoot $overshoot, jitter $jitter, ends inside $endsInside, reversed $reversed, amount $amount"
                         val before = region(add(lasso))
                         val after = before.grown(amount) as LayerShape.Region
                         assertEquals(EditReach.Full, lasso.grow(amount).reach, message)
@@ -530,17 +530,18 @@ class LayerEditsTest {
 
     private fun outlinesOf(primitives: List<RegionPrimitive>): List<Point> = primitives.flatMap { outlineOf(it) }
 
-    /** A freehand circle that goes [overshootDegrees] past its start, widening from radius 100 to 110 about (200, 200). */
+    /** A freehand circle about (200, 200) that goes [overshootDegrees] past its start, between radius 100 and 110. */
     private fun overshootingLasso(
         overshootDegrees: Double,
         jitter: Float,
+        endsInside: Boolean,
         random: Random,
     ): List<Point> {
         val count = 300
         val sweep = (360 + overshootDegrees) * PI / 180
         return List(count) { i ->
             val along = i / (count - 1.0)
-            val radius = 100 + 10 * along + (random.nextFloat() * 2 - 1) * jitter
+            val radius = (if (endsInside) 110 - 10 * along else 100 + 10 * along) + (random.nextFloat() * 2 - 1) * jitter
             Point((200 + radius * cos(along * sweep)).toFloat(), (200 + radius * sin(along * sweep)).toFloat())
         }
     }

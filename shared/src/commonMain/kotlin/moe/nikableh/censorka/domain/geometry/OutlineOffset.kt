@@ -33,9 +33,9 @@ private const val MAX_GRID_SIDE: Int = 1024
 
 /**
  * Offsets a closed outline by [amount]. One that crosses itself is split into its outermost loops when their union is
- * exactly its nonzero fill, and each loop then moves outward on its own side and comes back as its own outline. A grown
- * loop that another grown loop covers is left out, which is how an overshoot sliver at the closure disappears. Any
- * other self-crossing outline is offset whole, and [offsetOutline] keeps it safe.
+ * exactly its nonzero fill, and each loop then moves outward on its own side and comes back as its own outline. An
+ * overshoot sliver at the closure nests inside the main loop and goes with the inner loops. Any other self-crossing
+ * outline is offset whole, and [offsetOutline] keeps it safe.
  */
 internal fun offsetLoops(
     points: List<Point>,
@@ -47,14 +47,7 @@ internal fun offsetLoops(
         return EditResult(listOf(whole.value), whole.reach)
     }
     val moved = loops.map { offsetOutline(it, amount) }
-    val dropped = BooleanArray(moved.size)
-    if (amount > 0) {
-        for (i in moved.indices) {
-            dropped[i] = moved.indices.any { j -> j != i && !dropped[j] && covers(moved[j].value, moved[i].value) }
-        }
-    }
-    val kept = moved.filterIndexed { i, _ -> !dropped[i] }
-    return EditResult(kept.map { it.value }, combineReaches(kept.map { it.reach }))
+    return EditResult(moved.map { it.value }, combineReaches(moved.map { it.reach }))
 }
 
 /**
@@ -354,23 +347,6 @@ private class ContainmentCheck(
         val movedInFilledFace = windingNumber(original, moved[0]) != 0
         return if (grow) !movedInFilledFace && windingNumber(moved, original[0]) != 0 else movedInFilledFace
     }
-}
-
-/** Whether the fill of [outer] holds all of [inner], by the same face argument as [ContainmentCheck]. */
-private fun covers(
-    outer: List<Point>,
-    inner: List<Point>,
-): Boolean {
-    val outerBox = Rect.of(outer)
-    val innerBox = Rect.of(inner)
-    if (innerBox.left < outerBox.left || innerBox.top < outerBox.top || innerBox.right > outerBox.right ||
-        innerBox.bottom > outerBox.bottom
-    ) {
-        return false
-    }
-    if (windingNumber(outer, inner[0]) == 0) return false
-    val grid = SegmentGrid(outer, TOUCH_DISTANCE)
-    return inner.indices.none { grid.touches(inner[it], inner[(it + 1) % inner.size]) }
 }
 
 /**
