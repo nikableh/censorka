@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -87,7 +88,8 @@ import kotlin.math.abs
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
- * new place and More opens frame 20's menu. Save as template opens frame 40.
+ * new place and More opens frame 20's menu. Save as template opens frame 40. [overlay] carries the snackbar, so a failed
+ * template save shows while the sheet stays open.
  */
 @Composable
 fun LayersSheet(
@@ -97,8 +99,9 @@ fun LayersSheet(
     actions: LayerActions,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    overlay: @Composable BoxScope.() -> Unit = {},
 ) {
-    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, overlay = overlay) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
             verticalAlignment = Alignment.CenterVertically,

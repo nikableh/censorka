@@ -128,7 +128,8 @@ class EditorTemplateCropTest {
     @Test
     fun deletingATemplateOffersUndoInsideTheOpenSheet() {
         show(EditorFixtures.empty, saved = listOf(EditorFixtures.shippingLabel))
-        viewModel.onTemplatesClicked()
+        // The name on frame 22's chip is the picker's way in
+        compose.onNodeWithText("Shipping label").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Shipping label")).performClick()
         compose.onNodeWithText(string(R.string.layers_delete)).performClick()

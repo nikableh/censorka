@@ -265,8 +265,10 @@ fun EditorScreen(
         onConsume = actions.onUserMessageShown,
         onAction = actions.onUserMessageAction,
     )
-    // The templates sheet is its own window over this one, so it hosts the snackbar while it is open
-    val sheetHostsMessages = ready?.sheet == EditorSheet.Templates && !ready.pickingColour
+    // These sheets are their own windows over this one and template messages arrive while they are open, so they host
+    // the snackbar
+    val sheetHostsMessages =
+        ready != null && !ready.pickingColour && (ready.sheet == EditorSheet.Templates || ready.sheet == EditorSheet.Layers)
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(CensorkaTheme.colors.canvas)) {
         when (state) {
             EditorUiState.Loading -> {
@@ -705,7 +707,14 @@ private fun ReadySheets(
             }
 
             EditorSheet.Layers -> {
-                LayersSheet(state.layersPanel, state.document, original, actions.layers, actions.onSheetDismiss)
+                LayersSheet(
+                    panel = state.layersPanel,
+                    document = state.document,
+                    original = original,
+                    actions = actions.layers,
+                    onDismiss = actions.onSheetDismiss,
+                    overlay = { MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter)) },
+                )
             }
 
             EditorSheet.Templates -> {

@@ -443,12 +443,14 @@ class ScreenshotTest(
             EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
         }) {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Shipping label")).performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Chat screenshot")).performClick()
         }
 
     @Test
     fun editorTemplateOffer() =
-        shoot("editor_template_offer", { EditorContent(EditorFixtures.ready(EditorFixtures.empty, templates = EditorFixtures.templates)) })
+        shoot("editor_template_offer", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.empty, brush = SquareBrush, templates = EditorFixtures.templates))
+        })
 
     @Test
     fun editorTemplateApplied() =
@@ -457,6 +459,7 @@ class ScreenshotTest(
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.templateApplied,
+                    brush = SquareBrush,
                     templates = EditorFixtures.templates.copy(offer = null, review = review),
                 ),
             )
@@ -482,7 +485,7 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorCrop() = shoot("editor_crop", { EditorContent(EditorFixtures.ready(EditorFixtures.empty, crop = EditorFixtures.crop)) })
+    fun editorCrop() = shoot("editor_crop", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop)) })
 
     @Test
     fun editorRulerSnapMenu() =
