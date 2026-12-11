@@ -1,12 +1,16 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -15,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 
 class LayerEditsTest {
@@ -333,10 +337,150 @@ class LayerEditsTest {
                     Point(0f, 40f),
                 ),
             )
-        assertEquals(EditReach.Partial(UnavailableReason.OutlineTooTight), growShrink(testLayer(5, region(add(dumbbell))), -6f).reach)
+        // The 4 px neck holds the shrink at 1.5 px, which leaves it one pixel wide
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), growShrink(testLayer(5, region(add(dumbbell))), -6f).reach)
+        // A figure eight crossing next to a vertex cannot be split, and its lobes wind opposite ways
+        val tangled =
+            RegionPrimitive.Lasso(
+                listOf(Point(0f, 0f), Point(50f, 50f), Point(100f, 0f), Point(100f, 100f), Point(50f, 50.0001f), Point(0f, 100f)),
+            )
+        assertEquals(EditReach.None(UnavailableReason.OutlineTooTight), growShrink(testLayer(7, region(add(tangled))), -3f).reach)
         val shortStroke = testLayer(6, stroke(Point(0f, 0f), Point(10f, 0f), width = 4f))
         assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), growShrink(shortStroke, -10f).reach)
         assertEquals(EditReach.Full, growShrink(shortStroke, 1f).reach)
+    }
+
+    @Test
+    fun shrinkStopsWhileTheArmsOfAUAreOnePixelWide() {
+        val u =
+            RegionPrimitive.Polygon(
+                listOf(
+                    Point(0f, 0f),
+                    Point(3f, 0f),
+                    Point(3f, 40f),
+                    Point(37f, 40f),
+                    Point(37f, 0f),
+                    Point(40f, 0f),
+                    Point(40f, 43f),
+                    Point(0f, 43f),
+                ),
+            )
+        for (amount in listOf(-1.2f, -1.4f, -1.49f, -1.5f, -1.6f, -10f)) {
+            val shrunk = u.grow(amount)
+            assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach, "U by $amount")
+            assertClose(1f, thinnest(outlineOf(shrunk.value.single())).toFloat(), 1e-3f, "U by $amount")
+        }
+        val gentle = u.grow(-0.9f)
+        assertEquals(EditReach.Full, gentle.reach)
+        assertClose(1.2f, thinnest(outlineOf(gentle.value.single())).toFloat(), 1e-3f)
+    }
+
+    @Test
+    fun shrinkStopsWhileAThinLassoArmIsOnePixelWide() {
+        val l =
+            RegionPrimitive.Lasso(
+                listOf(Point(0f, 0f), Point(2f, 0f), Point(2f, 30f), Point(30f, 30f), Point(30f, 40f), Point(0f, 40f)),
+            )
+        val shrunk = l.grow(-1.5f)
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
+        assertClose(1f, thinnest(outlineOf(shrunk.value.single())).toFloat(), 1e-3f)
+    }
+
+    @Test
+    fun aCombToothKeepsOnePixelAndThenHoldsTheShrink() {
+        val comb =
+            RegionPrimitive.Polygon(
+                listOf(
+                    Point(0f, 30f),
+                    Point(5f, 30f),
+                    Point(5f, 0f),
+                    Point(7f, 0f),
+                    Point(7f, 30f),
+                    Point(20f, 30f),
+                    Point(20f, 0f),
+                    Point(30f, 0f),
+                    Point(30f, 30f),
+                    Point(40f, 30f),
+                    Point(40f, 40f),
+                    Point(0f, 40f),
+                ),
+            )
+        val shrunk = comb.grow(-1f)
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
+        val tooth = outlineOf(shrunk.value.single())
+        assertClose(1f, thinnest(tooth).toFloat(), 1e-3f)
+        val again = shrunk.value.single().grow(-1f)
+        assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), again.reach)
+        assertEquals(tooth, outlineOf(again.value.single()))
+    }
+
+    /**
+     * Shrinks random outlines with right angles only, turned by a random angle, with arms and a body between 1 and 6
+     * px wide, and now and then one under a pixel. With right angles a ray from a side along its inward normal crosses
+     * the part it bounds, so [thinnest] is the narrowest part. A shrink that cannot go on keeps right angles, so the
+     * same measure holds after it.
+     */
+    @Test
+    fun shrinkKeepsThinPartsAPixelWideAndAsksForMoreNeverLeaveMore() {
+        val random = Random(71)
+        var thinOriginals = 0
+        var stopped = 0
+        repeat(CASES) { case ->
+            val points = turnedSkyline(random)
+            val primitive = if (random.nextBoolean()) RegionPrimitive.Polygon(points) else RegionPrimitive.Lasso(points)
+            val less = 0.2f + random.nextFloat() * 4
+            val more = less + 0.05f + random.nextFloat() * 4
+            val first = primitive.grow(-less)
+            val second = primitive.grow(-more)
+            val message = "case $case, $less then $more: $points"
+            val before = region(add(primitive))
+            val afterLess = LayerShape.Region(first.value.map { RegionPart(CombineOp.Add, it) })
+            val afterMore = LayerShape.Region(second.value.map { RegionPart(CombineOp.Add, it) })
+            val box = Rect.of(points).inflate(1f)
+            val step = 0.31f + random.nextFloat() * 0.1f
+            assertKeepsCoverage(before, afterLess, grow = false, box, step, message)
+            assertKeepsCoverage(afterLess, afterMore, grow = false, box, step, message)
+            if (second.reach == EditReach.Full) assertEquals(EditReach.Full, first.reach, message)
+            if (second.reach != EditReach.Full) stopped++
+            if (thinnest(points) < 1) {
+                thinOriginals++
+                for (result in listOf(first, second)) {
+                    assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), result.reach, message)
+                    assertEquals(points, outlineOf(result.value.single()), message)
+                }
+            } else {
+                for (result in listOf(first, second)) {
+                    for (outline in result.value.map { outlineOf(it) }) {
+                        assertTrue(thinnest(outline) >= 1 - 1e-3, "Part of ${thinnest(outline)} px in $outline, $message")
+                    }
+                }
+            }
+        }
+        assertTrue(thinOriginals in 1 until CASES / 2, "$thinOriginals outlines started under a pixel")
+        assertTrue(stopped >= CASES / 4, "Only $stopped of $CASES shrinks stopped short")
+    }
+
+    @Test
+    fun spikyConcaveOutlinesShrinkLessWhenAskedForLess() {
+        val random = Random(73)
+        repeat(CASES) { case ->
+            val count = random.nextInt(5, 16)
+            val step = 2 * PI / count
+            var points =
+                List(count) { i ->
+                    val angle = i * step + (random.nextDouble() - 0.5) * 0.8 * step
+                    val radius = if (random.nextInt(3) == 0) 2 + random.nextFloat() * 6 else 10 + random.nextFloat() * 60
+                    Point((100 + radius * cos(angle)).toFloat(), (100 + radius * sin(angle)).toFloat())
+                }
+            if (random.nextBoolean()) points = points.reversed()
+            val primitive = if (random.nextBoolean()) RegionPrimitive.Polygon(points) else RegionPrimitive.Lasso(points)
+            val less = 0.2f + random.nextFloat() * 6
+            val more = less + 0.05f + random.nextFloat() * 6
+            val afterLess = LayerShape.Region(primitive.grow(-less).value.map { RegionPart(CombineOp.Add, it) })
+            val afterMore = LayerShape.Region(primitive.grow(-more).value.map { RegionPart(CombineOp.Add, it) })
+            val box = Rect.of(points).inflate(1f)
+            assertKeepsCoverage(afterLess, afterMore, grow = false, box, 0.53f + random.nextFloat() * 0.1f, "case $case, $less then $more")
+        }
     }
 
     @Test
@@ -375,8 +519,8 @@ class LayerEditsTest {
                 repeat(5) { shape.grown(amount) }
                 val times = List(10) { measureTime { shape.grown(amount) } }.sorted()
                 println("5000 point $name grown by $amount: fastest ${times.first()}, median ${times[5]}, slowest ${times.last()}")
-                // Only a smoke check, the bound is far above the 20 ms the code is meant to stay under
-                assertTrue(times[5] < 2.seconds, "5000 point $name grown by $amount took $times")
+                // Loose for a loaded machine against the 20 ms aimed for, tight enough to catch testing every edge pair
+                assertTrue(times[5] < 250.milliseconds, "5000 point $name grown by $amount took $times")
             }
         }
         val grown = outlinesOf(RegionPrimitive.Lasso(circle).grown(4f))
@@ -558,6 +702,92 @@ class LayerEditsTest {
     }
 
     private fun outlinesOf(primitives: List<RegionPrimitive>): List<Point> = primitives.flatMap { outlineOf(it) }
+
+    /**
+     * A bar with rectangular teeth on top and sometimes below, turned by a random angle about its middle and moved to
+     * (100, 100). Teeth and the bar are 1.05 to 6 px wide, and about one in twelve is 0.3 to 0.9 px instead.
+     */
+    private fun turnedSkyline(random: Random): List<Point> {
+        fun width() = if (random.nextInt(12) == 0) 0.3f + random.nextFloat() * 0.6f else 1.05f + random.nextFloat() * 5
+        val body = width()
+        val points = mutableListOf(Point(0f, 0f))
+        var x = 0f
+        repeat(random.nextInt(1, 5)) {
+            x += 0.5f + random.nextFloat() * 6
+            val height = 1 + random.nextFloat() * 20
+            val toothWidth = width()
+            points += listOf(Point(x, 0f), Point(x, -height), Point(x + toothWidth, -height), Point(x + toothWidth, 0f))
+            x += toothWidth
+        }
+        x += 0.5f + random.nextFloat() * 6
+        points += Point(x, 0f)
+        points += Point(x, body)
+        var bottomX = x
+        var bottomTeeth = random.nextInt(0, 4)
+        while (bottomTeeth-- > 0) {
+            bottomX -= 0.5f + random.nextFloat() * 4
+            val toothWidth = width()
+            if (bottomX - toothWidth < 0.5f) break
+            val depth = body + 1 + random.nextFloat() * 20
+            points +=
+                listOf(Point(bottomX, body), Point(bottomX, depth), Point(bottomX - toothWidth, depth), Point(bottomX - toothWidth, body))
+            bottomX -= toothWidth
+        }
+        points += Point(0f, body)
+        val angle = random.nextDouble() * 2 * PI
+        val centre = Point(x / 2, body / 2)
+        return points.map {
+            val dx = it.x - centre.x
+            val dy = it.y - centre.y
+            Point((100 + dx * cos(angle) - dy * sin(angle)).toFloat(), (100 + dx * sin(angle) + dy * cos(angle)).toFloat())
+        }
+    }
+
+    /**
+     * The shortest ray from a side of [outline] along its inward normal to another side. Rays start every quarter pixel
+     * or closer along each side and never at its ends. Sides shorter than 0.001 px have no direction to trust and send
+     * no rays.
+     */
+    private fun thinnest(outline: List<Point>): Double {
+        val area =
+            outline.indices.sumOf { i ->
+                outline[i].x.toDouble() * outline[(i + 1) % outline.size].y -
+                    outline[(i + 1) % outline.size].x.toDouble() * outline[i].y
+            }
+        var thinnest = Double.POSITIVE_INFINITY
+        for (i in outline.indices) {
+            val a = outline[i]
+            val b = outline[(i + 1) % outline.size]
+            val dx = b.x.toDouble() - a.x
+            val dy = b.y.toDouble() - a.y
+            val length = hypot(dx, dy)
+            if (length < 1e-3) continue
+            // With y down and a positive signed area, (dy, -dx) points out
+            val nx = -sign(area) * dy / length
+            val ny = sign(area) * dx / length
+            val samples = maxOf(2, ceil(length / 0.25).toInt())
+            for (k in 0 until samples) {
+                val t = (k + 0.5) / samples
+                val px = a.x + t * dx
+                val py = a.y + t * dy
+                for (j in outline.indices) {
+                    if (j == i) continue
+                    val c = outline[j]
+                    val d = outline[(j + 1) % outline.size]
+                    val ex = d.x.toDouble() - c.x
+                    val ey = d.y.toDouble() - c.y
+                    val across = nx * ey - ny * ex
+                    if (abs(across) < 1e-12) continue
+                    val wx = c.x - px
+                    val wy = c.y - py
+                    val along = (wx * ey - wy * ex) / across
+                    val u = (wx * ny - wy * nx) / across
+                    if (along > 1e-6 && u in 0.0..1.0) thinnest = minOf(thinnest, along)
+                }
+            }
+        }
+        return thinnest
+    }
 
     /** A freehand circle about (200, 200) that goes [overshootDegrees] past its start, between radius 100 and 110. */
     private fun overshootingLasso(

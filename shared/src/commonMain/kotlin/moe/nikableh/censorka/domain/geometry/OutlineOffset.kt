@@ -1,9 +1,13 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.UnavailableReason
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /** Corners of a grown lasso or polygon reach at most this many times the grow amount from where they were. */
 private const val MITER_LIMIT: Double = 4.0
@@ -14,8 +18,21 @@ private const val SPIKE_NORMAL_SUM: Double = 1e-6
 /** An offset outline closer than this to the original counts as touching it. */
 private const val TOUCH_DISTANCE: Double = 1e-5
 
-/** How many times an offset that fails the containment check is halved before the outline is left as it was. */
+/** How many times a grow that fails the containment check is halved before the outline is left as it was. */
 private const val OFFSET_TRIES: Int = 8
+
+/** A shrink that cannot go the full amount stops on a whole multiple of this many pixels. */
+private const val SHRINK_STEP: Double = 1.0 / 1024
+
+/**
+ * How much deeper [ShrinkFloor] looks. A hair under half of [MIN_LAYER_SIZE], so an outline stopped exactly at
+ * [shrinkLimit], which collapses half a pixel deeper, still passes. A part may come out half of [SHRINK_STEP] short
+ * of a pixel.
+ */
+private const val FLOOR_LOOKAHEAD: Double = MIN_LAYER_SIZE / 2.0 - SHRINK_STEP / 4
+
+/** Radians short of a half turn within which two sides count as facing, well above the rounding of a turned outline. */
+private const val FACING_TURN: Double = 1e-4
 
 /**
  * Crossings, touches and nesting probes closer than this make a self-crossing outline too ambiguous to split. It sits
@@ -53,9 +70,9 @@ internal fun offsetLoops(
 /**
  * Offsets each vertex along the miter of its two edge normals, which keeps every edge [amount] from where it was.
  * Duplicate points move with their twin. Outward is taken from the net signed area, which is wrong for a figure eight
- * lobe and lets a concave neck pinch, so the shift is halved until [ContainmentCheck] accepts the result. A miter
- * cannot fill a sharp notch on a grow or keep a sharp point on a shrink, so a concave outline that falls short tries
- * [mergingOffset] as well and keeps whichever moved further.
+ * lobe, so a grow is halved until [ContainmentCheck] accepts the result. A shrink also stops where [ShrinkFloor] would
+ * leave a part narrower than [MIN_LAYER_SIZE]. A miter cannot fill a sharp notch on a grow or keep a sharp point on a
+ * shrink, so a concave outline that falls short tries [mergingOffset] as well and keeps whichever moved further.
  */
 internal fun offsetOutline(
     points: List<Point>,
@@ -67,9 +84,10 @@ internal fun offsetOutline(
     if (!area.isFinite()) return EditResult(points, EditReach.None(UnavailableReason.LayerOutOfRange))
     if (area == 0.0) return EditResult(points, EditReach.None(UnavailableReason.LayerHasNoArea))
     val check = ContainmentCheck(points, grow = amount > 0)
-    val miter = miterOffset(points, amount, area, check)
+    val floor = if (amount < 0) ShrinkFloor(points, area) else null
+    val miter = miterOffset(points, amount, area, check, floor)
     if (miter.result.reach == EditReach.Full || isConvex(points, area)) return miter.result
-    val merged = mergingOffset(points, amount, check) ?: return miter.result
+    val merged = mergingOffset(points, amount, check, floor) ?: return miter.result
     return if (abs(merged.shift) > abs(miter.shift)) merged.result else miter.result
 }
 
@@ -83,6 +101,7 @@ private fun miterOffset(
     amount: Float,
     area: Double,
     check: ContainmentCheck,
+    floor: ShrinkFloor?,
 ): Offset {
     val outward = if (area > 0) 1.0 else -1.0
     val miters =
@@ -94,8 +113,13 @@ private fun miterOffset(
             val (n2x, n2y) = edgeNormal(points[i], next, outward)
             miter(n1x, n1y, n2x, n2y, points[i].x - previous.x.toDouble(), points[i].y - previous.y.toDouble())
         }
-    return halving(points, amount, maxOf(amount.toDouble(), -shrinkLimit(points, miters)), check) { shift ->
-        points.indices.map { i -> points[i].offset(miters[i].first, miters[i].second, shift) }
+    val move = { shift: Double -> points.indices.map { i -> points[i].offset(miters[i].first, miters[i].second, shift) } }
+    return if (floor ==
+        null
+    ) {
+        halving(points, amount, check, move)
+    } else {
+        shrinking(points, amount, shrinkLimit(points, miters), check, floor, move, move)
     }
 }
 
@@ -103,13 +127,14 @@ private fun miterOffset(
  * Moves each edge along its own normal and puts each corner where the moved edges meet. A corner where they meet past
  * [MITER_LIMIT] is bevelled, and an edge that comes out reversed is swallowed by its neighbours, so a sharp notch fills
  * in on a grow and a sharp point keeps its shape on a shrink. Repeated points are dropped and swallowed edges lose
- * their corners, so the outline may come back with fewer or more points. The shrink stops only where the bounds get
- * narrower than [MIN_LAYER_SIZE] or the outline collapses.
+ * their corners, so the outline may come back with fewer or more points. A shrink that swallows the end of a part
+ * brings its sides together, and [ShrinkFloor] stops it half a pixel early.
  */
 private fun mergingOffset(
     points: List<Point>,
     amount: Float,
     check: ContainmentCheck,
+    floor: ShrinkFloor?,
 ): Offset? {
     val ring = withoutRepeats(points)
     if (ring.size < 3) return null
@@ -118,39 +143,136 @@ private fun mergingOffset(
     val edges = OffsetEdges(ring, if (area > 0) 1.0 else -1.0)
     val box = Rect.of(ring)
     val limit = maxOf(0.0, (minOf(box.width, box.height) - MIN_LAYER_SIZE) / 2.0)
-    return halving(points, amount, maxOf(amount.toDouble(), -limit), check) { shift ->
-        edges.offset(shift)?.takeIf { moved -> doubleSignedArea(moved).let { it.isFinite() && it * area > 0 } }
+
+    fun moved(
+        shift: Double,
+        keepParts: Boolean,
+    ) = edges.offset(shift, keepParts)?.takeIf { moved -> doubleSignedArea(moved).let { it.isFinite() && it * area > 0 } }
+    val move = { shift: Double -> moved(shift, keepParts = false) }
+    return if (floor == null) {
+        halving(points, amount, check, move)
+    } else {
+        shrinking(points, amount, limit, check, floor, move) { shift -> moved(shift, keepParts = true) }
     }
 }
 
-/** Tries [firstShift], then halves it until [check] accepts what [move] gives. */
+/** Tries [amount], then halves it until [check] accepts what [move] gives. */
 private fun halving(
     points: List<Point>,
     amount: Float,
-    firstShift: Double,
     check: ContainmentCheck,
     move: (Double) -> List<Point>?,
 ): Offset {
-    if (firstShift == 0.0) return Offset(EditResult(points, EditReach.None(UnavailableReason.LayerAtMinimumSize)), 0.0)
-    val wanted = amount.toDouble()
-    var shift = firstShift
+    var shift = amount.toDouble()
     var failure = UnavailableReason.OutlineTooTight
     for (attempt in 0 until OFFSET_TRIES) {
         val moved = move(shift)
         if (moved != null && moved.any { !it.isFinite }) {
             failure = UnavailableReason.LayerOutOfRange
         } else if (moved != null && check.accepts(moved)) {
-            val reach =
-                when {
-                    attempt > 0 -> EditReach.Partial(UnavailableReason.OutlineTooTight)
-                    shift != wanted -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
-                    else -> EditReach.Full
-                }
+            val reach = if (attempt > 0) EditReach.Partial(UnavailableReason.OutlineTooTight) else EditReach.Full
             return Offset(EditResult(moved, reach), shift)
         }
         shift /= 2
     }
     return Offset(EditResult(points, EditReach.None(failure)), 0.0)
+}
+
+private enum class ShrinkTry { Accepted, TooTight, AtMinimumSize, OutOfRange }
+
+/**
+ * Shrinks by [amount] when [check] and [floor] allow it, and otherwise by the deepest multiple of [SHRINK_STEP] up to
+ * [limit] that they allow. That depth is found the same way whatever was asked, so asking for more never leaves more.
+ * Both checks are taken to pass up to some depth and fail past it, as they do while the shrink only moves edges inward.
+ * [floor] judges what [deeper] gives a little past each depth.
+ */
+private fun shrinking(
+    points: List<Point>,
+    amount: Float,
+    limit: Double,
+    check: ContainmentCheck,
+    floor: ShrinkFloor,
+    move: (Double) -> List<Point>?,
+    deeper: (Double) -> List<Point>?,
+): Offset {
+    // Below one step the shrink would sit within touching distance of the outline, which the check always refuses
+    if (limit < SHRINK_STEP) return Offset(EditResult(points, EditReach.None(UnavailableReason.LayerAtMinimumSize)), 0.0)
+    val wanted = -amount.toDouble()
+
+    fun attempt(depth: Double): ShrinkTry {
+        val moved = move(-depth) ?: return ShrinkTry.AtMinimumSize
+        return when {
+            moved.any { !it.isFinite } -> ShrinkTry.OutOfRange
+            !check.accepts(moved) -> ShrinkTry.TooTight
+            !floor.allows(deeper(-depth - FLOOR_LOOKAHEAD)) -> ShrinkTry.AtMinimumSize
+            else -> ShrinkTry.Accepted
+        }
+    }
+
+    fun depthAt(step: Long): Double = minOf(step * SHRINK_STEP, limit)
+
+    var failure: ShrinkTry
+    var high: Long
+    if (wanted >= limit) {
+        failure = attempt(limit)
+        if (failure == ShrinkTry.Accepted) {
+            val reach = if (wanted == limit) EditReach.Full else EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
+            return Offset(EditResult(move(-limit)!!, reach), -limit)
+        }
+        high = ceil(limit / SHRINK_STEP).toLong()
+    } else {
+        high = ceil(wanted / SHRINK_STEP).toLong()
+        failure = attempt(wanted)
+        if (failure == ShrinkTry.Accepted && depthAt(high) != wanted) failure = attempt(depthAt(high))
+        if (failure == ShrinkTry.Accepted) return Offset(EditResult(move(-wanted)!!, EditReach.Full), -wanted)
+    }
+    var low = 0L
+    while (high - low > 1) {
+        val middle = (low + high) / 2
+        val tried = attempt(depthAt(middle))
+        if (tried == ShrinkTry.Accepted) {
+            low = middle
+        } else {
+            high = middle
+            failure = tried
+        }
+    }
+    val reason =
+        when (failure) {
+            ShrinkTry.OutOfRange -> UnavailableReason.LayerOutOfRange
+            ShrinkTry.TooTight -> UnavailableReason.OutlineTooTight
+            else -> UnavailableReason.LayerAtMinimumSize
+        }
+    if (low == 0L) return Offset(EditResult(points, EditReach.None(reason)), 0.0)
+    val depth = depthAt(low)
+    return Offset(EditResult(move(-depth)!!, EditReach.Partial(reason)), -depth)
+}
+
+/**
+ * Keeps a shrink from leaving any part of an outline narrower than [MIN_LAYER_SIZE]. The two sides of a part close in
+ * on each other as the shrink goes on, and once it goes half the part's width further they meet, or swap over and
+ * cross where the part joins the rest. So a depth is allowed when the same offset half a pixel deeper still does not
+ * touch itself and winds the same way. A part already narrower than that holds the whole outline where it is. An
+ * outline that touches itself to begin with cannot tell a pinch from its own crossings, so it keeps only the winding.
+ */
+private class ShrinkFloor(
+    original: List<Point>,
+    private val area: Double,
+) {
+    private val simple = !touchesItself(withoutRepeats(original))
+
+    fun allows(deeper: List<Point>?): Boolean {
+        if (deeper == null || deeper.any { !it.isFinite }) return false
+        if (!(doubleSignedArea(deeper) * area > 0)) return false
+        return !simple || !touchesItself(withoutRepeats(deeper))
+    }
+}
+
+/** Whether two edges of [ring] that are not neighbours touch, or an edge folds back onto its neighbour. */
+private fun touchesItself(ring: List<Point>): Boolean {
+    if (ring.size < 3) return true
+    val grid = SegmentGrid(ring, TOUCH_DISTANCE)
+    return ring.indices.any { grid.touchesOther(it) }
 }
 
 /** Every corner turns the same way as the outline winds, allowing for straight runs and repeated points. */
@@ -183,12 +305,12 @@ private class OffsetEdges(
     private val endY = DoubleArray(count) { ring[(it + 1) % count].y.toDouble() }
     private val dirX = DoubleArray(count)
     private val dirY = DoubleArray(count)
+    private val length = DoubleArray(count) { vectorLength(endX[it] - startX[it], endY[it] - startY[it]) }
 
     init {
         for (i in 0 until count) {
-            val length = vectorLength(endX[i] - startX[i], endY[i] - startY[i])
-            dirX[i] = (endX[i] - startX[i]) / length
-            dirY[i] = (endY[i] - startY[i]) / length
+            dirX[i] = (endX[i] - startX[i]) / length[i]
+            dirY[i] = (endY[i] - startY[i]) / length[i]
         }
     }
 
@@ -200,9 +322,13 @@ private class OffsetEdges(
     /**
      * The moved outline, or null when swallowing reversed edges leaves fewer than three. Edges are swallowed in the
      * order they would vanish as the shift grows from zero, since swallowing one that only reversed because of a
-     * neighbour that vanished earlier would cut away a long edge.
+     * neighbour that vanished earlier would cut away a long edge. With [keepParts] it is also null once a swallow
+     * [sharpens] a corner.
      */
-    fun offset(shift: Double): List<Point>? {
+    fun offset(
+        shift: Double,
+        keepParts: Boolean = false,
+    ): List<Point>? {
         val previous = IntArray(count) { (it - 1).mod(count) }
         val next = IntArray(count) { (it + 1) % count }
         val active = BooleanArray(count) { true }
@@ -223,6 +349,7 @@ private class OffsetEdges(
             if (--left < 3) return null
             val before = previous[e]
             val after = next[e]
+            if (keepParts && sharpens(before, e, after)) return null
             next[before] = after
             previous[after] = before
             for (neighbour in intArrayOf(before, after)) {
@@ -243,6 +370,39 @@ private class OffsetEdges(
         } while (e != first)
         return moved
     }
+
+    /**
+     * Whether swallowing edge [e] cuts through a part instead of moving a point. Sides that end up facing or parting
+     * no longer meet ahead, so the part turns inside out or is eaten away however short it is. Sides that still meet
+     * make a point, and that counts once the point stays narrower than [MIN_LAYER_SIZE] for a pixel further than
+     * either old corner or a right angle did. The narrow run ends with the shorter side, so jitter and a point that
+     * moves along a bent side barely change it, while the sides of a tapering arm stay close along its whole length.
+     */
+    private fun sharpens(
+        before: Int,
+        e: Int,
+        after: Int,
+    ): Boolean {
+        val first = convexTurn(before, e)
+        val second = convexTurn(e, after)
+        if (first + second >= PI - FACING_TURN) return true
+        val run = minOf(thinRun(first + second), length[before], length[after])
+        return run > maxOf(thinRun(first), thinRun(second), thinRun(PI / 2)) + MIN_LAYER_SIZE
+    }
+
+    /** How far edge [b] turns from edge [a], positive at a corner a shrink meets from inside. */
+    private fun convexTurn(
+        a: Int,
+        b: Int,
+    ): Double = outward * atan2(dirX[a] * dirY[b] - dirY[a] * dirX[b], dirX[a] * dirX[b] + dirY[a] * dirY[b])
+
+    /** How far from its tip a corner that turns by [turn] stays narrower than [MIN_LAYER_SIZE]. */
+    private fun thinRun(turn: Double): Double =
+        when {
+            turn >= PI -> Double.POSITIVE_INFINITY
+            turn <= 0.0 -> 0.0
+            else -> MIN_LAYER_SIZE / 2.0 / tan((PI - turn) / 2)
+        }
 
     /**
      * The fraction of [shift] at which edge [e] between [before] and [after] shrinks to nothing, or null when it is
@@ -585,6 +745,38 @@ private class SegmentGrid(
         return false
     }
 
+    /** Whether edge [i] touches an edge that is not its neighbour, or a neighbour's far end comes back onto it. */
+    fun touchesOther(i: Int): Boolean {
+        val count = ring.size
+        val a0 = ring[i]
+        val a1 = ring[(i + 1) % count]
+        val before = (i - 1).mod(count)
+        val after = (i + 1) % count
+        query++
+        eachCell(
+            minOf(a0.x, a1.x).toDouble(),
+            minOf(a0.y, a1.y).toDouble(),
+            maxOf(a0.x, a1.x).toDouble(),
+            maxOf(a0.y, a1.y).toDouble(),
+        ) { c ->
+            for (k in starts[c] until starts[c + 1]) {
+                val j = entries[k]
+                if (seen[j] == query || j == i) continue
+                seen[j] = query
+                val b0 = ring[j]
+                val b1 = ring[(j + 1) % count]
+                val touching =
+                    when (j) {
+                        after -> squaredDistanceToSegment(b1, a0, a1) <= TOUCH_DISTANCE * TOUCH_DISTANCE
+                        before -> squaredDistanceToSegment(b0, a0, a1) <= TOUCH_DISTANCE * TOUCH_DISTANCE
+                        else -> segmentsTouch(a0, a1, b0, b1)
+                    }
+                if (touching) return true
+            }
+        }
+        return false
+    }
+
     /** Adds every edge whose widened bounds meet the bounds of the segment from [a0] to [a1]. */
     fun collect(
         a0: Point,
@@ -721,7 +913,7 @@ private fun cross(
  * How far an outline may shrink before it gets narrower than [MIN_LAYER_SIZE]. Each edge shortens linearly with the
  * shrink and would turn over at its own limit, so the outline stops half a pixel short of the first edge to collapse.
  * That is exact for convex outlines. A jittery freehand lasso stops at its tightest bend, which may be less than asked.
- * A concave neck can still pinch within this limit, and [ContainmentCheck] catches that.
+ * A concave neck can still pinch within this limit, and [ShrinkFloor] catches that.
  */
 private fun shrinkLimit(
     points: List<Point>,
