@@ -308,7 +308,7 @@
     <string name="templates_title">Šabloni</string>
     <string name="templates_fits">Odgovara ovoj slici, %1$d × %2$d</string>
     <string name="templates_other_sizes">Druge veličine</string>
-    <string name="templates_empty">Nema više šablona. Sačuvajte šablon sa table slojeva.</string>
+    <string name="templates_empty">Nema sačuvanih šablona. Sačuvajte šablon sa table slojeva.</string>
     <string name="template_layers_size">%1$s, %2$d × %3$d</string>
     <string name="template_apply">Primeni</string>
     <string name="template_apply_named">Primeni „%1$s“</string>

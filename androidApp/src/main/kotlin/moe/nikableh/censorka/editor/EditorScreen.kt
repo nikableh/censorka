@@ -720,6 +720,7 @@ private fun ReadySheets(
                     document = state.document,
                     original = original,
                     actions = actions.layers,
+                    onTemplatesClick = actions.templates.onTemplatesClick,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
                 )

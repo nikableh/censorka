@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -81,6 +83,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.EndWrapRow
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.text
@@ -88,8 +91,8 @@ import kotlin.math.abs
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
- * new place and More opens frame 20's menu. Save as template opens frame 40. [snackbar] shows in the sheet, so a failed
- * template save shows while the sheet stays open.
+ * new place and More opens frame 20's menu. Templates opens the picker of frame 21 and Save as template opens frame 40.
+ * [snackbar] shows in the sheet, so a failed template save shows while the sheet stays open.
  */
 @Composable
 fun LayersSheet(
@@ -97,45 +100,13 @@ fun LayersSheet(
     document: Document,
     original: ImageBitmap?,
     actions: LayerActions,
+    onTemplatesClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState? = null,
 ) {
     EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
-        ) {
-            SheetTitle(stringResource(R.string.layers_title), Modifier.weight(1f))
-            val reason = (panel.saveAsTemplate as? Availability.Unavailable)?.reason?.text()
-            ReasonTooltip(reason) { showReason ->
-                Button(
-                    onClick = if (reason == null) actions.onSaveTemplateClick else showReason,
-                    modifier = Modifier.heightIn(min = Sizes.control).semantics { if (reason != null) stateDescription = reason },
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor =
-                                if (reason ==
-                                    null
-                                ) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    CensorkaTheme.colors.onSurfaceDisabled
-                                },
-                        ),
-                    contentPadding = PaddingValues(start = Spacing.s12, end = Spacing.s16),
-                ) {
-                    Icon(painterResource(R.drawable.ic_template), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-                    Text(
-                        text = stringResource(R.string.layers_save_template),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(start = Spacing.s8),
-                    )
-                }
-            }
-        }
+        LayersHeader(panel.saveAsTemplate, onTemplatesClick, actions.onSaveTemplateClick)
         val gap = with(LocalDensity.current) { Spacing.s4.toPx() }
         val fallbackHeight = with(LocalDensity.current) { Sizes.row.toPx() }
         // A wrapped subtitle makes a row taller than 56 dp, so the drop target walks the measured heights
@@ -191,6 +162,62 @@ fun LayersSheet(
             CheckedBar(panel.checked.size, panel.deleteChecked, actions.onCheckedDeleteClick)
         }
     }
+}
+
+/** The buttons go under the title when the three do not fit on one line, and under each other when those two do not. */
+@Composable
+private fun LayersHeader(
+    saveAsTemplate: Availability,
+    onTemplatesClick: () -> Unit,
+    onSaveTemplateClick: () -> Unit,
+) {
+    EndWrapRow(
+        gap = Spacing.s12,
+        lineGap = Spacing.s8,
+        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
+        lead = { SheetTitle(stringResource(R.string.layers_title)) },
+        trail = {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s8),
+            ) {
+                TextButton(
+                    onClick = onTemplatesClick,
+                    modifier = Modifier.heightIn(min = Sizes.control),
+                    contentPadding = PaddingValues(horizontal = Spacing.s12),
+                ) {
+                    Text(text = stringResource(R.string.templates_title), style = MaterialTheme.typography.labelLargeEmphasized)
+                }
+                val reason = (saveAsTemplate as? Availability.Unavailable)?.reason?.text()
+                ReasonTooltip(reason) { showReason ->
+                    Button(
+                        onClick = if (reason == null) onSaveTemplateClick else showReason,
+                        modifier = Modifier.heightIn(min = Sizes.control).semantics { if (reason != null) stateDescription = reason },
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor =
+                                    if (reason ==
+                                        null
+                                    ) {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    } else {
+                                        CensorkaTheme.colors.onSurfaceDisabled
+                                    },
+                            ),
+                        contentPadding = PaddingValues(start = Spacing.s12, end = Spacing.s16),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_template), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                        Text(
+                            text = stringResource(R.string.layers_save_template),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                            modifier = Modifier.padding(start = Spacing.s8),
+                        )
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable

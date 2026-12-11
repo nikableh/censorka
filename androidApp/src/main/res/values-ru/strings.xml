@@ -320,7 +320,7 @@
     <string name="templates_title">Шаблоны</string>
     <string name="templates_fits">Подходят к этому изображению, %1$d × %2$d</string>
     <string name="templates_other_sizes">Другие размеры</string>
-    <string name="templates_empty">Шаблонов не осталось. Сохраните шаблон из панели слоёв.</string>
+    <string name="templates_empty">Нет сохранённых шаблонов. Сохраните шаблон из панели слоёв.</string>
     <string name="template_layers_size">%1$s, %2$d × %3$d</string>
     <string name="template_apply">Применить</string>
     <string name="template_apply_named">Применить «%1$s»</string>

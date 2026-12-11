@@ -5,6 +5,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,8 +16,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,11 +29,14 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.template.Template
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
 import org.junit.After
@@ -130,7 +137,6 @@ class EditorTemplateCropTest {
     @Test
     fun deletingATemplateOffersUndoInsideTheOpenSheet() {
         show(EditorFixtures.empty, saved = listOf(EditorFixtures.shippingLabel))
-        // The name on frame 22's chip is the picker's way in
         compose.onNodeWithText("Shipping label").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Shipping label")).performClick()
@@ -169,6 +175,65 @@ class EditorTemplateCropTest {
                     .boundsInRoot.bottom < top,
             )
         }
+    }
+
+    @Test
+    fun theLayersSheetOpensThePickerOnceTheOfferIsClosed() {
+        show(EditorFixtures.empty, saved = listOf(EditorFixtures.shippingLabel))
+        compose.onNodeWithContentDescription(string(R.string.action_dismiss)).performClick()
+        compose.waitForIdle()
+        assertNull(ready.templates.offer)
+
+        openPickerFromLayers()
+        assertEquals(EditorSheet.Templates, ready.sheet)
+        compose.onNodeWithText(string(R.string.template_apply)).assertIsDisplayed()
+
+        Espresso.pressBack()
+        compose.waitForIdle()
+        assertNull(ready.sheet)
+    }
+
+    @Test
+    fun templatesFromOtherSizesCanBeRenamedAndDeletedFromTheLayersSheet() {
+        val chat = EditorFixtures.shippingLabel.copy(id = "chat", name = "Chat", imageSize = ImageSize(1080, 2400))
+        show(EditorFixtures.empty, saved = listOf(chat))
+        assertNull(ready.templates.offer)
+
+        openPickerFromLayers()
+        compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Chat")).performClick()
+        compose.onNodeWithText(string(R.string.layer_rename)).performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Messages")
+        compose.onNodeWithText(string(R.string.rename_layer_confirm)).performClick()
+        compose.waitForIdle()
+        assertEquals(
+            "Messages",
+            templates.state.value
+                .single()
+                .name,
+        )
+
+        compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Messages")).performClick()
+        compose.onNodeWithText(string(R.string.layers_delete)).performClick()
+        compose.waitForIdle()
+        assertTrue(templates.state.value.isEmpty())
+    }
+
+    @Test
+    fun thePickerOpensWithNoLayersAndNoTemplates() {
+        show(EditorFixtures.empty)
+        openPickerFromLayers()
+        compose.onNodeWithText(string(R.string.templates_empty)).assertIsDisplayed()
+    }
+
+    /** Through the Layers button of the top bar and the Templates button of the sheet. */
+    private fun openPickerFromLayers() {
+        compose.onNodeWithContentDescription(context.getString(R.string.editor_layers, ready.document.layers.size)).performClick()
+        compose.waitForIdle()
+        compose
+            .onNodeWithText(string(R.string.templates_title))
+            .assertTouchHeightIsEqualTo(Sizes.touchTarget)
+            .performClick()
+        compose.waitForIdle()
     }
 
     @Test
