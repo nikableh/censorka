@@ -11,6 +11,9 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
+/** How far outside a layer a tap still selects it, in dp on screen. Divide by the view scale for image pixels. */
+const val HIT_SLOP_DP: Float = 12f
+
 /**
  * The topmost visible layer under [point], both in source pixels. Locked layers count, since they can be selected.
  * [slop] widens every hit target by that many pixels, and shrinks the holes that Subtract parts cut.

@@ -1,0 +1,307 @@
+package moe.nikableh.censorka.domain.geometry
+
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.TipShape
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class RegionSnapTest {
+    private val size = ImageSize(1000, 800)
+    private val identity = ImageTransform()
+    private val upright = SnapFrame(0f)
+
+    private fun assertDegrees(
+        expected: Float,
+        actual: Float,
+    ) {
+        val off = (actual - expected).mod(360f)
+        assertTrue(off < 0.01f || off > 359.99f, "Expected $expected degrees but was $actual")
+    }
+
+    @Test
+    fun aFrameMapsThereAndBack() {
+        val frame = SnapFrame(-23f)
+        val point = Point(312f, -48f)
+        assertClose(point, frame.fromFrame(frame.toFrame(point)))
+        assertClose(Point(1f, 0f), frame.toFrame(Point(0.92050487f, -0.39073113f)))
+    }
+
+    @Test
+    fun theShownFrameFollowsStraightenTurnsFlipsAndTheView() {
+        assertDegrees(0f, SnapFrame.shown(size, identity).degrees)
+        // The image turns clockwise by 10, so a shape upright on screen turns counterclockwise on the source
+        assertDegrees(-10f, SnapFrame.shown(size, ImageTransform(straightenDegrees = 10f)).degrees)
+        assertDegrees(-90f, SnapFrame.shown(size, ImageTransform(quarterTurns = 1)).degrees)
+        assertDegrees(180f, SnapFrame.shown(size, ImageTransform(flipHorizontal = true)).degrees)
+        assertDegrees(0f, SnapFrame.shown(size, ImageTransform(flipVertical = true)).degrees)
+        assertDegrees(-30f, SnapFrame.shown(size, identity, viewRotationDegrees = 30f).degrees)
+        assertDegrees(-40f, SnapFrame.shown(size, ImageTransform(straightenDegrees = 10f), viewRotationDegrees = 30f).degrees)
+    }
+
+    @Test
+    fun theRulerFrameLiesAlongTheRuler() {
+        // The ruler reads counterclockwise on screen, rotations clockwise
+        assertDegrees(-30f, SnapFrame.ruler(30f, size, identity).degrees)
+        // A horizontal flip mirrors the ruler on the source
+        assertDegrees(-150f, SnapFrame.ruler(30f, size, ImageTransform(flipHorizontal = true)).degrees)
+    }
+
+    @Test
+    fun aRegionUsesItsFirstShapesRotationOrTheShownFrame() {
+        val turned = listOf(part(add(RegionPrimitive.Ellipse(Point(10f, 10f), 20f, 10f, 12f))))
+        assertDegrees(12f, SnapFrame.of(turned, size, identity).degrees)
+        val lasso = listOf(part(add(RegionPrimitive.Lasso(listOf(Point(0f, 0f), Point(10f, 0f), Point(0f, 10f))))))
+        assertDegrees(-10f, SnapFrame.of(lasso, size, ImageTransform(straightenDegrees = 10f)).degrees)
+    }
+
+    @Test
+    fun aDraggedRectangleIsUprightInItsFrame() {
+        val frame = SnapFrame(-30f)
+        val anchor = frame.fromFrame(Point(100f, 100f))
+        val finger = frame.fromFrame(Point(300f, 160f))
+        val drawn = drawnPrimitive(SelectionShape.Rectangle, anchor, finger, frame)
+        val rectangle = assertIs<RegionPrimitive.Rectangle>(drawn.primitive)
+        assertClose(200f, rectangle.width)
+        assertClose(60f, rectangle.height)
+        assertEquals(-30f, rectangle.rotationDegrees)
+        assertClose(frame.fromFrame(Point(200f, 130f)), rectangle.center)
+        assertFalse(drawn.snapped)
+
+        val ellipse = drawnPrimitive(SelectionShape.Ellipse, finger, anchor, frame).primitive
+        assertIs<RegionPrimitive.Ellipse>(ellipse)
+        assertClose(200f, ellipse.width)
+    }
+
+    @Test
+    fun aDraggedEdgeSnapsToAnAlignedRectangle() {
+        val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(400f, 100f, 500f, 200f))))))
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        val drawn = drawnPrimitive(SelectionShape.Rectangle, Point(100f, 300f), Point(395f, 350f), upright, targets, tolerance = 8f)
+        val rectangle = assertIs<RegionPrimitive.Rectangle>(drawn.primitive)
+        assertClose(400f, rectangle.center.x + rectangle.width / 2)
+        assertTrue(drawn.snapped)
+        // The guide runs down the shared edge from the target to the new rectangle
+        val guide = drawn.guides.single()
+        assertClose(400f, guide.start.x)
+        assertClose(100f, minOf(guide.start.y, guide.end.y))
+        assertClose(350f, maxOf(guide.start.y, guide.end.y))
+    }
+
+    /** A bar along tilted paper: its box edges sit where nothing on screen marks them. */
+    @Test
+    fun aTiltedBarOffersItsEndsAndNotItsBox() {
+        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(300f, 215f)), 34f, TipShape.Square, EndCaps.Flat)
+        val document = Document(size, layers = listOf(testLayer(1, bar)))
+        val anchor = Point(400f, 400f)
+        // The left edge lands 4 px from the bar's box at 317 and 21 px from its nearest end at 300
+        val finger = Point(321f, 300f)
+
+        val sourceAxes = snapResize(Rect.of(listOf(anchor, finger)), BoxEdge.entries.toSet(), snapTargets(document, exclude = null), 8f)
+        assertTrue(sourceAxes.snapped, "Source axis snap catches the bar's box, the false snap this guards against")
+
+        val drawn = drawnPrimitive(SelectionShape.Rectangle, anchor, finger, upright, snapTargetsIn(document, upright, null), 8f)
+        assertFalse(drawn.snapped)
+        assertEquals(emptyList(), drawn.guides)
+
+        val nearEnd =
+            drawnPrimitive(SelectionShape.Rectangle, anchor, Point(304f, 300f), upright, snapTargetsIn(document, upright, null), 8f)
+        assertTrue(nearEnd.snapped)
+        val rectangle = assertIs<RegionPrimitive.Rectangle>(nearEnd.primitive)
+        assertClose(300f, rectangle.center.x - rectangle.width / 2)
+    }
+
+    /**
+     * On an image straightened by 10 degrees a source upright rectangle shows tilted, and its edges catch nothing a
+     * shape upright on screen lines up with. A rectangle drawn upright on screen earlier does.
+     */
+    @Test
+    fun onAStraightenedImageOnlyShapesUprightOnScreenSnapTheirEdges() {
+        val transform = ImageTransform(straightenDegrees = 10f)
+        val frame = SnapFrame.shown(size, transform)
+        val tilted = rectangle(500f, 100f, 700f, 300f)
+        val onScreen = RegionPrimitive.Rectangle(frame.fromFrame(Point(300f, 600f)), 100f, 100f, frame.degrees)
+        val document =
+            Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))), testLayer(2, region(add(onScreen)))))
+        val targets = snapTargetsIn(document, frame, exclude = null)
+
+        // Squares upright on screen whose source box edges come within reach of the tilted rectangle's source box,
+        // while their own edges stay out of reach of its corners on screen: source axis snap would catch them all
+        val tiltedOnly = snapTargetsIn(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), frame, null)
+        val sourceAxes = snapTargets(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), exclude = null)
+        var cases = 0
+        for (fx in 300..900 step 7) {
+            for (fy in 0..500 step 7) {
+                val anchor = frame.fromFrame(Point(fx.toFloat(), fy.toFloat()))
+                val finger = frame.fromFrame(Point(fx + 40f, fy + 40f))
+                val square = drawnPrimitive(SelectionShape.Rectangle, anchor, finger, frame).primitive
+                val sourceBox = square.bounds()!!
+                if (!snapResize(sourceBox, BoxEdge.entries.toSet(), sourceAxes, 8f).snapped) continue
+                val box = square.extentIn(frame)!!
+                val edgesX = listOf(box.left, box.right)
+                val edgesY = listOf(box.top, box.bottom)
+                if (tiltedOnly.points.any { p -> edgesX.any { abs(it - p.x) <= 8f } || edgesY.any { abs(it - p.y) <= 8f } }) continue
+                cases++
+                assertFalse(drawnPrimitive(SelectionShape.Rectangle, anchor, finger, frame, tiltedOnly, 8f).snapped, "Square at $fx, $fy")
+            }
+        }
+        assertTrue(cases > 20, "Only $cases squares tested")
+
+        // The upright one's right edge is at frame x 350
+        val hit =
+            drawnPrimitive(
+                SelectionShape.Rectangle,
+                frame.fromFrame(Point(355f, 700f)),
+                frame.fromFrame(Point(420f, 760f)),
+                frame,
+                targets,
+                8f,
+            )
+        assertTrue(hit.snapped)
+        val box = hit.primitive.extentIn(frame)!!
+        assertClose(350f, box.left, 0.01f)
+    }
+
+    @Test
+    fun hiddenExcludedAndLassoLayersOfferNothingAndExtraShapesDo() {
+        val lasso = RegionPrimitive.Lasso(listOf(Point(0f, 0f), Point(50f, 0f), Point(50f, 50f)))
+        val document =
+            Document(
+                size,
+                layers =
+                    listOf(
+                        testLayer(1, region(add(rectangle(0f, 0f, 10f, 10f))), hidden = true),
+                        testLayer(2, region(add(rectangle(20f, 0f, 30f, 10f)))),
+                        testLayer(3, region(add(lasso))),
+                    ),
+            )
+        assertEquals(SnapTargets(emptyList(), emptyList()), snapTargetsIn(document, upright, exclude = LayerId(2)))
+        val extra = snapTargetsIn(document, upright, exclude = LayerId(2), extra = listOf(region(add(rectangle(60f, 0f, 70f, 10f)))))
+        assertEquals(listOf(60f, 70f), extra.x.map { it.position })
+    }
+
+    @Test
+    fun aMovedRegionSnapsItsBoxAndCarriesEveryPart() {
+        val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(400f, 100f, 500f, 200f))))))
+        val parts = region(add(rectangle(100f, 100f, 200f, 150f)), subtract(rectangle(120f, 110f, 130f, 120f))).parts
+        val targets = snapTargetsIn(document, upright, exclude = null)
+
+        val moved = moveRegion(parts, Point(194f, 3f), upright, targets, tolerance = 8f)
+        assertTrue(moved.snapped)
+        assertClose(Rect(300f, 100f, 400f, 150f), regionBox(moved.parts, upright)!!)
+        val hole = assertIs<RegionPrimitive.Rectangle>(moved.parts[1].primitive)
+        assertClose(Point(325f, 115f), hole.center)
+
+        val plain = moveRegion(parts, Point(194f, 3f), upright)
+        assertFalse(plain.snapped)
+        assertClose(Rect(294f, 103f, 394f, 153f), regionBox(plain.parts, upright)!!)
+    }
+
+    @Test
+    fun handlesSitOnTheCornersAndSidesOfATurnedBox() {
+        val frame = SnapFrame(30f)
+        val rectangle = RegionPrimitive.Rectangle(Point(500f, 400f), 200f, 100f, 30f)
+        val handles = regionHandles(region(add(rectangle)).parts, frame)
+        assertEquals(8, handles.size)
+        assertClose(frame.fromFrame(frame.toFrame(Point(500f, 400f)) + Point(100f, 50f)), handles[2].position, 0.01f)
+        assertEquals(setOf(BoxEdge.Right, BoxEdge.Bottom), handles[2].edges)
+        assertEquals(setOf(BoxEdge.Top), handles[4].edges)
+    }
+
+    @Test
+    fun aResizeStretchesAlongTheFrameAndStopsShortOfTheOppositeEdge() {
+        val frame = SnapFrame(30f)
+        val rectangle = RegionPrimitive.Rectangle(Point(500f, 400f), 200f, 100f, 30f)
+        val parts = region(add(rectangle)).parts
+        val centre = frame.toFrame(rectangle.center)
+
+        val wider = resizeRegion(parts, frame, setOf(BoxEdge.Right), frame.fromFrame(centre + Point(150f, 999f)))
+        val stretched = assertIs<RegionPrimitive.Rectangle>(wider.parts.single().primitive)
+        assertClose(250f, stretched.width, 0.01f)
+        assertClose(100f, stretched.height, 0.01f)
+        assertEquals(30f, stretched.rotationDegrees)
+        assertClose(frame.fromFrame(centre + Point(25f, 0f)), stretched.center, 0.01f)
+
+        val crossed = resizeRegion(parts, frame, setOf(BoxEdge.Left, BoxEdge.Top), frame.fromFrame(centre + Point(500f, 500f)))
+        val floor = assertIs<RegionPrimitive.Rectangle>(crossed.parts.single().primitive)
+        assertClose(MIN_LAYER_SIZE, floor.width, 0.01f)
+        assertClose(MIN_LAYER_SIZE, floor.height, 0.01f)
+    }
+
+    @Test
+    fun aResizeMovesOutlinePointsAndSnapsTheMovingEdge() {
+        val lasso = RegionPrimitive.Lasso(listOf(Point(100f, 100f), Point(200f, 100f), Point(150f, 200f)))
+        val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(300f, 0f, 400f, 50f))))))
+        val targets = snapTargetsIn(document, upright, exclude = null)
+
+        val resized = resizeRegion(region(add(lasso)).parts, upright, setOf(BoxEdge.Right), Point(296f, 150f), targets, 8f)
+        assertTrue(resized.snapped)
+        val points = assertIs<RegionPrimitive.Lasso>(resized.parts.single().primitive).points
+        assertClose(Point(100f, 100f), points[0])
+        assertClose(Point(300f, 100f), points[1])
+        assertClose(Point(200f, 200f), points[2])
+    }
+
+    @Test
+    fun aPolygonCornerSnapsOnEachAxis() {
+        val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(300f, 100f, 400f, 200f))))))
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        val snap = snapCorner(Point(303f, 500f), upright, targets, 8f)
+        assertTrue(snap.snapped)
+        assertClose(Point(300f, 500f), snap.point)
+        assertEquals(Point(303f, 500f), snapCorner(Point(303f, 500f), upright, null, 8f).point)
+    }
+
+    @Test
+    fun anAlignedEllipseOffersItsBoxAndATurnedOneNothing() {
+        val document =
+            Document(
+                size,
+                layers =
+                    listOf(
+                        testLayer(1, region(add(RegionPrimitive.Ellipse(Point(100f, 100f), 40f, 20f, 90f)))),
+                        testLayer(2, region(add(RegionPrimitive.Ellipse(Point(500f, 500f), 40f, 20f, 45f)))),
+                    ),
+            )
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        // A quarter turn swaps the ellipse's width and height in the frame
+        assertEquals(listOf(90f, 110f), targets.x.map { it.position })
+        assertEquals(listOf(80f, 120f), targets.y.map { it.position })
+    }
+
+    @Test
+    fun aBarSnapsAlongAndAcrossItselfAndAFreehandStrokeDoesNot() {
+        val above = stroke(Point(100f, 100f), Point(300f, 100f), width = 10f)
+        val moving = stroke(Point(103f, 200f), Point(299f, 200f), width = 10f)
+        val document = Document(size, layers = listOf(testLayer(1, above)))
+        val frame = barFrame(moving)!!
+        assertDegrees(0f, frame.degrees)
+        val targets = snapTargetsIn(document, frame, exclude = null)
+
+        val moved = moveStroke(moving, Point.Zero, targets, 8f)
+        assertTrue(moved.snapped)
+        assertEquals(listOf(Point(104f, 200f), Point(300f, 200f)), moved.stroke.points)
+
+        val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(296f, 230f), targets = targets, tolerance = 8f)
+        assertTrue(dragged.snapped)
+        assertClose(Point(300f, 200f), dragged.stroke.points.last())
+        assertEquals(Point(103f, 200f), dragged.stroke.points.first())
+
+        val curve = stroke(Point(103f, 200f), Point(200f, 260f), Point(299f, 200f))
+        assertEquals(null, barFrame(curve))
+        assertFalse(moveStroke(curve, Point.Zero, targets, 8f).snapped)
+    }
+
+    private fun part(pair: Pair<CombineOp, RegionPrimitive>) = RegionPart(pair.first, pair.second)
+}

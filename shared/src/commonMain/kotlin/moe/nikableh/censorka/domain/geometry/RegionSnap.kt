@@ -1,0 +1,453 @@
+package moe.nikableh.censorka.domain.geometry
+
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/*
+ * Regions snap in the frame the user sees them in, not on the source axes. On a straightened or turned image a source
+ * axis line runs at a slant on screen, so snapping to source boxes catches edges that nothing on screen lines up with.
+ * A region's frame is its first rectangle or ellipse's own rotation, which the app sets so the shape is upright on
+ * screen or along the ruler. A region that starts with a lasso or polygon uses the image as shown.
+ */
+
+/**
+ * Two axes in source pixels: x turned [degrees] clockwise from the source x axis, and y a quarter turn clockwise from
+ * that. [toFrame] and [fromFrame] turn about the source origin, so vectors map with the same calls.
+ */
+data class SnapFrame(
+    val degrees: Float,
+) {
+    private val cos = cos(degrees * PI / 180.0)
+    private val sin = sin(degrees * PI / 180.0)
+
+    fun toFrame(point: Point): Point = Point((point.x * cos + point.y * sin).toFloat(), (-point.x * sin + point.y * cos).toFloat())
+
+    fun fromFrame(point: Point): Point = Point((point.x * cos - point.y * sin).toFloat(), (point.x * sin + point.y * cos).toFloat())
+
+    companion object {
+        /**
+         * The screen's axes: the image as shown after flips, quarter turns and straighten, turned by the view's
+         * [viewRotationDegrees] clockwise. Its [degrees] is the rotation that keeps a new rectangle upright on screen.
+         */
+        fun shown(
+            imageSize: ImageSize,
+            transform: ImageTransform,
+            viewRotationDegrees: Float = 0f,
+        ): SnapFrame {
+            val radians = viewRotationDegrees * PI / 180.0
+            val ahead = Point((REACH * cos(radians)).toFloat(), (-REACH * sin(radians)).toFloat())
+            val origin = outputToSource(Point.Zero, imageSize, transform)
+            return of(outputToSource(ahead, imageSize, transform) - origin)
+        }
+
+        /** Along the ruler at [rulerDegrees], so a rectangle drawn with the ruler on lies along it, as frame 8's note asks. */
+        fun ruler(
+            rulerDegrees: Float,
+            imageSize: ImageSize,
+            transform: ImageTransform,
+        ): SnapFrame = of(rulerDirection(rulerDegrees, imageSize, transform))
+
+        /** The frame a region's edges are measured in. */
+        fun of(
+            parts: List<RegionPart>,
+            imageSize: ImageSize,
+            transform: ImageTransform,
+        ): SnapFrame =
+            when (val primitive = parts.firstOrNull()?.primitive) {
+                is RegionPrimitive.Rectangle -> SnapFrame(primitive.rotationDegrees)
+                is RegionPrimitive.Ellipse -> SnapFrame(primitive.rotationDegrees)
+                else -> shown(imageSize, transform)
+            }
+
+        private fun of(direction: Point): SnapFrame =
+            SnapFrame((atan2(direction.y.toDouble(), direction.x.toDouble()) * 180.0 / PI).toFloat())
+    }
+}
+
+/** A region after a snap: its parts in source pixels, the guides to draw in source pixels and whether anything snapped. */
+data class RegionSnap(
+    val parts: List<RegionPart>,
+    val guides: List<Segment>,
+    val snapped: Boolean,
+)
+
+data class PrimitiveSnap(
+    val primitive: RegionPrimitive,
+    val guides: List<Segment>,
+    val snapped: Boolean,
+)
+
+/** A resize handle of a region's box. A corner moves two edges and the middle of a side one. */
+data class RegionHandle(
+    val edges: Set<BoxEdge>,
+    val position: Point,
+)
+
+/**
+ * What other layers offer a region in [frame], in that frame's coordinates. Only what the user can see lined up with
+ * the frame counts: the box edges of strokes, rectangles and ellipses that lie along it, the corners of rectangles
+ * and polygons, and stroke ends. A tilted stroke's or ellipse's box and a lasso's box are left out, because their
+ * edges sit where nothing on screen marks them. [extra] adds shapes that are not layers, like the live selection a
+ * new part joins. Hidden layers and [exclude] give nothing.
+ */
+fun snapTargetsIn(
+    document: Document,
+    frame: SnapFrame,
+    exclude: LayerId?,
+    extra: List<LayerShape> = emptyList(),
+): SnapTargets {
+    val x = mutableListOf<SnapLine>()
+    val y = mutableListOf<SnapLine>()
+    val points = mutableListOf<Point>()
+
+    fun box(box: Rect) {
+        x += SnapLine(box.left, box.top, box.bottom)
+        x += SnapLine(box.right, box.top, box.bottom)
+        y += SnapLine(box.top, box.left, box.right)
+        y += SnapLine(box.bottom, box.left, box.right)
+    }
+
+    fun point(source: Point) {
+        val p = frame.toFrame(source)
+        x += SnapLine(p.x, p.y, p.y)
+        y += SnapLine(p.y, p.x, p.x)
+        points += p
+    }
+
+    val shapes = document.layers.filter { !it.hidden && it.id != exclude }.map { it.shape } + extra
+    for (shape in shapes) {
+        when (shape) {
+            is LayerShape.Stroke -> {
+                if (shape.points.isEmpty()) continue
+                shape.points.first().let(::point)
+                if (shape.points.size > 1) point(shape.points.last())
+                if (shape.isStraightAlong(frame)) box(Rect.of(shape.points.map(frame::toFrame)).inflate(shape.width / 2f))
+            }
+
+            is LayerShape.Region -> {
+                for (part in shape.parts) {
+                    if (part.op != CombineOp.Add) continue
+                    when (val primitive = part.primitive) {
+                        is RegionPrimitive.Rectangle -> {
+                            if (aligned(primitive.rotationDegrees, frame.degrees)) {
+                                primitive.extentIn(frame)?.let(::box)
+                            } else {
+                                primitive.corners().forEach(::point)
+                            }
+                        }
+
+                        is RegionPrimitive.Ellipse -> {
+                            if (aligned(primitive.rotationDegrees, frame.degrees)) primitive.extentIn(frame)?.let(::box)
+                        }
+
+                        is RegionPrimitive.Polygon -> {
+                            primitive.points.forEach(::point)
+                        }
+
+                        is RegionPrimitive.Lasso -> {
+                            Unit
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return SnapTargets(x, y, points)
+}
+
+/**
+ * A rectangle or ellipse dragged from [anchor] to [finger], upright in [frame]. With [targets] from
+ * [snapTargetsIn] in the same frame, each edge snaps on its own within [tolerance] image pixels.
+ */
+fun drawnPrimitive(
+    shape: SelectionShape,
+    anchor: Point,
+    finger: Point,
+    frame: SnapFrame,
+    targets: SnapTargets? = null,
+    tolerance: Float = 0f,
+): PrimitiveSnap {
+    require(shape == SelectionShape.Rectangle || shape == SelectionShape.Ellipse) { "Only rectangles and ellipses are dragged out" }
+    val box = Rect.of(listOf(frame.toFrame(anchor), frame.toFrame(finger)))
+    val snap = targets?.let { snapResize(box, BoxEdge.entries.toSet(), it, tolerance) }
+    val result = snap?.box ?: box
+    val center = frame.fromFrame(result.center)
+    val primitive =
+        if (shape == SelectionShape.Rectangle) {
+            RegionPrimitive.Rectangle(center, result.width, result.height, frame.degrees)
+        } else {
+            RegionPrimitive.Ellipse(center, result.width, result.height, frame.degrees)
+        }
+    return PrimitiveSnap(primitive, snap?.guides.orEmpty().map { it.fromFrame(frame) }, snap?.snapped == true)
+}
+
+/** A polygon corner placed at [point], snapped in [frame] on each axis on its own. */
+fun snapCorner(
+    point: Point,
+    frame: SnapFrame,
+    targets: SnapTargets?,
+    tolerance: Float,
+): PointSnap {
+    if (targets == null) return PointSnap(point, emptyList(), false)
+    val snap = snapPoint(frame.toFrame(point), targets, tolerance)
+    if (!snap.snapped) return PointSnap(point, emptyList(), false)
+    return PointSnap(frame.fromFrame(snap.point), snap.guides.map { it.fromFrame(frame) }, true)
+}
+
+/** Moves a region by [delta] source pixels, then snaps its box in [frame] as [snapMove] does. */
+fun moveRegion(
+    parts: List<RegionPart>,
+    delta: Point,
+    frame: SnapFrame,
+    targets: SnapTargets? = null,
+    tolerance: Float = 0f,
+): RegionSnap {
+    val moved = parts.translated(delta)
+    val box = regionBox(moved, frame)
+    if (targets == null || box == null) return RegionSnap(moved, emptyList(), false)
+    val snap = snapMove(box, targets, tolerance)
+    if (!snap.snapped) return RegionSnap(moved, emptyList(), false)
+    val shift = frame.fromFrame(Point(snap.box.left - box.left, snap.box.top - box.top))
+    return RegionSnap(moved.translated(shift), snap.guides.map { it.fromFrame(frame) }, true)
+}
+
+/** The region's box in [frame], from its Add parts, in that frame's coordinates. */
+fun regionBox(
+    parts: List<RegionPart>,
+    frame: SnapFrame,
+): Rect? =
+    parts
+        .filter { it.op == CombineOp.Add }
+        .mapNotNull { it.primitive.extentIn(frame) }
+        .reduceOrNull(Rect::union)
+
+/** The four corners, then the middles of the four sides, of the region's box in [frame], in source pixels. */
+fun regionHandles(
+    parts: List<RegionPart>,
+    frame: SnapFrame,
+): List<RegionHandle> {
+    val box = regionBox(parts, frame) ?: return emptyList()
+    val mid = box.center
+    return listOf(
+        RegionHandle(setOf(BoxEdge.Left, BoxEdge.Top), Point(box.left, box.top)),
+        RegionHandle(setOf(BoxEdge.Right, BoxEdge.Top), Point(box.right, box.top)),
+        RegionHandle(setOf(BoxEdge.Right, BoxEdge.Bottom), Point(box.right, box.bottom)),
+        RegionHandle(setOf(BoxEdge.Left, BoxEdge.Bottom), Point(box.left, box.bottom)),
+        RegionHandle(setOf(BoxEdge.Top), Point(mid.x, box.top)),
+        RegionHandle(setOf(BoxEdge.Right), Point(box.right, mid.y)),
+        RegionHandle(setOf(BoxEdge.Bottom), Point(mid.x, box.bottom)),
+        RegionHandle(setOf(BoxEdge.Left), Point(box.left, mid.y)),
+    ).map { it.copy(position = frame.fromFrame(it.position)) }
+}
+
+/**
+ * Drags the [edges] of the region's box in [frame] to [finger] and stretches every part with them. An edge stops
+ * [MIN_LAYER_SIZE] short of the opposite one rather than passing it. With [targets], the moving edges snap as
+ * [snapResize] does. A rectangle or ellipse turned against the frame keeps its rotation and stretches along its own
+ * axes by the frame's stretch measured on them, which is close for small turns and keeps it a rectangle or ellipse.
+ */
+fun resizeRegion(
+    parts: List<RegionPart>,
+    frame: SnapFrame,
+    edges: Set<BoxEdge>,
+    finger: Point,
+    targets: SnapTargets? = null,
+    tolerance: Float = 0f,
+): RegionSnap {
+    val box = regionBox(parts, frame) ?: return RegionSnap(parts, emptyList(), false)
+    val at = frame.toFrame(finger)
+    val wanted =
+        Rect(
+            left = if (BoxEdge.Left in edges) minOf(at.x, box.right - MIN_LAYER_SIZE) else box.left,
+            top = if (BoxEdge.Top in edges) minOf(at.y, box.bottom - MIN_LAYER_SIZE) else box.top,
+            right = if (BoxEdge.Right in edges) maxOf(at.x, box.left + MIN_LAYER_SIZE) else box.right,
+            bottom = if (BoxEdge.Bottom in edges) maxOf(at.y, box.top + MIN_LAYER_SIZE) else box.bottom,
+        )
+    val snap = targets?.let { snapResize(wanted, edges, it, tolerance) }
+    val result = snap?.box ?: wanted
+    val fitted = parts.map { it.copy(primitive = it.primitive.fitted(box, result, frame)) }
+    return RegionSnap(fitted, snap?.guides.orEmpty().map { it.fromFrame(frame) }, snap?.snapped == true)
+}
+
+/** A stroke after a snap, with the guides to draw in source pixels. */
+data class StrokeSnap(
+    val stroke: LayerShape.Stroke,
+    val guides: List<Segment>,
+    val snapped: Boolean,
+)
+
+/**
+ * The frame along a straight bar, such as one drawn with the ruler, or null for a freehand stroke, which never snaps
+ * because moving one end would kink it.
+ */
+fun barFrame(stroke: LayerShape.Stroke): SnapFrame? {
+    if (stroke.points.size < 2) return null
+    val start = stroke.points.first()
+    val end = stroke.points.last()
+    if (start.distanceTo(end) < MIN_LAYER_SIZE) return null
+    if (stroke.points.any { distanceToSegment(it, start, end) > STRAIGHT_SLACK }) return null
+    return SnapFrame((atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble()) * 180.0 / PI).toFloat())
+}
+
+/**
+ * Moves a stroke by [delta]. A bar then snaps in its own frame, as frame 18 asks: its ends along it, and its sides
+ * across it, as [snapMove] does with the box from its ends and its width. [targets] come from [snapTargetsIn] in
+ * [barFrame], without the bar itself. A freehand stroke only moves.
+ */
+fun moveStroke(
+    stroke: LayerShape.Stroke,
+    delta: Point,
+    targets: SnapTargets? = null,
+    tolerance: Float = 0f,
+): StrokeSnap {
+    val moved = stroke.copy(points = stroke.points.map { it + delta })
+    val frame = barFrame(moved)
+    if (targets == null || frame == null) return StrokeSnap(moved, emptyList(), false)
+    val along = moved.points.map(frame::toFrame)
+    val line = along.first().y
+    val box = Rect(along.minOf { it.x }, line - moved.width / 2f, along.maxOf { it.x }, line + moved.width / 2f)
+    val snap = snapMove(box, targets, tolerance)
+    if (!snap.snapped) return StrokeSnap(moved, emptyList(), false)
+    val shift = frame.fromFrame(Point(snap.box.left - box.left, snap.box.top - box.top))
+    return StrokeSnap(moved.copy(points = moved.points.map { it + shift }), snap.guides.map { it.fromFrame(frame) }, true)
+}
+
+/**
+ * Drags the start or end of a stroke along its end direction to [finger], as [extendStrokeEnd] does. On a bar the
+ * dragged end then slides along it to the nearest feature within [tolerance], so it never bends off the bar's line,
+ * as a ruler bar's end does while it is drawn. [targets] come from [snapTargetsIn] in [barFrame], without the bar.
+ */
+fun dragStrokeEnd(
+    stroke: LayerShape.Stroke,
+    atStart: Boolean,
+    finger: Point,
+    targets: SnapTargets? = null,
+    tolerance: Float = 0f,
+): StrokeSnap {
+    val dragged = extendStrokeEnd(stroke, atStart, finger).value
+    val frame = barFrame(stroke)
+    if (targets == null || frame == null) return StrokeSnap(dragged, emptyList(), false)
+    val end = if (atStart) dragged.points.first() else dragged.points.last()
+    val snap = snapPoint(frame.toFrame(end), targets.copy(y = emptyList()), tolerance)
+    if (!snap.snapped) return StrokeSnap(dragged, emptyList(), false)
+    val slid = extendStrokeEnd(stroke, atStart, frame.fromFrame(snap.point)).value
+    return StrokeSnap(slid, snap.guides.map { it.fromFrame(frame) }, true)
+}
+
+fun List<RegionPart>.translated(delta: Point): List<RegionPart> = map { it.copy(primitive = it.primitive.translated(delta)) }
+
+private fun Segment.fromFrame(frame: SnapFrame): Segment = Segment(frame.fromFrame(start), frame.fromFrame(end))
+
+/** Within half a degree of the frame or a quarter turn off it. */
+private fun aligned(
+    degrees: Float,
+    frameDegrees: Float,
+): Boolean {
+    val off = (degrees.toDouble() - frameDegrees).mod(90.0)
+    return off < ALIGNED_DEGREES || off > 90.0 - ALIGNED_DEGREES
+}
+
+/** A bar along an axis of [frame], like a ruler bar drawn along the same ruler. */
+private fun LayerShape.Stroke.isStraightAlong(frame: SnapFrame): Boolean =
+    barFrame(this)?.let { aligned(it.degrees, frame.degrees) } == true
+
+private fun RegionPrimitive.Rectangle.corners(): List<Point> {
+    val a = width / 2f
+    val b = height / 2f
+    return listOf(Point(-a, -b), Point(a, -b), Point(a, b), Point(-a, b)).map { center + it.turned(rotationDegrees) }
+}
+
+/** The primitive's box in [frame]. */
+internal fun RegionPrimitive.extentIn(frame: SnapFrame): Rect? =
+    when (this) {
+        is RegionPrimitive.Rectangle -> {
+            Rect.of(corners().map(frame::toFrame))
+        }
+
+        is RegionPrimitive.Ellipse -> {
+            val radians = (rotationDegrees - frame.degrees) * PI / 180.0
+            val a = abs(width) / 2.0
+            val b = abs(height) / 2.0
+            val c = cos(radians)
+            val s = sin(radians)
+            val halfWidth = sqrt(a * a * c * c + b * b * s * s).toFloat()
+            val halfHeight = sqrt(a * a * s * s + b * b * c * c).toFloat()
+            val mid = frame.toFrame(center)
+            Rect(mid.x - halfWidth, mid.y - halfHeight, mid.x + halfWidth, mid.y + halfHeight)
+        }
+
+        is RegionPrimitive.Lasso -> {
+            if (points.isEmpty()) null else Rect.of(points.map(frame::toFrame))
+        }
+
+        is RegionPrimitive.Polygon -> {
+            if (points.isEmpty()) null else Rect.of(points.map(frame::toFrame))
+        }
+    }
+
+/** Maps the primitive from box [from] to box [to], both in [frame]. */
+private fun RegionPrimitive.fitted(
+    from: Rect,
+    to: Rect,
+    frame: SnapFrame,
+): RegionPrimitive {
+    val sx = if (from.width > 0f) to.width / from.width else 1f
+    val sy = if (from.height > 0f) to.height / from.height else 1f
+
+    fun map(point: Point): Point {
+        val p = frame.toFrame(point)
+        return frame.fromFrame(Point(to.left + (p.x - from.left) * sx, to.top + (p.y - from.top) * sy))
+    }
+
+    fun stretch(degrees: Float): Pair<Float, Float> {
+        val radians = (degrees - frame.degrees) * PI / 180.0
+        val c = cos(radians)
+        val s = sin(radians)
+        return hypot(sx * c, sy * s).toFloat() to hypot(sx * s, sy * c).toFloat()
+    }
+    return when (this) {
+        is RegionPrimitive.Rectangle -> {
+            val (along, across) = stretch(rotationDegrees)
+            copy(center = map(center), width = width * along, height = height * across)
+        }
+
+        is RegionPrimitive.Ellipse -> {
+            val (along, across) = stretch(rotationDegrees)
+            copy(center = map(center), width = width * along, height = height * across)
+        }
+
+        is RegionPrimitive.Lasso -> {
+            copy(points = points.map(::map))
+        }
+
+        is RegionPrimitive.Polygon -> {
+            copy(points = points.map(::map))
+        }
+    }
+}
+
+/** Turns a vector clockwise by [degrees]. */
+private fun Point.turned(degrees: Float): Point {
+    if (degrees == 0f) return this
+    val radians = degrees * PI / 180.0
+    val c = cos(radians)
+    val s = sin(radians)
+    return Point((x * c - y * s).toFloat(), (x * s + y * c).toFloat())
+}
+
+private const val ALIGNED_DEGREES: Double = 0.5
+private const val STRAIGHT_SLACK: Double = 0.5
+private const val REACH: Double = 1000.0
