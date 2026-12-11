@@ -18,7 +18,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Android ignores excluded height past this much on each screen edge. */
+/** Android ignores excluded height past this much on each screen edge. A platform limit, so no theme token holds it. */
 internal val MaxExcludedHeight = 200.dp
 
 /**

@@ -38,6 +38,7 @@ import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.domain.geometry.resizeRegion
 import moe.nikableh.censorka.domain.geometry.snapCorner
 import moe.nikableh.censorka.domain.geometry.snapTargetsIn
+import moe.nikableh.censorka.domain.geometry.strokeBox
 import moe.nikableh.censorka.domain.geometry.strokeWidthAt
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.SpecGaps
@@ -103,6 +104,9 @@ class CanvasEditState {
 
     /** The finger driving an edit, in canvas pixels. Shows the loupe or the touch ring. */
     var touch by mutableStateOf<Offset?>(null)
+
+    /** A drag on the selected layer was refused because it is locked, until the options row shows the reason. */
+    var lockedDrag by mutableStateOf(false)
 
     val editing: Boolean get() = touch != null
 
@@ -195,7 +199,7 @@ private fun strokeOutline(
     val bar = barFrame(stroke)
     if (bar == null) {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
-        val box = Rect.of(stroke.points.map(frame::toFrame)).inflate(half)
+        val box = stroke.strokeBox(stroke.points.map(frame::toFrame)) ?: return null
         return EditOutline(box.inflate(gap).corners(frame), box.inflate(gap + ring).corners(frame), emptyList())
     }
     // The bar's frame runs from its first point to its last, so the first point has the smaller x
@@ -278,9 +282,9 @@ class CanvasEdits(
         source: Point,
     ): CanvasDrag? {
         val selected = state.selection.layer ?: return null
-        if (selected.edit != Availability.Available) return null
         val layer = document.layer(selected.id) ?: return null
         val shape = layer.shape
+        if (selected.edit != Availability.Available) return if (shape.isHit(source, slop)) LockedDrag() else null
         val outline = editOutline(shape, document, SpecGaps.layerOutlineGap.value / viewScale)
         val handle = outline?.handles?.nearestTo(screen, inside = shape.isHit(source, 0f))
         if (handle != null) {
@@ -407,6 +411,20 @@ class CanvasEdits(
             if (shape == null || shape == start) return
             editState.committedLayer = CommittedLayer(LiveLayer(id, shape), image)
             actions.selection.onLayerChange(id, shape)
+        }
+
+        override fun cancel() = editState.clearDrag()
+    }
+
+    /** Takes a drag on a locked layer, which would move it if it were unlocked, so it neither draws nor refuses silently. */
+    private inner class LockedDrag : CanvasDrag {
+        override val yieldsToLongPress: Boolean get() = false
+
+        override fun moveTo(source: Point) = Unit
+
+        override fun end() {
+            editState.clearDrag()
+            editState.lockedDrag = true
         }
 
         override fun cancel() = editState.clearDrag()

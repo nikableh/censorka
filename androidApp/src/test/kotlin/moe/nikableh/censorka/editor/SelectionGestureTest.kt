@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -28,6 +29,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.hitTest
+import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
@@ -156,6 +158,49 @@ class SelectionGestureTest {
     }
 
     @Test
+    fun draggingALockedLayerShowsWhyOnceWithSelect() = lockedDragShowsWhy(EditorTool.Select)
+
+    @Test
+    fun draggingALockedLayerShowsWhyOnceWithTheBrush() = lockedDragShowsWhy(EditorTool.Brush)
+
+    private fun lockedDragShowsWhy(tool: EditorTool) {
+        val id =
+            EditorFixtures.fiveLayers.document.layers[2]
+                .id
+        val document = EditorFixtures.fiveLayers.document.updateLayer(id) { it.copy(locked = true) }
+        val edits = mutableListOf<String>()
+        val selection = EditorFixtures.layerSelection(document, id)
+        show(EditorFixtures.ready(History.start(document), tool = tool, selection = selection)) { _, _ ->
+            EditorActions(
+                onStrokeDrawn = { _, _ -> edits += "stroke" },
+                selection =
+                    SelectionActions(
+                        onSelectionDraw = { edits += "selection" },
+                        onLayerChange = { _, _ -> edits += "layer" },
+                        onImageTap = { _, _ -> edits += "tap" },
+                    ),
+            )
+        }
+        val text = context.getString(R.string.reason_layer_locked)
+        compose.onRoot().performTouchInput { click(dp(onBar(STROKE_3))) }
+        compose.waitForIdle()
+        compose.onNodeWithText(text).assertDoesNotExist()
+        assertEquals(if (tool == EditorTool.Select) listOf("tap") else emptyList(), edits)
+        edits.clear()
+
+        repeat(2) {
+            compose.onRoot().performTouchInput {
+                down(0, dp(onBar(STROKE_3)))
+                repeat(10) { moveBy(0, Offset(15f, 15f)) }
+                up(0)
+            }
+            compose.waitUntil(TOOLTIP_MILLIS) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(TOOLTIP_MILLIS) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+        }
+        assertTrue(edits.isEmpty())
+    }
+
+    @Test
     fun holdingBeforeDraggingTheSelectedLayerStillMovesIt() {
         val history = EditorFixtures.fiveLayers
         val document = history.document
@@ -242,6 +287,9 @@ class SelectionGestureTest {
 
         /** Past the 400 ms long press timeout. */
         const val HOLD_MILLIS = 1000L
+
+        /** More than a tooltip's 1.5 s on screen. */
+        const val TOOLTIP_MILLIS = 5000L
 
         /** 8 dp of snap at the fit's half dp per source pixel. */
         const val SNAP_REACH = 16f

@@ -293,6 +293,29 @@ class EditorStyleTest {
         }
 
     @Test
+    fun theColourAndTheStrengthOutliveAClosedSheet() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Solid(0x123456)))
+            editor.viewModel.onStyleClicked()
+            advanceUntilIdle()
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            editor.viewModel.onStyleStrengthChanged(0.9f)
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Solid)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(0x123456), editor.ready().newLayerStyle)
+            editor.viewModel.onSheetDismissed()
+
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Blur(0.9f), editor.ready().newLayerStyle)
+        }
+
+    @Test
     fun strengthOutsideTheSliderIsClampedAndIgnoredForSolid() =
         runTest(dispatcher) {
             val editor = editor()

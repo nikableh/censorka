@@ -335,6 +335,7 @@ fun EditorScreen(
                     comparing = comparing,
                     viewState = viewState,
                     rulerState = rulerState,
+                    editState = editState,
                     matchAngle = matchAngle,
                     actions = actions,
                 )
@@ -789,6 +790,7 @@ private fun ReadyChrome(
     comparing: Boolean,
     viewState: CanvasViewState,
     rulerState: RulerViewState,
+    editState: CanvasEditState,
     matchAngle: Int?,
     actions: EditorActions,
 ) {
@@ -875,7 +877,12 @@ private fun ReadyChrome(
                     }
                     when {
                         layer != null && layerActions != null -> {
-                            LayerOptionsRow(layer, layerActions)
+                            LayerOptionsRow(
+                                selection = layer,
+                                actions = layerActions,
+                                lockedDrag = editState.lockedDrag,
+                                onLockedDragShow = { editState.lockedDrag = false },
+                            )
                         }
 
                         state.tool == EditorTool.Select && selection.parts.isNotEmpty() -> {

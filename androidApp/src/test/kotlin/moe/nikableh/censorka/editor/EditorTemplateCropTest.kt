@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -179,6 +182,20 @@ class EditorTemplateCropTest {
                     .boundsInRoot.bottom < top,
             )
         }
+    }
+
+    @Test
+    fun checkingALayerMovesNoRow() {
+        show(EditorFixtures.fourLayers)
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        val rows = (1..3).map { compose.onNodeWithText(context.getString(R.string.layer_stroke, it)) }
+        val before = rows.map { it.getBoundsInRoot() }
+        // The middle of a row is its Hide button
+        rows.last().performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(1, ready.layersPanel.checked.size)
+        assertEquals(before, rows.map { it.getBoundsInRoot() })
     }
 
     @Test

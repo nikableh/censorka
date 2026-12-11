@@ -983,7 +983,7 @@ class EditorViewModel(
     private fun openSheet(sheet: EditorSheet) {
         if (controls.value.crop != null) return
         leaveSheet()
-        val memory =
+        val opened =
             when (sheet) {
                 EditorSheet.Style -> {
                     currentNewLayerStyle()
@@ -1000,8 +1000,10 @@ class EditorViewModel(
                 else -> {
                     null
                 }
-            }?.let { StyleMemory().remember(it) } ?: StyleMemory()
-        controls.update { it.copy(sheet = sheet, styleMemory = memory) }
+            }
+        controls.update {
+            it.copy(sheet = sheet, styleMemory = if (opened == null) it.styleMemory else it.styleMemory.remember(opened))
+        }
     }
 
     /**
@@ -1278,7 +1280,7 @@ class EditorViewModel(
         ) : Session
     }
 
-    /** What a style sheet keeps across kind switches: the last solid colour and the last blur or pixelate strength. */
+    /** What style sheets keep across kind switches: the last solid colour and the last blur or pixelate strength. */
     private data class StyleMemory(
         val rgb: Int = RedactionStyle.BLACK,
         val strength: Float = Strength.DEFAULT,
@@ -1309,7 +1311,7 @@ class EditorViewModel(
         val brush: Brush? = null,
         /** Null follows Settings until a colour is added. */
         val recentColours: List<Int>? = null,
-        /** The colour and strength the open style sheet last had, so switching kinds back and forth keeps them. */
+        /** The colour and strength a style sheet last had, so switching kinds keeps them, also after a sheet is closed. */
         val styleMemory: StyleMemory = StyleMemory(),
         /** Changes of the open Change style sheet since it opened or last recorded. */
         val styleSession: StyleSession? = null,

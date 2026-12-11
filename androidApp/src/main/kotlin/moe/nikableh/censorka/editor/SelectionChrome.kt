@@ -33,10 +33,12 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -331,41 +333,52 @@ data class LayerOptionsActions(
 
 /**
  * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, duplicate, hide and delete.
- * Controls a lock refuses stay tappable and show the lock reason.
+ * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it over the name.
  */
 @Composable
 fun LayerOptionsRow(
     selection: LayerSelection,
     actions: LayerOptionsActions,
     modifier: Modifier = Modifier,
+    lockedDrag: Boolean = false,
+    onLockedDragShow: () -> Unit = {},
 ) {
     val layer = selection.layer ?: return
     OptionsRow(modifier, gap = Spacing.s2) {
-        Column(
-            modifier =
-                Modifier
-                    .padding(end = Spacing.s4)
-                    .widthIn(max = SpecGaps.layerPillMaxWidth)
-                    .heightIn(min = Sizes.control)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
-                    .padding(horizontal = Spacing.s14),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            val content = MaterialTheme.colorScheme.onSecondaryContainer
-            Text(
-                text = layer.ref.displayName(),
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                color = content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = layer.styleDetail(),
-                style = MaterialTheme.typography.bodySmall,
-                color = content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        ReasonTooltip((selection.edit as? Availability.Unavailable)?.reason?.text()) { showReason ->
+            val currentOnShown by rememberUpdatedState(onLockedDragShow)
+            LaunchedEffect(lockedDrag) {
+                if (lockedDrag) {
+                    showReason()
+                    currentOnShown()
+                }
+            }
+            Column(
+                modifier =
+                    Modifier
+                        .padding(end = Spacing.s4)
+                        .widthIn(max = SpecGaps.layerPillMaxWidth)
+                        .heightIn(min = Sizes.control)
+                        .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
+                        .padding(horizontal = Spacing.s14),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val content = MaterialTheme.colorScheme.onSecondaryContainer
+                Text(
+                    text = layer.ref.displayName(),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = layer.styleDetail(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         RowIconButton(R.drawable.ic_drop, stringResource(R.string.layer_change_style), actions.onStyleClick, availability = selection.edit)
         RowIconButton(

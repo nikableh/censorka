@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -32,8 +33,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.OverlayColors
@@ -44,15 +47,39 @@ import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.roundToInt
 
 /**
- * Where the loupe goes for a finger at [touch]: [offset] above it, or as far below when that would cross [top].
- * Frame 16's note moves it to the other side near the top edge.
+ * Where the loupe goes for a finger at [touch] in a [canvas] whose status bar ends at [top]: [offset] above it, or as far
+ * below when that would cross [top], as frame 16's note says. A window too short for either, such as a phone in
+ * landscape, puts it beside the finger. [reach] is the loupe's radius with its ring and [readout] the room needed under
+ * it, and both stay inside the canvas.
  */
 fun loupeCentre(
     touch: Offset,
     offset: Float,
-    radius: Float,
+    reach: Float,
     top: Float,
-): Offset = if (touch.y - offset - radius < top) Offset(touch.x, touch.y + offset) else Offset(touch.x, touch.y - offset)
+    canvas: Size,
+    readout: Float = 0f,
+): Offset {
+    fun inside(x: Float) = x.coerceAtMost(canvas.width - reach).coerceAtLeast(reach)
+    val lowest = canvas.height - readout - reach
+    return when {
+        touch.y - offset - reach >= top -> {
+            Offset(inside(touch.x), touch.y - offset)
+        }
+
+        touch.y + offset <= lowest -> {
+            Offset(inside(touch.x), touch.y + offset)
+        }
+
+        else -> {
+            val side = if (touch.x < canvas.width / 2) offset else -offset
+            Offset(inside(touch.x + side), touch.y.coerceAtMost(lowest).coerceAtLeast(top + reach))
+        }
+    }
+}
+
+/** The loupe's radius with the white and ink rings [drawLoupeFrame] puts round it. */
+private fun Density.loupeReach(): Float = (SpecGaps.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
 /** Frame 16. The view under the finger at 2.5 times, a lime crosshair and the brush outline at its size on screen. */
 @Composable
@@ -64,10 +91,10 @@ fun BrushLoupe(
     modifier: Modifier = Modifier,
 ) {
     val overlay = CensorkaTheme.colors.overlay
-    Canvas(modifier.fillMaxSize()) {
+    Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
         drawTouchMarker(touch)
         val radius = SpecGaps.loupeDiameter.toPx() / 2
-        val centre = loupeCentre(touch, SpecGaps.loupeOffset.toPx(), radius, top)
+        val centre = loupeCentre(touch, SpecGaps.loupeOffset.toPx(), loupeReach(), top, size)
         drawLoupeFrame(centre, radius) {
             withTransform({
                 translate(centre.x, centre.y)
@@ -102,8 +129,13 @@ fun EyedropperLoupe(
     val overlay = CensorkaTheme.colors.overlay
     val density = LocalDensity.current
     val radius = with(density) { SpecGaps.loupeDiameter.toPx() / 2 }
-    val centre = loupeCentre(touch, with(density) { SpecGaps.eyedropperLoupeOffset.toPx() }, radius, top)
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
+        val canvas = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        val centre =
+            with(density) {
+                val readout = (Spacing.s10 + Sizes.pill).toPx()
+                loupeCentre(touch, SpecGaps.eyedropperLoupeOffset.toPx(), loupeReach(), top, canvas, readout)
+            }
         Canvas(Modifier.fillMaxSize()) {
             drawTouchMarker(touch)
             drawLoupeFrame(centre, radius) {
@@ -240,4 +272,7 @@ private fun DrawScope.drawLoupeFrame(
 }
 
 private val OverlayPalette = OverlayColors
+
+/** Over the editor's chrome, since near the top of the image the loupe reaches the top bar, whose buttons would cover it. */
+private const val LOUPE_Z = 1f
 private const val OPAQUE = 0xFF000000.toInt()

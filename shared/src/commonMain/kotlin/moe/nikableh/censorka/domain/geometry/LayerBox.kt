@@ -33,8 +33,11 @@ fun LayerShape.shownBounds(
     }
 }
 
-/** The box of what a stroke with its points at [at] covers: each segment, with round joins and caps where it has them. */
-private fun LayerShape.Stroke.strokeBox(at: List<Point>): Rect? {
+/**
+ * The box of what a stroke covers with its points at [at], in the frame [at] is given in: each segment, with round joins
+ * and caps where it has them.
+ */
+fun LayerShape.Stroke.strokeBox(at: List<Point>): Rect? {
     if (at.isEmpty()) return null
     val half = width / 2f
     // A stroke that goes nowhere draws a dot with either cap

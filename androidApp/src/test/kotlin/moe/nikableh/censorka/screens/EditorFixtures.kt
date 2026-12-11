@@ -284,14 +284,15 @@ object EditorFixtures {
         adjustOpen: Boolean = false,
     ): SelectionState {
         val layer = document.layer(id)
+        val edit = if (layer?.locked == true) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
         return SelectionState(
             layer =
                 LayerSelection(
                     id = id,
-                    edit = Availability.Available,
-                    delete = Availability.Available,
-                    grow = Availability.Available,
-                    shrink = Availability.Available,
+                    edit = edit,
+                    delete = edit,
+                    grow = edit,
+                    shrink = edit,
                     adjustOpen = adjustOpen,
                     layer = layer,
                     box = layer?.shape?.shownBounds(document.imageSize, document.transform),
