@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -135,10 +137,38 @@ class EditorTemplateCropTest {
         compose.onNodeWithText(string(R.string.layers_delete)).performClick()
         compose.waitForIdle()
         assertTrue(templates.state.value.isEmpty())
+        assertMessageClearsTheSheet(string(R.string.templates_empty))
 
         compose.onNodeWithText(string(R.string.editor_undo)).performClick()
         compose.waitForIdle()
         assertEquals(listOf(EditorFixtures.shippingLabel), templates.state.value)
+    }
+
+    @Test
+    fun theDeleteMessageClearsTheOneRowLeft() {
+        val other = EditorFixtures.shippingLabel.copy(id = "other", name = "Bank letter")
+        show(EditorFixtures.empty, saved = listOf(EditorFixtures.shippingLabel, other))
+        compose.onNodeWithText("Shipping label").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Shipping label")).performClick()
+        compose.onNodeWithText(string(R.string.layers_delete)).performClick()
+        compose.waitForIdle()
+        assertMessageClearsTheSheet(string(R.string.template_apply))
+    }
+
+    /** The snackbar sits below the sheet's title and below [last], its last line of content. */
+    private fun assertMessageClearsTheSheet(last: String) {
+        val message = compose.onNodeWithText(context.getString(R.string.message_template_deleted, "Shipping label"))
+        val top = message.fetchSemanticsNode().boundsInRoot.top
+        for (text in listOf(string(R.string.templates_title), last)) {
+            assertTrue(
+                compose
+                    .onAllNodesWithText(text)
+                    .onLast()
+                    .fetchSemanticsNode()
+                    .boundsInRoot.bottom < top,
+            )
+        }
     }
 
     @Test

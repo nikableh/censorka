@@ -106,7 +106,13 @@ fun DrawScope.drawSelectionOutline(
     filled: Boolean = true,
 ) {
     val overlay = OverlayColors
-    val screen = Path().apply { addPath(path) }.also { it.transform(sourceToScreen) }
+    // addPath copies the outlines but not the fill type, and a region with a hole may need even-odd
+    val screen =
+        Path().apply {
+            addPath(path)
+            fillType = path.fillType
+            transform(sourceToScreen)
+        }
     if (filled) drawPath(screen, overlay.accentFill)
     drawPath(screen, overlay.ink, style = Stroke(Strokes.thick.toPx() + Strokes.hairline.toPx()))
     drawPath(

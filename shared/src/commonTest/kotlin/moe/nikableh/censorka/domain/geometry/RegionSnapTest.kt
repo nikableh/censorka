@@ -318,6 +318,20 @@ class RegionSnapTest {
         assertFalse(moveStroke(curve, Point.Zero, targets, 8f).snapped)
     }
 
+    @Test
+    fun aStraightFreehandBarShortensPastItsPoints() {
+        // 50 points along y = 100 with a finger's jitter, the last two a pixel apart
+        val points = (0 until 49).map { Point(100f + it * 4f, if (it % 2 == 0) 100f else 100.3f) } + Point(293f, 100f)
+        val bar = stroke(*points.toTypedArray(), width = 10f)
+        val shorter = dragStrokeEnd(bar, atStart = false, finger = Point(193f, 120f)).stroke
+        assertClose(Point(193f, 100f), shorter.points.last())
+        assertEquals(points.first(), shorter.points.first())
+        assertTrue(shorter.points.all { it.x <= 193f })
+        val longer = dragStrokeEnd(bar, atStart = true, finger = Point(40f, 90f)).stroke
+        assertClose(Point(40f, 100f), longer.points.first())
+        assertEquals(points.last(), longer.points.last())
+    }
+
     /** Frame 18: the finger is 7 from the end of the bar above and 5 from an end two rows up, and meets the bar above. */
     @Test
     fun aDraggedBarEndMeetsTheBarAboveRatherThanTheNearestEnd() {

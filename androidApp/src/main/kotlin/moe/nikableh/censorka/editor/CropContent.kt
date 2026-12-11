@@ -85,7 +85,6 @@ import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.EndWrapRow
 import moe.nikableh.censorka.ui.editor.CropState
-import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Rect as ScreenRect
@@ -135,7 +134,9 @@ fun CropContent(
     ) {
         CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
         Spacer(Modifier.height(Spacing.s8))
-        CropCanvas(crop, imageSize, source, actions.onRectChange, Modifier.weight(1f).fillMaxWidth())
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CropCanvas(crop, imageSize, source, actions.onRectChange)
+        }
         Spacer(Modifier.height(Spacing.s8))
         CropControls(crop, actions)
     }
@@ -412,23 +413,24 @@ internal fun cropGrab(
     point: Offset,
     reach: Float,
 ): CropGrab? {
-    val nearLeft = abs(point.x - frame.left) <= reach
-    val nearRight = abs(point.x - frame.right) <= reach && !(nearLeft && point.x < frame.center.x)
-    val nearTop = abs(point.y - frame.top) <= reach
-    val nearBottom = abs(point.y - frame.bottom) <= reach && !(nearTop && point.y < frame.center.y)
-    val left = nearLeft && !nearRight
-    val top = nearTop && !nearBottom
+    // Inside the frame a handle keeps to its third of the side, so on a small frame the corners leave the sides free
+    val insideX = min(reach, frame.width / THIRDS)
+    val insideY = min(reach, frame.height / THIRDS)
+    val left = point.x in (frame.left - reach)..(frame.left + insideX)
+    val right = point.x in (frame.right - insideX)..(frame.right + reach)
+    val top = point.y in (frame.top - reach)..(frame.top + insideY)
+    val bottom = point.y in (frame.bottom - insideY)..(frame.bottom + reach)
     val inX = point.x in (frame.left - reach)..(frame.right + reach)
     val inY = point.y in (frame.top - reach)..(frame.bottom + reach)
     return when {
         left && top -> CropGrab.TopLeft
-        nearRight && top -> CropGrab.TopRight
-        left && nearBottom -> CropGrab.BottomLeft
-        nearRight && nearBottom -> CropGrab.BottomRight
+        right && top -> CropGrab.TopRight
+        left && bottom -> CropGrab.BottomLeft
+        right && bottom -> CropGrab.BottomRight
         left && inY -> CropGrab.Left
-        nearRight && inY -> CropGrab.Right
+        right && inY -> CropGrab.Right
         top && inX -> CropGrab.Top
-        nearBottom && inX -> CropGrab.Bottom
+        bottom && inX -> CropGrab.Bottom
         frame.contains(point) -> CropGrab.Move
         else -> null
     }
@@ -477,9 +479,14 @@ private fun CropCanvas(
     val density = LocalDensity.current
     val inset = with(density) { Layout.screenMargin.toPx() }
     val reach = with(density) { Sizes.touchTarget.toPx() / 2 }
+    val maxExcluded = with(density) { MaxExcludedHeight.toPx() }
+    BackGestureExclusions { canvas ->
+        val area = ScreenRect(inset, inset, canvas.width - inset, canvas.height - inset)
+        cropExclusions(CropFit.of(area, crop.orientedSize).toScreen(crop.rect), reach, maxExcluded)
+    }
     Canvas(
         modifier =
-            modifier.pointerInput(Unit) {
+            modifier.fillMaxSize().pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val session = currentCrop
@@ -580,7 +587,10 @@ private fun DrawScope.drawCropFrame(frame: ScreenRect) {
         style = Stroke(edge),
     )
     val thick = SpecGaps.cropHandleWidth.toPx()
+    // A small frame gets shorter handles, so the corners and the sides stay apart
     val length = SpecGaps.cropCornerLength.toPx()
+    val armX = min(length, frame.width / THIRDS)
+    val armY = min(length, frame.height / THIRDS)
     val (l, t, r, b) = listOf(frame.left - thick, frame.top - thick, frame.right + thick, frame.bottom + thick)
     listOf(
         Offset(l, t) to Offset(1f, 1f),
@@ -588,21 +598,23 @@ private fun DrawScope.drawCropFrame(frame: ScreenRect) {
         Offset(l, b) to Offset(1f, -1f),
         Offset(r, b) to Offset(-1f, -1f),
     ).forEach { (corner, inward) ->
-        listOf(Offset(inward.x * length, inward.y * thick), Offset(inward.x * thick, inward.y * length)).forEach { arm ->
+        listOf(Offset(inward.x * armX, inward.y * thick), Offset(inward.x * thick, inward.y * armY)).forEach { arm ->
             val bar = rectFrom(corner, corner + arm)
             drawRect(overlay.paper, bar.topLeft, bar.size)
         }
     }
     val side = SpecGaps.cropSideLength.toPx()
+    val sideX = min(side, frame.width / THIRDS)
+    val sideY = min(side, frame.height / THIRDS)
     val radius =
         androidx.compose.ui.geometry
             .CornerRadius(thick / 2)
     val centre = frame.center
     listOf(
-        rectFrom(Offset(centre.x - side / 2, t), Offset(centre.x + side / 2, frame.top)),
-        rectFrom(Offset(centre.x - side / 2, frame.bottom), Offset(centre.x + side / 2, b)),
-        rectFrom(Offset(l, centre.y - side / 2), Offset(frame.left, centre.y + side / 2)),
-        rectFrom(Offset(frame.right, centre.y - side / 2), Offset(r, centre.y + side / 2)),
+        rectFrom(Offset(centre.x - sideX / 2, t), Offset(centre.x + sideX / 2, frame.top)),
+        rectFrom(Offset(centre.x - sideX / 2, frame.bottom), Offset(centre.x + sideX / 2, b)),
+        rectFrom(Offset(l, centre.y - sideY / 2), Offset(frame.left, centre.y + sideY / 2)),
+        rectFrom(Offset(frame.right, centre.y - sideY / 2), Offset(r, centre.y + sideY / 2)),
     ).forEach { drawRoundRect(overlay.paper, it.topLeft, it.size, radius) }
 }
 

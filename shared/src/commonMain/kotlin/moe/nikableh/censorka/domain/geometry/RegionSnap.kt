@@ -352,7 +352,8 @@ fun moveStroke(
 }
 
 /**
- * Drags the start or end of a stroke along its end direction to [finger], as [extendStrokeEnd] does. On a bar the
+ * Drags the start or end of a stroke along its end direction to [finger], as [extendStrokeEnd] does. A bar becomes its
+ * two ends first, so one drawn freehand, with many points along it, shortens past them. On a bar the
  * dragged end then slides along it to a feature within [tolerance] along it, the one nearest the bar's line across, so
  * it never bends off the line, as a ruler bar's end does while it is drawn. [targets] come from [snapTargetsIn] in [barFrame].
  */
@@ -363,8 +364,9 @@ fun dragStrokeEnd(
     targets: SnapTargets? = null,
     tolerance: Float = 0f,
 ): StrokeSnap {
-    val dragged = extendStrokeEnd(stroke, atStart, finger).value
     val frame = barFrame(stroke)
+    val bar = if (frame == null) stroke else stroke.copy(points = listOf(stroke.points.first(), stroke.points.last()))
+    val dragged = extendStrokeEnd(bar, atStart, finger).value
     if (targets == null || frame == null) return StrokeSnap(dragged, emptyList(), false)
     val end = frame.toFrame(if (atStart) dragged.points.first() else dragged.points.last())
     // Frame 18's rule: of the features within reach along the bar, the one nearest its line across
@@ -373,7 +375,7 @@ fun dragStrokeEnd(
             .filter { abs(it.x - end.x) <= tolerance }
             .minWithOrNull(compareBy<Point> { abs(it.y - end.y) }.thenBy { abs(it.x - end.x) })
             ?: return StrokeSnap(dragged, emptyList(), false)
-    val slid = extendStrokeEnd(stroke, atStart, frame.fromFrame(Point(feature.x, end.y))).value
+    val slid = extendStrokeEnd(bar, atStart, frame.fromFrame(Point(feature.x, end.y))).value
     val guide = Segment(frame.fromFrame(Point(feature.x, end.y)), frame.fromFrame(feature))
     return StrokeSnap(slid, listOf(guide), true)
 }

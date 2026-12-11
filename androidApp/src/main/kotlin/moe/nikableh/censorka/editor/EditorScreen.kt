@@ -414,6 +414,14 @@ private fun ReadyCanvas(
         } else {
             null
         }
+    if (tool != CanvasTool.None) {
+        val reach = with(LocalDensity.current) { Sizes.touchTarget.toPx() / 2 }
+        val maxExcluded = with(LocalDensity.current) { MaxExcludedHeight.toPx() }
+        BackGestureExclusions {
+            val output = Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())
+            listOf(imageExclusion(viewState.outputToScreenMatrix(fit).map(output), area, reach, maxExcluded))
+        }
+    }
     EditorCanvas(
         image = image,
         imageSize = document.imageSize,
@@ -713,7 +721,7 @@ private fun ReadySheets(
                     original = original,
                     actions = actions.layers,
                     onDismiss = actions.onSheetDismiss,
-                    overlay = { MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter)) },
+                    snackbar = snackbar,
                 )
             }
 
@@ -723,7 +731,7 @@ private fun ReadySheets(
                     imageSize = state.document.imageSize,
                     actions = actions.templates,
                     onDismiss = actions.onSheetDismiss,
-                    overlay = { MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter)) },
+                    snackbar = snackbar,
                 )
             }
 

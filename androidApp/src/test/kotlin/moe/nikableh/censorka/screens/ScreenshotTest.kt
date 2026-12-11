@@ -61,6 +61,8 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TemplateReview
+import moe.nikableh.censorka.ui.editor.TemplatesState
+import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -445,6 +447,17 @@ class ScreenshotTest(
             val context = ApplicationProvider.getApplicationContext<Context>()
             compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Chat screenshot")).performClick()
         }
+
+    @Test
+    fun editorTemplateDeleted() =
+        shoot("editor_template_deleted", {
+            val message = UserMessage(MessageKey.TemplateDeleted, listOf("Shipping label"), action = MessageAction.Undo)
+            EditorContent(
+                EditorFixtures
+                    .ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = TemplatesState())
+                    .copy(userMessage = message),
+            )
+        })
 
     @Test
     fun editorTemplateOffer() =

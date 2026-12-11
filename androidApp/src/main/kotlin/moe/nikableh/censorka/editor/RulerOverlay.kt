@@ -125,7 +125,7 @@ fun RulerOverlay(
         RulerBand(
             centre = centre,
             length = length,
-            degrees = screenDegrees(angle, frame.view),
+            degrees = screenDegrees(rulerState.drawnAngle(frame.angle), frame.view),
             angle = angle,
             showControls = twist == null,
             onChipWidth = { rulerState.chipWidth = it },

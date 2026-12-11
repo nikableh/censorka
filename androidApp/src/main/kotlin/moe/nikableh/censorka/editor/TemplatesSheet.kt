@@ -8,7 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,7 +82,7 @@ data class TemplateActions(
 
 /**
  * Frame 21: templates that fit the image with Apply, then those from other sizes, which cannot be applied. Each row's
- * menu is frame 41. A tap on a row that cannot be applied shows why. [overlay] carries the snackbar, since a delete's
+ * menu is frame 41. A tap on a row that cannot be applied shows why. [snackbar] shows in the sheet, since a delete's
  * Undo shows while this sheet stays open.
  */
 @Composable
@@ -92,9 +92,9 @@ fun TemplatesSheet(
     actions: TemplateActions,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    overlay: @Composable BoxScope.() -> Unit = {},
+    snackbar: SnackbarHostState? = null,
 ) {
-    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, overlay = overlay) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar) {
         SheetTitle(stringResource(R.string.templates_title))
         if (templates.fitting.isEmpty() && templates.otherSizes.isEmpty()) {
             Text(

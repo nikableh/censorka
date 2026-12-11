@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,7 +88,7 @@ import kotlin.math.abs
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
- * new place and More opens frame 20's menu. Save as template opens frame 40. [overlay] carries the snackbar, so a failed
+ * new place and More opens frame 20's menu. Save as template opens frame 40. [snackbar] shows in the sheet, so a failed
  * template save shows while the sheet stays open.
  */
 @Composable
@@ -99,9 +99,9 @@ fun LayersSheet(
     actions: LayerActions,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    overlay: @Composable BoxScope.() -> Unit = {},
+    snackbar: SnackbarHostState? = null,
 ) {
-    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, overlay = overlay) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
             verticalAlignment = Alignment.CenterVertically,

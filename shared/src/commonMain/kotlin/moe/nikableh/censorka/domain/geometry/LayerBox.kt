@@ -1,10 +1,12 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.TipShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -12,7 +14,7 @@ import kotlin.math.sin
 
 /**
  * The shape's box in the image as shown, in output pixels from the top left of the crop: frame 19's X, Y, W and H.
- * Ellipses are measured on 64 points of their outline, close enough for whole pixel numbers.
+ * Flat caps end at the stroke's ends, unlike in [bounds], which only has to be large enough. Ellipses are measured on 64 points of their outline, close enough for whole pixel numbers.
  */
 fun LayerShape.shownBounds(
     imageSize: ImageSize,
@@ -21,7 +23,7 @@ fun LayerShape.shownBounds(
     fun shown(point: Point): Point = sourceToOutput(point, imageSize, transform)
     return when (this) {
         is LayerShape.Stroke -> {
-            if (points.isEmpty()) null else Rect.of(points.map(::shown)).inflate(width / 2f)
+            strokeBox(points.map(::shown))
         }
 
         is LayerShape.Region -> {
@@ -29,6 +31,25 @@ fun LayerShape.shownBounds(
             if (outline.isEmpty()) null else Rect.of(outline.map(::shown))
         }
     }
+}
+
+/** The box of what a stroke with its points at [at] covers: each segment, with round joins and caps where it has them. */
+private fun LayerShape.Stroke.strokeBox(at: List<Point>): Rect? {
+    if (at.isEmpty()) return null
+    val half = width / 2f
+    // A stroke that goes nowhere draws a dot with either cap
+    if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)
+    val segments =
+        at.zipWithNext().filter { (from, to) -> from.distanceTo(to) > SAME_POINT }.flatMap { (from, to) ->
+            val side = Point(from.y - to.y, to.x - from.x) * (half / from.distanceTo(to))
+            listOf(from - side, from + side, to - side, to + side)
+        }
+    val round =
+        at.filterIndexed { i, _ ->
+            if (i == 0 || i == at.lastIndex) caps == EndCaps.Round else tip == TipShape.Round
+        }
+    val box = Rect.of(segments)
+    return if (round.isEmpty()) box else box.union(Rect.of(round).inflate(half))
 }
 
 /** A move of [delta] pixels in the image as shown, such as a nudge arrow, as a move in source pixels. */

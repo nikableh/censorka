@@ -2,6 +2,9 @@ package moe.nikableh.censorka.editor
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -16,6 +19,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import org.junit.Assert.assertEquals
@@ -53,12 +57,17 @@ class EditorRulerTest {
             }
         }
 
-    private fun show(state: EditorUiState.Ready) {
+    private fun show(state: EditorUiState.Ready) = show({ state })
+
+    private fun show(
+        state: () -> EditorUiState.Ready,
+        onRotate: (Float) -> Unit = {},
+    ) {
         compose.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 CensorkaTheme(darkTheme = false) {
                     EditorScreen(
-                        state = state,
+                        state = state(),
                         images = null,
                         comparing = false,
                         viewState = viewState,
@@ -67,7 +76,10 @@ class EditorRulerTest {
                                 onStrokeDrawn = { points, _ -> strokes += points },
                                 ruler =
                                     RulerActions(
-                                        onRotate = { rotations += it },
+                                        onRotate = {
+                                            rotations += it
+                                            onRotate(it)
+                                        },
                                         onAngleClick = { angleClicks++ },
                                         onMatchAngleFinish = { from, to, _ -> matches += from to to },
                                     ),
@@ -155,6 +167,49 @@ class EditorRulerTest {
         assertEquals(listOf(45f), rotations)
         assertTrue(strokes.isEmpty())
     }
+
+    @Test
+    fun turningPastZeroLeavesTheHandleUnderTheFinger() {
+        var state by mutableStateOf(ready(RulerState(isOn = true)))
+        show({ state }) { state = state.copy(ruler = state.ruler.copy(angleDegrees = it)) }
+        val grip = controlCentre(R.string.ruler_move)
+        val handle = controlCentre(R.string.ruler_rotate)
+        val pivot = (grip + handle) / 2f
+        val reach = handle.x - pivot.x
+
+        fun clockwise(degrees: Double): Offset {
+            val radians = Math.toRadians(degrees)
+            return pivot + Offset(reach * cos(radians).toFloat(), reach * sin(radians).toFloat())
+        }
+
+        fun turn(
+            from: Double,
+            to: Double,
+        ) {
+            compose.onRoot().performTouchInput {
+                down(0, clockwise(from))
+                for (step in 1..8) moveTo(0, clockwise(from + (to - from) * step / 8))
+                up(0)
+            }
+            compose.waitForIdle()
+        }
+        turn(0.0, 15.0)
+        assertEquals(listOf(165f), rotations)
+        // The chip's text got wider and pushed the handle out along the ruler, so the finger is on it but off its centre
+        val reachPx = Sizes.control.value / 2 * resources.displayMetrics.density
+        assertTrue((controlCentre(R.string.ruler_rotate) - clockwise(15.0)).getDistance() < reachPx)
+        // The handle still takes the finger where it is drawn, and turning back ends where it began
+        turn(15.0, 0.0)
+        assertEquals(listOf(165f, 0f), rotations)
+        assertTrue((controlCentre(R.string.ruler_rotate) - handle).getDistance() < 3f)
+        assertTrue(strokes.isEmpty())
+    }
+
+    private fun controlCentre(id: Int) =
+        compose
+            .onNodeWithContentDescription(resources.getString(id))
+            .fetchSemanticsNode()
+            .boundsInRoot.center
 
     @Test
     fun tapOnTheHandleKeepsATypedAngle() {

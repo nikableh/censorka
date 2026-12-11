@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -54,17 +54,19 @@ import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.MessageHost
 
 /**
- * `components.sheet`: the editor's bottom sheets, over the image with no scrim. The sheet is its own window, so a
- * snackbar that has to stay tappable while it is open goes in [overlay], which does not scroll with the content.
+ * `components.sheet`: the editor's bottom sheets, over the image with no scrim. The sheet is its own window, so it
+ * hosts [snackbar] itself when a message has to stay tappable. The message goes under the content, which may be too
+ * short to hold it without losing the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    overlay: @Composable BoxScope.() -> Unit = {},
+    snackbar: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -77,16 +79,16 @@ fun EditorBottomSheet(
         tonalElevation = Elevations.none,
         dragHandle = { SheetHandle() },
     ) {
-        Box {
-            Column(
-                modifier =
-                    Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = Spacing.s20, end = Spacing.s20, bottom = Sizes.bottomInset),
-                content = content,
-            )
-            overlay()
-        }
+        val showsMessage = snackbar?.currentSnackbarData != null
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = Spacing.s20, end = Spacing.s20, bottom = if (showsMessage) Spacing.s14 else Sizes.bottomInset),
+            content = content,
+        )
+        if (snackbar != null && showsMessage) MessageHost(snackbar, bottomOffset = Sizes.bottomInset)
     }
 }
 

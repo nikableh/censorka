@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.IconSizes
@@ -112,17 +113,18 @@ private fun MessageAction.label(): String =
     }
 
 /**
- * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom. Built from the content
- * overload, because the SnackbarData one adds its own 12 dp margin.
+ * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. Built from the
+ * content overload, because the SnackbarData one adds its own 12 dp margin.
  */
 @Composable
 fun MessageHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    bottomOffset: Dp = Layout.snackbarBottomOffset,
 ) {
     SnackbarHost(
         hostState = hostState,
-        modifier = modifier.padding(start = Layout.pageMargin, end = Layout.pageMargin, bottom = Layout.snackbarBottomOffset),
+        modifier = modifier.padding(start = Layout.pageMargin, end = Layout.pageMargin, bottom = bottomOffset),
     ) { data ->
         Snackbar(
             shape = MaterialTheme.shapes.small,
