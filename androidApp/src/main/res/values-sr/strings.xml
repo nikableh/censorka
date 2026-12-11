@@ -152,6 +152,7 @@
     <string name="reason_no_layers_checked">Прво означите слој</string>
     <string name="reason_layer_locked">Слој је закључан</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 179</string>
+    <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
     <plurals name="editor_brush_size_description">

@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.ui.editor
 
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.settings.SnapSteps
 
 /**
@@ -18,4 +19,13 @@ data class RulerState(
     val snapStepDegrees: Int = SnapSteps.DEFAULT,
     /** Match angle mode, frame 38, waits for two points along a line of text. */
     val matchingAngle: Boolean = false,
-)
+    /** Unavailable after a match angle lift that set nothing, saying why. The mode stays open for another try. */
+    val matchAngleLift: Availability = Availability.Available,
+) {
+    /**
+     * The step a twist snaps to, or null while angle snap is off. The app snaps the live angle with
+     * [moe.nikableh.censorka.domain.geometry.snapRulerAngle] and ticks when
+     * [moe.nikableh.censorka.domain.geometry.crossedSnap] says a move crossed a step.
+     */
+    val activeSnapStep: Int? get() = snapStepDegrees.takeIf { angleSnap }
+}

@@ -152,6 +152,7 @@
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 179</string>
+    <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
     <plurals name="editor_brush_size_description">

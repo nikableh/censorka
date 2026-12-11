@@ -41,6 +41,9 @@ enum class UnavailableReason {
     /** The ruler angle field does not hold a whole number from 0 to 179. */
     RulerAngleInvalid,
 
+    /** Match angle lifted too close to where it started to give a direction. */
+    MatchAnglePointsTooClose,
+
     /** The hex field of the custom colour dialog does not hold six hex digits. */
     ColourHexInvalid,
 

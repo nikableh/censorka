@@ -37,15 +37,25 @@ import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
+import moe.nikableh.censorka.domain.geometry.MIN_MATCH_DISTANCE
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
+import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
+import moe.nikableh.censorka.domain.geometry.matchRulerAngle
+import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
+import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.setStrokeWidth
+import moe.nikableh.censorka.domain.geometry.snapRulerAngle
+import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.StyleSession
 import moe.nikableh.censorka.domain.settings.Settings
+import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.template.Template
 import moe.nikableh.censorka.domain.template.availabilityFor
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -128,7 +138,7 @@ class EditorViewModel(
     }
 
     fun onRulerToggled() {
-        controls.update { it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn, matchingAngle = false)) }
+        controls.update { it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn).leavingMatch()) }
     }
 
     fun onCropClicked() {}
@@ -214,9 +224,11 @@ class EditorViewModel(
     // Drawing
 
     /**
-     * A brush or ruler stroke ended, and becomes one layer and one history step. Points are in source image pixels,
-     * already locked to the ruler if it was on. [viewScale] is how many dp one image pixel spans on screen at the end
-     * of the gesture, which turns a brush with a fixed size on screen into image pixels.
+     * A brush or ruler stroke ended, and becomes one layer and one history step. Points are in source image pixels.
+     * [viewScale] is how many dp one image pixel spans on screen at the end of the gesture, which turns a brush with a
+     * fixed size on screen into image pixels and sets the snap distance. With the ruler on, the stroke is locked to it
+     * through [rulerStroke], and its ends snap to other layers while snap to layers is on. The app may pass the raw
+     * finger points or what [rulerStroke] gave its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
         points: List<Point>,
@@ -224,10 +236,21 @@ class EditorViewModel(
     ) {
         if (points.isEmpty() || points.any { !it.isFinite }) return
         val ready = uiState.value as? EditorUiState.Ready ?: return
-        if (ready.crop != null) return
+        val ruler = controls.value.ruler
+        if (ready.crop != null || ruler.matchingAngle) return
         val brush = controls.value.brush ?: ready.brush
         val style = controls.value.newLayerStyle ?: ready.newLayerStyle
-        val shape = LayerShape.Stroke(points, brush.imageWidth(viewScale).coerceAtLeast(MIN_LAYER_SIZE), brush.tip, brush.caps)
+        val drawn =
+            if (ruler.isOn) {
+                val document = ready.document
+                val snap = controls.value.snapToLayers ?: ready.snapToLayers
+                val targets = if (snap) snapTargets(document, exclude = null) else SnapTargets.None
+                rulerStroke(points, ruler.angleDegrees, document.imageSize, document.transform, targets, snapDistance(viewScale)).points
+            } else {
+                points
+            }
+        if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
+        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale).coerceAtLeast(MIN_LAYER_SIZE), brush.tip, brush.caps)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)
@@ -250,8 +273,19 @@ class EditorViewModel(
 
     // Ruler, frames 5 to 7, 37, 38 and 45
 
-    /** A twist or a handle drag on the ruler ended, at an angle already snapped by the app if snap was on. */
-    fun onRulerRotated(degrees: Float) {}
+    /**
+     * A twist or a handle drag on the ruler ended. The angle is snapped to [RulerState.activeSnapStep] here too, so
+     * the app may pass the raw angle or the one its live ruler showed.
+     */
+    fun onRulerRotated(degrees: Float) {
+        if (!degrees.isFinite()) return
+        val shown = readyRuler() ?: return
+        val ruler = controls.value.ruler
+        if (!ruler.isOn || ruler.matchingAngle) return
+        val step = (controls.value.snapStepDegrees ?: shown.snapStepDegrees).takeIf { ruler.angleSnap }
+        val angle = if (step != null) snapRulerAngle(degrees, step) else normalizeRulerAngle(degrees)
+        controls.update { it.copy(ruler = it.ruler.copy(angleDegrees = angle)) }
+    }
 
     fun onRulerAngleClicked() {
         controls.update {
@@ -261,18 +295,58 @@ class EditorViewModel(
         }
     }
 
-    /** Null is Off in the snap step menu. A step writes Settings. */
-    fun onSnapStepSelected(degrees: Int?) {}
+    /**
+     * Null is Off in the snap step menu, which turns angle snap off for the open image. A step turns it back on and
+     * writes Settings. Neither moves the ruler. A step outside [SnapSteps.all] does nothing.
+     */
+    fun onSnapStepSelected(degrees: Int?) {
+        if (degrees == null) {
+            controls.update { it.copy(ruler = it.ruler.copy(angleSnap = false)) }
+            return
+        }
+        if (degrees !in SnapSteps.all) return
+        controls.update { it.copy(ruler = it.ruler.copy(angleSnap = true), snapStepDegrees = degrees) }
+        writeSettings { it.copy(snapStepDegrees = degrees) }
+    }
 
-    fun onMatchAngleClicked() {}
+    /** The last chip on the ruler opens frame 38. The ruler keeps its angle until a lift sets a new one. */
+    fun onMatchAngleClicked() {
+        if (!controls.value.ruler.isOn) return
+        controls.update { it.copy(ruler = it.ruler.copy(matchingAngle = true, matchAngleLift = Availability.Available)) }
+    }
 
-    /** Both points are in the frame the ruler angle is measured in. */
+    /**
+     * The finger lifted in match angle mode. [from] is where it went down and [to] where it lifted, in source image
+     * pixels, and [viewScale] is dp per image pixel as for [onStrokeDrawn]. The ruler takes the angle of that line as
+     * shown on the image, exactly and without snapping, and the mode ends. Points closer than
+     * [MATCH_MIN_DISTANCE_DP] on screen set nothing and keep the mode open, with the reason in
+     * [RulerState.matchAngleLift].
+     */
     fun onMatchAngleFinished(
         from: Point,
         to: Point,
-    ) {}
+        viewScale: Float,
+    ) {
+        if (!controls.value.ruler.matchingAngle || !from.isFinite || !to.isFinite) return
+        val document = openDraft()?.history?.document ?: return
+        val minDistance = if (viewScale.isFinite() && viewScale > 0f) MATCH_MIN_DISTANCE_DP / viewScale else 0f
+        val angle = matchRulerAngle(from, to, document.imageSize, document.transform, maxOf(minDistance, MIN_MATCH_DISTANCE))
+        controls.update {
+            it.copy(
+                ruler =
+                    if (angle == null) {
+                        it.ruler.copy(matchAngleLift = unavailable(UnavailableReason.MatchAnglePointsTooClose))
+                    } else {
+                        it.ruler.copy(angleDegrees = angle).leavingMatch()
+                    },
+            )
+        }
+    }
 
-    fun onMatchAngleCancelled() {}
+    /** Cancel in frame 38 leaves the ruler as it was. */
+    fun onMatchAngleCancelled() {
+        controls.update { it.copy(ruler = it.ruler.leavingMatch()) }
+    }
 
     // Layers on the image, frames 10 and 19
 
@@ -388,6 +462,12 @@ class EditorViewModel(
                 applyNewColour(rgb)
             }
 
+            is EditorDialog.RulerAngle -> {
+                if (!dialog.confirm.isAvailable) return
+                val angle = dialog.text.trim().toInt()
+                controls.update { it.copy(dialog = null, ruler = it.ruler.copy(angleDegrees = angle.toFloat())) }
+            }
+
             // The other dialogs arrive with their tools
             else -> {
                 Unit
@@ -417,6 +497,8 @@ class EditorViewModel(
     }
 
     private fun openDraft(): Draft? = (session.value as? Session.Open)?.draft
+
+    private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
 
     /** Records an open Change style sheet first, so its changes land below the step [change] makes. */
     private fun changeHistory(change: (History) -> History) {
@@ -601,7 +683,7 @@ class EditorViewModel(
             tool = controls.tool,
             newLayerStyle = newLayerStyle,
             brush = controls.brush ?: settings.defaultBrush,
-            ruler = controls.ruler.copy(snapStepDegrees = settings.snapStepDegrees),
+            ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
             selection = controls.selection(document),
             layersPanel =
@@ -753,6 +835,8 @@ class EditorViewModel(
         /** Changes of the open Change style sheet since it opened or last recorded. */
         val styleSession: StyleSession? = null,
         val ruler: RulerState = RulerState(),
+        /** Null follows Settings until the snap step menu picks a step, which keeps it if the write fails. */
+        val snapStepDegrees: Int? = null,
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
@@ -776,6 +860,11 @@ class EditorViewModel(
 }
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)
+
+private fun RulerState.leavingMatch(): RulerState = copy(matchingAngle = false, matchAngleLift = Availability.Available)
+
+/** The snap distance in image pixels at [viewScale] dp per image pixel. */
+private fun snapDistance(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f
 
 private const val RGB = 0xFFFFFF
 private const val HEX = 16
