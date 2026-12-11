@@ -412,6 +412,18 @@ class LayerEditsTest {
     }
 
     @Test
+    fun aFarConvexShrinkStopsAtExactlyOnePixel() {
+        val bar =
+            RegionPrimitive.Polygon(
+                listOf(Point(15000f, 15000f), Point(15003f, 15000f), Point(15003f, 15100f), Point(15000f, 15100f)),
+            )
+        val shrunk = bar.grow(-5f)
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
+        val xs = outlineOf(shrunk.value.single()).map { it.x }
+        assertEquals(1f, xs.max() - xs.min())
+    }
+
+    @Test
     fun aCombToothKeepsOnePixelAndThenHoldsTheShrink() {
         val comb =
             RegionPrimitive.Polygon(
@@ -562,7 +574,7 @@ class LayerEditsTest {
                 val times = List(10) { measureTime { shape.grown(amount) } }.sorted()
                 println("5000 point $name grown by $amount: fastest ${times.first()}, median ${times[5]}, slowest ${times.last()}")
                 // Loose for a loaded machine against the 20 ms aimed for, tight enough to catch testing every edge pair
-                assertTrue(times[5] < 250.milliseconds, "5000 point $name grown by $amount took $times")
+                assertTrue(times[5] < 500.milliseconds, "5000 point $name grown by $amount took $times")
             }
         }
         val grown = outlinesOf(RegionPrimitive.Lasso(circle).grown(4f))

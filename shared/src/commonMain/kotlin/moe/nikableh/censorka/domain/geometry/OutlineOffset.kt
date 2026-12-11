@@ -84,9 +84,10 @@ internal fun offsetOutline(
     if (!area.isFinite()) return EditResult(points, EditReach.None(UnavailableReason.LayerOutOfRange))
     if (area == 0.0) return EditResult(points, EditReach.None(UnavailableReason.LayerHasNoArea))
     val check = ContainmentCheck(points, grow = amount > 0)
-    val floor = if (amount < 0) ShrinkFloor(points, area) else null
+    val convex = isConvex(points, area)
+    val floor = if (amount < 0) ShrinkFloor(points, area, convex) else null
     val miter = miterOffset(points, amount, area, check, floor)
-    if (miter.result.reach == EditReach.Full || isConvex(points, area)) return miter.result
+    if (miter.result.reach == EditReach.Full || convex) return miter.result
     val merged = mergingOffset(points, amount, check, floor) ?: return miter.result
     return if (abs(merged.shift) > abs(miter.shift)) merged.result else miter.result
 }
@@ -258,10 +259,13 @@ private fun shrinking(
 private class ShrinkFloor(
     original: List<Point>,
     private val area: Double,
+    private val convex: Boolean,
 ) {
-    private val simple = !touchesItself(withoutRepeats(original))
+    private val simple = !convex && !touchesItself(withoutRepeats(original))
 
     fun allows(deeper: List<Point>?): Boolean {
+        // shrinkLimit is already exact for a convex outline, and the lookahead past it can fall under float spacing
+        if (convex) return true
         if (deeper == null || deeper.any { !it.isFinite }) return false
         if (!(doubleSignedArea(deeper) * area > 0)) return false
         return !simple || !touchesItself(withoutRepeats(deeper))
