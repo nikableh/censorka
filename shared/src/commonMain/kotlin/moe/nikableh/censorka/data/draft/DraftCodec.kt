@@ -39,7 +39,7 @@ internal class DraftFormatException(
 internal object DraftCodec {
     const val FORMAT_VERSION: Int = 1
 
-    // No coerceInputValues: an unknown style or label type from a newer build must fail, not turn into a default.
+    // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -74,11 +74,13 @@ internal object DraftCodec {
             history.steps
                 .first()
                 .document.imageSize
+        checkImageSize(imageSize)
         val keys = LayerKeys()
         val steps =
             history.steps.map { step ->
                 val document = step.document
                 if (document.imageSize != imageSize) throw DraftFormatException("Steps differ in image size")
+                checkUniqueIds(document.layers)
                 StepDto(
                     label = step.label.toDto(),
                     transform = document.transform.toDto(),
@@ -117,12 +119,12 @@ internal object DraftCodec {
 
     private fun DraftFileDto.toDomain(): Draft {
         val size = ImageSize(imageSize.width, imageSize.height)
-        require(size.width > 0 && size.height > 0) { "Image size must be positive" }
+        checkImageSize(size)
         val decoded = layers.mapValues { (key, layer) -> layer.toDomain(parseKey(key)) }
         val historySteps =
             steps.map { step ->
                 val stepLayers = step.layers.map { key -> decoded[key] ?: throw DraftFormatException("No layer $key") }
-                require(stepLayers.map { it.id }.toSet().size == stepLayers.size) { "A step holds one layer id twice" }
+                checkUniqueIds(stepLayers)
                 HistoryStep(
                     label = step.label.toDomain(),
                     document =
@@ -149,6 +151,20 @@ internal object DraftCodec {
         val revision = parts.getOrNull(1)?.toIntOrNull()
         if (parts.size != 2 || id == null || revision == null || revision < 1) throw DraftFormatException("Bad layer key $key")
         return LayerId(id)
+    }
+
+    // Encode and decode run the same checks, so a draft that saves always reads back.
+    private fun checkImageSize(size: ImageSize) {
+        if (size.width <= 0 || size.height <= 0) throw DraftFormatException("Image size must be positive")
+    }
+
+    private fun checkUniqueIds(layers: List<Layer>) {
+        if (layers.map { it.id }.toSet().size != layers.size) throw DraftFormatException("A step holds one layer id twice")
+    }
+
+    // The domain names a region by its first part, so a region without one cannot exist.
+    private fun checkRegionStart(firstIsAdd: Boolean?) {
+        if (firstIsAdd != true) throw DraftFormatException("A region starts with an added part")
     }
 
     private fun finite(value: Float): Float {
@@ -243,6 +259,7 @@ internal object DraftCodec {
             }
 
             is LayerShape.Region -> {
+                checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOp.Add })
                 ShapeDto.Region(parts.map { it.toDto() })
             }
         }
@@ -267,8 +284,7 @@ internal object DraftCodec {
             }
 
             is ShapeDto.Region -> {
-                // The domain names a region by its first part, so a region without one cannot exist.
-                require(parts.isNotEmpty() && parts.first().op == CombineOpDto.Add) { "A region starts with an added part" }
+                checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOpDto.Add })
                 LayerShape.Region(parts.map { it.toDomain() })
             }
         }

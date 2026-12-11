@@ -47,7 +47,7 @@ class Autosaver(
         written.first { it >= latest }
     }
 
-    // Not a data class: two submissions of an equal draft must still both reach the writer.
+    // Not a data class, so two submissions of an equal draft both reach the writer.
     private class Submission(
         val number: Long,
         val draft: Draft,

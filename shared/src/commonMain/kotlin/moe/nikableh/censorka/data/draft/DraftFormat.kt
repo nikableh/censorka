@@ -11,7 +11,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * The draft.json format. These classes are the file and nothing else: a Kotlin rename must never change the format, so
+ * The draft.json format. These classes are the file and nothing else. A Kotlin rename must never change the format, so
  * every class, subtype and enum constant carries its own serial name.
  *
  * Each layer revision is stored once in [layers], keyed "id:revision". A step lists the keys of its layers bottom first.
