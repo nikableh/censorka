@@ -135,4 +135,8 @@ object ComponentSizes {
 object SpecGaps {
     /** About icon, 96 by 96 in frame 44. */
     val aboutIcon = 96.dp
+
+    /** Start card lead, "52 dp tile" and "52 by 70 thumbnail" in the prose of `components.startCard`. */
+    val startCardLead = 52.dp
+    val startCardThumbnailHeight = 70.dp
 }

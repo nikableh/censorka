@@ -23,6 +23,7 @@ import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.settings.SettingsActions
 import moe.nikableh.censorka.settings.SettingsScreen
+import moe.nikableh.censorka.start.StartActions
 import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
@@ -32,6 +33,7 @@ import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
+import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Rule
 import org.junit.Test
@@ -90,6 +92,21 @@ class ScreenshotTest(
     fun startWithoutPaste() = shoot("start", { StartContent(false) })
 
     @Test
+    fun startRestore() = shoot("start_restore", { StartContent(true, DraftCard.Restore(layerCount = 3)) })
+
+    @Test
+    fun startRestoreFailed() = shoot("start_restore_failed", { StartContent(true, DraftCard.Damaged) })
+
+    @Test
+    fun startDraftNotDeleted() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+        shoot("start_draft_not_deleted", { StartContent(true, DraftCard.Restore(layerCount = 1), message) }) {
+            compose.mainClock.advanceTimeBy(1_000)
+        }
+    }
+
+    @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
 
     @Test
@@ -136,14 +153,14 @@ class ScreenshotTest(
     }
 
     @Composable
-    private fun StartContent(paste: Boolean) =
-        StartScreen(
-            state = StartUiState(showPasteImage = paste),
-            onAboutClick = {},
-            onSettingsClick = {},
-            onPasteImageClick = {},
-            onOpenImageClick = {},
-        )
+    private fun StartContent(
+        paste: Boolean,
+        card: DraftCard? = null,
+        message: UserMessage? = null,
+    ) = StartScreen(
+        state = StartUiState(showPasteImage = paste, draftCard = card, userMessage = message),
+        actions = StartActions(),
+    )
 
     @Composable
     private fun SettingsContent(state: SettingsUiState) = SettingsScreen(state = state, actions = SettingsActions())

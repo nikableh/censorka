@@ -53,4 +53,16 @@
     <string name="about_send_feedback">Пошаљите утиске</string>
     <string name="about_send_feedback_supporting">Пријавите грешке и идеје на GitHub-у</string>
     <string name="message_commit_copied">Комит %1$s је копиран</string>
+    <string name="action_discard">Обриши</string>
+    <string name="action_restore">Врати</string>
+    <string name="start_restore_title">Наставите где сте стали</string>
+    <plurals name="start_restore_layers">
+        <item quantity="one">%d слој цензуре</item>
+        <item quantity="few">%d слоја цензуре</item>
+        <item quantity="other">%d слојева цензуре</item>
+    </plurals>
+    <string name="start_restore_meta">Сачувано пре затварања апликације</string>
+    <string name="start_damaged_title">Последња измена није могла да се врати</string>
+    <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
+    <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
 </resources>

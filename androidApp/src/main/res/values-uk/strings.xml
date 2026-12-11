@@ -53,4 +53,17 @@
     <string name="about_send_feedback">Зворотний зв\'язок</string>
     <string name="about_send_feedback_supporting">Повідомляйте про помилки та ідеї на GitHub</string>
     <string name="message_commit_copied">Коміт %1$s скопійовано</string>
+    <string name="action_discard">Видалити</string>
+    <string name="action_restore">Відновити</string>
+    <string name="start_restore_title">Продовжити з того місця</string>
+    <plurals name="start_restore_layers">
+        <item quantity="one">%d шар цензури</item>
+        <item quantity="few">%d шари цензури</item>
+        <item quantity="many">%d шарів цензури</item>
+        <item quantity="other">%d шару цензури</item>
+    </plurals>
+    <string name="start_restore_meta">Збережено до закриття застосунку</string>
+    <string name="start_damaged_title">Не вдалося відновити останнє редагування</string>
+    <string name="start_damaged_body">Автозбережена чернетка пошкоджена. Оригінальне зображення не змінено.</string>
+    <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>
 </resources>

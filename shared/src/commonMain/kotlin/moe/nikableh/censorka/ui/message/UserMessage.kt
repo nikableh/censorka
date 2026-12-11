@@ -10,6 +10,7 @@ data class UserMessage(
 enum class MessageKey {
     SettingsNotSaved,
     CommitCopied,
+    DraftNotDeleted,
 }
 
 enum class MessageKind {

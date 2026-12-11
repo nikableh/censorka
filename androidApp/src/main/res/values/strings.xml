@@ -60,4 +60,15 @@
     <string name="about_send_feedback_supporting">Report bugs and ideas on GitHub</string>
     <string name="about_copyright" translatable="false">© 2026 Nika Krasnova</string>
     <string name="message_commit_copied">Commit %1$s copied</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_restore">Restore</string>
+    <string name="start_restore_title">Continue where you left off</string>
+    <plurals name="start_restore_layers">
+        <item quantity="one">%d redaction layer</item>
+        <item quantity="other">%d redaction layers</item>
+    </plurals>
+    <string name="start_restore_meta">Saved before the app closed</string>
+    <string name="start_damaged_title">Your last edit could not be restored</string>
+    <string name="start_damaged_body">The autosaved draft is damaged. The original image was not changed.</string>
+    <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
 </resources>

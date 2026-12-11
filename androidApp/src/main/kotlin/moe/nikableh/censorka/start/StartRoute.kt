@@ -20,13 +20,17 @@ fun StartRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
-    // Paste image and Open image lead to the editor, which arrives in milestone 4.
+    // Paste image, Open image and Restore lead to the editor, which arrives in milestone 4.
     StartScreen(
         state = state,
-        onAboutClick = onAboutClick,
-        onSettingsClick = onSettingsClick,
-        onPasteImageClick = {},
-        onOpenImageClick = {},
+        actions =
+            StartActions(
+                onAboutClick = onAboutClick,
+                onSettingsClick = onSettingsClick,
+                onDiscardDraftClick = viewModel::onDiscardDraftClicked,
+                onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
+                onUserMessageConsume = viewModel::onUserMessageShown,
+            ),
     )
 }
 

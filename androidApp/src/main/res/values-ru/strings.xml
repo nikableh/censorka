@@ -53,4 +53,17 @@
     <string name="about_send_feedback">Обратная связь</string>
     <string name="about_send_feedback_supporting">Сообщайте об ошибках и идеях на GitHub</string>
     <string name="message_commit_copied">Коммит %1$s скопирован</string>
+    <string name="action_discard">Удалить</string>
+    <string name="action_restore">Восстановить</string>
+    <string name="start_restore_title">Продолжить с того места</string>
+    <plurals name="start_restore_layers">
+        <item quantity="one">%d слой цензуры</item>
+        <item quantity="few">%d слоя цензуры</item>
+        <item quantity="many">%d слоёв цензуры</item>
+        <item quantity="other">%d слоя цензуры</item>
+    </plurals>
+    <string name="start_restore_meta">Сохранено до закрытия приложения</string>
+    <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
+    <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
+    <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
 </resources>

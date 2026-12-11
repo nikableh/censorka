@@ -19,9 +19,14 @@ import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DraftRepository
+import moe.nikableh.censorka.data.draft.FileDraftRepository
 import moe.nikableh.censorka.data.settings.DataStoreSettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsSerializer
+import moe.nikableh.censorka.data.template.FileTemplateRepository
+import moe.nikableh.censorka.data.template.TemplateRepository
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
@@ -67,13 +72,41 @@ interface AppGraph : ViewModelGraph {
     fun appScope(dispatchers: AppDispatchers): CoroutineScope = CoroutineScope(SupervisorJob() + dispatchers.io)
 
     @Provides
+    fun fileSystem(): FileSystem = FileSystem.SYSTEM
+
+    // Each store holds its own write lock, so the whole app must share one instance.
+    @Provides
+    @SingleIn(AppScope::class)
+    fun draftRepository(
+        fileSystem: FileSystem,
+        paths: AppPaths,
+        dispatchers: AppDispatchers,
+    ): DraftRepository = FileDraftRepository(fileSystem, paths, dispatchers)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun autosaver(
+        repository: DraftRepository,
+        scope: CoroutineScope,
+    ): Autosaver = Autosaver(repository, scope)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun templateRepository(
+        fileSystem: FileSystem,
+        paths: AppPaths,
+        dispatchers: AppDispatchers,
+    ): TemplateRepository = FileTemplateRepository(fileSystem, paths, dispatchers)
+
+    @Provides
     @SingleIn(AppScope::class)
     fun settingsStore(
+        fileSystem: FileSystem,
         paths: AppPaths,
         scope: CoroutineScope,
     ): DataStore<Settings> =
         DataStoreFactory.create(
-            storage = OkioStorage(FileSystem.SYSTEM, SettingsSerializer) { paths.settingsFile.toPath() },
+            storage = OkioStorage(fileSystem, SettingsSerializer) { paths.settingsFile.toPath() },
             corruptionHandler = ReplaceFileCorruptionHandler { Settings() },
             scope = scope,
         )

@@ -21,9 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -36,25 +38,29 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.LargeButton
+import moe.nikableh.censorka.ui.MessageEffect
+import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
 
-/** Frames 1 and 46. Paste image shows only while the clipboard holds an image. */
+/** Frames 1, 15, 29 and 46. Paste image shows only while the clipboard holds an image. */
 @Composable
 fun StartScreen(
     state: StartUiState,
-    onAboutClick: () -> Unit,
-    onSettingsClick: () -> Unit,
-    onPasteImageClick: () -> Unit,
-    onOpenImageClick: () -> Unit,
+    actions: StartActions,
     modifier: Modifier = Modifier,
 ) {
+    val snackbar = remember { SnackbarHostState() }
+    MessageEffect(message = state.userMessage, hostState = snackbar, onConsume = actions.onUserMessageConsume)
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints {
+            val card = state.draftCard
             // A short or large-text window scrolls instead of squeezing the empty state.
             Column(
                 modifier =
@@ -69,13 +75,30 @@ fun StartScreen(
                         ),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                StartHeader(onAboutClick = onAboutClick, onSettingsClick = onSettingsClick)
+                Column {
+                    StartHeader(onAboutClick = actions.onAboutClick, onSettingsClick = actions.onSettingsClick)
+                    if (card != null) {
+                        DraftCardView(
+                            card = card,
+                            onRestoreClick = actions.onRestoreDraftClick,
+                            onDiscardClick = actions.onDiscardDraftClick,
+                            onDismissDamagedClick = actions.onDismissDamagedDraftClick,
+                            modifier =
+                                Modifier.padding(
+                                    start = Layout.screenMargin,
+                                    end = Layout.screenMargin,
+                                    top = Layout.startContentTop - Sizes.statusBarInset - Sizes.bar,
+                                ),
+                        )
+                    }
+                }
                 EmptyState(
+                    withCard = card != null,
                     modifier =
                         Modifier.padding(
                             start = Layout.screenMargin + Spacing.s16,
                             end = Layout.screenMargin + Spacing.s16,
-                            top = Layout.startContentTop - Sizes.statusBarInset - Sizes.bar,
+                            top = if (card != null) Spacing.s16 else Layout.startContentTop - Sizes.statusBarInset - Sizes.bar,
                             bottom = Spacing.s32,
                         ),
                 )
@@ -87,20 +110,33 @@ fun StartScreen(
                         LargeButton(
                             text = stringResource(R.string.start_paste_image),
                             icon = R.drawable.ic_content_paste,
-                            onClick = onPasteImageClick,
+                            onClick = actions.onPasteImageClick,
                             tonal = true,
                         )
                     }
                     LargeButton(
                         text = stringResource(R.string.start_open_image),
                         icon = R.drawable.ic_add_photo_alternate,
-                        onClick = onOpenImageClick,
+                        onClick = actions.onOpenImageClick,
                     )
                 }
             }
+            MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }
+
+/** Callbacks of the start screen, grouped so the screen and its previews stay readable. */
+data class StartActions(
+    val onAboutClick: () -> Unit = {},
+    val onSettingsClick: () -> Unit = {},
+    val onPasteImageClick: () -> Unit = {},
+    val onOpenImageClick: () -> Unit = {},
+    val onRestoreDraftClick: () -> Unit = {},
+    val onDiscardDraftClick: () -> Unit = {},
+    val onDismissDamagedDraftClick: () -> Unit = {},
+    val onUserMessageConsume: () -> Unit = {},
+)
 
 @Composable
 private fun StartHeader(
@@ -142,17 +178,20 @@ private fun HeaderButton(
 }
 
 @Composable
-private fun EmptyState(modifier: Modifier = Modifier) {
+private fun EmptyState(
+    withCard: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        StartArt()
+        StartArt(size = if (withCard) ComponentSizes.emptyStateArtWithCard else ComponentSizes.emptyStateArt)
         Text(
             text = stringResource(R.string.start_title),
             style = MaterialTheme.typography.headlineMediumEmphasized,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.s32),
+            modifier = Modifier.padding(top = if (withCard) Spacing.s24 else Spacing.s32),
         )
         Text(
             text = stringResource(R.string.start_body),
@@ -165,7 +204,13 @@ private fun EmptyState(modifier: Modifier = Modifier) {
 }
 
 internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
-    override val values = sequenceOf(StartUiState(showPasteImage = true), StartUiState(showPasteImage = false))
+    override val values =
+        sequenceOf(
+            StartUiState(showPasteImage = true),
+            StartUiState(showPasteImage = false),
+            StartUiState(showPasteImage = true, draftCard = DraftCard.Restore(layerCount = 3)),
+            StartUiState(showPasteImage = true, draftCard = DraftCard.Damaged),
+        )
 }
 
 @Preview(widthDp = 390, heightDp = 844)
@@ -174,7 +219,7 @@ private fun StartScreenPreview(
     @PreviewParameter(StartStateProvider::class) state: StartUiState,
 ) {
     CensorkaTheme(darkTheme = false) {
-        StartScreen(state = state, onAboutClick = {}, onSettingsClick = {}, onPasteImageClick = {}, onOpenImageClick = {})
+        StartScreen(state = state, actions = StartActions())
     }
 }
 
@@ -184,6 +229,6 @@ private fun StartScreenDarkPreview(
     @PreviewParameter(StartStateProvider::class) state: StartUiState,
 ) {
     CensorkaTheme(darkTheme = true) {
-        StartScreen(state = state, onAboutClick = {}, onSettingsClick = {}, onPasteImageClick = {}, onOpenImageClick = {})
+        StartScreen(state = state, actions = StartActions())
     }
 }

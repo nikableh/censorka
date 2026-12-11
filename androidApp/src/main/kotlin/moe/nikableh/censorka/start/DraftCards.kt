@@ -1,0 +1,212 @@
+package moe.nikableh.censorka.start
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import moe.nikableh.censorka.R
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.IconSizes
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.SpecGaps
+import moe.nikableh.censorka.ui.start.DraftCard
+
+private val OutlinedPadding = PaddingValues(horizontal = Spacing.s20)
+private val IconPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20)
+
+/** `components.startCard`, frames 15 and 29. */
+@Composable
+fun DraftCardView(
+    card: DraftCard,
+    onRestoreClick: () -> Unit,
+    onDiscardClick: () -> Unit,
+    onDismissDamagedClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (card) {
+        is DraftCard.Restore -> {
+            StartCard(
+                lead = { RestoreThumbnail() },
+                title = stringResource(R.string.start_restore_title),
+                body = pluralStringResource(R.plurals.start_restore_layers, card.layerCount, card.layerCount),
+                meta = stringResource(R.string.start_restore_meta),
+                modifier = modifier,
+            ) {
+                OutlinedButton(
+                    onClick = onDiscardClick,
+                    modifier = Modifier.heightIn(min = Sizes.control),
+                    contentPadding = OutlinedPadding,
+                ) { ButtonLabel(stringResource(R.string.action_discard)) }
+                Button(
+                    onClick = onRestoreClick,
+                    modifier = Modifier.heightIn(min = Sizes.control),
+                    contentPadding = IconPadding,
+                ) {
+                    Icon(painterResource(R.drawable.ic_history), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                    Spacer(Modifier.width(Spacing.s8))
+                    ButtonLabel(stringResource(R.string.action_restore))
+                }
+            }
+        }
+
+        DraftCard.Damaged -> {
+            StartCard(
+                lead = {
+                    LeadTile(
+                        icon = R.drawable.ic_warning,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
+                title = stringResource(R.string.start_damaged_title),
+                body = stringResource(R.string.start_damaged_body),
+                meta = null,
+                modifier = modifier,
+            ) {
+                OutlinedButton(
+                    onClick = onDismissDamagedClick,
+                    modifier = Modifier.heightIn(min = Sizes.control),
+                    contentPadding = OutlinedPadding,
+                ) { ButtonLabel(stringResource(R.string.action_dismiss)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartCard(
+    lead: @Composable () -> Unit,
+    title: String,
+    body: String,
+    meta: String?,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.s16),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s16)) {
+                lead()
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(text = body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (meta != null) {
+                        Text(text = meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
+                content = actions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ButtonLabel(text: String) {
+    Text(text = text, style = MaterialTheme.typography.labelLargeEmphasized)
+}
+
+@Composable
+private fun LeadTile(
+    @DrawableRes icon: Int,
+    tint: Color,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.size(SpecGaps.startCardLead),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(IconSizes.large))
+        }
+    }
+}
+
+// The redacted thumbnail of frame 15 needs the renderer from milestone 4, so the slot keeps its size with an icon.
+@Composable
+private fun RestoreThumbnail() {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.size(width = SpecGaps.startCardLead, height = SpecGaps.startCardThumbnailHeight),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(R.drawable.ic_image),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSizes.large),
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun RestoreCardPreview() {
+    CensorkaTheme(darkTheme = false) {
+        DraftCardView(DraftCard.Restore(layerCount = 3), onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun RestoreCardDarkPreview() {
+    CensorkaTheme(darkTheme = true) {
+        DraftCardView(DraftCard.Restore(layerCount = 3), onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun DamagedCardPreview() {
+    CensorkaTheme(darkTheme = false) {
+        DraftCardView(DraftCard.Damaged, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun DamagedCardDarkPreview() {
+    CensorkaTheme(darkTheme = true) {
+        DraftCardView(DraftCard.Damaged, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+    }
+}
