@@ -69,7 +69,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
-import moe.nikableh.censorka.ui.editor.BrushState
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
@@ -321,7 +321,7 @@ fun ComparePill(modifier: Modifier = Modifier) {
  */
 @Composable
 fun BrushOptionsRow(
-    brush: BrushState,
+    brush: Brush,
     snapToLayers: Boolean,
     onSnapToLayersClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -337,7 +337,7 @@ fun BrushOptionsRow(
 
 @Composable
 private fun RowScope.BrushOptions(
-    brush: BrushState,
+    brush: Brush,
     snapToLayers: Boolean,
     onSnapToLayersClick: () -> Unit,
 ) {

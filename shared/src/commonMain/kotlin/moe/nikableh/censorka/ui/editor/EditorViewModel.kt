@@ -20,25 +20,31 @@ import moe.nikableh.censorka.data.template.TemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RecentColours
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.growShrink
+import moe.nikableh.censorka.domain.geometry.setStrokeWidth
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.history.StyleSession
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.template.Template
 import moe.nikableh.censorka.domain.template.availabilityFor
@@ -56,7 +62,7 @@ class EditorViewModel(
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
     templates: TemplateRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
     private val controls = MutableStateFlow(Controls())
@@ -135,52 +141,98 @@ class EditorViewModel(
 
     fun onTemplatesClicked() = openSheet(EditorSheet.Templates)
 
-    fun onSheetDismissed() {
-        controls.update { it.copy(sheet = null, pickingColour = false) }
-    }
+    fun onSheetDismissed() = leaveSheet()
 
     fun onSnapToLayersToggled() {
         val shown = (uiState.value as? EditorUiState.Ready)?.snapToLayers ?: return
         controls.update { it.copy(snapToLayers = !shown) }
     }
 
-    // Brush, frame 4
+    // Brush, frame 4. Settings get the brush when its sheet closes, or at once for a change made outside it.
 
-    /** [width] in image pixels. */
-    fun onBrushWidthChanged(width: Float) {}
+    /** [width] in image pixels, or in dp while the brush keeps a fixed size on screen. Clamped to [Brush]'s limits. */
+    fun onBrushWidthChanged(width: Float) = editBrush { it.copy(width = Brush.coerceWidth(width)) }
 
-    fun onBrushTipSelected(tip: TipShape) {}
+    fun onBrushTipSelected(tip: TipShape) = editBrush { it.copy(tip = tip) }
 
-    fun onBrushCapsSelected(caps: EndCaps) {}
+    fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
 
-    fun onBrushFixedSizeToggled() {}
+    fun onBrushFixedSizeToggled() = editBrush { it.copy(fixedSizeOnScreen = !it.fixedSizeOnScreen) }
 
-    // Style, frames 3, 32 to 35. These change the new layer style, or the layer while its style sheet is open.
+    // Style, frames 3, 32 to 35. These change the open sheet's target: the new layer style, which Settings get when
+    // the sheet closes, or one layer, where the whole sheet is one undo step.
 
-    fun onStyleKindSelected(kind: StyleKind) {}
+    fun onStyleKindSelected(kind: StyleKind) = editStyle { style, memory -> if (style.kind == kind) style else memory.styleOf(kind) }
 
-    /** Slider position from 0 to 1, see [moe.nikableh.censorka.domain.document.Strength]. */
-    fun onStyleStrengthChanged(strength: Float) {}
+    /** Slider position from 0 to 1, see [moe.nikableh.censorka.domain.document.Strength]. Only blur and pixelate have one. */
+    fun onStyleStrengthChanged(strength: Float) =
+        editStyle { style, _ ->
+            when (style) {
+                is RedactionStyle.Blur -> RedactionStyle.Blur(Strength.coerce(strength))
+                is RedactionStyle.Pixelate -> RedactionStyle.Pixelate(Strength.coerce(strength))
+                else -> style
+            }
+        }
 
-    /** [rgb] is opaque 0xRRGGBB. */
-    fun onStyleColourSelected(rgb: Int) {}
+    /** A swatch in the colour row. [rgb] is opaque 0xRRGGBB. The row's own colours do not join the recent ones. */
+    fun onStyleColourSelected(rgb: Int) = editStyle { _, _ -> RedactionStyle.Solid(rgb and RGB) }
 
-    /** The width row of frame 35, in image pixels. */
-    fun onLayerWidthChanged(width: Float) {}
+    /** The width row of frame 35, in image pixels. Clamped to [Brush]'s limits. */
+    fun onLayerWidthChanged(width: Float) {
+        val layerId = (controls.value.sheet as? EditorSheet.LayerStyle)?.layerId ?: return
+        val session = styleSession(layerId) ?: return
+        val layer = session.document.layer(layerId)?.takeUnless { it.locked } ?: return
+        if (layer.shape !is LayerShape.Stroke || !width.isFinite()) return
+        val changed = setStrokeWidth(layer, Brush.coerceWidth(width)).value
+        controls.update { it.copy(styleSession = session.edit { changed }) }
+    }
 
-    fun onCustomColourClicked() {}
+    /** The plus in the colour row opens frame 33 on the target's colour. */
+    fun onCustomColourClicked() {
+        val (style, _) = editableStyle() ?: return
+        val rgb = (style as? RedactionStyle.Solid)?.rgb ?: controls.value.styleMemory.rgb
+        controls.update { it.copy(dialog = EditorDialog.CustomColour(rgb, hex(rgb), Availability.Available)) }
+    }
 
-    fun onEyedropperClicked() {}
+    /** Frame 34. The sheet stays open underneath and comes back on pick or cancel. */
+    fun onEyedropperClicked() {
+        if (editableStyle() == null) return
+        controls.update { it.copy(pickingColour = true) }
+    }
 
-    /** The eyedropper lifted on a pixel. */
-    fun onColourPicked(rgb: Int) {}
+    /** The eyedropper lifted on a pixel. The colour goes to the sheet's target and to the recent colours. */
+    fun onColourPicked(rgb: Int) {
+        if (!controls.value.pickingColour) return
+        controls.update { it.copy(pickingColour = false) }
+        applyNewColour(rgb)
+    }
 
-    fun onColourPickCancelled() {}
+    fun onColourPickCancelled() {
+        controls.update { it.copy(pickingColour = false) }
+    }
 
     // Drawing
 
-    /** A brush or ruler stroke ended. Points are in source image pixels, already locked to the ruler if it was on. */
-    fun onStrokeDrawn(points: List<Point>) {}
+    /**
+     * A brush or ruler stroke ended, and becomes one layer and one history step. Points are in source image pixels,
+     * already locked to the ruler if it was on. [viewScale] is how many dp one image pixel spans on screen at the end
+     * of the gesture, which turns a brush with a fixed size on screen into image pixels.
+     */
+    fun onStrokeDrawn(
+        points: List<Point>,
+        viewScale: Float,
+    ) {
+        if (points.isEmpty() || points.any { !it.isFinite }) return
+        val ready = uiState.value as? EditorUiState.Ready ?: return
+        if (ready.crop != null) return
+        val brush = controls.value.brush ?: ready.brush
+        val style = controls.value.newLayerStyle ?: ready.newLayerStyle
+        val shape = LayerShape.Stroke(points, brush.imageWidth(viewScale).coerceAtLeast(MIN_LAYER_SIZE), brush.tip, brush.caps)
+        changeHistory { history ->
+            val (document, layer) = history.document.addLayer(shape, style)
+            history.record(HistoryLabel.AddStroke(layer.ref), document)
+        }
+    }
 
     fun onSelectionShapeSelected(shape: SelectionShape) {}
 
@@ -233,7 +285,13 @@ class EditorViewModel(
         shape: LayerShape,
     ) {}
 
-    fun onLayerStyleClicked(id: LayerId) {}
+    /** Change style on a layer opens frame 35. A locked layer refuses, as its [LayerRow.changeStyle] says. */
+    fun onLayerStyleClicked(id: LayerId) {
+        if (controls.value.closing) return
+        val layer = openDraft()?.history?.document?.layer(id) ?: return
+        if (layer.locked) return
+        openSheet(EditorSheet.LayerStyle(id))
+    }
 
     fun onLayerAdjustClicked() {}
 
@@ -317,7 +375,25 @@ class EditorViewModel(
         controls.update { it.copy(dialog = it.dialog?.withText(text)) }
     }
 
-    fun onDialogConfirmed() {}
+    fun onDialogConfirmed() {
+        when (val dialog = controls.value.dialog) {
+            is EditorDialog.CustomColour -> {
+                if (!dialog.confirm.isAvailable) return
+                val rgb =
+                    dialog.text
+                        .trim()
+                        .removePrefix("#")
+                        .toInt(HEX)
+                controls.update { it.copy(dialog = null) }
+                applyNewColour(rgb)
+            }
+
+            // The other dialogs arrive with their tools
+            else -> {
+                Unit
+            }
+        }
+    }
 
     fun onDialogDismissed() {
         controls.update { it.copy(dialog = null) }
@@ -342,7 +418,20 @@ class EditorViewModel(
 
     private fun openDraft(): Draft? = (session.value as? Session.Open)?.draft
 
+    /** Records an open Change style sheet first, so its changes land below the step [change] makes. */
     private fun changeHistory(change: (History) -> History) {
+        if (controls.value.closing) return
+        commitStyleSession()
+        recordHistory(change)
+    }
+
+    private fun commitStyleSession() {
+        val session = controls.value.styleSession ?: return
+        controls.update { it.copy(styleSession = null) }
+        recordHistory(session::commit)
+    }
+
+    private fun recordHistory(change: (History) -> History) {
         // A write submitted now could land after the delete and leave a draft.json with no source
         if (controls.value.closing) return
         val draft = openDraft() ?: return
@@ -357,7 +446,122 @@ class EditorViewModel(
     }
 
     private fun openSheet(sheet: EditorSheet) {
-        controls.update { it.copy(sheet = sheet) }
+        leaveSheet()
+        val memory =
+            when (sheet) {
+                EditorSheet.Style -> {
+                    currentNewLayerStyle()
+                }
+
+                is EditorSheet.LayerStyle -> {
+                    openDraft()
+                        ?.history
+                        ?.document
+                        ?.layer(sheet.layerId)
+                        ?.style
+                }
+
+                else -> {
+                    null
+                }
+            }?.let { StyleMemory().remember(it) } ?: StyleMemory()
+        controls.update { it.copy(sheet = sheet, styleMemory = memory) }
+    }
+
+    /**
+     * Closes the open sheet. A Change style sheet records its one step, and the new layer style and the brush go to
+     * Settings once here rather than on every slider move.
+     */
+    private fun leaveSheet() {
+        val closing = controls.value
+        commitStyleSession()
+        when (closing.sheet) {
+            EditorSheet.Style -> closing.newLayerStyle?.let { style -> writeSettings { it.copy(defaultStyle = style) } }
+            EditorSheet.Brush -> closing.brush?.let { brush -> writeSettings { it.copy(defaultBrush = brush) } }
+            else -> Unit
+        }
+        controls.update {
+            it.copy(
+                sheet = null,
+                pickingColour = false,
+                dialog = it.dialog.takeUnless { dialog -> dialog is EditorDialog.CustomColour },
+            )
+        }
+    }
+
+    private fun writeSettings(change: (Settings) -> Settings) {
+        viewModelScope.launch {
+            if (!settings.update(change)) {
+                controls.update { it.copy(userMessage = UserMessage(MessageKey.SettingsNotSaved)) }
+            }
+        }
+    }
+
+    private fun currentNewLayerStyle(): RedactionStyle? =
+        controls.value.newLayerStyle ?: (uiState.value as? EditorUiState.Ready)?.newLayerStyle
+
+    private fun editBrush(change: (Brush) -> Brush) {
+        val current = controls.value.brush ?: (uiState.value as? EditorUiState.Ready)?.brush ?: return
+        val brush = change(current)
+        controls.update { it.copy(brush = brush) }
+        if (controls.value.sheet != EditorSheet.Brush) writeSettings { it.copy(defaultBrush = brush) }
+    }
+
+    /** The open sheet's style, and the session it lives in for a layer. Null when nothing can change it now. */
+    private fun editableStyle(): Pair<RedactionStyle, StyleSession?>? =
+        when (val sheet = controls.value.sheet) {
+            EditorSheet.Style -> {
+                currentNewLayerStyle()?.let { it to null }
+            }
+
+            is EditorSheet.LayerStyle -> {
+                val session = styleSession(sheet.layerId)
+                session
+                    ?.document
+                    ?.layer(sheet.layerId)
+                    ?.takeUnless { it.locked }
+                    ?.let { it.style to session }
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    private fun editStyle(change: (RedactionStyle, StyleMemory) -> RedactionStyle) {
+        val (style, session) = editableStyle() ?: return
+        val next = change(style, controls.value.styleMemory)
+        if (next == style) return
+        controls.update {
+            if (session == null) {
+                it.copy(newLayerStyle = next, styleMemory = it.styleMemory.remember(next))
+            } else {
+                it.copy(styleSession = session.edit { layer -> layer.copy(style = next) }, styleMemory = it.styleMemory.remember(next))
+            }
+        }
+    }
+
+    /** The session of the open Change style sheet, started on its first change. */
+    private fun styleSession(layerId: LayerId): StyleSession? {
+        if (controls.value.closing) return null
+        controls.value.styleSession
+            ?.takeIf { it.layerId == layerId }
+            ?.let { return it }
+        val document = openDraft()?.history?.document ?: return null
+        if (document.layer(layerId) == null) return null
+        return StyleSession(document, layerId)
+    }
+
+    /** A custom or picked colour: the target turns solid in it, and it joins the recent colours. */
+    private fun applyNewColour(rgb: Int) {
+        if (editableStyle() == null) return
+        val colour = rgb and RGB
+        onStyleColourSelected(colour)
+        val current = controls.value.recentColours ?: (uiState.value as? EditorUiState.Ready)?.recentColours ?: emptyList()
+        val recents = RecentColours.add(current, colour)
+        if (recents == current) return
+        controls.update { it.copy(recentColours = recents) }
+        writeSettings { it.copy(recentColours = recents) }
     }
 
     private fun close() {
@@ -384,16 +588,19 @@ class EditorViewModel(
         writeFailed: Boolean,
     ): EditorUiState.Ready {
         val history = draft.history
-        val document = history.document
+        val document = controls.styleSession?.document ?: history.document
         val layers = document.layers
+        val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
+        // A Change style sheet whose layer went away with an undo has nothing left to show
+        val sheet = controls.sheet.takeUnless { it is EditorSheet.LayerStyle && document.layer(it.layerId) == null }
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
         val (fitting, other) = templates.partition { it.availabilityFor(document.imageSize).isAvailable }
         return EditorUiState.Ready(
             document = document,
             sourcePath = drafts.sourcePath,
             tool = controls.tool,
-            newLayerStyle = controls.newLayerStyle,
-            brush = controls.brush,
+            newLayerStyle = newLayerStyle,
+            brush = controls.brush ?: settings.defaultBrush,
             ruler = controls.ruler.copy(snapStepDegrees = settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
             selection = controls.selection(document),
@@ -422,9 +629,11 @@ class EditorViewModel(
                     review = history.templateReview(),
                 ),
             crop = controls.crop,
-            pickingColour = controls.pickingColour,
+            pickingColour = controls.pickingColour && sheet != null,
+            styleSheet = styleSheetState(sheet, document, newLayerStyle),
+            recentColours = controls.recentColours ?: settings.recentColours,
             history = history.toHistoryState(),
-            sheet = controls.sheet,
+            sheet = sheet,
             dialog = controls.dialog,
             userMessage =
                 controls.userMessage
@@ -438,6 +647,32 @@ class EditorViewModel(
             closed = controls.closed,
         )
     }
+
+    private fun styleSheetState(
+        sheet: EditorSheet?,
+        document: Document,
+        newLayerStyle: RedactionStyle,
+    ): StyleSheetState? =
+        when (sheet) {
+            EditorSheet.Style -> {
+                StyleSheetState(StyleTarget.NewLayers, newLayerStyle)
+            }
+
+            is EditorSheet.LayerStyle -> {
+                document.layer(sheet.layerId)?.let {
+                    StyleSheetState(
+                        target = StyleTarget.Layer(it.id, it.ref),
+                        style = it.style,
+                        strokeWidth = (it.shape as? LayerShape.Stroke)?.width,
+                        edit = it.lockable(),
+                    )
+                }
+            }
+
+            else -> {
+                null
+            }
+        }
 
     private fun Controls.selection(document: Document): SelectionState {
         val layer = selectedLayer?.let(document::layer)
@@ -482,11 +717,41 @@ class EditorViewModel(
         ) : Session
     }
 
+    /** What a style sheet keeps across kind switches: the last solid colour and the last blur or pixelate strength. */
+    private data class StyleMemory(
+        val rgb: Int = RedactionStyle.BLACK,
+        val strength: Float = Strength.DEFAULT,
+    ) {
+        fun remember(style: RedactionStyle): StyleMemory =
+            when (style) {
+                is RedactionStyle.Solid -> copy(rgb = style.rgb)
+                is RedactionStyle.Blur -> copy(strength = style.strength)
+                is RedactionStyle.Pixelate -> copy(strength = style.strength)
+                RedactionStyle.SmartFill -> this
+            }
+
+        fun styleOf(kind: StyleKind): RedactionStyle =
+            when (kind) {
+                StyleKind.Solid -> RedactionStyle.Solid(rgb)
+                StyleKind.Blur -> RedactionStyle.Blur(strength)
+                StyleKind.Pixelate -> RedactionStyle.Pixelate(strength)
+                StyleKind.SmartFill -> RedactionStyle.SmartFill
+            }
+    }
+
     /** Editor state that is not the draft. Settings fill the rest when the state is built. */
     private data class Controls(
         val tool: EditorTool = EditorTool.Brush,
-        val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
-        val brush: BrushState = BrushState(),
+        /** Null follows Settings until the style sheet changes it. */
+        val newLayerStyle: RedactionStyle? = null,
+        /** Null follows Settings until the brush changes. */
+        val brush: Brush? = null,
+        /** Null follows Settings until a colour is added. */
+        val recentColours: List<Int>? = null,
+        /** The colour and strength the open style sheet last had, so switching kinds back and forth keeps them. */
+        val styleMemory: StyleMemory = StyleMemory(),
+        /** Changes of the open Change style sheet since it opened or last recorded. */
+        val styleSession: StyleSession? = null,
         val ruler: RulerState = RulerState(),
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
@@ -511,6 +776,11 @@ class EditorViewModel(
 }
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)
+
+private const val RGB = 0xFFFFFF
+private const val HEX = 16
+
+private fun hex(rgb: Int): String = (rgb and RGB).toString(HEX).uppercase().padStart(6, '0')
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 

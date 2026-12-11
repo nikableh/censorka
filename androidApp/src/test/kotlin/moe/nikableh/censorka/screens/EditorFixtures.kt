@@ -31,7 +31,7 @@ import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
-import moe.nikableh.censorka.ui.editor.BrushState
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -149,7 +149,7 @@ object EditorFixtures {
         history: History,
         sheet: EditorSheet? = null,
         dialog: EditorDialog? = null,
-        brush: BrushState = BrushState(),
+        brush: Brush = Brush(),
     ) = EditorUiState.Ready(
         document = history.document,
         sourcePath = "/draft/source",

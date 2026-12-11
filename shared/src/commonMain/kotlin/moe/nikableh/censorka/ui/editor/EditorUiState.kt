@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.ui.editor
 
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -21,7 +22,10 @@ sealed interface EditorUiState {
     ) : EditorUiState
 
     data class Ready(
-        /** Everything the canvas draws: image size, transform and layers, bottom first. */
+        /**
+         * Everything the canvas draws: image size, transform and layers, bottom first. While a Change style sheet has
+         * changes, this already shows them, and history records them when the sheet closes.
+         */
         val document: Document,
         /**
          * The draft's copy of the source image. The app decodes it with the orientation applied, downsampled for the
@@ -29,9 +33,10 @@ sealed interface EditorUiState {
          */
         val sourcePath: String,
         val tool: EditorTool = EditorTool.Brush,
-        /** The style new strokes and regions get, shown on the square button beside the toolbar. */
+        /** The style new strokes and regions get, shown on the square button beside the toolbar. Starts from Settings. */
         val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
-        val brush: BrushState = BrushState(),
+        /** The brush for new strokes. Starts from Settings. */
+        val brush: Brush = Brush(),
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
         val snapToLayers: Boolean = true,
@@ -42,6 +47,13 @@ sealed interface EditorUiState {
         val crop: CropState? = null,
         /** The eyedropper of frame 34 is aiming. The sheet it came from stays in [sheet] and returns on pick. */
         val pickingColour: Boolean = false,
+        /** Set while [sheet] is [EditorSheet.Style] or [EditorSheet.LayerStyle]. */
+        val styleSheet: StyleSheetState? = null,
+        /**
+         * The recent swatches after [moe.nikableh.censorka.domain.document.PaletteColour]'s fixed ones in every colour
+         * row, newest first. From Settings.
+         */
+        val recentColours: List<Int> = emptyList(),
         val history: HistoryState,
         val sheet: EditorSheet? = null,
         /** A dialog can sit over a sheet, as frames 33, 39 and 40 draw. */
@@ -137,7 +149,11 @@ sealed interface EditorDialog {
         override val confirm: Availability,
     ) : TextDialog
 
-    /** Frame 33. [text] is the hex field without the hash. The square and the hue slider report through it too. */
+    /**
+     * Frame 33. [currentRgb] is the left half of the preview. [text] is the hex field without the hash. The square
+     * and the hue slider report through it too. Confirm applies the colour to the sheet's target and adds it to the
+     * recent colours.
+     */
     data class CustomColour(
         val currentRgb: Int,
         override val text: String,

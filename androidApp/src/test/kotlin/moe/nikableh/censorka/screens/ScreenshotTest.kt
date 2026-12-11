@@ -38,7 +38,7 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
-import moe.nikableh.censorka.ui.editor.BrushState
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -248,7 +248,7 @@ class ScreenshotTest(
 
     companion object {
         private const val COMMIT = "3f9c2a1e"
-        private val SquareBrush = BrushState(tip = TipShape.Square)
+        private val SquareBrush = Brush(tip = TipShape.Square)
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
