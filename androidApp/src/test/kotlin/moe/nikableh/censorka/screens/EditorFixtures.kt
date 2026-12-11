@@ -165,9 +165,11 @@ object EditorFixtures {
         dialog = dialog,
     )
 
+    // Inset so the straightened image covers the whole crop, as the crop tool would keep it
     private fun cropFourThree(): Rect {
-        val height = imageSize.width * 4f / 3f
-        return Rect(0f, 0f, imageSize.width.toFloat(), height.coerceAtMost(imageSize.height.toFloat()))
+        val inset = 40f
+        val width = imageSize.width - 2 * inset
+        return Rect(inset, inset, inset + width, inset + width * 4f / 3f)
     }
 
     private fun stroke(
