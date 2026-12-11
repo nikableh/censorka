@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.data.draft
 
 import okio.FileHandle
+import okio.FileMetadata
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
@@ -25,6 +26,14 @@ class FailingFileSystem(
 
     /** Opening any file for reading throws, while existence checks still pass through. */
     var failReads: Boolean = false
+
+    /** Existence and metadata checks throw instead of answering. */
+    var failMetadata: Boolean = false
+
+    override fun metadataOrNull(path: Path): FileMetadata? {
+        if (failMetadata) throw IOException("Metadata failed")
+        return super.metadataOrNull(path)
+    }
 
     override fun source(file: Path): Source {
         if (failReads) throw IOException("Read failed")

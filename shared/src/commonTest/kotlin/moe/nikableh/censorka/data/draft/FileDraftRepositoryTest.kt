@@ -405,6 +405,20 @@ class FileDraftRepositoryTest {
         }
 
     @Test
+    fun aDraftWhoseFilesCannotBeCheckedStaysWhereItIs() =
+        runTest {
+            copyFixture()
+            val failing = FailingFileSystem(fileSystem).apply { failMetadata = true }
+            val repository = repository(failing)
+            assertNotEquals(DraftStatus.None, repository.status.first())
+            assertNull(repository.load())
+            failing.failMetadata = false
+            assertFalse(fileSystem.exists(damagedDir))
+            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+            assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
+        }
+
+    @Test
     fun aDraftLeftUnderItsOldNameIsPutBack() =
         runTest {
             copyFixture()

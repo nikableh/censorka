@@ -199,6 +199,25 @@ class FileTemplateRepositoryTest {
         }
 
     @Test
+    fun aBackupThatCannotBePutBackBlocksWrites() =
+        runTest {
+            writeFile(TemplatesFixture.v1Text())
+            val backup = folder / "templates.json.bak"
+            system.atomicMove(file, backup)
+            val before = readFile(backup)
+            val failing = FailingFileSystem(system).apply { failMoves = true }
+            val repository = repository(failing)
+            assertEquals(emptyList(), repository.templates.first())
+            assertFalse(repository.add(a))
+            assertEquals(before, readFile(backup))
+            assertFalse(system.exists(file))
+
+            failing.failMoves = false
+            assertEquals(fixture, repository.templates.first())
+            assertFalse(system.exists(backup))
+        }
+
+    @Test
     fun renameTrimsTheName() =
         runTest {
             val repository = repository()

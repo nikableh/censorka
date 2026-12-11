@@ -129,16 +129,16 @@ class FileTemplateRepository(
                 fileSystem.read(file) { readUtf8() }
             } catch (e: IOException) {
                 // The JVM also reports a file it may not open as not found, so only a missing file means no templates
-                return if (e is FileNotFoundException && !fileExists()) emptyList() else null
+                return if (e is FileNotFoundException && !mayExist(file) && !mayExist(backupFile)) emptyList() else null
             }
         val list = TemplatesFormat.decode(text)
         damaged = list == null
         return list.orEmpty()
     }
 
-    private fun fileExists(): Boolean =
+    private fun mayExist(path: Path): Boolean =
         try {
-            fileSystem.exists(file)
+            fileSystem.exists(path)
         } catch (e: IOException) {
             true
         }
