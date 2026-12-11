@@ -29,6 +29,8 @@ import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsSerializer
 import moe.nikableh.censorka.data.template.FileTemplateRepository
 import moe.nikableh.censorka.data.template.TemplateRepository
+import moe.nikableh.censorka.domain.render.MaskRasterizer
+import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
@@ -44,6 +46,9 @@ import kotlin.reflect.KClass
 
 @DependencyGraph(AppScope::class)
 interface AppGraph : ViewModelGraph {
+    /** The editor preview draws through this, and export will too. */
+    val redactionRenderer: RedactionRenderer
+
     @Binds
     val CensorkaViewModelFactory.bind: MetroViewModelFactory
 
@@ -127,6 +132,7 @@ interface AppGraph : ViewModelGraph {
             @Provides dispatchers: AppDispatchers,
             @Provides sourceImporter: SourceImporter,
             @Provides photoDecoder: PhotoDecoder,
+            @Provides maskRasterizer: MaskRasterizer,
         ): AppGraph
     }
 }

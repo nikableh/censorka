@@ -66,7 +66,7 @@ class FileDraftRepositoryTest {
         FileDraftRepository(
             files,
             AppPaths(settingsFile = (root / "settings.json").toString(), draftDir = draftDir.toString(), templatesFile = ""),
-            AppDispatchers(StandardTestDispatcher(testScheduler)),
+            AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
         )
 
     private fun copyFixture() {

@@ -18,4 +18,6 @@ class AppInfo(
 
 class AppDispatchers(
     val io: CoroutineDispatcher,
+    /** CPU bound work such as rendering redactions. */
+    val compute: CoroutineDispatcher,
 )

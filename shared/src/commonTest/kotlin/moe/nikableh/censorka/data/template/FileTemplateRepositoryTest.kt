@@ -45,7 +45,7 @@ class FileTemplateRepositoryTest {
         FileTemplateRepository(
             fileSystem,
             AppPaths(settingsFile = "", draftDir = "", templatesFile = file.toString()),
-            AppDispatchers(StandardTestDispatcher(testScheduler)),
+            AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
         )
 
     private fun writeFile(text: String) {

@@ -9,10 +9,11 @@ import moe.nikableh.censorka.platform.AndroidSourceImporter
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
+import moe.nikableh.censorka.render.AndroidMaskRasterizer
 
 class CensorkaApplication : Application() {
     val graph: AppGraph by lazy {
-        val dispatchers = AppDispatchers(io = Dispatchers.IO)
+        val dispatchers = AppDispatchers(io = Dispatchers.IO, compute = Dispatchers.Default)
         createGraphFactory<AppGraph.Factory>().create(
             paths =
                 AppPaths(
@@ -24,6 +25,7 @@ class CensorkaApplication : Application() {
             dispatchers = dispatchers,
             sourceImporter = AndroidSourceImporter(this, dispatchers),
             photoDecoder = AndroidPhotoDecoder(dispatchers),
+            maskRasterizer = AndroidMaskRasterizer(),
         )
     }
 }
