@@ -12,8 +12,12 @@ import moe.nikableh.censorka.platform.AppPaths
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 
 class CensorkaApplication : Application() {
+    private val dispatchers = AppDispatchers(io = Dispatchers.IO, compute = Dispatchers.Default)
+
+    /** The editor decodes its preview through this. Stateless, so one instance serves the graph and the app. */
+    val photoDecoder: AndroidPhotoDecoder by lazy { AndroidPhotoDecoder(dispatchers) }
+
     val graph: AppGraph by lazy {
-        val dispatchers = AppDispatchers(io = Dispatchers.IO, compute = Dispatchers.Default)
         createGraphFactory<AppGraph.Factory>().create(
             paths =
                 AppPaths(
@@ -24,7 +28,7 @@ class CensorkaApplication : Application() {
             appInfo = AppInfo(versionName = BuildConfig.VERSION_NAME, commit = BuildConfig.COMMIT),
             dispatchers = dispatchers,
             sourceImporter = AndroidSourceImporter(this, dispatchers),
-            photoDecoder = AndroidPhotoDecoder(dispatchers),
+            photoDecoder = photoDecoder,
             maskRasterizer = AndroidMaskRasterizer(),
         )
     }

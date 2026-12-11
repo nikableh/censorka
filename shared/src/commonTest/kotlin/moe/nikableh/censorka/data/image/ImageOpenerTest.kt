@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ImageOpenerTest {
     private class Setup(
@@ -22,11 +23,28 @@ class ImageOpenerTest {
         val decoder: FakePhotoDecoder,
     )
 
-    private fun TestScope.setup(drafts: FakeDraftRepository = FakeDraftRepository()): Setup {
+    private fun TestScope.setup(
+        drafts: FakeDraftRepository = FakeDraftRepository(),
+        autosaver: Autosaver = Autosaver(drafts, backgroundScope),
+    ): Setup {
         val decoder = FakePhotoDecoder()
-        val opener = ImageOpener(FakeSourceImporter(), decoder, drafts, Autosaver(drafts, backgroundScope))
+        val opener = ImageOpener(FakeSourceImporter(), decoder, drafts, autosaver)
         return Setup(opener, drafts, decoder)
     }
+
+    @Test
+    fun aNewImageDoesNotInheritTheLastImagesFailedAutosave() =
+        runTest {
+            val drafts = FakeDraftRepository()
+            val autosaver = Autosaver(drafts, backgroundScope)
+            drafts.results += false
+            autosaver.submit(DraftFixtures.v1)
+            autosaver.flush()
+            assertTrue(autosaver.lastWriteFailed.value)
+
+            assertEquals(OpenResult.Opened, setup(drafts, autosaver).opener.open(FakeSourceImporter.URI))
+            assertFalse(autosaver.lastWriteFailed.value)
+        }
 
     @Test
     fun openingWritesTheCopyAndAFreshDraft() =

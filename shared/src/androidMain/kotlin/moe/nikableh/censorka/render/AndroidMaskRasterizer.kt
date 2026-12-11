@@ -65,7 +65,8 @@ class AndroidMaskRasterizer : MaskRasterizer {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke.width
-                strokeJoin = if (stroke.tip == TipShape.Round) Paint.Join.ROUND else Paint.Join.MITER
+                // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
+                strokeJoin = if (stroke.tip == TipShape.Round) Paint.Join.ROUND else Paint.Join.BEVEL
                 strokeCap =
                     when {
                         stroke.caps == EndCaps.Round -> Paint.Cap.ROUND

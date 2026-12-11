@@ -25,31 +25,33 @@ class AndroidPhotoDecoder(
                     header = ImageSize(width, height)
                     max(1, max(width, height) / PROBE_SIDE)
                 } ?: return@withContext null
-            val size = header ?: return@withContext null
+            val probe = ImageSize(bitmap.width, bitmap.height)
             bitmap.recycle()
+            val size = header ?: return@withContext null
             // The header size is not documented as oriented, so the probe's own shape settles it
-            val swapped = (bitmap.width > bitmap.height) != (size.width > size.height) && bitmap.width != bitmap.height
+            val swapped = (probe.width > probe.height) != (size.width > size.height) && probe.width != probe.height
             if (swapped) ImageSize(size.height, size.width) else size
         }
 
     /**
      * Decodes the image at [path] with its longer side at most [maxSide] pixels, or at full size when [maxSide] is null.
-     * Null when it does not decode. Call off the main thread.
+     * Null when it does not decode. The editor preview passes the draft's source path.
      */
-    fun decode(
+    suspend fun decode(
         path: String,
         maxSide: Int?,
-    ): Bitmap? {
-        val bitmap =
-            decode(path) { width, height ->
-                if (maxSide == null) 1 else max(1, (max(width, height) + maxSide - 1) / maxSide)
-            } ?: return null
-        if (bitmap.config == Bitmap.Config.ARGB_8888) return bitmap
-        // 10 bit HEIC and AVIF decode wider than 8 bits, and the renderer works on 8 bit ARGB
-        val copy = bitmap.copy(Bitmap.Config.ARGB_8888, true)
-        bitmap.recycle()
-        return copy
-    }
+    ): Bitmap? =
+        withContext(dispatchers.io) {
+            val bitmap =
+                decode(path) { width, height ->
+                    if (maxSide == null) 1 else max(1, (max(width, height) + maxSide - 1) / maxSide)
+                } ?: return@withContext null
+            if (bitmap.config == Bitmap.Config.ARGB_8888) return@withContext bitmap
+            // 10 bit HEIC and AVIF decode wider than 8 bits, and the renderer works on 8 bit ARGB
+            val copy = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            bitmap.recycle()
+            copy
+        }
 
     private fun decode(
         path: String,

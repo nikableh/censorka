@@ -43,7 +43,10 @@ class ImageOpener(
         if (!drafts.writeSource(imported.source)) return failed(OpenFailure.NotReadable)
         val size = decoder.readSize(drafts.sourcePath) ?: return failed(OpenFailure.NotAnImage)
         val draft = Draft(imported.info, History.start(Document(size)), hasUnexportedChanges = false)
-        return if (drafts.save(draft)) OpenResult.Opened else failed(OpenFailure.NotReadable)
+        // Through the autosaver, so its failure flag starts this image from the result of this write
+        autosaver.submit(draft)
+        autosaver.flush()
+        return if (autosaver.lastWriteFailed.value) failed(OpenFailure.NotReadable) else OpenResult.Opened
     }
 
     /** Leaves no copy of an image that did not open, since it may be the very image the user wants redacted. */

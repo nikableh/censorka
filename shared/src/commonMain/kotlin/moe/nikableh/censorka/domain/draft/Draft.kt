@@ -18,6 +18,6 @@ data class SourceInfo(
 data class Draft(
     val source: SourceInfo,
     val history: History,
-    /** True until a save succeeds. Back from the editor asks first only while this is set. */
+    /** Set by every committed step and cleared only by a successful export. Back from the editor asks first only while it is set. */
     val hasUnexportedChanges: Boolean,
 )
