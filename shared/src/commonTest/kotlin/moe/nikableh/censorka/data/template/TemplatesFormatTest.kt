@@ -1,0 +1,134 @@
+package moe.nikableh.censorka.data.template
+
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.template.TemplateLayer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class TemplatesFormatTest {
+    private val minimal = """{"formatVersion":1,"templates":[]}"""
+
+    private fun oneLayer(
+        shape: String,
+        style: String = """{"type":"smartFill"}""",
+    ) = """
+        {"formatVersion":1,"templates":[{"id":"a","name":"A","imageWidth":10,"imageHeight":20,
+        "layers":[{"shape":$shape,"style":$style}]}]}
+        """.trimIndent()
+
+    private val rectangle =
+        """{"type":"region","parts":[{"op":"add","primitive":{"type":"rectangle","center":{"x":0.5,"y":0.5},"width":0.1,"height":0.1}}]}"""
+
+    @Test
+    fun readsTheVersion1Fixture() {
+        assertEquals(TemplatesFixture.v1, TemplatesFormat.decode(TemplatesFixture.v1Text()))
+    }
+
+    @Test
+    fun writesWhatItReads() {
+        val text = TemplatesFormat.encode(TemplatesFixture.v1)
+        assertTrue(""""formatVersion": 1""" in text, text)
+        assertEquals(TemplatesFixture.v1, TemplatesFormat.decode(text))
+    }
+
+    @Test
+    fun readsAnEmptyList() {
+        assertEquals(emptyList(), TemplatesFormat.decode(minimal))
+    }
+
+    @Test
+    fun unknownKeysAreIgnored() {
+        val text = oneLayer(rectangle).replace(""""id":"a"""", """"id":"a","colourTag":"red"""")
+        assertEquals(1, TemplatesFormat.decode(text)?.size)
+    }
+
+    @Test
+    fun aNewerFormatVersionCannotBeRead() {
+        assertNull(TemplatesFormat.decode("""{"formatVersion":2,"templates":[]}"""))
+        assertNull(TemplatesFormat.decode("""{"formatVersion":2,"somethingElse":true}"""))
+    }
+
+    @Test
+    fun aMissingOrZeroFormatVersionCannotBeRead() {
+        assertNull(TemplatesFormat.decode("""{"templates":[]}"""))
+        assertNull(TemplatesFormat.decode("""{"formatVersion":0,"templates":[]}"""))
+    }
+
+    @Test
+    fun brokenJsonCannotBeRead() {
+        assertNull(TemplatesFormat.decode("""{"formatVersion":1,"templates":["""))
+        assertNull(TemplatesFormat.decode("not json"))
+        assertNull(TemplatesFormat.decode(""))
+    }
+
+    @Test
+    fun anUnknownTypeCannotBeRead() {
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace("rectangle", "star"))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"emoji"}""")))
+    }
+
+    @Test
+    fun anUnknownEnumValueCannotBeRead() {
+        fun stroke(
+            tip: String,
+            caps: String,
+        ) = """{"type":"stroke","points":[{"x":0.1,"y":0.1}],"width":0.1,"tip":"$tip","caps":"$caps"}"""
+        assertEquals(1, TemplatesFormat.decode(oneLayer(stroke("round", "flat")))?.size)
+        assertNull(TemplatesFormat.decode(oneLayer(stroke("diamond", "flat"))))
+        assertNull(TemplatesFormat.decode(oneLayer(stroke("round", "arrow"))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""add"""", """"intersect""""))))
+    }
+
+    @Test
+    fun aNullForARequiredValueCannotBeRead() {
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""width":0.1""", """"width":null"""))))
+    }
+
+    @Test
+    fun nonFiniteNumbersCannotBeRead() {
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""width":0.1""", """"width":1e39"""))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""width":0.1""", """"width":NaN"""))))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""x":0.5""", """"x":"Infinity""""))))
+    }
+
+    @Test
+    fun outOfRangeValuesCannotBeRead() {
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"solid","rgb":16777216}""")))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle, style = """{"type":"blur","strength":1.5}""")))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle).replace(""""imageWidth":10""", """"imageWidth":0""")))
+        assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""add"""", """"subtract""""))))
+        assertNull(TemplatesFormat.decode(oneLayer("""{"type":"region","parts":[]}""")))
+    }
+
+    @Test
+    fun nonFiniteNumbersAreRefusedOnWrite() {
+        val template = TemplatesFixture.v1.first()
+        val bad =
+            template.copy(
+                layers =
+                    template.layers +
+                        TemplateLayer(
+                            LayerShape.Region(
+                                listOf(
+                                    RegionPart(CombineOp.Add, RegionPrimitive.Polygon(listOf(Point(Float.NaN, 0f)))),
+                                ),
+                            ),
+                            RedactionStyle.SmartFill,
+                        ),
+            )
+        assertFailsWith<IllegalArgumentException> { TemplatesFormat.encode(listOf(bad)) }
+        val stroke = LayerShape.Stroke(listOf(Point.Zero), Float.POSITIVE_INFINITY, TipShape.Round, EndCaps.Round)
+        val infiniteWidth = template.copy(layers = listOf(TemplateLayer(stroke, RedactionStyle.SmartFill)))
+        assertFailsWith<IllegalArgumentException> { TemplatesFormat.encode(listOf(infiniteWidth)) }
+    }
+}
