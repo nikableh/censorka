@@ -74,6 +74,7 @@
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
     <string name="message_image_not_supported">This image format is not supported</string>
+    <string name="message_shared_image_not_opened">Another image was still opening, so the shared one was not opened</string>
     <!-- editor -->
     <string name="editor_zoom" translatable="false">%1$d%%</string>
     <string name="editor_rotation" translatable="false">%1$d°</string>
@@ -164,6 +165,7 @@
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 179</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
+    <string name="reason_image_opening">An image is still opening</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Brush size %d pixel</item>
         <item quantity="other">Brush size %d pixels</item>

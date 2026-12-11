@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.ui.start
 
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -8,6 +9,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
@@ -16,6 +18,8 @@ import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
 import moe.nikableh.censorka.data.image.FakeSourceImporter
 import moe.nikableh.censorka.data.image.ImageOpener
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -56,7 +60,7 @@ class StartViewModelTest {
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.value.openEditor)
-            assertFalse(viewModel.uiState.value.opening)
+            assertEquals(Availability.Available, viewModel.uiState.value.openImage)
             assertEquals(
                 0,
                 drafts
@@ -66,6 +70,44 @@ class StartViewModelTest {
 
             viewModel.onEditorOpened()
             advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.openEditor)
+        }
+
+    @Test
+    fun aShareWhileAnImageIsOpeningSaysItWasNotOpened() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val gate = CompletableDeferred<Unit>()
+            drafts.gates += gate
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.ImageOpening), viewModel.uiState.value.openImage)
+
+            viewModel.onImageChosen("content://images/2")
+            advanceUntilIdle()
+            assertEquals(UserMessage(MessageKey.SharedImageNotOpened, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+
+            // The autosaver writes on the background scope, which advanceUntilIdle alone does not run
+            gate.complete(Unit)
+            runCurrent()
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.openEditor)
+            assertEquals(FakeSourceImporter.URI, drafts.load()!!.source.uri)
+        }
+
+    @Test
+    fun aDraftThatCannotBeReplacedSaysSo() =
+        runTest(dispatcher) {
+            val viewModel = startViewModel(FakeDraftRepository().apply { failDeletes = true })
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
             assertFalse(viewModel.uiState.value.openEditor)
         }
 

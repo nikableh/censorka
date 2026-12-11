@@ -69,6 +69,7 @@
     <string name="message_draft_not_saved">Не вдалося зберегти зміни</string>
     <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
     <string name="message_image_not_supported">Цей формат зображень не підтримується</string>
+    <string name="message_shared_image_not_opened">Інше зображення ще відкривалося, тому надіслане не відкрито</string>
     <!-- editor -->
     <string name="editor_close_image">Закрити зображення</string>
     <string name="editor_undo">Скасувати</string>
@@ -153,6 +154,7 @@
     <string name="reason_layer_locked">Шар закріплено</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 179</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
+    <string name="reason_image_opening">Зображення ще відкривається</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Розмір пензля %d піксель</item>
         <item quantity="few">Розмір пензля %d пікселі</item>

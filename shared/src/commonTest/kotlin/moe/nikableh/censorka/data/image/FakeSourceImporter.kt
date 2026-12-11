@@ -5,6 +5,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import okio.Buffer
 import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
+import okio.ForwardingSource
 
 /** Serves the URIs in [images] and fails every other one. */
 class FakeSourceImporter(
@@ -12,10 +13,20 @@ class FakeSourceImporter(
 ) : SourceImporter {
     val opened = mutableListOf<String>()
 
+    /** URIs whose stream was closed, once per close. */
+    val closed = mutableListOf<String>()
+
     override suspend fun open(uri: String): ImportedSource? {
         val bytes = images[uri] ?: return null
         opened += uri
-        return ImportedSource(SourceInfo(mimeType = "image/png", displayName = "photo.png", uri = uri), Buffer().write(bytes))
+        val source =
+            object : ForwardingSource(Buffer().write(bytes)) {
+                override fun close() {
+                    closed += uri
+                    super.close()
+                }
+            }
+        return ImportedSource(SourceInfo(mimeType = "image/png", displayName = "photo.png", uri = uri), source)
     }
 
     companion object {

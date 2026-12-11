@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.start
 
 import android.content.ClipboardManager
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -20,8 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import moe.nikableh.censorka.CensorkaApplication
-import moe.nikableh.censorka.render.renderPreview
+import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.DraftPreview
 import moe.nikableh.censorka.ui.start.StartViewModel
@@ -30,6 +30,7 @@ import moe.nikableh.censorka.ui.start.StartViewModel
 fun StartRoute(
     sharedImage: String?,
     onSharedImageTake: () -> Unit,
+    previewRendering: PreviewRendering,
     onAboutClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onOpenEditor: () -> Unit,
@@ -61,7 +62,7 @@ fun StartRoute(
                 viewModel.onImageChosen(uri.toString())
             }
         }
-    val thumbnail = restoreThumbnail((state.draftCard as? DraftCard.Restore)?.preview)
+    val thumbnail = restoreThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering)
 
     StartScreen(
         state = state,
@@ -85,16 +86,15 @@ fun StartRoute(
 
 /** The redacted current document of the draft, small enough for the 52 by 70 dp slot of frame 15. */
 @Composable
-private fun restoreThumbnail(preview: DraftPreview?): ImageBitmap? {
-    val app = LocalContext.current.applicationContext as CensorkaApplication
+private fun restoreThumbnail(
+    preview: DraftPreview?,
+    rendering: PreviewRendering,
+): ImageBitmap? {
     val thumbnail by produceState<Bitmap?>(null, preview) {
         value = null
         if (preview == null) return@produceState
-        val base = app.photoDecoder.decode(preview.sourcePath, THUMBNAIL_SIDE) ?: return@produceState
-        value =
-            app.graph.redactionRenderer
-                .renderPreview(preview.document, base, app.dispatchers.compute)
-                .redacted
+        val base = rendering.decode(preview.sourcePath, THUMBNAIL_SIDE) ?: return@produceState
+        value = rendering.render(preview.document, base).redacted
     }
     return remember(thumbnail) { thumbnail?.asImageBitmap() }
 }
@@ -132,7 +132,8 @@ private fun Context.keepAccess(uri: Uri) {
 private fun Context.clipboardImageUri(): Uri? {
     val clip = getSystemService(ClipboardManager::class.java).primaryClip ?: return null
     if (!clip.description.hasMimeType(IMAGE_TYPE) || clip.itemCount == 0) return null
-    return clip.getItemAt(0).uri
+    // A file URI from another app could point into this app's own storage
+    return clip.getItemAt(0).uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 }
 
 private const val IMAGE_TYPE = "image/*"

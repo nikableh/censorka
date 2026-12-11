@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import moe.nikableh.censorka.domain.settings.ThemeMode
+import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.CensorkaNavigation
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.shell.ShellViewModel
@@ -28,6 +29,10 @@ import moe.nikableh.censorka.ui.shell.ShellViewModel
 class MainActivity : ComponentActivity() {
     private val viewModelFactory by lazy { (application as CensorkaApplication).graph.metroViewModelFactory }
     private val shell: ShellViewModel by viewModels { viewModelFactory }
+    private val previewRendering by lazy {
+        val app = application as CensorkaApplication
+        PreviewRendering(app.graph.redactionRenderer, app.photoDecoder, app.dispatchers.compute)
+    }
 
     /** A shared image waiting for the start screen to import it. Cleared once taken, so it imports only once. */
     private val sharedImage = MutableStateFlow<String?>(null)
@@ -56,7 +61,11 @@ class MainActivity : ComponentActivity() {
             CensorkaTheme(darkTheme = darkTheme) {
                 CompositionLocalProvider(LocalMetroViewModelFactory provides viewModelFactory) {
                     val shared by sharedImage.collectAsStateWithLifecycle()
-                    CensorkaNavigation(sharedImage = shared, onSharedImageTake = { sharedImage.value = null })
+                    CensorkaNavigation(
+                        sharedImage = shared,
+                        onSharedImageTake = { sharedImage.value = null },
+                        previewRendering = previewRendering,
+                    )
                 }
             }
         }
@@ -69,6 +78,8 @@ class MainActivity : ComponentActivity() {
 
     private fun takeSharedImage(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
+        // Recents relaunches a killed task with its first intent, and a share taken back then would replace the draft
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val uri =
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 ?: intent.clipData

@@ -12,6 +12,11 @@ data object SettingsKey : NavKey
 @Serializable
 data object AboutKey : NavKey
 
-/** The editor always loads the autosaved draft, so the key carries nothing. */
+/**
+ * The editor always loads the autosaved draft. [openId] is new for every opening, so an editor reopened while the
+ * last one is still leaving gets its own ViewModel instead of the last image's.
+ */
 @Serializable
-data object EditorKey : NavKey
+data class EditorKey(
+    val openId: Long,
+) : NavKey

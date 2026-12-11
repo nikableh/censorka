@@ -24,6 +24,8 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.about.AboutScreen
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -102,6 +104,9 @@ class ScreenshotTest(
 
     @Test
     fun startWithoutPaste() = shoot("start", { StartContent(false) })
+
+    @Test
+    fun startOpening() = shoot("start_opening", { StartContent(true, opening = true) })
 
     @Test
     fun startRestore() =
@@ -197,11 +202,21 @@ class ScreenshotTest(
         card: DraftCard? = null,
         message: UserMessage? = null,
         thumbnail: ImageBitmap? = null,
-    ) = StartScreen(
-        state = StartUiState(showPasteImage = paste, draftCard = card, userMessage = message),
-        actions = StartActions(),
-        restoreThumbnail = thumbnail,
-    )
+        opening: Boolean = false,
+    ) {
+        StartScreen(
+            state =
+                StartUiState(
+                    showPasteImage = paste,
+                    draftCard = card,
+                    userMessage = message,
+                    openImage =
+                        if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
+                ),
+            actions = StartActions(),
+            restoreThumbnail = thumbnail,
+        )
+    }
 
     @Composable
     private fun EditorContent(

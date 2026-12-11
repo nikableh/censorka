@@ -13,6 +13,9 @@ enum class OpenFailure {
 
     /** The copy does not decode as an image. */
     NotAnImage,
+
+    /** The draft that was there could not be deleted, so it stays and the new image does not open. */
+    DraftNotDeleted,
 }
 
 sealed interface OpenResult {
@@ -35,12 +38,19 @@ class ImageOpener(
     private val autosaver: Autosaver,
 ) {
     suspend fun open(uri: String): OpenResult {
-        // A write still in flight would put the previous draft.json back beside the new image
-        autosaver.flush()
-        // The old draft goes first, so a kill between the two writes below never pairs old layers with the new image
-        if (!drafts.discard()) return OpenResult.Failed(OpenFailure.NotReadable)
+        // Opened before anything is deleted, so a URI that no longer reads leaves the old draft restorable
         val imported = importer.open(uri) ?: return OpenResult.Failed(OpenFailure.NotReadable)
-        if (!drafts.writeSource(imported.source)) return failed(OpenFailure.NotReadable)
+        var sourceHandedOver = false
+        try {
+            // A write still in flight would put the previous draft.json back beside the new image
+            autosaver.flush()
+            // The old draft goes before the copy, so a kill in between never pairs old layers with the new image
+            if (!drafts.discard()) return OpenResult.Failed(OpenFailure.DraftNotDeleted)
+            sourceHandedOver = true
+            if (!drafts.writeSource(imported.source)) return failed(OpenFailure.NotReadable)
+        } finally {
+            if (!sourceHandedOver) imported.source.close()
+        }
         val size = decoder.readSize(drafts.sourcePath) ?: return failed(OpenFailure.NotAnImage)
         val draft = Draft(imported.info, History.start(Document(size)), hasUnexportedChanges = false)
         // Through the autosaver, so its failure flag starts this image from the result of this write

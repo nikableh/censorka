@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
@@ -49,6 +50,7 @@ import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
+import moe.nikableh.censorka.ui.text
 
 /** Frames 1, 15, 29 and 46. Paste image shows only while the clipboard holds an image. */
 @Composable
@@ -109,21 +111,31 @@ fun StartScreen(
                     modifier = Modifier.padding(horizontal = Layout.screenMargin),
                     verticalArrangement = Arrangement.spacedBy(Spacing.s8),
                 ) {
+                    val openReason = (state.openImage as? Availability.Unavailable)?.reason
                     if (state.showPasteImage) {
                         LargeButton(
                             text = stringResource(R.string.start_paste_image),
                             icon = R.drawable.ic_content_paste,
                             onClick = actions.onPasteImageClick,
                             tonal = true,
-                            enabled = !state.opening,
+                            enabled = openReason == null,
                         )
                     }
                     LargeButton(
                         text = stringResource(R.string.start_open_image),
                         icon = R.drawable.ic_add_photo_alternate,
                         onClick = actions.onOpenImageClick,
-                        enabled = !state.opening,
+                        enabled = openReason == null,
                     )
+                    if (openReason != null) {
+                        Text(
+                            text = openReason.text(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))

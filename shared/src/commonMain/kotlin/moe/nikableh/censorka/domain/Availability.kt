@@ -43,4 +43,7 @@ enum class UnavailableReason {
 
     /** The hex field of the custom colour dialog does not hold six hex digits. */
     ColourHexInvalid,
+
+    /** Open image or Paste while another image is still being copied into a new draft. */
+    ImageOpening,
 }

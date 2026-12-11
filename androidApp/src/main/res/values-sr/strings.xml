@@ -68,6 +68,7 @@
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
+    <string name="message_shared_image_not_opened">Друга слика се још отварала, па подељена слика није отворена</string>
     <!-- editor -->
     <string name="editor_close_image">Затвори слику</string>
     <string name="editor_undo">Опозови</string>
@@ -152,6 +153,7 @@
     <string name="reason_layer_locked">Слој је закључан</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 179</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
+    <string name="reason_image_opening">Слика се још отвара</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Величина четкице %d пиксел</item>
         <item quantity="few">Величина четкице %d пиксела</item>

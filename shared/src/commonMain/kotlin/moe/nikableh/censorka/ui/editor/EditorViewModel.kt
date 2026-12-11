@@ -80,6 +80,7 @@ class EditorViewModel(
 
     /** The back arrow and system back. */
     fun onCloseClicked() {
+        if (controls.value.closing) return
         val draft = openDraft() ?: return
         if (draft.hasUnexportedChanges) {
             controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
@@ -342,6 +343,8 @@ class EditorViewModel(
     private fun openDraft(): Draft? = (session.value as? Session.Open)?.draft
 
     private fun changeHistory(change: (History) -> History) {
+        // A write submitted now could land after the delete and leave a draft.json with no source
+        if (controls.value.closing) return
         val draft = openDraft() ?: return
         val history = change(draft.history)
         if (history == draft.history) return
@@ -358,13 +361,17 @@ class EditorViewModel(
     }
 
     private fun close() {
+        if (controls.value.closing) return
+        controls.update { it.copy(closing = true) }
         viewModelScope.launch {
             // A write still in flight would bring the draft back after the delete
             autosaver.flush()
             if (drafts.discard()) {
-                controls.update { it.copy(closed = true) }
+                controls.update { it.copy(closing = false, closed = true) }
             } else {
-                controls.update { it.copy(userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)) }
+                controls.update {
+                    it.copy(closing = false, userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky))
+                }
             }
         }
     }
@@ -497,6 +504,8 @@ class EditorViewModel(
         val offerDismissed: Boolean = false,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
+        /** The close step is deleting the draft. History changes wait it out, since the image is going away. */
+        val closing: Boolean = false,
         val closed: Boolean = false,
     )
 }

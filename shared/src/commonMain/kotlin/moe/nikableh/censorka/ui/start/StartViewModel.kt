@@ -16,6 +16,8 @@ import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.image.ImageOpener
 import moe.nikableh.censorka.data.image.OpenFailure
 import moe.nikableh.censorka.data.image.OpenResult
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -36,7 +38,8 @@ class StartViewModel(
                 showPasteImage = hasImage,
                 draftCard = card,
                 userMessage = message,
-                opening = opening == Opening.Running,
+                openImage =
+                    if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
                 openEditor = opening == Opening.Done,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
@@ -46,7 +49,11 @@ class StartViewModel(
      * there, and the editor opens once its copy is saved.
      */
     fun onImageChosen(uri: String) {
-        if (opening.value == Opening.Running) return
+        // Open image and Paste are unavailable meanwhile, so only a share gets here
+        if (opening.value == Opening.Running) {
+            userMessage.value = UserMessage(MessageKey.SharedImageNotOpened, kind = MessageKind.Sticky)
+            return
+        }
         opening.value = Opening.Running
         viewModelScope.launch {
             when (val result = opener.open(uri)) {
@@ -101,6 +108,7 @@ class StartViewModel(
         when (this) {
             OpenFailure.NotReadable -> MessageKey.ImageNotOpened
             OpenFailure.NotAnImage -> MessageKey.ImageNotSupported
+            OpenFailure.DraftNotDeleted -> MessageKey.DraftNotDeleted
         }
 
     private suspend fun DraftStatus.toCard(): DraftCard? =

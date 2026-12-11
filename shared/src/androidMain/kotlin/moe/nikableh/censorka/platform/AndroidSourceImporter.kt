@@ -23,6 +23,8 @@ class AndroidSourceImporter(
     override suspend fun open(uri: String): ImportedSource? =
         withContext(dispatchers.io) {
             val parsed = Uri.parse(uri)
+            // openInputStream also reads file URIs, which could point into this app's own storage
+            if (parsed.scheme != ContentResolver.SCHEME_CONTENT) return@withContext null
             val stream =
                 try {
                     resolver.openInputStream(parsed)

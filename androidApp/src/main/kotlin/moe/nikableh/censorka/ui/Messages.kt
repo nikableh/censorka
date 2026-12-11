@@ -34,6 +34,7 @@ fun UserMessage.text(): String =
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
+        MessageKey.SharedImageNotOpened -> stringResource(R.string.message_shared_image_not_opened)
     }
 
 /** The reason an action is refused, shown in a tooltip or under the control. */
@@ -57,6 +58,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
             UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
+            UnavailableReason.ImageOpening -> R.string.reason_image_opening
         },
     )
 

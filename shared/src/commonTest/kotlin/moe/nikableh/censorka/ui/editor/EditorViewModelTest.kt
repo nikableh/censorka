@@ -170,6 +170,39 @@ class EditorViewModelTest {
         }
 
     @Test
+    fun undoWhileTheCloseStepRunsWritesNothing() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            editor.viewModel.onCloseConfirmed()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+
+            assertTrue(editor.ready().closed)
+            assertTrue(editor.drafts.saved.isEmpty())
+            assertEquals(DraftStatus.None, editor.drafts.status.first())
+        }
+
+    @Test
+    fun aFailedDiscardLetsEditingGoOn() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))
+            editor.drafts.failDeletes = true
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+
+            assertEquals(1, editor.ready().history.current)
+            assertEquals(1, editor.drafts.saved.size)
+        }
+
+    @Test
     fun failedDiscardStaysOpenAndSaysSo() =
         runTest(dispatcher) {
             val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))

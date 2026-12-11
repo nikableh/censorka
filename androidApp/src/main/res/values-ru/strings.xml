@@ -69,6 +69,7 @@
     <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_image_not_supported">Этот формат изображений не поддерживается</string>
+    <string name="message_shared_image_not_opened">Другое изображение ещё открывалось, поэтому присланное не открыто</string>
     <!-- editor -->
     <string name="editor_close_image">Закрыть изображение</string>
     <string name="editor_undo">Отменить</string>
@@ -153,6 +154,7 @@
     <string name="reason_layer_locked">Слой закреплён</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 179</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
+    <string name="reason_image_opening">Изображение ещё открывается</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Размер кисти %d пиксель</item>
         <item quantity="few">Размер кисти %d пикселя</item>

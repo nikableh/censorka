@@ -20,6 +20,9 @@ enum class MessageKey {
 
     /** The image does not decode, for example a format the platform cannot read. */
     ImageNotSupported,
+
+    /** A share arrived while another image was still opening, so it was not opened. */
+    SharedImageNotOpened,
 }
 
 enum class MessageKind {

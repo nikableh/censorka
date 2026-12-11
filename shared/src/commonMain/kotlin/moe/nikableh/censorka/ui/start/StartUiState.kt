@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.ui.start
 
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.ui.message.UserMessage
 
@@ -7,8 +8,8 @@ data class StartUiState(
     val showPasteImage: Boolean = false,
     val draftCard: DraftCard? = null,
     val userMessage: UserMessage? = null,
-    /** An image is being copied into a new draft. Open image and Paste wait until it is done. */
-    val opening: Boolean = false,
+    /** Open image and Paste. Unavailable while an image is being copied into a new draft. */
+    val openImage: Availability = Availability.Available,
     /** The draft is ready. The app opens the editor and calls [StartViewModel.onEditorOpened]. */
     val openEditor: Boolean = false,
 )
