@@ -59,6 +59,12 @@ interface CanvasDrag {
 
     /** The finger lifted without moving. True when the drag uses that, as a polygon corner does. */
     fun tap(): Boolean = false
+
+    /**
+     * Whether a finger held still gives way to a long press. A drag that grabbed an existing shape or handle keeps the
+     * finger, since a pause to aim before moving is no request to select.
+     */
+    val yieldsToLongPress: Boolean get() = true
 }
 
 /** A layer's shape while a drag changes it. */
@@ -223,7 +229,6 @@ class CanvasEdits(
     private val editState: CanvasEditState,
     private val viewScale: Float,
     private val density: Float,
-    private val viewRotation: Float,
     private val sourceToScreen: Matrix,
     private val actions: EditorActions,
     private val image: ImageBitmap?,
@@ -388,6 +393,8 @@ class CanvasEdits(
         private val start: LayerShape,
         private val shapeAt: (Point) -> Pair<LayerShape, List<Segment>>,
     ) : CanvasDrag {
+        override val yieldsToLongPress: Boolean get() = false
+
         override fun moveTo(source: Point) {
             val (shape, guides) = shapeAt(source)
             editState.layer = LiveLayer(id, shape)
@@ -409,6 +416,8 @@ class CanvasEdits(
         private val start: List<RegionPart>,
         private val partsAt: (Point) -> Pair<List<RegionPart>, List<Segment>>,
     ) : CanvasDrag {
+        override val yieldsToLongPress: Boolean get() = false
+
         override fun moveTo(source: Point) {
             val (parts, guides) = partsAt(source)
             editState.selection = parts
@@ -432,7 +441,7 @@ class CanvasEdits(
         }
     }
 
-    /** A rectangle or ellipse dragged out upright on screen, or along the ruler while it is on. */
+    /** A rectangle or ellipse dragged out upright on the image as shown, or along the ruler while it is on. */
     private inner class ShapeDrag(
         private val anchor: Point,
     ) : CanvasDrag {
@@ -440,7 +449,7 @@ class CanvasEdits(
             if (state.ruler.isOn) {
                 SnapFrame.ruler(state.ruler.angleDegrees, document.imageSize, document.transform)
             } else {
-                SnapFrame.shown(document.imageSize, document.transform, viewRotation)
+                SnapFrame.shown(document.imageSize, document.transform)
             }
         private val targets = targetsIn(frame, exclude = null, extra = joining())
 

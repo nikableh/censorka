@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -64,6 +66,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.Point
@@ -80,7 +83,7 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.text
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
@@ -130,19 +133,25 @@ fun LayersSheet(
                 }
             }
         }
-        val rowHeight = with(LocalDensity.current) { (Sizes.row + Spacing.s4).toPx() }
+        val gap = with(LocalDensity.current) { Spacing.s4.toPx() }
+        val fallbackHeight = with(LocalDensity.current) { Sizes.row.toPx() }
+        // A wrapped subtitle makes a row taller than 56 dp, so the drop target walks the measured heights
+        val heights = remember { mutableStateMapOf<LayerId, Int>() }
         var dragging by remember { mutableStateOf<Int?>(null) }
         var dragOffset by remember { mutableFloatStateOf(0f) }
         val rows = panel.rows
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
+            val rowHeights = rows.map { heights[it.layer.id]?.toFloat() ?: fallbackHeight }
             rows.forEachIndexed { index, row ->
-                val target = dragging?.let { (it + (dragOffset / rowHeight).roundToInt()).coerceIn(0, rows.lastIndex) }
+                val from = dragging
+                val target = from?.let { reorderTarget(it, dragOffset, rowHeights, gap) }
                 // Rows between the dragged one and its target make room for it
+                val room = from?.let { rowHeights[it] + gap } ?: 0f
                 val shift =
                     when {
-                        dragging == null || target == null || index == dragging -> 0f
-                        index in (dragging!! + 1)..target -> -rowHeight
-                        index in target until dragging!! -> rowHeight
+                        from == null || target == null || index == from -> 0f
+                        index in (from + 1)..target -> -room
+                        index in target until from -> room
                         else -> 0f
                     }
                 LayerPanelRow(
@@ -162,8 +171,13 @@ fun LayersSheet(
                         dragOffset = 0f
                         if (to != index) actions.onReorder(row.layer.id, rows.lastIndex - to)
                     },
+                    onDragCancel = {
+                        dragging = null
+                        dragOffset = 0f
+                    },
                     modifier =
                         Modifier
+                            .onSizeChanged { heights[row.layer.id] = it.height }
                             .zIndex(if (index == dragging) 1f else 0f)
                             .graphicsLayer { translationY = if (index == dragging) dragOffset else shift },
                 )
@@ -186,6 +200,7 @@ private fun LayerPanelRow(
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val layer = row.layer
@@ -256,6 +271,7 @@ private fun LayerPanelRow(
         val currentOnDrag by rememberUpdatedState(onDrag)
         val currentOnDragEnd by rememberUpdatedState(onDragEnd)
         val currentOnDragStart by rememberUpdatedState(onDragStart)
+        val currentOnDragCancel by rememberUpdatedState(onDragCancel)
         val reorder = stringResource(R.string.layers_row_reorder, name)
         Box(
             modifier =
@@ -265,7 +281,7 @@ private fun LayerPanelRow(
                         detectDragGestures(
                             onDragStart = { currentOnDragStart() },
                             onDragEnd = { currentOnDragEnd() },
-                            onDragCancel = { currentOnDragEnd() },
+                            onDragCancel = { currentOnDragCancel() },
                             onDrag = { change, amount ->
                                 change.consume()
                                 currentOnDrag(amount.y)
@@ -581,3 +597,26 @@ private const val PRESSED_LAYER = 0.1f
 
 /** The thumbnail shows the layer's box with this much of the original around it. */
 private const val THUMBNAIL_MARGIN = 1.15f
+
+/**
+ * The index a row dragged from [from] by [offset] pixels lands on: it passes a neighbour once it covers half of that
+ * neighbour's height and gap. [heights] are the rows' measured heights, top first.
+ */
+internal fun reorderTarget(
+    from: Int,
+    offset: Float,
+    heights: List<Float>,
+    gap: Float,
+): Int {
+    val step = if (offset >= 0f) 1 else -1
+    val distance = abs(offset)
+    var target = from
+    var passed = 0f
+    while (target + step in heights.indices) {
+        val next = heights[target + step] + gap
+        if (distance < passed + next / 2f) break
+        passed += next
+        target += step
+    }
+    return target
+}

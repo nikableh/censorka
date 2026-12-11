@@ -131,7 +131,7 @@ fun EditorCanvas(
                     var oneFinger = true
                     var twisting = false
                     var longPressed = false
-                    var waitingForLongPress = edits != null
+                    var waitingForLongPress = edits != null && drag?.yieldsToLongPress != false
                     var wandered = false
                     var last = down.position
                     var lastChange = down

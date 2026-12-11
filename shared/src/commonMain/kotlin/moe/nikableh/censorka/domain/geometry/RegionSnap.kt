@@ -40,18 +40,15 @@ data class SnapFrame(
 
     companion object {
         /**
-         * The screen's axes: the image as shown after flips, quarter turns and straighten, turned by the view's
-         * [viewRotationDegrees] clockwise. Its [degrees] is the rotation that keeps a new rectangle upright on screen.
+         * The image as shown after flips, quarter turns and straighten, with the view unrotated. Its [degrees] is the
+         * rotation that keeps a new rectangle upright on the shown image.
          */
         fun shown(
             imageSize: ImageSize,
             transform: ImageTransform,
-            viewRotationDegrees: Float = 0f,
         ): SnapFrame {
-            val radians = viewRotationDegrees * PI / 180.0
-            val ahead = Point((REACH * cos(radians)).toFloat(), (-REACH * sin(radians)).toFloat())
             val origin = outputToSource(Point.Zero, imageSize, transform)
-            return of(outputToSource(ahead, imageSize, transform) - origin)
+            return of(outputToSource(Point(REACH.toFloat(), 0f), imageSize, transform) - origin)
         }
 
         /** Along the ruler at [rulerDegrees], so a rectangle drawn with the ruler on lies along it, as frame 8's note asks. */
@@ -257,7 +254,8 @@ fun regionHandles(
 
 /**
  * Drags the [edges] of the region's box in [frame] to [finger] and stretches every part with them. An edge stops
- * [MIN_LAYER_SIZE] short of the opposite one rather than passing it. With [targets], the moving edges snap as
+ * [MIN_LAYER_SIZE] short of the opposite one rather than passing it, and sooner when a narrower part would fall below
+ * that size, so every result is a region the editor keeps. With [targets], the moving edges snap as
  * [snapResize] does. A rectangle or ellipse turned against the frame keeps its rotation and stretches along its own
  * axes by the frame's stretch measured on them, which is close for small turns and keeps it a rectangle or ellipse.
  */
@@ -280,9 +278,35 @@ fun resizeRegion(
         )
     val snap = targets?.let { snapResize(wanted, edges, it.near(wanted, tolerance), tolerance) }
     val result = snap?.box ?: wanted
-    val fitted = parts.map { it.copy(primitive = it.primitive.fitted(box, result, frame)) }
-    return RegionSnap(fitted, snap?.guides.orEmpty().map { it.fromFrame(frame) }, snap?.snapped == true)
+
+    fun fit(to: Rect) = parts.map { it.copy(primitive = it.primitive.fitted(box, to, frame)) }
+    val fitted = fit(result)
+    if (fitted.isValidRegion() || !parts.isValidRegion()) {
+        return RegionSnap(fitted, snap?.guides.orEmpty().map { it.fromFrame(frame) }, snap?.snapped == true)
+    }
+    // A part narrower than the box reaches the floor first, so the edges stop where that part keeps 1 pixel
+    var low = 0f
+    var high = 1f
+    repeat(FLOOR_STEPS) {
+        val mid = (low + high) / 2f
+        if (fit(result.towards(box, mid)).isValidRegion()) high = mid else low = mid
+    }
+    return RegionSnap(fit(result.towards(box, high)), emptyList(), false)
 }
+
+private fun Rect.towards(
+    other: Rect,
+    fraction: Float,
+): Rect =
+    Rect(
+        left = left + (other.left - left) * fraction,
+        top = top + (other.top - top) * fraction,
+        right = right + (other.right - right) * fraction,
+        bottom = bottom + (other.bottom - bottom) * fraction,
+    )
+
+/** Halvings in the search for the smallest box that keeps every part, about a millionth of the drag. */
+private const val FLOOR_STEPS = 20
 
 /** A stroke after a snap, with the guides to draw in source pixels. */
 data class StrokeSnap(

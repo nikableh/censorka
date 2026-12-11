@@ -762,10 +762,12 @@ class EditorViewModel(
         // Undo back to the opened image still counts, since an export may have saved a later step
         val updated = draft.copy(history = history, hasUnexportedChanges = true)
         session.value = Session.Open(updated)
-        // A selected layer that an undo or delete took away stays unselected when a redo brings it back
+        // A selected or checked layer that an undo or delete took away stays unselected when a redo brings it back
         controls.update {
             val selected = it.selectedLayer
-            if (selected != null && history.document.layer(selected) == null) it.copy(selectedLayer = null, adjustOpen = false) else it
+            val checked = it.checked.filterTo(mutableSetOf()) { id -> history.document.layer(id) != null }
+            val kept = if (checked.size == it.checked.size) it else it.copy(checked = checked)
+            if (selected != null && history.document.layer(selected) == null) kept.copy(selectedLayer = null, adjustOpen = false) else kept
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }

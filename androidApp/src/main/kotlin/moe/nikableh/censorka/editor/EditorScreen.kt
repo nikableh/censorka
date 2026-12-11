@@ -377,7 +377,6 @@ private fun ReadyCanvas(
                 editState = editState,
                 viewScale = screenScale / density,
                 density = density,
-                viewRotation = viewState.rotationDegrees,
                 sourceToScreen = sourceToScreen,
                 actions = actions,
                 image = images?.redacted,

@@ -437,6 +437,19 @@ class EditorLayersTest {
         }
 
     @Test
+    fun aCheckedLayerDeletedFromItsRowComesBackUnchecked() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerChecked(one)
+            editor.viewModel.onLayerDeleteClicked(one)
+            advanceUntilIdle()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertNotNull(editor.ready().document.layer(one))
+            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+        }
+
+    @Test
     fun reorderMovesInTheBottomFirstList() =
         runTest(dispatcher) {
             val editor = editor { it.updateLayer(three) { layer -> layer.copy(locked = true) } }

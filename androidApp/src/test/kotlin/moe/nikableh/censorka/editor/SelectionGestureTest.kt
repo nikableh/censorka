@@ -156,6 +156,59 @@ class SelectionGestureTest {
     }
 
     @Test
+    fun holdingBeforeDraggingTheSelectedLayerStillMovesIt() {
+        val history = EditorFixtures.fiveLayers
+        val document = history.document
+        val id = document.layers[2].id
+        val changes = mutableListOf<LayerId>()
+        var longPresses = 0
+        show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onLayerChange = { layer, _ -> changes += layer },
+                        onImageLongPress = { _, _ -> longPresses++ },
+                    ),
+            )
+        }
+        holdThenDrag(onBar(STROKE_3))
+        assertEquals(0, longPresses)
+        assertEquals(listOf(id), changes)
+    }
+
+    @Test
+    fun holdingBeforeDraggingTheLiveSelectionStillMovesIt() {
+        val history = EditorFixtures.fiveLayers
+        val centre = EditorFixtures.paper(STROKE_3.first, STROKE_3.second)
+        val parts = listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(centre, 120f, 60f, 0f)))
+        val changes = mutableListOf<List<RegionPart>>()
+        var longPresses = 0
+        show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = SelectionState(parts = parts))) { _, _ ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onSelectionChange = { changes += it },
+                        onImageLongPress = { _, _ -> longPresses++ },
+                    ),
+            )
+        }
+        holdThenDrag(onBar(STROKE_3))
+        assertEquals(0, longPresses)
+        assertEquals(1, changes.size)
+    }
+
+    /** A finger held still past the long press timeout on [at], then dragged 50 dp down and lifted. */
+    private fun holdThenDrag(at: Pair<Float, Float>) {
+        compose.onRoot().performTouchInput { down(0, dp(at)) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput {
+            repeat(10) { moveBy(0, Offset(0f, 15f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
     fun longPressOnANudgeArrowNudgesTen() {
         val history = EditorFixtures.fiveLayers
         val document = history.document
@@ -186,6 +239,9 @@ class SelectionGestureTest {
         const val DENSITY = 3f
         const val IMAGE_LEFT = 16f
         const val IMAGE_TOP = 181f
+
+        /** Past the 400 ms long press timeout. */
+        const val HOLD_MILLIS = 1000L
 
         /** 8 dp of snap at the fit's half dp per source pixel. */
         const val SNAP_REACH = 16f

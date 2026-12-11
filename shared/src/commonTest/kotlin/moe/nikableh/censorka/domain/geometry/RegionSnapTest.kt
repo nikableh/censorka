@@ -39,15 +39,13 @@ class RegionSnapTest {
     }
 
     @Test
-    fun theShownFrameFollowsStraightenTurnsFlipsAndTheView() {
+    fun theShownFrameFollowsStraightenTurnsAndFlips() {
         assertDegrees(0f, SnapFrame.shown(size, identity).degrees)
         // The image turns clockwise by 10, so a shape upright on screen turns counterclockwise on the source
         assertDegrees(-10f, SnapFrame.shown(size, ImageTransform(straightenDegrees = 10f)).degrees)
         assertDegrees(-90f, SnapFrame.shown(size, ImageTransform(quarterTurns = 1)).degrees)
         assertDegrees(180f, SnapFrame.shown(size, ImageTransform(flipHorizontal = true)).degrees)
         assertDegrees(0f, SnapFrame.shown(size, ImageTransform(flipVertical = true)).degrees)
-        assertDegrees(-30f, SnapFrame.shown(size, identity, viewRotationDegrees = 30f).degrees)
-        assertDegrees(-40f, SnapFrame.shown(size, ImageTransform(straightenDegrees = 10f), viewRotationDegrees = 30f).degrees)
     }
 
     @Test
@@ -241,6 +239,18 @@ class RegionSnapTest {
         val floor = assertIs<RegionPrimitive.Rectangle>(crossed.parts.single().primitive)
         assertClose(MIN_LAYER_SIZE, floor.width, 0.01f)
         assertClose(MIN_LAYER_SIZE, floor.height, 0.01f)
+    }
+
+    @Test
+    fun aResizeStopsWhereTheNarrowestPartKeepsOnePixel() {
+        // 100 px wide in all, one part 10 px wide, so the box stops at 10 px rather than 1
+        val parts = region(add(rectangle(0f, 0f, 90f, 50f)), add(rectangle(90f, 0f, 100f, 50f))).parts
+
+        val squeezed = resizeRegion(parts, upright, setOf(BoxEdge.Right), Point(6f, 25f))
+        assertTrue(squeezed.parts.isValidRegion())
+        val narrow = assertIs<RegionPrimitive.Rectangle>(squeezed.parts[1].primitive)
+        assertClose(MIN_LAYER_SIZE, narrow.width, 0.01f)
+        assertClose(10f, regionBox(squeezed.parts, upright)!!.width, 0.01f)
     }
 
     @Test
