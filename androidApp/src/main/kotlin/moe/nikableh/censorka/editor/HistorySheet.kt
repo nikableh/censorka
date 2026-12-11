@@ -10,32 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
-import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
@@ -44,45 +34,26 @@ import moe.nikableh.censorka.ui.editor.HistoryState
 import moe.nikableh.censorka.ui.editor.StepPosition
 
 /** Frame 31. Newest step on top. Tapping a step goes back to it, and the steps above it grey out until the next edit. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorySheet(
     history: HistoryState,
     onStepClick: (Int) -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = Radii.extraLargeIncreased, topEnd = Radii.extraLargeIncreased),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = Color.Transparent,
-        tonalElevation = Elevations.none,
-        dragHandle = { SheetHandle() },
-    ) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+        SheetTitle(stringResource(R.string.history_title))
+        Text(
+            text = stringResource(R.string.history_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Spacing.s4),
+        )
         Column(
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = Spacing.s20, end = Spacing.s20, bottom = Sizes.bottomInset),
+            modifier = Modifier.padding(top = Spacing.s16),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s4),
         ) {
-            Text(
-                text = stringResource(R.string.history_title),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.history_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.s4),
-            )
-            Column(
-                modifier = Modifier.padding(top = Spacing.s16),
-                verticalArrangement = Arrangement.spacedBy(Spacing.s4),
-            ) {
-                history.rows.forEach { row -> HistoryStepRow(row = row, onClick = { onStepClick(row.index) }) }
-            }
+            history.rows.forEach { row -> HistoryStepRow(row = row, onClick = { onStepClick(row.index) }) }
         }
     }
 }

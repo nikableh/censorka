@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -27,10 +28,14 @@ import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
+import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EditorScreen
 import moe.nikableh.censorka.settings.SettingsActions
 import moe.nikableh.censorka.settings.SettingsScreen
@@ -42,6 +47,8 @@ import moe.nikableh.censorka.ui.about.AboutUiState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -139,6 +146,95 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorStyle() =
+        shoot("editor_style", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    sheet = EditorSheet.Style,
+                    newLayerStyle = BlurStyle,
+                    styleSheet = StyleSheetState(StyleTarget.NewLayers, BlurStyle),
+                ),
+            )
+        })
+
+    @Test
+    fun editorStyleColour() = shoot("editor_style_colour", { EditorContent(colourSheetState()) })
+
+    @Test
+    fun editorCustomColour() =
+        shoot("editor_custom_colour", {
+            EditorContent(
+                colourSheetState().copy(
+                    dialog = EditorDialog.CustomColour(currentRgb = 0x000000, text = "1C2B3A", confirm = Availability.Available),
+                ),
+            )
+        })
+
+    @Test
+    fun editorBrush() =
+        shoot("editor_brush", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    sheet = EditorSheet.Brush,
+                    brush = Brush(tip = TipShape.Square, caps = EndCaps.Flat, fixedSizeOnScreen = true),
+                ),
+            )
+        })
+
+    @Test
+    fun editorStrokeStyle() {
+        val history = EditorFixtures.fourLayers
+        val layer = history.document.layers[2]
+        shoot("editor_stroke_style", {
+            EditorContent(
+                EditorFixtures.ready(
+                    history,
+                    sheet = EditorSheet.LayerStyle(layer.id),
+                    brush = SquareBrush,
+                    styleSheet =
+                        StyleSheetState(
+                            StyleTarget.Layer(layer.id, layer.ref),
+                            layer.style,
+                            strokeWidth = (layer.shape as LayerShape.Stroke).width,
+                        ),
+                    recentColours = RecentColours,
+                ),
+            )
+        })
+    }
+
+    @Test
+    fun editorLoupe() =
+        shoot("editor_loupe", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
+            // Frame 16 draws the stroke from the receipt's left edge up to the finger, which is still down
+            compose.onRoot().performTouchInput {
+                val path = listOf(84f to 384f, 110f to 372f, 132f to 364f, 152f to 346f, 172f to 334f, 189.7f to 318.9f)
+                down(0, dp(path.first()))
+                path.drop(1).forEach { moveTo(0, dp(it)) }
+            }
+        }
+
+    @Test
+    fun editorEyedropper() {
+        val state =
+            EditorFixtures.ready(
+                EditorFixtures.twoBars,
+                sheet = EditorSheet.Style,
+                styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+                pickingColour = true,
+            )
+        shoot("editor_eyedropper", { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
+            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
+            compose.onRoot().performTouchInput {
+                down(0, dp(264f to 404f))
+                moveTo(0, dp(260f to 400f))
+            }
+        }
+    }
+
+    @Test
     fun startRestoreFailed() = shoot("start_restore_failed", { StartContent(true, DraftCard.Damaged) })
 
     @Test
@@ -222,13 +318,27 @@ class ScreenshotTest(
     private fun EditorContent(
         state: EditorUiState.Ready,
         comparing: Boolean = false,
+        pixels: EditorPixels = EditorPixels.None,
     ) = EditorScreen(
         state = state,
         images = remember(state.document) { EditorFixtures.images(state.document) },
         comparing = comparing,
         viewState = remember { CanvasViewState() },
         actions = EditorActions(),
+        pixels = pixels,
     )
+
+    /** Frame 32: solid black with a picked paper colour and a custom navy in the row. */
+    private fun colourSheetState() =
+        EditorFixtures.ready(
+            EditorFixtures.idleHistory,
+            sheet = EditorSheet.Style,
+            styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+            recentColours = RecentColours,
+        )
+
+    /** Frame coordinates in dp, which include the 44 dp status bar, as pixels at xxhdpi. */
+    private fun dp(point: Pair<Float, Float>) = Offset(point.first * DENSITY, point.second * DENSITY)
 
     private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
@@ -249,6 +359,9 @@ class ScreenshotTest(
     companion object {
         private const val COMMIT = "3f9c2a1e"
         private val SquareBrush = Brush(tip = TipShape.Square)
+        private val BlurStyle = RedactionStyle.Blur(strength = 0.6f)
+        private val RecentColours = listOf(0xEDEBE3, 0x1C2B3A)
+        private const val DENSITY = 3f
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

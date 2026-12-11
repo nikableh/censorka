@@ -421,9 +421,9 @@ From milestone 2, 2026-12-11.
 - **Text layout.** Token styles put half the leading above and half below every line, as CSS does in the frames. Compose's default trims it from the first and last line, which made every text block a few dp shorter than its frame
 - **Dialog position.** The frames draw the Settings dialogs about 50 dp above where the system centres them
 - **Copy confirmation.** On Android 13 and later the system shows its own clipboard confirmation, so the Commit copied snackbar of frame 44b appears beside it. Kept as drawn until the design decides
-- **Inert controls.** Default style and Default brush draw as in the frames and do nothing until the editor's style and brush sheets exist. Paste image and Open image work since milestone 4
+- **Inert controls.** Default style and Default brush draw as in the frames and do nothing yet. Paste image and Open image work since milestone 4
 - **Adaptive icon folder.** The launcher icon XML lives in `res/mipmap`. In `mipmap-anydpi` AGP 9.5.3 dropped it from the build, and `mipmap-anydpi-v26` fails lint's `ObsoleteSdkInt` at `minSdk` 33
-- **Screenshots.** `./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records 54 images into `androidApp/src/test/screenshots`, eighteen screens and dialogs in light, dark and Russian. `verifyRoborazzi` is not part of `check`, because images recorded on Windows may differ from a Linux CI run
+- **Screenshots.** `./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records 78 images into `androidApp/src/test/screenshots`, twenty-six screens and dialogs in light, dark and Russian. `verifyRoborazzi` is not part of `check`, because images recorded on Windows may differ from a Linux CI run
 
 ## Document model results
 
@@ -489,7 +489,15 @@ From milestone 4, 2026-12-11. Calls the doc and the frames left open, each with 
 - **Paste.** Paste reads the clipboard image URI at the tap. If the clipboard no longer holds a `content:` one, the start screen shows the sticky "The image could not be opened" message and the draft stays
 - **Open image grant.** Open image asks for a persistable read and write grant, and keeps a read grant when the provider refuses write. The editor reads only the copy in the draft folder, so a lost grant does not break a restore
 - **Failed editor.** A draft whose source no longer decodes, or that fails to load, shows a failure screen with the reason and a Back button. Back from it leaves without the close step, because there is nothing to export
-- **Inert controls.** Export, the Layers button, the brush size and tip chips, Select, Ruler, Crop and the new layer style button draw as frame 2 does and do nothing yet. Their sheets and tools arrive in milestones 4.2 and later
+- **Live stroke.** A stroke in progress is drawn in Compose over the preview, in source pixels mapped through the image transform and the view, with the tip's join and the caps the export rasterizer uses. Solid shows its colour. Blur and pixelate show the preview under that blur or pixelate inside the path, from an effect image of the whole preview made off the main thread for the style and the width rounded to quarter octaves. Until it is ready, and for smart fill without a preview, the path shows the translucent ink overlay, and smart fill shows the median of the preview under up to 64 of its points. The committed path stays drawn until the new preview arrives, or for 5 seconds. A second finger drops the stroke, and the rest of that gesture moves the view. The alternative was rendering each move through the shared renderer, which a 50 MP photo cannot keep up with
+- **Loupe.** It shows while drawing when the Settings loupe flag is on, and always while the eyedropper aims. It is 128 dp across, 104 dp above the finger for the brush and 120 dp for the eyedropper, and flips below the finger near the top of the screen. The brush loupe shows the scene at 2.5 times with the brush's outline. The eyedropper loupe shows the 24 by 24 source pixels around the aim at 8 dp each, turned with the view, read at full resolution through `renderRegion` with the latest aim winning. A pick on lift waits for that pixel's read. The alternative was sampling the downsampled preview, which frame 34's note rules out
+- **Eyedropper mode.** The sheet it came from leaves the screen without closing, so the style step stays open, and returns after a pick or Cancel. System back while aiming cancels the pick, as Cancel does
+- **Text hint.** "Got it" on frame 3's hint hides it for as long as the editor screen lives, including rotation, and it shows again on the next image. The alternative was a Settings flag, which would change the settings format
+- **Long segment labels.** A segmented row whose labels do not fit on one line becomes two rows of two, as Change style does in Russian. The alternative was cutting the labels short
+- **Brush size label.** The size chip and the brush sheet say px even while Fixed size on screen is on, as frame 4 does, though the number is then dp
+- **Sheet height.** Each sheet is as tall as its content, so frame 32's solid sheet is shorter than frame 3's blur sheet. Frame 32 keeps frame 3's height
+- **Stroke width and colour sheet.** Frame 35's sheet opens from `EditorSheet.LayerStyle`, which the layer menu of milestone 4.4 sets. Until then a screenshot fixture is its only way in
+- **Inert controls.** Export, the Layers button, Select, Ruler and Crop draw as frame 2 does and do nothing yet. The brush size and tip chips open frame 4 and the style button opens frame 3 since milestone 4.2. Default style and Default brush in Settings still do nothing
 
 ## Build order
 

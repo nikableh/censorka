@@ -1,0 +1,243 @@
+package moe.nikableh.censorka.editor
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import moe.nikableh.censorka.R
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.OverlayColors
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.SpecGaps
+import moe.nikableh.censorka.theme.Strokes
+import kotlin.math.roundToInt
+
+/**
+ * Where the loupe goes for a finger at [touch]: [offset] above it, or as far below when that would cross [top].
+ * Frame 16's note moves it to the other side near the top edge.
+ */
+fun loupeCentre(
+    touch: Offset,
+    offset: Float,
+    radius: Float,
+    top: Float,
+): Offset = if (touch.y - offset - radius < top) Offset(touch.x, touch.y + offset) else Offset(touch.x, touch.y - offset)
+
+/** Frame 16. The view under the finger at 2.5 times, a lime crosshair and the brush outline at its size on screen. */
+@Composable
+fun BrushLoupe(
+    touch: Offset,
+    top: Float,
+    brushScreenWidth: Float,
+    drawScene: DrawScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val overlay = CensorkaTheme.colors.overlay
+    Canvas(modifier.fillMaxSize()) {
+        drawTouchMarker(touch)
+        val radius = SpecGaps.loupeDiameter.toPx() / 2
+        val centre = loupeCentre(touch, SpecGaps.loupeOffset.toPx(), radius, top)
+        drawLoupeFrame(centre, radius) {
+            withTransform({
+                translate(centre.x, centre.y)
+                scale(SpecGaps.LOUPE_ZOOM, SpecGaps.LOUPE_ZOOM, pivot = Offset.Zero)
+                translate(-touch.x, -touch.y)
+            }) { drawScene() }
+        }
+        val outline = brushScreenWidth * SpecGaps.LOUPE_ZOOM / 2
+        drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
+        drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
+        val arm = SpecGaps.loupeCrosshair.toPx() / 2
+        val stroke = Strokes.regular.toPx()
+        drawLine(overlay.accent, centre - Offset(arm, 0f), centre + Offset(arm, 0f), stroke)
+        drawLine(overlay.accent, centre - Offset(0f, arm), centre + Offset(0f, arm), stroke)
+    }
+}
+
+/**
+ * Frame 34. Full resolution source pixels at 8 dp each on a grid, turned as the canvas shows them, with the picked
+ * pixel boxed and its colour in a readout below.
+ */
+@Composable
+fun EyedropperLoupe(
+    touch: Offset,
+    top: Float,
+    patch: ColourPatch?,
+    pixel: IntOffset?,
+    sourceToScreen: Matrix,
+    screenScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val overlay = CensorkaTheme.colors.overlay
+    val density = LocalDensity.current
+    val radius = with(density) { SpecGaps.loupeDiameter.toPx() / 2 }
+    val centre = loupeCentre(touch, with(density) { SpecGaps.eyedropperLoupeOffset.toPx() }, radius, top)
+    Box(modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawTouchMarker(touch)
+            drawLoupeFrame(centre, radius) {
+                if (patch == null || pixel == null) return@drawLoupeFrame
+                val cell = SpecGaps.eyedropperCell.toPx()
+                val zoom = cell / screenScale
+                val middle = sourceToScreen.map(Offset(pixel.x + 0.5f, pixel.y + 0.5f))
+                withTransform({
+                    translate(centre.x, centre.y)
+                    scale(zoom, zoom, pivot = Offset.Zero)
+                    translate(-middle.x, -middle.y)
+                    transform(sourceToScreen)
+                }) {
+                    val rect = patch.rect
+                    drawImage(
+                        image = patch.bitmap,
+                        srcOffset = IntOffset.Zero,
+                        srcSize = IntSize(patch.bitmap.width, patch.bitmap.height),
+                        dstOffset = IntOffset(rect.left, rect.top),
+                        dstSize = IntSize(rect.width, rect.height),
+                        filterQuality = FilterQuality.None,
+                    )
+                    val line = Strokes.hairline.toPx() / cell
+                    for (x in rect.left..rect.right) {
+                        drawLine(
+                            overlay.inkFaint,
+                            Offset(x.toFloat(), rect.top.toFloat()),
+                            Offset(x.toFloat(), rect.bottom.toFloat()),
+                            line,
+                        )
+                    }
+                    for (y in rect.top..rect.bottom) {
+                        drawLine(
+                            overlay.inkFaint,
+                            Offset(rect.left.toFloat(), y.toFloat()),
+                            Offset(rect.right.toFloat(), y.toFloat()),
+                            line,
+                        )
+                    }
+                    // The box sits on the picked pixel, its 2 dp border outside the 8 dp cell as frame 34 draws it
+                    val border = Strokes.regular.toPx() / cell
+                    val keyline = Strokes.hairline.toPx() / cell
+                    val inset = border / 2
+                    drawRect(
+                        overlay.ink,
+                        Offset(pixel.x - border - keyline / 2, pixel.y - border - keyline / 2),
+                        Size(1 + 2 * border + keyline, 1 + 2 * border + keyline),
+                        style = Stroke(keyline),
+                    )
+                    drawRect(overlay.paper, Offset(pixel.x - inset, pixel.y - inset), Size(1 + border, 1 + border), style = Stroke(border))
+                }
+            }
+        }
+        val rgb = if (patch != null && pixel != null) patch.rgbAt(pixel) else null
+        if (rgb != null) {
+            val gap = with(density) { Spacing.s10.toPx() }
+            Readout(
+                rgb = rgb,
+                modifier =
+                    Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place((centre.x - placeable.width / 2f).roundToInt(), (centre.y + radius + gap).roundToInt())
+                        }
+                    },
+            )
+        }
+    }
+}
+
+/** The swatch and hex under the eyedropper loupe. */
+@Composable
+private fun Readout(
+    rgb: Int,
+    modifier: Modifier = Modifier,
+) {
+    val overlay = CensorkaTheme.colors.overlay
+    val hex = stringResource(R.string.colour_hex, rgb)
+    Row(
+        modifier =
+            modifier
+                .height(Sizes.pill)
+                .background(overlay.pill, CircleShape)
+                .padding(start = Spacing.s6, end = Spacing.s12)
+                .clearAndSetSemantics {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+    ) {
+        Box(
+            Modifier
+                .size(SpecGaps.readoutSwatch)
+                .background(overlay.paper, CircleShape)
+                .padding(Strokes.hairline)
+                .background(Color(OPAQUE or rgb), CircleShape),
+        )
+        Text(text = hex, style = CensorkaTheme.extras.monoSmall, color = overlay.paper)
+    }
+}
+
+/** The 44 dp ring under the finger in frames 16 and 34. */
+private fun DrawScope.drawTouchMarker(touch: Offset) {
+    val overlay = OverlayPalette
+    val radius = Sizes.control.toPx() / 2
+    val border = Strokes.regular.toPx()
+    drawCircle(overlay.inkSoft, radius, touch)
+    drawCircle(overlay.paper, radius - border / 2, touch, style = Stroke(border))
+    drawCircle(overlay.ink, radius + Strokes.overlayKeyline.toPx() / 2, touch, style = Stroke(Strokes.overlayKeyline.toPx()))
+}
+
+/** The `elevation.overlay` ring and shadow around a loupe, with [content] clipped to it. */
+private fun DrawScope.drawLoupeFrame(
+    centre: Offset,
+    radius: Float,
+    content: DrawScope.() -> Unit,
+) {
+    val overlay = OverlayPalette
+    val white = Strokes.thick.toPx()
+    val ink = Strokes.regular.toPx()
+    drawIntoCanvas { canvas ->
+        val paint =
+            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = overlay.ink.toArgb()
+                setShadowLayer(SpecGaps.loupeShadowBlur.toPx() / 2, 0f, SpecGaps.loupeShadowY.toPx(), SpecGaps.loupeShadow.toArgb())
+            }
+        canvas.nativeCanvas.drawCircle(centre.x, centre.y, radius + white + ink, paint)
+    }
+    drawCircle(overlay.ink, radius + white + ink, centre)
+    drawCircle(overlay.paper, radius + white, centre)
+    val clip = Path().apply { addOval(Rect(centre, radius)) }
+    clipPath(clip) {
+        drawRect(overlay.ink, centre - Offset(radius, radius), Size(radius * 2, radius * 2))
+        content()
+    }
+}
+
+private val OverlayPalette = OverlayColors
+private const val OPAQUE = 0xFF000000.toInt()

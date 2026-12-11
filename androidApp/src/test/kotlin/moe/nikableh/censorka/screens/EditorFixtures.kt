@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -28,10 +29,12 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
+import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
 import moe.nikableh.censorka.editor.EditorImages
+import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
@@ -39,6 +42,7 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -156,15 +160,50 @@ object EditorFixtures {
             renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined)
         }.redacted.asImageBitmap()
 
+    /** Frame 34: the receipt's two top lines under black bars. */
+    val twoBars: History by lazy {
+        var history = History.start(Document(imageSize))
+        var doc = history.document
+        listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f)).forEach { shape ->
+            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            history = history.record(HistoryLabel.AddStroke(layer.ref), next)
+            doc = next
+        }
+        history
+    }
+
+    val empty: History = History.start(Document(imageSize))
+
+    /** What the eyedropper reads: the real renderer over the full size photo. */
+    fun pixels(document: Document): EditorPixels =
+        object : EditorPixels {
+            override suspend fun region(rect: PixelRect): Pixels? = renderer.renderRegion(document, sampler, rect)
+
+            override suspend fun brushEffect(
+                redacted: ImageBitmap,
+                style: RedactionStyle,
+                strokeWidth: Float,
+                previewScale: Float,
+            ): ImageBitmap? = null
+        }
+
     fun ready(
         history: History,
         sheet: EditorSheet? = null,
         dialog: EditorDialog? = null,
         brush: Brush = Brush(),
+        newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
+        styleSheet: StyleSheetState? = null,
+        recentColours: List<Int> = emptyList(),
+        pickingColour: Boolean = false,
     ) = EditorUiState.Ready(
         document = history.document,
         sourcePath = "/draft/source",
         brush = brush,
+        newLayerStyle = newLayerStyle,
+        styleSheet = styleSheet,
+        recentColours = recentColours,
+        pickingColour = pickingColour,
         layersPanel =
             LayersPanelState(
                 rows = emptyList(),
@@ -198,7 +237,8 @@ object EditorFixtures {
     private fun bar(
         top: Float,
         width: Float,
-    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = 12f, round = false)
+        height: Float = 12f,
+    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = height, round = false)
 
     private fun region(
         left: Float,

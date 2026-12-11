@@ -12,6 +12,7 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.PaletteColour
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
@@ -55,6 +56,7 @@ private fun colourName(rgb: Int): String =
     when (rgb and 0xFFFFFF) {
         0x000000 -> stringResource(R.string.colour_black)
         0xFFFFFF -> stringResource(R.string.colour_white)
+        PaletteColour.Grey.rgb -> stringResource(R.string.colour_grey)
         else -> stringResource(R.string.colour_hex, rgb and 0xFFFFFF)
     }
 

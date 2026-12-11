@@ -2,11 +2,23 @@ package moe.nikableh.censorka.render
 
 import android.graphics.Bitmap
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.render.Mask
+import moe.nikableh.censorka.domain.render.PixelRect
+import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.StrengthFloor
+import moe.nikableh.censorka.domain.render.blur
+import moe.nikableh.censorka.domain.render.pixelate
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import java.io.IOException
 
@@ -46,4 +58,56 @@ class PreviewRendering(
         } catch (e: IOException) {
             null
         }
+
+    /** What the user sees inside [rect] at full resolution. Null when the source can no longer be read. */
+    suspend fun region(
+        document: Document,
+        sampler: SourceSampler,
+        rect: PixelRect,
+    ): Pixels? =
+        try {
+            renderer.renderRegion(document, sampler, rect)
+        } catch (e: IOException) {
+            null
+        }
+
+    /**
+     * [redacted] blurred or pixelated all over, as a stroke [strokeWidth] source pixels wide in [style] would be.
+     * [previewScale] is preview pixels per source pixel. The pixelate grid starts at the preview's corner rather than
+     * the stroke's, which only a stroke in progress shows.
+     */
+    suspend fun brushEffect(
+        redacted: Bitmap,
+        style: RedactionStyle,
+        strokeWidth: Float,
+        previewScale: Float,
+    ): Bitmap? =
+        withContext(compute) {
+            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), strokeWidth, TipShape.Round, EndCaps.Round)
+            val pixels = Pixels(redacted.width, redacted.height)
+            redacted.getPixels(pixels.argb, 0, redacted.width, 0, 0, redacted.width, redacted.height)
+            val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })
+            when (style) {
+                is RedactionStyle.Blur -> {
+                    blur(pixels, mask, StrengthFloor.blurSigma(shape, style.strength) * previewScale)
+                }
+
+                is RedactionStyle.Pixelate -> {
+                    pixelate(
+                        pixels,
+                        mask,
+                        StrengthFloor.pixelateBlock(shape, style.strength) * previewScale,
+                        0f,
+                        0f,
+                    )
+                }
+
+                else -> {
+                    return@withContext null
+                }
+            }
+            Bitmap.createBitmap(pixels.argb, pixels.width, pixels.height, Bitmap.Config.ARGB_8888)
+        }
 }
+
+private const val FULL: Byte = -1

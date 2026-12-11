@@ -107,6 +107,12 @@ class ThemeTokensTest {
         val handle = numbersIn(text("components.sheet.handle"))
         assertDp("components.sheet.handle width", handle[0], ComponentSizes.sheetHandleWidth)
         assertDp("components.sheet.handle height", handle[1], ComponentSizes.sheetHandleHeight)
+        assertDp("components.styleCard.height", leaf("components.styleCard.height"), ComponentSizes.styleCardHeight)
+        assertDp("components.styleCard.tile", numbersIn(text("components.styleCard.tile"))[0], ComponentSizes.styleCardTile)
+        assertDp("components.swatch.dot", leaf("components.swatch.dot"), ComponentSizes.swatchDot)
+        assertDp("components.slider.track", leaf("components.slider.track"), ComponentSizes.sliderTrack)
+        assertDp("components.slider.handle width", numbersIn(text("components.slider.handle"))[0], ComponentSizes.sliderHandleWidth)
+        assertDp("components.swatch.selectedDot", leaf("components.swatch.selectedDot"), ComponentSizes.swatchSelectedDot)
     }
 
     private fun text(path: String): String =

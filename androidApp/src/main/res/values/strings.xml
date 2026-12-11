@@ -190,4 +190,40 @@
         <item quantity="one">The %d redaction layer will be lost. The original image is not changed.</item>
         <item quantity="other">The %d redaction layers will be lost. The original image is not changed.</item>
     </plurals>
+    <string name="style_strength_value" translatable="false">%1$d%%</string>
+    <string name="style_title">Redaction style</string>
+    <string name="style_name_solid">Solid</string>
+    <string name="style_name_blur">Blur</string>
+    <string name="style_name_pixelate">Pixelate</string>
+    <string name="style_name_smart_fill">Smart fill</string>
+    <string name="style_strength">Strength</string>
+    <string name="style_hint">Blur and pixelate over text can sometimes be reversed. Use solid or smart fill for text.</string>
+    <string name="style_hint_dismiss">Got it</string>
+    <string name="style_colour">Colour</string>
+    <string name="style_width">Width</string>
+    <string name="layer_style_subtitle">Changes show at once. Undo reverts them in one step.</string>
+    <string name="colour_grey">grey</string>
+    <string name="palette_black">Black</string>
+    <string name="palette_white">White</string>
+    <string name="palette_grey">Grey</string>
+    <string name="colour_recent">Recent colour, #%1$06X</string>
+    <string name="colour_custom">Custom colour</string>
+    <string name="colour_pick">Pick a colour from the image</string>
+    <string name="brush_title">Brush</string>
+    <string name="brush_size">Size</string>
+    <string name="brush_tip">Tip</string>
+    <string name="brush_caps">End caps</string>
+    <string name="brush_tip_round">Round</string>
+    <string name="brush_tip_square">Square</string>
+    <string name="brush_caps_round">Round</string>
+    <string name="brush_caps_flat">Flat</string>
+    <string name="brush_fixed_size">Fixed size on screen</string>
+    <string name="brush_fixed_size_supporting">Zoom in for a finer stroke</string>
+    <string name="custom_colour_title">Custom colour</string>
+    <string name="custom_colour_square">Saturation and brightness</string>
+    <string name="custom_colour_hue">Hue</string>
+    <string name="custom_colour_hex">Hex colour</string>
+    <string name="action_done">Done</string>
+    <string name="eyedropper_title">Pick a colour</string>
+    <string name="eyedropper_hint">Drag to aim, lift to pick</string>
 </resources>

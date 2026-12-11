@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -70,6 +72,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
@@ -130,7 +133,10 @@ fun EditorTopBar(
                     onClick = {},
                 )
             }
-            Badge(count = layerCount, modifier = Modifier.align(Alignment.TopEnd).offset(x = Spacing.s2, y = -Spacing.s2))
+            // Frame 16 draws no badge while the image has no layers
+            if (layerCount > 0) {
+                Badge(count = layerCount, modifier = Modifier.align(Alignment.TopEnd).offset(x = Spacing.s2, y = -Spacing.s2))
+            }
         }
         // Export arrives with milestone 5. It draws as frame 2 does and does nothing yet.
         Button(
@@ -317,12 +323,13 @@ fun ComparePill(modifier: Modifier = Modifier) {
 
 /**
  * The options row above the toolbar for the brush: size, tip and the Snap pair. It scrolls sideways when a long
- * language does not fit. Size and tip open brush settings in milestone 4.2 and do nothing yet.
+ * language does not fit. Size and tip open brush settings, frame 4.
  */
 @Composable
 fun BrushOptionsRow(
     brush: Brush,
     snapToLayers: Boolean,
+    onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -331,7 +338,7 @@ fun BrushOptionsRow(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-        ) { BrushOptions(brush, snapToLayers, onSnapToLayersClick) }
+        ) { BrushOptions(brush, snapToLayers, onBrushOptionsClick, onSnapToLayersClick) }
     }
 }
 
@@ -339,6 +346,7 @@ fun BrushOptionsRow(
 private fun RowScope.BrushOptions(
     brush: Brush,
     snapToLayers: Boolean,
+    onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
 ) {
     val width = brush.width.roundToInt()
@@ -347,13 +355,14 @@ private fun RowScope.BrushOptions(
         description =
             pluralStringResource(R.plurals.editor_brush_size_description, width, width) + ", " +
                 stringResource(R.string.editor_brush_options),
-        onClick = {},
+        onClick = onBrushOptionsClick,
     ) {
         Box(Modifier.size(SpecGaps.brushDot).background(MaterialTheme.colorScheme.onSurface, dotShape))
         Text(text = stringResource(R.string.editor_brush_size, width), style = MaterialTheme.typography.labelLarge)
     }
-    OptionChip(description = null, onClick = {}) {
-        Text(text = brush.tip.text(), style = MaterialTheme.typography.labelLarge)
+    val tip = brush.tip.text()
+    OptionChip(description = tip + ", " + stringResource(R.string.editor_brush_options), onClick = onBrushOptionsClick) {
+        Text(text = tip, style = MaterialTheme.typography.labelLarge)
     }
     Text(
         text = stringResource(R.string.editor_snap),
@@ -411,12 +420,14 @@ private fun OptionChip(
 }
 
 /**
- * `components.toolbar` and `components.styleButton`, frame 2. Brush is the only tool built in 4.1. Select, Ruler,
- * Crop and the style button draw as drawn and do nothing until their milestones.
+ * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3. Select, Ruler and Crop
+ * draw as drawn and do nothing until their milestones.
  */
 @Composable
 fun EditorToolbar(
+    tool: EditorTool,
     newLayerStyle: RedactionStyle,
+    onStyleClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -434,15 +445,15 @@ fun EditorToolbar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
             ) {
-                ToolItem(R.drawable.ic_brush, stringResource(R.string.editor_tool_brush), selected = true)
-                ToolItem(R.drawable.ic_select, stringResource(R.string.editor_tool_select), selected = false)
+                ToolItem(R.drawable.ic_brush, stringResource(R.string.editor_tool_brush), selected = tool == EditorTool.Brush)
+                ToolItem(R.drawable.ic_select, stringResource(R.string.editor_tool_select), selected = tool == EditorTool.Select)
                 ToolbarDivider()
                 ToolItem(R.drawable.ic_ruler, stringResource(R.string.editor_ruler), selected = false)
                 ToolbarDivider()
                 ToolItem(R.drawable.ic_crop, stringResource(R.string.editor_crop), selected = false)
             }
         }
-        StyleButton(newLayerStyle)
+        StyleButton(newLayerStyle, onStyleClick)
     }
 }
 
@@ -486,10 +497,13 @@ private fun ToolbarDivider() {
 }
 
 @Composable
-private fun StyleButton(style: RedactionStyle) {
+private fun StyleButton(
+    style: RedactionStyle,
+    onClick: () -> Unit,
+) {
     val description = stringResource(R.string.editor_style_button, style.text())
     Surface(
-        onClick = {},
+        onClick = onClick,
         modifier = Modifier.size(Sizes.bar).semantics { contentDescription = description },
         shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.tertiary,
@@ -507,6 +521,53 @@ private fun StyleButton(style: RedactionStyle) {
                     .size(ComponentSizes.styleGlyph)
                     .background(glyph, RoundedCornerShape(ComponentSizes.styleGlyph / 4)),
             )
+        }
+    }
+}
+
+/** Frame 34's strip in place of the toolbar while the eyedropper aims. `components.strip`. */
+@Composable
+fun EyedropperStrip(
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth().height(Sizes.bar),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = Elevations.level4,
+        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = Spacing.s20, end = Spacing.s8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_colorize),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(IconSizes.medium),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(text = stringResource(R.string.eyedropper_title), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(R.string.eyedropper_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.height(Sizes.control),
+                contentPadding = PaddingValues(horizontal = Spacing.s12),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }

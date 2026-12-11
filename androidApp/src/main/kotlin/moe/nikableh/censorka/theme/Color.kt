@@ -175,4 +175,39 @@ object ArtColors {
     val bar = Color(0xFF000000)
     val pageShadowLight = Color(red = 0, green = 0, blue = 0, alpha = 46)
     val pageShadowDark = Color(red = 0, green = 0, blue = 0, alpha = 102)
+
+    /** The paper and text lines in the style card tiles of frame 3 and the brush preview of frame 4. */
+    val tilePaper = Color(0xFFEDEBE3)
+    val tileText = Color(0xFF3B3A36)
+    val tileSmartFill = Color(0xFFE4E1D7)
+    val tileSmartFillEdge = Color(0xFF8A877C)
+
+    /** The pixelate tile's twelve blocks, two rows of six, left to right. */
+    val tileBlocks =
+        listOf(
+            Color(0xFF5A5953),
+            Color(0xFFBEBBB0),
+            Color(0xFF8D8A80),
+            Color(0xFFD9D6CC),
+            Color(0xFF77746B),
+            Color(0xFFA9A69C),
+            Color(0xFFC9C6BB),
+            Color(0xFF6B6962),
+            Color(0xFFDAD7CD),
+            Color(0xFF84817A),
+            Color(0xFFB4B1A6),
+            Color(0xFF5F5D57),
+        )
+
+    /** The hue slider of frame 33. */
+    val hues =
+        listOf(
+            Color(0xFFFF0000),
+            Color(0xFFFFFF00),
+            Color(0xFF00FF00),
+            Color(0xFF00FFFF),
+            Color(0xFF0000FF),
+            Color(0xFFFF00FF),
+            Color(0xFFFF0000),
+        )
 }

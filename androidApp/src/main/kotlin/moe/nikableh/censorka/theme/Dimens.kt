@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -139,6 +140,12 @@ object ComponentSizes {
     val styleGlyph = 28.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
+    val styleCardHeight = 100.dp
+    val styleCardTile = 52.dp
+    val swatchDot = 40.dp
+    val swatchSelectedDot = 36.dp
+    val sliderTrack = 16.dp
+    val sliderHandleWidth = 4.dp
 
     val byName: Map<String, Dp>
         get() =
@@ -165,4 +172,40 @@ object SpecGaps {
 
     /** The swatch dot in the brush size chip, 14 by 14 in frame 2. */
     val brushDot = 14.dp
+
+    /** The brush preview box of frame 4, 80 high. */
+    val brushPreviewHeight = 80.dp
+
+    /** The saturation and brightness square of frame 33, 160 high. */
+    val colourSquareHeight = 160.dp
+
+    /** The knob on frame 33's square, 24 across. */
+    val colourKnob = 24.dp
+
+    /** The current and new colour pair of frame 33, 72 wide. Its height is `size.controlLarge`. */
+    val colourPairWidth = 72.dp
+
+    /** The loupe circle of frames 16 and 34, 128 across. */
+    val loupeDiameter = 128.dp
+
+    /** From the finger to the loupe centre: 104 in frame 16, 120 in frame 34, which fits the readout below the loupe. */
+    val loupeOffset = 104.dp
+    val eyedropperLoupeOffset = 120.dp
+
+    /** The lime crosshair arms in frame 16's loupe, 28 long. */
+    val loupeCrosshair = 28.dp
+
+    /** One source pixel in the eyedropper loupe, frame 34's 8 times zoom. */
+    val eyedropperCell = 8.dp
+
+    /** The swatch in the eyedropper readout, 20 across. */
+    val readoutSwatch = 20.dp
+
+    /** `elevation.overlay`'s drop shadow under a loupe, 0 10 24 at 0.5 black. The token is CSS only. */
+    val loupeShadowY = 10.dp
+    val loupeShadowBlur = 24.dp
+    val loupeShadow = Color(red = 0, green = 0, blue = 0, alpha = 128)
+
+    /** Frame 16 magnifies the view 2.5 times. */
+    const val LOUPE_ZOOM = 2.5f
 }

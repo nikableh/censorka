@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -99,6 +100,24 @@ class CanvasViewState {
         point: Offset,
         fit: CanvasFit,
     ): Offset = fit.outputCentre + (point - fit.centre - pan).rotate(-rotationDegrees) / (zoom * fit.fitScale)
+
+    /** [outputToScreen] as a matrix, for drawing in the output frame. */
+    fun outputToScreenMatrix(fit: CanvasFit): Matrix {
+        val origin = outputToScreen(Offset.Zero, fit)
+        val unitX = outputToScreen(Offset(1f, 0f), fit) - origin
+        val unitY = outputToScreen(Offset(0f, 1f), fit) - origin
+        return Matrix().apply {
+            values[Matrix.ScaleX] = unitX.x
+            values[Matrix.SkewY] = unitX.y
+            values[Matrix.SkewX] = unitY.x
+            values[Matrix.ScaleY] = unitY.y
+            values[Matrix.TranslateX] = origin.x
+            values[Matrix.TranslateY] = origin.y
+        }
+    }
+
+    /** Canvas pixels per output pixel. Output pixels are source pixels, since crop and straighten do not scale. */
+    fun screenScale(fit: CanvasFit): Float = zoom * fit.fitScale
 
     /** Maps a touch to source image pixels, where layer geometry lives. */
     fun screenToSource(
