@@ -111,23 +111,45 @@ class AndroidSourceRegionReaders(
             sampleSize: Int,
         ): Pixels =
             withContext(dispatchers.io) {
-                val area = orientation.storedRect(rect, stored)
-                val options =
-                    BitmapFactory.Options().apply {
-                        inSampleSize = sampleSize.coerceAtLeast(1)
-                        inPreferredConfig = Bitmap.Config.ARGB_8888
-                        inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+                // The contract lets a read come back coarser, which beats failing the editor on a large blur
+                var step = sampleSize.coerceAtLeast(1)
+                var pixels: Pixels? = null
+                while (pixels == null) {
+                    try {
+                        pixels = decode(rect, step)
+                    } catch (e: OutOfMemoryError) {
+                        if (step >= MAX_OOM_STEP) throw IOException("Region $rect did not fit in memory", e)
+                        step *= 2
                     }
-                val bitmap =
-                    guard.reading {
-                        synchronized(decoder) {
-                            decoder.decodeRegion(android.graphics.Rect(area.left, area.top, area.right, area.bottom), options)
-                        }
-                    } ?: throw IOException("Region $area did not decode")
-                val pixels = bitmap.toPixels()
-                bitmap.recycle()
-                orientation.toOriented(pixels)
+                }
+                pixels
             }
+
+        private fun decode(
+            rect: PixelRect,
+            sampleSize: Int,
+        ): Pixels {
+            val area = orientation.storedRect(rect, stored)
+            val options =
+                BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+                }
+            val bitmap =
+                guard.reading {
+                    synchronized(decoder) {
+                        decoder.decodeRegion(android.graphics.Rect(area.left, area.top, area.right, area.bottom), options)
+                    }
+                } ?: throw IOException("Region $area did not decode")
+            val pixels =
+                try {
+                    bitmap.toPixels()
+                } finally {
+                    bitmap.recycle()
+                }
+            return orientation.toOriented(pixels)
+        }
 
         override fun close() = guard.close()
     }
@@ -181,6 +203,9 @@ class AndroidSourceRegionReaders(
 
         /** 64 MB of ARGB, a 16 MP photo at full size. */
         const val FALLBACK_BUDGET = 16L * 1024 * 1024
+
+        /** A region read that runs out of memory retries coarser up to this sample size. */
+        const val MAX_OOM_STEP = 64
     }
 }
 

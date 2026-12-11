@@ -14,6 +14,8 @@ data class PixelRect(
     val isEmpty: Boolean get() = width <= 0 || height <= 0
     val area: Long get() = width.toLong() * height
 
+    fun contains(other: PixelRect): Boolean = other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
+
     fun intersect(other: PixelRect): PixelRect {
         val l = maxOf(left, other.left)
         val t = maxOf(top, other.top)

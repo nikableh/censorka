@@ -10,11 +10,12 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.render.LazySourceSampler
 import moe.nikableh.censorka.domain.render.Mask
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
-import moe.nikableh.censorka.domain.render.SourceSampler
+import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.domain.render.StrengthFloor
 import moe.nikableh.censorka.domain.render.blur
@@ -39,19 +40,20 @@ class PreviewRendering(
     ): Bitmap? = decoder.decode(path, maxSide)
 
     /**
-     * Full resolution reads of the source for smart fill, measured at [imageSize]. The caller keeps one per open image,
-     * so medians are read once, and closes it when done. Null when the source does not decode at that size.
+     * Full resolution reads of the source for smart fill and the eyedropper, measured at [imageSize]. It opens on first
+     * use, so a draft with no smart fill layer never decodes the whole source. The caller keeps one per open image, so
+     * medians are read once, and closes it when done.
      */
-    suspend fun openSampler(
+    fun sampler(
         path: String,
         imageSize: ImageSize,
-    ): SourceSampler? = samplers.open(path, imageSize)
+    ): LazySourceSampler = samplers.openLazily(path, imageSize)
 
     /** Null when the source can no longer be read for smart fill. */
     suspend fun render(
         document: Document,
         base: Bitmap,
-        sampler: SourceSampler,
+        sampler: LazySourceSampler,
     ): PreviewImages? =
         try {
             renderer.renderPreview(document, base, sampler, compute)
@@ -59,14 +61,18 @@ class PreviewRendering(
             null
         }
 
-    /** What the user sees inside [rect] at full resolution. Null when the source can no longer be read. */
+    /**
+     * The rendered area around [rect] at full resolution, or [kept] when it already covers it. Null when the source can
+     * no longer be read.
+     */
     suspend fun region(
         document: Document,
-        sampler: SourceSampler,
+        sampler: LazySourceSampler,
         rect: PixelRect,
-    ): Pixels? =
+        kept: RenderedArea?,
+    ): RenderedArea? =
         try {
-            renderer.renderRegion(document, sampler, rect)
+            renderer.renderArea(document, sampler.get(), rect, kept)
         } catch (e: IOException) {
             null
         }

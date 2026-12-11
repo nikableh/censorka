@@ -94,8 +94,8 @@ private fun restoreThumbnail(
         value = null
         if (preview == null) return@produceState
         val base = rendering.decode(preview.sourcePath, THUMBNAIL_SIDE) ?: return@produceState
-        val sampler = rendering.openSampler(preview.sourcePath, preview.document.imageSize) ?: return@produceState
-        value = sampler.use { rendering.render(preview.document, base, it)?.redacted }
+        value =
+            rendering.sampler(preview.sourcePath, preview.document.imageSize).use { rendering.render(preview.document, base, it)?.redacted }
     }
     return remember(thumbnail) { thumbnail?.asImageBitmap() }
 }

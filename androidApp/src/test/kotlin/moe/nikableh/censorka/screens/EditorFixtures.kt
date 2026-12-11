@@ -35,6 +35,7 @@ import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
 import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
+import moe.nikableh.censorka.editor.EyedropperReads
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
@@ -177,7 +178,7 @@ object EditorFixtures {
     /** What the eyedropper reads: the real renderer over the full size photo. */
     fun pixels(document: Document): EditorPixels =
         object : EditorPixels {
-            override suspend fun region(rect: PixelRect): Pixels? = renderer.renderRegion(document, sampler, rect)
+            override fun eyedropperReads(): EyedropperReads = EyedropperReads { rect -> renderer.renderRegion(document, sampler, rect) }
 
             override suspend fun brushEffect(
                 redacted: ImageBitmap,

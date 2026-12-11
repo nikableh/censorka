@@ -14,11 +14,16 @@ import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.platform.AppDispatchers
+import okio.IOException
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class RedactionRendererTest {
@@ -43,6 +48,13 @@ class RedactionRendererTest {
         mode: RenderMode,
         source: Pixels = pixels.copy(),
     ) = renderer().render(document, pixels, mode, sampler(source))
+
+    private suspend fun TestScope.render(
+        document: Document,
+        pixels: Pixels,
+        mode: RenderMode,
+        smartFill: SmartFillColours,
+    ) = renderer().render(document, pixels, mode, smartFill)
 
     private fun rectangle(
         left: Float,
@@ -284,6 +296,55 @@ class RedactionRendererTest {
             val corner = renderer().renderRegion(document, sampler(source), PixelRect(250, 250, 20, 20))!!
             assertEquals(6, corner.width)
             assertEquals(full[255, 255], corner[5, 5])
+        }
+
+    @Test
+    fun anAimMovingInsideOneBlurRendersItOnce() =
+        runTest {
+            val source = noise()
+            val document = document(rectangle(60f, 50f, 200f, 160f) to RedactionStyle.Blur(0.5f))
+            val reader = CountingReader(InMemorySourceRegionReader(source))
+            val sampler = SourceSampler(reader, FakeMaskRasterizer(), dispatchers())
+            val first = renderer().renderArea(document, sampler, PixelRect(100, 100, 24, 24))!!
+            assertTrue(first.grown)
+            val reads = reader.reads
+
+            val next = PixelRect(150, 120, 24, 24)
+            val second = renderer().renderArea(document, sampler, next, first)!!
+            assertSame(first, second)
+            assertEquals(reads, reader.reads)
+            val fresh = renderer().renderRegion(document, sampler(source), next)!!
+            assertContentEquals(fresh.argb, second.cut(next).argb)
+
+            // An edited document renders again, even over the same blur
+            val edited = document.addLayer(rectangle(0f, 0f, 10f, 10f), RedactionStyle.Solid()).first
+            assertNotSame(first, renderer().renderArea(edited, sampler, next, first))
+            assertTrue(reader.reads > reads)
+        }
+
+    @Test
+    fun aLazySamplerOpensOnlyForSmartFill() =
+        runTest {
+            val source = noise()
+            var opens = 0
+            val lazy =
+                LazySourceSampler {
+                    opens++
+                    sampler(source)
+                }
+            render(document(rectangle(20f, 20f, 60f, 60f) to RedactionStyle.Solid()), source.copy(), RenderMode.Preview, lazy)
+            assertEquals(0, opens)
+            render(document(rectangle(20f, 20f, 60f, 60f) to RedactionStyle.SmartFill), source.copy(), RenderMode.Preview, lazy)
+            render(document(rectangle(30f, 30f, 60f, 60f) to RedactionStyle.SmartFill), source.copy(), RenderMode.Preview, lazy)
+            assertEquals(1, opens)
+        }
+
+    @Test
+    fun aLazySamplerThatFailsToOpenFailsTheSmartFillRender() =
+        runTest {
+            val lazy = LazySourceSampler { null }
+            val document = document(rectangle(20f, 20f, 60f, 60f) to RedactionStyle.SmartFill)
+            assertFailsWith<IOException> { render(document, noise(), RenderMode.Preview, lazy) }
         }
 
     private class CountingReader(

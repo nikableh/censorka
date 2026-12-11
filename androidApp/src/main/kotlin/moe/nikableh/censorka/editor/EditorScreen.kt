@@ -101,10 +101,19 @@ data class EditorActions(
     val onDialogConfirm: () -> Unit = {},
 )
 
+/** Reads what the user sees at full resolution for one eyedropper session. */
+fun interface EyedropperReads {
+    /** What the user sees inside [rect]. Null when it cannot be read. */
+    suspend fun region(rect: PixelRect): Pixels?
+}
+
 /** Pixels the editor needs off the main thread, from the open image's renderer and sampler. */
 interface EditorPixels {
-    /** What the user sees inside [rect] at full resolution, for the eyedropper. Null when it cannot be read. */
-    suspend fun region(rect: PixelRect): Pixels?
+    /**
+     * Reads for one eyedropper session. They may keep a render of a large blur to cut later patches from, so a new
+     * session starts each time picking starts and the old one is dropped with its memory.
+     */
+    fun eyedropperReads(): EyedropperReads
 
     /**
      * [redacted] under the blur or pixelate of [style] for a stroke [strokeWidth] source pixels wide, which a stroke in
@@ -119,7 +128,7 @@ interface EditorPixels {
 
     /** Reads nothing, for previews. */
     object None : EditorPixels {
-        override suspend fun region(rect: PixelRect): Pixels? = null
+        override fun eyedropperReads(): EyedropperReads = EyedropperReads { null }
 
         override suspend fun brushEffect(
             redacted: ImageBitmap,
@@ -347,11 +356,12 @@ private fun EyedropperSampling(
 ) {
     val currentOnPick by rememberUpdatedState(onColourPick)
     LaunchedEffect(toolState, pixels, imageSize) {
+        val reads = pixels.eyedropperReads()
         snapshotFlow { toolState.aimPixel }.filterNotNull().collectLatest { pixel ->
             if (toolState.patch?.centre == pixel) return@collectLatest
             val rect = ColourPatch.rectAround(pixel).intersect(PixelRect.of(imageSize))
             if (rect.isEmpty) return@collectLatest
-            val read = pixels.region(rect) ?: return@collectLatest
+            val read = reads.region(rect) ?: return@collectLatest
             if (read.width != rect.width || read.height != rect.height) return@collectLatest
             val bitmap = Bitmap.createBitmap(read.argb, read.width, read.height, Bitmap.Config.ARGB_8888).asImageBitmap()
             toolState.patch = ColourPatch(pixel, rect, read, bitmap)

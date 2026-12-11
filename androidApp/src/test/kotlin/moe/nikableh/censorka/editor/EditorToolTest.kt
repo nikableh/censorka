@@ -189,8 +189,8 @@ class EditorToolTest {
         val picked = mutableListOf<Int>()
         val pixels =
             object : EditorPixels {
-                override suspend fun region(rect: PixelRect): Pixels =
-                    Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED })
+                override fun eyedropperReads(): EyedropperReads =
+                    EyedropperReads { rect -> Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED }) }
 
                 override suspend fun brushEffect(
                     redacted: ImageBitmap,
@@ -223,8 +223,8 @@ class EditorToolTest {
 
     private fun solidPixels(): EditorPixels =
         object : EditorPixels {
-            override suspend fun region(rect: PixelRect): Pixels =
-                Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED })
+            override fun eyedropperReads(): EyedropperReads =
+                EyedropperReads { rect -> Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED }) }
 
             override suspend fun brushEffect(
                 redacted: ImageBitmap,

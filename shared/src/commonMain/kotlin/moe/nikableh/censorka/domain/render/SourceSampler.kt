@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.domain.render
 
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -13,6 +14,8 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.platform.AppDispatchers
+import okio.IOException
+import kotlin.concurrent.Volatile
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -117,6 +120,12 @@ class SourceSamplers(
         }
         return SourceSampler(reader, rasterizer, dispatchers)
     }
+
+    /** A sampler that opens on its first use. */
+    fun openLazily(
+        path: String,
+        imageSize: ImageSize,
+    ): LazySourceSampler = LazySourceSampler { open(path, imageSize) }
 }
 
 /** The whole pixels a shape's bounds touch. */
@@ -124,4 +133,48 @@ internal fun Rect.covering(): PixelRect {
     val l = floor(left).toInt()
     val t = floor(top).toInt()
     return PixelRect(l, t, ceil(right).toInt() - l, ceil(bottom).toInt() - t)
+}
+
+/**
+ * A [SourceSampler] opened on first use, so a render with no smart fill layer never reads the source at full
+ * resolution. A failed open throws [IOException] on that use and every later one, so a smart fill layer is never
+ * left undrawn. Close it when the image closes, even during an open.
+ */
+class LazySourceSampler(
+    private val open: suspend () -> SourceSampler?,
+) : SmartFillColours,
+    AutoCloseable {
+    private val mutex = Mutex()
+    private var failed = false
+
+    @Volatile private var opened: SourceSampler? = null
+
+    @Volatile private var closed = false
+
+    /** The open sampler. Throws [IOException] when the source does not open at the document's size. */
+    suspend fun get(): SourceSampler =
+        mutex.withLock {
+            opened?.let { return it }
+            if (closed) throw CancellationException("Sampler closed")
+            if (failed) throw IOException("Source did not open at full resolution")
+            val sampler = open()
+            if (sampler == null) {
+                failed = true
+                throw IOException("Source did not open at full resolution")
+            }
+            opened = sampler
+            // close() takes no lock, so either it sees the sampler or this sees the flag. A second close does nothing
+            if (closed) {
+                sampler.close()
+                throw CancellationException("Sampler closed")
+            }
+            sampler
+        }
+
+    override suspend fun colourOf(shape: LayerShape): Int? = get().colourOf(shape)
+
+    override fun close() {
+        closed = true
+        opened?.close()
+    }
 }

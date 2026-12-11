@@ -2,6 +2,7 @@ package moe.nikableh.censorka.editor
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +22,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
-import moe.nikableh.censorka.domain.render.SourceSampler
+import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
@@ -53,14 +54,14 @@ fun EditorRoute(
         if (decoded == null) viewModel.onImageUnreadable() else value = decoded
     }
     val imageSize = ready?.document?.imageSize
-    // One sampler per image keeps smart fill medians across undo and redraws
-    val sampler by produceState<SourceSampler?>(null, ready?.sourcePath, imageSize) {
-        val path = ready?.sourcePath ?: return@produceState
-        val size = imageSize ?: return@produceState
-        val opened = previewRendering.openSampler(path, size)
-        if (opened == null) viewModel.onImageUnreadable() else value = opened
-        awaitDispose { opened?.close() }
-    }
+    // One sampler per image keeps smart fill medians across undo and redraws. It opens on first use, and a source that
+    // does not open then fails that render or read, which reports the image unreadable
+    val sourcePath = ready?.sourcePath
+    val sampler =
+        remember(sourcePath, imageSize) {
+            if (sourcePath == null || imageSize == null) null else previewRendering.sampler(sourcePath, imageSize)
+        }
+    DisposableEffect(sampler) { onDispose { sampler?.close() } }
     // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas
     val preview by produceState<PreviewImages?>(null, base, sampler, ready?.document) {
         val bitmap = base ?: return@produceState
@@ -78,10 +79,20 @@ fun EditorRoute(
     val pixels =
         remember(previewRendering, viewModel) {
             object : EditorPixels {
-                override suspend fun region(rect: PixelRect): Pixels? {
-                    val document = currentDocument ?: return null
-                    val source = currentSampler ?: return null
-                    return previewRendering.region(document, source, rect).also { if (it == null) viewModel.onImageUnreadable() }
+                override fun eyedropperReads(): EyedropperReads {
+                    // Small reads are cheap, so only a render that grew over a blur or pixelate layer is kept
+                    var kept: RenderedArea? = null
+                    return EyedropperReads { rect ->
+                        val document = currentDocument ?: return@EyedropperReads null
+                        val source = currentSampler ?: return@EyedropperReads null
+                        val area = previewRendering.region(document, source, rect, kept)
+                        if (area == null) {
+                            viewModel.onImageUnreadable()
+                            return@EyedropperReads null
+                        }
+                        if (area.grown) kept = area
+                        area.cut(rect)
+                    }
                 }
 
                 override suspend fun brushEffect(
