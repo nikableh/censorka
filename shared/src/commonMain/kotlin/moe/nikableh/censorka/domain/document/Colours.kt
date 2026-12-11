@@ -14,7 +14,7 @@ object RecentColours {
     /** Frame 32's row holds three fixed swatches, two recent ones, plus and the eyedropper. */
     const val MAX: Int = 2
 
-    /** Puts [rgb] first. A colour already in the row, fixed or recent, does not take a second place. */
+    /** Puts [rgb] first, moving it there if it is already recent. A fixed swatch colour is never added. */
     fun add(
         recents: List<Int>,
         rgb: Int,
