@@ -115,8 +115,12 @@ class RegionSnapTest {
         assertFalse(drawn.snapped)
         assertEquals(emptyList(), drawn.guides)
 
-        val nearEnd =
+        // The end 85 px above the rectangle does not reach its side
+        val farEnd =
             drawnPrimitive(SelectionShape.Rectangle, anchor, Point(304f, 300f), upright, snapTargetsIn(document, upright, null), 8f)
+        assertFalse(farEnd.snapped)
+        val nearEnd =
+            drawnPrimitive(SelectionShape.Rectangle, anchor, Point(304f, 210f), upright, snapTargetsIn(document, upright, null), 8f)
         assertTrue(nearEnd.snapped)
         val rectangle = assertIs<RegionPrimitive.Rectangle>(nearEnd.primitive)
         assertClose(300f, rectangle.center.x - rectangle.width / 2)
@@ -283,7 +287,7 @@ class RegionSnapTest {
     @Test
     fun aBarSnapsAlongAndAcrossItselfAndAFreehandStrokeDoesNot() {
         val above = stroke(Point(100f, 100f), Point(300f, 100f), width = 10f)
-        val moving = stroke(Point(103f, 200f), Point(299f, 200f), width = 10f)
+        val moving = stroke(Point(103f, 108f), Point(299f, 108f), width = 10f)
         val document = Document(size, layers = listOf(testLayer(1, above)))
         val frame = barFrame(moving)!!
         assertDegrees(0f, frame.degrees)
@@ -291,16 +295,68 @@ class RegionSnapTest {
 
         val moved = moveStroke(moving, Point.Zero, targets, 8f)
         assertTrue(moved.snapped)
-        assertEquals(listOf(Point(104f, 200f), Point(300f, 200f)), moved.stroke.points)
+        // Along, its end meets the end of the bar above. Across, its top edge meets that bar's bottom edge
+        assertEquals(listOf(Point(104f, 110f), Point(300f, 110f)), moved.stroke.points)
 
-        val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(296f, 230f), targets = targets, tolerance = 8f)
+        val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(296f, 140f), targets = targets, tolerance = 8f)
         assertTrue(dragged.snapped)
-        assertClose(Point(300f, 200f), dragged.stroke.points.last())
-        assertEquals(Point(103f, 200f), dragged.stroke.points.first())
+        assertClose(Point(300f, 108f), dragged.stroke.points.last())
+        assertEquals(Point(103f, 108f), dragged.stroke.points.first())
 
         val curve = stroke(Point(103f, 200f), Point(200f, 260f), Point(299f, 200f))
         assertEquals(null, barFrame(curve))
         assertFalse(moveStroke(curve, Point.Zero, targets, 8f).snapped)
+    }
+
+    /** Frame 18: the finger is 7 from the end of the bar above and 5 from an end two rows up, and meets the bar above. */
+    @Test
+    fun aDraggedBarEndMeetsTheBarAboveRatherThanTheNearestEnd() {
+        val document =
+            Document(
+                size,
+                layers =
+                    listOf(
+                        testLayer(1, stroke(Point(16f, 0f), Point(140f, 0f))),
+                        testLayer(2, stroke(Point(16f, 20f), Point(128f, 20f))),
+                    ),
+            )
+        val moving = stroke(Point(16f, 40f), Point(100f, 40f))
+        val targets = snapTargetsIn(document, barFrame(moving)!!, exclude = null)
+        val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(135f, 40f), targets = targets, tolerance = 8f)
+        assertClose(Point(128f, 40f), dragged.stroke.points.last())
+        assertEquals(listOf(Segment(Point(128f, 40f), Point(128f, 20f))), dragged.guides)
+    }
+
+    /** Bars along paper turned 30 degrees: an upright box moved across the photo catches only what it comes near. */
+    @Test
+    fun anUprightBoxOverTiltedBarsRarelySnaps() {
+        val bars =
+            (0 until 6).map { row ->
+                val start = Point(150f, 300f + row * 60f)
+                val end = start + Point(250f * 0.8660254f, -250f * 0.5f)
+                testLayer(row + 1L, LayerShape.Stroke(listOf(start, end), 34f, TipShape.Square, EndCaps.Flat))
+            }
+        val document = Document(ImageSize(716, 956), layers = bars)
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        val box = region(add(rectangle(0f, 0f, 60f, 30f))).parts
+        var snapped = 0
+        var total = 0
+        for (x in 0 until 650 step 9) {
+            for (y in 0 until 920 step 9) {
+                total++
+                if (moveRegion(box, Point(x.toFloat(), y.toFloat()), upright, targets, 16f).snapped) snapped++
+            }
+        }
+        val sourceAxes = snapTargets(document, exclude = null)
+        var sourceSnapped = 0
+        for (x in 0 until 650 step 9) {
+            for (y in 0 until 920 step 9) {
+                if (snapMove(Rect(x.toFloat(), y.toFloat(), x + 60f, y + 30f), sourceAxes, 16f).snapped) sourceSnapped++
+            }
+        }
+        // About 11 percent, all within reach of a bar end, where source axes catch about 69 percent
+        assertTrue(snapped * 6 < total, "Snapped at $snapped of $total positions")
+        assertTrue(sourceSnapped > snapped * 4, "Source axes snapped at $sourceSnapped")
     }
 
     private fun part(pair: Pair<CombineOp, RegionPrimitive>) = RegionPart(pair.first, pair.second)

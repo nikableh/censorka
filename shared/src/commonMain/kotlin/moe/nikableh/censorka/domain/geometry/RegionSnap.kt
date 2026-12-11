@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -134,7 +135,7 @@ fun snapTargetsIn(
                 if (shape.points.isEmpty()) continue
                 shape.points.first().let(::point)
                 if (shape.points.size > 1) point(shape.points.last())
-                if (shape.isStraightAlong(frame)) box(Rect.of(shape.points.map(frame::toFrame)).inflate(shape.width / 2f))
+                if (shape.isStraightAlong(frame)) box(shape.barBox(frame))
             }
 
             is LayerShape.Region -> {
@@ -182,7 +183,7 @@ fun drawnPrimitive(
 ): PrimitiveSnap {
     require(shape == SelectionShape.Rectangle || shape == SelectionShape.Ellipse) { "Only rectangles and ellipses are dragged out" }
     val box = Rect.of(listOf(frame.toFrame(anchor), frame.toFrame(finger)))
-    val snap = targets?.let { snapResize(box, BoxEdge.entries.toSet(), it, tolerance) }
+    val snap = targets?.let { snapResize(box, BoxEdge.entries.toSet(), it.near(box, tolerance), tolerance) }
     val result = snap?.box ?: box
     val center = frame.fromFrame(result.center)
     val primitive =
@@ -202,7 +203,8 @@ fun snapCorner(
     tolerance: Float,
 ): PointSnap {
     if (targets == null) return PointSnap(point, emptyList(), false)
-    val snap = snapPoint(frame.toFrame(point), targets, tolerance)
+    val at = frame.toFrame(point)
+    val snap = snapPoint(at, targets.near(Rect(at.x, at.y, at.x, at.y), tolerance), tolerance)
     if (!snap.snapped) return PointSnap(point, emptyList(), false)
     return PointSnap(frame.fromFrame(snap.point), snap.guides.map { it.fromFrame(frame) }, true)
 }
@@ -218,7 +220,7 @@ fun moveRegion(
     val moved = parts.translated(delta)
     val box = regionBox(moved, frame)
     if (targets == null || box == null) return RegionSnap(moved, emptyList(), false)
-    val snap = snapMove(box, targets, tolerance)
+    val snap = snapMove(box, targets.near(box, tolerance), tolerance)
     if (!snap.snapped) return RegionSnap(moved, emptyList(), false)
     val shift = frame.fromFrame(Point(snap.box.left - box.left, snap.box.top - box.top))
     return RegionSnap(moved.translated(shift), snap.guides.map { it.fromFrame(frame) }, true)
@@ -276,7 +278,7 @@ fun resizeRegion(
             right = if (BoxEdge.Right in edges) maxOf(at.x, box.left + MIN_LAYER_SIZE) else box.right,
             bottom = if (BoxEdge.Bottom in edges) maxOf(at.y, box.top + MIN_LAYER_SIZE) else box.bottom,
         )
-    val snap = targets?.let { snapResize(wanted, edges, it, tolerance) }
+    val snap = targets?.let { snapResize(wanted, edges, it.near(wanted, tolerance), tolerance) }
     val result = snap?.box ?: wanted
     val fitted = parts.map { it.copy(primitive = it.primitive.fitted(box, result, frame)) }
     return RegionSnap(fitted, snap?.guides.orEmpty().map { it.fromFrame(frame) }, snap?.snapped == true)
@@ -319,7 +321,7 @@ fun moveStroke(
     val along = moved.points.map(frame::toFrame)
     val line = along.first().y
     val box = Rect(along.minOf { it.x }, line - moved.width / 2f, along.maxOf { it.x }, line + moved.width / 2f)
-    val snap = snapMove(box, targets, tolerance)
+    val snap = snapMove(box, targets.near(box, tolerance), tolerance)
     if (!snap.snapped) return StrokeSnap(moved, emptyList(), false)
     val shift = frame.fromFrame(Point(snap.box.left - box.left, snap.box.top - box.top))
     return StrokeSnap(moved.copy(points = moved.points.map { it + shift }), snap.guides.map { it.fromFrame(frame) }, true)
@@ -327,8 +329,8 @@ fun moveStroke(
 
 /**
  * Drags the start or end of a stroke along its end direction to [finger], as [extendStrokeEnd] does. On a bar the
- * dragged end then slides along it to the nearest feature within [tolerance], so it never bends off the bar's line,
- * as a ruler bar's end does while it is drawn. [targets] come from [snapTargetsIn] in [barFrame], without the bar.
+ * dragged end then slides along it to a feature within [tolerance] along it, the one nearest the bar's line across, so
+ * it never bends off the line, as a ruler bar's end does while it is drawn. [targets] come from [snapTargetsIn] in [barFrame].
  */
 fun dragStrokeEnd(
     stroke: LayerShape.Stroke,
@@ -340,16 +342,46 @@ fun dragStrokeEnd(
     val dragged = extendStrokeEnd(stroke, atStart, finger).value
     val frame = barFrame(stroke)
     if (targets == null || frame == null) return StrokeSnap(dragged, emptyList(), false)
-    val end = if (atStart) dragged.points.first() else dragged.points.last()
-    val snap = snapPoint(frame.toFrame(end), targets.copy(y = emptyList()), tolerance)
-    if (!snap.snapped) return StrokeSnap(dragged, emptyList(), false)
-    val slid = extendStrokeEnd(stroke, atStart, frame.fromFrame(snap.point)).value
-    return StrokeSnap(slid, snap.guides.map { it.fromFrame(frame) }, true)
+    val end = frame.toFrame(if (atStart) dragged.points.first() else dragged.points.last())
+    // Frame 18's rule: of the features within reach along the bar, the one nearest its line across
+    val feature =
+        targets.points
+            .filter { abs(it.x - end.x) <= tolerance }
+            .minWithOrNull(compareBy<Point> { abs(it.y - end.y) }.thenBy { abs(it.x - end.x) })
+            ?: return StrokeSnap(dragged, emptyList(), false)
+    val slid = extendStrokeEnd(stroke, atStart, frame.fromFrame(Point(feature.x, end.y))).value
+    val guide = Segment(frame.fromFrame(Point(feature.x, end.y)), frame.fromFrame(feature))
+    return StrokeSnap(slid, listOf(guide), true)
 }
 
 fun List<RegionPart>.translated(delta: Point): List<RegionPart> = map { it.copy(primitive = it.primitive.translated(delta)) }
 
 private fun Segment.fromFrame(frame: SnapFrame): Segment = Segment(frame.fromFrame(start), frame.fromFrame(end))
+
+/**
+ * Drops point features that lie away from [box] across the line they offer, so a stroke end far above a box does not
+ * catch its side edge. Edges of shapes keep their whole line, since that line is drawn.
+ */
+private fun SnapTargets.near(
+    box: Rect,
+    tolerance: Float,
+): SnapTargets =
+    copy(
+        x = x.filter { it.from != it.to || it.from in (box.top - tolerance)..(box.bottom + tolerance) },
+        y = y.filter { it.from != it.to || it.from in (box.left - tolerance)..(box.right + tolerance) },
+    )
+
+/** A bar's box in [frame]: half its width out across it, and along it only past round caps, where something is drawn. */
+private fun LayerShape.Stroke.barBox(frame: SnapFrame): Rect {
+    val box = Rect.of(points.map(frame::toFrame))
+    val half = width / 2f
+    val cap = if (caps == EndCaps.Round) half else 0f
+    return if (box.width >= box.height) {
+        Rect(box.left - cap, box.top - half, box.right + cap, box.bottom + half)
+    } else {
+        Rect(box.left - half, box.top - cap, box.right + half, box.bottom + cap)
+    }
+}
 
 /** Within half a degree of the frame or a quarter turn off it. */
 private fun aligned(

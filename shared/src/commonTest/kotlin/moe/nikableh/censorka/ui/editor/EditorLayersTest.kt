@@ -460,6 +460,21 @@ class EditorLayersTest {
         }
 
     @Test
+    fun styleOpensTheWidthSheetForStrokesAndTheStyleSheetForRegions() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerStyleClicked(three)
+            advanceUntilIdle()
+            assertEquals(EditorSheet.LayerStyle(three), editor.ready().sheet)
+            assertNull(editor.ready().styleSheet!!.strokeWidth)
+
+            editor.viewModel.onLayerStyleClicked(two)
+            advanceUntilIdle()
+            assertEquals(EditorSheet.LayerStyle(two), editor.ready().sheet)
+            assertEquals(20f, editor.ready().styleSheet!!.strokeWidth)
+        }
+
+    @Test
     fun undoingASelectedLayerAwayClearsTheSelection() =
         runTest(dispatcher) {
             val editor = editor()
