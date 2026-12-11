@@ -15,6 +15,7 @@ import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
+import moe.nikableh.censorka.domain.render.SmartFillColours
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -74,10 +75,11 @@ fun Bitmap.toOutputFrame(
 suspend fun RedactionRenderer.renderPreview(
     document: Document,
     base: Bitmap,
+    smartFill: SmartFillColours,
     compute: CoroutineDispatcher,
 ): PreviewImages {
     val copy = withContext(compute) { base.copy(Bitmap.Config.ARGB_8888, true) }
-    render(document, copy, RenderMode.Preview)
+    render(document, copy, RenderMode.Preview, smartFill)
     return withContext(compute) {
         PreviewImages(
             original = base.toOutputFrame(document.imageSize, document.transform),

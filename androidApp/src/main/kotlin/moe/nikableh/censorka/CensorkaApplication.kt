@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.di.AppGraph
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import moe.nikableh.censorka.platform.AndroidSourceImporter
+import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
@@ -31,6 +32,7 @@ class CensorkaApplication : Application() {
             sourceImporter = AndroidSourceImporter(this, dispatchers),
             photoDecoder = photoDecoder,
             maskRasterizer = AndroidMaskRasterizer(),
+            sourceRegionReaders = AndroidSourceRegionReaders(dispatchers),
         )
     }
 }

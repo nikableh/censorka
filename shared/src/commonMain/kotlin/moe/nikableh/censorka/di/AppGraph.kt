@@ -31,6 +31,8 @@ import moe.nikableh.censorka.data.template.FileTemplateRepository
 import moe.nikableh.censorka.data.template.TemplateRepository
 import moe.nikableh.censorka.domain.render.MaskRasterizer
 import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.SourceRegionReaders
+import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
@@ -48,6 +50,9 @@ import kotlin.reflect.KClass
 interface AppGraph : ViewModelGraph {
     /** The editor preview draws through this, and export will too. */
     val redactionRenderer: RedactionRenderer
+
+    /** Full resolution reads for smart fill and the eyedropper, one sampler per open image. */
+    val sourceSamplers: SourceSamplers
 
     @Binds
     val CensorkaViewModelFactory.bind: MetroViewModelFactory
@@ -133,6 +138,7 @@ interface AppGraph : ViewModelGraph {
             @Provides sourceImporter: SourceImporter,
             @Provides photoDecoder: PhotoDecoder,
             @Provides maskRasterizer: MaskRasterizer,
+            @Provides sourceRegionReaders: SourceRegionReaders,
         ): AppGraph
     }
 }

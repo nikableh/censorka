@@ -26,6 +26,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -38,7 +39,6 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState

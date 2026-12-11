@@ -24,10 +24,25 @@ import kotlin.test.assertTrue
 class RedactionRendererTest {
     private val size = ImageSize(256, 256)
 
-    private fun TestScope.renderer(): RedactionRenderer {
+    private fun TestScope.dispatchers(): AppDispatchers {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        return RedactionRenderer(FakeMaskRasterizer(), AppDispatchers(dispatcher, dispatcher))
+        return AppDispatchers(dispatcher, dispatcher)
     }
+
+    private fun TestScope.renderer(): RedactionRenderer = RedactionRenderer(FakeMaskRasterizer(), dispatchers())
+
+    private fun TestScope.sampler(source: Pixels): SourceSampler =
+        SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers())
+
+    private fun Pixels.copy() = Pixels(width, height, argb.copyOf())
+
+    /** Renders with smart fill read from [source] at full size, the source as it was before any layer. */
+    private suspend fun TestScope.render(
+        document: Document,
+        pixels: Pixels,
+        mode: RenderMode,
+        source: Pixels = pixels.copy(),
+    ) = renderer().render(document, pixels, mode, sampler(source))
 
     private fun rectangle(
         left: Float,
@@ -111,7 +126,7 @@ class RedactionRendererTest {
             val inside = rectangle(64f, 64f, 192f, 192f)
             for (y in 64 until 192) for (x in 64 until 192) pixels.argb[y * size.width + x] = GREY
 
-            renderer().render(document(inside to RedactionStyle.Blur(1f)), pixels, RenderMode.Export)
+            render(document(inside to RedactionStyle.Blur(1f)), pixels, RenderMode.Export)
 
             for (y in 64 until 192) for (x in 64 until 192) assertEquals(GREY, pixels[x, y], "Pixel $x, $y")
             assertEquals(RED, pixels[63, 100])
@@ -122,7 +137,7 @@ class RedactionRendererTest {
         runTest {
             val pixels = noise()
             val shape = rectangle(37f, 21f, 237f, 141f)
-            renderer().render(document(shape to RedactionStyle.Pixelate(0f)), pixels, RenderMode.Export)
+            render(document(shape to RedactionStyle.Pixelate(0f)), pixels, RenderMode.Export)
 
             val block = StrengthFloor.pixelateBlock(shape, 0f)
             assertEquals(64f, block)
@@ -142,11 +157,11 @@ class RedactionRendererTest {
         runTest {
             val source = noise()
             val shape = rectangle(64f, 64f, 192f, 192f)
-            for (style in listOf(RedactionStyle.Pixelate(0f), RedactionStyle.Blur(0f), RedactionStyle.Blur(1f))) {
+            for (style in listOf(RedactionStyle.Pixelate(0f), RedactionStyle.Blur(0f), RedactionStyle.Blur(1f), RedactionStyle.SmartFill)) {
                 val full = Pixels(source.width, source.height, source.argb.copyOf())
                 val preview = shrink(source, 4)
-                renderer().render(document(shape to style), full, RenderMode.Export)
-                renderer().render(document(shape to style), preview, RenderMode.Export)
+                render(document(shape to style), full, RenderMode.Export)
+                render(document(shape to style), preview, RenderMode.Export, source)
 
                 // Edge pixels mix in and out of the layer when shrunk, so only the inside is compared
                 val difference = meanDifference(shrink(full, 4), preview, 17, 17, 47, 47)
@@ -163,15 +178,15 @@ class RedactionRendererTest {
             document = document.updateLayer(id) { it.copy(previewOpacity = 0.5f) }
 
             val preview = filled(WHITE)
-            renderer().render(document, preview, RenderMode.Preview)
+            render(document, preview, RenderMode.Preview)
             assertEquals(OPAQUE or 0x808080, preview[4, 4])
 
             val export = filled(WHITE)
-            renderer().render(document, export, RenderMode.Export)
+            render(document, export, RenderMode.Export)
             assertEquals(OPAQUE, export[4, 4])
 
             val hidden = filled(WHITE)
-            renderer().render(document.updateLayer(id) { it.copy(hidden = true) }, hidden, RenderMode.Export)
+            render(document.updateLayer(id) { it.copy(hidden = true) }, hidden, RenderMode.Export)
             assertEquals(WHITE, hidden[4, 4])
         }
 
@@ -182,7 +197,7 @@ class RedactionRendererTest {
             for (x in 0 until 10) pixels.argb[x] = RED
             val shape = rectangle(0f, 0f, 32f, 32f)
 
-            renderer().render(
+            render(
                 document(shape to RedactionStyle.Solid(0x000000), shape to RedactionStyle.SmartFill),
                 pixels,
                 RenderMode.Export,
@@ -199,10 +214,91 @@ class RedactionRendererTest {
             val shape = rectangle(32f, 32f, 96f, 96f)
             val stroke = LayerShape.Stroke(listOf(Point(40f, 64f), Point(88f, 64f)), 12f, TipShape.Round, EndCaps.Round)
 
-            renderer().render(document(shape to RedactionStyle.Solid(0x123456), stroke to RedactionStyle.Blur()), pixels, RenderMode.Export)
+            render(document(shape to RedactionStyle.Solid(0x123456), stroke to RedactionStyle.Blur()), pixels, RenderMode.Export)
 
             assertEquals(OPAQUE or 0x123456, pixels[64, 64])
         }
+
+    @Test
+    fun smartFillInThePreviewTakesTheFullResolutionMedian() =
+        runTest {
+            // Two black columns to one white: the full image's median is black, a 4x shrink of it is grey
+            val source = Pixels(size.width, size.height, IntArray(size.width * size.height) { i -> if (i % 3 == 2) WHITE else OPAQUE })
+            val shape = rectangle(64f, 64f, 192f, 192f)
+            val full = source.copy()
+            val preview = shrink(source, 4)
+            assertTrue(preview[20, 20] != OPAQUE, "The shrunk texture is no longer black")
+
+            render(document(shape to RedactionStyle.SmartFill), full, RenderMode.Export)
+            render(document(shape to RedactionStyle.SmartFill), preview, RenderMode.Preview, source)
+
+            assertEquals(OPAQUE, full[100, 100])
+            assertEquals(OPAQUE, preview[25, 25])
+        }
+
+    @Test
+    fun aMedianReadInTilesMatchesOneReadOfTheWholeLayer() =
+        runTest {
+            val source = noise(width = 2300, height = 40, seed = 3)
+            val shape = LayerShape.Stroke(listOf(Point(5f, 20f), Point(2290f, 18f)), 30f, TipShape.Round, EndCaps.Round)
+            val mask = FakeMaskRasterizer().rasterize(shape, 1f, source.width, source.height)!!
+
+            assertEquals(medianColour(source, mask), sampler(source).colourOf(shape))
+        }
+
+    @Test
+    fun mediansAreReadOncePerShape() =
+        runTest {
+            val reader = CountingReader(InMemorySourceRegionReader(noise()))
+            val sampler = SourceSampler(reader, FakeMaskRasterizer(), dispatchers())
+            val shape = rectangle(10f, 10f, 50f, 50f)
+
+            val first = sampler.colourOf(shape)
+            val reads = reader.reads
+            assertEquals(first, sampler.colourOf(shape))
+            assertEquals(reads, reader.reads)
+            sampler.colourOf(rectangle(10f, 10f, 60f, 50f))
+            assertTrue(reader.reads > reads)
+            assertEquals(null, sampler.colourOf(rectangle(300f, 300f, 320f, 320f)))
+        }
+
+    @Test
+    fun aRegionRendersAsTheSameRectangleOfTheFullImage() =
+        runTest {
+            val source = noise()
+            val document =
+                document(
+                    rectangle(20f, 20f, 120f, 90f) to RedactionStyle.Solid(0x123456),
+                    rectangle(60f, 50f, 200f, 160f) to RedactionStyle.Blur(0.5f),
+                    rectangle(150f, 140f, 250f, 230f) to RedactionStyle.Pixelate(0.2f),
+                    rectangle(0f, 200f, 60f, 256f) to RedactionStyle.SmartFill,
+                )
+            val full = source.copy()
+            render(document, full, RenderMode.Preview, source)
+
+            val rect = PixelRect(140, 130, 15, 15)
+            val region = renderer().renderRegion(document, sampler(source), rect)!!
+            for (y in 0 until rect.height) {
+                for (x in 0 until rect.width) assertEquals(full[rect.left + x, rect.top + y], region[x, y], "Pixel $x, $y")
+            }
+            val corner = renderer().renderRegion(document, sampler(source), PixelRect(250, 250, 20, 20))!!
+            assertEquals(6, corner.width)
+            assertEquals(full[255, 255], corner[5, 5])
+        }
+
+    private class CountingReader(
+        private val reader: SourceRegionReader,
+    ) : SourceRegionReader by reader {
+        var reads = 0
+
+        override suspend fun read(
+            rect: PixelRect,
+            sampleSize: Int,
+        ): Pixels {
+            reads++
+            return reader.read(rect, sampleSize)
+        }
+    }
 
     @Test
     fun boxesReachTheGaussiansVarianceAndStayClose() {

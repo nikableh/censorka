@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
@@ -26,12 +27,14 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
+import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.SourceSampler
 import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -51,6 +54,14 @@ object EditorFixtures {
 
     private val dispatchers = AppDispatchers(io = Dispatchers.Unconfined, compute = Dispatchers.Unconfined)
     private val renderer = RedactionRenderer(AndroidMaskRasterizer(), dispatchers)
+
+    /** The photo at full size, as the editor's source sampler reads it for smart fill. */
+    private val sampler: SourceSampler by lazy {
+        val bitmap = photo()
+        val pixels = Pixels(bitmap.width, bitmap.height)
+        bitmap.getPixels(pixels.argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers)
+    }
 
     fun photo(): Bitmap {
         val bitmap = Bitmap.createBitmap(imageSize.width, imageSize.height, Bitmap.Config.ARGB_8888)
@@ -136,13 +147,13 @@ object EditorFixtures {
     }
 
     fun images(document: Document): EditorImages {
-        val preview = runBlocking { renderer.renderPreview(document, photo(), Dispatchers.Unconfined) }
+        val preview = runBlocking { renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined) }
         return EditorImages(preview.original.asImageBitmap(), preview.redacted.asImageBitmap())
     }
 
     fun thumbnail(document: Document) =
         runBlocking {
-            renderer.renderPreview(document, photo(), Dispatchers.Unconfined)
+            renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined)
         }.redacted.asImageBitmap()
 
     fun ready(

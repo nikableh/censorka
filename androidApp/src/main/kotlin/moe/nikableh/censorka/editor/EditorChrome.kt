@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -69,7 +70,6 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 

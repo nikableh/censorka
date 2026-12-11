@@ -31,35 +31,58 @@ fun fillSolid(
 fun medianColour(
     pixels: Pixels,
     mask: Mask,
-): Int? {
-    val histograms = Array(CHANNELS) { IntArray(LEVELS) }
-    var count = 0
-    var threshold = HALF_COVERED
-    while (true) {
+): Int? = MedianAccumulator().apply { add(pixels, mask) }.median()
+
+/**
+ * [medianColour] over several pieces of one layer, such as tiles read one at a time from a large image. Both
+ * thresholds count at once, so the pieces are read once.
+ */
+class MedianAccumulator {
+    private val halfCovered = Array(CHANNELS) { IntArray(LEVELS) }
+    private val anyCovered = Array(CHANNELS) { IntArray(LEVELS) }
+    private var halfCount = 0
+    private var anyCount = 0
+
+    fun add(
+        pixels: Pixels,
+        mask: Mask,
+    ) {
         forEachCovered(pixels, mask) { index, coverage ->
-            if (coverage >= threshold) {
-                val pixel = pixels.argb[index]
-                for (channel in 0 until CHANNELS) histograms[channel][pixel.channel(channel)]++
-                count++
+            val pixel = pixels.argb[index]
+            if (coverage >= HALF_COVERED) {
+                for (channel in 0 until CHANNELS) halfCovered[channel][pixel.channel(channel)]++
+                halfCount++
             }
+            for (channel in 0 until CHANNELS) anyCovered[channel][pixel.channel(channel)]++
+            anyCount++
         }
-        if (count > 0 || threshold == 1) break
-        threshold = 1
     }
-    if (count == 0) return null
-    var result = 0
-    for (channel in 0 until CHANNELS) {
-        val middle = (count + 1) / 2
-        var seen = 0
-        var level = 0
-        while (level < LEVELS) {
-            seen += histograms[channel][level]
-            if (seen >= middle) break
-            level++
+
+    fun median(): Int? =
+        when {
+            halfCount > 0 -> median(halfCovered, halfCount)
+            anyCount > 0 -> median(anyCovered, anyCount)
+            else -> null
         }
-        result = result or (level shl (channel * BITS))
+
+    private fun median(
+        histograms: Array<IntArray>,
+        count: Int,
+    ): Int {
+        var result = 0
+        for (channel in 0 until CHANNELS) {
+            val middle = (count + 1) / 2
+            var seen = 0
+            var level = 0
+            while (level < LEVELS) {
+                seen += histograms[channel][level]
+                if (seen >= middle) break
+                level++
+            }
+            result = result or (level shl (channel * BITS))
+        }
+        return result
     }
-    return result
 }
 
 /**

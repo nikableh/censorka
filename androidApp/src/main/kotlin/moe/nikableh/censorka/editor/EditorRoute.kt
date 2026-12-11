@@ -16,6 +16,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import moe.nikableh.censorka.domain.render.SourceSampler
 import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
@@ -46,11 +47,21 @@ fun EditorRoute(
         val decoded = previewRendering.decode(path, maxSide)
         if (decoded == null) viewModel.onImageUnreadable() else value = decoded
     }
+    val imageSize = ready?.document?.imageSize
+    // One sampler per image keeps smart fill medians across undo and redraws
+    val sampler by produceState<SourceSampler?>(null, ready?.sourcePath, imageSize) {
+        val path = ready?.sourcePath ?: return@produceState
+        val size = imageSize ?: return@produceState
+        val opened = previewRendering.openSampler(path, size)
+        if (opened == null) viewModel.onImageUnreadable() else value = opened
+        awaitDispose { opened?.close() }
+    }
     // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas
-    val preview by produceState<PreviewImages?>(null, base, ready?.document) {
+    val preview by produceState<PreviewImages?>(null, base, sampler, ready?.document) {
         val bitmap = base ?: return@produceState
+        val source = sampler ?: return@produceState
         val document = ready?.document ?: return@produceState
-        value = previewRendering.render(document, bitmap)
+        value = previewRendering.render(document, bitmap, source)
     }
     val images = remember(preview) { preview?.let { EditorImages(it.original.asImageBitmap(), it.redacted.asImageBitmap()) } }
     var comparing by remember { mutableStateOf(false) }

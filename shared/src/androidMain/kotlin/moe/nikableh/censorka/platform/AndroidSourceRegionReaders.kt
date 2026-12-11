@@ -1,0 +1,188 @@
+package moe.nikableh.censorka.platform
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.ColorSpace
+import android.graphics.ImageDecoder
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.render.ExifOrientation
+import moe.nikableh.censorka.domain.render.PixelRect
+import moe.nikableh.censorka.domain.render.Pixels
+import moe.nikableh.censorka.domain.render.SourceRegionReader
+import moe.nikableh.censorka.domain.render.SourceRegionReaders
+import java.io.File
+import java.io.IOException
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.sqrt
+
+/**
+ * Reads the source at full resolution. [BitmapRegionDecoder] decodes the stored pixel grid without the EXIF
+ * orientation, so rectangles map through [ExifOrientation] on the way in and pixels on the way out. Its reference
+ * page lists JPEG, PNG, WebP, HEIF and AVIF without saying from which API level. AVIF and any other type, a file it
+ * refuses, and one whose oriented size disagrees with the document fall back to one [ImageDecoder] decode kept for
+ * the reader's life.
+ * That decode is at full size up to [FALLBACK_BUDGET] pixels and sampled down past it.
+ */
+class AndroidSourceRegionReaders(
+    private val dispatchers: AppDispatchers,
+) : SourceRegionReaders {
+    override suspend fun open(
+        path: String,
+        imageSize: ImageSize,
+    ): SourceRegionReader? =
+        withContext(dispatchers.io) {
+            regionReader(path)?.takeIf { it.imageSize == imageSize || it.closeAndFail() } ?: decodedReader(path, imageSize)
+        }
+
+    // Only formats whose orientation ExifInterface reads on API 33. For others a missing tag cannot be told from an
+    // unread one, and a wrong guess would mirror or turn every read
+    @SuppressLint("ExifInterface") // The platform class's known bugs are on Android versions below minSdk 33
+    private fun regionReader(path: String): RegionReader? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outMimeType !in ORIENTED_TYPES) return null
+        val orientation =
+            try {
+                ExifOrientation.fromExif(android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1))
+            } catch (e: IOException) {
+                return null
+            }
+        val decoder =
+            try {
+                BitmapRegionDecoder.newInstance(path)
+            } catch (e: IOException) {
+                return null
+            }
+        return RegionReader(decoder, orientation, dispatchers)
+    }
+
+    private fun decodedReader(
+        path: String,
+        imageSize: ImageSize,
+    ): SourceRegionReader? {
+        val bitmap =
+            try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(path))) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                    val pixels = info.size.width.toLong() * info.size.height
+                    decoder.setTargetSampleSize(max(1, ceil(sqrt(pixels.toDouble() / FALLBACK_BUDGET)).toInt()))
+                }
+            } catch (e: IOException) {
+                return null
+            } catch (e: OutOfMemoryError) {
+                return null
+            }
+        val argb = bitmap.toArgb8888() ?: return null
+        // Same shape as the document, or the decoders disagree about the orientation and nothing here can be trusted
+        val sameShape = argb.width == argb.height || (argb.width > argb.height) == (imageSize.width > imageSize.height)
+        if (!sameShape) {
+            argb.recycle()
+            return null
+        }
+        return DecodedReader(argb, imageSize, dispatchers)
+    }
+
+    private fun RegionReader.closeAndFail(): Boolean {
+        close()
+        return false
+    }
+
+    private class RegionReader(
+        private val decoder: BitmapRegionDecoder,
+        private val orientation: ExifOrientation,
+        private val dispatchers: AppDispatchers,
+    ) : SourceRegionReader {
+        private val stored = ImageSize(decoder.width, decoder.height)
+        private val mutex = Mutex()
+
+        override val imageSize: ImageSize = orientation.orientedSize(stored)
+
+        override suspend fun read(
+            rect: PixelRect,
+            sampleSize: Int,
+        ): Pixels =
+            withContext(dispatchers.io) {
+                val area = orientation.storedRect(rect, stored)
+                val options =
+                    BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize.coerceAtLeast(1)
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                        inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+                    }
+                val bitmap =
+                    mutex.withLock {
+                        decoder.decodeRegion(android.graphics.Rect(area.left, area.top, area.right, area.bottom), options)
+                    } ?: throw IOException("Region $area did not decode")
+                val pixels = bitmap.toPixels()
+                bitmap.recycle()
+                orientation.toOriented(pixels)
+            }
+
+        override fun close() = decoder.recycle()
+    }
+
+    /**
+     * The whole source, decoded once with the orientation applied. [bitmap] may be sampled down from [imageSize], and
+     * reads then come back at its resolution.
+     */
+    private class DecodedReader(
+        private val bitmap: Bitmap,
+        override val imageSize: ImageSize,
+        private val dispatchers: AppDispatchers,
+    ) : SourceRegionReader {
+        private val factor = bitmap.width.toFloat() / imageSize.width
+
+        override suspend fun read(
+            rect: PixelRect,
+            sampleSize: Int,
+        ): Pixels =
+            withContext(dispatchers.io) {
+                // Source pixels per pixel handed back
+                val span = sampleSize.coerceAtLeast(1) / factor
+                val width = max(1, ceil(rect.width / span).toInt())
+                val height = max(1, ceil(rect.height / span).toInt())
+                val left = (rect.left * factor).toInt().coerceIn(0, bitmap.width - 1)
+                val top = (rect.top * factor).toInt().coerceIn(0, bitmap.height - 1)
+                val right = ceil(rect.right * factor).toInt().coerceIn(left + 1, bitmap.width)
+                val bottom = ceil(rect.bottom * factor).toInt().coerceIn(top + 1, bitmap.height)
+                val copy = IntArray((right - left) * (bottom - top))
+                bitmap.getPixels(copy, 0, right - left, left, top, right - left, bottom - top)
+                val out = IntArray(width * height)
+                for (y in 0 until height) {
+                    val by = (((rect.top + (y + 0.5f) * span) * factor).toInt() - top).coerceIn(0, bottom - top - 1)
+                    for (x in 0 until width) {
+                        val bx = (((rect.left + (x + 0.5f) * span) * factor).toInt() - left).coerceIn(0, right - left - 1)
+                        out[y * width + x] = copy[by * (right - left) + bx]
+                    }
+                }
+                Pixels(width, height, out)
+            }
+
+        override fun close() = bitmap.recycle()
+    }
+
+    private companion object {
+        val ORIENTED_TYPES = setOf("image/jpeg", "image/png", "image/webp", "image/heif", "image/heic")
+
+        /** 64 MB of ARGB, a 16 MP photo at full size. */
+        const val FALLBACK_BUDGET = 16L * 1024 * 1024
+    }
+}
+
+private fun Bitmap.toPixels(): Pixels {
+    val source = toArgb8888() ?: throw IOException("Region did not convert to ARGB_8888")
+    val pixels = Pixels(source.width, source.height)
+    source.getPixels(pixels.argb, 0, source.width, 0, 0, source.width, source.height)
+    if (source !== this) source.recycle()
+    return pixels
+}
+
+// 10 bit HEIC and AVIF decode wider than 8 bits, and the renderer works on 8 bit ARGB
+private fun Bitmap.toArgb8888(): Bitmap? = if (config == Bitmap.Config.ARGB_8888) this else copy(Bitmap.Config.ARGB_8888, false)

@@ -3,7 +3,10 @@ package moe.nikableh.censorka.render
 import android.graphics.Bitmap
 import kotlinx.coroutines.CoroutineDispatcher
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.SourceSampler
+import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 
 /**
@@ -12,6 +15,7 @@ import moe.nikableh.censorka.platform.AndroidPhotoDecoder
  */
 class PreviewRendering(
     private val renderer: RedactionRenderer,
+    private val samplers: SourceSamplers,
     private val decoder: AndroidPhotoDecoder,
     private val compute: CoroutineDispatcher,
 ) {
@@ -21,8 +25,18 @@ class PreviewRendering(
         maxSide: Int,
     ): Bitmap? = decoder.decode(path, maxSide)
 
+    /**
+     * Full resolution reads of the source for smart fill, measured at [imageSize]. The caller keeps one per open image,
+     * so medians are read once, and closes it when done. Null when the source does not decode at that size.
+     */
+    suspend fun openSampler(
+        path: String,
+        imageSize: ImageSize,
+    ): SourceSampler? = samplers.open(path, imageSize)
+
     suspend fun render(
         document: Document,
         base: Bitmap,
-    ): PreviewImages = renderer.renderPreview(document, base, compute)
+        sampler: SourceSampler,
+    ): PreviewImages = renderer.renderPreview(document, base, sampler, compute)
 }
