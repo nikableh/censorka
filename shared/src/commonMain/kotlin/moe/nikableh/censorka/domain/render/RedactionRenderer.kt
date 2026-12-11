@@ -97,16 +97,33 @@ class RedactionRenderer(
             val wanted = rect.intersect(image)
             if (wanted.isEmpty || document.imageSize != sampler.imageSize) return@withContext null
             val layers = document.layers.filterNot { it.hidden }
-            val read = readArea(layers, wanted, image)
+            val needed = readArea(layers, wanted, image)
+            val grown = needed != wanted
+            // A grown read takes a margin, so a patch that pokes past the blur's edge still cuts from the kept area
+            val read =
+                if (grown) {
+                    readArea(
+                        layers,
+                        PixelRect(
+                            needed.left - MARGIN,
+                            needed.top - MARGIN,
+                            needed.width + 2 * MARGIN,
+                            needed.height + 2 * MARGIN,
+                        ).intersect(image),
+                        image,
+                    )
+                } else {
+                    needed
+                }
             var step = 1
             while (read.area / (step.toLong() * step) > REGION_BUDGET) step *= 2
             // Every blur that reaches a kept area lies inside it, so any read inside that area renders the same there
-            if (kept != null && kept.document === document && kept.sampler === sampler && kept.read.contains(read) && kept.step <= step) {
+            if (kept != null && kept.document === document && kept.sampler === sampler && kept.read.contains(needed) && kept.step <= step) {
                 return@withContext kept
             }
             val pixels = sampler.reader.read(read, step)
             renderAt(layers, pixels, read.left, read.top, pixels.width.toFloat() / read.width, RenderMode.Preview, sampler)
-            RenderedArea(document, sampler, image, read, step, grown = read != wanted, pixels)
+            RenderedArea(document, sampler, image, read, step, grown, pixels)
         }
 
     /** [rect] plus the bounds of every blur or pixelate layer that reaches it, until nothing new reaches the area. */
@@ -186,6 +203,9 @@ class RedactionRenderer(
          * four or five times this.
          */
         const val REGION_BUDGET: Long = 4L * 1024 * 1024
+
+        /** Wider than the eyedropper's 24 pixel patch. */
+        private const val MARGIN = 32
     }
 }
 

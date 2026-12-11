@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.render
 
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -157,18 +158,17 @@ class LazySourceSampler(
             opened?.let { return it }
             if (closed) throw CancellationException("Sampler closed")
             if (failed) throw IOException("Source did not open at full resolution")
-            val sampler = open()
-            if (sampler == null) {
-                failed = true
-                throw IOException("Source did not open at full resolution")
+            // Kept even when the caller is cancelled, so a render the next edit cancels does not waste a full decode
+            withContext(NonCancellable) {
+                val sampler = open()
+                if (sampler == null) failed = true else opened = sampler
             }
-            opened = sampler
             // close() takes no lock, so either it sees the sampler or this sees the flag. A second close does nothing
             if (closed) {
-                sampler.close()
+                opened?.close()
                 throw CancellationException("Sampler closed")
             }
-            sampler
+            opened ?: throw IOException("Source did not open at full resolution")
         }
 
     override suspend fun colourOf(shape: LayerShape): Int? = get().colourOf(shape)

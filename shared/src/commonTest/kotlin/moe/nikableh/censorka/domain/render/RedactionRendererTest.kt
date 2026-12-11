@@ -1,5 +1,7 @@
 package moe.nikableh.censorka.domain.render
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -316,6 +318,13 @@ class RedactionRendererTest {
             val fresh = renderer().renderRegion(document, sampler(source), next)!!
             assertContentEquals(fresh.argb, second.cut(next).argb)
 
+            // A patch poking past the blur's right edge still cuts from the kept area
+            val edge = PixelRect(190, 120, 24, 24)
+            val third = renderer().renderArea(document, sampler, edge, first)!!
+            assertSame(first, third)
+            assertContentEquals(renderer().renderRegion(document, sampler(source), edge)!!.argb, third.cut(edge).argb)
+            assertEquals(reads, reader.reads)
+
             // An edited document renders again, even over the same blur
             val edited = document.addLayer(rectangle(0f, 0f, 10f, 10f), RedactionStyle.Solid()).first
             assertNotSame(first, renderer().renderArea(edited, sampler, next, first))
@@ -345,6 +354,26 @@ class RedactionRendererTest {
             val lazy = LazySourceSampler { null }
             val document = document(rectangle(20f, 20f, 60f, 60f) to RedactionStyle.SmartFill)
             assertFailsWith<IOException> { render(document, noise(), RenderMode.Preview, lazy) }
+        }
+
+    @Test
+    fun aLazySamplerKeepsAnOpenItsCallerCancelled() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            var opens = 0
+            val lazy =
+                LazySourceSampler {
+                    opens++
+                    gate.await()
+                    sampler(noise())
+                }
+            val first = launch { lazy.get() }
+            testScheduler.runCurrent()
+            first.cancel()
+            gate.complete(Unit)
+            first.join()
+            lazy.get()
+            assertEquals(1, opens)
         }
 
     private class CountingReader(

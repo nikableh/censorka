@@ -109,21 +109,7 @@ class AndroidSourceRegionReaders(
         override suspend fun read(
             rect: PixelRect,
             sampleSize: Int,
-        ): Pixels =
-            withContext(dispatchers.io) {
-                // The contract lets a read come back coarser, which beats failing the editor on a large blur
-                var step = sampleSize.coerceAtLeast(1)
-                var pixels: Pixels? = null
-                while (pixels == null) {
-                    try {
-                        pixels = decode(rect, step)
-                    } catch (e: OutOfMemoryError) {
-                        if (step >= MAX_OOM_STEP) throw IOException("Region $rect did not fit in memory", e)
-                        step *= 2
-                    }
-                }
-                pixels
-            }
+        ): Pixels = withContext(dispatchers.io) { coarserOnOutOfMemory(rect, sampleSize) { step -> decode(rect, step) } }
 
         private fun decode(
             rect: PixelRect,
@@ -169,28 +155,35 @@ class AndroidSourceRegionReaders(
         override suspend fun read(
             rect: PixelRect,
             sampleSize: Int,
-        ): Pixels =
-            withContext(dispatchers.io) {
-                // Source pixels per pixel handed back
-                val span = sampleSize.coerceAtLeast(1) / factor
-                val width = max(1, ceil(rect.width / span).toInt())
-                val height = max(1, ceil(rect.height / span).toInt())
-                val left = (rect.left * factor).toInt().coerceIn(0, bitmap.width - 1)
-                val top = (rect.top * factor).toInt().coerceIn(0, bitmap.height - 1)
-                val right = ceil(rect.right * factor).toInt().coerceIn(left + 1, bitmap.width)
-                val bottom = ceil(rect.bottom * factor).toInt().coerceIn(top + 1, bitmap.height)
-                val copy = IntArray((right - left) * (bottom - top))
-                guard.reading { bitmap.getPixels(copy, 0, right - left, left, top, right - left, bottom - top) }
-                val out = IntArray(width * height)
+        ): Pixels = withContext(dispatchers.io) { coarserOnOutOfMemory(rect, sampleSize) { step -> sample(rect, step) } }
+
+        private fun sample(
+            rect: PixelRect,
+            sampleSize: Int,
+        ): Pixels {
+            // Source pixels per pixel handed back
+            val span = sampleSize / factor
+            val width = max(1, ceil(rect.width / span).toInt())
+            val height = max(1, ceil(rect.height / span).toInt())
+            val left = (rect.left * factor).toInt().coerceIn(0, bitmap.width - 1)
+            val top = (rect.top * factor).toInt().coerceIn(0, bitmap.height - 1)
+            val right = ceil(rect.right * factor).toInt().coerceIn(left + 1, bitmap.width)
+            val bottom = ceil(rect.bottom * factor).toInt().coerceIn(top + 1, bitmap.height)
+            // One bitmap row at a time, so a coarse read of a large area needs no buffer the size of that area
+            val row = IntArray(right - left)
+            val out = IntArray(width * height)
+            guard.reading {
                 for (y in 0 until height) {
-                    val by = (((rect.top + (y + 0.5f) * span) * factor).toInt() - top).coerceIn(0, bottom - top - 1)
+                    val by = ((rect.top + (y + 0.5f) * span) * factor).toInt().coerceIn(top, bottom - 1)
+                    bitmap.getPixels(row, 0, right - left, left, by, right - left, 1)
                     for (x in 0 until width) {
                         val bx = (((rect.left + (x + 0.5f) * span) * factor).toInt() - left).coerceIn(0, right - left - 1)
-                        out[y * width + x] = copy[by * (right - left) + bx]
+                        out[y * width + x] = row[bx]
                     }
                 }
-                Pixels(width, height, out)
             }
+            return Pixels(width, height, out)
+        }
 
         override fun close() = guard.close()
     }
@@ -203,9 +196,6 @@ class AndroidSourceRegionReaders(
 
         /** 64 MB of ARGB, a 16 MP photo at full size. */
         const val FALLBACK_BUDGET = 16L * 1024 * 1024
-
-        /** A region read that runs out of memory retries coarser up to this sample size. */
-        const val MAX_OOM_STEP = 64
     }
 }
 
@@ -242,6 +232,29 @@ private class ReadGuard(
             }
         }
 }
+
+/**
+ * Runs [read] at [sampleSize], doubling it after each out of memory error. The reader contract lets a read come back
+ * coarser, which beats failing the editor on a large blur.
+ */
+private inline fun coarserOnOutOfMemory(
+    rect: PixelRect,
+    sampleSize: Int,
+    read: (step: Int) -> Pixels,
+): Pixels {
+    var step = sampleSize.coerceAtLeast(1)
+    while (true) {
+        try {
+            return read(step)
+        } catch (e: OutOfMemoryError) {
+            if (step >= MAX_OOM_STEP) throw IOException("Region $rect did not fit in memory", e)
+            step *= 2
+        }
+    }
+}
+
+/** A read that runs out of memory retries coarser up to this sample size. */
+private const val MAX_OOM_STEP = 64
 
 private fun Bitmap.toPixels(): Pixels {
     val source = toArgb8888() ?: throw IOException("Region did not convert to ARGB_8888")
