@@ -261,11 +261,11 @@ private class ShrinkFloor(
     private val area: Double,
     private val convex: Boolean,
 ) {
-    private val simple = !convex && !touchesItself(withoutRepeats(original))
+    private val simple = !touchesItself(withoutRepeats(original))
 
     fun allows(deeper: List<Point>?): Boolean {
-        // shrinkLimit is already exact for a convex outline, and the lookahead past it can fall under float spacing
-        if (convex) return true
+        // shrinkLimit is already exact for a simple convex outline, and the lookahead past it can fall under float spacing
+        if (convex && simple) return true
         if (deeper == null || deeper.any { !it.isFinite }) return false
         if (!(doubleSignedArea(deeper) * area > 0)) return false
         return !simple || !touchesItself(withoutRepeats(deeper))

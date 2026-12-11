@@ -424,6 +424,22 @@ class LayerEditsTest {
     }
 
     @Test
+    fun aPentagramShrinkCoversNothingNew() {
+        val star =
+            RegionPrimitive.Polygon(
+                (0 until 5).map { i ->
+                    val angle = PI / 2 + i * 4 * PI / 5
+                    Point((50 + 40 * cos(angle)).toFloat(), (50 + 40 * sin(angle)).toFloat())
+                },
+            )
+        val before = region(add(star))
+        for (amount in listOf(-0.4f, -3f, -40f)) {
+            val after = before.grow(amount)
+            assertKeepsCoverage(before, after.value as LayerShape.Region, grow = false, Rect(0f, 0f, 100f, 100f), 0.37f, "amount $amount")
+        }
+    }
+
+    @Test
     fun aCombToothKeepsOnePixelAndThenHoldsTheShrink() {
         val comb =
             RegionPrimitive.Polygon(
