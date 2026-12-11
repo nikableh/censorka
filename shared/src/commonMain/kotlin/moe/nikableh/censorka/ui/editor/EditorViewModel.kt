@@ -22,6 +22,7 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -79,7 +80,8 @@ class EditorViewModel(
     /** The back arrow and system back. */
     fun onCloseClicked() {
         val draft = openDraft() ?: return
-        if (draft.hasUnexportedChanges) {
+        // An image left as opened has nothing to lose, even before its first export
+        if (draft.hasUnexportedChanges && draft.history.steps.size > 1) {
             controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
         } else {
             close()
@@ -132,7 +134,8 @@ class EditorViewModel(
     }
 
     fun onSnapToLayersToggled() {
-        controls.update { it.copy(snapToLayers = !(it.snapToLayers ?: true)) }
+        val shown = (uiState.value as? EditorUiState.Ready)?.snapToLayers ?: return
+        controls.update { it.copy(snapToLayers = !shown) }
     }
 
     // Brush, frame 4
@@ -377,9 +380,14 @@ class EditorViewModel(
             selection = controls.selection(document),
             layersPanel =
                 LayersPanelState(
-                    rows = layers.asReversed(),
+                    rows = layers.asReversed().map { LayerRow(it, changeStyle = it.lockable(), delete = it.lockable()) },
                     checked = checked,
-                    deleteChecked = if (checked.isEmpty()) unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
+                    deleteChecked =
+                        when {
+                            checked.isEmpty() -> unavailable(UnavailableReason.NoLayersChecked)
+                            layers.any { it.id in checked && it.locked } -> unavailable(UnavailableReason.LayerLocked)
+                            else -> Availability.Available
+                        },
                     saveAsTemplate =
                         if (layers.all { it.hidden }) unavailable(UnavailableReason.TemplateHasNoLayers) else Availability.Available,
                 ),
@@ -409,14 +417,11 @@ class EditorViewModel(
 
     private fun Controls.selection(document: Document): SelectionState {
         val layer = selectedLayer?.let(document::layer)
-        val locked = layer?.locked == true
-
-        fun lockable() = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
+        val lockable = layer?.lockable() ?: Availability.Available
 
         // Grow and shrink run the outline offset, so they are worked out only while the panel shows them
         fun reach(amount: Float): Availability {
-            if (layer == null || !adjustOpen) return lockable()
-            if (locked) return unavailable(UnavailableReason.LayerLocked)
+            if (layer == null || !adjustOpen || layer.locked) return lockable
             return when (val reach = growShrink(layer, amount).reach) {
                 is EditReach.None -> unavailable(reach.reason)
                 else -> Availability.Available
@@ -431,8 +436,8 @@ class EditorViewModel(
                 layer?.let {
                     LayerSelection(
                         id = it.id,
-                        edit = lockable(),
-                        delete = lockable(),
+                        edit = lockable,
+                        delete = lockable,
                         grow = reach(LayerSelection.GROW_STEP),
                         shrink = reach(-LayerSelection.GROW_STEP),
                         adjustOpen = adjustOpen,
@@ -478,6 +483,8 @@ class EditorViewModel(
 }
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)
+
+private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 
 private fun Template.toRow(size: ImageSize): TemplateRow =
     TemplateRow(id = id, name = name, imageSize = imageSize, layerCount = layers.size, apply = availabilityFor(size))

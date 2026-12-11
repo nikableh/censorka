@@ -29,6 +29,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.template.Template
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -73,12 +74,13 @@ class EditorViewModelTest {
         draft: Draft? = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = true),
         templates: List<Template> = emptyList(),
         status: DraftStatus = DraftStatus.None,
+        settings: Settings = Settings(),
     ): Editor {
         val drafts = FakeDraftRepository(status)
         if (draft != null) drafts.save(draft)
         drafts.saved.clear()
         val viewModel =
-            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeTemplateRepository(templates), FakeSettingsRepository())
+            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeTemplateRepository(templates), FakeSettingsRepository(settings))
         backgroundScope.collect(viewModel)
         return Editor(viewModel, drafts)
     }
@@ -215,5 +217,55 @@ class EditorViewModelTest {
             editor.viewModel.onDialogTextChanged("179")
             advanceUntilIdle()
             assertEquals(EditorDialog.RulerAngle("179", Availability.Available), editor.ready().dialog)
+        }
+
+    @Test
+    fun snapToLayersStartsFromSettingsAndTogglesFromWhatIsShown() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(snapToLayers = false))
+            advanceUntilIdle()
+            assertEquals(false, editor.ready().snapToLayers)
+
+            editor.viewModel.onSnapToLayersToggled()
+            advanceUntilIdle()
+            assertEquals(true, editor.ready().snapToLayers)
+        }
+
+    @Test
+    fun closingAnImageLeftAsOpenedAsksNothing() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true))
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().dialog)
+            assertTrue(editor.ready().closed)
+        }
+
+    @Test
+    fun lockedLayersRefuseStyleAndDelete() =
+        runTest(dispatcher) {
+            var history = twoStrokes()
+            val top = history.document.layers.last()
+            history = history.record(HistoryLabel.SetLocked(top.ref, true), history.document.updateLayer(top.id) { it.copy(locked = true) })
+            val editor = editor(draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
+            advanceUntilIdle()
+
+            val row =
+                editor
+                    .ready()
+                    .layersPanel.rows
+                    .first()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.delete)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.changeStyle)
+            assertEquals(
+                Availability.Available,
+                editor
+                    .ready()
+                    .layersPanel.rows
+                    .last()
+                    .delete,
+            )
         }
 }
