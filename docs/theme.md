@@ -1,0 +1,462 @@
+# Censorka theme
+
+Our own constants for colour, type, shape, spacing, sizes and elevation. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
+
+The tokens file is the source of truth. In the repo it is `docs/theme-tokens.json`, a copy of the design tool's `tokens.json`, and this spec is `docs/theme.md`. The tables below and the canvas boards are generated from the tokens by `gen-theme.mjs`, so edit the JSON and regenerate instead of editing a table by hand. The generators (`gen.mjs`, `gen-theme.mjs`, `inventory.mjs`, `shoot-theme.ps1`) are design tools and are not in the repo. The app reads only the JSON.
+
+## Rules
+
+1. Use a token for every colour, text style, corner, gap, padding, control size, icon size, stroke and shadow. A raw number in a frame is a bug unless it is sample photo art or product data (see Excluded).
+2. Spacing comes from one scale: 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32. Status bar and bottom insets are layout tokens.
+3. Corners come from the shape tokens or are full (half the shorter side). An inner shape takes the outer radius minus the padding.
+4. Text comes from the type styles. Numbers, angles, sizes and file names use the mono styles.
+5. Controls draw at 44 dp or larger. The sizes the user chose stay: 44 dp chips and buttons, 48 dp round icon buttons, 64 dp toolbar.
+6. Every tappable element has a hit area of at least 48 by 48 dp (`size.touchTarget`). This is separate from the visual size: a 44 dp chip or button still draws at 44, and its hit area reaches 2 dp past each edge. Hit areas never overlap, so 44 dp controls sit at least 4 dp apart. See Touch target below.
+7. When a new value seems needed, fold it into the nearest token first. If it really is new, add it to `docs/theme-tokens.json` in the repo with a use line, then regenerate.
+8. Fold up, not down, when two tokens are equally near. Pages scroll, so nothing gets squeezed to fit a frame.
+
+## Colour
+
+Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` slot; `ext` is our `CensorkaColors` extension object.
+
+<!-- colour:start -->
+| Role | Light | Dark | Compose | Was in gen.mjs | Use | Why it differs from M3 |
+|---|---|---|---|---|---|---|
+| background | #FAFAEE | #12140E | background, surface | S.bg | Page background on Export, Settings, About, start screen |  |
+| canvas | #DDDED1 | #0B0D08 | ext.canvas | S.well | Editor well around the photo | Own role: the editor needs a darker field than any surface so the photo edge reads |
+| surfaceContainerLow | #F4F5E8 | #1A1C16 | surfaceContainerLow | S.low | Bottom sheets |  |
+| surfaceContainer | #EEEFE3 | #1E211A | surfaceContainer | S.cont | Round editor buttons, settings rows, cards, icon button fill |  |
+| surfaceContainerHigh | #E8E9DD | #292B24 | surfaceContainerHigh | S.high | Toolbar, rows inside sheets, dialogs, panels, strips |  |
+| surfaceContainerHighest | #DDDED2 | #33362E | surfaceContainerHighest | S.highest | Unselected segments, stepper keys, menus, swatch buttons |  |
+| floatingSurface | rgba(250,250,238,0.96) | rgba(30,33,26,0.94) | ext.floatingSurface | S.chip | Chips and the zoom chip that float over the photo | Own role: near opaque so labels stay legible over any photo |
+| onSurface | #1A1C16 | #E3E3D8 | onSurface | S.on | Main text and icons |  |
+| onSurfaceVariant | #44483D | #C5C8B9 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
+| onSurfaceMuted | #5F6257 | #9DA093 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
+| onSurfaceDisabled | #A9AC9F | #6F7267 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
+| outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, menu divider |  |
+| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, light theme hairline |  |
+| primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers |  |
+| onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
+| secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
+| onSecondaryContainer | #141E00 | #DBE7C2 | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
+| tertiaryFixed | #BBECE6 | #9FD0CB | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar, Fill button | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
+| onTertiaryFixed | #00201E | #00201E | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
+| tertiaryContainer | #CDEEEA | #1E4E4A | tertiaryContainer | S.terC | Info banner in the style sheet |  |
+| onTertiaryContainer | #00201E | #BBECE6 | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
+| error | #BA1A1A | #FFB4AB | error | S.err | Delete actions, warning icons |  |
+| errorContainer | #FFDAD6 | #93000A | errorContainer | S.errC | Warning banner on Export |  |
+| onErrorContainer | #410002 | #FFDAD6 | onErrorContainer | S.onErrC | Content on errorContainer, and the fill of the banner action |  |
+| inverseSurface | #2F312A | #E3E3D8 | inverseSurface | INV.bg, tooltip | Snackbar, tooltip |  |
+| inverseOnSurface | #F1F2E6 | #2F312A | inverseOnSurface | INV.on, tooltip | Text on inverseSurface |  |
+| inversePrimary | #A3D554 | #3F6200 | inversePrimary | INV.pri | Snackbar action |  |
+| scrim | rgba(0,0,0,0.32) | rgba(0,0,0,0.5) | scrim (#000000) with the alpha applied by the dialog | SCRIM | Behind dialogs | Dark uses 50% so the dialog separates from a busy photo |
+<!-- colour:end -->
+
+### Fixed colours on the photo
+
+The same in both themes, because the photo under them does not change with the theme. Compose: `CensorkaColors.overlay`.
+
+<!-- overlay:start -->
+| Token | Value | Was | Use |
+|---|---|---|---|
+| accent | #BDEA5F | LIME | Selection knobs, close target, protractor tick, snap guide, angle chips, fresh layer outline, loupe crosshair |
+| onAccent | #1F3700 | hard-coded | Text on accent chips (ruler angle, snap and match angle readouts) |
+| accentFill | rgba(189,234,95,0.25) | 0.22 selection, 0.3 protractor | Inside a closed selection and the protractor wedge |
+| ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, check mark on light swatches |
+| inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
+| inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill |
+| mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop |
+| pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
+| paper | #FFFFFF | hard-coded | Selection dashes, crop frame and handles, ruler edges, loupe ring, check on dark swatches |
+| paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
+| paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
+| paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
+<!-- overlay:end -->
+
+### State layers
+
+A layer of the content colour over the container: hover 8%, focus 10%, pressed 10%, dragged 16%. Disabled containers use the content colour at 12%. This replaces the two hand-picked colours behind the open More button (C8). The canvas draws that button with the pre-blended result, `state.blend.moreOpen`: #C2D1A3 light, #4F5A3C dark.
+
+### Excluded
+
+These are in the frames but are not theme tokens:
+
+- Sample photo and thumbnail art: the scene, the paper, the mosaic, the style tile previews, the recent image drawings, the hue gradient. 49 values, listed in `docs/theme-tokens.json` under `excluded.sampleArt`.
+- Redaction palette, which is product data the user picks from: black `#000000`, white `#FFFFFF`, grey `#6E6B62`, a colour picked from the image, a custom colour.
+- App icon colours. The grey `#75796C` is one step from outline `#75786C` and stays as drawn.
+- A layer at 40% preview opacity is user data, not a colour.
+
+## Type
+
+Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono is loaded at weight 500 only. Size and line height in sp, tracking in px.
+
+<!-- type:start -->
+| Style | Size / line height | Weight | Tracking | Compose | Use | Why it differs from M3 |
+|---|---|---|---|---|---|---|
+| headlineMedium | 28 / 36 | 600 | 0 | headlineMedium | App name on About |  |
+| headlineMediumEmphasized | 28 / 36 | 700 | 0 | headlineMediumEmphasized | Large page titles on Export and Settings, the start screen empty state title |  |
+| headlineSmallEmphasized | 24 / 32 | 650 | 0 | headlineSmallEmphasized | Sheet and dialog titles |  |
+| titleLarge | 22 / 28 | 600 | 0 | titleLarge | Top app bar title when collapsed, crop bar title, About bar title | 600 instead of 400 to match the heavier headings |
+| titleLargeEmphasized | 22 / 28 | 650 | 0 | titleLargeEmphasized | App name in the start screen header | 650 instead of the M3 emphasized 500, matching our heavier titles |
+| titleMedium | 16 / 24 | 650 | 0 | titleMedium | Card titles including start cards, labels on 56 dp buttons (Save copy, Paste image, Open image) | 650 instead of 500 |
+| titleSmall | 15 / 20 | 600 | 0 | titleSmall | Row titles inside sheets and panels: layer names, template names, style card names, switch rows, history steps | 15/20 at 600 instead of 14/20 at 500 so the title holds its own over a 13 sp second line |
+| bodyLarge | 16 / 24 | 400 | 0 | bodyLarge | Settings and About list titles, radio labels, menu items, field input, start screen supporting text | Tracking 0 instead of 0.5, matching every frame |
+| bodyMedium | 14 / 20 | 400 | 0 | bodyMedium | Supporting text in lists and dialogs, snackbar text, banners, start card text | Tracking 0 instead of 0.25 |
+| bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions | Own style between bodyMedium and bodySmall for dense sheet rows |
+| bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards | Tracking 0 instead of 0.4 |
+| labelLarge | 14 / 20 | 600 | 0.1 | labelLarge | Chips, segmented buttons, section headers, slider and value labels | 600 instead of 500, our chips are 44 dp and need the weight |
+| labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title |  |
+| labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history | 12 sp at 650 instead of 11 sp at 500 |
+| monoSmall | 13 / 20, mono | 500 | 0 | ext.monoSmall | Zoom and angle chip, eyedropper hex readout, X Y W H in the adjust panel |  |
+| monoMedium | 14 / 20, mono | 500 | 0 | ext.monoMedium | Values next to labels (60%, 24 px, 90), adjust step, commit hash |  |
+| monoLarge | 16 / 24, mono | 500 | 0 | ext.monoLarge | File name on Export, ruler angle chip, crop angle, hex input, match angle readout |  |
+| monoDisplay | 18 / 24, mono | 500 | 0 | ext.monoDisplay | Snap readout while rotating the ruler | Own style: the only readout read mid gesture, over the photo |
+<!-- type:end -->
+
+## Shape
+
+Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 on a 48 dp button, 32 on the 64 dp toolbar. Full is not a number token, so a radius of 22 or 24 in a frame is fine when it is half the height.
+
+<!-- shape:start -->
+| Token | Radius | Compose | Use | Why it differs from M3 |
+|---|---|---|---|---|
+| none | 0 | RectangleShape |  |  |
+| glyph | 2 | ext.glyph | Marks at icon scale: ticks, bullets, square brush tip, slider inner corners | Own token for tiny marks |
+| extraSmall | 4 | extraSmall | Text field, tooltip, inner corners of settings groups |  |
+| small | 8 | small | Snackbar, inner corners of segmented groups, document thumbnails |  |
+| medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card |  |
+| chip | 14 | ext.chip | Chips, stepper keys, layer pill, ruler angle chip | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
+| large | 16 | large | Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool, lead tile in start cards |  |
+| largeIncreased | 20 | largeIncreased | Menus, banners, square export actions, ends of settings groups, redaction style button |  |
+| panel | 24 | ext.panel | Style cards, adjust panel, Export cards, brush preview | Own token: large 16 plus 8 padding, so inner tiles stay concentric |
+| extraLarge | 28 | extraLarge | Dialogs, start screen cards, About icon |  |
+| extraLargeIncreased | 32 | extraLargeIncreased | Top corners of bottom sheets |  |
+| full | half the shorter side | CircleShape or RoundedCornerShape(50) | Buttons, icon buttons, toolbar, strips, badges, pills, switch, radio |  |
+<!-- shape:end -->
+
+## Spacing
+
+<!-- spacing:start -->
+| Step | Use |
+|---|---|
+| 0 |  |
+| 2 | Gap between segments and between grouped list items |
+| 4 | Gap between toolbar items and between rows in a sheet |
+| 6 | Editor top bar gap, options row gap for the layer row and crop ratios, slider gap, gap inside segments |
+| 8 | Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size |
+| 10 | Gap in the zoom chip and ruler controls, inside Export cards |
+| 12 | Gap between a leading icon and text in banners and strips, between style cards |
+| 14 | Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon |
+| 16 | Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding |
+| 20 | Sheet side padding, snackbar sides, padding of text-only buttons, gap between sheet sections |
+| 24 | Dialog padding, gap before dialog actions, settings section gap |
+| 28 | Bottom inset on pages, sheets and the start screen |
+| 32 | Side padding of centred empty states, empty state art to title |
+<!-- spacing:end -->
+
+## Sizes, icons and strokes
+
+<!-- size:start -->
+| Size token | dp | Use |
+|---|---|---|
+| pill | 32 | Compare and eyedropper readouts, switch track |
+| control | 44 | Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget |
+| controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet |
+| row | 56 | One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows |
+| bar | 64 | Floating toolbar and its style button, strips, template rows, start screen header |
+| rowTwoLine | 72 | Two line settings and About rows |
+| touchTarget | 48 | Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area |
+
+| Icon token | dp | Use |
+|---|---|---|
+| xsmall | 18 | Trailing dropdown arrow in chips, Add and Subtract segments, compare pill |
+| small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links |
+| medium | 22 | Icons in 44 dp row buttons, list rows, menus, stepper keys |
+| large | 24 | Round editor buttons, toolbar tools, list leading icons, banners |
+
+Icon stroke 2, check marks 2.5.
+
+| Stroke token | dp | Use |
+|---|---|---|
+| hairline | 1 | Chip and icon button borders, outlined buttons, light theme edge, swatch and thumbnail edges |
+| regular | 2 | Radio ring, switch border, focused field, selected card and row ring |
+| thick | 3 | Ring around the selected colour swatch |
+| overlayKeyline | 1.5 | Ink keyline around white marks on the photo, crop frame |
+<!-- size:end -->
+
+## Touch target
+
+Every tappable element has a hit area of at least 48 by 48 dp. Visual sizes do not change: a 44 dp chip or button draws at 44 and its hit area extends 2 dp past each edge. Two hit areas never overlap, so 44 dp controls sit at least 4 dp apart.
+
+An icon button with no container (the eye, lock and more buttons in rows, dismiss buttons in strips and snackbars) uses a 48 dp slot. The icon stays the same size, so nothing visible changes.
+
+In Compose, Material 3 components apply Modifier.minimumInteractiveComponentSize() themselves when they have an onClick, and LocalMinimumInteractiveComponentSize defaults to 48.dp. For our own 44 dp controls, put minimumInteractiveComponentSize() before the size modifier, or wrap the 44 dp visual in a 48 dp clickable Box. The modifier reserves 48 dp in layout, so a row of 44 dp chips at an 8 dp visible gap uses Arrangement.spacedBy(4.dp).
+
+```kotlin
+// Our 44 dp chip: draws at 44, takes touches across 48.
+Box(
+    Modifier
+        .minimumInteractiveComponentSize()
+        .height(44.dp)
+        .clip(RoundedCornerShape(14.dp))
+        .clickable(onClick = onClick),
+)
+```
+
+## Elevation
+
+Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 is for the light theme only. In dark the round buttons already stand off the photo by colour. The light theme adds a 1 dp `outlineVariant` hairline (`edge`) to menus, panels, strips and unselected segments that float over the photo.
+
+<!-- elevation:start -->
+| Token | Light | Dark | Compose | Use |
+|---|---|---|---|---|
+| level1 | 0 1px 3px rgba(0,0,0,0.3) | none | 1 dp | Round editor buttons and the zoom chip in light theme |
+| level2 | 0 4px 12px rgba(0,0,0,0.3) | 0 4px 12px rgba(0,0,0,0.3) | 3 dp | Snackbar, snap readout while rotating the ruler |
+| level3 | 0 6px 16px rgba(0,0,0,0.4) | 0 6px 16px rgba(0,0,0,0.4) | 6 dp | Floating toolbar and the redaction style button |
+| level4 | 0 8px 24px rgba(0,0,0,0.25) | 0 8px 24px rgba(0,0,0,0.5) | 8 dp | Menus, adjust panel, strips, dialogs |
+| sheet | 0 -8px 24px rgba(0,0,0,0.45) | 0 -8px 24px rgba(0,0,0,0.45) | 8 dp, cast upward | Bottom sheets |
+| edge | inset 0 0 0 1px `color.outlineVariant` | none |  | Light theme hairline on menus, panels, strips and unselected segments over the photo |
+| overlay | 0 0 0 3px #FFFFFF, 0 0 0 5px #12140E, 0 10px 24px rgba(0,0,0,0.5) | 0 0 0 3px #FFFFFF, 0 0 0 5px #12140E, 0 10px 24px rgba(0,0,0,0.5) |  | Loupe ring and drop shadow, both themes |
+<!-- elevation:end -->
+
+## Layout
+
+| Token | Value | Use |
+|---|---|---|
+| canvas | 390 by 844 | Frame size |
+| screenMargin | 16 | Editor chrome, settings and About lists, Export, start screen |
+| pageMargin | 20 | Bottom sheets and snackbar sides only |
+| statusBarInset | 44 | Top of every screen |
+| bottomInset | 28 | Bottom padding on pages, sheets and the start screen, and below the toolbar |
+| editor.topBarY | 44 | Top bar, 48 high |
+| editor.zoomChipY | 100 | Zoom and angle chip, 44 high |
+| editor.optionsY | 696 | Options row, 44 high, 358 wide |
+| editor.toolbarY | 752 | Toolbar, 64 high, ends 28 above the bottom |
+| topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4 |
+| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
+| start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
+| start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
+| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Paste image (only with an image in the clipboard) above Open image, both 56 high |
+
+## Components
+
+Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` draws them.
+
+<!-- components:start -->
+| Component | Tokens |
+|---|---|
+| chip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.8`; shape: `shape.chip`; border: `stroke.hairline` `color.outlineVariant`; container: `color.floatingSurface`; label: `typography.labelLarge` `color.onSurface`; icon: `icon.small`; selected: container `color.secondaryContainer`, content `color.onSecondaryContainer`, border `color.primary` in light and `color.secondaryContainer` in dark; elevation: `elevation.level1`; hitArea: `size.touchTarget` |
+| iconButtonRound | size: `size.controlLarge`; shape: `shape.full`; container: `color.surfaceContainer`; icon: `icon.large`; elevation: `elevation.level1`; use: Editor top bar, crop bar, page back buttons have no container |
+| iconButtonRow | size: `size.control`; shape: `shape.full`; container: `color.surfaceContainer`; border: `stroke.hairline` `color.outlineVariant`; icon: `icon.medium`; pressed: container `color.secondaryContainer`, border as chip; hitArea: `size.touchTarget` |
+| button | height: `size.control`; shape: `shape.full`; paddingX: `spacing.20`; paddingWithIcon: `spacing.14` start, `spacing.20` end; iconGap: `spacing.8`; icon: `icon.small`; label: `typography.labelLargeEmphasized`; variants: filled `color.primary`, tonal `color.secondaryContainer`, outlined `stroke.hairline` `color.outline`, danger outlined `color.error`; hitArea: `size.touchTarget` |
+| textButton | height: `size.control`; shape: `shape.full`; paddingX: `spacing.12`; label: `typography.labelLargeEmphasized` `color.primary`; hitArea: `size.touchTarget` |
+| buttonLarge | height: `size.row`; shape: `shape.full`; paddingWithIcon: `spacing.20` start, `spacing.24` end; iconGap: `spacing.8`; icon: `icon.large`; label: `typography.titleMedium` |
+| squareAction | size: `size.row`; shape: `shape.largeIncreased`; container: `color.secondaryContainer`; icon: `icon.large`; use: Share and copy next to Save copy; hitArea: `size.touchTarget` |
+| topBarButton | height: `size.controlLarge`; width: 80; shape: `shape.full`; label: `typography.labelLargeEmphasized`; use: Export, Apply, Reset in 48 dp bars |
+| segmented | height: `size.controlLarge`; heightInOptionsRow: `size.control`; gap: `spacing.2`; paddingX: `spacing.14`; iconGap: `spacing.6`; outerShape: `shape.full`; innerShape: `shape.small`; selectedShape: `shape.full`; container: `color.surfaceContainerHighest`; selected: `color.primary` with `color.onPrimary`; label: `typography.labelLarge`; hitArea: `size.touchTarget` |
+| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.4`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: 64 by 48, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, margin 0 `spacing.6` |
+| styleButton | size: `size.bar`; shape: `shape.largeIncreased`; container: `color.tertiaryFixed`; elevation: `elevation.level3`; glyph: 28, corner a quarter of the glyph size |
+| editorTopBar | y: `layout.editor.topBarY`; height: `size.controlLarge`; gap: `spacing.6`; actionGroup: three 48 dp buttons in one `shape.full` `color.surfaceContainer` pill |
+| zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface` |
+| badge | minSize: 20; paddingX: `spacing.6`; shape: `shape.full`; container: `color.primary`; label: `typography.labelSmall` `color.onPrimary` |
+| tooltip | height: 24; paddingX: `spacing.8`; shape: `shape.extraSmall`; container: `color.inverseSurface`; label: `typography.bodySmall` `color.inverseOnSurface` |
+| sheet | shape: `shape.extraLargeIncreased` top corners; padding: 0 `spacing.20` `spacing.28`; container: `color.surfaceContainerLow`; elevation: `elevation.sheet`; handle: 32 by 4, `shape.full`, `color.outline`, margin `spacing.12` 0; title: `typography.headlineSmallEmphasized`; sectionGap: `spacing.20` |
+| sheetRow | height: `size.row`; shape: `shape.large`; container: `color.surfaceContainerHigh`; gap: `spacing.4` between rows; title: `typography.titleSmall`; supporting: `typography.bodyCompact` `color.onSurfaceVariant`; thumbnail: 40, `shape.medium`; selected: `color.secondaryContainer`; history uses a `stroke.regular` `color.primary` ring |
+| listItem | height: `size.row` one line, `size.rowTwoLine` two lines; paddingX: `spacing.16`; gap: `spacing.16`; groupGap: `spacing.2`; shape: `shape.largeIncreased` at group ends, `shape.extraSmall` inside; container: `color.surfaceContainer`; title: `typography.bodyLarge`; supporting: `typography.bodyMedium` `color.onSurfaceVariant`; sectionHeader: `typography.labelLarge` `color.primary`, margin 0 `spacing.16` `spacing.6`; sectionGap: `spacing.24` |
+| menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge` |
+| dialog | width: 328; padding: `spacing.24` `spacing.24` `spacing.20`; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4`; title: `typography.headlineSmallEmphasized`; body: `typography.bodyMedium` `color.onSurfaceVariant`; actionsGap: `spacing.24` after text, `spacing.12` after a radio list because each radio row carries its own 16; actions: text buttons, gap `spacing.8`, end aligned |
+| snackbar | shape: `shape.small`; padding: 6 4 6 16; container: `color.inverseSurface`; text: `typography.bodyMedium` `color.inverseOnSurface`; action: `typography.labelLargeEmphasized` `color.inversePrimary`; elevation: `elevation.level2` |
+| banner | shape: `shape.largeIncreased`; padding: 14 8 14 16; gap: `spacing.12`; variants: info `color.tertiaryContainer`, warning `color.errorContainer`; text: `typography.bodyMedium` |
+| panel | shape: `shape.panel`; padding: 12 14; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
+| strip | height: `size.bar` with text and a button, `size.row` for the template offer; shape: `shape.full`; padding: 0 `spacing.8` 0 `spacing.20`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
+| card | shape: `shape.extraLarge`; padding: `spacing.14`; gap: `spacing.10`; container: `color.surfaceContainer`; title: `typography.titleMedium` |
+| styleCard | height: 100; padding: `spacing.8`; shape: `shape.panel`; tile: 52 high, `shape.large`; selected: `color.secondaryContainer` with a `stroke.regular` `color.primary` ring |
+| field | height: `size.row`; shape: `shape.extraSmall`; border: `stroke.regular` `color.primary` when focused; paddingX: `spacing.16`; label: `typography.bodySmall` `color.primary`, box at 12 from the edge; input: `typography.bodyLarge` |
+| slider | height: `size.control`; track: 16; handle: 4 by 44; gap: `spacing.6`; outerShape: `shape.full`; innerShape: `shape.glyph`; active: `color.primary`; inactive: `color.secondaryContainer` |
+| switch | track: 52 by 32; thumb: 24 on, 16 off; border: `stroke.regular`; on: `color.primary` with `color.onPrimary` thumb; off: `color.surfaceContainerHighest` with `color.outline` |
+| radio | touch: `size.touchTarget`; ring: 20; dot: 10; border: `stroke.regular`; rowMinHeight: `size.row` |
+| swatch | touch: `size.controlLarge`; dot: 40; selectedDot: 36; selectedRing: `stroke.thick` `color.primary`; edge: `stroke.hairline` `color.outline` |
+| startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
+| startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, only with an image in the clipboard; open: filled, `color.primary`; gap: `spacing.8` |
+| startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; meta: `typography.bodySmall` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`, or a 52 by 70 thumbnail at `shape.medium`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen |
+| emptyState | art: 200 dp, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
+<!-- components:end -->
+
+## Compose mapping
+
+```kotlin
+val CensorkaShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    largeIncreased = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+    extraLargeIncreased = RoundedCornerShape(32.dp),
+)
+
+// Roles M3 has no slot for. Provided through a CompositionLocal next to MaterialExpressiveTheme.
+@Immutable
+data class CensorkaColors(
+    val canvas: Color,
+    val floatingSurface: Color,
+    val onSurfaceMuted: Color,
+    val onSurfaceDisabled: Color,
+    val overlay: OverlayColors, // same instance in light and dark
+)
+
+@Immutable
+data class CensorkaExtras(
+    val glyph: Shape,   // 2 dp
+    val chip: Shape,    // 14 dp
+    val panel: Shape,   // 24 dp
+    val bodyCompact: TextStyle,
+    val monoSmall: TextStyle,
+    val monoMedium: TextStyle,
+    val monoLarge: TextStyle,
+    val monoDisplay: TextStyle,
+)
+```
+
+The colour scheme fills every slot in the colour table. Light `tertiaryFixed` and dark `tertiaryFixedDim` both feed `tertiaryFixed` in our table. The redaction style button keeps a light fill with dark content in both themes.
+
+## Migration
+
+Each row folds a stray value into a token or gives a hard-coded value its token name. Helpers are the functions and blocks in `gen.mjs`, frames are the files in `out/` (each in a light and a dark version). Rows marked grows can push content; check the frame after the change. `gen.mjs` now draws every frame with these values; the frames column lists the frames each row changed.
+
+<!-- migration:start -->
+66 rows: 51 fold a stray value into a token (701 counted uses across the light and dark frames), 15 only give an existing value its token name. Uses count style declarations in the rendered frames; rows without a count need a helper edit that the counter cannot see.
+
+| ID | From | To | Change | Helpers in the generator | Frames (light and dark) | Uses |
+|---|---|---|---|---|---|---|
+| C1 | #00201E text on the Fill button | `color.onTertiaryFixed` | name only | 9 Selection, editing zoomed: inline Fill button | SelectEdit | 3 |
+| C2 | #1F3700 text on lime chips | `overlay.onAccent` | name only | ruler() angle chip, RulerSnap readout, MatchAngle readout | MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SnapLayers | 7 |
+| C3 | #12140E on the photo | `overlay.ink` | name only | outline, knob, touchAt, protractor, selection, loupe, fresh, snap guide, swatch check on light swatches, sv knob | Compare, CustomColour, Eyedropper, Loupe, MatchAngle, RulerSnap, SelectDraw, SelectEdit | 56 |
+| C4 | #FFFFFF on the photo | `overlay.paper` | name only | outline, touchAt, ruler grip and rotate, crop frame and handles, selection, loupe, readout, swatch check on dark swatches | Compare, Crop, CustomColour, Eyedropper, Loupe, MatchAngle, RulerSnap, SelectDraw, SelectEdit | 48 |
+| C5 | LIME #BDEA5F | `overlay.accent` | name only | knob, protractor, selection, ruler angle chip, RulerSnap, SnapLayers guide, fresh, loupe crosshair, MatchAngle | MatchAngle, RulerSnap, SelectDraw, SelectEdit | 22 |
+| C6 | Tooltip #2F312A on #F1F2E6 (light), #E3E3D8 on #2F312A (dark) | `color.inverseSurface`, `color.inverseOnSurface` | name only | topBar redoTip | Editor |  |
+| C7 | INV object in the snackbar | `color.inverseSurface`, `color.inverseOnSurface`, `color.inversePrimary` | name only | snack() | AboutCopied, ExportFallback, ExportSaveFailed, ExportSaved |  |
+| C8 | #BFD39A (light), #55633F (dark) behind the open More button | `color.onSecondaryContainer` at `state.pressed` over `color.secondaryContainer`, about #C2D1A3 and #4F5A3C | value | Layers block, row() more button with menu open | LayerMenu | 2 |
+| C9 | #690005 on the Show button (dark) | `color.errorContainer` (#93000A) | value | exportPage warning banner | Export | 1 |
+| C10 | rgba(0,0,0,0.62) outside the crop | `overlay.mask` | value | 12 Crop and straighten, crop frame box-shadow | Crop | 2 |
+| C11 | rgba(18,20,14,0.82) Original pill | `overlay.pill` | value | 17 Hold to compare | Compare | 2 |
+| C12 | rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge | `overlay.accentFill` | value | selection(), protractor() | RulerSnap, SelectEdit | 4 |
+| C13 | rgba(255,255,255,0.8) minor ruler ticks | `overlay.paperStrong` | value | ruler() | RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SnapLayers |  |
+| C14 | rgba(0,0,0,0.16) loupe pixel grid | `overlay.inkFaint` | value | 34 Eyedropper loupe | Eyedropper |  |
+| C15 | Other rgba overlays on the photo (0.3, 0.62, 0.86 ink; 0.16, 0.45, 0.9 white) | `overlay.inkSoft`, `overlay.mask`, `overlay.pill`, `overlay.paperFaint`, `overlay.paperSoft`, `overlay.paperStrong` | name only | touchAt, ruler(), Eyedropper readout, Crop thirds | see helpers |  |
+| C16 | Scrim rgba(0,0,0,0.32) light, 0.5 dark, written twice | `color.scrim` | name only | SCRIM, Settings theme dialog inline scrim | CloseConfirm, CustomColour, ExportOverwrite, ExportSaveTo, LayerRename, RulerAngle, SettingsFormat, SettingsSave, SettingsSnap, SettingsTheme, TemplateSave |  |
+| C18 | `color.surfaceContainer` behind the snap step menu | `color.surfaceContainerHighest`, like every other menu | value | 45 RulerSnapMenu menu | RulerSnapMenu | 2 |
+| T1 | 22/28 at 400, About bar title | `typography.titleLarge` (22/28 at 600) | value | 44 About bar | About, AboutCopied | 4 |
+| T2 | 20/28 at 650, Crop title | `typography.titleLarge` | value, grows. Check fit | 12 Crop and straighten bar | Crop | 2 |
+| T3 | 22/28 at 600, Save to sheet title | `typography.headlineSmallEmphasized` | value, grows. Check fit | 24 Export, save to sheet | ExportSaveTo |  |
+| T5 | 15/24 at 650, Always removed heading | `typography.titleMedium` | value, grows. Check fit | exportPage | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
+| T6 | 15 at 650 (Export, Apply) and 15 at 600 (Reset) in 48 dp bars | `typography.labelLargeEmphasized` | value, shrinks | topBar Export button, 12 Crop bar | Brush, CloseConfirm, Compare, Crop, CustomColour, Editor, Eyedropper, History, LayerAdjust, LayerMenu, LayerRename, LayerSelect, Layers, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SnapLayers, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateMenu, TemplateOffer, TemplateSave, Templates | 64 |
+| T7 | 15 at 400, layer menu items | `typography.bodyLarge` | value, grows. Check fit | Layers block, item() | LayerMenu | 8 |
+| T8 | 14/18 at 650, layer pill and strip titles | `typography.labelLargeEmphasized` | value, grows. Check fit | layerRow, stripText | LayerAdjust, LayerSelect, TemplateApplied, TemplateOffer | 8 |
+| T9 | 12/20 at 700, layer count badge | `typography.labelSmall`, badge box stays 20 | value | topBar badge | Brush, CloseConfirm, Compare, CustomColour, Editor, Eyedropper, History, LayerAdjust, LayerMenu, LayerRename, LayerSelect, Layers, RulerStroke, SelectDraw, SelectEdit, SnapLayers, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateSave | 42 |
+| T10 | 13/20 at 600, Snap caption | `typography.labelLarge` | value, grows. Check fit: Ruler chips row measured at 352 of 358 px after the change | snapCap | CloseConfirm, Compare, Editor, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SnapLayers, TemplateApplied, TemplateOffer | 26 |
+| T11 | 13/20 at 400, Always removed list | `typography.bodyMedium` | value, grows. Check fit: Two column list still fits. Adds 0 px on its own; see P10 for the banner frame | exportPage removed list | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
+| T12 | Chip, segment and button labels with tracking 0 | `typography.labelLarge` and `typography.labelLargeEmphasized`, tracking 0.1 | value | chip(), group(), seg, LABEL (slider and value labels), every button helper | Brush, CloseConfirm, Compare, Crop, CustomColour, Editor, Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved, Eyedropper, LayerAdjust, LayerMenu, LayerRename, Layers, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SettingsFormat, SettingsSave, SettingsSnap, SettingsTheme, SnapLayers, StartCrash, StartRestore, StartRestoreFailed, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateMenu, TemplateOffer, TemplateSave, Templates |  |
+| T17 | Mono 15 (ruler angle chip, crop angle, match readout, hex input) | `typography.monoLarge` | value, grows. Check fit | ruler() ctl, Crop angle, MatchAngle readout, CustomColour pair | Crop, CustomColour, MatchAngle, RulerAngle, RulerPlace, RulerSnapMenu, RulerStroke, SnapLayers | 18 |
+| T18 | Mono 16/22, file name | `typography.monoLarge` | value, grows. Check fit | exportPage file card | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
+| T19 | Mono 18, snap readout while rotating | `typography.monoDisplay` | name only | 6 RulerSnap readout | RulerSnap | 2 |
+| T20 | Mono values that inherit 14/20 at 600 from LABEL, adjust step 14, commit 14/20 | `typography.monoMedium` | name only | Styles, Brush, exportPage, LayerAdjust panel, LayerMenu, valRow, About commit | see helpers |  |
+| T21 | 22/28 at 650, start screen app name | `typography.titleLargeEmphasized` | name only | Start screen header | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed | 10 |
+| T22 | 28/36 at 650, start empty state title | `typography.headlineMediumEmphasized` (700) | value, grows. Check fit: The title may wrap to two lines; the empty state is centred and has room | Start screen start() | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed | 10 |
+| T23 | 16/24 at 600, Paste image and Open image labels | `typography.titleMedium` (650) | value, grows. Check fit | Start screen big() | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed | 18 |
+| T24 | 24/32 at 600, dialog titles | `typography.headlineSmallEmphasized`, one heading weight with sheet titles | value | ExportOverwrite, Settings dialogs, saveDialog, dialog() | CloseConfirm, CustomColour, ExportOverwrite, LayerRename, RulerAngle, SettingsFormat, SettingsSave, SettingsSnap, SettingsTheme, TemplateSave | 20 |
+| T25 | 16/24 over 14/20 in history steps | `typography.titleSmall` over `typography.bodyCompact`, the sheet row style | value, shrinks. Check fit: Rows keep 56 high; the list ends at 784 of the 816 the sheet allows | History step() | History | 28 |
+| S1 | 18 on the selected toolbar tool and the pressed ruler toggle | `shape.large` (16) | value, shrinks | toolbar() | CloseConfirm, Compare, Editor, LayerAdjust, LayerSelect, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SnapLayers, TemplateApplied, TemplateOffer | 48 |
+| S2 | 10 on layer thumbnails | `shape.medium` (12) | value, grows. Check fit | Layers block thumb() | LayerMenu, LayerRename, Layers, TemplateSave | 48 |
+| S3 | 6 on template thumbnails | `shape.small` (8) | value, grows. Check fit | tplThumb | TemplateMenu, Templates | 16 |
+| S4 | 3 on slider inner corners | `shape.glyph` (2) | value, shrinks | slider() | Brush, Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved, LayerAdjust, LayerMenu, StrokeStyle, Styles | 44 |
+| S6 | 16 on the snap step menu | `shape.largeIncreased` (20), like the other menus | value, grows. Check fit | 45 RulerSnapMenu menu | RulerSnapMenu |  |
+| S7 | 4 on unselected snap menu options | `shape.medium` (12); no visible change, the option has no fill | value | 45 RulerSnapMenu opt() | RulerSnapMenu |  |
+| S8 | 7 and 5 on redaction glyphs | A quarter of the glyph size, part of styleButton | name only | toolbar() style button, SelectEdit Fill | see helpers | 36 |
+| S9 | 27 on the 54 dp template strip | `shape.full` on a 56 dp strip, see Z2 | value | Templates block strip() | TemplateApplied, TemplateOffer | 4 |
+| P1 | 5: badge side padding, toolbar divider margin, template strip end padding | `spacing.6` | value, grows. Check fit | topBar badge, toolbar() div, Templates strip() | Brush, CloseConfirm, Compare, CustomColour, Editor, Eyedropper, History, LayerAdjust, LayerMenu, LayerRename, LayerSelect, Layers, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SnapLayers, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateOffer, TemplateSave | 114 |
+| P2 | 9 below the Off option in the snap menu | `spacing.10`, divider centred in it | value, grows. Check fit | 45 RulerSnapMenu opt() | RulerSnapMenu | 2 |
+| P3 | 15 start and 14 end padding in the text field, label box at 11 | `spacing.16` both sides, label box at 12 | value, grows. Check fit | field() | LayerRename, RulerAngle, TemplateSave | 6 |
+| P4 | 18 side padding on text-only 44 dp buttons | `spacing.20` | value, grows. Check fit | btnOut on the start cards, tplRow Apply, priBtn | StartCrash, StartRestore, StartRestoreFailed, TemplateApplied, TemplateMenu, TemplateOffer, Templates | 14 |
+| P5 | Buttons with a leading icon at 12/16, 12/18, 18/18 | `spacing.14` start, `spacing.20` end | value, grows. Check fit | layersSheet Save as template, SelectEdit Fill, footer Delete | LayerMenu, LayerRename, Layers, SelectEdit, TemplateSave | 26 |
+| P6 | 18 above the tip group and the switch row in the Brush sheet | `spacing.20` | value, grows. Check fit: Brush sheet content fills its 454 px exactly after P6 and Z1 | 4 Brush settings | Brush | 4 |
+| P8 | 12 between check slot and label in snap menu options | `spacing.14`, like the other menus | value, grows. Check fit | 45 RulerSnapMenu opt() | RulerSnapMenu |  |
+| P9 | 20 above the actions of the overwrite dialog | `spacing.24` | value, grows. Check fit | 25 ExportOverwrite | ExportOverwrite |  |
+| P10 | 10 top and bottom padding in the Export warning banner | `spacing.14`, like the info banner | value, grows. Check fit: Export with the banner: Save copy is in the page flow and ends at 824, so the bottom inset is 20 instead of 28. Nothing is cut and nothing passes 844. Keeping the full 28 needs the page to be 852 high, which means it scrolls like Settings | exportPage warn banner | Export | 2 |
+| P11 | Icon gap 6 in the Apply button, 10 in Save copy | `spacing.8`, as in `components.button` and `components.buttonLarge` | value. Check fit: Save copy loses 2 px of gap, Apply gains 2 | 12 Crop Apply, exportPage Save copy | Crop, Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved |  |
+| P12 | Icon gap 8 in the start screen 56 dp buttons | `spacing.8`, as in `components.buttonLarge` | name only | Start screen big() | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed |  |
+| P13 | 20 side padding on the Export page | `layout.screenMargin` (16), like Settings | value, grows. Check fit: Content gets 8 dp wider | exportPage | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
+| P14 | Start buttons 32 above the bottom edge | `size.bottomInset` (28) | value | Start screen start() | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed | 20 |
+| Z1 | 60 high switch row in the Brush sheet | 64 (`size.bar`) | value, grows. Check fit | 4 Brush settings | Brush | 2 |
+| Z2 | 54 high template strip | `size.row` (56); bottom edge moves from 688 to 690, the options row starts at 696 | value, grows. Check fit | Templates block strip() | TemplateApplied, TemplateOffer | 4 |
+| Z3 | 312 wide dialogs | 328 (`components.dialog.width`), left 31 | value, grows. Check fit | 14 Settings theme dialog, 25 ExportOverwrite | ExportOverwrite, SettingsTheme | 4 |
+| Z4 | 44 dp icon slots with no container that touch each other: eye, lock, reorder and more in layer rows | `size.touchTarget` wide slots, the icon stays `icon.medium` | value, grows. Check fit: Four slots grow by 4 (eye, lock, reorder, more), so the space for the layer name and second line drops from 112 to 96 dp. The widest drawn text, 40% in editor, is 77. A name like Account number (about 115) would now be cut with an ellipsis where before it fitted | Layers block sq and the more button | LayerMenu, LayerRename, Layers, TemplateSave |  |
+| Z5 | 44 dp wide move arrows 2 apart and grow and shrink keys that touch | `size.touchTarget` wide keys, 44 high | value, grows. Check fit: The key row no longer fits beside the stepper, so the panel gets two rows: Move with its four keys, then Grow or shrink with the stepper, each label on the left. The panel grows 30 px upward and nothing is squeezed | LayerAdjust panel arrows and stepper | LayerAdjust | 12 |
+| E1 | 0 8px 24px rgba(0,0,0,0.3) on dialogs | `elevation.level4` (0.25 light, 0.5 dark) | value | dialog(), Settings dialogs, ExportOverwrite | CloseConfirm, CustomColour, ExportOverwrite, LayerRename, RulerAngle, SettingsFormat, SettingsSave, SettingsSnap, SettingsTheme, TemplateSave | 20 |
+| E2 | 0 4px 12px rgba(0,0,0,0.4) on the snap readout | `elevation.level2` | value | 6 RulerSnap readout | RulerSnap | 2 |
+| E3 | FLOAT, SHADOW, EDGE, EDGE2 constants | `elevation.level1`, `elevation.level4` plus `elevation.edge`, `stroke.hairline` `color.outline` for thumbnails | name only | gen.mjs top constants | see helpers |  |
+<!-- migration:end -->
+
+## Home decision
+
+The user picked layout H, which gen.mjs now draws in Main, StartNoClip, StartRestore, StartCrash and StartRestoreFailed. The app has no recent images list. These values waited on the decision; anything that only existed in the rejected options is dropped.
+
+<!-- pending:start -->
+| Value that waited on the home decision | Resolved against layout H |
+|---|---|
+| 40 dp buttons | Not in H. Start card buttons are 44, `size.control` |
+| Button padding 16/20 at 40 dp and 20/24 at 56 dp | H uses 18 on outlined 44 dp buttons (P4 folds it to 20), 14 and 20 with an icon, and 20 and 24 on 56 dp buttons, which is `components.buttonLarge` |
+| Button labels 14/20 and 16/24 at 600 | 44 dp labels are 14 at 650 already. 56 dp labels fold to `typography.titleMedium` (T23) |
+| Header title 22/28 at 650 | Kept as a new token, `typography.titleLargeEmphasized` (T21) |
+| Empty state title 28/36 at 650 | `typography.headlineMediumEmphasized` at 700 (T22) |
+| Captions 12/16 at 500, tracking 0.4 | Dropped, only in the rejected options. The start card second line is `typography.bodySmall` |
+| Titles 32/40 at 720 and 36/44 at 740 | Dropped. displayLarge and displaySmall are removed, nothing in H uses them |
+| FAB shadow (M3 level 3) | Dropped, H has no FAB |
+| FABs 56, 64 and 80, FAB corners 16 and 20 | Dropped, H has no FAB |
+| FAB icon 28 | Dropped, H has no FAB |
+| Recent tiles and list thumbnails | Dropped, the app has no recent images list |
+| Restore card padding 16, gap 12, thumbnail corner 12 | Kept as drawn, all on the scale: `components.startCard` |
+| Outlined chip 32 high inside a 48 touch target | Dropped, only in the rejected options |
+| Grid gap 8, column gap 12, row gap 16 | H uses 16 between card and empty state, 8 between the buttons, 12 and 2 inside the card, all on the scale |
+<!-- pending:end -->
+
+## Decisions
+
+The 13 open questions are closed. Each line gives the decision, the migration row that applies it and the reason.
+
+<!-- decisions:start -->
+1. Bar button labels fold from 15 to 14, labelLargeEmphasized (T6). Every button label is 14, so the bars match the rest of the app.
+2. Selected toolbar tool corner folds from 18 to 16 (S1). One corner scale; 2 dp is not visible at this size.
+3. The snap readout keeps 18 as a new style, monoDisplay at 18/24, mono 500 (T19). It is read mid gesture over the photo and needs the extra size.
+4. One heading weight: dialog titles move to headlineSmallEmphasized at 650, headlineSmall is removed (T24). Nothing else used 600 at 24 sp.
+5. History rows move to the sheet row style, titleSmall over bodyCompact (T25). History sits in a sheet; the rows still fit.
+6. Every menu uses surfaceContainerHighest, including the snap step menu (C18). One menu colour.
+7. Full pages use 16, so Export moves from 20 to 16. Sheets and the snackbar keep 20 (P13). Their 28 corner needs the extra inset; a page has no corner.
+8. Export scrolls like Settings; P10 and T11 stay (P10). Pages scroll, so nothing is squeezed. In the banner frame Save copy ends at 824, 20 above the bottom instead of 28; the full page is 852 high.
+9. The dark Show button folds to #93000A (C9). It was one step off errorContainer.
+10. Slider inner corners fold to 2 (S4). glyph already covers marks at this scale.
+11. Icon gap is 8 in buttons of every size, as in M3. Save copy goes from 10 to 8; the start buttons were already 8, so P12 is name only (P11). One gap for every button.
+12. Start screen buttons sit 28 above the bottom edge (bottomInset) (P14). Same inset as pages and sheets.
+13. Each layer adjust key is 48 wide, and the panel puts Move and Grow or shrink on separate rows (Z5). Hit areas no longer overlap, and the wider keys no longer fit on one row.
+<!-- decisions:end -->
+
+Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
+
+## Files
+
+In the repo:
+
+- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, migration rows and the resolved home values. A copy of the design tool's `tokens.json`
+- `docs/theme.md`: this spec; the tables between the markers are generated. A copy of the design tool's `THEME.md`
+
+Design tools, not in the repo:
+
+- `tokens.json` and `THEME.md`: the originals of the two repo files. Edit these, regenerate, then copy them to `docs/`
+- `gen.mjs`: draws the mockup frames into `out/`
+- `gen-theme.mjs`: draws the boards and fills the tables from `tokens.json`
+- `inventory.mjs`: counts every style value in the generators and the rendered frames; `inventory.txt` is its last output
+- `shoot-theme.ps1`: renders the boards with headless Edge; `-Measure` finds each board height first
+- `heights.json`: board heights written by `shoot-theme.ps1 -Measure`
+- `ThemeColour.dc.html`, `ThemeType.dc.html`, `ThemeShape.dc.html`, `ThemeSpacing.dc.html`, `ThemeComponents.dc.html`: the boards, with PNGs of the same name
+
+To regenerate: `node theme/inventory.mjs > theme/inventory.txt`, then `theme/shoot-theme.ps1 -Measure`, then `theme/shoot-theme.ps1`.

@@ -1,0 +1,2627 @@
+{
+  "meta": {
+    "name": "Censorka theme",
+    "version": "0.2.0",
+    "date": "2026-12-11",
+    "unit": "dp for sizes, sp for type; values in px on the 390 by 844 canvas are 1:1 with dp",
+    "baseline": "gen.mjs and its out/ frames after the round 6 migration. The start screens are layout H. The rejected home options A to I are not part of the theme",
+    "files": "In the repo this file is docs/theme-tokens.json and the spec is docs/theme.md, copies of the design tool's tokens.json and THEME.md. gen.mjs, gen-theme.mjs, inventory.mjs and shoot-theme.ps1 are design tools that are not in the repo. The app reads only this JSON",
+    "refs": "A value written as {group.name} points at another token in this file"
+  },
+  "color": {
+    "_note": "Roles the app switches by theme. compose names the MaterialTheme.colorScheme slot; ext means CensorkaColors, our extension object",
+    "background": {
+      "light": "#FAFAEE",
+      "dark": "#12140E",
+      "compose": "background, surface",
+      "gen": "S.bg",
+      "use": "Page background on Export, Settings, About, start screen"
+    },
+    "canvas": {
+      "light": "#DDDED1",
+      "dark": "#0B0D08",
+      "compose": "ext.canvas",
+      "gen": "S.well",
+      "use": "Editor well around the photo",
+      "override": "Own role: the editor needs a darker field than any surface so the photo edge reads"
+    },
+    "surfaceContainerLow": {
+      "light": "#F4F5E8",
+      "dark": "#1A1C16",
+      "compose": "surfaceContainerLow",
+      "gen": "S.low",
+      "use": "Bottom sheets"
+    },
+    "surfaceContainer": {
+      "light": "#EEEFE3",
+      "dark": "#1E211A",
+      "compose": "surfaceContainer",
+      "gen": "S.cont",
+      "use": "Round editor buttons, settings rows, cards, icon button fill"
+    },
+    "surfaceContainerHigh": {
+      "light": "#E8E9DD",
+      "dark": "#292B24",
+      "compose": "surfaceContainerHigh",
+      "gen": "S.high",
+      "use": "Toolbar, rows inside sheets, dialogs, panels, strips"
+    },
+    "surfaceContainerHighest": {
+      "light": "#DDDED2",
+      "dark": "#33362E",
+      "compose": "surfaceContainerHighest",
+      "gen": "S.highest",
+      "use": "Unselected segments, stepper keys, menus, swatch buttons"
+    },
+    "floatingSurface": {
+      "light": "rgba(250,250,238,0.96)",
+      "dark": "rgba(30,33,26,0.94)",
+      "compose": "ext.floatingSurface",
+      "gen": "S.chip",
+      "use": "Chips and the zoom chip that float over the photo",
+      "override": "Own role: near opaque so labels stay legible over any photo"
+    },
+    "onSurface": {
+      "light": "#1A1C16",
+      "dark": "#E3E3D8",
+      "compose": "onSurface",
+      "gen": "S.on",
+      "use": "Main text and icons"
+    },
+    "onSurfaceVariant": {
+      "light": "#44483D",
+      "dark": "#C5C8B9",
+      "compose": "onSurfaceVariant",
+      "gen": "S.onVar",
+      "use": "Supporting text, labels, trailing icons"
+    },
+    "onSurfaceMuted": {
+      "light": "#5F6257",
+      "dark": "#9DA093",
+      "compose": "ext.onSurfaceMuted",
+      "gen": "S.dim",
+      "use": "Hidden layers, undone history steps, templates that do not fit",
+      "override": "Own role: still readable, unlike disabled"
+    },
+    "onSurfaceDisabled": {
+      "light": "#A9AC9F",
+      "dark": "#6F7267",
+      "compose": "ext.onSurfaceDisabled",
+      "gen": "S.disabled",
+      "use": "Disabled icons and labels (redo with nothing to redo, Delete with no layer selected)",
+      "override": "Solid colour instead of onSurface at 38% so it does not tint over the photo"
+    },
+    "outline": {
+      "light": "#75786C",
+      "dark": "#8F9285",
+      "compose": "outline",
+      "gen": "S.outline",
+      "use": "Sheet handle, outlined buttons, swatch and thumbnail edges, menu divider"
+    },
+    "outlineVariant": {
+      "light": "#C5C8B9",
+      "dark": "#45483D",
+      "compose": "outlineVariant",
+      "gen": "S.outVar",
+      "use": "Chip and icon button borders, toolbar dividers, light theme hairline"
+    },
+    "primary": {
+      "light": "#3F6200",
+      "dark": "#BDEA5F",
+      "compose": "primary",
+      "gen": "S.pri",
+      "use": "Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers"
+    },
+    "onPrimary": {
+      "light": "#FFFFFF",
+      "dark": "#1F3700",
+      "compose": "onPrimary",
+      "gen": "S.onPri",
+      "use": "Content on primary"
+    },
+    "secondaryContainer": {
+      "light": "#D5E5B5",
+      "dark": "#3F4A2D",
+      "compose": "secondaryContainer",
+      "gen": "S.secC",
+      "use": "Selected chips, selected rows, tonal buttons, square export actions, slider inactive track"
+    },
+    "onSecondaryContainer": {
+      "light": "#141E00",
+      "dark": "#DBE7C2",
+      "compose": "onSecondaryContainer",
+      "gen": "S.onSecC",
+      "use": "Content on secondaryContainer"
+    },
+    "tertiaryFixed": {
+      "light": "#BBECE6",
+      "dark": "#9FD0CB",
+      "compose": "tertiaryFixed (light), tertiaryFixedDim (dark)",
+      "gen": "S.ter",
+      "use": "Redaction style button next to the toolbar, Fill button",
+      "override": "Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary"
+    },
+    "onTertiaryFixed": {
+      "light": "#00201E",
+      "dark": "#00201E",
+      "compose": "onTertiaryFixed",
+      "gen": "hard-coded #00201E",
+      "use": "Content on tertiaryFixed"
+    },
+    "tertiaryContainer": {
+      "light": "#CDEEEA",
+      "dark": "#1E4E4A",
+      "compose": "tertiaryContainer",
+      "gen": "S.terC",
+      "use": "Info banner in the style sheet"
+    },
+    "onTertiaryContainer": {
+      "light": "#00201E",
+      "dark": "#BBECE6",
+      "compose": "onTertiaryContainer",
+      "gen": "S.onTerC",
+      "use": "Content on tertiaryContainer"
+    },
+    "error": {
+      "light": "#BA1A1A",
+      "dark": "#FFB4AB",
+      "compose": "error",
+      "gen": "S.err",
+      "use": "Delete actions, warning icons"
+    },
+    "errorContainer": {
+      "light": "#FFDAD6",
+      "dark": "#93000A",
+      "compose": "errorContainer",
+      "gen": "S.errC",
+      "use": "Warning banner on Export"
+    },
+    "onErrorContainer": {
+      "light": "#410002",
+      "dark": "#FFDAD6",
+      "compose": "onErrorContainer",
+      "gen": "S.onErrC",
+      "use": "Content on errorContainer, and the fill of the banner action"
+    },
+    "inverseSurface": {
+      "light": "#2F312A",
+      "dark": "#E3E3D8",
+      "compose": "inverseSurface",
+      "gen": "INV.bg, tooltip",
+      "use": "Snackbar, tooltip"
+    },
+    "inverseOnSurface": {
+      "light": "#F1F2E6",
+      "dark": "#2F312A",
+      "compose": "inverseOnSurface",
+      "gen": "INV.on, tooltip",
+      "use": "Text on inverseSurface"
+    },
+    "inversePrimary": {
+      "light": "#A3D554",
+      "dark": "#3F6200",
+      "compose": "inversePrimary",
+      "gen": "INV.pri",
+      "use": "Snackbar action"
+    },
+    "scrim": {
+      "light": "rgba(0,0,0,0.32)",
+      "dark": "rgba(0,0,0,0.5)",
+      "compose": "scrim (#000000) with the alpha applied by the dialog",
+      "gen": "SCRIM",
+      "use": "Behind dialogs",
+      "override": "Dark uses 50% so the dialog separates from a busy photo"
+    }
+  },
+  "overlay": {
+    "_note": "Fixed colours drawn on top of the photo. Same in both themes because the photo does not change with the theme. compose: ext.overlay",
+    "accent": {
+      "value": "#BDEA5F",
+      "gen": "LIME",
+      "use": "Selection knobs, close target, protractor tick, snap guide, angle chips, fresh layer outline, loupe crosshair"
+    },
+    "onAccent": {
+      "value": "#1F3700",
+      "gen": "hard-coded",
+      "use": "Text on accent chips (ruler angle, snap and match angle readouts)"
+    },
+    "accentFill": {
+      "value": "rgba(189,234,95,0.25)",
+      "gen": "0.22 selection, 0.3 protractor",
+      "use": "Inside a closed selection and the protractor wedge"
+    },
+    "ink": {
+      "value": "#12140E",
+      "gen": "hard-coded",
+      "use": "Keyline around white strokes and lime knobs, check mark on light swatches"
+    },
+    "inkFaint": {
+      "value": "rgba(18,20,14,0.16)",
+      "gen": "rgba(0,0,0,0.16)",
+      "use": "Pixel grid in the eyedropper loupe"
+    },
+    "inkSoft": {
+      "value": "rgba(18,20,14,0.3)",
+      "gen": "touchAt",
+      "use": "Touch point marker fill"
+    },
+    "mask": {
+      "value": "rgba(18,20,14,0.62)",
+      "gen": "ruler body, crop mask rgba(0,0,0,0.62)",
+      "use": "Ruler body, area outside the crop"
+    },
+    "pill": {
+      "value": "rgba(18,20,14,0.86)",
+      "gen": "0.86 readout, 0.82 compare",
+      "use": "Original pill while comparing, eyedropper readout"
+    },
+    "paper": {
+      "value": "#FFFFFF",
+      "gen": "hard-coded",
+      "use": "Selection dashes, crop frame and handles, ruler edges, loupe ring, check on dark swatches"
+    },
+    "paperStrong": {
+      "value": "rgba(255,255,255,0.9)",
+      "gen": "0.9 edges and major ticks, 0.8 minor ticks",
+      "use": "Ruler edges and ticks"
+    },
+    "paperSoft": {
+      "value": "rgba(255,255,255,0.45)",
+      "gen": "crop thirds",
+      "use": "Rule of thirds lines"
+    },
+    "paperFaint": {
+      "value": "rgba(255,255,255,0.16)",
+      "gen": "ruler grip",
+      "use": "Move ruler button fill"
+    }
+  },
+  "state": {
+    "_note": "State layers follow M3: a translucent layer of the content colour over the container",
+    "hover": 0.08,
+    "focus": 0.1,
+    "pressed": 0.1,
+    "dragged": 0.16,
+    "disabledContainer": 0.12,
+    "blend": {
+      "_note": "Pre-blended state layers where a solid colour is needed",
+      "moreOpen": {
+        "light": "#C2D1A3",
+        "dark": "#4F5A3C",
+        "use": "Open More button in a layer row: onSecondaryContainer at pressed over secondaryContainer"
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": "Roboto Flex",
+      "mono": "Roboto Mono"
+    },
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 650,
+      "extraBold": 700
+    },
+    "_note": "size / lineHeight in sp, tracking in px (sp in Compose). compose names the Typography slot; ext means CensorkaTypography",
+    "styles": {
+      "headlineMedium": {
+        "size": 28,
+        "lineHeight": 36,
+        "weight": 600,
+        "tracking": 0,
+        "compose": "headlineMedium",
+        "use": "App name on About"
+      },
+      "headlineMediumEmphasized": {
+        "size": 28,
+        "lineHeight": 36,
+        "weight": 700,
+        "tracking": 0,
+        "compose": "headlineMediumEmphasized",
+        "use": "Large page titles on Export and Settings, the start screen empty state title"
+      },
+      "headlineSmallEmphasized": {
+        "size": 24,
+        "lineHeight": 32,
+        "weight": 650,
+        "tracking": 0,
+        "compose": "headlineSmallEmphasized",
+        "use": "Sheet and dialog titles"
+      },
+      "titleLarge": {
+        "size": 22,
+        "lineHeight": 28,
+        "weight": 600,
+        "tracking": 0,
+        "compose": "titleLarge",
+        "use": "Top app bar title when collapsed, crop bar title, About bar title",
+        "override": "600 instead of 400 to match the heavier headings"
+      },
+      "titleLargeEmphasized": {
+        "size": 22,
+        "lineHeight": 28,
+        "weight": 650,
+        "tracking": 0,
+        "compose": "titleLargeEmphasized",
+        "use": "App name in the start screen header",
+        "override": "650 instead of the M3 emphasized 500, matching our heavier titles"
+      },
+      "titleMedium": {
+        "size": 16,
+        "lineHeight": 24,
+        "weight": 650,
+        "tracking": 0,
+        "compose": "titleMedium",
+        "use": "Card titles including start cards, labels on 56 dp buttons (Save copy, Paste image, Open image)",
+        "override": "650 instead of 500"
+      },
+      "titleSmall": {
+        "size": 15,
+        "lineHeight": 20,
+        "weight": 600,
+        "tracking": 0,
+        "compose": "titleSmall",
+        "use": "Row titles inside sheets and panels: layer names, template names, style card names, switch rows, history steps",
+        "override": "15/20 at 600 instead of 14/20 at 500 so the title holds its own over a 13 sp second line"
+      },
+      "bodyLarge": {
+        "size": 16,
+        "lineHeight": 24,
+        "weight": 400,
+        "tracking": 0,
+        "compose": "bodyLarge",
+        "use": "Settings and About list titles, radio labels, menu items, field input, start screen supporting text",
+        "override": "Tracking 0 instead of 0.5, matching every frame"
+      },
+      "bodyMedium": {
+        "size": 14,
+        "lineHeight": 20,
+        "weight": 400,
+        "tracking": 0,
+        "compose": "bodyMedium",
+        "use": "Supporting text in lists and dialogs, snackbar text, banners, start card text",
+        "override": "Tracking 0 instead of 0.25"
+      },
+      "bodyCompact": {
+        "size": 13,
+        "lineHeight": 18,
+        "weight": 400,
+        "tracking": 0,
+        "compose": "ext.bodyCompact",
+        "use": "Second line in 56 dp sheet rows and history steps, Export file details, panel captions",
+        "override": "Own style between bodyMedium and bodySmall for dense sheet rows"
+      },
+      "bodySmall": {
+        "size": 12,
+        "lineHeight": 16,
+        "weight": 400,
+        "tracking": 0,
+        "compose": "bodySmall",
+        "use": "Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards",
+        "override": "Tracking 0 instead of 0.4"
+      },
+      "labelLarge": {
+        "size": 14,
+        "lineHeight": 20,
+        "weight": 600,
+        "tracking": 0.1,
+        "compose": "labelLarge",
+        "use": "Chips, segmented buttons, section headers, slider and value labels",
+        "override": "600 instead of 500, our chips are 44 dp and need the weight"
+      },
+      "labelLargeEmphasized": {
+        "size": 14,
+        "lineHeight": 20,
+        "weight": 650,
+        "tracking": 0.1,
+        "compose": "labelLargeEmphasized",
+        "use": "Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title"
+      },
+      "labelSmall": {
+        "size": 12,
+        "lineHeight": 16,
+        "weight": 650,
+        "tracking": 0,
+        "compose": "labelSmall",
+        "use": "Layer count badge, Now tag in history",
+        "override": "12 sp at 650 instead of 11 sp at 500"
+      },
+      "monoSmall": {
+        "size": 13,
+        "lineHeight": 20,
+        "weight": 500,
+        "tracking": 0,
+        "family": "mono",
+        "compose": "ext.monoSmall",
+        "use": "Zoom and angle chip, eyedropper hex readout, X Y W H in the adjust panel"
+      },
+      "monoMedium": {
+        "size": 14,
+        "lineHeight": 20,
+        "weight": 500,
+        "tracking": 0,
+        "family": "mono",
+        "compose": "ext.monoMedium",
+        "use": "Values next to labels (60%, 24 px, 90), adjust step, commit hash"
+      },
+      "monoLarge": {
+        "size": 16,
+        "lineHeight": 24,
+        "weight": 500,
+        "tracking": 0,
+        "family": "mono",
+        "compose": "ext.monoLarge",
+        "use": "File name on Export, ruler angle chip, crop angle, hex input, match angle readout"
+      },
+      "monoDisplay": {
+        "size": 18,
+        "lineHeight": 24,
+        "weight": 500,
+        "tracking": 0,
+        "family": "mono",
+        "compose": "ext.monoDisplay",
+        "use": "Snap readout while rotating the ruler",
+        "override": "Own style: the only readout read mid gesture, over the photo"
+      }
+    }
+  },
+  "shape": {
+    "_note": "Corner radius in dp. full means half the shorter side (22 on 44, 24 on 48, 32 on 64) and is not a number token",
+    "none": {
+      "value": 0,
+      "compose": "RectangleShape"
+    },
+    "glyph": {
+      "value": 2,
+      "compose": "ext.glyph",
+      "use": "Marks at icon scale: ticks, bullets, square brush tip, slider inner corners",
+      "override": "Own token for tiny marks"
+    },
+    "extraSmall": {
+      "value": 4,
+      "compose": "extraSmall",
+      "use": "Text field, tooltip, inner corners of settings groups"
+    },
+    "small": {
+      "value": 8,
+      "compose": "small",
+      "use": "Snackbar, inner corners of segmented groups, document thumbnails"
+    },
+    "medium": {
+      "value": 12,
+      "compose": "medium",
+      "use": "Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card"
+    },
+    "chip": {
+      "value": 14,
+      "compose": "ext.chip",
+      "use": "Chips, stepper keys, layer pill, ruler angle chip",
+      "override": "Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp"
+    },
+    "large": {
+      "value": 16,
+      "compose": "large",
+      "use": "Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool, lead tile in start cards"
+    },
+    "largeIncreased": {
+      "value": 20,
+      "compose": "largeIncreased",
+      "use": "Menus, banners, square export actions, ends of settings groups, redaction style button"
+    },
+    "panel": {
+      "value": 24,
+      "compose": "ext.panel",
+      "use": "Style cards, adjust panel, Export cards, brush preview",
+      "override": "Own token: large 16 plus 8 padding, so inner tiles stay concentric"
+    },
+    "extraLarge": {
+      "value": 28,
+      "compose": "extraLarge",
+      "use": "Dialogs, start screen cards, About icon"
+    },
+    "extraLargeIncreased": {
+      "value": 32,
+      "compose": "extraLargeIncreased",
+      "use": "Top corners of bottom sheets"
+    },
+    "full": {
+      "value": "50%",
+      "compose": "CircleShape or RoundedCornerShape(50)",
+      "use": "Buttons, icon buttons, toolbar, strips, badges, pills, switch, radio"
+    }
+  },
+  "spacing": {
+    "0": 0,
+    "2": 2,
+    "4": 4,
+    "6": 6,
+    "8": 8,
+    "10": 10,
+    "12": 12,
+    "14": 14,
+    "16": 16,
+    "20": 20,
+    "24": 24,
+    "28": 28,
+    "32": 32,
+    "_note": "One scale for padding, gaps and margins. Steps of 2 up to 16, then steps of 4",
+    "use": {
+      "2": "Gap between segments and between grouped list items",
+      "4": "Gap between toolbar items and between rows in a sheet",
+      "6": "Editor top bar gap, options row gap for the layer row and crop ratios, slider gap, gap inside segments",
+      "8": "Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size",
+      "10": "Gap in the zoom chip and ruler controls, inside Export cards",
+      "12": "Gap between a leading icon and text in banners and strips, between style cards",
+      "14": "Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon",
+      "16": "Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding",
+      "20": "Sheet side padding, snackbar sides, padding of text-only buttons, gap between sheet sections",
+      "24": "Dialog padding, gap before dialog actions, settings section gap",
+      "28": "Bottom inset on pages, sheets and the start screen",
+      "32": "Side padding of centred empty states, empty state art to title"
+    }
+  },
+  "size": {
+    "_note": "Heights and fixed widths of controls in dp",
+    "pill": 32,
+    "control": 44,
+    "controlLarge": 48,
+    "row": 56,
+    "bar": 64,
+    "rowTwoLine": 72,
+    "use": {
+      "pill": "Compare and eyedropper readouts, switch track",
+      "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
+      "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
+      "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
+      "bar": "Floating toolbar and its style button, strips, template rows, start screen header",
+      "rowTwoLine": "Two line settings and About rows",
+      "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
+    },
+    "statusBarInset": 44,
+    "bottomInset": 28,
+    "touchTarget": 48
+  },
+  "icon": {
+    "xsmall": 18,
+    "small": 20,
+    "medium": 22,
+    "large": 24,
+    "strokeWidth": 2,
+    "strokeWidthCheck": 2.5,
+    "use": {
+      "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, compare pill",
+      "small": "Icons in chips and 44 dp buttons, trailing chevrons and links",
+      "medium": "Icons in 44 dp row buttons, list rows, menus, stepper keys",
+      "large": "Round editor buttons, toolbar tools, list leading icons, banners"
+    }
+  },
+  "stroke": {
+    "hairline": 1,
+    "regular": 2,
+    "thick": 3,
+    "overlayKeyline": 1.5,
+    "use": {
+      "hairline": "Chip and icon button borders, outlined buttons, light theme edge, swatch and thumbnail edges",
+      "regular": "Radio ring, switch border, focused field, selected card and row ring",
+      "thick": "Ring around the selected colour swatch",
+      "overlayKeyline": "Ink keyline around white marks on the photo, crop frame"
+    }
+  },
+  "elevation": {
+    "_note": "Shadows as CSS for the canvas. In Compose use shadowElevation with the dp given and the alpha as ambient and spot colour",
+    "level1": {
+      "light": "0 1px 3px rgba(0,0,0,0.3)",
+      "dark": "none",
+      "compose": "1 dp",
+      "use": "Round editor buttons and the zoom chip in light theme"
+    },
+    "level2": {
+      "light": "0 4px 12px rgba(0,0,0,0.3)",
+      "dark": "0 4px 12px rgba(0,0,0,0.3)",
+      "compose": "3 dp",
+      "use": "Snackbar, snap readout while rotating the ruler"
+    },
+    "level3": {
+      "light": "0 6px 16px rgba(0,0,0,0.4)",
+      "dark": "0 6px 16px rgba(0,0,0,0.4)",
+      "compose": "6 dp",
+      "use": "Floating toolbar and the redaction style button"
+    },
+    "level4": {
+      "light": "0 8px 24px rgba(0,0,0,0.25)",
+      "dark": "0 8px 24px rgba(0,0,0,0.5)",
+      "compose": "8 dp",
+      "use": "Menus, adjust panel, strips, dialogs"
+    },
+    "sheet": {
+      "light": "0 -8px 24px rgba(0,0,0,0.45)",
+      "dark": "0 -8px 24px rgba(0,0,0,0.45)",
+      "compose": "8 dp, cast upward",
+      "use": "Bottom sheets"
+    },
+    "edge": {
+      "light": "inset 0 0 0 1px {color.outlineVariant}",
+      "dark": "none",
+      "use": "Light theme hairline on menus, panels, strips and unselected segments over the photo"
+    },
+    "overlay": {
+      "value": "0 0 0 3px #FFFFFF, 0 0 0 5px #12140E, 0 10px 24px rgba(0,0,0,0.5)",
+      "use": "Loupe ring and drop shadow, both themes"
+    }
+  },
+  "layout": {
+    "canvas": {
+      "width": 390,
+      "height": 844
+    },
+    "screenMargin": 16,
+    "pageMargin": 20,
+    "editor": {
+      "topBarY": 44,
+      "zoomChipY": 100,
+      "optionsY": 696,
+      "toolbarY": 752,
+      "bottomInset": 28,
+      "contentWidth": 358
+    },
+    "topAppBar": {
+      "height": 108,
+      "padding": "44 16 0 4",
+      "note": "44 status bar plus 64 bar"
+    },
+    "snackbar": {
+      "sideInset": 20,
+      "bottomOffset": 100
+    },
+    "use": {
+      "screenMargin": "Editor chrome, settings and About lists, Export, start screen",
+      "pageMargin": "Bottom sheets and snackbar sides only"
+    },
+    "start": {
+      "headerY": 44,
+      "headerHeight": "{size.bar}",
+      "headerPadding": "0 4 0 16",
+      "contentTop": 116,
+      "contentGap": 16,
+      "actionsBottom": "{size.bottomInset}",
+      "actionsGap": 8,
+      "note": "Paste image shows only when the clipboard holds an image. With it the button stack is 120 high, without it 56"
+    },
+    "marginRule": "Full pages use screenMargin 16. Sheets and the snackbar use pageMargin 20 because their 28 corner needs the extra inset"
+  },
+  "components": {
+    "chip": {
+      "height": "{size.control}",
+      "paddingX": "{spacing.14}",
+      "gap": "{spacing.8}",
+      "shape": "{shape.chip}",
+      "border": "{stroke.hairline} {color.outlineVariant}",
+      "container": "{color.floatingSurface}",
+      "label": "{typography.labelLarge} {color.onSurface}",
+      "icon": "{icon.small}",
+      "selected": "container {color.secondaryContainer}, content {color.onSecondaryContainer}, border {color.primary} in light and {color.secondaryContainer} in dark",
+      "elevation": "{elevation.level1}",
+      "hitArea": "{size.touchTarget}"
+    },
+    "iconButtonRound": {
+      "size": "{size.controlLarge}",
+      "shape": "{shape.full}",
+      "container": "{color.surfaceContainer}",
+      "icon": "{icon.large}",
+      "elevation": "{elevation.level1}",
+      "use": "Editor top bar, crop bar, page back buttons have no container"
+    },
+    "iconButtonRow": {
+      "size": "{size.control}",
+      "shape": "{shape.full}",
+      "container": "{color.surfaceContainer}",
+      "border": "{stroke.hairline} {color.outlineVariant}",
+      "icon": "{icon.medium}",
+      "pressed": "container {color.secondaryContainer}, border as chip",
+      "hitArea": "{size.touchTarget}"
+    },
+    "button": {
+      "height": "{size.control}",
+      "shape": "{shape.full}",
+      "paddingX": "{spacing.20}",
+      "paddingWithIcon": "{spacing.14} start, {spacing.20} end",
+      "iconGap": "{spacing.8}",
+      "icon": "{icon.small}",
+      "label": "{typography.labelLargeEmphasized}",
+      "variants": "filled {color.primary}, tonal {color.secondaryContainer}, outlined {stroke.hairline} {color.outline}, danger outlined {color.error}",
+      "hitArea": "{size.touchTarget}"
+    },
+    "textButton": {
+      "height": "{size.control}",
+      "shape": "{shape.full}",
+      "paddingX": "{spacing.12}",
+      "label": "{typography.labelLargeEmphasized} {color.primary}",
+      "hitArea": "{size.touchTarget}"
+    },
+    "buttonLarge": {
+      "height": "{size.row}",
+      "shape": "{shape.full}",
+      "paddingWithIcon": "{spacing.20} start, {spacing.24} end",
+      "iconGap": "{spacing.8}",
+      "icon": "{icon.large}",
+      "label": "{typography.titleMedium}"
+    },
+    "squareAction": {
+      "size": "{size.row}",
+      "shape": "{shape.largeIncreased}",
+      "container": "{color.secondaryContainer}",
+      "icon": "{icon.large}",
+      "use": "Share and copy next to Save copy",
+      "hitArea": "{size.touchTarget}"
+    },
+    "topBarButton": {
+      "height": "{size.controlLarge}",
+      "width": 80,
+      "shape": "{shape.full}",
+      "label": "{typography.labelLargeEmphasized}",
+      "use": "Export, Apply, Reset in 48 dp bars"
+    },
+    "segmented": {
+      "height": "{size.controlLarge}",
+      "heightInOptionsRow": "{size.control}",
+      "gap": "{spacing.2}",
+      "paddingX": "{spacing.14}",
+      "iconGap": "{spacing.6}",
+      "outerShape": "{shape.full}",
+      "innerShape": "{shape.small}",
+      "selectedShape": "{shape.full}",
+      "container": "{color.surfaceContainerHighest}",
+      "selected": "{color.primary} with {color.onPrimary}",
+      "label": "{typography.labelLarge}",
+      "hitArea": "{size.touchTarget}"
+    },
+    "toolbar": {
+      "height": "{size.bar}",
+      "padding": "{spacing.8}",
+      "gap": "{spacing.4}",
+      "shape": "{shape.full}",
+      "container": "{color.surfaceContainerHigh}",
+      "elevation": "{elevation.level3}",
+      "item": "{size.controlLarge}",
+      "selectedItem": "64 by 48, {shape.large}, {color.primary}",
+      "divider": "1 by 24, {color.outlineVariant}, margin 0 {spacing.6}"
+    },
+    "styleButton": {
+      "size": "{size.bar}",
+      "shape": "{shape.largeIncreased}",
+      "container": "{color.tertiaryFixed}",
+      "elevation": "{elevation.level3}",
+      "glyph": "28, corner a quarter of the glyph size"
+    },
+    "editorTopBar": {
+      "y": "{layout.editor.topBarY}",
+      "height": "{size.controlLarge}",
+      "gap": "{spacing.6}",
+      "actionGroup": "three 48 dp buttons in one {shape.full} {color.surfaceContainer} pill"
+    },
+    "zoomChip": {
+      "height": "{size.control}",
+      "paddingX": "{spacing.14}",
+      "gap": "{spacing.10}",
+      "shape": "{shape.full}",
+      "label": "{typography.monoSmall} {color.onSurfaceVariant}",
+      "container": "{color.floatingSurface}"
+    },
+    "badge": {
+      "minSize": 20,
+      "paddingX": "{spacing.6}",
+      "shape": "{shape.full}",
+      "container": "{color.primary}",
+      "label": "{typography.labelSmall} {color.onPrimary}"
+    },
+    "tooltip": {
+      "height": 24,
+      "paddingX": "{spacing.8}",
+      "shape": "{shape.extraSmall}",
+      "container": "{color.inverseSurface}",
+      "label": "{typography.bodySmall} {color.inverseOnSurface}"
+    },
+    "sheet": {
+      "shape": "{shape.extraLargeIncreased} top corners",
+      "padding": "0 {spacing.20} {spacing.28}",
+      "container": "{color.surfaceContainerLow}",
+      "elevation": "{elevation.sheet}",
+      "handle": "32 by 4, {shape.full}, {color.outline}, margin {spacing.12} 0",
+      "title": "{typography.headlineSmallEmphasized}",
+      "sectionGap": "{spacing.20}"
+    },
+    "sheetRow": {
+      "height": "{size.row}",
+      "shape": "{shape.large}",
+      "container": "{color.surfaceContainerHigh}",
+      "gap": "{spacing.4} between rows",
+      "title": "{typography.titleSmall}",
+      "supporting": "{typography.bodyCompact} {color.onSurfaceVariant}",
+      "thumbnail": "40, {shape.medium}",
+      "selected": "{color.secondaryContainer}; history uses a {stroke.regular} {color.primary} ring"
+    },
+    "listItem": {
+      "height": "{size.row} one line, {size.rowTwoLine} two lines",
+      "paddingX": "{spacing.16}",
+      "gap": "{spacing.16}",
+      "groupGap": "{spacing.2}",
+      "shape": "{shape.largeIncreased} at group ends, {shape.extraSmall} inside",
+      "container": "{color.surfaceContainer}",
+      "title": "{typography.bodyLarge}",
+      "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}",
+      "sectionHeader": "{typography.labelLarge} {color.primary}, margin 0 {spacing.16} {spacing.6}",
+      "sectionGap": "{spacing.24}"
+    },
+    "menu": {
+      "width": 200,
+      "widthWithSlider": 260,
+      "padding": "{spacing.8}",
+      "shape": "{shape.largeIncreased}",
+      "container": "{color.surfaceContainerHighest}",
+      "elevation": "{elevation.level4} plus {elevation.edge}",
+      "item": "{size.controlLarge}, {shape.medium}, padding 0 {spacing.12}, icon gap {spacing.14}, {typography.bodyLarge}"
+    },
+    "dialog": {
+      "width": 328,
+      "padding": "{spacing.24} {spacing.24} {spacing.20}",
+      "shape": "{shape.extraLarge}",
+      "container": "{color.surfaceContainerHigh}",
+      "elevation": "{elevation.level4}",
+      "title": "{typography.headlineSmallEmphasized}",
+      "body": "{typography.bodyMedium} {color.onSurfaceVariant}",
+      "actionsGap": "{spacing.24} after text, {spacing.12} after a radio list because each radio row carries its own 16",
+      "actions": "text buttons, gap {spacing.8}, end aligned"
+    },
+    "snackbar": {
+      "shape": "{shape.small}",
+      "padding": "6 4 6 16",
+      "container": "{color.inverseSurface}",
+      "text": "{typography.bodyMedium} {color.inverseOnSurface}",
+      "action": "{typography.labelLargeEmphasized} {color.inversePrimary}",
+      "elevation": "{elevation.level2}"
+    },
+    "banner": {
+      "shape": "{shape.largeIncreased}",
+      "padding": "14 8 14 16",
+      "gap": "{spacing.12}",
+      "variants": "info {color.tertiaryContainer}, warning {color.errorContainer}",
+      "text": "{typography.bodyMedium}"
+    },
+    "panel": {
+      "shape": "{shape.panel}",
+      "padding": "12 14",
+      "container": "{color.surfaceContainerHigh}",
+      "elevation": "{elevation.level4} plus {elevation.edge}"
+    },
+    "strip": {
+      "height": "{size.bar} with text and a button, {size.row} for the template offer",
+      "shape": "{shape.full}",
+      "padding": "0 {spacing.8} 0 {spacing.20}",
+      "container": "{color.surfaceContainerHigh}",
+      "elevation": "{elevation.level4} plus {elevation.edge}"
+    },
+    "card": {
+      "shape": "{shape.extraLarge}",
+      "padding": "{spacing.14}",
+      "gap": "{spacing.10}",
+      "container": "{color.surfaceContainer}",
+      "title": "{typography.titleMedium}"
+    },
+    "styleCard": {
+      "height": 100,
+      "padding": "{spacing.8}",
+      "shape": "{shape.panel}",
+      "tile": "52 high, {shape.large}",
+      "selected": "{color.secondaryContainer} with a {stroke.regular} {color.primary} ring"
+    },
+    "field": {
+      "height": "{size.row}",
+      "shape": "{shape.extraSmall}",
+      "border": "{stroke.regular} {color.primary} when focused",
+      "paddingX": "{spacing.16}",
+      "label": "{typography.bodySmall} {color.primary}, box at 12 from the edge",
+      "input": "{typography.bodyLarge}"
+    },
+    "slider": {
+      "height": "{size.control}",
+      "track": 16,
+      "handle": "4 by 44",
+      "gap": "{spacing.6}",
+      "outerShape": "{shape.full}",
+      "innerShape": "{shape.glyph}",
+      "active": "{color.primary}",
+      "inactive": "{color.secondaryContainer}"
+    },
+    "switch": {
+      "track": "52 by 32",
+      "thumb": "24 on, 16 off",
+      "border": "{stroke.regular}",
+      "on": "{color.primary} with {color.onPrimary} thumb",
+      "off": "{color.surfaceContainerHighest} with {color.outline}"
+    },
+    "radio": {
+      "touch": "{size.touchTarget}",
+      "ring": 20,
+      "dot": 10,
+      "border": "{stroke.regular}",
+      "rowMinHeight": "{size.row}"
+    },
+    "swatch": {
+      "touch": "{size.controlLarge}",
+      "dot": 40,
+      "selectedDot": 36,
+      "selectedRing": "{stroke.thick} {color.primary}",
+      "edge": "{stroke.hairline} {color.outline}"
+    },
+    "startHeader": {
+      "height": "{size.bar}",
+      "padding": "0 4 0 16",
+      "title": "{typography.titleLargeEmphasized}",
+      "actions": "About and Settings, {size.controlLarge} round buttons, {color.onSurfaceVariant}"
+    },
+    "startActions": {
+      "button": "{components.buttonLarge}",
+      "width": "full, {layout.screenMargin} from each side",
+      "paste": "tonal, {color.secondaryContainer}, only with an image in the clipboard",
+      "open": "filled, {color.primary}",
+      "gap": "{spacing.8}"
+    },
+    "startCard": {
+      "shape": "{shape.extraLarge}",
+      "padding": "{spacing.16}",
+      "gap": "{spacing.12}",
+      "leadGap": "{spacing.16}",
+      "textGap": "{spacing.2}",
+      "container": "{color.surfaceContainer}",
+      "title": "{typography.titleMedium}",
+      "body": "{typography.bodyMedium} {color.onSurfaceVariant}",
+      "meta": "{typography.bodySmall} {color.onSurfaceVariant}",
+      "lead": "52 dp tile at {shape.large} on {color.surfaceContainerHigh}, or a 52 by 70 thumbnail at {shape.medium}",
+      "actions": "outlined and filled 44 dp buttons, end aligned, {spacing.8} apart",
+      "note": "Roomier than the Export card (14 and 10) because it sits alone on the start screen"
+    },
+    "emptyState": {
+      "art": "200 dp, 140 when a start card is shown",
+      "title": "{typography.headlineMediumEmphasized}",
+      "titleGap": "{spacing.32}, {spacing.24} with a card",
+      "body": "{typography.bodyLarge} {color.onSurfaceVariant}, {spacing.8} below the title",
+      "hint": "{typography.bodyMedium} with an {icon.small} share icon, {spacing.12} gap, {spacing.20} below the body",
+      "padding": "0 {spacing.16}"
+    }
+  },
+  "excluded": {
+    "_note": "Values that look like colours but are not theme tokens",
+    "sampleArt": [
+      "#776B5C",
+      "#EDEBE3",
+      "#D8D2C4",
+      "#B9B1A0",
+      "#1C2B3A",
+      "#2E2D2A",
+      "#A29F93",
+      "#C9C6BA",
+      "#3B3A36",
+      "#1E1E1C",
+      "#6E6B62",
+      "#B4574D",
+      "#E7E4DA",
+      "#E4E1D7",
+      "#8A877C",
+      "#5A5953",
+      "#BEBBB0",
+      "#8D8A80",
+      "#D9D6CC",
+      "#77746B",
+      "#A9A69C",
+      "#C9C6BB",
+      "#6B6962",
+      "#DAD7CD",
+      "#84817A",
+      "#B4B1A6",
+      "#5F5D57",
+      "#7B8A92",
+      "#E9E7DD",
+      "#20242B",
+      "#39414D",
+      "#B9B6AA",
+      "#8C7A66",
+      "#F3F1EA",
+      "#C8CED4",
+      "#8A9199",
+      "#4C5B50",
+      "#D9DED2",
+      "#E3E8EE",
+      "#CFE3D3",
+      "#5E6E7A",
+      "#EDE3CF",
+      "#B7A88C",
+      "#D6CFC2",
+      "rgba(0,0,0,0.35)",
+      "rgba(20,30,0,0.18)",
+      "rgba(0,0,0,0.6) caption gradient",
+      "hue gradient #F00 to #F0F",
+      "rgba(0,0,0,0.4) preview opacity of a layer"
+    ],
+    "redactionPalette": {
+      "_note": "Product data: the default colours a user can redact with",
+      "black": "#000000",
+      "white": "#FFFFFF",
+      "grey": "#6E6B62",
+      "pickedPaper": "#EDEBE3",
+      "customNavy": "#1C2B3A"
+    },
+    "appIcon": {
+      "background": "#BDEA5F",
+      "card": "#FFFFFF",
+      "lines": "#75796C",
+      "bar": "#000000",
+      "_note": "Brand asset; #75796C is one step from outline #75786C and stays as drawn"
+    },
+    "startArt": "Start screen illustration: blob in {color.secondaryContainer}, a white page at corner 6 with a 0 6px 14px shadow at 0.18 (light) or 0.4 (dark), grey lines and black bars. Drawn art, scaled as one picture"
+  },
+  "migration": [
+    {
+      "id": "C1",
+      "area": "colour",
+      "from": "#00201E text on the Fill button",
+      "to": "{color.onTertiaryFixed}",
+      "change": "name",
+      "where": "9 Selection, editing zoomed: inline Fill button",
+      "match": [
+        [
+          "colour (color)",
+          "#00201E"
+        ]
+      ],
+      "frames": [
+        "SelectEdit"
+      ],
+      "uses": 3
+    },
+    {
+      "id": "C2",
+      "area": "colour",
+      "from": "#1F3700 text on lime chips",
+      "to": "{overlay.onAccent}",
+      "change": "name",
+      "where": "ruler() angle chip, RulerSnap readout, MatchAngle readout",
+      "frames": [
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SnapLayers"
+      ],
+      "matchLightOnly": [
+        [
+          "colour (color)",
+          "#1F3700"
+        ]
+      ],
+      "note": "Dark onPrimary is also #1F3700, so uses count in light frames only",
+      "uses": 7
+    },
+    {
+      "id": "C3",
+      "area": "colour",
+      "from": "#12140E on the photo",
+      "to": "{overlay.ink}",
+      "change": "name",
+      "where": "outline, knob, touchAt, protractor, selection, loupe, fresh, snap guide, swatch check on light swatches, sv knob",
+      "match": [
+        [
+          "colour (border)",
+          "#12140E"
+        ],
+        [
+          "colour (box-shadow)",
+          "#12140E"
+        ],
+        [
+          "colour (svg)",
+          "#12140E"
+        ]
+      ],
+      "matchLightOnly": [
+        [
+          "colour (background)",
+          "#12140E"
+        ]
+      ],
+      "note": "Dark background is also #12140E, so background hits count in light frames only",
+      "uses": 56,
+      "frames": [
+        "Compare",
+        "CustomColour",
+        "Eyedropper",
+        "Loupe",
+        "MatchAngle",
+        "RulerSnap",
+        "SelectDraw",
+        "SelectEdit"
+      ]
+    },
+    {
+      "id": "C4",
+      "area": "colour",
+      "from": "#FFFFFF on the photo",
+      "to": "{overlay.paper}",
+      "change": "name",
+      "where": "outline, touchAt, ruler grip and rotate, crop frame and handles, selection, loupe, readout, swatch check on dark swatches",
+      "match": [
+        [
+          "colour (border)",
+          "#FFFFFF"
+        ],
+        [
+          "colour (svg)",
+          "#FFFFFF"
+        ]
+      ],
+      "uses": 48,
+      "frames": [
+        "Compare",
+        "Crop",
+        "CustomColour",
+        "Eyedropper",
+        "Loupe",
+        "MatchAngle",
+        "RulerSnap",
+        "SelectDraw",
+        "SelectEdit"
+      ]
+    },
+    {
+      "id": "C5",
+      "area": "colour",
+      "from": "LIME #BDEA5F",
+      "to": "{overlay.accent}",
+      "change": "name",
+      "where": "knob, protractor, selection, ruler angle chip, RulerSnap, SnapLayers guide, fresh, loupe crosshair, MatchAngle",
+      "match": [
+        [
+          "colour (svg)",
+          "#BDEA5F"
+        ]
+      ],
+      "uses": 22,
+      "frames": [
+        "MatchAngle",
+        "RulerSnap",
+        "SelectDraw",
+        "SelectEdit"
+      ]
+    },
+    {
+      "id": "C6",
+      "area": "colour",
+      "from": "Tooltip #2F312A on #F1F2E6 (light), #E3E3D8 on #2F312A (dark)",
+      "to": "{color.inverseSurface}, {color.inverseOnSurface}",
+      "change": "name",
+      "where": "topBar redoTip",
+      "frames": [
+        "Editor"
+      ]
+    },
+    {
+      "id": "C7",
+      "area": "colour",
+      "from": "INV object in the snackbar",
+      "to": "{color.inverseSurface}, {color.inverseOnSurface}, {color.inversePrimary}",
+      "change": "name",
+      "where": "snack()",
+      "frames": [
+        "AboutCopied",
+        "ExportFallback",
+        "ExportSaveFailed",
+        "ExportSaved"
+      ]
+    },
+    {
+      "id": "C8",
+      "area": "colour",
+      "from": "#BFD39A (light), #55633F (dark) behind the open More button",
+      "to": "{color.onSecondaryContainer} at {state.pressed} over {color.secondaryContainer}, about #C2D1A3 and #4F5A3C",
+      "change": "value",
+      "where": "Layers block, row() more button with menu open",
+      "match": [
+        [
+          "colour (background)",
+          "#BFD39A"
+        ],
+        [
+          "colour (background)",
+          "#55633F"
+        ]
+      ],
+      "frames": [
+        "LayerMenu"
+      ],
+      "uses": 2
+    },
+    {
+      "id": "C9",
+      "area": "colour",
+      "from": "#690005 on the Show button (dark)",
+      "to": "{color.errorContainer} (#93000A)",
+      "change": "value",
+      "where": "exportPage warning banner",
+      "match": [
+        [
+          "colour (color)",
+          "#690005"
+        ]
+      ],
+      "frames": [
+        "Export"
+      ],
+      "uses": 1
+    },
+    {
+      "id": "C10",
+      "area": "colour",
+      "from": "rgba(0,0,0,0.62) outside the crop",
+      "to": "{overlay.mask}",
+      "change": "value",
+      "where": "12 Crop and straighten, crop frame box-shadow",
+      "match": [
+        [
+          "colour (box-shadow)",
+          "RGBA(0,0,0,0.62)"
+        ]
+      ],
+      "frames": [
+        "Crop"
+      ],
+      "uses": 2
+    },
+    {
+      "id": "C11",
+      "area": "colour",
+      "from": "rgba(18,20,14,0.82) Original pill",
+      "to": "{overlay.pill}",
+      "change": "value",
+      "where": "17 Hold to compare",
+      "match": [
+        [
+          "colour (background)",
+          "RGBA(18,20,14,0.82)"
+        ]
+      ],
+      "frames": [
+        "Compare"
+      ],
+      "uses": 2
+    },
+    {
+      "id": "C12",
+      "area": "colour",
+      "from": "rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge",
+      "to": "{overlay.accentFill}",
+      "change": "value",
+      "where": "selection(), protractor()",
+      "match": [
+        [
+          "colour (svg)",
+          "RGBA(189,234,95,0.22)"
+        ],
+        [
+          "colour (svg)",
+          "RGBA(189,234,95,0.3)"
+        ]
+      ],
+      "frames": [
+        "RulerSnap",
+        "SelectEdit"
+      ],
+      "uses": 4
+    },
+    {
+      "id": "C13",
+      "area": "colour",
+      "from": "rgba(255,255,255,0.8) minor ruler ticks",
+      "to": "{overlay.paperStrong}",
+      "change": "value",
+      "where": "ruler()",
+      "frames": [
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SnapLayers"
+      ]
+    },
+    {
+      "id": "C14",
+      "area": "colour",
+      "from": "rgba(0,0,0,0.16) loupe pixel grid",
+      "to": "{overlay.inkFaint}",
+      "change": "value",
+      "where": "34 Eyedropper loupe",
+      "frames": [
+        "Eyedropper"
+      ]
+    },
+    {
+      "id": "C15",
+      "area": "colour",
+      "from": "Other rgba overlays on the photo (0.3, 0.62, 0.86 ink; 0.16, 0.45, 0.9 white)",
+      "to": "{overlay.inkSoft}, {overlay.mask}, {overlay.pill}, {overlay.paperFaint}, {overlay.paperSoft}, {overlay.paperStrong}",
+      "change": "name",
+      "where": "touchAt, ruler(), Eyedropper readout, Crop thirds",
+      "frames": []
+    },
+    {
+      "id": "C16",
+      "area": "colour",
+      "from": "Scrim rgba(0,0,0,0.32) light, 0.5 dark, written twice",
+      "to": "{color.scrim}",
+      "change": "name",
+      "where": "SCRIM, Settings theme dialog inline scrim",
+      "frames": [
+        "CloseConfirm",
+        "CustomColour",
+        "ExportOverwrite",
+        "ExportSaveTo",
+        "LayerRename",
+        "RulerAngle",
+        "SettingsFormat",
+        "SettingsSave",
+        "SettingsSnap",
+        "SettingsTheme",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "C18",
+      "area": "colour",
+      "from": "{color.surfaceContainer} behind the snap step menu",
+      "to": "{color.surfaceContainerHighest}, like every other menu",
+      "change": "value",
+      "where": "45 RulerSnapMenu menu",
+      "frames": [
+        "RulerSnapMenu"
+      ],
+      "uses": 2
+    },
+    {
+      "id": "T1",
+      "area": "type",
+      "from": "22/28 at 400, About bar title",
+      "to": "{typography.titleLarge} (22/28 at 600)",
+      "change": "value",
+      "where": "44 About bar",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "22px / 28px / 400 / -"
+        ]
+      ],
+      "uses": 4,
+      "frames": [
+        "About",
+        "AboutCopied"
+      ]
+    },
+    {
+      "id": "T2",
+      "area": "type",
+      "from": "20/28 at 650, Crop title",
+      "to": "{typography.titleLarge}",
+      "change": "value",
+      "grows": true,
+      "where": "12 Crop and straighten bar",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "20px / 28px / 650 / -"
+        ]
+      ],
+      "uses": 2,
+      "frames": [
+        "Crop"
+      ]
+    },
+    {
+      "id": "T3",
+      "area": "type",
+      "from": "22/28 at 600, Save to sheet title",
+      "to": "{typography.headlineSmallEmphasized}",
+      "change": "value",
+      "grows": true,
+      "where": "24 Export, save to sheet",
+      "frames": [
+        "ExportSaveTo"
+      ]
+    },
+    {
+      "id": "T5",
+      "area": "type",
+      "from": "15/24 at 650, Always removed heading",
+      "to": "{typography.titleMedium}",
+      "change": "value",
+      "grows": true,
+      "where": "exportPage",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / 24px / 650 / -"
+        ]
+      ],
+      "uses": 12,
+      "frames": [
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved"
+      ]
+    },
+    {
+      "id": "T6",
+      "area": "type",
+      "from": "15 at 650 (Export, Apply) and 15 at 600 (Reset) in 48 dp bars",
+      "to": "{typography.labelLargeEmphasized}",
+      "change": "value",
+      "shrinks": true,
+      "where": "topBar Export button, 12 Crop bar",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / - / 650 / -"
+        ],
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / - / 600 / -"
+        ]
+      ],
+      "uses": 64,
+      "frames": [
+        "Brush",
+        "CloseConfirm",
+        "Compare",
+        "Crop",
+        "CustomColour",
+        "Editor",
+        "Eyedropper",
+        "History",
+        "LayerAdjust",
+        "LayerMenu",
+        "LayerRename",
+        "LayerSelect",
+        "Layers",
+        "Loupe",
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SelectDraw",
+        "SelectEdit",
+        "SnapLayers",
+        "StrokeStyle",
+        "StyleColour",
+        "Styles",
+        "TemplateApplied",
+        "TemplateMenu",
+        "TemplateOffer",
+        "TemplateSave",
+        "Templates"
+      ]
+    },
+    {
+      "id": "T7",
+      "area": "type",
+      "from": "15 at 400, layer menu items",
+      "to": "{typography.bodyLarge}",
+      "change": "value",
+      "grows": true,
+      "where": "Layers block, item()",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / - / - / -"
+        ]
+      ],
+      "uses": 8,
+      "frames": [
+        "LayerMenu"
+      ]
+    },
+    {
+      "id": "T8",
+      "area": "type",
+      "from": "14/18 at 650, layer pill and strip titles",
+      "to": "{typography.labelLargeEmphasized}",
+      "change": "value",
+      "grows": true,
+      "where": "layerRow, stripText",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "14px / 18px / 650 / -"
+        ]
+      ],
+      "uses": 8,
+      "frames": [
+        "LayerAdjust",
+        "LayerSelect",
+        "TemplateApplied",
+        "TemplateOffer"
+      ]
+    },
+    {
+      "id": "T9",
+      "area": "type",
+      "from": "12/20 at 700, layer count badge",
+      "to": "{typography.labelSmall}, badge box stays 20",
+      "change": "value",
+      "where": "topBar badge",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "12px / 20px / 700 / -"
+        ]
+      ],
+      "uses": 42,
+      "frames": [
+        "Brush",
+        "CloseConfirm",
+        "Compare",
+        "CustomColour",
+        "Editor",
+        "Eyedropper",
+        "History",
+        "LayerAdjust",
+        "LayerMenu",
+        "LayerRename",
+        "LayerSelect",
+        "Layers",
+        "RulerStroke",
+        "SelectDraw",
+        "SelectEdit",
+        "SnapLayers",
+        "StrokeStyle",
+        "StyleColour",
+        "Styles",
+        "TemplateApplied",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "T10",
+      "area": "type",
+      "from": "13/20 at 600, Snap caption",
+      "to": "{typography.labelLarge}",
+      "change": "value",
+      "grows": true,
+      "fit": "Ruler chips row measured at 352 of 358 px after the change",
+      "where": "snapCap",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "13px / 20px / 600 / -"
+        ]
+      ],
+      "uses": 26,
+      "frames": [
+        "CloseConfirm",
+        "Compare",
+        "Editor",
+        "Loupe",
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SnapLayers",
+        "TemplateApplied",
+        "TemplateOffer"
+      ]
+    },
+    {
+      "id": "T11",
+      "area": "type",
+      "from": "13/20 at 400, Always removed list",
+      "to": "{typography.bodyMedium}",
+      "change": "value",
+      "grows": true,
+      "fit": "Two column list still fits. Adds 0 px on its own; see P10 for the banner frame",
+      "where": "exportPage removed list",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "13px / 20px / - / -"
+        ]
+      ],
+      "uses": 12,
+      "frames": [
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved"
+      ]
+    },
+    {
+      "id": "T12",
+      "area": "type",
+      "from": "Chip, segment and button labels with tracking 0",
+      "to": "{typography.labelLarge} and {typography.labelLargeEmphasized}, tracking 0.1",
+      "change": "value",
+      "where": "chip(), group(), seg, LABEL (slider and value labels), every button helper",
+      "frames": [
+        "Brush",
+        "CloseConfirm",
+        "Compare",
+        "Crop",
+        "CustomColour",
+        "Editor",
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved",
+        "Eyedropper",
+        "LayerAdjust",
+        "LayerMenu",
+        "LayerRename",
+        "Layers",
+        "Loupe",
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SelectDraw",
+        "SelectEdit",
+        "SettingsFormat",
+        "SettingsSave",
+        "SettingsSnap",
+        "SettingsTheme",
+        "SnapLayers",
+        "StartCrash",
+        "StartRestore",
+        "StartRestoreFailed",
+        "StrokeStyle",
+        "StyleColour",
+        "Styles",
+        "TemplateApplied",
+        "TemplateMenu",
+        "TemplateOffer",
+        "TemplateSave",
+        "Templates"
+      ]
+    },
+    {
+      "id": "T17",
+      "area": "type",
+      "from": "Mono 15 (ruler angle chip, crop angle, match readout, hex input)",
+      "to": "{typography.monoLarge}",
+      "change": "value",
+      "grows": true,
+      "where": "ruler() ctl, Crop angle, MatchAngle readout, CustomColour pair",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / - / 500 / - mono"
+        ],
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / 20px / - / - mono"
+        ],
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / 32px / 500 / - mono"
+        ],
+        [
+          "type (size / line height / weight / tracking)",
+          "15px / - / - / - mono"
+        ]
+      ],
+      "uses": 18,
+      "frames": [
+        "Crop",
+        "CustomColour",
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SnapLayers"
+      ]
+    },
+    {
+      "id": "T18",
+      "area": "type",
+      "from": "Mono 16/22, file name",
+      "to": "{typography.monoLarge}",
+      "change": "value",
+      "grows": true,
+      "where": "exportPage file card",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "16px / 22px / - / - mono"
+        ]
+      ],
+      "uses": 12,
+      "frames": [
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved"
+      ]
+    },
+    {
+      "id": "T19",
+      "area": "type",
+      "from": "Mono 18, snap readout while rotating",
+      "to": "{typography.monoDisplay}",
+      "change": "name",
+      "where": "6 RulerSnap readout",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "18px / - / 500 / - mono"
+        ]
+      ],
+      "uses": 2,
+      "frames": [
+        "RulerSnap"
+      ]
+    },
+    {
+      "id": "T20",
+      "area": "type",
+      "from": "Mono values that inherit 14/20 at 600 from LABEL, adjust step 14, commit 14/20",
+      "to": "{typography.monoMedium}",
+      "change": "name",
+      "where": "Styles, Brush, exportPage, LayerAdjust panel, LayerMenu, valRow, About commit",
+      "frames": []
+    },
+    {
+      "id": "T21",
+      "area": "type",
+      "from": "22/28 at 650, start screen app name",
+      "to": "{typography.titleLargeEmphasized}",
+      "change": "name",
+      "where": "Start screen header",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "22px / 28px / 650 / -"
+        ]
+      ],
+      "uses": 10,
+      "frames": [
+        "Main",
+        "StartCrash",
+        "StartNoClip",
+        "StartRestore",
+        "StartRestoreFailed"
+      ]
+    },
+    {
+      "id": "T22",
+      "area": "type",
+      "from": "28/36 at 650, start empty state title",
+      "to": "{typography.headlineMediumEmphasized} (700)",
+      "change": "value",
+      "grows": true,
+      "fit": "The title may wrap to two lines; the empty state is centred and has room",
+      "where": "Start screen start()",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "28px / 36px / 650 / -"
+        ]
+      ],
+      "uses": 10,
+      "frames": [
+        "Main",
+        "StartCrash",
+        "StartNoClip",
+        "StartRestore",
+        "StartRestoreFailed"
+      ]
+    },
+    {
+      "id": "T23",
+      "area": "type",
+      "from": "16/24 at 600, Paste image and Open image labels",
+      "to": "{typography.titleMedium} (650)",
+      "change": "value",
+      "grows": true,
+      "where": "Start screen big()",
+      "match": [
+        [
+          "type (size / line height / weight / tracking)",
+          "16px / 24px / 600 / -"
+        ]
+      ],
+      "uses": 18,
+      "frames": [
+        "Main",
+        "StartCrash",
+        "StartNoClip",
+        "StartRestore",
+        "StartRestoreFailed"
+      ]
+    },
+    {
+      "id": "T24",
+      "area": "type",
+      "from": "24/32 at 600, dialog titles",
+      "to": "{typography.headlineSmallEmphasized}, one heading weight with sheet titles",
+      "change": "value",
+      "where": "ExportOverwrite, Settings dialogs, saveDialog, dialog()",
+      "frames": [
+        "CloseConfirm",
+        "CustomColour",
+        "ExportOverwrite",
+        "LayerRename",
+        "RulerAngle",
+        "SettingsFormat",
+        "SettingsSave",
+        "SettingsSnap",
+        "SettingsTheme",
+        "TemplateSave"
+      ],
+      "uses": 20
+    },
+    {
+      "id": "T25",
+      "area": "type",
+      "from": "16/24 over 14/20 in history steps",
+      "to": "{typography.titleSmall} over {typography.bodyCompact}, the sheet row style",
+      "change": "value",
+      "shrinks": true,
+      "fit": "Rows keep 56 high; the list ends at 784 of the 816 the sheet allows",
+      "where": "History step()",
+      "frames": [
+        "History"
+      ],
+      "uses": 28
+    },
+    {
+      "id": "S1",
+      "area": "shape",
+      "from": "18 on the selected toolbar tool and the pressed ruler toggle",
+      "to": "{shape.large} (16)",
+      "change": "value",
+      "shrinks": true,
+      "where": "toolbar()",
+      "match": [
+        [
+          "border-radius",
+          "18px"
+        ]
+      ],
+      "uses": 48,
+      "frames": [
+        "CloseConfirm",
+        "Compare",
+        "Editor",
+        "LayerAdjust",
+        "LayerSelect",
+        "Loupe",
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SelectDraw",
+        "SelectEdit",
+        "SnapLayers",
+        "TemplateApplied",
+        "TemplateOffer"
+      ]
+    },
+    {
+      "id": "S2",
+      "area": "shape",
+      "from": "10 on layer thumbnails",
+      "to": "{shape.medium} (12)",
+      "change": "value",
+      "grows": true,
+      "where": "Layers block thumb()",
+      "match": [
+        [
+          "border-radius",
+          "10px"
+        ]
+      ],
+      "uses": 48,
+      "frames": [
+        "LayerMenu",
+        "LayerRename",
+        "Layers",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "S3",
+      "area": "shape",
+      "from": "6 on template thumbnails",
+      "to": "{shape.small} (8)",
+      "change": "value",
+      "grows": true,
+      "where": "tplThumb",
+      "match": [
+        [
+          "border-radius",
+          "6px"
+        ]
+      ],
+      "uses": 16,
+      "frames": [
+        "TemplateMenu",
+        "Templates"
+      ]
+    },
+    {
+      "id": "S4",
+      "area": "shape",
+      "from": "3 on slider inner corners",
+      "to": "{shape.glyph} (2)",
+      "change": "value",
+      "shrinks": true,
+      "where": "slider()",
+      "match": [
+        [
+          "border-radius",
+          "8px 3px 3px 8px"
+        ],
+        [
+          "border-radius",
+          "3px 8px 8px 3px"
+        ]
+      ],
+      "uses": 44,
+      "frames": [
+        "Brush",
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved",
+        "LayerAdjust",
+        "LayerMenu",
+        "StrokeStyle",
+        "Styles"
+      ]
+    },
+    {
+      "id": "S6",
+      "area": "shape",
+      "from": "16 on the snap step menu",
+      "to": "{shape.largeIncreased} (20), like the other menus",
+      "change": "value",
+      "grows": true,
+      "where": "45 RulerSnapMenu menu",
+      "frames": [
+        "RulerSnapMenu"
+      ]
+    },
+    {
+      "id": "S7",
+      "area": "shape",
+      "from": "4 on unselected snap menu options",
+      "to": "{shape.medium} (12); no visible change, the option has no fill",
+      "change": "value",
+      "where": "45 RulerSnapMenu opt()",
+      "frames": [
+        "RulerSnapMenu"
+      ]
+    },
+    {
+      "id": "S8",
+      "area": "shape",
+      "from": "7 and 5 on redaction glyphs",
+      "to": "A quarter of the glyph size, part of styleButton",
+      "change": "name",
+      "where": "toolbar() style button, SelectEdit Fill",
+      "frames": [],
+      "match": [
+        [
+          "border-radius",
+          "7px"
+        ],
+        [
+          "border-radius",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "id": "S9",
+      "area": "shape",
+      "from": "27 on the 54 dp template strip",
+      "to": "{shape.full} on a 56 dp strip, see Z2",
+      "change": "value",
+      "where": "Templates block strip()",
+      "match": [
+        [
+          "border-radius, full (half the height)",
+          "27px on 54px"
+        ]
+      ],
+      "uses": 4,
+      "frames": [
+        "TemplateApplied",
+        "TemplateOffer"
+      ]
+    },
+    {
+      "id": "P1",
+      "area": "spacing",
+      "from": "5: badge side padding, toolbar divider margin, template strip end padding",
+      "to": "{spacing.6}",
+      "change": "value",
+      "grows": true,
+      "where": "topBar badge, toolbar() div, Templates strip()",
+      "match": [
+        [
+          "margin",
+          "0 5px"
+        ],
+        [
+          "padding",
+          "0 5px"
+        ],
+        [
+          "padding",
+          "0 5px 0 14px"
+        ]
+      ],
+      "uses": 114,
+      "frames": [
+        "Brush",
+        "CloseConfirm",
+        "Compare",
+        "CustomColour",
+        "Editor",
+        "Eyedropper",
+        "History",
+        "LayerAdjust",
+        "LayerMenu",
+        "LayerRename",
+        "LayerSelect",
+        "Layers",
+        "Loupe",
+        "MatchAngle",
+        "RulerAngle",
+        "RulerPlace",
+        "RulerSnap",
+        "RulerSnapMenu",
+        "RulerStroke",
+        "SelectDraw",
+        "SelectEdit",
+        "SnapLayers",
+        "StrokeStyle",
+        "StyleColour",
+        "Styles",
+        "TemplateApplied",
+        "TemplateOffer",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "P2",
+      "area": "spacing",
+      "from": "9 below the Off option in the snap menu",
+      "to": "{spacing.10}, divider centred in it",
+      "change": "value",
+      "grows": true,
+      "where": "45 RulerSnapMenu opt()",
+      "match": [
+        [
+          "margin-bottom",
+          "9px"
+        ]
+      ],
+      "uses": 2,
+      "frames": [
+        "RulerSnapMenu"
+      ]
+    },
+    {
+      "id": "P3",
+      "area": "spacing",
+      "from": "15 start and 14 end padding in the text field, label box at 11",
+      "to": "{spacing.16} both sides, label box at 12",
+      "change": "value",
+      "grows": true,
+      "where": "field()",
+      "match": [
+        [
+          "padding",
+          "0 14px 0 15px"
+        ]
+      ],
+      "uses": 6,
+      "frames": [
+        "LayerRename",
+        "RulerAngle",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "P4",
+      "area": "spacing",
+      "from": "18 side padding on text-only 44 dp buttons",
+      "to": "{spacing.20}",
+      "change": "value",
+      "grows": true,
+      "where": "btnOut on the start cards, tplRow Apply, priBtn",
+      "match": [
+        [
+          "padding",
+          "0 18px"
+        ]
+      ],
+      "uses": 14,
+      "frames": [
+        "StartCrash",
+        "StartRestore",
+        "StartRestoreFailed",
+        "TemplateApplied",
+        "TemplateMenu",
+        "TemplateOffer",
+        "Templates"
+      ]
+    },
+    {
+      "id": "P5",
+      "area": "spacing",
+      "from": "Buttons with a leading icon at 12/16, 12/18, 18/18",
+      "to": "{spacing.14} start, {spacing.20} end",
+      "change": "value",
+      "grows": true,
+      "where": "layersSheet Save as template, SelectEdit Fill, footer Delete",
+      "match": [
+        [
+          "padding",
+          "0 16px 0 12px"
+        ],
+        [
+          "padding",
+          "0 18px 0 12px"
+        ]
+      ],
+      "uses": 26,
+      "frames": [
+        "LayerMenu",
+        "LayerRename",
+        "Layers",
+        "SelectEdit",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "P6",
+      "area": "spacing",
+      "from": "18 above the tip group and the switch row in the Brush sheet",
+      "to": "{spacing.20}",
+      "change": "value",
+      "grows": true,
+      "fit": "Brush sheet content fills its 454 px exactly after P6 and Z1",
+      "where": "4 Brush settings",
+      "match": [
+        [
+          "margin-top",
+          "18px"
+        ]
+      ],
+      "uses": 4,
+      "frames": [
+        "Brush"
+      ]
+    },
+    {
+      "id": "P8",
+      "area": "spacing",
+      "from": "12 between check slot and label in snap menu options",
+      "to": "{spacing.14}, like the other menus",
+      "change": "value",
+      "grows": true,
+      "where": "45 RulerSnapMenu opt()",
+      "frames": [
+        "RulerSnapMenu"
+      ]
+    },
+    {
+      "id": "P9",
+      "area": "spacing",
+      "from": "20 above the actions of the overwrite dialog",
+      "to": "{spacing.24}",
+      "change": "value",
+      "grows": true,
+      "where": "25 ExportOverwrite",
+      "frames": [
+        "ExportOverwrite"
+      ]
+    },
+    {
+      "id": "P10",
+      "area": "spacing",
+      "from": "10 top and bottom padding in the Export warning banner",
+      "to": "{spacing.14}, like the info banner",
+      "change": "value",
+      "grows": true,
+      "fit": "Export with the banner: Save copy is in the page flow and ends at 824, so the bottom inset is 20 instead of 28. Nothing is cut and nothing passes 844. Keeping the full 28 needs the page to be 852 high, which means it scrolls like Settings",
+      "where": "exportPage warn banner",
+      "match": [
+        [
+          "padding",
+          "10px 8px 10px 16px"
+        ]
+      ],
+      "uses": 2,
+      "frames": [
+        "Export"
+      ]
+    },
+    {
+      "id": "P11",
+      "area": "spacing",
+      "from": "Icon gap 6 in the Apply button, 10 in Save copy",
+      "to": "{spacing.8}, as in {components.button} and {components.buttonLarge}",
+      "change": "value",
+      "where": "12 Crop Apply, exportPage Save copy",
+      "frames": [
+        "Crop",
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved"
+      ],
+      "fit": "Save copy loses 2 px of gap, Apply gains 2"
+    },
+    {
+      "id": "P12",
+      "area": "spacing",
+      "from": "Icon gap 8 in the start screen 56 dp buttons",
+      "to": "{spacing.8}, as in {components.buttonLarge}",
+      "change": "name",
+      "where": "Start screen big()",
+      "frames": [
+        "Main",
+        "StartCrash",
+        "StartNoClip",
+        "StartRestore",
+        "StartRestoreFailed"
+      ]
+    },
+    {
+      "id": "P13",
+      "area": "spacing",
+      "from": "20 side padding on the Export page",
+      "to": "{layout.screenMargin} (16), like Settings",
+      "change": "value",
+      "grows": true,
+      "fit": "Content gets 8 dp wider",
+      "where": "exportPage",
+      "frames": [
+        "Export",
+        "ExportFallback",
+        "ExportOverwrite",
+        "ExportSaveFailed",
+        "ExportSaveTo",
+        "ExportSaved"
+      ],
+      "uses": 12
+    },
+    {
+      "id": "P14",
+      "area": "spacing",
+      "from": "Start buttons 32 above the bottom edge",
+      "to": "{size.bottomInset} (28)",
+      "change": "value",
+      "where": "Start screen start()",
+      "frames": [
+        "Main",
+        "StartCrash",
+        "StartNoClip",
+        "StartRestore",
+        "StartRestoreFailed"
+      ],
+      "uses": 20
+    },
+    {
+      "id": "Z1",
+      "area": "size",
+      "from": "60 high switch row in the Brush sheet",
+      "to": "64 ({size.bar})",
+      "change": "value",
+      "grows": true,
+      "where": "4 Brush settings",
+      "match": [
+        [
+          "height",
+          "60px"
+        ]
+      ],
+      "uses": 2,
+      "frames": [
+        "Brush"
+      ]
+    },
+    {
+      "id": "Z2",
+      "area": "size",
+      "from": "54 high template strip",
+      "to": "{size.row} (56); bottom edge moves from 688 to 690, the options row starts at 696",
+      "change": "value",
+      "grows": true,
+      "where": "Templates block strip()",
+      "match": [
+        [
+          "height",
+          "54px"
+        ]
+      ],
+      "uses": 4,
+      "frames": [
+        "TemplateApplied",
+        "TemplateOffer"
+      ]
+    },
+    {
+      "id": "Z3",
+      "area": "size",
+      "from": "312 wide dialogs",
+      "to": "328 ({components.dialog.width}), left 31",
+      "change": "value",
+      "grows": true,
+      "where": "14 Settings theme dialog, 25 ExportOverwrite",
+      "match": [
+        [
+          "width",
+          "312px"
+        ]
+      ],
+      "uses": 4,
+      "frames": [
+        "ExportOverwrite",
+        "SettingsTheme"
+      ]
+    },
+    {
+      "id": "Z4",
+      "area": "size",
+      "from": "44 dp icon slots with no container that touch each other: eye, lock, reorder and more in layer rows",
+      "to": "{size.touchTarget} wide slots, the icon stays {icon.medium}",
+      "change": "value",
+      "grows": true,
+      "fit": "Four slots grow by 4 (eye, lock, reorder, more), so the space for the layer name and second line drops from 112 to 96 dp. The widest drawn text, 40% in editor, is 77. A name like Account number (about 115) would now be cut with an ellipsis where before it fitted",
+      "where": "Layers block sq and the more button",
+      "frames": [
+        "LayerMenu",
+        "LayerRename",
+        "Layers",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "Z5",
+      "area": "size",
+      "from": "44 dp wide move arrows 2 apart and grow and shrink keys that touch",
+      "to": "{size.touchTarget} wide keys, 44 high",
+      "change": "value",
+      "grows": true,
+      "fit": "The key row no longer fits beside the stepper, so the panel gets two rows: Move with its four keys, then Grow or shrink with the stepper, each label on the left. The panel grows 30 px upward and nothing is squeezed",
+      "where": "LayerAdjust panel arrows and stepper",
+      "frames": [
+        "LayerAdjust"
+      ],
+      "uses": 12
+    },
+    {
+      "id": "E1",
+      "area": "elevation",
+      "from": "0 8px 24px rgba(0,0,0,0.3) on dialogs",
+      "to": "{elevation.level4} (0.25 light, 0.5 dark)",
+      "change": "value",
+      "where": "dialog(), Settings dialogs, ExportOverwrite",
+      "match": [
+        [
+          "box-shadow",
+          "0 8px 24px rgba(0,0,0,0.3)"
+        ]
+      ],
+      "uses": 20,
+      "frames": [
+        "CloseConfirm",
+        "CustomColour",
+        "ExportOverwrite",
+        "LayerRename",
+        "RulerAngle",
+        "SettingsFormat",
+        "SettingsSave",
+        "SettingsSnap",
+        "SettingsTheme",
+        "TemplateSave"
+      ]
+    },
+    {
+      "id": "E2",
+      "area": "elevation",
+      "from": "0 4px 12px rgba(0,0,0,0.4) on the snap readout",
+      "to": "{elevation.level2}",
+      "change": "value",
+      "where": "6 RulerSnap readout",
+      "match": [
+        [
+          "box-shadow",
+          "0 4px 12px rgba(0,0,0,0.4)"
+        ]
+      ],
+      "uses": 2,
+      "frames": [
+        "RulerSnap"
+      ]
+    },
+    {
+      "id": "E3",
+      "area": "elevation",
+      "from": "FLOAT, SHADOW, EDGE, EDGE2 constants",
+      "to": "{elevation.level1}, {elevation.level4} plus {elevation.edge}, {stroke.hairline} {color.outline} for thumbnails",
+      "change": "name",
+      "where": "gen.mjs top constants",
+      "frames": []
+    }
+  ],
+  "touch": {
+    "target": "{size.touchTarget}",
+    "rule": "Every tappable element has a hit area of at least 48 by 48 dp. Visual sizes do not change: a 44 dp chip or button draws at 44 and its hit area extends 2 dp past each edge. Two hit areas never overlap, so 44 dp controls sit at least 4 dp apart",
+    "compose": "Material 3 components apply Modifier.minimumInteractiveComponentSize() themselves when they have an onClick, and LocalMinimumInteractiveComponentSize defaults to 48.dp. For our own 44 dp controls, put minimumInteractiveComponentSize() before the size modifier, or wrap the 44 dp visual in a 48 dp clickable Box. The modifier reserves 48 dp in layout, so a row of 44 dp chips at an 8 dp visible gap uses Arrangement.spacedBy(4.dp)",
+    "slots": "An icon button with no container (the eye, lock and more buttons in rows, dismiss buttons in strips and snackbars) uses a 48 dp slot. The icon stays the same size, so nothing visible changes"
+  },
+  "homeResolved": {
+    "_note": "The 14 values that were pending on the home decision, resolved against layout H",
+    "items": [
+      {
+        "value": "40 dp buttons",
+        "resolution": "Not in H. Start card buttons are 44, {size.control}"
+      },
+      {
+        "value": "Button padding 16/20 at 40 dp and 20/24 at 56 dp",
+        "resolution": "H uses 18 on outlined 44 dp buttons (P4 folds it to 20), 14 and 20 with an icon, and 20 and 24 on 56 dp buttons, which is {components.buttonLarge}"
+      },
+      {
+        "value": "Button labels 14/20 and 16/24 at 600",
+        "resolution": "44 dp labels are 14 at 650 already. 56 dp labels fold to {typography.titleMedium} (T23)"
+      },
+      {
+        "value": "Header title 22/28 at 650",
+        "resolution": "Kept as a new token, {typography.titleLargeEmphasized} (T21)"
+      },
+      {
+        "value": "Empty state title 28/36 at 650",
+        "resolution": "{typography.headlineMediumEmphasized} at 700 (T22)"
+      },
+      {
+        "value": "Captions 12/16 at 500, tracking 0.4",
+        "resolution": "Dropped, only in the rejected options. The start card second line is {typography.bodySmall}"
+      },
+      {
+        "value": "Titles 32/40 at 720 and 36/44 at 740",
+        "resolution": "Dropped. displayLarge and displaySmall are removed, nothing in H uses them"
+      },
+      {
+        "value": "FAB shadow (M3 level 3)",
+        "resolution": "Dropped, H has no FAB"
+      },
+      {
+        "value": "FABs 56, 64 and 80, FAB corners 16 and 20",
+        "resolution": "Dropped, H has no FAB"
+      },
+      {
+        "value": "FAB icon 28",
+        "resolution": "Dropped, H has no FAB"
+      },
+      {
+        "value": "Recent tiles and list thumbnails",
+        "resolution": "Dropped, the app has no recent images list"
+      },
+      {
+        "value": "Restore card padding 16, gap 12, thumbnail corner 12",
+        "resolution": "Kept as drawn, all on the scale: {components.startCard}"
+      },
+      {
+        "value": "Outlined chip 32 high inside a 48 touch target",
+        "resolution": "Dropped, only in the rejected options"
+      },
+      {
+        "value": "Grid gap 8, column gap 12, row gap 16",
+        "resolution": "H uses 16 between card and empty state, 8 between the buttons, 12 and 2 inside the card, all on the scale"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "row": "T6",
+      "decision": "Bar button labels fold from 15 to 14, labelLargeEmphasized",
+      "why": "Every button label is 14, so the bars match the rest of the app"
+    },
+    {
+      "row": "S1",
+      "decision": "Selected toolbar tool corner folds from 18 to 16",
+      "why": "One corner scale; 2 dp is not visible at this size"
+    },
+    {
+      "row": "T19",
+      "decision": "The snap readout keeps 18 as a new style, monoDisplay at 18/24, mono 500",
+      "why": "It is read mid gesture over the photo and needs the extra size"
+    },
+    {
+      "row": "T24",
+      "decision": "One heading weight: dialog titles move to headlineSmallEmphasized at 650, headlineSmall is removed",
+      "why": "Nothing else used 600 at 24 sp"
+    },
+    {
+      "row": "T25",
+      "decision": "History rows move to the sheet row style, titleSmall over bodyCompact",
+      "why": "History sits in a sheet; the rows still fit"
+    },
+    {
+      "row": "C18",
+      "decision": "Every menu uses surfaceContainerHighest, including the snap step menu",
+      "why": "One menu colour"
+    },
+    {
+      "row": "P13",
+      "decision": "Full pages use 16, so Export moves from 20 to 16. Sheets and the snackbar keep 20",
+      "why": "Their 28 corner needs the extra inset; a page has no corner"
+    },
+    {
+      "row": "P10",
+      "decision": "Export scrolls like Settings; P10 and T11 stay",
+      "why": "Pages scroll, so nothing is squeezed. In the banner frame Save copy ends at 824, 20 above the bottom instead of 28; the full page is 852 high"
+    },
+    {
+      "row": "C9",
+      "decision": "The dark Show button folds to #93000A",
+      "why": "It was one step off errorContainer"
+    },
+    {
+      "row": "S4",
+      "decision": "Slider inner corners fold to 2",
+      "why": "glyph already covers marks at this scale"
+    },
+    {
+      "row": "P11",
+      "decision": "Icon gap is 8 in buttons of every size, as in M3. Save copy goes from 10 to 8; the start buttons were already 8, so P12 is name only",
+      "why": "One gap for every button"
+    },
+    {
+      "row": "P14",
+      "decision": "Start screen buttons sit 28 above the bottom edge (bottomInset)",
+      "why": "Same inset as pages and sheets"
+    },
+    {
+      "row": "Z5",
+      "decision": "Each layer adjust key is 48 wide, and the panel puts Move and Grow or shrink on separate rows",
+      "why": "Hit areas no longer overlap, and the wider keys no longer fit on one row"
+    }
+  ]
+}

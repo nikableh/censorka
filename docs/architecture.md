@@ -1,0 +1,411 @@
+# Censorka architecture decisions
+
+Draft of 2026-12-10, checked against the design canvas notes and [theme.md](theme.md) on 2026-12-11. Nothing has been built yet.
+
+This file merges two research reports into one set of decisions. The evidence stays in the reports, and each decision links to the section that backs it.
+
+- [research/sift-practices.md](research/sift-practices.md) covers what Sift did, what worked and what not to repeat
+- [research/google-guidance.md](research/google-guidance.md) covers official Google and JetBrains guidance as of December 2026, with dated sources
+
+Each decision is tagged with where it lives. **shared** is the KMP logic library, **app** is the Android client and **build** is Gradle and CI.
+
+## For the agent implementing this
+
+This doc, the design canvas and [theme.md](theme.md) are the spec. Build in the order of [Build order](#build-order), one milestone at a time.
+
+When something in this doc turns out to be wrong, stop and report it instead of working around it. That covers a bootstrap check that disagrees with the doc (an API level, a library version, photo picker behaviour), a design frame that contradicts the doc, and a decision the doc does not cover. Say what you found, what the doc says, and the options. Then wait for the user, and update this doc once they decide. The sections marked as inference are proposals, and an implementation reason to change them is worth reporting too.
+
+Two things are never decided by the implementing agent. Nothing in [Not in scope](#not-in-scope) gets built, and nothing is pushed, published or sent anywhere without the user saying so.
+
+## What Censorka is, as far as architecture cares
+
+These product decisions are already made, and they override both reports:
+
+- An offline image redaction editor. The manifest has no `INTERNET` permission
+- One image at a time. No batch, no multi-image, no project files
+- Three ways in. Open a file, paste an image from the clipboard, or share one to Censorka from another app. No recent images list, because the originals are sensitive
+- Every redaction is its own editable layer. Strokes come from the brush or the ruler, regions from rectangle, ellipse, lasso and polygon selections. Layers cannot be merged (Merge was removed on 2026-12-11)
+- Crop, straighten, quarter turns and flips, and the layers move with the image. No filters or colour adjustments
+- Named templates store the size, position and style of each layer relative to the image size, never pixels
+- Autosave, with a restore card after the app was killed
+- Export always strips optional and compromising metadata. HEIC, AVIF and Ultra HDR input is accepted, and the gain map is dropped on export
+- Light and dark themes. A theme setting offers System, Light and Dark, and System is the default
+- Censorka's own colour, type, shape and spacing tokens, in [theme.md](theme.md) and [theme-tokens.json](theme-tokens.json). They use M3 Expressive's slots and names, not its default values
+- The user picks where the exported image goes. The choices are overwriting the source file, a new file in the source's folder, or a Censorka album
+- Material 3 Expressive, Android first, Chromebook and large screens in mind
+- Published on both Google Play and F-Droid from one build
+- English, Russian, Ukrainian and Serbian at launch
+- Logic lives in a KMP library so that native clients can follow later. Only the Android client exists for now
+- Application id `moe.nikableh.censorka`. MIT license. Source at `git@github.com:nikableh/censorka.git` (https://github.com/nikableh/censorka), default branch `main`
+
+## Not in scope
+
+The user rejected these. Do not build them, stub them or leave hooks for them, and do not propose them again.
+
+- Anything based on OCR or text detection, and face, barcode or licence plate detection
+- Perspective crop
+- Tool presets and export presets
+- Batch, multi-image, project files, PDF and stitching
+- Redaction styles beyond solid, blur, pixelate and smart fill
+- Labels, arrows and watermarks
+- App lock and `FLAG_SECURE`
+- An export log
+- Move up and Move down buttons for layers. Reorder is by drag
+- Merging layers. Multi-select exists for Delete only
+- A recent images list, and a Settings switch for one
+- A licenses screen, list or link in About. License texts stay in the repository
+- An in-app language list
+- Rating, review and update prompts, and anything else from Google Play libraries
+- Dynamic colour, for now. The design lists it as a later option
+
+## Design and assets
+
+**Canvas.** The screens are on a private claude.ai Design canvas, slug `ad6218a8-013f-4662-adc8-0941c6dbb98d`, https://claude.ai/artifact/NQnZX19eosBKu38gJozYaG. Read it with the claude-artifacts tools (`list_files`, then `read_file` on `project/canvas.json` and the frame files). The user and a Design session also edit it, so read it fresh each time and never publish to it. If the tools are not available, stop and ask the user for exported frames instead of guessing from this doc.
+
+- The Screens page is the spec. Frames are 390 by 844 px, and 1 px there is 1 dp. Each frame exists in dark (`Name.dc.html`) and light (`NameLight.dc.html`). Light frames sit on the left, dark ones 3070 px to the right
+- The sticky note under each frame says how it behaves. Notes that say "my addition" or "my proposal" were accepted along with the frame unless this doc says otherwise
+- Frames to build, by number: 1 start, 2 editor, 3 style, 4 brush, 5 to 7 ruler, 8 and 9 selection, 10 and 11 layers, 12 crop, 13 export, 14 to 14d settings, 15 restore card, 16 loupe, 17 compare, 18 snap to layers, 19 layer adjust, 20 layer menu, 21 to 23 templates, 24 to 27 save location, 28 crash report card, 29 damaged draft, 30 save failed, 31 history, 32 to 35 colour and stroke style, 36 to 41 dialogs and menus, 42 and 43 settings dialogs, 44 and 44b About, 45 snap step menu, 46 start without a clipboard image, 47 template review warning
+- The "Home screen options" page holds rejected start screens. Only H was chosen, and it is frame 1. The "Icon animation" page holds splash options. Only F, tilt and land at 940 ms, was chosen. Nothing else on those two pages gets built
+- The "Theme" page draws the tokens from [theme-tokens.json](theme-tokens.json). The JSON wins if the two disagree
+- Chromebook and wide layouts are not drawn. Build them from the text in [Android app](#android-app) after the phone layout works
+
+**Branding.** [branding/](../branding/) holds the finished icon. Copy `branding/android/res/` into the app's `res/`. It has the adaptive icon with a monochrome layer for themed icons and the background colour. `minSdk` is 33, so delete the `mipmap-*dpi` PNG fallbacks. [branding/README.md](../branding/README.md) lists the store and web files, including the 512 px Play icon. The splash animation is not in `branding/` yet. Build it as an animated vector drawable from frame F on the Icon animation page, ending on the static icon. [design/icon-animations.mp4](../design/icon-animations.mp4) is a recording of the options.
+
+## Top decisions
+
+1. **Two Gradle modules, `shared` and `androidApp`, plus `build-logic`.** `shared` has no Compose and no Android types. AGP 9 requires the app to be a separate module anyway. *build* ([Google, module layout](research/google-guidance.md#module-layout))
+2. **One screen-level ViewModel per screen, in `shared`, exposing one `StateFlow<XxxUiState>`.** Actions are plain methods. This fixes the worst Sift bug, where one shared ViewModel showed the next screen's data during a slide. *shared* ([Google, UDF](research/google-guidance.md#udf-and-ui-state-modeling), [Sift, state management](research/sift-practices.md#state-management))
+3. **Screens take state plus callbacks, never the ViewModel.** A thin route composable collects the ViewModel and passes `UiState` and lambdas to the screen. Previews and screenshot tests pass state directly. This is Sift's best seam, kept. *app*
+4. **No event streams. Messages, navigation triggers and dialogs are fields in `UiState`.** The UI shows them and calls back to clear them. *shared*
+5. **Shared code never emits user-facing text.** It emits typed message keys and values, and the Android app resolves them from `strings.xml`. This keeps localization native on every client. *shared and app*
+6. **Plain versioned files for the autosave draft, Preferences DataStore for settings, no Room.** The draft format is a contract from the first release, with fixture tests. *shared* (deviation, see below)
+7. **Metro for DI from the first commit.** The graph lives in `shared`, and the Android app supplies the platform bindings. *shared and app* ([Google, dependency injection](research/google-guidance.md#dependency-injection))
+8. **Writes report failure, and no action ever refuses silently.** Every refusable action exposes its availability in state with a typed reason, and the UI shows the reason next to the control or as its tooltip. *shared* ([Sift, error handling](research/sift-practices.md#error-handling))
+9. **Compose only, single activity, Navigation 3 1.2.x, Material 3 1.5 with `MaterialExpressiveTheme` fed by Censorka's own fixed tokens.** No dynamic colour for now. The design lists it as a later option. *app*
+10. **Adaptive, edge to edge and predictive back from the first screen. Target SDK 37.** *app* ([Google, adaptive UI](research/google-guidance.md#adaptive-ui))
+11. **Tests in `commonTest` with fakes and no mocking library. Roborazzi screenshots in the app.** *shared and app*
+12. **Version catalog, binary convention plugins, AGP 9 built-in Kotlin, no kapt.** *build*
+13. **One build for Play and F-Droid, signed with one key, with no Google code and no `INTERNET`.** Play gets an App Bundle and F-Droid a reproducible APK, both from the same variant and tag, with an attestation and an R8 mapping. *build and app* ([stores research](research/languages-and-stores.md), [Sift, top recommendations 8 and 9](research/sift-practices.md#top-recommendations-ranked))
+
+## Conflicts settled
+
+| Topic | Sift | Google | Decision | Why |
+|---|---|---|---|---|
+| One-off events | main sends `SharedFlow<String>` to an app-wide snackbar. The rewrite moved to state | Events become state the UI acknowledges | State. A `userMessage: UserMessage?` field plus `onUserMessageShown()` | Events can drop while the UI is gone. Sift's English strings also cannot serve a second client |
+| Snackbars | One `SnackbarHostState` shared by every screen's host caused double messages during slides | Message is state, snackbar is UI logic | Each screen has its own Scaffold, its own `SnackbarHostState` and its own message field | Fixes the Sift bug without moving the host to the app shell |
+| DI | Assessment preferred a 40-line manual container. The rewrite used Hilt | Hilt not allowed in `commonMain`. Metro is the report's default, Koin the fallback | Metro from the start. Constructor injection everywhere, and only graph files mention Metro | Compile-time graph checks and Dagger-style ergonomics, and it is a compiler plugin, so it needs no KSP. Metro's [compatibility table](https://github.com/ZacSweers/metro/blob/main/docs/compatibility.md) (read 2026-12-10) lists Kotlin 2.5.0 final as supported from Metro 1.6.0, and its CI tests 2.5.0. The cost is that compiler plugin APIs are unstable, so a future Kotlin bump can wait on a Metro release. Metro aims to support the next two Kotlin tooling releases |
+| Snapshot state vs `StateFlow` | main kept Compose snapshot state because the photo pager needed the same `Bitmap` in the same frame | `StateFlow` from the ViewModel, Compose `State` never in shared code | `StateFlow` for screen state. In-flight gesture state stays in Compose (see the editor section) | The editor needs frame-rate drag, nudge and loupe. Keeping those in the UI and committing on gesture end gives smooth input without Compose types in `shared`. This split is my inference, not from either report |
+| Domain layer | The rewrite's full use-case layer was judged over-built for its size | Optional, add when logic is reused or a ViewModel grows | A `domain` package in `shared` for the document model, layer geometry, undo history and export planning. No use-case class per action | That logic is real, pure and worth testing alone. Thin pass-through use cases add files and nothing else |
+| Process-scoped work | `MoveRunner` outlived the ViewModel, with a foreground service as a hint | Long work in an injected app scope, WorkManager only if it must survive process death | Export runs in the injected app scope. No service, no WorkManager | Export of one image is short. The autosave draft already covers process death |
+| Adaptive layout | `BoxWithConstraints` and a 600dp margin helper only | Window size classes, `NavigationSuiteScaffold`, list-detail scenes, Play Tier 3 from April 2027 | Google | Sift was thin here, and Chromebook support is a stated goal |
+| Navigation | Hand-built back stack, lost on process death. The rewrite used Navigation 3 with a `Navigator` seam | Navigation 3 | Navigation 3 with the rewrite's small `Navigator` interface. Keys stay in the app | Each future client owns its own navigation |
+| Theme override | Follows system, no switch | A `ThemeMode` enum stored in DataStore, mapped to a color scheme in the app | Google. `ThemeMode { System, Light, Dark }`, default `System` | The design already has the switch. The enum lives in `shared` so a future client reads the same preference without Compose |
+| Strings | Hardcoded English in Kotlin | Resolve strings in the UI layer | `strings.xml` from the first screen, with plurals. Shared code emits keys | Four languages at launch, three of them with more plural forms than English |
+
+## Deliberate deviations from the reports
+
+- **No Room 3.** Censorka stores one draft, a short list of templates and its settings. A database adds a schema, migrations and KSP for no query that needs it. Templates are listed whole and filtered by image size in memory. Revisit only if a feature needs indexed queries, which the rejected list (no project files, no batch) makes unlikely
+- **No KSP at all, for now.** Room was the only KSP user in the Google plan, and Metro is a compiler plugin. This removes the riskiest unverified pairing in the version baseline
+- **No Ktor, no offline-first sync, no WorkManager, no deep links.** No `INTERNET` permission. The Google sections on networking and sync do not apply
+- **No foreground service.** See the conflicts table
+
+## Module layout
+
+```
+censorka/
+  build-logic/          included build, convention plugins
+  gradle/libs.versions.toml
+  shared/               KMP library (com.android.kotlin.multiplatform.library)
+    src/commonMain/     domain, data, ViewModels, message keys
+    src/androidMain/    file paths, image decode and encode, metadata-free writer
+    src/commonTest/
+    src/androidHostTest/
+  androidApp/           com.android.application: Activity, Compose UI, theme, Nav3, container root
+  baselineprofile/      com.android.test generator, added once the editor exists
+```
+
+- Start with one `shared` module. Split only when build time or ownership asks for it ([Google, module layout](research/google-guidance.md#module-layout))
+- Inside `shared`, packages go by layer then feature: `domain/`, `data/`, `ui/<feature>/` for ViewModels and `UiState`
+- Declare the Android target with `kotlin { android { } }`. Add `iosArm64` and `iosSimulatorArm64` only when an iOS client starts
+- Use interfaces with constructor injection for platform code. Keep `expect`/`actual` to small factory functions
+- The Metro graph is declared in `shared/commonMain`. The Android app creates it once in `Application`, passing the platform bindings (decoder, encoder, saver, file paths) as graph inputs. ViewModels come from the graph through Metro's ViewModel artifacts
+
+## Rules for `shared`
+
+- No Compose, no `Context`, no `Resources`, no `Bitmap`, no `java.io.File` in `commonMain`
+- Dependencies point one way, from ViewModel to domain and repositories, repositories to data sources. Nothing points back up
+- Every public suspend function is main-safe. The class that blocks moves work to an injected dispatcher. No hardcoded `Dispatchers.IO`, no `GlobalScope`
+- An injected app-lifetime `CoroutineScope` for export and autosave
+- Draft writes go through one writer at a time, using `limitedParallelism(1)` or a `Mutex`. This replaces Sift's single-thread executor
+- Catch specific exceptions, always rethrow `CancellationException`
+- Results carry partial failure as values, not exceptions thrown at the UI
+- `MutableStateFlow` stays private. State is built with `combine` and `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. No coroutines launched in `init`
+- Use `kotlin.time.Instant` and `Clock`, injected so tests can control time
+- Public API shapes that export cleanly to Swift later: `suspend`, `Flow`, `StateFlow`, sealed state, few generics
+
+## UI state contract
+
+- Every screen gets one immutable `XxxUiState` data class, or a sealed interface where loading, ready and error look different
+- Actions are methods named `onVerbTarget()`
+- Dialogs are a nullable sealed `dialog` field with `onDialogDismissed()`
+- Messages are a nullable `userMessage` field holding a typed key, its arguments and an optional action. The design has two kinds. A transient message times out, like "Saved to Pictures/Censorka" with Open or a deleted template with Undo. A sticky message stays until dismissed, like the album fallback and a failed save. The kind is part of the message, so the UI picks the snackbar duration from it
+- Every action the ViewModel may refuse has an availability value, `Available` or `Unavailable(reason)`, where the reason is a typed message key. Icon buttons show the reason as a tooltip on long press or hover. Text buttons show it under the control, like Overwrite on a HEIC source or a template saved from another image size. This replaces a bare `canX` boolean, because a boolean cannot say why
+- `SavedStateHandle` holds only the minimum input. Everything else reloads from the draft
+- The app collects with `collectAsStateWithLifecycle()`
+- Compose sees `shared` models as unstable because `shared` does not use the Compose compiler. Strong skipping covers this in most cases. If profiling shows extra recomposition, list the `shared` model packages in a stability configuration file in the app ([Google, quality](research/google-guidance.md#quality))
+
+## Editor model and gestures
+
+Neither report covers an image editor, so everything in this section is my inference. Treat it as a starting proposal.
+
+The design fixes what the model has to hold. How it is split up is still my proposal.
+
+- The document is an immutable value holding the source image reference, an image transform and a list of layers. The bottom original image is not a layer in the model, even though the layers panel draws it as one
+- Each layer stores its geometry in source image pixel coordinates, so the layers do not depend on screen size or zoom
+- The image transform holds the crop rectangle, the straighten angle, quarter turns and flips. Layers keep their source coordinates and the transform is applied at render, which is how "layers move with the image" comes for free. Ruler angles and snap are measured against the image, so they ignore the view rotation
+- A layer is a stroke or a region. A stroke has a path, a width, a tip shape and end caps. A region is a rectangle, an ellipse, a lasso or a polygon, built with add and subtract while it is a live selection. Both carry a style (solid with a colour, blur or pixelate with a strength, or smart fill), a name, hidden, locked, a preview opacity and a review flag
+- Preview opacity is per layer and set from the layer menu and the adjust panel, so it is document state and goes in the draft. Export ignores it and saves every redaction fully opaque
+- A layer with no name shows a default name built in the UI from its kind and number. `shared` stores null, not English text. Rename to an empty name puts null back
+- Layers applied from a template carry the review flag until the user taps Done. Undo removes all of them in one step. Export draws them like any other layer but warns at the top, the same way it warns about a hidden layer, because an unreviewed template layer may sit in the wrong place on this image. The warning's action goes back to the editor with those layers selected (decided 2026-12-11)
+- Undo and redo are a history of document values in `shared/domain`. A document is a short list of shapes, so keeping whole copies is cheap
+- Each history step has a typed label key plus arguments such as the layer name, so the history list can show it in any language. Tapping a step moves to it, and the steps above it stay available to redo until the next edit
+- History survives process death (decided 2026-12-11). After a restore, undo, redo and the history list work as they did before the app was killed. History ends only when the image is closed, by Discard or by leaving after an export
+- One user action is one undo step. That covers one gesture, one template apply with all its layers, and one Change style sheet however many fields it changed. During a drag, resize or pinch, the live geometry is Compose state in the editor. On gesture end, the app calls `onLayerChanged(id, geometry)` once
+- Loupe, hold to compare, the ruler position and the current view are view state in the app. They are never exported, and they do not need to survive process death
+- Snap to layers, the ruler's direction lock, angle snap, pixel nudge, grow and shrink, and match angle from two points are pure functions in `shared/domain`, tested in `commonTest`
+- Snap events carry a flag the app turns into a haptic tick, when the haptic setting is on
+- The eyedropper samples what the user sees, redaction layers included, at full image resolution. Smart fill takes the median colour under the region from full resolution source pixels. Both need a full resolution read of a small area, not the downsampled preview
+
+## Persistence and autosave
+
+- The draft is a folder in app storage holding a copy of the source image and a `draft.json` with a `formatVersion` field, written with kotlinx.serialization
+- `draft.json` holds the whole undo history, not only the current document: every step's label, the index of the current step, and the steps above it that redo can still reach. Brush and lasso paths can have many points, so each step should not repeat every layer. My proposal is to store each layer revision once, keyed by layer id and revision, and to store each step as its image transform plus a list of those keys. That mirrors how the immutable documents share unchanged layers in memory
+- A history step that fails to read makes the whole draft count as damaged. Restoring half a history would make undo jump to a state the user never saw
+- Writes are atomic. Write a temp file, sync it, then rename it. A failed write is reported once through state, not swallowed ([Sift, error handling](research/sift-practices.md#error-handling))
+- A damaged draft is moved aside, not overwritten, and the restore card says it could not be restored. Dismissing that card deletes the damaged draft. Autosave never touches the source image
+- The draft records whether it has changes that were not exported. Back from the editor asks first only when it does, and Discard deletes the draft
+- New fields read with defaults. Every released format gets a fixture file and a test that it still reads ([Sift, top recommendation 3](research/sift-practices.md#top-recommendations-ranked))
+- Templates live in their own `templates.json` in app storage, with its own `formatVersion`, the same atomic writes and the same fixture rule. Each template holds a name, the source image size it came from, and for each visible layer its kind, geometry relative to that size, and style. Hidden layers and pixels are never stored. A template applies only to an image of the same size
+- Settings use one DataStore instance, created in common code with a platform file path. They hold the theme mode, the default save target, the default format, the default style, the default brush, the snap step, the haptic tick on snap, the snap to layers default, the loupe switch and the recent colours. The types live in `shared`
+- Some editor controls write back to Settings and some do not. The snap step menu on the ruler writes the Snap step setting, so the choice sticks. The Snap to layers toggle in the editor and the Save to choice on Export change only the open image
+- Turn backup off and exclude the draft and the templates from data extraction rules. A draft may contain the very image the user is redacting, and template names may describe it
+
+## Image pipeline
+
+This section is also my inference, and the API levels are unverified.
+
+- Decode and encode live in `androidMain` behind interfaces such as `PhotoDecoder` and `PhotoEncoder` in `commonMain`. Fakes stand in for them in `commonTest`
+- Export re-encodes pixels from the decoded and redacted bitmap and writes a fresh file. No metadata block is copied, so nothing can leak by accident. The design's list of what is always removed is location, device and camera, dates and times, the embedded thumbnail, XMP and IPTC, maker notes, content credentials, the original file name, and HDR gain maps and depth data
+- Before encoding, export bakes the orientation into the pixels and converts the colour profile to sRGB. Only visible layers are drawn, and a hidden layer raises a warning at the top of Export. Template layers still under review raise a second warning in the same style (frame 47). When both apply, both show, hidden layer first
+- Export writes JPEG, PNG or WebP, with a quality setting for the lossy ones. The default format setting is either one of those or Same as original, which keeps PNG, JPEG and WebP and turns HEIC and other formats Censorka cannot write into JPEG. Overwrite always keeps the source format and file name
+- The new file gets a neutral random name such as `image-7f3a.jpg`. Overwrite keeps the source's name
+- Share and Copy beside Save copy encode to a file in the app's cache and hand a `FileProvider` URI to `ACTION_SEND` or to the clipboard. They never go through `PhotoSaver` and never write to shared storage. The cache file is deleted when the image is closed
+- A test decodes every exported fixture and fails if it finds any EXIF, XMP or IPTC field, a thumbnail, a gain map, depth data, a C2PA manifest, or a colour profile other than sRGB
+- Render the editor preview on a downsampled bitmap and the export at full resolution, so large photos do not exhaust memory
+- Preview and export use the same redaction renderer, with blur and pixelate strength in image pixels so the preview scales it down. A redaction that looks covered in the editor must be at least as covered in the file. A test renders each style at both resolutions and compares them
+- `minSdk` is 33 (decided 2026-12-11). Raise it only if the platform decoder needs a later level for HEIC, AVIF or Ultra HDR. Check that at bootstrap
+
+### Blur and pixelate strength floor
+
+Picked on 2026-12-11 as a starting point. The user will ask for a change if it feels wrong.
+
+A weak blur or a fine pixelate can leave text readable, and both can be attacked by rendering candidate text in a known font and matching the result. Solid stays the default style, and the style sheet's hint already says blur and pixelate over text can sometimes be reversed and points to solid or smart fill. Blur and pixelate also get a floor, so that no slider position is weak enough to read.
+
+- Strength is measured against a reference size `R` in image pixels. For a stroke, `R` is its width, which is close to the height of the text line it covers. For a region, `R` is the shorter side of its bounding box, capped at 64 px so a large region over a paragraph is not forced into a huge blur
+- Pixelate. The block size is at least `R`, and never below 8 px. At the floor, one block covers a whole line height, so a character becomes at most one or two flat squares. The block grid starts at the region's own corner, not the image origin
+- Blur. A Gaussian with sigma at least `R / 2`, and never below 6 px. The renderer clamps sampling to the region's edge instead of pulling in pixels from outside. The result is rounded to 8 bits per channel, which on its own defeats deconvolution at this sigma
+- The slider runs from the floor at its left end to 4 times the floor at its right end. A new layer starts at 2 times the floor
+- Floors and multipliers are constants in `shared/domain`, not settings. A unit test fails if any slider position renders below the floor, for strokes and regions of several sizes
+
+## Save location
+
+The setting is `SaveTarget { Album, SameFolder, Overwrite }` in `shared`. `Album` is the default because it needs no extra access. The Settings value is only a default. The Export sheet lets the user pick a different target for the current image, and that choice is held in the export screen's `UiState` and saved in the draft, so it survives process death. It never writes back to Settings. The save step sits behind a `PhotoSaver` interface in `commonMain`, with the MediaStore code in `androidMain`. It returns a sealed result, never throws at the UI: saved (with where), needs consent, saved elsewhere (with why), or failed.
+
+- **Album.** Insert a new image into `Pictures/Censorka/` through MediaStore with `IS_PENDING` set until the bytes are written. An app needs no permission to insert its own media
+- **Same folder.** Insert a new image with `RELATIVE_PATH` copied from the source. This works only when the source is a MediaStore item whose `RELATIVE_PATH` the app can read. A photo picker or cloud URI may not have one. Then the image goes to the album and the result says so, which follows the no silent refusal rule
+- **Overwrite.** Write the redacted image over the source URI. For media the app does not own, Android needs `MediaStore.createWriteRequest`, which shows a system consent dialog. `MANAGE_MEDIA` (API 31) skips that dialog once the user grants it in settings, but only alongside read access and `ACCESS_MEDIA_LOCATION`. Sift used this exact pair ([SiftViewModel.kt:967](../../sift/app/src/main/kotlin/moe/nikableh/sift/SiftViewModel.kt#L967), [Access.kt:77](../../sift/app/src/main/kotlin/moe/nikableh/sift/ui/Access.kt#L77)). Source: [MediaStore.createWriteRequest](https://developer.android.com/reference/kotlin/android/provider/MediaStore) and [MANAGE_MEDIA](https://developer.android.com/reference/kotlin/android/Manifest.permission), read 2026-12-10
+
+How overwrite stays safe (my inference):
+
+- Encode to a temp file in app storage first, then copy it over the source. A failed encode never touches the original
+- Overwrite in the source's own format, so a `.heic` file never ends up holding JPEG bytes. Overwrite is unavailable when the app cannot encode that format, with that as the reason
+- The original metadata is gone after overwrite. That is the point of the app, but the confirm step should say the original cannot be recovered
+- Keep the autosave draft until the save result comes back as saved
+
+Consent dialogs need an `Activity`, so `shared` cannot launch them. The ViewModel puts a `pendingConsent` value in state, the app launches the system dialog, and it reports the answer back through `onConsentResult(granted)`.
+
+To verify at bootstrap:
+
+- Whether photo picker URIs expose `RELATIVE_PATH` and accept a write request, or whether same folder and overwrite need `READ_MEDIA_IMAGES` or a document picker instead
+- What a pasted or shared image allows. Its URI grant is temporary and ends with the process, so after a restore Same folder and Overwrite may have to become unavailable with a reason. The draft's own copy of the source keeps the editing itself safe
+- Which formats the platform can encode, which sets the availability of Overwrite per format
+- Whether Play asks for a declaration for `MANAGE_MEDIA`
+
+## Android app
+
+- **Compose only.** No Fragments, no XML layouts, no View-based Jetpack libraries. Sift's custom `View` pager is not repeated. Use Compose gestures unless a measured need says otherwise ([Google, Compose](research/google-guidance.md#compose-material-3-expressive-and-theming))
+- **Theme.** A `CensorkaTheme` composable wraps `MaterialExpressiveTheme` with the fixed light and dark colour schemes, typography and shapes from [theme-tokens.json](theme-tokens.json). Roles M3 has no slot for go in `CensorkaColors` and `CensorkaExtras` through CompositionLocals, as in [theme.md, Compose mapping](theme.md#compose-mapping). Spacing and size tokens are a Kotlin object, so no screen writes a raw `dp`. A JVM test reads `theme-tokens.json` and fails when the Kotlin values drift from it. The app maps `ThemeMode` to light or dark, using `isSystemInDarkTheme()` for `System`. The splash screen and system bars should follow the in-app choice too. `UiModeManager.setApplicationNightMode` (API 31) is the likely tool, to verify. Material Symbols, not `material-icons`
+- **Fonts.** Roboto Flex on its variable weight axis (the theme uses weight 650) and Roboto Mono at 500, both bundled in `res/font`. Downloadable fonts need the Play services font provider and a network, so they are out
+- **Touch targets.** Controls draw at 44 dp and take touches across 48 dp. Material components do this themselves. Our own 44 dp controls put `minimumInteractiveComponentSize()` before the size modifier ([theme.md, touch target](theme.md#touch-target))
+- **Ways in.** The single activity has an `ACTION_SEND` intent filter for `image/*` and handles a share that arrives while it is open through `onNewIntent`. The start screen shows Paste image only while the clipboard holds an image. The app checks with `getPrimaryClipDescription()`, which reads only the MIME type, so Android shows no clipboard toast. It checks again on window focus and from an `OnPrimaryClipChangedListener`, and reports the result to the ViewModel through `onClipboardChanged(hasImage)`. The clipboard is an Android fact, so `shared` only receives it. Open image uses the photo picker
+- **Launch.** The splash screen API with the tilt and land animated icon (design option F). The launcher icon is Redacted Line as an adaptive icon with a monochrome layer for themed icons
+- **About.** It shows the version name and the commit the build came from. Source code opens https://github.com/nikableh/censorka and Send feedback opens its issues page, both in the browser through `ACTION_VIEW`, which needs no `INTERNET`
+- **Experimental APIs.** Wrap still-experimental expressive components (`LoadingIndicator`, `MaterialShapes`) in thin app components so churn stays in one place
+- **Text input.** State-based `TextFieldState` from the first field
+- **Layout.** `FlexBox` and `Grid` instead of `FlowRow` and `constraintlayout-compose`
+- **Adaptive.** Branch on `currentWindowAdaptiveInfoV2().windowSizeClass`. Never lock orientation. Cap content width. On wide windows the bottom toolbar becomes a vertical toolbar on the left, and sheets become a right side panel with layers always open. The ViewModel exposes selection, the app decides pane count. Every gesture has a visible control. Keyboard and mouse get Ctrl+Z and Ctrl+Shift+Z, R for the ruler, `[` and `]` for brush size, arrow keys for nudge and the wheel for zoom, which the design lists as candidates
+- **Edge to edge.** `enableEdgeToEdge()`, `adjustResize`, apply `Scaffold` padding yourself. Splash screen API
+- **Back.** Navigation 3's predictive back. For the editor's unsaved state, use `NavigationBackHandler` with `enabled` driven from state
+- **Motion.** `MaterialTheme.motionScheme` specs, shared elements between the picker and the editor. Honor the animator duration scale the way Sift's `rememberAnimationsOn` did
+- **Accessibility.** Semantics on every custom control, especially layer handles. Automated accessibility checks in Compose tests, plus a manual TalkBack pass before release
+- **Previews.** Every screen, dialog and component has a preview that takes `UiState` directly, in light and dark, phone and tablet sizes
+
+## Languages
+
+Evidence for this section is in [research/languages-and-stores.md](research/languages-and-stores.md). No new locale APIs arrived in Android 16 or 17. The current approach is still the Android 13 per-app language system.
+
+- English is the default. Russian, Ukrainian and Serbian ship at launch
+- Serbian is written in both Cyrillic and Latin. Ship both, as `values-sr` (Cyrillic) and `values-b+sr+Latn`. Android never falls back from one script to the other, so every string needs both
+- `androidResources { generateLocaleConfig = true }` with a `resources.properties` setting `unqualifiedResLocale=en`. This puts Censorka in the system's App languages settings with no code. `localeFilters` lists exactly `en`, `ru`, `uk`, `sr` and `b+sr+Latn`, and a check confirms the generated config has those five entries
+- No in-app language list. The Settings screen has a Language row that opens the system's own per-app language page for Censorka, through an intent with `Settings.ACTION_APP_LOCALE_SETTINGS` and the data URI `package:<applicationId>`. The row has no subtitle. Android stores and backs up the choice, and the app keeps no copy. Source: [Settings reference](https://developer.android.com/reference/kotlin/android/provider/Settings) and [app languages guide](https://developer.android.com/guide/topics/resources/app-languages), read 2026-12-10
+- If no activity resolves that intent on some vendor build, fall back to the app's details page with `ACTION_APPLICATION_DETAILS_SETTINGS`
+- The intent needs API 33, which is `minSdk`, so the Language row is always shown
+- Skip `setOverrideLocaleConfig`, the grammatical gender API and Play's automatic string translation
+- Every count uses `<plurals>`. Russian, Ukrainian and Serbian need the `one`, `few`, `many` and `other` forms, where English needs two
+- Every preview and screenshot test runs in at least one of the long-text languages as well as English, to catch clipped labels
+- Drafted translations get a native speaker's review before release
+- Store listings for F-Droid live as fastlane metadata in all four languages (see release)
+
+## Build and quality
+
+- One `libs.versions.toml`. Binary convention plugins in an included `build-logic`: KMP library, Android app, Compose, tests. No `allprojects` or `subprojects`
+- AGP 9 built-in Kotlin, `compilerOptions`, the new DSL only. Java toolchain set explicitly
+- `FAIL_ON_PROJECT_REPOS`, build cache, configuration cache, parallel execution
+- `targetSdk` set explicitly, never left to default to `compileSdk`
+- Android Lint in CI with `checkDependencies = true` so `shared` is covered, and a baseline
+- ktlint 1.8.x through Spotless, plus the compose-rules ruleset. No detekt until 2.0 is stable
+- dependency-analysis plugin for unused dependencies
+- No product flavors (see Play and F-Droid). An opt-in debug `applicationIdSuffix` so a debug build installs beside the release (from Sift's rewrite)
+- No release candidate dependencies in a release build. Sift shipped `material3:1.5.0-rc01` in 1.0.0
+- CI on every push and pull request runs lint, ktlint and tests. Sift only had a release workflow, and nothing caught a bad pattern before release
+- A `CLAUDE.md` that lists these rules, the draft format contract and how to run tests and previews, so agents follow the rules instead of copying whatever is nearby
+
+## Testing
+
+- Most tests in `shared/commonTest` with `kotlin.test`, `runTest` and an injected `StandardTestDispatcher`. Turbine for flow sequences
+- Fakes named `Fake*` that implement the same interfaces. No mocking library
+- Draft store tests on a real temp folder, including torn writes, damaged files and every older format
+- Template store tests on the same terms, plus applying a template to an image of another size, which must be refused with a reason
+- History tests that one template apply and one style sheet each undo in one step, and that jumping back keeps the later steps for redo until the next edit. A round trip through `draft.json` keeps every step, its label, the current index and the redo steps
+- Save flow tests against a `FakePhotoSaver` for every `SaveTarget`, including a per-image choice that differs from the Settings default, consent denied, same folder falling back to the album, and an overwrite of a format the app cannot encode
+- A pure function for each piece of geometry (snap, nudge, hit testing), with randomized property tests where a simpler reference exists, as Sift did for its selection grouping
+- Compose UI tests on the v2 APIs, on Robolectric where possible, with `TestFailurePolicy` capturing a screenshot on failure
+- Roborazzi screenshot tests from the previews. This replaces Sift's `previews.py` diff tool with something CI can run
+- One Macrobenchmark for startup and editor open, on a physical device
+
+## Release and performance
+
+- R8 with `optimization { enable = true }`. `shared` ships consumer keep rules if it ever needs any
+- Baseline and Startup Profiles from a generator that seeds its own test images and walks the first-run flow, so it needs no prepared phone. The generated profile is committed
+- Release workflow triggered by a tag. It checks the tag against `versionName`, fails unless the APK and bundle carry the production certificate, attests provenance and publishes the R8 mapping. Top-level `permissions: {}`. It builds the Play bundle and the F-Droid APK from the same variant and commit
+- Check that native libraries are 16 KB page aligned
+- Lazy initialization, no work in `Application.onCreate` that the first screen does not need
+- Crash reports need no SDK and no network. An uncaught exception handler plus `ApplicationExitInfo` saves a report, and the next launch offers to share it through `ACTION_SEND`. Play users also show up in Android vitals, which needs no SDK
+
+## Play and F-Droid
+
+One build for both stores, with no product flavors. Play's libraries offer nothing an offline app needs. In-App Review was the only candidate, and a second variant to build, test and screenshot costs more than a rating prompt is worth. Evidence is in [research/languages-and-stores.md](research/languages-and-stores.md). If a Play-only feature is ever wanted, split into `play` and `fdroid` flavors then. Store-specific code would sit behind an interface with one implementation per flavor.
+
+**Code and dependencies**
+
+- No Google Play libraries, no Play services, no Firebase, no Google Gradle plugins. F-Droid's inclusion policy forbids Play Services, Firebase and Crashlytics outright, and Play does not require any of them
+- No `INTERNET` permission. A CI check reads the merged release manifest and fails if `INTERNET` appears, so a new dependency cannot add it unnoticed
+- Builds from a clean tag checkout with no prebuilt binaries
+- About shows the commit hash, so the build reads it from git through a configuration cache safe `providers.exec`. It uses the hash alone, with no build time and no dirty flag, so F-Droid's build of the same tag gets the same bytes
+- Not used, with reasons. In-App Review and In-App Updates are Play-only code, and the update check adds little for a small offline app. Play Integrity needs a backend. Crashlytics and Analytics need `INTERNET`
+
+**Signing**
+
+- One signing key for both stores, so users can move between Play and F-Droid without reinstalling
+- On Play, choose "Change key" in Play App Signing and upload that key before any release reaches open testing or production. New Play apps otherwise get Google-generated keys by default, and then the two stores' builds can never update each other
+- F-Droid publishes the developer-signed APK through reproducible builds, with `Binaries:` and `AllowedAPKSigningKeys:` in its metadata. Its `License:` field is `MIT`
+
+**Packaging per store**
+
+- Play gets an Android App Bundle, F-Droid gets an APK, both from the same release variant
+- `dependenciesInfo { includeInApk = false }`, because F-Droid's scanner reports that block. It stays in the bundle for Play's SDK reports
+- `bundle { language { enableSplit = false } }`, so picking an app language that differs from the system's works offline on Play installs
+- fastlane metadata in the repo root under `fastlane/metadata/android/<locale>/`, in all shipped languages. F-Droid reads it, and the Play listing can be filled from it by hand
+- One version code scheme
+
+**Baseline Profile and reproducibility**
+
+F-Droid's docs say `baseline.prof` is not always deterministic. If F-Droid's build does not match ours byte for byte, the first step is to make profile generation deterministic. If that fails, F-Droid can sign its own build instead, at the cost of the one-key promise for F-Droid users. Dropping the Baseline Profile for both stores is the last resort.
+
+## Sift mistakes and how this plan avoids them
+
+| Sift mistake | Covered by |
+|---|---|
+| One huge ViewModel handed to every screen | One ViewModel per screen, screens take state |
+| One `SnackbarHostState` shared across screens | Per-screen host and message |
+| `object` singletons, main thread by comment | Classes in the Metro graph, injected scopes and dispatchers |
+| Non-observable data read in composition | Everything the UI reads comes through `StateFlow` |
+| Data layer importing Compose | `shared` cannot depend on Compose |
+| Swallowed write failures | Writes report failure through state |
+| Silent refusals | Availability values with a typed reason |
+| Hardcoded English strings | Message keys, `strings.xml` |
+| No version catalog | Catalog from day one |
+| RC dependency in a release | Rule in build and quality |
+| Gradle task reading AGP intermediates | Not copied. Recheck only if the API 37 install issue shows up |
+| Broad `configChanges` | Not used. State survives through ViewModels, saved state and the draft |
+| Unsaved hand-built back stack | Navigation 3 with `rememberNavBackStack` |
+| 1,000-line screen files | One file per screen, components split out early |
+| State mirrored between a `View` and Compose | Compose gestures only |
+| Storage importer that lost data | Draft format contract and fixtures from the first release |
+| No lint, no PR CI | CI on every push and pull request |
+
+## Version baseline
+
+Use the [Google report's version table](research/google-guidance.md#version-baseline-december-2026), minus Room 3, KSP and Ktor. The pins that remain are Kotlin 2.5.0, AGP 9.5.x with Gradle 9.6.0, Compose BOM 2026.12.00 with Material 3 1.5.0, Navigation 3 1.2.2, Material 3 Adaptive 1.3.0, Lifecycle 2.11.1, DataStore 1.3.0, kotlinx.serialization 1.13.0, Metro 1.6.1, compileSdk 37.1 and targetSdk 37. The Kotlin and AGP fallback pairs in that table still apply.
+
+## To confirm
+
+These are defaults I picked. Change any of them before the bootstrap build.
+
+- **Module name.** `shared`. JetBrains names a UI-free module `sharedLogic`
+- **File I/O library in `shared`.** kotlinx-io or Okio. Not researched, decide at bootstrap
+- **Serbian scripts.** Both Cyrillic and Latin assumed
+- **Default save target.** `Album` assumed
+- **Settings storage.** Default style, default brush and recent colours are structured values, which Preferences DataStore holds only as strings. My default is DataStore with one `Settings` data class and a kotlinx.serialization serializer, so settings get the same versioned format and fixture tests as the draft
+
+## Not verified
+
+- Nothing was built. The version pins, compileSdk 37.1 on AGP 9.5, and the Kotlin 2.5.0 pairings come from release notes only
+- The Compose BOM mapping in the Google report was inferred from the order of rows on the mapping page
+- The Sift report's KMP library names were not checked against current docs. This doc relies on the Google report for those
+- The editor model, gesture split and image pipeline sections are my inference and are backed by neither report
+- Decoder API levels for HEIC, AVIF and Ultra HDR were not looked up
+- The save location section rests on the MediaStore reference pages and Sift's code. Photo picker URI behavior, encoder support and Play's `MANAGE_MEDIA` policy were not checked
+- Which permissions the Play library AARs merge into the manifest. Their POMs were read, their manifests were not. The CI check above covers this
+- How `generateLocaleConfig` writes `b+sr+Latn`, and how the two Serbian entries are labelled in system settings
+- The F-Droid metadata folder name for Serbian Latin
+- The design check of 2026-12-11 read the canvas notes and the text of the Settings and Export frames, not every frame's drawing
+- Roboto Flex's variable weight axis at 650 on the chosen `minSdk`, and the size the two bundled fonts add to the APK
+- Whether the splash screen API plays the tilt and land animation as drawn, on which API levels, and what older versions show instead
+
+## Build order
+
+One milestone at a time, each ending in local commits on `main` and a short report to the user of what works and what was not checked. A milestone is done when its checks pass. A green build alone is not a check of anything visual or on a device.
+
+1. **Bootstrap.** `build-logic`, the version catalog, `shared` with one ViewModel and one `commonTest`, and `androidApp` showing that ViewModel's state on screen. Lint, ktlint with compose-rules and the CI workflow run. The manifest check for `INTERNET` fails when the permission is added on purpose. Run the bootstrap checks from [Image pipeline](#image-pipeline), [Save location](#save-location) and [Not verified](#not-verified), and report any that disagree with this doc before going on.
+   Done when `./gradlew check` passes locally and the app installs and shows its state.
+2. **Theme and shell.** `CensorkaTheme` from the tokens, bundled fonts, launcher icon from `branding/`, splash animation, edge to edge, Navigation 3 with the start screen (frames 1, 46), Settings (14 to 14d, 42, 43) and About (44, 44b). Real DataStore settings, the Language row and the theme switch.
+   Done when the token drift test passes, and Roborazzi screenshots of these screens in light, dark and Russian match their frames by eye.
+3. **Document model, draft and templates.** The domain model, history, snap and geometry functions, `draft.json` v1 with the undo history and `templates.json` v1, each with its first fixture. Autosave, the restore card (15) and the damaged draft card (29).
+   Done when the `commonTest` suites for history, geometry, draft and templates pass, including torn writes and the fixtures.
+4. **Editor.** Opening by picker, paste and share, the image pipeline for preview, the canvas with pan, zoom and rotate, then the tools in frame order: brush and styles (2 to 4, 32 to 35), ruler (5 to 7, 37, 38, 45), selection (8, 9), layers (10, 11, 19, 20, 39), templates (21 to 23, 40, 41), loupe, compare and snap (16 to 18), crop (12), history (31) and close confirm (36).
+   Done when every listed frame has a screenshot test and a manual pass on a phone works through each tool once.
+5. **Export and saving.** Export (13, 47), metadata stripping, formats, the strength floor, Share and Copy, `PhotoSaver` with all three targets and the per-image override (24 to 27), save failures (30) and the crash report card (28).
+   Done when the metadata fixture test, the strength floor test and the `FakePhotoSaver` cases pass, and a manual save to each target works on a phone, including Overwrite's consent dialog.
+6. **Wide layouts and release.** Chromebook and tablet layouts, keyboard and mouse, Baseline Profile, the release workflow, fastlane metadata in all languages, and the reproducibility check.
+   Done when the release workflow builds a signed bundle and APK from a tag locally or in CI, and a tablet or Chromebook emulator pass works through the editor.
