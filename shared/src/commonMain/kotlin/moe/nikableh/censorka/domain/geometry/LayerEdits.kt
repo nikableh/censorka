@@ -142,8 +142,8 @@ private fun strokeEnd(
 
 /**
  * Offsets each vertex along the miter of its two edge normals, which keeps every edge [amount] from where it was.
- * Duplicate points move with their twin. A shrink stops before the bounds get narrower than [MIN_LAYER_SIZE], which
- * is exact for convex outlines and only an estimate for concave ones.
+ * Duplicate points move with their twin. Outward is taken from the net signed area, so a figure eight grows one lobe
+ * and shrinks the other.
  */
 private fun offsetOutline(
     points: List<Point>,
@@ -152,18 +152,40 @@ private fun offsetOutline(
     if (points.size < 3) return points
     val area = doubleSignedArea(points)
     if (area == 0.0) return points
-    val box = Rect.of(points)
-    val shrinkLimit = maxOf(0.0, (minOf(box.width, box.height) - MIN_LAYER_SIZE) / 2.0)
-    val shift = maxOf(amount.toDouble(), -shrinkLimit)
     val outward = if (area > 0) 1.0 else -1.0
-    return points.indices.map { i ->
-        val previous = distinctNeighbour(points, i, -1) ?: return points
-        val next = distinctNeighbour(points, i, 1) ?: return points
-        val (n1x, n1y) = edgeNormal(previous, points[i], outward)
-        val (n2x, n2y) = edgeNormal(points[i], next, outward)
-        val (mx, my) = miter(n1x, n1y, n2x, n2y, points[i].x - previous.x.toDouble(), points[i].y - previous.y.toDouble())
-        points[i].offset(mx, my, shift)
+    val miters =
+        points.indices.map { i ->
+            val previous = distinctNeighbour(points, i, -1) ?: return points
+            val next = distinctNeighbour(points, i, 1) ?: return points
+            val (n1x, n1y) = edgeNormal(previous, points[i], outward)
+            val (n2x, n2y) = edgeNormal(points[i], next, outward)
+            miter(n1x, n1y, n2x, n2y, points[i].x - previous.x.toDouble(), points[i].y - previous.y.toDouble())
+        }
+    val shift = maxOf(amount.toDouble(), -shrinkLimit(points, miters))
+    return points.indices.map { i -> points[i].offset(miters[i].first, miters[i].second, shift) }
+}
+
+/**
+ * How far an outline may shrink before it gets narrower than [MIN_LAYER_SIZE]. Each edge shortens linearly with the
+ * shrink and would turn over at its own limit, so the outline stops half a pixel short of the first edge to collapse.
+ * That is exact for convex outlines. A jittery freehand lasso stops at its tightest bend, which may be less than asked.
+ */
+private fun shrinkLimit(
+    points: List<Point>,
+    miters: List<Pair<Double, Double>>,
+): Double {
+    val box = Rect.of(points)
+    var limit = (minOf(box.width, box.height) - MIN_LAYER_SIZE) / 2.0
+    for (i in points.indices) {
+        val j = (i + 1) % points.size
+        val length = distance(points[i], points[j])
+        if (length <= SAME_POINT) continue
+        val ux = (points[j].x - points[i].x.toDouble()) / length
+        val uy = (points[j].y - points[i].y.toDouble()) / length
+        val shortening = (miters[j].first - miters[i].first) * ux + (miters[j].second - miters[i].second) * uy
+        if (shortening > 0) limit = minOf(limit, length / shortening - MIN_LAYER_SIZE / 2.0)
     }
+    return maxOf(0.0, limit)
 }
 
 /** The miter vector for unit normals n1 and n2, capped at [MITER_LIMIT]. [ex], [ey] is the incoming edge. */
