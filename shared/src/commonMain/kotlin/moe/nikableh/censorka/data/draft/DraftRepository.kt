@@ -12,7 +12,10 @@ sealed interface DraftStatus {
         val layerCount: Int,
     ) : DraftStatus
 
-    /** The draft could not be read. It was moved aside and waits for a dismiss. */
+    /**
+     * The draft could not be restored. A draft that did not decode was moved aside and waits for a dismiss. A folder
+     * that could not be read stays where it is, and the next read tries again.
+     */
     data object Damaged : DraftStatus
 }
 
