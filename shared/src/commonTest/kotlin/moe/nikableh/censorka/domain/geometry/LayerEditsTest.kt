@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -12,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class LayerEditsTest {
     private val square = listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f), Point(0f, 10f))
@@ -140,6 +142,143 @@ class LayerEditsTest {
     }
 
     @Test
+    fun growingARegionKeepsTheNeckOfADumbbellHoleCovered() {
+        val hole =
+            RegionPrimitive.Polygon(
+                listOf(
+                    Point(0f, 0f),
+                    Point(40f, 0f),
+                    Point(40f, 18f),
+                    Point(80f, 18f),
+                    Point(80f, 0f),
+                    Point(120f, 0f),
+                    Point(120f, 40f),
+                    Point(80f, 40f),
+                    Point(80f, 22f),
+                    Point(40f, 22f),
+                    Point(40f, 40f),
+                    Point(0f, 40f),
+                ),
+            )
+        val before = region(add(rectangle(-100f, -100f, 300f, 200f)), subtract(hole))
+        val after = before.grown(6f) as LayerShape.Region
+        assertTrue(before.isHit(Point(60f, 17f), 0f))
+        assertTrue(after.isHit(Point(60f, 17f), 0f), "Grown to $after")
+        // The hole still shrinks by the amount its neck allows
+        assertTrue(!before.isHit(Point(1f, 1f), 0f) && after.isHit(Point(1f, 1f), 0f), "Grown to $after")
+        assertKeepsCoverage(before, after, grow = true, Rect(-10f, -10f, 130f, 50f), 0.37f)
+        assertKeepsCoverage(before, before.grown(-6f) as LayerShape.Region, grow = false, Rect(-10f, -10f, 130f, 50f), 0.37f)
+        val dumbbell = region(add(hole))
+        assertKeepsCoverage(dumbbell, dumbbell.grown(-6f) as LayerShape.Region, grow = false, Rect(-10f, -10f, 130f, 50f), 0.37f)
+    }
+
+    @Test
+    fun growingAFigureEightKeepsBothLobes() {
+        val eight =
+            region(
+                add(
+                    RegionPrimitive.Lasso(
+                        listOf(Point(0f, 0f), Point(100f, 0f), Point(130f, 100f), Point(130f, 0f), Point(100f, 100f), Point(0f, 100f)),
+                    ),
+                ),
+            )
+        val grown = eight.grown(5f) as LayerShape.Region
+        for (point in listOf(Point(129f, 50f), Point(50f, 50f))) {
+            assertTrue(eight.isHit(point, 0f))
+            assertTrue(grown.isHit(point, 0f), "$point is lost in $grown")
+        }
+        assertKeepsCoverage(eight, grown, grow = true, Rect(-10f, -10f, 140f, 110f), 0.73f)
+        assertKeepsCoverage(eight, eight.grown(-5f) as LayerShape.Region, grow = false, Rect(-10f, -10f, 140f, 110f), 0.73f)
+    }
+
+    @Test
+    fun roomyConcaveOutlineMovesEveryEdgeTheAmount() {
+        val l =
+            RegionPrimitive.Polygon(
+                listOf(Point(0f, 0f), Point(60f, 0f), Point(60f, 20f), Point(20f, 20f), Point(20f, 60f), Point(0f, 60f)),
+            )
+        val grown = listOf(Point(-3f, -3f), Point(63f, -3f), Point(63f, 23f), Point(23f, 23f), Point(23f, 63f), Point(-3f, 63f))
+        val shrunk = listOf(Point(3f, 3f), Point(57f, 3f), Point(57f, 17f), Point(17f, 17f), Point(17f, 57f), Point(3f, 57f))
+        (l.grown(3f) as RegionPrimitive.Polygon).points.zip(grown).forEach { (actual, expected) -> assertClose(expected, actual) }
+        (l.grown(-3f) as RegionPrimitive.Polygon).points.zip(shrunk).forEach { (actual, expected) -> assertClose(expected, actual) }
+    }
+
+    @Test
+    fun concaveOutlinesKeepCoverageWhenGrownOrShrunk() {
+        val random = Random(23)
+        var moved = 0
+        repeat(CASES) { case ->
+            val count = random.nextInt(5, 15)
+            val step = 2 * PI / count
+            var points =
+                List(count) { i ->
+                    val angle = i * step + (random.nextDouble() - 0.5) * 0.8 * step
+                    val radius = 3 + random.nextFloat() * 57
+                    Point((100 + radius * cos(angle)).toFloat(), (100 + radius * sin(angle)).toFloat())
+                }
+            if (random.nextBoolean()) points = points.reversed()
+            val primitive = if (random.nextBoolean()) RegionPrimitive.Polygon(points) else RegionPrimitive.Lasso(points)
+            val amount = (0.5f + random.nextFloat() * 19.5f) * if (random.nextBoolean()) 1 else -1
+            if (outlineOf(primitive.grown(amount)) != points) moved++
+            assertCoverageUnderARectangle(primitive, amount, random, "case $case")
+        }
+        assertTrue(moved > CASES * 3 / 4, "Only $moved of $CASES outlines moved")
+    }
+
+    @Test
+    fun selfCrossingLassosKeepCoverageWhenGrownOrShrunk() {
+        val random = Random(31)
+        repeat(CASES) { case ->
+            var points: List<Point>
+            do {
+                points = List(random.nextInt(4, 11)) { Point(40 + random.nextFloat() * 120, 40 + random.nextFloat() * 120) }
+            } while (!selfCrossing(points))
+            val amount = (0.5f + random.nextFloat() * 19.5f) * if (random.nextBoolean()) 1 else -1
+            assertCoverageUnderARectangle(RegionPrimitive.Lasso(points), amount, random, "case $case")
+        }
+    }
+
+    @Test
+    fun nearlyOppositeNormalsGiveAFiniteMiter() {
+        val p = Point(1.7136025f, 1.2737597f)
+        val v = Point(892.0417f, -280.1948f)
+        val n = Point(1.7136008f, 1.2737621f)
+        for (points in listOf(listOf(p, v, n), listOf(Point(-50f, -50f), p, v, n, Point(-50f, 50f)))) {
+            for (amount in listOf(-20f, -1f, 1f, 20f)) {
+                val grown = outlineOf(RegionPrimitive.Lasso(points).grown(amount))
+                assertTrue(grown.all { it.isFinite }, "$points grown by $amount gave $grown")
+            }
+        }
+    }
+
+    @Test
+    fun spikesAndNearDuplicatesNeverGiveNonFinitePoints() {
+        val random = Random(41)
+        repeat(CASES) { case ->
+            val points = mutableListOf<Point>()
+            repeat(random.nextInt(3, 12)) {
+                val point = Point(random.nextFloat() * 400 - 200, random.nextFloat() * 400 - 200)
+                points += point
+                when (random.nextInt(3)) {
+                    0 -> {
+                        points += point + Point(random.nextFloat() * 2e-4f, random.nextFloat() * 2e-4f)
+                    }
+
+                    1 -> {
+                        points += Point(random.nextFloat() * 2000 - 1000, random.nextFloat() * 2000 - 1000)
+                        points += point + Point(random.nextFloat() * 4e-6f - 2e-6f, random.nextFloat() * 4e-6f - 2e-6f)
+                    }
+                }
+            }
+            val amount = random.nextFloat() * 200 - 100
+            for (primitive in listOf(RegionPrimitive.Lasso(points), RegionPrimitive.Polygon(points))) {
+                val grown = outlineOf(primitive.grown(amount))
+                assertTrue(grown.all { it.isFinite }, "case $case: $points grown by $amount gave $grown")
+            }
+        }
+    }
+
+    @Test
     fun strokeGrowsInWidthAndAtBothEnds() {
         assertEquals(stroke(Point(-2f, 0f), Point(12f, 0f), width = 8f), stroke(Point(0f, 0f), Point(10f, 0f), width = 4f).grown(2f))
         val bent = stroke(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f), width = 4f)
@@ -185,6 +324,85 @@ class LayerEditsTest {
         assertSame(dot, extendStrokeEnd(dot, atStart = true, newEnd = Point(9f, 9f)))
     }
 
+    /** Tries [primitive] as an Add and as a Subtract part under a rectangle that leaves part of it out, both ways. */
+    private fun assertCoverageUnderARectangle(
+        primitive: RegionPrimitive,
+        amount: Float,
+        random: Random,
+        message: String,
+    ) {
+        val outline = outlineOf(primitive)
+        val box = Rect.of(outline).inflate(abs(amount) + 2)
+        val cover = rectangle(0f, 0f, 150f, 220f)
+        for (shape in listOf(region(add(cover), add(primitive)), region(add(cover), subtract(primitive)))) {
+            for (signed in listOf(amount, -amount)) {
+                val step = 2.3f + random.nextFloat()
+                assertKeepsCoverage(shape, shape.grown(signed) as LayerShape.Region, signed > 0, box, step, "$message, $signed, $shape")
+            }
+        }
+    }
+
+    /**
+     * Samples a grid over [box]. A grow may not uncover a covered point and a shrink may not cover a new one. Points
+     * within 0.01 px of an outline before or after are skipped, since the hit test rounds there.
+     */
+    private fun assertKeepsCoverage(
+        before: LayerShape.Region,
+        after: LayerShape.Region,
+        grow: Boolean,
+        box: Rect,
+        step: Float,
+        message: String = "",
+    ) {
+        val outlines =
+            (before.parts + after.parts).mapNotNull {
+                (it.primitive as? RegionPrimitive.Lasso)?.points
+                    ?: (it.primitive as? RegionPrimitive.Polygon)?.points
+            }
+        var y = box.top + step / 3
+        while (y <= box.bottom) {
+            var x = box.left + step / 3
+            while (x <= box.right) {
+                val point = Point(x, y)
+                val was = before.isHit(point, 0f)
+                val now = after.isHit(point, 0f)
+                val broken = if (grow) was && !now else now && !was
+                if (broken && outlines.none { distanceToPolyline(point, it, closed = true) < 0.01 }) {
+                    fail("${if (grow) "Grow uncovered" else "Shrink covered"} $point: $before to $after. $message")
+                }
+                x += step
+            }
+            y += step
+        }
+    }
+
+    private fun outlineOf(primitive: RegionPrimitive): List<Point> =
+        when (primitive) {
+            is RegionPrimitive.Lasso -> primitive.points
+            is RegionPrimitive.Polygon -> primitive.points
+            else -> error("Not an outline: $primitive")
+        }
+
+    private fun selfCrossing(points: List<Point>): Boolean {
+        for (i in points.indices) {
+            for (j in i + 2 until points.size) {
+                if (i == 0 && j == points.lastIndex) continue
+                val a0 = points[i]
+                val a1 = points[(i + 1) % points.size]
+                val b0 = points[j]
+                val b1 = points[(j + 1) % points.size]
+                if (side(a0, a1, b0) * side(a0, a1, b1) < 0 && side(b0, b1, a0) * side(b0, b1, a1) < 0) return true
+            }
+        }
+        return false
+    }
+
+    private fun side(
+        origin: Point,
+        a: Point,
+        b: Point,
+    ): Double = (a.x.toDouble() - origin.x) * (b.y.toDouble() - origin.y) - (a.y.toDouble() - origin.y) * (b.x.toDouble() - origin.x)
+
     /** Signed area cannot catch a triangle pushed through its incentre, but the reversed edges can. */
     private fun assertEdgesKeepTheirDirection(
         original: List<Point>,
@@ -216,5 +434,9 @@ class LayerEditsTest {
             ny = -ny
         }
         return ((moved.x - a.x) * nx + (moved.y - a.y) * ny).toFloat()
+    }
+
+    private companion object {
+        const val CASES = 300
     }
 }
