@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_clipboard_image">У буфері обміну є зображення</string>
+    <string name="start_clipboard_empty">У буфері обміну немає зображення</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Censorka</string>
+    <string name="start_clipboard_image">The clipboard holds an image</string>
+    <string name="start_clipboard_empty">The clipboard holds no image</string>
+</resources>

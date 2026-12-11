@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_clipboard_image">U privremenoj memoriji je slika</string>
+    <string name="start_clipboard_empty">U privremenoj memoriji nema slike</string>
+</resources>
