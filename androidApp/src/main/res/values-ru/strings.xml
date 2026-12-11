@@ -156,6 +156,7 @@
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
+    <string name="reason_layer_name_too_long">Название длиннее 64 символов</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Размер кисти %d пиксель</item>
         <item quantity="few">Размер кисти %d пикселя</item>

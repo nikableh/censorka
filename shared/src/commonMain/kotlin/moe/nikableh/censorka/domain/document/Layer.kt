@@ -39,6 +39,11 @@ data class Layer(
             }
 
     val ref: LayerRef get() = LayerRef(kind, number, name)
+
+    companion object {
+        /** Long enough for any label someone types, short enough that a pasted paragraph does not become a row. */
+        const val MAX_NAME_LENGTH: Int = 64
+    }
 }
 
 /** What a history label needs to name a layer as it was at that step. */

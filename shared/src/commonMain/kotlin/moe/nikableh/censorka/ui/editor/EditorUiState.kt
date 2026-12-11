@@ -126,7 +126,7 @@ sealed interface EditorDialog {
         override val confirm: Availability,
     ) : TextDialog
 
-    /** Frame 39. An empty name puts the default name back, so it is always confirmable. */
+    /** Frame 39. An empty name puts the default name back. A name past [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] is refused. */
     data class RenameLayer(
         val layerId: LayerId,
         val layer: LayerRef,

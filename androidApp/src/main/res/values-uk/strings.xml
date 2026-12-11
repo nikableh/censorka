@@ -156,6 +156,7 @@
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
+    <string name="reason_layer_name_too_long">Назва довша за 64 символи</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Розмір пензля %d піксель</item>
         <item quantity="few">Розмір пензля %d пікселі</item>

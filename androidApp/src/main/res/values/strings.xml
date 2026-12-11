@@ -167,6 +167,7 @@
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
+    <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Brush size %d pixel</item>
         <item quantity="other">Brush size %d pixels</item>

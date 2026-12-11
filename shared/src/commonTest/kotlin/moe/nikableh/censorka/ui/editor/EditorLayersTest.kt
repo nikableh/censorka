@@ -1,0 +1,477 @@
+package moe.nikableh.censorka.ui.editor
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.settings.FakeSettingsRepository
+import moe.nikableh.censorka.data.template.FakeTemplateRepository
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.assertClose
+import moe.nikableh.censorka.domain.geometry.rectangle
+import moe.nikableh.censorka.domain.geometry.translated
+import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.settings.Settings
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EditorLayersTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val size = ImageSize(1000, 800)
+
+    /** Layer 1, bottom. */
+    private val wide = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(100f, 100f, 500f, 400f))))
+
+    /** Layer 2, a bar across the middle of layer 1. */
+    private val bar = LayerShape.Stroke(listOf(Point(150f, 250f), Point(450f, 250f)), 20f, TipShape.Round, EndCaps.Round)
+
+    /** Layer 3, the top, a small region inside layer 1 away from the bar. */
+    private val small = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 260f, 160f))))
+
+    private val one = LayerId(1)
+    private val two = LayerId(2)
+    private val three = LayerId(3)
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private class Editor(
+        val viewModel: EditorViewModel,
+        val drafts: FakeDraftRepository,
+    ) {
+        fun ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
+
+        fun layer(id: LayerId): Layer = assertNotNull(ready().document.layer(id))
+
+        fun selected(): LayerSelection? = ready().selection.layer
+
+        fun lastLabel(): HistoryLabel =
+            ready()
+                .history.rows
+                .first()
+                .label
+    }
+
+    private suspend fun TestScope.editor(
+        transform: ImageTransform = ImageTransform(),
+        change: (Document) -> Document = { it },
+    ): Editor {
+        var document = Document(size, transform)
+        for (shape in listOf(wide, bar, small)) document = document.addLayer(shape, RedactionStyle.Solid()).first
+        val drafts = FakeDraftRepository()
+        drafts.save(Draft(SourceInfo("image/png"), History.start(change(document)), hasUnexportedChanges = false))
+        drafts.saved.clear()
+        val viewModel =
+            EditorViewModel(
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                FakeTemplateRepository(emptyList()),
+                FakeSettingsRepository(Settings()),
+            )
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        viewModel.onToolSelected(EditorTool.Select)
+        advanceUntilIdle()
+        return Editor(viewModel, drafts)
+    }
+
+    private suspend fun TestScope.select(
+        editor: Editor,
+        id: LayerId,
+    ) {
+        editor.viewModel.onLayerSelected(id)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun aTapSelectsTheTopmostVisibleLayerAndAMissClears() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id)
+
+            // 12 dp of slop at 2 dp per pixel reaches 6 pixels past the bar's edge at y 260
+            editor.viewModel.onImageTapped(Point(300f, 265f), viewScale = 2f)
+            advanceUntilIdle()
+            assertEquals(two, editor.selected()?.id)
+
+            editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.selected())
+        }
+
+    @Test
+    fun hiddenLayersAreSkippedAndLockedOnesSelectWithTheirReason() =
+        runTest(dispatcher) {
+            val editor =
+                editor { document ->
+                    document.updateLayer(three) { it.copy(hidden = true) }.updateLayer(one) { it.copy(locked = true) }
+                }
+            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+            advanceUntilIdle()
+            val selected = assertNotNull(editor.selected())
+            assertEquals(one, selected.id)
+            val locked = Availability.Unavailable(UnavailableReason.LayerLocked)
+            assertEquals(locked, selected.edit)
+            assertEquals(locked, selected.delete)
+            assertEquals(locked, selected.grow)
+            assertEquals(locked, selected.shrink)
+
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            editor.viewModel.onLayerGrowClicked()
+            editor.viewModel.onLayerDeleteClicked(one)
+            editor.viewModel.onLayerChanged(one, wide.translated(Point(5f, 5f)))
+            advanceUntilIdle()
+            assertEquals(0, editor.drafts.saved.size)
+        }
+
+    @Test
+    fun aTapNeedsTheSelectToolAndALongPressWorksWithAnyTool() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.selected())
+
+            editor.viewModel.onImageLongPressed(Point(230f, 140f), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id)
+            editor.viewModel.onImageLongPressed(Point(900f, 700f), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id, "A long press on nothing keeps the selection")
+
+            // A new stroke goes back to the brush's options row
+            editor.viewModel.onStrokeDrawn(listOf(Point(600f, 600f), Point(700f, 600f)), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.selected())
+        }
+
+    @Test
+    fun aChangedShapeRecordsMoveOrResize() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerChanged(three, small.translated(Point(30f, 40f)))
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Move(editor.layer(three).ref), editor.lastLabel())
+
+            val resized = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 300f, 160f))))
+            editor.viewModel.onLayerChanged(three, resized)
+            editor.viewModel.onLayerChanged(two, bar.copy(width = 30f))
+            advanceUntilIdle()
+            assertEquals(resized, editor.layer(three).shape)
+            assertEquals(HistoryLabel.Resize(editor.layer(two).ref), editor.lastLabel())
+            assertEquals(
+                3,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+
+            // The other kind, and a region that starts with Subtract, are not shapes this layer can take
+            editor.viewModel.onLayerChanged(three, bar)
+            editor.viewModel.onLayerChanged(three, LayerShape.Region(listOf(RegionPart(CombineOp.Subtract, rectangle(0f, 0f, 10f, 10f)))))
+            advanceUntilIdle()
+            assertEquals(
+                3,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+        }
+
+    @Test
+    fun aNudgeMovesAsShownOnATurnedImage() =
+        runTest(dispatcher) {
+            val editor = editor(transform = ImageTransform(quarterTurns = 1))
+            select(editor, three)
+            editor.viewModel.onLayerNudged(Point(-LayerSelection.LONG_NUDGE, 0f))
+            advanceUntilIdle()
+            // A clockwise quarter turn shows the source's y axis growing to the left
+            assertEquals(small.translated(Point(0f, 10f)), editor.layer(three).shape)
+            assertEquals(HistoryLabel.Move(editor.layer(three).ref), editor.lastLabel())
+        }
+
+    @Test
+    fun theAdjustPanelShowsTheBoxAsShownAndGrowsAndShrinksInSteps() =
+        runTest(dispatcher) {
+            val editor = editor(transform = ImageTransform(crop = Rect(100f, 100f, 900f, 700f)))
+            select(editor, three)
+            assertFalse(editor.selected()!!.adjustOpen)
+            editor.viewModel.onLayerAdjustClicked()
+            advanceUntilIdle()
+            val selected = editor.selected()!!
+            assertTrue(selected.adjustOpen)
+            assertClose(Rect(100f, 20f, 160f, 60f), selected.box!!)
+            assertEquals(editor.layer(three), selected.layer)
+
+            editor.viewModel.onLayerGrowClicked()
+            advanceUntilIdle()
+            assertClose(Rect(98f, 18f, 162f, 62f), editor.selected()!!.box!!)
+            assertEquals(HistoryLabel.Resize(editor.layer(three).ref), editor.lastLabel())
+
+            editor.viewModel.onLayerShrinkClicked()
+            advanceUntilIdle()
+            assertClose(Rect(100f, 20f, 160f, 60f), editor.selected()!!.box!!)
+            assertEquals(
+                2,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+
+            // Selecting another layer closes the panel
+            select(editor, two)
+            assertFalse(editor.selected()!!.adjustOpen)
+        }
+
+    @Test
+    fun shrinkStopsAtTheFloorWithItsReason() =
+        runTest(dispatcher) {
+            val tiny = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(10f, 10f, 11f, 11f))))
+            val editor = editor { it.updateLayer(three) { layer -> layer.copy(shape = tiny) } }
+            select(editor, three)
+            editor.viewModel.onLayerAdjustClicked()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerAtMinimumSize), editor.selected()!!.shrink)
+            editor.viewModel.onLayerShrinkClicked()
+            advanceUntilIdle()
+            assertEquals(0, editor.drafts.saved.size)
+        }
+
+    @Test
+    fun duplicateSelectsTheCopyWhenTheLayerWasSelected() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            editor.viewModel.onLayerDuplicateClicked(three)
+            advanceUntilIdle()
+            val copy =
+                editor
+                    .ready()
+                    .document.layers
+                    .last()
+            assertEquals(LayerId(4), copy.id)
+            assertEquals(small, copy.shape)
+            assertEquals(HistoryLabel.Duplicate(editor.layer(three).ref, copy.ref), editor.lastLabel())
+            assertEquals(copy.id, editor.selected()?.id)
+
+            editor.viewModel.onLayerDuplicateClicked(one)
+            advanceUntilIdle()
+            assertEquals(copy.id, editor.selected()?.id)
+        }
+
+    @Test
+    fun hideLockAndOpacityAreStepsAndWorkOnLockedLayers() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerLockedToggled(two)
+            editor.viewModel.onLayerHiddenToggled(two)
+            editor.viewModel.onLayerOpacityChanged(two, 1.4f)
+            editor.viewModel.onLayerOpacityChanged(two, 0.4f)
+            editor.viewModel.onLayerOpacityChanged(two, Float.NaN)
+            advanceUntilIdle()
+            val layer = editor.layer(two)
+            assertTrue(layer.locked)
+            assertTrue(layer.hidden)
+            assertEquals(0.4f, layer.previewOpacity)
+            assertEquals(
+                listOf(
+                    HistoryLabel.PreviewOpacity(layer.ref, 0.4f),
+                    HistoryLabel.SetHidden(layer.ref, true),
+                    HistoryLabel.SetLocked(layer.ref, true),
+                ),
+                editor
+                    .ready()
+                    .history.rows
+                    .map { it.label },
+            )
+        }
+
+    @Test
+    fun deleteRemovesTheLayerAndItsSelection() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            editor.viewModel.onLayerDeleteClicked(three)
+            advanceUntilIdle()
+            assertNull(editor.ready().document.layer(three))
+            assertNull(editor.selected())
+            assertIs<HistoryLabel.DeleteLayers>(editor.lastLabel())
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertNotNull(editor.ready().document.layer(three))
+        }
+
+    @Test
+    fun renameChecksTheLengthTrimsAndPutsTheDefaultBackWhenEmpty() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerRenameClicked(two)
+            advanceUntilIdle()
+            val dialog = assertIs<EditorDialog.RenameLayer>(editor.ready().dialog)
+            assertEquals("", dialog.text)
+            assertEquals(Availability.Available, dialog.confirm)
+
+            editor.viewModel.onDialogTextChanged("x".repeat(65))
+            advanceUntilIdle()
+            assertEquals(
+                Availability.Unavailable(UnavailableReason.LayerNameTooLong),
+                editor
+                    .ready()
+                    .dialog!!
+                    .let {
+                        it as EditorDialog.TextDialog
+                    }.confirm,
+            )
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+            assertNotNull(editor.ready().dialog)
+
+            editor.viewModel.onDialogTextChanged("  Card number  ")
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+            assertNull(editor.ready().dialog)
+            assertEquals("Card number", editor.layer(two).name)
+            assertEquals(HistoryLabel.Rename(Layer(two, 1, bar, RedactionStyle.Solid()).ref, "Card number"), editor.lastLabel())
+
+            editor.viewModel.onLayerRenameClicked(two)
+            advanceUntilIdle()
+            assertEquals("Card number", (editor.ready().dialog as EditorDialog.RenameLayer).text)
+            editor.viewModel.onDialogTextChanged("   ")
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+            assertNull(editor.layer(two).name)
+        }
+
+    @Test
+    fun aRenameWhoseLayerGoesAwayIsDropped() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerDeleteClicked(three)
+            advanceUntilIdle()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            editor.viewModel.onLayerRenameClicked(three)
+            advanceUntilIdle()
+            assertNotNull(editor.ready().dialog)
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().dialog)
+        }
+
+    @Test
+    fun checkedRowsDeleteAsOneStepUnlessOneIsLocked() =
+        runTest(dispatcher) {
+            val editor = editor { it.updateLayer(one) { layer -> layer.copy(locked = true) } }
+            editor.viewModel.onLayerChecked(one)
+            editor.viewModel.onLayerChecked(three)
+            advanceUntilIdle()
+            assertEquals(setOf(one, three), editor.ready().layersPanel.checked)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), editor.ready().layersPanel.deleteChecked)
+            editor.viewModel.onCheckedLayersDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(3, editor.ready().layerCount)
+
+            editor.viewModel.onLayerChecked(one)
+            editor.viewModel.onLayerChecked(two)
+            editor.viewModel.onCheckedLayersDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(one),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.id },
+            )
+            val label = assertIs<HistoryLabel.DeleteLayers>(editor.lastLabel())
+            assertEquals(2, label.layers.size)
+            assertEquals(
+                1,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+        }
+
+    @Test
+    fun reorderMovesInTheBottomFirstList() =
+        runTest(dispatcher) {
+            val editor = editor { it.updateLayer(three) { layer -> layer.copy(locked = true) } }
+            editor.viewModel.onLayerReordered(three, 0)
+            advanceUntilIdle()
+            assertEquals(
+                listOf(three, one, two),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.id },
+            )
+            assertEquals(
+                listOf(two, one, three),
+                editor
+                    .ready()
+                    .layersPanel.rows
+                    .map { it.layer.id },
+            )
+            assertEquals(HistoryLabel.Reorder(editor.layer(three).ref), editor.lastLabel())
+        }
+
+    @Test
+    fun undoingASelectedLayerAwayClearsTheSelection() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerDuplicateClicked(three)
+            advanceUntilIdle()
+            select(editor, LayerId(4))
+            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertNull(editor.selected())
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertNull(editor.selected())
+        }
+}

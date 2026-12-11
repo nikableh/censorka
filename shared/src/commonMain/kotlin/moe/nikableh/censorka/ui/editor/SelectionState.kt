@@ -2,21 +2,27 @@ package moe.nikableh.censorka.ui.editor
 
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.geometry.Rect
 
 /**
  * The live selection of the Select tool, frames 8 and 9, and the layer selected on the image, frames 10 and 19.
- * A live selection is not a layer until Fill.
+ * A live selection is not a layer until Fill. The two never exist at once: selecting a layer drops the live selection
+ * and drawing a selection drops the layer.
  */
 data class SelectionState(
     /** The shape the next drag draws. */
     val shape: SelectionShape = SelectionShape.Rectangle,
+    /** How the next shape joins. Always [SelectionCombine.New] while nothing is selected. */
     val combine: SelectionCombine = SelectionCombine.New,
     /** The live selection in source image pixels. Empty when none is drawn. */
     val parts: List<RegionPart> = emptyList(),
     val fill: Availability = Availability.Unavailable(UnavailableReason.NoSelection),
+    /** Subtract needs something to cut from. */
+    val subtract: Availability = Availability.Unavailable(UnavailableReason.NoSelection),
     val layer: LayerSelection? = null,
 )
 
@@ -37,6 +43,13 @@ data class LayerSelection(
     val shrink: Availability,
     /** The adjust panel of frame 19 is open above the options row. */
     val adjustOpen: Boolean = false,
+    /** The layer as it is now, for the name, style and preview opacity frames 10 and 19 draw. */
+    val layer: Layer? = null,
+    /**
+     * Frame 19's X, Y, W and H: the layer's box in the image as shown, after flips, turns, straighten and crop, in
+     * pixels from the crop's top left. Null for a shape with no extent.
+     */
+    val box: Rect? = null,
 ) {
     companion object {
         /** Frame 19's stepper grows or shrinks by this many image pixels. */

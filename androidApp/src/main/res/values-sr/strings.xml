@@ -155,6 +155,7 @@
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
+    <string name="reason_layer_name_too_long">Назив је дужи од 64 знака</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Величина четкице %d пиксел</item>
         <item quantity="few">Величина четкице %d пиксела</item>

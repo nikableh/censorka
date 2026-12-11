@@ -21,6 +21,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
@@ -36,6 +37,7 @@ import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.EditReach
+import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
@@ -44,13 +46,20 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
+import moe.nikableh.censorka.domain.geometry.hasArea
+import moe.nikableh.censorka.domain.geometry.hitTest
+import moe.nikableh.censorka.domain.geometry.isValidRegion
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
+import moe.nikableh.censorka.domain.geometry.nudge
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.setStrokeWidth
+import moe.nikableh.censorka.domain.geometry.shownBounds
+import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
+import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.StyleSession
@@ -133,8 +142,10 @@ class EditorViewModel(
 
     // Toolbar
 
+    /** Brush drops the live selection, which only Select draws. A selected layer stays selected. */
     fun onToolSelected(tool: EditorTool) {
         controls.update { it.copy(tool = tool) }
+        if (tool == EditorTool.Brush) clearSelection()
     }
 
     fun onRulerToggled() {
@@ -255,21 +266,62 @@ class EditorViewModel(
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
+        // A long press may have selected a layer with the brush, and drawing goes back to the brush's options row
+        selectLayer(null)
     }
 
-    fun onSelectionShapeSelected(shape: SelectionShape) {}
+    fun onSelectionShapeSelected(shape: SelectionShape) {
+        controls.update { it.copy(selectionShape = shape) }
+    }
 
-    fun onSelectionCombineSelected(combine: SelectionCombine) {}
+    /** Subtract with nothing selected is refused, as [SelectionState.subtract] says. */
+    fun onSelectionCombineSelected(combine: SelectionCombine) {
+        if (combine == SelectionCombine.Subtract && controls.value.parts.isEmpty()) return
+        controls.update { it.copy(combine = combine) }
+    }
 
-    /** A selection drag ended. The primitive joins the live selection as [SelectionState.combine] says. */
-    fun onSelectionDrawn(primitive: RegionPrimitive) {}
+    /**
+     * A selection drag, or a closed polygon, ended. The primitive is in source image pixels and joins the live
+     * selection as [SelectionState.combine] says, and any selected layer is dropped. A primitive with no area, like a
+     * drag that never moved, leaves everything as it was. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
+     * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
+     */
+    fun onSelectionDrawn(primitive: RegionPrimitive) {
+        if (!canEdit() || !primitive.hasArea()) return
+        controls.update {
+            val parts =
+                when (it.effectiveCombine) {
+                    SelectionCombine.New -> listOf(RegionPart(CombineOp.Add, primitive))
+                    SelectionCombine.Add -> it.parts + RegionPart(CombineOp.Add, primitive)
+                    SelectionCombine.Subtract -> it.parts + RegionPart(CombineOp.Subtract, primitive)
+                }
+            it.copy(parts = parts, selectedLayer = null, adjustOpen = false)
+        }
+    }
 
-    /** A handle drag on the live selection ended. */
-    fun onSelectionChanged(parts: List<RegionPart>) {}
+    /**
+     * A move or handle drag on the live selection ended, with the whole selection in source image pixels, as
+     * [moe.nikableh.censorka.domain.geometry.moveRegion] or [moe.nikableh.censorka.domain.geometry.resizeRegion]
+     * gave it. Parts that would not make a region are ignored.
+     */
+    fun onSelectionChanged(parts: List<RegionPart>) {
+        if (!canEdit() || controls.value.parts.isEmpty() || !parts.isValidRegion()) return
+        controls.update { it.copy(parts = parts) }
+    }
 
-    fun onSelectionFillClicked() {}
+    /** The live selection becomes one region layer in the new layer style, one history step. */
+    fun onSelectionFillClicked() {
+        val parts = controls.value.parts
+        if (!canEdit() || !parts.isValidRegion()) return
+        val style = currentNewLayerStyle() ?: return
+        changeHistory { history ->
+            val (document, layer) = history.document.addLayer(LayerShape.Region(parts), style)
+            history.record(HistoryLabel.AddRegion(layer.ref, parts.first().primitive.selectionShape), document)
+        }
+        clearSelection()
+    }
 
-    fun onSelectionCleared() {}
+    fun onSelectionCleared() = clearSelection()
 
     // Ruler, frames 5 to 7, 37, 38 and 45
 
@@ -349,14 +401,56 @@ class EditorViewModel(
 
     // Layers on the image, frames 10 and 19
 
-    /** Null clears the selection. */
-    fun onLayerSelected(id: LayerId?) {}
+    /**
+     * A tap on the image with the Select tool, at [point] in source image pixels, with [viewScale] dp per image pixel.
+     * It selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and drops the live
+     * selection. A tap that hits nothing drops both. The app does not call this while the Polygon shape is placing
+     * corners, since those taps belong to the polygon.
+     */
+    fun onImageTapped(
+        point: Point,
+        viewScale: Float,
+    ) {
+        if (controls.value.tool != EditorTool.Select) return
+        val document = tappableDocument(point) ?: return
+        val hit = hitTest(document, point, hitSlop(viewScale))
+        if (hit == null) {
+            clearSelection()
+            selectLayer(null)
+        } else {
+            selectLayer(hit)
+        }
+    }
 
-    /** A move or resize gesture ended with [shape] in source image pixels. */
+    /** A long press with any tool selects the layer under the finger as [onImageTapped] does. A miss changes nothing. */
+    fun onImageLongPressed(
+        point: Point,
+        viewScale: Float,
+    ) {
+        val document = tappableDocument(point) ?: return
+        hitTest(document, point, hitSlop(viewScale))?.let(::selectLayer)
+    }
+
+    /** Selects a layer, for example from its row. Null clears the layer selection. */
+    fun onLayerSelected(id: LayerId?) {
+        if (id != null && openDraft()?.history?.document?.layer(id) == null) return
+        selectLayer(id)
+    }
+
+    /**
+     * A move or resize gesture on a layer ended with [shape] in source image pixels, as the app showed it live. A
+     * shape that is the old one moved records Move, anything else Resize. A locked layer, a shape of the other kind
+     * and a shape with no area are ignored, and [LayerSelection.edit] says why for the locked one.
+     */
     fun onLayerChanged(
         id: LayerId,
         shape: LayerShape,
-    ) {}
+    ) {
+        val layer = editableLayer(id) ?: return
+        if (!shape.isKeepable() || shape::class != layer.shape::class) return
+        val label = if (layer.shape.translationTo(shape) != null) HistoryLabel.Move(layer.ref) else HistoryLabel.Resize(layer.ref)
+        changeHistory { it.record(label, it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
+    }
 
     /** Change style on a layer opens frame 35. A locked layer refuses, as its [LayerRow.changeStyle] says. */
     fun onLayerStyleClicked(id: LayerId) {
@@ -366,42 +460,122 @@ class EditorViewModel(
         openSheet(EditorSheet.LayerStyle(id))
     }
 
-    fun onLayerAdjustClicked() {}
+    /** Opens or closes frame 19's panel for the selected layer. */
+    fun onLayerAdjustClicked() {
+        if (controls.value.selectedLayer == null) return
+        controls.update { it.copy(adjustOpen = !it.adjustOpen) }
+    }
 
-    /** [delta] in image pixels. */
-    fun onLayerNudged(delta: Point) {}
+    /**
+     * An arrow of frame 19 moved the selected layer by [delta] pixels in the image as shown, after flips, turns and
+     * straighten, so Left moves it left on screen while the view is not turned. 1 per tap, [LayerSelection.LONG_NUDGE]
+     * on long press. Each nudge is one step.
+     */
+    fun onLayerNudged(delta: Point) {
+        val document = openDraft()?.history?.document ?: return
+        val layer = controls.value.selectedLayer?.let(::editableLayer) ?: return
+        if (!delta.isFinite) return
+        val move = shownDeltaToSource(delta, document.imageSize, document.transform)
+        val moved = nudge(layer, move.x, move.y)
+        if (moved.reach is EditReach.None) return
+        changeHistory {
+            it.record(
+                HistoryLabel.Move(layer.ref),
+                it.document.updateLayer(layer.id) { old -> old.copy(shape = moved.value.shape) },
+            )
+        }
+    }
 
-    fun onLayerGrowClicked() {}
+    /** Grows the selected layer by [LayerSelection.GROW_STEP] image pixels, or as far as it safely goes. */
+    fun onLayerGrowClicked() = growSelected(LayerSelection.GROW_STEP)
 
-    fun onLayerShrinkClicked() {}
+    /** Shrinks the selected layer by [LayerSelection.GROW_STEP], stopping at the 1 pixel floor. */
+    fun onLayerShrinkClicked() = growSelected(-LayerSelection.GROW_STEP)
 
-    fun onLayerDuplicateClicked(id: LayerId) {}
+    /** The copy goes just above the layer. When the layer was selected on the image, the copy is selected instead. */
+    fun onLayerDuplicateClicked(id: LayerId) {
+        if (!canEdit()) return
+        val source = openDraft()?.history?.document?.layer(id) ?: return
+        var copy: LayerId? = null
+        changeHistory { history ->
+            val (document, layer) = history.document.duplicate(id) ?: return@changeHistory history
+            copy = layer.id
+            history.record(HistoryLabel.Duplicate(source.ref, layer.ref), document)
+        }
+        if (controls.value.selectedLayer == id) copy?.let(::selectLayer)
+    }
 
-    fun onLayerHiddenToggled(id: LayerId) {}
+    fun onLayerHiddenToggled(id: LayerId) =
+        changeLayer(id) { layer -> HistoryLabel.SetHidden(layer.ref, !layer.hidden) to layer.copy(hidden = !layer.hidden) }
 
-    fun onLayerLockedToggled(id: LayerId) {}
+    fun onLayerLockedToggled(id: LayerId) =
+        changeLayer(id) { layer -> HistoryLabel.SetLocked(layer.ref, !layer.locked) to layer.copy(locked = !layer.locked) }
 
-    fun onLayerDeleteClicked(id: LayerId) {}
+    /** A locked layer refuses, as [LayerRow.delete] and [LayerSelection.delete] say. */
+    fun onLayerDeleteClicked(id: LayerId) {
+        val layer = editableLayer(id) ?: return
+        changeHistory { it.record(HistoryLabel.DeleteLayers(listOf(layer.ref)), it.document.removeLayers(setOf(id))) }
+    }
 
-    /** A preview opacity slider was released. */
+    /**
+     * A preview opacity slider was released at [opacity] from 0 to 1. One step. Only the editor draws it, and export
+     * stays fully opaque. Works on locked layers.
+     */
     fun onLayerOpacityChanged(
         id: LayerId,
         opacity: Float,
-    ) {}
+    ) {
+        if (!opacity.isFinite()) return
+        val value = opacity.coerceIn(0f, 1f)
+        changeLayer(id) { layer -> HistoryLabel.PreviewOpacity(layer.ref, value) to layer.copy(previewOpacity = value) }
+    }
 
-    fun onLayerRenameClicked(id: LayerId) {}
+    /** Opens frame 39 on the layer's own name, empty for a default name. */
+    fun onLayerRenameClicked(id: LayerId) {
+        if (!canEdit()) return
+        val layer = openDraft()?.history?.document?.layer(id) ?: return
+        controls.update { it.copy(dialog = EditorDialog.RenameLayer(id, layer.ref, layer.name.orEmpty())) }
+    }
 
     // Layers panel, frames 11, 20 and 40
 
-    fun onLayerChecked(id: LayerId) {}
+    /** Ticks or unticks a row's check box. Checked rows exist for Delete only. */
+    fun onLayerChecked(id: LayerId) {
+        controls.update { if (id in it.checked) it.copy(checked = it.checked - id) else it.copy(checked = it.checked + id) }
+    }
 
-    /** A drag reorder ended. [index] is the new place in the bottom-first list. */
+    /**
+     * A drag reorder ended. [index] is the new place in the bottom-first [Document.layers], so a row dropped at
+     * position `row` of the top-first panel list goes to `layers.lastIndex - row`. Works on locked layers.
+     */
     fun onLayerReordered(
         id: LayerId,
         index: Int,
-    ) {}
+    ) {
+        if (!canEdit()) return
+        val layer = openDraft()?.history?.document?.layer(id) ?: return
+        changeHistory { it.record(HistoryLabel.Reorder(layer.ref), it.document.moveLayer(id, index)) }
+    }
 
-    fun onCheckedLayersDeleteClicked() {}
+    /** Deletes every checked row as one step. Refused while any of them is locked, as [LayersPanelState.deleteChecked] says. */
+    fun onCheckedLayersDeleteClicked() {
+        if (!canEdit()) return
+        val document = openDraft()?.history?.document ?: return
+        val checked = document.layers.filter { it.id in controls.value.checked }
+        if (checked.isEmpty() || checked.any { it.locked }) return
+        val ids = checked.mapTo(mutableSetOf()) { it.id }
+        changeHistory {
+            it.record(
+                HistoryLabel.DeleteLayers(
+                    checked.asReversed().map { layer ->
+                        layer.ref
+                    },
+                ),
+                it.document.removeLayers(ids),
+            )
+        }
+        controls.update { it.copy(checked = emptySet()) }
+    }
 
     fun onSaveTemplateClicked() {}
 
@@ -467,6 +641,13 @@ class EditorViewModel(
                 controls.update { it.copy(dialog = null, ruler = it.ruler.copy(angleDegrees = angle.toFloat())) }
             }
 
+            is EditorDialog.RenameLayer -> {
+                if (!dialog.confirm.isAvailable) return
+                val name = dialog.text.trim().ifEmpty { null }
+                controls.update { it.copy(dialog = null) }
+                changeLayer(dialog.layerId) { layer -> HistoryLabel.Rename(layer.ref, name) to layer.copy(name = name) }
+            }
+
             // The other dialogs arrive with their tools
             else -> {
                 Unit
@@ -499,6 +680,66 @@ class EditorViewModel(
 
     private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
 
+    private fun canEdit(): Boolean = !controls.value.closing && openDraft() != null
+
+    /** Taps and long presses on the image do nothing while crop is open or match angle waits for its points. */
+    private fun tappableDocument(point: Point): Document? {
+        val controls = controls.value
+        if (!canEdit() || !point.isFinite || controls.crop != null || controls.ruler.matchingAngle) return null
+        return openDraft()?.history?.document
+    }
+
+    private fun hitSlop(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) HIT_SLOP_DP / viewScale else 0f
+
+    /** A layer selection and a live selection never exist at once, so selecting a layer drops the live selection. */
+    private fun selectLayer(id: LayerId?) {
+        controls.update {
+            when {
+                id == null -> it.copy(selectedLayer = null, adjustOpen = false)
+                id == it.selectedLayer -> it.copy(parts = emptyList(), combine = SelectionCombine.New)
+                else -> it.copy(selectedLayer = id, adjustOpen = false, parts = emptyList(), combine = SelectionCombine.New)
+            }
+        }
+    }
+
+    private fun clearSelection() {
+        controls.update { it.copy(parts = emptyList(), combine = SelectionCombine.New) }
+    }
+
+    /** The layer when a lock does not stop it from changing shape or going away. */
+    private fun editableLayer(id: LayerId): Layer? =
+        if (canEdit()) {
+            openDraft()
+                ?.history
+                ?.document
+                ?.layer(id)
+                ?.takeUnless { it.locked }
+        } else {
+            null
+        }
+
+    /** One step on one layer, for the changes a lock does not refuse. */
+    private fun changeLayer(
+        id: LayerId,
+        change: (Layer) -> Pair<HistoryLabel, Layer>,
+    ) {
+        if (!canEdit()) return
+        changeHistory { history ->
+            val layer = history.document.layer(id) ?: return@changeHistory history
+            val (label, changed) = change(layer)
+            history.record(label, history.document.updateLayer(id) { changed })
+        }
+    }
+
+    private fun growSelected(amount: Float) {
+        val layer = controls.value.selectedLayer?.let(::editableLayer) ?: return
+        val grown = growShrink(layer, amount)
+        if (grown.reach is EditReach.None) return
+        changeHistory {
+            it.record(HistoryLabel.Resize(layer.ref), it.document.updateLayer(layer.id) { old -> old.copy(shape = grown.value.shape) })
+        }
+    }
+
     /** Records an open Change style sheet first, so its changes land below the step [change] makes. */
     private fun changeHistory(change: (History) -> History) {
         if (controls.value.closing) return
@@ -521,6 +762,11 @@ class EditorViewModel(
         // Undo back to the opened image still counts, since an export may have saved a later step
         val updated = draft.copy(history = history, hasUnexportedChanges = true)
         session.value = Session.Open(updated)
+        // A selected layer that an undo or delete took away stays unselected when a redo brings it back
+        controls.update {
+            val selected = it.selectedLayer
+            if (selected != null && history.document.layer(selected) == null) it.copy(selectedLayer = null, adjustOpen = false) else it
+        }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
         autosaver.submit(updated)
@@ -715,7 +961,8 @@ class EditorViewModel(
             recentColours = controls.recentColours ?: settings.recentColours,
             history = history.toHistoryState(),
             sheet = sheet,
-            dialog = controls.dialog,
+            // A rename whose layer went away with an undo has nothing left to rename
+            dialog = controls.dialog.takeUnless { it is EditorDialog.RenameLayer && document.layer(it.layerId) == null },
             userMessage =
                 controls.userMessage
                     ?: UserMessage(
@@ -758,20 +1005,23 @@ class EditorViewModel(
     private fun Controls.selection(document: Document): SelectionState {
         val layer = selectedLayer?.let(document::layer)
         val lockable = layer?.lockable() ?: Availability.Available
+        val adjust = adjustOpen && layer != null
 
         // Grow and shrink run the outline offset, so they are worked out only while the panel shows them
         fun reach(amount: Float): Availability {
-            if (layer == null || !adjustOpen || layer.locked) return lockable
+            if (layer == null || !adjust || layer.locked) return lockable
             return when (val reach = growShrink(layer, amount).reach) {
                 is EditReach.None -> unavailable(reach.reason)
                 else -> Availability.Available
             }
         }
+        val noSelection = if (parts.isEmpty()) unavailable(UnavailableReason.NoSelection) else Availability.Available
         return SelectionState(
             shape = selectionShape,
-            combine = combine,
+            combine = effectiveCombine,
             parts = parts,
-            fill = if (parts.isEmpty()) unavailable(UnavailableReason.NoSelection) else Availability.Available,
+            fill = noSelection,
+            subtract = noSelection,
             layer =
                 layer?.let {
                     LayerSelection(
@@ -780,7 +1030,9 @@ class EditorViewModel(
                         delete = lockable,
                         grow = reach(LayerSelection.GROW_STEP),
                         shrink = reach(-LayerSelection.GROW_STEP),
-                        adjustOpen = adjustOpen,
+                        adjustOpen = adjust,
+                        layer = it,
+                        box = it.shape.shownBounds(document.imageSize, document.transform),
                     )
                 },
         )
@@ -855,7 +1107,10 @@ class EditorViewModel(
         /** The close step is deleting the draft. History changes wait it out, since the image is going away. */
         val closing: Boolean = false,
         val closed: Boolean = false,
-    )
+    ) {
+        /** Add and Subtract with nothing selected start a new selection, so the row shows New. */
+        val effectiveCombine: SelectionCombine get() = if (parts.isEmpty()) SelectionCombine.New else combine
+    }
 }
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)
@@ -869,6 +1124,13 @@ private const val RGB = 0xFFFFFF
 private const val HEX = 16
 
 private fun hex(rgb: Int): String = (rgb and RGB).toString(HEX).uppercase().padStart(6, '0')
+
+/** A shape a layer can keep: finite points, a width of at least 1 pixel, or a valid region. */
+private fun LayerShape.isKeepable(): Boolean =
+    when (this) {
+        is LayerShape.Stroke -> points.isNotEmpty() && points.all { it.isFinite } && width.isFinite() && width >= MIN_LAYER_SIZE
+        is LayerShape.Region -> parts.isValidRegion()
+    }
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 
@@ -897,7 +1159,7 @@ private fun EditorDialog.withText(text: String): EditorDialog =
         }
 
         is EditorDialog.RenameLayer -> {
-            copy(text = text)
+            copy(text = text, confirm = availableIf(text.trim().length <= Layer.MAX_NAME_LENGTH, UnavailableReason.LayerNameTooLong))
         }
 
         is EditorDialog.SaveTemplate -> {
