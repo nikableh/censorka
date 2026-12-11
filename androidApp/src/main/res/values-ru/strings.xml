@@ -245,7 +245,7 @@
     <string name="snap_off">Выкл.</string>
     <string name="match_angle">Угол по линии</string>
     <string name="match_angle_hint">Проведите вдоль строки текста</string>
-    <string name="match_angle_lift">Отпустите, чтобы повернуть линейку на %1$d°</string>
+    <string name="match_angle_lift">Отпустите, чтобы задать угол линейки %1$d°</string>
     <string name="ruler_angle_title">Угол линейки</string>
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 179</string>

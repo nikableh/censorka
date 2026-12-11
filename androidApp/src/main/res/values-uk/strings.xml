@@ -245,7 +245,7 @@
     <string name="snap_off">Вимк.</string>
     <string name="match_angle">Кут за лінією</string>
     <string name="match_angle_hint">Проведіть уздовж рядка тексту</string>
-    <string name="match_angle_lift">Відпустіть, щоб повернути лінійку на %1$d°</string>
+    <string name="match_angle_lift">Відпустіть, щоб задати кут лінійки %1$d°</string>
     <string name="ruler_angle_title">Кут лінійки</string>
     <string name="ruler_angle_field">Кут</string>
     <string name="ruler_angle_supporting">Відносно зображення, від 0 до 179</string>

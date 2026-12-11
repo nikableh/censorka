@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -258,10 +257,7 @@ private fun RulerBand(
                         Modifier
                             .size(Sizes.control)
                             .background(overlay.paper, CircleShape)
-                            .semantics {
-                                contentDescription = rotate
-                                role = Role.Button
-                            },
+                            .semantics { contentDescription = rotate },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(R.drawable.ic_rotate), null, tint = overlay.ink, modifier = Modifier.size(IconSizes.medium))

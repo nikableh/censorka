@@ -1,13 +1,18 @@
 package moe.nikableh.censorka.editor
 
+import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -39,6 +44,7 @@ class EditorRulerTest {
     private val rotations = mutableListOf<Float>()
     private val matches = mutableListOf<Pair<Point, Point>>()
     private val ticks = mutableListOf<HapticFeedbackType>()
+    private var angleClicks = 0
 
     private val haptics =
         object : HapticFeedback {
@@ -62,6 +68,7 @@ class EditorRulerTest {
                                 ruler =
                                     RulerActions(
                                         onRotate = { rotations += it },
+                                        onAngleClick = { angleClicks++ },
                                         onMatchAngleFinish = { from, to, _ -> matches += from to to },
                                     ),
                             ),
@@ -72,13 +79,9 @@ class EditorRulerTest {
         }
     }
 
-    private fun ready(ruler: RulerState) = EditorFixtures.ready(EditorFixtures.idleHistory, ruler = ruler).copy(snapToLayers = false)
+    private val resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
-    @Test
-    fun twistSnapsTheRulerAndLeavesTheView() {
-        show(ready(RulerState(isOn = true)))
-        // The ruler starts at the image centre, which the editor puts near the screen centre
-        val reach = 200f
+    private fun twist(reach: Float = 200f) {
         compose.onRoot().performTouchInput {
             down(0, center - Offset(reach, 0f))
             down(1, center + Offset(reach, 0f))
@@ -98,12 +101,68 @@ class EditorRulerTest {
             up(0)
         }
         compose.waitForIdle()
+    }
+
+    private fun ready(ruler: RulerState) = EditorFixtures.ready(EditorFixtures.idleHistory, ruler = ruler).copy(snapToLayers = false)
+
+    @Test
+    fun twistSnapsTheRulerAndLeavesTheView() {
+        show(ready(RulerState(isOn = true)))
+        // The ruler starts at the image centre, which the editor puts near the screen centre
+        twist()
         assertEquals(listOf(30f), rotations)
         assertEquals(0f, viewState.rotationDegrees, 0f)
         assertEquals(1f, viewState.zoom, 0f)
         assertTrue(strokes.isEmpty())
         // 0 to 15 and 15 to 30, each at the 15 degree step's tick
         assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.SegmentTick), ticks)
+    }
+
+    @Test
+    fun twistWithHapticsOffTicksNothing() {
+        show(ready(RulerState(isOn = true)).copy(hapticTickOnSnap = false))
+        twist()
+        assertEquals(listOf(30f), rotations)
+        assertTrue(ticks.isEmpty())
+    }
+
+    @Test
+    fun handleDragTurnsTheRulerAboutItsCentre() {
+        show(ready(RulerState(isOn = true)))
+        val handle =
+            compose
+                .onNodeWithContentDescription(
+                    resources.getString(R.string.ruler_rotate),
+                ).fetchSemanticsNode()
+                .boundsInRoot.center
+        val grip =
+            compose
+                .onNodeWithContentDescription(resources.getString(R.string.ruler_move))
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        // The ruler turns about its centre, halfway between the grip and the handle
+        val pivot = (grip + handle) / 2f
+        val reach = handle.x - pivot.x
+        compose.onRoot().performTouchInput {
+            down(0, handle)
+            for (step in 1..8) {
+                val radians = Math.toRadians(47.0 * step / 8)
+                moveTo(0, pivot + Offset(reach * cos(radians).toFloat(), -reach * sin(radians).toFloat()))
+            }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(45f), rotations)
+        assertTrue(strokes.isEmpty())
+    }
+
+    @Test
+    fun angleChipOpensTheDialog() {
+        show(ready(RulerState(isOn = true)))
+        compose.onNodeWithContentDescription(resources.getQuantityString(R.plurals.ruler_angle_description, 0, 0)).performClick()
+        compose.waitForIdle()
+        assertEquals(1, angleClicks)
+        assertTrue(strokes.isEmpty())
     }
 
     @Test
