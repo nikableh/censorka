@@ -339,12 +339,12 @@ internal fun StyleDto.toDomain(): RedactionStyle =
 
 private const val MAX_RGB = 0xFFFFFF
 
-private fun formatColor(rgb: Int): String {
+internal fun formatColor(rgb: Int): String {
     if (rgb !in 0..MAX_RGB) throw FormatException("Colour is not opaque 0xRRGGBB")
     return "#" + rgb.toString(16).uppercase().padStart(6, '0')
 }
 
-private fun parseColor(text: String): Int {
+internal fun parseColor(text: String): Int {
     val digits = text.removePrefix("#")
     if (text.length != 7 || !text.startsWith('#') || !digits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
         throw FormatException("Bad colour $text")

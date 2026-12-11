@@ -2,6 +2,8 @@ package moe.nikableh.censorka.domain.settings
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.RedactionStyle
 
 @Serializable
 enum class ThemeMode {
@@ -50,8 +52,10 @@ object SnapSteps {
     fun coerce(degrees: Int): Int = if (degrees in all) degrees else DEFAULT
 }
 
-/** The settings file. A format change bumps [formatVersion] and adds a fixture. */
-@Serializable
+/**
+ * Everything in the settings file. The file format lives in `data/settings`, and a change to it bumps
+ * [FORMAT_VERSION] and adds a fixture.
+ */
 data class Settings(
     val formatVersion: Int = FORMAT_VERSION,
     val themeMode: ThemeMode = ThemeMode.System,
@@ -61,8 +65,14 @@ data class Settings(
     val hapticTickOnSnap: Boolean = true,
     val snapToLayers: Boolean = true,
     val loupe: Boolean = true,
+    /** The style new layers start with. The editor writes it back when its style sheet closes. */
+    val defaultStyle: RedactionStyle = RedactionStyle.Solid(),
+    /** The editor writes it back when its brush sheet closes. */
+    val defaultBrush: Brush = Brush(),
+    /** Picked and custom solid colours, newest first, at most [RecentColours.MAX]. */
+    val recentColours: List<Int> = emptyList(),
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 1
+        const val FORMAT_VERSION: Int = 2
     }
 }

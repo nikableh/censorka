@@ -7,6 +7,10 @@ import androidx.datastore.core.okio.OkioStorage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
@@ -22,6 +26,21 @@ import kotlin.test.assertTrue
 
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
+
+    private val version2 =
+        Settings(
+            formatVersion = 2,
+            themeMode = ThemeMode.Light,
+            saveTarget = SaveTarget.Overwrite,
+            defaultFormat = DefaultFormat.Png,
+            snapStepDegrees = 5,
+            hapticTickOnSnap = true,
+            snapToLayers = false,
+            loupe = true,
+            defaultStyle = RedactionStyle.Pixelate(0.5f),
+            defaultBrush = Brush(width = 40f, tip = TipShape.Square, caps = EndCaps.Flat, fixedSizeOnScreen = true),
+            recentColours = listOf(0xEDEBE3, 0x1C2B3A),
+        )
 
     private suspend fun decode(text: String): Settings = SettingsSerializer.readFrom(Buffer().writeUtf8(text))
 
@@ -45,9 +64,69 @@ class SettingsStoreTest {
         }
 
     @Test
+    fun version1FilesGetTheVersion2Defaults() =
+        runTest {
+            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v1.json".toPath()) { readUtf8() }
+            val settings = decode(fixture)
+            assertEquals(RedactionStyle.Solid(), settings.defaultStyle)
+            assertEquals(Brush(), settings.defaultBrush)
+            assertEquals(emptyList(), settings.recentColours)
+        }
+
+    @Test
+    fun readsTheVersion2Fixture() =
+        runTest {
+            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v2.json".toPath()) { readUtf8() }
+            assertEquals(version2, decode(fixture))
+        }
+
+    @Test
+    fun version2RoundTrips() =
+        runTest {
+            val buffer = Buffer()
+            SettingsSerializer.writeTo(version2, buffer)
+            assertEquals(version2, decode(buffer.readUtf8()))
+            for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
+                val out = Buffer()
+                SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
+                assertEquals(style, decode(out.readUtf8()).defaultStyle)
+            }
+        }
+
+    @Test
+    fun unreadableVersion2ValuesFallBackAloneAndKeepTheRest() =
+        runTest {
+            val settings =
+                decode(
+                    """
+                    {"formatVersion":2,"themeMode":"dark",
+                     "defaultStyle":{"type":"hologram"},
+                     "defaultBrush":{"width":"wide"},
+                     "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"]}
+                    """.trimIndent(),
+                )
+            assertEquals(ThemeMode.Dark, settings.themeMode)
+            assertEquals(RedactionStyle.Solid(), settings.defaultStyle)
+            assertEquals(Brush(), settings.defaultBrush)
+            // Black is a fixed swatch, the repeat drops, and the row keeps two
+            assertEquals(listOf(0xABCDEF, 0x111111), settings.recentColours)
+        }
+
+    @Test
+    fun outOfRangeVersion2ValuesAreClamped() =
+        runTest {
+            val settings =
+                decode(
+                    """{"formatVersion":2,"defaultStyle":{"type":"blur","strength":9},"defaultBrush":{"width":100000,"tip":"star"}}""",
+                )
+            assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
+            assertEquals(Brush(width = Brush.MAX_WIDTH), settings.defaultBrush)
+        }
+
+    @Test
     fun missingFieldsTakeDefaults() =
         runTest {
-            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":1,"themeMode":"light"}"""))
+            assertEquals(Settings(formatVersion = 1, themeMode = ThemeMode.Light), decode("""{"formatVersion":1,"themeMode":"light"}"""))
         }
 
     @Test
@@ -70,7 +149,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 1""" in text, text)
+            assertTrue(""""formatVersion": 2""" in text, text)
             assertEquals(Settings(loupe = false), decode(text))
         }
 
