@@ -69,6 +69,11 @@
     <string name="message_image_not_opened">Slika nije mogla da se otvori</string>
     <string name="message_image_not_supported">Ovaj format slike nije podržan</string>
     <string name="message_shared_image_not_opened">Druga slika se još otvarala, pa podeljena slika nije otvorena</string>
+    <string name="message_template_not_saved">Šablon nije mogao da se sačuva</string>
+    <string name="message_template_not_renamed">Šablon nije mogao da se preimenuje</string>
+    <string name="message_template_not_deleted">Šablon nije mogao da se obriše</string>
+    <string name="message_template_deleted">Šablon „%1$s“ je obrisan</string>
+    <string name="message_template_not_restored">Šablon nije mogao da se vrati</string>
     <!-- editor -->
     <string name="editor_close_image">Zatvori sliku</string>
     <string name="editor_undo">Opozovi</string>
@@ -156,6 +161,8 @@
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
     <string name="reason_layer_name_too_long">Naziv je duži od 64 znaka</string>
+    <string name="reason_template_name_too_long">Naziv je duži od 64 znaka</string>
+    <string name="reason_crop_open">Prvo primenite ili otkažite opsecanje</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Veličina četkice %d piksel</item>
         <item quantity="few">Veličina četkice %d piksela</item>

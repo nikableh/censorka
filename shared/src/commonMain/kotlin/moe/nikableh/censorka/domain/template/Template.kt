@@ -14,7 +14,12 @@ data class Template(
     val name: String,
     val imageSize: ImageSize,
     val layers: List<TemplateLayer>,
-)
+) {
+    companion object {
+        /** The same limit as layer names, for the same reason. */
+        const val MAX_NAME_LENGTH: Int = 64
+    }
+}
 
 data class TemplateLayer(
     val shape: LayerShape,

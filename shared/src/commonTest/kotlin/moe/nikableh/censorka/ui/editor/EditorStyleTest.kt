@@ -32,6 +32,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -95,7 +96,14 @@ class EditorStyleTest {
         drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
         drafts.saved.clear()
         val settingsRepository = FakeSettingsRepository(settings)
-        val viewModel = EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeTemplateRepository(emptyList()), settingsRepository)
+        val viewModel =
+            EditorViewModel(
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                FakeTemplateRepository(emptyList()),
+                settingsRepository,
+                CountingIds(),
+            )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
         return Editor(viewModel, drafts, settingsRepository)

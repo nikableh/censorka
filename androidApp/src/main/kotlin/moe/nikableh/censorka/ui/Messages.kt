@@ -35,6 +35,11 @@ fun UserMessage.text(): String =
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
         MessageKey.SharedImageNotOpened -> stringResource(R.string.message_shared_image_not_opened)
+        MessageKey.TemplateNotSaved -> stringResource(R.string.message_template_not_saved)
+        MessageKey.TemplateNotRenamed -> stringResource(R.string.message_template_not_renamed)
+        MessageKey.TemplateNotDeleted -> stringResource(R.string.message_template_not_deleted)
+        MessageKey.TemplateDeleted -> stringResource(R.string.message_template_deleted, *args.toTypedArray())
+        MessageKey.TemplateNotRestored -> stringResource(R.string.message_template_not_restored)
     }
 
 /** The reason an action is refused, shown in a tooltip or under the control. */
@@ -61,6 +66,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
             UnavailableReason.ImageOpening -> R.string.reason_image_opening
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
+            UnavailableReason.TemplateNameTooLong -> R.string.reason_template_name_too_long
+            UnavailableReason.CropOpen -> R.string.reason_crop_open
         },
     )
 

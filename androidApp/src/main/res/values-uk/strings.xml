@@ -70,6 +70,11 @@
     <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
     <string name="message_image_not_supported">Цей формат зображень не підтримується</string>
     <string name="message_shared_image_not_opened">Інше зображення ще відкривалося, тому надіслане не відкрито</string>
+    <string name="message_template_not_saved">Не вдалося зберегти шаблон</string>
+    <string name="message_template_not_renamed">Не вдалося перейменувати шаблон</string>
+    <string name="message_template_not_deleted">Не вдалося видалити шаблон</string>
+    <string name="message_template_deleted">Шаблон «%1$s» видалено</string>
+    <string name="message_template_not_restored">Не вдалося повернути шаблон</string>
     <!-- editor -->
     <string name="editor_close_image">Закрити зображення</string>
     <string name="editor_undo">Скасувати</string>
@@ -157,6 +162,8 @@
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
     <string name="reason_layer_name_too_long">Назва довша за 64 символи</string>
+    <string name="reason_template_name_too_long">Назва довша за 64 символи</string>
+    <string name="reason_crop_open">Спершу застосуйте або скасуйте обрізання</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Розмір пензля %d піксель</item>
         <item quantity="few">Розмір пензля %d пікселі</item>

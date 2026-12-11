@@ -29,6 +29,8 @@ import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsSerializer
 import moe.nikableh.censorka.data.template.FileTemplateRepository
 import moe.nikableh.censorka.data.template.TemplateRepository
+import moe.nikableh.censorka.domain.id.IdGenerator
+import moe.nikableh.censorka.domain.id.RandomIdGenerator
 import moe.nikableh.censorka.domain.render.MaskRasterizer
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceRegionReaders
@@ -59,6 +61,9 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     val DataStoreSettingsRepository.bind: SettingsRepository
+
+    @Binds
+    val RandomIdGenerator.bind: IdGenerator
 
     @Binds
     @IntoMap

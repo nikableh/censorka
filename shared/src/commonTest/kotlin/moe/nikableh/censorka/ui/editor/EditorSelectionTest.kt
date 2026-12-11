@@ -29,6 +29,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -82,6 +83,7 @@ class EditorSelectionTest {
                 Autosaver(drafts, backgroundScope),
                 FakeTemplateRepository(emptyList()),
                 FakeSettingsRepository(settings),
+                CountingIds(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()

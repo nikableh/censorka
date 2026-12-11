@@ -52,4 +52,10 @@ enum class UnavailableReason {
 
     /** The rename field holds more than [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] characters. */
     LayerNameTooLong,
+
+    /** The template name field holds more than [moe.nikableh.censorka.domain.template.Template.MAX_NAME_LENGTH] characters. */
+    TemplateNameTooLong,
+
+    /** Undo, redo and history jumps while crop and straighten is open. Apply or Cancel first. */
+    CropOpen,
 }

@@ -29,6 +29,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.template.Template
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -82,7 +83,13 @@ class EditorViewModelTest {
         if (draft != null) drafts.save(draft)
         drafts.saved.clear()
         val viewModel =
-            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeTemplateRepository(templates), FakeSettingsRepository(settings))
+            EditorViewModel(
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                FakeTemplateRepository(templates),
+                FakeSettingsRepository(settings),
+                CountingIds(),
+            )
         backgroundScope.collect(viewModel)
         return Editor(viewModel, drafts)
     }

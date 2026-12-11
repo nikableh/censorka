@@ -75,6 +75,11 @@
     <string name="message_image_not_opened">The image could not be opened</string>
     <string name="message_image_not_supported">This image format is not supported</string>
     <string name="message_shared_image_not_opened">Another image was still opening, so the shared one was not opened</string>
+    <string name="message_template_not_saved">The template could not be saved</string>
+    <string name="message_template_not_renamed">The template could not be renamed</string>
+    <string name="message_template_not_deleted">The template could not be deleted</string>
+    <string name="message_template_deleted">%1$s deleted</string>
+    <string name="message_template_not_restored">The template could not be put back</string>
     <!-- editor -->
     <string name="editor_zoom" translatable="false">%1$d%%</string>
     <string name="editor_rotation" translatable="false">%1$d°</string>
@@ -168,6 +173,8 @@
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
     <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
+    <string name="reason_template_name_too_long">The name is longer than 64 characters</string>
+    <string name="reason_crop_open">Apply or cancel the crop first</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Brush size %d pixel</item>
         <item quantity="other">Brush size %d pixels</item>

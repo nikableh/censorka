@@ -261,7 +261,8 @@ fun EditorRoute(
                             onCheck = viewModel::onLayerChecked,
                             onReorder = viewModel::onLayerReordered,
                             onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
-                            onSaveTemplateClick = viewModel::onSaveTemplateClicked,
+                            // Frame 40's dialog is drawn in the next step, until then the button stays inert
+                            onSaveTemplateClick = {},
                         ),
                 )
             },

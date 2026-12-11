@@ -69,6 +69,11 @@
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
     <string name="message_shared_image_not_opened">Друга слика се још отварала, па подељена слика није отворена</string>
+    <string name="message_template_not_saved">Шаблон није могао да се сачува</string>
+    <string name="message_template_not_renamed">Шаблон није могао да се преименује</string>
+    <string name="message_template_not_deleted">Шаблон није могао да се обрише</string>
+    <string name="message_template_deleted">Шаблон „%1$s“ је обрисан</string>
+    <string name="message_template_not_restored">Шаблон није могао да се врати</string>
     <!-- editor -->
     <string name="editor_close_image">Затвори слику</string>
     <string name="editor_undo">Опозови</string>
@@ -156,6 +161,8 @@
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
     <string name="reason_layer_name_too_long">Назив је дужи од 64 знака</string>
+    <string name="reason_template_name_too_long">Назив је дужи од 64 знака</string>
+    <string name="reason_crop_open">Прво примените или откажите опсецање</string>
     <plurals name="editor_brush_size_description">
         <item quantity="one">Величина четкице %d пиксел</item>
         <item quantity="few">Величина четкице %d пиксела</item>

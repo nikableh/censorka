@@ -36,6 +36,7 @@ import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -63,10 +64,16 @@ import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.StyleSession
+import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.template.Template
+import moe.nikableh.censorka.domain.template.TemplateApplied
+import moe.nikableh.censorka.domain.template.TemplateFromDocument
+import moe.nikableh.censorka.domain.template.applyTo
 import moe.nikableh.censorka.domain.template.availabilityFor
+import moe.nikableh.censorka.domain.template.toTemplate
+import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -80,17 +87,22 @@ import kotlin.math.roundToInt
 class EditorViewModel(
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
-    templates: TemplateRepository,
+    private val templates: TemplateRepository,
     private val settings: SettingsRepository,
+    private val ids: IdGenerator,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
     private val controls = MutableStateFlow(Controls())
+
+    /** The latest templates, for the actions that need a whole template. Live while the screen collects [uiState]. */
+    private val templateList: StateFlow<List<Template>> =
+        templates.templates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val uiState: StateFlow<EditorUiState> =
         combine(
             session.onStart { load() },
             controls,
-            templates.templates,
+            templateList,
             settings.settings,
             autosaver.lastWriteFailed,
         ) { session, controls, templates, settings, writeFailed ->
@@ -103,9 +115,13 @@ class EditorViewModel(
 
     // Closing and leaving
 
-    /** The back arrow and system back. */
+    /** The back arrow and system back. While crop is open, back leaves crop and keeps the image. */
     fun onCloseClicked() {
         if (controls.value.closing) return
+        if (controls.value.crop != null) {
+            onCropCancelled()
+            return
+        }
         val draft = openDraft() ?: return
         if (draft.hasUnexportedChanges) {
             controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
@@ -131,14 +147,14 @@ class EditorViewModel(
 
     // History
 
-    fun onUndoClicked() = changeHistory { it.undo() }
+    fun onUndoClicked() = moveInHistory { it.undo() }
 
-    fun onRedoClicked() = changeHistory { it.redo() }
+    fun onRedoClicked() = moveInHistory { it.redo() }
 
     /** A long press on Undo. */
     fun onHistoryClicked() = openSheet(EditorSheet.History)
 
-    fun onHistoryStepClicked(index: Int) = changeHistory { it.jumpTo(index) }
+    fun onHistoryStepClicked(index: Int) = moveInHistory { it.jumpTo(index) }
 
     // Toolbar
 
@@ -152,7 +168,25 @@ class EditorViewModel(
         controls.update { it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn).leavingMatch()) }
     }
 
-    fun onCropClicked() {}
+    /**
+     * Opens frame 12 on the document's transform. The open sheet closes, and the live selection, the selected layer,
+     * match angle and the eyedropper end, since the crop has the canvas to itself.
+     */
+    fun onCropClicked() {
+        if (!canEdit() || controls.value.crop != null) return
+        leaveSheet()
+        clearSelection()
+        selectLayer(null)
+        val document = openDraft()?.history?.document ?: return
+        controls.update {
+            it.copy(
+                crop = CropState(CropEdit.from(document.imageSize, document.transform)),
+                ruler = it.ruler.leavingMatch(),
+                pickingColour = false,
+                dialog = null,
+            )
+        }
+    }
 
     fun onStyleClicked() = openSheet(EditorSheet.Style)
 
@@ -248,7 +282,7 @@ class EditorViewModel(
         if (points.isEmpty() || points.any { !it.isFinite }) return
         val ready = uiState.value as? EditorUiState.Ready ?: return
         val ruler = controls.value.ruler
-        if (ready.crop != null || ruler.matchingAngle) return
+        if (controls.value.crop != null || ruler.matchingAngle) return
         val brush = controls.value.brush ?: ready.brush
         val style = controls.value.newLayerStyle ?: ready.newLayerStyle
         val drawn =
@@ -577,44 +611,141 @@ class EditorViewModel(
         controls.update { it.copy(checked = emptySet()) }
     }
 
-    fun onSaveTemplateClicked() {}
+    /**
+     * Save as template in the layers panel opens frame 40 over it, with an empty name. Refused with no visible layer,
+     * as [LayersPanelState.saveAsTemplate] says.
+     */
+    fun onSaveTemplateClicked() {
+        if (!canEdit() || controls.value.crop != null) return
+        val document = openDraft()?.history?.document ?: return
+        val visible = document.layers.count { !it.hidden }
+        if (visible == 0) return
+        controls.update {
+            it.copy(dialog = EditorDialog.SaveTemplate(document.imageSize, visible, "", unavailable(UnavailableReason.TemplateNameEmpty)))
+        }
+    }
 
     // Templates, frames 21 to 23 and 41
 
-    fun onTemplateApplyClicked(id: String) {}
+    /**
+     * Apply on a picker row or the offer chip adds every layer of the template on top, marked for review, as one
+     * step. The picker closes. A template saved from another size is refused, as its [TemplateRow.apply] says.
+     */
+    fun onTemplateApplyClicked(id: String) {
+        if (!canEdit() || controls.value.crop != null) return
+        val template = templateList.value.firstOrNull { it.id == id } ?: return
+        val document = openDraft()?.history?.document ?: return
+        val applied = template.applyTo(document) as? TemplateApplied.Applied ?: return
+        if (controls.value.sheet == EditorSheet.Templates) leaveSheet()
+        clearSelection()
+        selectLayer(null)
+        changeHistory { it.record(HistoryLabel.ApplyTemplate(template.name, applied.layers.size), applied.document) }
+    }
 
     fun onTemplateOfferDismissed() {
         controls.update { it.copy(offerDismissed = true) }
     }
 
-    fun onTemplateReviewDoneClicked() {}
+    /**
+     * Undo on frame 23's chip goes back to just below the latest template apply, so it takes all of that template's
+     * layers away at once even after later edits, which stay reachable by redo. With the apply as the current step it
+     * is the same as Undo.
+     */
+    fun onTemplateReviewUndoClicked() {
+        if (controls.value.crop != null) return
+        val history = openDraft()?.history ?: return
+        if (history.document.layersInReview.isEmpty()) return
+        val applied = history.latestApply() ?: return
+        moveInHistory { it.jumpTo(applied - 1) }
+    }
 
-    fun onTemplateRenameClicked(id: String) {}
+    /** Done on frame 23's chip clears the review mark on every layer that has it, as one step. */
+    fun onTemplateReviewDoneClicked() {
+        if (!canEdit() || controls.value.crop != null) return
+        val inReview =
+            openDraft()
+                ?.history
+                ?.document
+                ?.layersInReview
+                .orEmpty()
+        if (inReview.isEmpty()) return
+        val ids = inReview.mapTo(mutableSetOf()) { it.id }
+        changeHistory { it.record(HistoryLabel.ReviewTemplateLayers(inReview.size), it.document.markReviewed(ids)) }
+    }
 
-    fun onTemplateDeleteClicked(id: String) {}
+    /** Rename in frame 41's row menu opens a name dialog on the template's name. */
+    fun onTemplateRenameClicked(id: String) {
+        if (controls.value.closing) return
+        val template = templateList.value.firstOrNull { it.id == id } ?: return
+        controls.update {
+            it.copy(dialog = EditorDialog.RenameTemplate(id, template.name, Availability.Available).withText(template.name))
+        }
+    }
 
-    // Crop, frame 12
+    /**
+     * Delete in frame 41's row menu asks nothing. It deletes at once and shows a transient message with Undo, which
+     * [onUserMessageActionClicked] handles.
+     */
+    fun onTemplateDeleteClicked(id: String) {
+        if (controls.value.closing) return
+        val list = templateList.value
+        val index = list.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val template = list[index]
+        viewModelScope.launch {
+            if (templates.delete(id)) {
+                controls.update {
+                    it.copy(
+                        deletedTemplate = DeletedTemplate(template, index),
+                        userMessage = UserMessage(MessageKey.TemplateDeleted, listOf(template.name), action = MessageAction.Undo),
+                    )
+                }
+            } else {
+                showFailure(MessageKey.TemplateNotDeleted)
+            }
+        }
+    }
 
-    fun onCropTurnLeftClicked() {}
+    // Crop, frame 12. Nothing here is history until Apply.
 
-    fun onCropTurnRightClicked() {}
+    fun onCropTurnLeftClicked() = editCrop { it.turnedLeft() }
 
-    fun onCropFlipHorizontalClicked() {}
+    fun onCropTurnRightClicked() = editCrop { it.turnedRight() }
 
-    fun onCropFlipVerticalClicked() {}
+    /** Mirrors the image left to right as shown. */
+    fun onCropFlipHorizontalClicked() = editCrop { it.flippedHorizontally() }
 
-    fun onCropStraightenChanged(degrees: Float) {}
+    /** Mirrors the image top to bottom as shown. */
+    fun onCropFlipVerticalClicked() = editCrop { it.flippedVertically() }
 
-    fun onCropAspectSelected(aspect: AspectPreset) {}
+    /**
+     * The straighten slider, in degrees clockwise, clamped to 45 either way. The app may call it during the drag,
+     * since nothing is recorded until Apply. The crop shrinks to stay inside the turned image.
+     */
+    fun onCropStraightenChanged(degrees: Float) = editCrop { it.straightened(degrees) }
 
-    /** A crop handle drag ended. [rect] is in oriented image pixels. */
-    fun onCropRectChanged(rect: Rect) {}
+    fun onCropAspectSelected(aspect: AspectPreset) = editCrop { it.withAspect(aspect) }
 
-    fun onCropResetClicked() {}
+    /**
+     * A crop frame drag ended. [rect] is in oriented image pixels, the frame of [CropState.rect]. It is kept inside the
+     * image, cut to the aspect preset and fitted inside the straightened image, as [CropEdit.constrained] showed it.
+     */
+    fun onCropRectChanged(rect: Rect) = editCrop { it.withFrame(rect) }
 
-    fun onCropApplyClicked() {}
+    /** Back to the image as opened: no crop, straighten, turns or flips, and Free. Apply still records it. */
+    fun onCropResetClicked() = editCrop { it.reset() }
 
-    fun onCropCancelled() {}
+    /** Records the session as one Crop step and closes it. Layers keep their source geometry and move with the image. */
+    fun onCropApplyClicked() {
+        val crop = controls.value.crop ?: return
+        if (!canEdit()) return
+        controls.update { it.copy(crop = null) }
+        changeHistory { it.record(HistoryLabel.Crop, it.document.copy(transform = crop.transform)) }
+    }
+
+    fun onCropCancelled() {
+        controls.update { it.copy(crop = null) }
+    }
 
     // Dialogs and messages
 
@@ -648,8 +779,21 @@ class EditorViewModel(
                 changeLayer(dialog.layerId) { layer -> HistoryLabel.Rename(layer.ref, name) to layer.copy(name = name) }
             }
 
-            // The other dialogs arrive with their tools
-            else -> {
+            is EditorDialog.SaveTemplate -> {
+                if (!dialog.confirm.isAvailable) return
+                saveTemplate(dialog.text)
+            }
+
+            is EditorDialog.RenameTemplate -> {
+                if (!dialog.confirm.isAvailable) return
+                val name = dialog.text.trim()
+                controls.update { it.copy(dialog = null) }
+                viewModelScope.launch {
+                    if (!templates.rename(dialog.templateId, name)) showFailure(MessageKey.TemplateNotRenamed)
+                }
+            }
+
+            is EditorDialog.CloseConfirm, null -> {
                 Unit
             }
         }
@@ -659,9 +803,21 @@ class EditorViewModel(
         controls.update { it.copy(dialog = null) }
     }
 
+    /** The message went away, by timing out, a dismiss or after its action. An Undo not taken by then is gone. */
     fun onUserMessageShown() {
         controls.update {
-            if (it.userMessage != null) it.copy(userMessage = null) else it.copy(saveFailureShown = true)
+            if (it.userMessage != null) it.copy(userMessage = null, deletedTemplate = null) else it.copy(saveFailureShown = true)
+        }
+    }
+
+    /** The action button on the current message. Undo on a deleted template puts it back where it was in the list. */
+    fun onUserMessageActionClicked() {
+        val current = controls.value
+        if (current.userMessage?.action != MessageAction.Undo) return
+        val deleted = current.deletedTemplate ?: return
+        controls.update { it.copy(userMessage = null, deletedTemplate = null) }
+        viewModelScope.launch {
+            if (!templates.restore(deleted.template, deleted.index)) showFailure(MessageKey.TemplateNotRestored)
         }
     }
 
@@ -774,7 +930,36 @@ class EditorViewModel(
         autosaver.submit(updated)
     }
 
+    /** Undo, redo and history jumps, which wait while crop is open, as [HistoryState.undo] says then. */
+    private fun moveInHistory(change: (History) -> History) {
+        if (controls.value.crop != null) return
+        changeHistory(change)
+    }
+
+    private fun editCrop(change: (CropEdit) -> CropEdit) {
+        if (controls.value.closing) return
+        controls.update { state -> state.crop?.let { state.copy(crop = CropState(change(it.edit))) } ?: state }
+    }
+
+    /**
+     * Writes a template of the visible layers. The dialog closes at once, and a failed write shows a sticky message.
+     * The template is not offered back to this image, since it was made from it.
+     */
+    private fun saveTemplate(name: String) {
+        val document = openDraft()?.history?.document ?: return
+        val template = (document.toTemplate(name, ids.newId()) as? TemplateFromDocument.Created)?.template ?: return
+        controls.update { it.copy(dialog = null, offerDismissed = true) }
+        viewModelScope.launch {
+            if (!templates.add(template)) showFailure(MessageKey.TemplateNotSaved)
+        }
+    }
+
+    private fun showFailure(key: MessageKey) {
+        controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky), deletedTemplate = null) }
+    }
+
     private fun openSheet(sheet: EditorSheet) {
+        if (controls.value.crop != null) return
         leaveSheet()
         val memory =
             when (sheet) {
@@ -961,10 +1146,23 @@ class EditorViewModel(
             pickingColour = controls.pickingColour && sheet != null,
             styleSheet = styleSheetState(sheet, document, newLayerStyle),
             recentColours = controls.recentColours ?: settings.recentColours,
-            history = history.toHistoryState(),
+            history =
+                history.toHistoryState().let {
+                    if (controls.crop ==
+                        null
+                    ) {
+                        it
+                    } else {
+                        it.copy(undo = unavailable(UnavailableReason.CropOpen), redo = unavailable(UnavailableReason.CropOpen))
+                    }
+                },
             sheet = sheet,
-            // A rename whose layer went away with an undo has nothing left to rename
-            dialog = controls.dialog.takeUnless { it is EditorDialog.RenameLayer && document.layer(it.layerId) == null },
+            // A rename whose layer or template went away has nothing left to rename
+            dialog =
+                controls.dialog.takeUnless { dialog ->
+                    (dialog is EditorDialog.RenameLayer && document.layer(dialog.layerId) == null) ||
+                        (dialog is EditorDialog.RenameTemplate && templates.none { it.id == dialog.templateId })
+                },
             userMessage =
                 controls.userMessage
                     ?: UserMessage(
@@ -1040,6 +1238,12 @@ class EditorViewModel(
         )
     }
 
+    /** [index] is where it was in the whole saved list, so Undo puts it back in the same place. */
+    private data class DeletedTemplate(
+        val template: Template,
+        val index: Int,
+    )
+
     private sealed interface Session {
         data object NotLoaded : Session
 
@@ -1104,6 +1308,8 @@ class EditorViewModel(
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
         val offerDismissed: Boolean = false,
+        /** The template the current message can undo the delete of. */
+        val deletedTemplate: DeletedTemplate? = null,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
         /** The close step is deleting the draft. History changes wait it out, since the image is going away. */
@@ -1143,9 +1349,12 @@ private fun Template.toRow(size: ImageSize): TemplateRow =
 private fun History.templateReview(): TemplateReview? {
     val count = document.layersInReview.size
     if (count == 0) return null
-    val label = steps.subList(0, current + 1).lastOrNull { it.label is HistoryLabel.ApplyTemplate }?.label as? HistoryLabel.ApplyTemplate
+    val label = latestApply()?.let { steps[it].label } as? HistoryLabel.ApplyTemplate
     return label?.let { TemplateReview(it.templateName, count) }
 }
+
+/** The index of the latest template apply at or below the current step. */
+private fun History.latestApply(): Int? = (current downTo 1).firstOrNull { steps[it].label is HistoryLabel.ApplyTemplate }
 
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 
@@ -1165,17 +1374,27 @@ private fun EditorDialog.withText(text: String): EditorDialog =
         }
 
         is EditorDialog.SaveTemplate -> {
-            copy(text = text, confirm = availableIf(text.isNotBlank(), UnavailableReason.TemplateNameEmpty))
+            copy(text = text, confirm = templateNameAvailability(text))
         }
 
         is EditorDialog.RenameTemplate -> {
-            copy(text = text, confirm = availableIf(text.isNotBlank(), UnavailableReason.TemplateNameEmpty))
+            copy(text = text, confirm = templateNameAvailability(text))
         }
 
         is EditorDialog.CustomColour -> {
             copy(text = text, confirm = availableIf(HEX_COLOUR.matches(text.trim().removePrefix("#")), UnavailableReason.ColourHexInvalid))
         }
     }
+
+/** Names are trimmed, must not be empty and keep to [Template.MAX_NAME_LENGTH]. */
+private fun templateNameAvailability(text: String): Availability {
+    val name = text.trim()
+    return when {
+        name.isEmpty() -> unavailable(UnavailableReason.TemplateNameEmpty)
+        name.length > Template.MAX_NAME_LENGTH -> unavailable(UnavailableReason.TemplateNameTooLong)
+        else -> Availability.Available
+    }
+}
 
 private fun availableIf(
     ok: Boolean,

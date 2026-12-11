@@ -1,0 +1,258 @@
+package moe.nikableh.censorka.ui.editor
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.settings.FakeSettingsRepository
+import moe.nikableh.censorka.data.template.FakeTemplateRepository
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.assertClose
+import moe.nikableh.censorka.domain.geometry.rectangle
+import moe.nikableh.censorka.domain.geometry.sourceToOutput
+import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.id.CountingIds
+import moe.nikableh.censorka.domain.settings.Settings
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EditorCropTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val size = ImageSize(1080, 1440)
+    private val bar = LayerShape.Stroke(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, TipShape.Round, EndCaps.Round)
+    private val box = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(300f, 600f, 700f, 900f))))
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private class Editor(
+        val viewModel: EditorViewModel,
+    ) {
+        fun ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
+
+        fun crop(): CropState = assertNotNull(ready().crop)
+    }
+
+    private suspend fun TestScope.editor(transform: ImageTransform = ImageTransform()): Editor {
+        var document = Document(size, transform)
+        document = document.addLayer(bar, RedactionStyle.Solid()).first
+        document = document.addLayer(box, RedactionStyle.Blur()).first
+        val drafts = FakeDraftRepository()
+        drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
+        val viewModel =
+            EditorViewModel(
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                FakeTemplateRepository(),
+                FakeSettingsRepository(Settings()),
+                CountingIds(),
+            )
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        return Editor(viewModel)
+    }
+
+    @Test
+    fun openingCropClosesTheSheetAndHoldsHistory() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            editor.viewModel.onLayerSelected(LayerId(1))
+            editor.viewModel.onLayersClicked()
+            editor.viewModel.onCropClicked()
+            advanceUntilIdle()
+
+            val ready = editor.ready()
+            assertNull(ready.sheet)
+            assertNull(ready.selection.layer)
+            assertEquals(ImageTransform(), ready.crop?.transform)
+            assertEquals(Rect(0f, 0f, 1080f, 1440f), ready.crop?.rect)
+            assertEquals(Availability.Unavailable(UnavailableReason.CropOpen), ready.history.undo)
+            assertEquals(Availability.Unavailable(UnavailableReason.CropOpen), ready.history.redo)
+
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onLayersClicked()
+            advanceUntilIdle()
+            assertEquals(2, editor.ready().layerCount)
+            assertNull(editor.ready().sheet)
+        }
+
+    @Test
+    fun applyRecordsOneCropStepAndKeepsTheLayers() =
+        runTest(dispatcher) {
+            val editor = editor()
+            val layers = editor.ready().document.layers
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropTurnRightClicked()
+            editor.viewModel.onCropFlipHorizontalClicked()
+            editor.viewModel.onCropStraightenChanged(-2.5f)
+            editor.viewModel.onCropAspectSelected(AspectPreset.FourThree)
+            advanceUntilIdle()
+            val shown = editor.crop().transform
+            assertEquals(4f / 3f, editor.crop().aspectRatio)
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+
+            val ready = editor.ready()
+            assertNull(ready.crop)
+            assertEquals(shown, ready.document.transform)
+            assertEquals(1, ready.document.transform.quarterTurns)
+            assertTrue(ready.document.transform.flipVertical)
+            assertEquals(-2.5f, ready.document.transform.straightenDegrees)
+            assertEquals(AspectPreset.FourThree, ready.document.transform.aspect)
+            assertEquals(layers, ready.document.layers)
+            assertEquals(listOf(HistoryLabel.Crop), ready.history.rows.map { it.label })
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(ImageTransform(), editor.ready().document.transform)
+        }
+
+    @Test
+    fun layersMoveWithTheImage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropRectChanged(Rect(100f, 100f, 900f, 1100f))
+            editor.viewModel.onCropTurnRightClicked()
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+
+            val transform = editor.ready().document.transform
+            // The bar's left end, 100 px right of the crop's left and 100 px below its top, ends up at the right
+            assertClose(Point(900f, 0f), sourceToOutput(Point(100f, 200f), size, transform), 0.01f)
+        }
+
+    @Test
+    fun cancelAndAnUnchangedApplyRecordNothing() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropTurnLeftClicked()
+            editor.viewModel.onCropCancelled()
+            advanceUntilIdle()
+            assertNull(editor.ready().crop)
+            assertTrue(
+                editor
+                    .ready()
+                    .history.rows
+                    .isEmpty(),
+            )
+
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropTurnLeftClicked()
+            editor.viewModel.onCropTurnRightClicked()
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().crop)
+            assertTrue(
+                editor
+                    .ready()
+                    .history.rows
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun backLeavesCropAndKeepsTheImage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropTurnRightClicked()
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().crop)
+            assertNull(editor.ready().dialog)
+            assertEquals(false, editor.ready().closed)
+            assertEquals(ImageTransform(), editor.ready().document.transform)
+        }
+
+    @Test
+    fun resetGoesBackToTheImageAsOpened() =
+        runTest(dispatcher) {
+            val editor = editor(ImageTransform(quarterTurns = 1, straightenDegrees = 4f, crop = Rect(200f, 200f, 800f, 700f)))
+            editor.viewModel.onCropClicked()
+            advanceUntilIdle()
+            assertEquals(Rect(200f, 200f, 800f, 700f), editor.crop().rect)
+
+            editor.viewModel.onCropResetClicked()
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+            assertTrue(
+                editor
+                    .ready()
+                    .document.transform.isIdentity,
+            )
+            assertEquals(
+                HistoryLabel.Crop,
+                editor
+                    .ready()
+                    .history.rows
+                    .single()
+                    .label,
+            )
+        }
+
+    @Test
+    fun straightenKeepsTheCropInsideTheImage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropStraightenChanged(90f)
+            advanceUntilIdle()
+            assertEquals(45f, editor.crop().transform.straightenDegrees)
+            val rect = editor.crop().rect
+            assertTrue(rect.width < 1080f && rect.height < 1440f)
+            assertEquals(rect, editor.crop().transform.crop)
+        }
+
+    @Test
+    fun strokesAndTapsWaitWhileCropping() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), viewScale = 1f)
+            editor.viewModel.onImageLongPressed(Point(300f, 200f), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(2, editor.ready().layerCount)
+            assertNull(editor.ready().selection.layer)
+        }
+}
