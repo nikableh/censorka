@@ -61,7 +61,8 @@ fun EditorRoute(
         val bitmap = base ?: return@produceState
         val source = sampler ?: return@produceState
         val document = ready?.document ?: return@produceState
-        value = previewRendering.render(document, bitmap, source)
+        val rendered = previewRendering.render(document, bitmap, source)
+        if (rendered == null) viewModel.onImageUnreadable() else value = rendered
     }
     val images = remember(preview) { preview?.let { EditorImages(it.original.asImageBitmap(), it.redacted.asImageBitmap()) } }
     var comparing by remember { mutableStateOf(false) }

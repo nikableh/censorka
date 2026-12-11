@@ -8,6 +8,7 @@ import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
+import java.io.IOException
 
 /**
  * Decodes the draft's source and renders it for the editor preview and the restore card. The activity builds it once
@@ -34,9 +35,15 @@ class PreviewRendering(
         imageSize: ImageSize,
     ): SourceSampler? = samplers.open(path, imageSize)
 
+    /** Null when the source can no longer be read for smart fill. */
     suspend fun render(
         document: Document,
         base: Bitmap,
         sampler: SourceSampler,
-    ): PreviewImages = renderer.renderPreview(document, base, sampler, compute)
+    ): PreviewImages? =
+        try {
+            renderer.renderPreview(document, base, sampler, compute)
+        } catch (e: IOException) {
+            null
+        }
 }

@@ -56,7 +56,7 @@ class RedactionRenderer(
         target.write(pixels.argb)
     }
 
-    /** Draws every visible layer, bottom first, into [pixels] in place. */
+    /** Draws every visible layer, bottom first, into [pixels] in place. Throws [okio.IOException] when [smartFill] cannot read. */
     suspend fun render(
         document: Document,
         pixels: Pixels,
@@ -69,9 +69,11 @@ class RedactionRenderer(
 
     /**
      * What the user sees inside [rect], a rectangle of source pixels, at full resolution: the source with every
-     * visible layer drawn at its preview opacity. The eyedropper samples this. Blur, pixelate and smart fill depend on
-     * pixels outside [rect], so the read grows to every layer that reaches it, and to the layers under those. A read
-     * past [REGION_BUDGET] pixels is taken at a coarser step and scaled back up. Null when [rect] misses the image.
+     * visible layer drawn at its preview opacity. The eyedropper samples this. Blur and pixelate depend on pixels
+     * outside [rect], so the read grows to every blur or pixelate layer that reaches it, and to those under them. Solid
+     * and smart fill are the same colour wherever they are cut. A read past [REGION_BUDGET] pixels is taken at a
+     * coarser step and scaled back up, so a point over a large blur costs a render of that layer on every call. Null
+     * when [rect] misses the image. Throws [okio.IOException] when the source cannot be read.
      */
     suspend fun renderRegion(
         document: Document,
@@ -100,14 +102,14 @@ class RedactionRenderer(
             )
         }
 
-    /** [rect] plus the bounds of every layer that reaches it, repeated until nothing new reaches the area. */
+    /** [rect] plus the bounds of every blur or pixelate layer that reaches it, until nothing new reaches the area. */
     private fun readArea(
         layers: List<Layer>,
         rect: PixelRect,
         image: PixelRect,
     ): PixelRect {
         val areas =
-            layers.map {
+            layers.filter { it.style is RedactionStyle.Blur || it.style is RedactionStyle.Pixelate }.map {
                 it
                     .bounds()
                     ?.inflate(1f)

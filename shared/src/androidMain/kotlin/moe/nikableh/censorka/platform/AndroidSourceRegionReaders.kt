@@ -6,8 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.ExifOrientation
@@ -100,7 +99,7 @@ class AndroidSourceRegionReaders(
         private val dispatchers: AppDispatchers,
     ) : SourceRegionReader {
         private val stored = ImageSize(decoder.width, decoder.height)
-        private val mutex = Mutex()
+        private val guard = ReadGuard { decoder.recycle() }
 
         override val imageSize: ImageSize = orientation.orientedSize(stored)
 
@@ -117,15 +116,17 @@ class AndroidSourceRegionReaders(
                         inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
                     }
                 val bitmap =
-                    mutex.withLock {
-                        decoder.decodeRegion(android.graphics.Rect(area.left, area.top, area.right, area.bottom), options)
+                    guard.reading {
+                        synchronized(decoder) {
+                            decoder.decodeRegion(android.graphics.Rect(area.left, area.top, area.right, area.bottom), options)
+                        }
                     } ?: throw IOException("Region $area did not decode")
                 val pixels = bitmap.toPixels()
                 bitmap.recycle()
                 orientation.toOriented(pixels)
             }
 
-        override fun close() = decoder.recycle()
+        override fun close() = guard.close()
     }
 
     /**
@@ -138,6 +139,7 @@ class AndroidSourceRegionReaders(
         private val dispatchers: AppDispatchers,
     ) : SourceRegionReader {
         private val factor = bitmap.width.toFloat() / imageSize.width
+        private val guard = ReadGuard { bitmap.recycle() }
 
         override suspend fun read(
             rect: PixelRect,
@@ -153,7 +155,7 @@ class AndroidSourceRegionReaders(
                 val right = ceil(rect.right * factor).toInt().coerceIn(left + 1, bitmap.width)
                 val bottom = ceil(rect.bottom * factor).toInt().coerceIn(top + 1, bitmap.height)
                 val copy = IntArray((right - left) * (bottom - top))
-                bitmap.getPixels(copy, 0, right - left, left, top, right - left, bottom - top)
+                guard.reading { bitmap.getPixels(copy, 0, right - left, left, top, right - left, bottom - top) }
                 val out = IntArray(width * height)
                 for (y in 0 until height) {
                     val by = (((rect.top + (y + 0.5f) * span) * factor).toInt() - top).coerceIn(0, bottom - top - 1)
@@ -165,7 +167,7 @@ class AndroidSourceRegionReaders(
                 Pixels(width, height, out)
             }
 
-        override fun close() = bitmap.recycle()
+        override fun close() = guard.close()
     }
 
     private companion object {
@@ -174,6 +176,40 @@ class AndroidSourceRegionReaders(
         /** 64 MB of ARGB, a 16 MP photo at full size. */
         const val FALLBACK_BUDGET = 16L * 1024 * 1024
     }
+}
+
+/**
+ * Frees a reader's native memory on close, or after the read in progress when close comes during one, since the
+ * editor closes its sampler while a preview render may still be reading.
+ */
+private class ReadGuard(
+    private val release: () -> Unit,
+) {
+    private var closed = false
+    private var reads = 0
+
+    fun <T> reading(block: () -> T): T {
+        synchronized(this) {
+            if (closed) throw CancellationException("Reader closed")
+            reads++
+        }
+        try {
+            return block()
+        } finally {
+            synchronized(this) {
+                reads--
+                if (closed && reads == 0) release()
+            }
+        }
+    }
+
+    fun close() =
+        synchronized(this) {
+            if (!closed) {
+                closed = true
+                if (reads == 0) release()
+            }
+        }
 }
 
 private fun Bitmap.toPixels(): Pixels {

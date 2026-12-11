@@ -46,7 +46,9 @@ interface SourceRegionReader : AutoCloseable {
     /**
      * The pixels of [rect], which lies inside [imageSize]. [sampleSize] of 2 or more asks for every so many pixels
      * each way, for reads too large to hold at full size. The result may come back smaller than asked when the
-     * reader itself cannot hold the full image, so callers scale by the width they got.
+     * reader itself cannot hold the full image, so callers scale by the width they got. Throws [okio.IOException]
+     * when the region does not decode, and [kotlinx.coroutines.CancellationException] once the reader is closed.
+     * [close] may come while a read runs, and the memory goes once that read ends.
      */
     suspend fun read(
         rect: PixelRect,

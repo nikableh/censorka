@@ -16,7 +16,10 @@ import moe.nikableh.censorka.platform.AppDispatchers
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** The colour smart fill paints for a layer of [shape], as 0xAARRGGBB. Null when the shape covers no source pixel. */
+/**
+ * The colour smart fill paints for a layer of [shape], as 0xAARRGGBB. Null only when the shape covers no source pixel.
+ * A source that cannot be read throws [okio.IOException], so a failed read never leaves a layer undrawn.
+ */
 fun interface SmartFillColours {
     suspend fun colourOf(shape: LayerShape): Int?
 }
