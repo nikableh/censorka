@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.ui.start
 
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.ui.message.UserMessage
 
 data class StartUiState(
@@ -17,8 +18,16 @@ sealed interface DraftCard {
     /** Frame 15. */
     data class Restore(
         val layerCount: Int,
+        /** What the thumbnail draws. Null until the draft has been read, or when it no longer reads. */
+        val preview: DraftPreview? = null,
     ) : DraftCard
 
     /** Frame 29. */
     data object Damaged : DraftCard
 }
+
+/** The current document of the draft and its copy of the source, for the restore card's redacted thumbnail. */
+data class DraftPreview(
+    val document: Document,
+    val sourcePath: String,
+)

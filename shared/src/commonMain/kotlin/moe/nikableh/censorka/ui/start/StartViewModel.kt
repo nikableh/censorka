@@ -3,10 +3,12 @@ package moe.nikableh.censorka.ui.start
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.DraftRepository
@@ -18,6 +20,7 @@ import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Inject
 class StartViewModel(
     private val drafts: DraftRepository,
@@ -28,10 +31,10 @@ class StartViewModel(
     private val opening = MutableStateFlow(Opening.Idle)
 
     val uiState: StateFlow<StartUiState> =
-        combine(clipboardHasImage, drafts.status, userMessage, opening) { hasImage, status, message, opening ->
+        combine(clipboardHasImage, drafts.status.mapLatest { it.toCard() }, userMessage, opening) { hasImage, card, message, opening ->
             StartUiState(
                 showPasteImage = hasImage,
-                draftCard = status.toCard(),
+                draftCard = card,
                 userMessage = message,
                 opening = opening == Opening.Running,
                 openEditor = opening == Opening.Done,
@@ -57,6 +60,11 @@ class StartViewModel(
                 }
             }
         }
+    }
+
+    /** Paste found no image URI in the clipboard after all, for example because it changed under the tap. */
+    fun onClipboardImageMissing() {
+        userMessage.value = UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky)
     }
 
     fun onRestoreClicked() {
@@ -95,10 +103,21 @@ class StartViewModel(
             OpenFailure.NotAnImage -> MessageKey.ImageNotSupported
         }
 
-    private fun DraftStatus.toCard(): DraftCard? =
+    private suspend fun DraftStatus.toCard(): DraftCard? =
         when (this) {
-            DraftStatus.None -> null
-            is DraftStatus.Restorable -> DraftCard.Restore(layerCount)
-            DraftStatus.Damaged -> DraftCard.Damaged
+            DraftStatus.None -> {
+                null
+            }
+
+            is DraftStatus.Restorable -> {
+                DraftCard.Restore(
+                    layerCount,
+                    drafts.load()?.let { DraftPreview(it.history.document, drafts.sourcePath) },
+                )
+            }
+
+            DraftStatus.Damaged -> {
+                DraftCard.Damaged
+            }
         }
 }

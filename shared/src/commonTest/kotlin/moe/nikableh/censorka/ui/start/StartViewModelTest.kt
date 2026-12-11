@@ -126,6 +126,36 @@ class StartViewModelTest {
         }
 
     @Test
+    fun restoreCardCarriesTheSavedDocumentForItsThumbnail() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            val document = drafts.load()!!.history.document
+            assertEquals(
+                DraftCard.Restore(layerCount = 0, preview = DraftPreview(document, drafts.sourcePath)),
+                viewModel.uiState.value.draftCard,
+            )
+        }
+
+    @Test
+    fun pasteWithNoImageInTheClipboardSaysSo() =
+        runTest(dispatcher) {
+            val viewModel = startViewModel(FakeDraftRepository())
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onClipboardImageMissing()
+            advanceUntilIdle()
+
+            assertEquals(UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+            assertFalse(viewModel.uiState.value.openEditor)
+        }
+
+    @Test
     fun damagedDraftShowsTheDamagedCardUntilDismissed() =
         runTest(dispatcher) {
             val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Damaged))
