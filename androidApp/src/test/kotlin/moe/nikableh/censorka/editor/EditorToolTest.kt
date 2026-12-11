@@ -10,8 +10,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -107,6 +109,74 @@ class EditorToolTest {
     }
 
     @Test
+    fun fixedSizeStrokeDrawsTheWidthItCommits() {
+        val brush = Brush(width = 24f, fixedSizeOnScreen = true)
+        val state = EditorFixtures.ready(EditorFixtures.idleHistory, brush = brush)
+        var drawnWidth: Float? = null
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                EditorScreen(
+                    state = state,
+                    images = null,
+                    comparing = false,
+                    viewState = CanvasViewState(),
+                    actions =
+                        EditorActions(
+                            onStrokeDrawn = { points, scale ->
+                                strokes += points to scale
+                                drawnWidth = toolState.committed?.look?.width
+                            },
+                        ),
+                    toolState = toolState,
+                )
+            }
+        }
+        compose.onRoot().performTouchInput {
+            down(0, center)
+            moveBy(0, Offset(60f, 0f))
+            up(0)
+        }
+        compose.waitForIdle()
+        val (_, viewScale) = strokes.single()
+        assertEquals(brush.imageWidth(viewScale), drawnWidth!!, 0.001f)
+    }
+
+    @Test
+    fun aNewAimDropsALiftStillWaitingForItsRead() {
+        toolState.pendingPick = IntOffset(3, 4)
+        toolState.aim(Offset.Zero, IntOffset(5, 6))
+        assertEquals(null, toolState.pendingPick)
+    }
+
+    @Test
+    fun cancelledTouchCommitsNoStroke() {
+        val state = EditorFixtures.ready(EditorFixtures.idleHistory)
+        show({ state })
+        compose.onRoot().performTouchInput {
+            down(0, center)
+            repeat(5) { moveBy(0, Offset(20f, 0f)) }
+            cancel()
+        }
+        compose.waitForIdle()
+        assertTrue(strokes.isEmpty())
+        assertTrue(toolState.livePoints.isEmpty())
+    }
+
+    @Test
+    fun cancelledTouchPicksNoColour() {
+        val picked = mutableListOf<Int>()
+        show({ pickingState() }, solidPixels()) { picked += it }
+        compose.onRoot().performTouchInput {
+            down(0, center)
+            moveBy(0, Offset(10f, 0f))
+            cancel()
+        }
+        compose.waitForIdle()
+        assertTrue(picked.isEmpty())
+        assertEquals(null, toolState.pendingPick)
+    }
+
+    @Test
     fun eyedropperTapPicksAndReturnsToTheSheet() {
         var state by mutableStateOf<EditorUiState.Ready>(
             EditorFixtures.ready(
@@ -142,6 +212,27 @@ class EditorToolTest {
         val title = ApplicationProvider.getApplicationContext<Context>().getString(R.string.style_title)
         compose.onNodeWithText(title).assertExists()
     }
+
+    private fun pickingState(): EditorUiState.Ready =
+        EditorFixtures.ready(
+            EditorFixtures.idleHistory,
+            sheet = EditorSheet.Style,
+            styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+            pickingColour = true,
+        )
+
+    private fun solidPixels(): EditorPixels =
+        object : EditorPixels {
+            override suspend fun region(rect: PixelRect): Pixels =
+                Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED })
+
+            override suspend fun brushEffect(
+                redacted: ImageBitmap,
+                style: RedactionStyle,
+                strokeWidth: Float,
+                previewScale: Float,
+            ): ImageBitmap? = null
+        }
 
     private companion object {
         const val PICKED = 0xFF123456.toInt()

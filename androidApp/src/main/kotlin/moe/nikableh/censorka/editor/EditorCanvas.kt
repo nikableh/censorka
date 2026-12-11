@@ -79,8 +79,9 @@ fun EditorCanvas(
     val currentImage by rememberUpdatedState(image)
     val currentImageSize by rememberUpdatedState(imageSize)
     val currentTransform by rememberUpdatedState(transform)
-    val currentLook by rememberUpdatedState { scale: Float, points: List<Point> ->
-        StrokeLook(brush.imageWidth(scale), brush.tip, brush.caps, livePaint.resolve(points, imageSize, transform))
+    // viewScale is dp per image pixel, as Brush.imageWidth and onStrokeDraw take it
+    val currentLook by rememberUpdatedState { viewScale: Float, points: List<Point> ->
+        StrokeLook(brush.imageWidth(viewScale), brush.tip, brush.caps, livePaint.resolve(points, imageSize, transform))
     }
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)
@@ -107,6 +108,7 @@ fun EditorCanvas(
                     val toSource = { at: Offset -> viewState.screenToSource(at, gestureFit, currentImageSize, currentTransform) }
                     var oneFinger = true
                     var last = down.position
+                    var lastChange = down
                     when (gestureTool) {
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
                         CanvasTool.Eyedropper -> toolState.aim(down.position, toSource(down.position).pixel())
@@ -115,6 +117,7 @@ fun EditorCanvas(
                     try {
                         do {
                             val event = awaitPointerEvent()
+                            event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }
                             if (event.changes.count { it.pressed } >= 2) {
                                 if (oneFinger) {
                                     oneFinger = false
@@ -158,12 +161,18 @@ fun EditorCanvas(
                         throw e
                     }
                     if (!oneFinger) return@awaitEachGesture
+                    // A cancelled stream (system gesture, palm rejection) ends with a consumed up, which is no real lift
+                    if (lastChange.isConsumed) {
+                        toolState.cancelStroke()
+                        toolState.cancelAim()
+                        return@awaitEachGesture
+                    }
                     when (gestureTool) {
                         CanvasTool.Brush -> {
-                            val scale = viewState.screenScale(gestureFit)
+                            val viewScale = viewState.screenScale(gestureFit) / density
                             val points = toolState.endStroke()
-                            toolState.committed = CommittedStroke(points, currentLook(scale, points), currentImage)
-                            currentOnStrokeDrawn(points, scale / density)
+                            toolState.committed = CommittedStroke(points, currentLook(viewScale, points), currentImage)
+                            currentOnStrokeDrawn(points, viewScale)
                         }
 
                         CanvasTool.Eyedropper -> {
@@ -186,7 +195,7 @@ fun EditorCanvas(
             fit = fit,
             viewState = viewState,
             toolState = toolState,
-            look = { points -> currentLook(viewState.screenScale(fit), points) },
+            look = { points -> currentLook(viewState.screenScale(fit) / density, points) },
         )
     }
 }

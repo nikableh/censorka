@@ -76,10 +76,12 @@ class CanvasToolState {
         touch = null
     }
 
+    /** A new aim drops any lift still waiting for its read, so only the latest lift can pick. */
     fun aim(
         at: Offset,
         pixel: IntOffset,
     ) {
+        pendingPick = null
         touch = at
         aimPixel = pixel
     }
