@@ -450,6 +450,20 @@ From milestone 3, 2026-12-11. These are calls the doc and the frames left open. 
 - **Ruler angle frame.** The ruler's angle is measured on the image after flips, quarter turns and straighten, as the user sees it with the view unrotated. Only the two-finger view rotation is ignored, so a ruler at 0 stays level with the straightened text lines. Decided in milestone 4. The alternative was the source image's own axes, which would make 0 read as 90 after a quarter turn
 - **One encoding for shapes and styles.** `draft.json` and `templates.json` write shapes, region parts, primitives, styles, points and the image size the same way: a `"type"` field on each shape, primitive and style, a solid colour as `"color": "#RRGGBB"`, a point as `[x, y]` and the image size as `"imageSize": { "width", "height" }`. Templates keep their relative geometry and the 0 to 1 strength check, and the draft keeps pixels. A client that reads one file reads the shapes of the other. The alternative was two encodings, `"rgb"` as a number, points as `{ "x", "y" }` and separate `imageWidth` and `imageHeight` in templates, which other clients would have to parse twice
 
+## Editor results
+
+From milestone 4, 2026-12-11. Calls the doc and the frames left open, each with its alternative.
+
+- **Tools.** Frame 5 draws Brush and Ruler pressed at once, and Crop has no pressed state. So `EditorTool` holds only the exclusive tools, Brush and Select. The ruler is a toggle that works beside either one, and crop and straighten is a session with its own state that records one step on Apply. The alternative was one enum of four tools, which cannot draw frames 5 to 7
+- **Ruler angle.** The angle lives in the editor's `UiState` in `shared`, because the angle dialog, match angle and the snap step all set it. It is still view state: it is not in the draft and does not survive process death. The ruler's position and a twist in progress stay Compose state in the app, which reports the angle once on gesture end. The alternative was keeping the angle in the app, which would put frame 37's dialog outside the `dialog` field
+- **Angle snap Off.** Off in the snap step menu turns angle snapping off for the open image only, since Settings has no Off. Picking a step writes Settings, as frame 45 says
+- **Sheets, dialogs and menus.** The open bottom sheet and the open dialog are two fields, because frames 33, 39 and 40 draw a dialog over a sheet. Dropdown menus (snap step, layer row, template row) are Compose state in the app, since they hold nothing that needs to survive and every item calls a ViewModel method. The alternative was a menu field per menu in `UiState`
+- **Text dialogs.** The app owns the `TextFieldState` and reports each change to the ViewModel, which checks the text and says why Confirm is unavailable (ruler angle not 0 to 179, empty template name, bad hex). The alternative was checking in the app, which would split the refusal reasons between `shared` and the app
+- **Closing.** Closing the image always deletes the draft, after waiting for any autosave in flight, since a late write would bring the draft back. With changes that were not exported it asks first (frame 36). A failed delete keeps the editor open and says so
+- **Locked layers.** A locked layer refuses move, resize, nudge, grow, shrink, Change style and Delete with a reason. Hide, unlock, rename, reorder and preview opacity still work. The alternative was locking only canvas gestures
+- **Template offer.** The chip offers the first template that fits the image, until it is dismissed or any template has been applied in this image's history
+- **Layers panel.** Its state is filled whenever the editor is ready, because wide layouts keep the panel open
+
 ## Build order
 
 One milestone at a time, each ending in local commits on `main` and a short report to the user of what works and what was not checked. A milestone is done when its checks pass. A green build alone is not a check of anything visual or on a device.

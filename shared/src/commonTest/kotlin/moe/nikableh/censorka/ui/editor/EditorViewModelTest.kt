@@ -1,0 +1,219 @@
+package moe.nikableh.censorka.ui.editor
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.settings.FakeSettingsRepository
+import moe.nikableh.censorka.data.template.FakeTemplateRepository
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.template.Template
+import moe.nikableh.censorka.ui.message.MessageKey
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EditorViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val size = ImageSize(1080, 1440)
+    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, TipShape.Round, EndCaps.Round)
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun twoStrokes(): History {
+        var history = History.start(Document(size))
+        repeat(2) {
+            val (document, layer) = history.document.addLayer(stroke, RedactionStyle.Solid())
+            history = history.record(HistoryLabel.AddStroke(layer.ref), document)
+        }
+        return history
+    }
+
+    private class Editor(
+        val viewModel: EditorViewModel,
+        val drafts: FakeDraftRepository,
+    )
+
+    private suspend fun TestScope.editor(
+        draft: Draft? = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = true),
+        templates: List<Template> = emptyList(),
+        status: DraftStatus = DraftStatus.None,
+    ): Editor {
+        val drafts = FakeDraftRepository(status)
+        if (draft != null) drafts.save(draft)
+        drafts.saved.clear()
+        val viewModel =
+            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeTemplateRepository(templates), FakeSettingsRepository())
+        backgroundScope.collect(viewModel)
+        return Editor(viewModel, drafts)
+    }
+
+    private fun CoroutineScope.collect(viewModel: EditorViewModel) {
+        launch { viewModel.uiState.collect {} }
+    }
+
+    private fun Editor.ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
+
+    @Test
+    fun loadsTheDraftOnFirstCollection() =
+        runTest(dispatcher) {
+            val editor = editor()
+            assertEquals(EditorUiState.Loading, editor.viewModel.uiState.value)
+            advanceUntilIdle()
+
+            val ready = editor.ready()
+            assertEquals(2, ready.layerCount)
+            assertEquals(listOf(2, 1), ready.history.rows.map { it.index })
+            assertEquals(Availability.Available, ready.history.undo)
+            assertEquals(Availability.Unavailable(UnavailableReason.NothingToRedo), ready.history.redo)
+            assertEquals(Availability.Unavailable(UnavailableReason.NoLayersChecked), ready.layersPanel.deleteChecked)
+        }
+
+    @Test
+    fun missingAndDamagedDraftsFailWithTheirReason() =
+        runTest(dispatcher) {
+            val missing = editor(draft = null)
+            val damaged = editor(draft = null, status = DraftStatus.Damaged)
+            advanceUntilIdle()
+
+            assertEquals(EditorUiState.Failed(EditorLoadFailure.DraftNotFound), missing.viewModel.uiState.value)
+            assertEquals(EditorUiState.Failed(EditorLoadFailure.DraftDamaged), damaged.viewModel.uiState.value)
+        }
+
+    @Test
+    fun undoRedoAndJumpMoveTheCurrentStepAndAutosave() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(1, editor.ready().history.current)
+            assertEquals(
+                StepPosition.Undone,
+                editor
+                    .ready()
+                    .history.rows
+                    .first()
+                    .position,
+            )
+
+            editor.viewModel.onHistoryStepClicked(0)
+            advanceUntilIdle()
+            assertEquals(0, editor.ready().layerCount)
+
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(1, editor.ready().history.current)
+            assertEquals(
+                1,
+                editor.drafts.saved
+                    .last()
+                    .history.current,
+            )
+        }
+
+    @Test
+    fun closeAsksFirstWithUnexportedChangesThenDiscards() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.CloseConfirm(layerCount = 2), editor.ready().dialog)
+
+            editor.viewModel.onCloseConfirmed()
+            advanceUntilIdle()
+            assertNull(editor.ready().dialog)
+            assertTrue(editor.ready().closed)
+            assertEquals(DraftStatus.None, editor.drafts.status.first())
+        }
+
+    @Test
+    fun failedDiscardStaysOpenAndSaysSo() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))
+            editor.drafts.failDeletes = true
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertEquals(false, editor.ready().closed)
+            assertEquals(MessageKey.DraftNotDeleted, editor.ready().userMessage?.key)
+        }
+
+    @Test
+    fun templatesSplitByImageSizeAndTheFirstFittingOneIsOffered() =
+        runTest(dispatcher) {
+            val fits = Template("a", "Shipping label", size, emptyList())
+            val other = Template("b", "Chat screenshot", ImageSize(1080, 2400), emptyList())
+            val editor = editor(templates = listOf(other, fits))
+            advanceUntilIdle()
+
+            val templates = editor.ready().templates
+            assertEquals(listOf("a"), templates.fitting.map { it.id })
+            assertEquals(Availability.Unavailable(UnavailableReason.TemplateSizeMismatch), templates.otherSizes.single().apply)
+            assertEquals(TemplateOffer("a", "Shipping label"), templates.offer)
+
+            editor.viewModel.onTemplateOfferDismissed()
+            advanceUntilIdle()
+            assertNull(editor.ready().templates.offer)
+        }
+
+    @Test
+    fun dialogTextIsCheckedAsTyped() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+            editor.viewModel.onRulerAngleClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.RulerAngle("0", Availability.Available), editor.ready().dialog)
+
+            editor.viewModel.onDialogTextChanged("180")
+            advanceUntilIdle()
+            assertEquals(
+                Availability.Unavailable(UnavailableReason.RulerAngleInvalid),
+                (editor.ready().dialog as EditorDialog.TextDialog).confirm,
+            )
+
+            editor.viewModel.onDialogTextChanged("179")
+            advanceUntilIdle()
+            assertEquals(EditorDialog.RulerAngle("179", Availability.Available), editor.ready().dialog)
+        }
+}

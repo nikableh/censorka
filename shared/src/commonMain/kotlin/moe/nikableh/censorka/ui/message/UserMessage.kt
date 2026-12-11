@@ -11,6 +11,9 @@ enum class MessageKey {
     SettingsNotSaved,
     CommitCopied,
     DraftNotDeleted,
+
+    /** Autosave failed. The previous draft stays readable. */
+    DraftNotSaved,
 }
 
 enum class MessageKind {

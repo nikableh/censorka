@@ -30,6 +30,7 @@ fun UserMessage.text(): String =
         MessageKey.SettingsNotSaved -> stringResource(R.string.message_settings_not_saved)
         MessageKey.CommitCopied -> stringResource(R.string.message_commit_copied, *args.toTypedArray())
         MessageKey.DraftNotDeleted -> stringResource(R.string.message_draft_not_deleted)
+        MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
     }
 
 /** Shows [message] once and calls [onConsume] when it has gone. Sticky messages wait for a dismiss. */

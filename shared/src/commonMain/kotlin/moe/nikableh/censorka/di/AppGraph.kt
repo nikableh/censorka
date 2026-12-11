@@ -32,6 +32,7 @@ import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
 import moe.nikableh.censorka.ui.about.AboutViewModel
+import moe.nikableh.censorka.ui.editor.EditorViewModel
 import moe.nikableh.censorka.ui.settings.SettingsViewModel
 import moe.nikableh.censorka.ui.shell.ShellViewModel
 import moe.nikableh.censorka.ui.start.StartViewModel
@@ -66,6 +67,11 @@ interface AppGraph : ViewModelGraph {
     @IntoMap
     @ViewModelKey
     val AboutViewModel.bind: ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey
+    val EditorViewModel.bind: ViewModel
 
     @Provides
     @SingleIn(AppScope::class)

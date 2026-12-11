@@ -65,4 +65,5 @@
     <string name="start_damaged_title">Poslednja izmena nije mogla da se vrati</string>
     <string name="start_damaged_body">Automatski sačuvana radna verzija je oštećena. Originalna slika nije promenjena.</string>
     <string name="message_draft_not_deleted">Sačuvana kopija nije obrisana</string>
+    <string name="message_draft_not_saved">Izmene nisu sačuvane</string>
 </resources>

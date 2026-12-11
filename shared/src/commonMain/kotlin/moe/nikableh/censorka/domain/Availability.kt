@@ -28,4 +28,19 @@ enum class UnavailableReason {
     LayerOutOfRange,
     LayerIsNotAStroke,
     StrokeHasNoDirection,
+
+    /** Fill with no live selection drawn. */
+    NoSelection,
+
+    /** Delete in the layers panel with no row checked. */
+    NoLayersChecked,
+
+    /** Move, resize, restyle or delete on a locked layer. */
+    LayerLocked,
+
+    /** The ruler angle field does not hold a whole number from 0 to 179. */
+    RulerAngleInvalid,
+
+    /** The hex field of the custom colour dialog does not hold six hex digits. */
+    ColourHexInvalid,
 }

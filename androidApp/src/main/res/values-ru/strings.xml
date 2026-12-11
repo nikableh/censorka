@@ -66,4 +66,5 @@
     <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
     <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
+    <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
 </resources>
