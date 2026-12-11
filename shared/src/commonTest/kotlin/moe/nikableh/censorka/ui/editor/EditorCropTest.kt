@@ -192,17 +192,31 @@ class EditorCropTest {
         }
 
     @Test
-    fun backLeavesCropAndKeepsTheImage() =
+    fun closingWhileCroppingStillClosesTheImage() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onCropClicked()
-            editor.viewModel.onCropTurnRightClicked()
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
-            assertNull(editor.ready().crop)
-            assertNull(editor.ready().dialog)
-            assertEquals(false, editor.ready().closed)
-            assertEquals(ImageTransform(), editor.ready().document.transform)
+            assertTrue(editor.ready().closed)
+        }
+
+    @Test
+    fun reopeningAStraightenedCropAndApplyingRecordsNothing() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropStraightenChanged(-2.5f)
+            editor.viewModel.onCropApplyClicked()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+            assertEquals(
+                1,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
         }
 
     @Test

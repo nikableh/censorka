@@ -112,6 +112,20 @@ class CropEditTest {
     }
 
     @Test
+    fun reopeningAStraightenedCropGivesTheSameTransform() {
+        val sessions =
+            listOf(
+                CropEdit(size).straightened(-2.5f),
+                CropEdit(size).turnedRight().flippedHorizontally().straightened(7.5f),
+                CropEdit(size).withAspect(AspectPreset.SixteenNine).flippedVertically().straightened(-31f),
+            )
+        for (session in sessions) {
+            val transform = session.transform
+            assertEquals(transform, CropEdit.from(size, transform).transform)
+        }
+    }
+
+    @Test
     fun bothFlipsBecomeAHalfTurnAndFourTurnsNone() {
         val flipped = CropEdit(size).flippedHorizontally().flippedVertically().transform
         assertEquals(ImageTransform(quarterTurns = 2), flipped)

@@ -212,6 +212,8 @@ fun fitCropToImage(
         scale = min(scale, limit(ux, vx, w))
         scale = min(scale, limit(uy, vy, h))
     }
+    // A crop that already fits comes back unchanged, so reopening a straightened crop and applying records nothing
+    if (scale >= 1.0 - FIT_TOLERANCE && centreX == (rect.left + rect.right) / 2.0 && centreY == (rect.top + rect.bottom) / 2.0) return rect
     val fitW = max(halfW * scale, MIN_CROP_SIZE / 2.0)
     val fitH = max(halfH * scale, MIN_CROP_SIZE / 2.0)
     return Rect((centreX - fitW).toFloat(), (centreY - fitH).toFloat(), (centreX + fitW).toFloat(), (centreY + fitH).toFloat())
@@ -258,6 +260,9 @@ private fun Rect.centredWithRatio(ratio: Float): Rect {
 }
 
 private const val EPSILON = 1e-9
+
+/** Float rounding of a stored crop that was fitted before can ask for a shrink this small, which is no shrink. */
+private const val FIT_TOLERANCE = 1e-4
 
 /** Float noise from the turn and flip arithmetic is far below a pixel. */
 private const val WHOLE_TOLERANCE = 1e-3f

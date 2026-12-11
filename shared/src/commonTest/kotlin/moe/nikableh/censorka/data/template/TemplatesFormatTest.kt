@@ -12,6 +12,7 @@ import moe.nikableh.censorka.domain.template.TemplateLayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -39,6 +40,14 @@ class TemplatesFormatTest {
         val text = TemplatesFormat.encode(TemplatesFixture.v1)
         assertTrue(""""formatVersion": 1""" in text, text)
         assertEquals(TemplatesFixture.v1, TemplatesFormat.decode(text))
+    }
+
+    @Test
+    fun aLayerPastTheImageEdgeIsKept() {
+        // A layer dragged partly off the image gives relative coordinates outside 0 to 1
+        val text = oneLayer(rectangle.replace("[0.5,0.5]", "[-0.1,1.2]"))
+        val decoded = assertNotNull(TemplatesFormat.decode(text))
+        assertEquals(decoded, TemplatesFormat.decode(TemplatesFormat.encode(decoded)))
     }
 
     @Test

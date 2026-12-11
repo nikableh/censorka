@@ -115,13 +115,12 @@ class EditorViewModel(
 
     // Closing and leaving
 
-    /** The back arrow and system back. While crop is open, back leaves crop and keeps the image. */
+    /**
+     * The back arrow, system back and a share that arrives. While crop is open, system back should call
+     * [onCropCancelled] instead, and this still closes the image, so a share waiting for the close is not stuck.
+     */
     fun onCloseClicked() {
         if (controls.value.closing) return
-        if (controls.value.crop != null) {
-            onCropCancelled()
-            return
-        }
         val draft = openDraft() ?: return
         if (draft.hasUnexportedChanges) {
             controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
