@@ -24,6 +24,14 @@ class SnapTest {
     }
 
     @Test
+    fun rulerFeaturesAreBoxCornersOfRegionsAndStrokeEnds() {
+        assertEquals(
+            listOf(Point(100f, 100f), Point(200f, 100f), Point(200f, 150f), Point(100f, 150f), Point(300f, 400f), Point(350f, 420f)),
+            targets.points,
+        )
+    }
+
+    @Test
     fun targetsSkipHiddenLayersAndTheMovingOne() {
         val hidden = testLayer(3, region(add(rectangle(0f, 0f, 10f, 10f))), hidden = true)
         val result = snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line, hidden)), exclude = LayerId(2))

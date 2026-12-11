@@ -146,15 +146,20 @@ class RulerStrokeTest {
     }
 
     @Test
-    fun aTiltedEndSnapsToABarEndWithoutLeavingTheLine() {
-        // Frame 18: the new bar's end meets the end of the bar above, at x = 350
+    fun aTiltedEndSnapsToABarEndAlongTheRulerWithoutLeavingTheLine() {
+        // Frame 18: the new bar's end lines up with the end of the bar above across the ruler, not in source x
         val start = Point(150f, 560f)
-        val finger = start + unit(30.0) * 228f
-        val result = rulerStroke(listOf(start, finger), 30f, size, identity, targets, tolerance = 6f)
+        val direction = unit(30.0)
+        val barEnd = Point(350f, 420f)
+        val along = (barEnd.x - start.x) * direction.x + (barEnd.y - start.y) * direction.y
+        val result = rulerStroke(listOf(start, start + direction * (along - 4f)), 30f, size, identity, targets, tolerance = 6f)
         assertTrue(result.snapped)
-        assertEquals(350f, result.points[1].x)
+        assertClose(start + direction * along, result.points[1], tolerance = 1e-2f)
         assertSameAngle(30f, matchAngle(result.points[0], result.points[1]))
-        assertEquals(Segment(Point(350f, 420f), Point(350f, result.points[1].y)), result.guides.single())
+        val guide = result.guides.single()
+        assertEquals(barEnd, guide.start)
+        assertEquals(result.points[1], guide.end)
+        assertSameAngle(120f, matchAngle(guide.start, guide.end))
     }
 
     @Test
@@ -170,18 +175,103 @@ class RulerStrokeTest {
         val far = rulerStroke(listOf(Point(20f, 500f), Point(190f, 500f)), 0f, size, identity, targets, tolerance = 5f)
         assertEquals(Point(190f, 500f), far.points[1])
         assertFalse(far.snapped)
-        // A vertical ruler can never slide onto a vertical edge, and 452 is clear of the bar's ends at 400 and 420
+        // A vertical ruler measures along source y, and 452 is clear of every feature's y at 100, 150, 400 and 420
         val vertical = rulerStroke(listOf(Point(201f, 560f), Point(201f, 452f)), 90f, size, identity, targets, tolerance = 0.5f)
         assertClose(Point(201f, 452f), vertical.points[1])
         assertFalse(vertical.snapped)
     }
 
     @Test
-    fun slidingPicksTheNearestTargetOnEitherAxis() {
-        // Heading 45 degrees up and right from (100, 300): x = 200 is 2.8 px of slide away, y = 150 is 70 px
-        val direction = unit(45.0)
-        val result = snapAlongLine(Point(100f, 300f), Point(100f, 300f) + direction * 138.6f, direction, targets, tolerance = 80f)
-        assertEquals(200f, result.point.x)
-        assertClose(200f, result.point.y, tolerance = 1e-2f)
+    fun aFeatureNearInSourceXButFarAlongTheRulerDoesNotSnap() {
+        val start = Point(100f, 500f)
+        val direction = unit(30.0)
+        val across = Point(-direction.y, direction.x)
+        val lined = start + direction * 200f + across * 150f
+        val end = start + direction * 197f
+        // Same source x as the end, 160 px away along a 30 degree ruler
+        val decoy = Point(end.x, end.y - 320f)
+        val document = Document(size, layers = listOf(testLayer(1, stroke(lined)), testLayer(2, stroke(decoy))))
+        val result = rulerStroke(listOf(start, end), 30f, size, identity, snapTargets(document, null), tolerance = 6f)
+        assertClose(start + direction * 200f, result.points[1], tolerance = 1e-2f)
+        val guide = result.guides.single()
+        assertEquals(setOf(lined, result.points[1]), setOf(guide.start, guide.end))
+    }
+
+    @Test
+    fun theEndSlidesOntoABoxEdgeAcrossATurnedRuler() {
+        // A quarter turn makes a level ruler run up the source, so it meets the box's bottom edge at y = 150
+        val turned = ImageTransform(quarterTurns = 1)
+        val result = rulerStroke(listOf(Point(150f, 500f), Point(150f, 153f)), 0f, size, turned, targets, tolerance = 5f)
+        assertEquals(listOf(Point(150f, 500f), Point(150f, 150f)), result.points)
+        assertEquals(listOf(Segment(Point(100f, 150f), Point(200f, 150f))), result.guides)
+        assertSameAngle(90f, matchRulerAngle(result.guides.single().start, result.guides.single().end, size, turned))
+    }
+
+    @Test
+    fun snapsHappenInTheRulerFrameUnderFlipsTurnsAndStraighten() {
+        val transforms =
+            listOf(
+                ImageTransform(),
+                ImageTransform(flipHorizontal = true),
+                ImageTransform(flipVertical = true),
+                ImageTransform(quarterTurns = 1),
+                ImageTransform(quarterTurns = 2, flipHorizontal = true),
+                ImageTransform(quarterTurns = 3),
+                ImageTransform(straightenDegrees = 10f),
+                ImageTransform(quarterTurns = 1, flipVertical = true, straightenDegrees = -7.5f),
+            )
+        val tolerance = 6f
+        val random = Random(18)
+        for (transform in transforms) {
+            for (degrees in listOf(0f, 30f, 90f, 135f)) {
+                val direction = rulerDirection(degrees, size, transform)
+                val across = Point(-direction.y, direction.x)
+                val start = Point(400f, 300f)
+                val length = 60f + random.nextFloat() * 100f
+                val side = (if (random.nextBoolean()) 1f else -1f) * (40f + random.nextFloat() * 100f)
+                val feature = start + direction * length + across * side
+                val document = Document(size, layers = listOf(testLayer(1, stroke(feature))))
+                val featureTargets = snapTargets(document, null)
+                val message = "$degrees on $transform"
+
+                val near = start + direction * (length + random.nextFloat() * 10f - 5f) + across * 30f
+                val result = rulerStroke(listOf(start, near), degrees, size, transform, featureTargets, tolerance)
+                assertTrue(result.snapped, message)
+                assertEquals(start, result.points[0], message)
+                assertClose(start + direction * length, result.points[1], tolerance = 1e-2f, message = message)
+                val guide = result.guides.single()
+                assertEquals(setOf(feature, result.points[1]), setOf(guide.start, guide.end), message)
+                // Across the ruler as the user sees it, whatever the transform does to the source
+                assertSameAngle((degrees + 90f) % 180f, matchRulerAngle(guide.start, guide.end, size, transform), message)
+                val again = rulerStroke(result.points, degrees, size, transform, featureTargets, tolerance).points
+                assertClose(result.points[1], again[1], tolerance = 1e-2f, message = message)
+
+                val far = start + direction * (length + tolerance + 0.5f + random.nextFloat() * 20f)
+                val clear = rulerStroke(listOf(start, far), degrees, size, transform, featureTargets, tolerance)
+                assertFalse(clear.snapped, message)
+                assertClose(far, clear.points[1], tolerance = 1e-2f, message = message)
+            }
+        }
+    }
+
+    @Test
+    fun snappedStrokesRelockToThemselves() {
+        val random = Random(3)
+        repeat(300) {
+            val transform =
+                ImageTransform(
+                    quarterTurns = random.nextInt(4),
+                    flipHorizontal = random.nextBoolean(),
+                    straightenDegrees = random.nextFloat() * 40f - 20f,
+                )
+            val degrees = random.nextFloat() * 180f
+            val start = Point(random.nextFloat() * 800f, random.nextFloat() * 600f)
+            val finger = start + Point(random.nextFloat() * 400f - 200f, random.nextFloat() * 400f - 200f)
+            val first = rulerStroke(listOf(start, finger), degrees, size, transform, targets, tolerance = 20f)
+            val again = rulerStroke(first.points, degrees, size, transform, targets, tolerance = 20f)
+            assertEquals(first.points.size, again.points.size)
+            first.points.zip(again.points).forEach { (a, b) -> assertClose(a, b, tolerance = 1e-2f, message = "$degrees on $transform") }
+            assertEquals(first.snapped, again.snapped)
+        }
     }
 }

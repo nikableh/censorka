@@ -264,7 +264,7 @@ class ScreenshotTest(
     @Test
     fun editorrulerAtStroke() =
         shoot("editor_ruler_stroke", {
-            // Snap to layers stays off: it snaps to source x and y, and on this tilted receipt every end lands near one
+            // Snap to layers stays off: the start at x 16 lines up with the bar starts, and frame 7 draws no guide there
             EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f).copy(snapToLayers = false), ruler = rulerAtStroke())
         }) {
             // Frame 7: the finger wanders below the line, and the bar runs along the ruler from where it landed
@@ -274,8 +274,9 @@ class ScreenshotTest(
     @Test
     fun editorSnapLayers() =
         shoot("editor_snap_layers", { EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f), ruler = rulerAtStroke()) }) {
-            // Frame 18: the bar's end slides onto the end of the bar above
-            drag(listOf(16f to 168.5f, 50f to 172f, 80f to 175f, 106f to 176f))
+            // Frame 18: the bar's end slides onto the end of the bar above. The frame's finger at x 135 is nearer the
+            // first bar's end at 140, so the finger stops at 131, nearer 128
+            drag(listOf(16f to 168.5f, 50f to 175f, 90f to 183f, 131f to 192.5f))
         }
 
     @Test

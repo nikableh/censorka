@@ -24,9 +24,14 @@ data class SnapLine(
     val to: Float,
 )
 
+/**
+ * What other layers offer to snap to. [x] and [y] are source axis lines for regions. [points] are the features ruler
+ * bars measure in the ruler's own frame: stroke ends, and the box corners of layers that are not strokes.
+ */
 data class SnapTargets(
     val x: List<SnapLine>,
     val y: List<SnapLine>,
+    val points: List<Point> = emptyList(),
 ) {
     companion object {
         val None: SnapTargets = SnapTargets(emptyList(), emptyList())
@@ -63,26 +68,33 @@ fun snapTargets(
 ): SnapTargets {
     val x = mutableListOf<SnapLine>()
     val y = mutableListOf<SnapLine>()
+    val points = mutableListOf<Point>()
     for (layer in document.layers) {
         if (layer.hidden || layer.id == exclude) continue
+        val shape = layer.shape
         layer.bounds()?.let { box ->
             x += SnapLine(box.left, box.top, box.bottom)
             x += SnapLine(box.right, box.top, box.bottom)
             y += SnapLine(box.top, box.left, box.right)
             y += SnapLine(box.bottom, box.left, box.right)
+            // A tilted stroke's box corners sit off the stroke, where nothing on screen marks them
+            if (shape !is LayerShape.Stroke) {
+                points +=
+                    listOf(Point(box.left, box.top), Point(box.right, box.top), Point(box.right, box.bottom), Point(box.left, box.bottom))
+            }
         }
-        val shape = layer.shape
         if (shape is LayerShape.Stroke && shape.points.isNotEmpty()) {
             for (end in listOf(shape.points.first(), shape.points.last()).distinct()) {
                 x += SnapLine(end.x, end.y, end.y)
                 y += SnapLine(end.y, end.x, end.x)
+                points += end
             }
         }
     }
-    return SnapTargets(x, y)
+    return SnapTargets(x, y, points)
 }
 
-/** Snaps a moving point, like the end of a stroke being drawn. x and y snap independently to the nearest target. */
+/** Snaps a moving point on the source axes. x and y snap independently to the nearest target. */
 fun snapPoint(
     point: Point,
     targets: SnapTargets,
@@ -95,45 +107,6 @@ fun snapPoint(
         (if (dx != null) xGuides(listOf(snapped.x), snapped.y, snapped.y, targets) else emptyList()) +
             (if (dy != null) yGuides(listOf(snapped.y), snapped.x, snapped.x, targets) else emptyList())
     return PointSnap(snapped, guides, dx != null || dy != null)
-}
-
-/**
- * Snaps a point that may only slide along the line through [origin] in [direction], like the end of a stroke locked
- * to the ruler. It moves to the nearest place on that line where its x or y meets a target, at most [tolerance] away.
- * [direction] must have length 1.
- */
-fun snapAlongLine(
-    origin: Point,
-    point: Point,
-    direction: Point,
-    targets: SnapTargets,
-    tolerance: Float,
-): PointSnap {
-    val along = (point.x.toDouble() - origin.x) * direction.x + (point.y.toDouble() - origin.y) * direction.y
-    var best: Point? = null
-    var bestShift = Double.MAX_VALUE
-
-    fun consider(
-        lines: List<SnapLine>,
-        axis: Double,
-        start: Double,
-        onLine: (Float, Double) -> Point,
-    ) {
-        if (abs(axis) < PARALLEL_EPSILON) return
-        for (line in lines) {
-            val t = (line.position - start) / axis
-            val shift = abs(t - along)
-            if (shift <= tolerance && shift < bestShift) {
-                bestShift = shift
-                best = onLine(line.position, t)
-            }
-        }
-    }
-    consider(targets.x, direction.x.toDouble(), origin.x.toDouble()) { x, t -> Point(x, (origin.y + t * direction.y).toFloat()) }
-    consider(targets.y, direction.y.toDouble(), origin.y.toDouble()) { y, t -> Point((origin.x + t * direction.x).toFloat(), y) }
-    val snapped = best ?: return PointSnap(point, emptyList(), false)
-    val guides = xGuides(listOf(snapped.x), snapped.y, snapped.y, targets) + yGuides(listOf(snapped.y), snapped.x, snapped.x, targets)
-    return PointSnap(snapped, guides, true)
 }
 
 /** Snaps a box that moves as a whole. Either vertical edge may snap in x, and either horizontal edge in y. */
@@ -230,6 +203,3 @@ private fun alignedLines(
 ): List<SnapLine> = lines.filter { line -> features.any { abs(it - line.position) <= ALIGNED_EPSILON } }
 
 private const val ALIGNED_EPSILON: Float = 1e-3f
-
-// A line this close to parallel with a target would need a huge slide to meet it
-private const val PARALLEL_EPSILON: Double = 1e-6

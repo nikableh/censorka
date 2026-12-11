@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.ImageTransform
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -54,8 +55,11 @@ data class RulerStroke(
 
 /**
  * Locks a stroke to the ruler, frame 7. The stroke starts where the finger landed and ends where the last point lands
- * on the ruler's line through that start, so sideways movement is dropped. With [targets], the start snaps to layer
- * edges and ends, and the end slides along the line onto one, frame 18. [tolerance] is in image pixels.
+ * on the ruler's line through that start, so sideways movement is dropped. With [targets], both ends snap to the
+ * [SnapTargets.points] of other layers measured in the ruler's frame, frame 18. The start snaps along the ruler and
+ * across it, each on its own. The end only slides along the line, so the bar never bends off the ruler. A guide runs
+ * through the snapped point and every feature lined up with it, so on screen it tilts with the ruler. [tolerance] is
+ * in image pixels.
  *
  * The app calls it on every move for the live bar, and the editor calls it again on the finished stroke, which gives
  * the same points for raw finger points and for points this already returned.
@@ -69,17 +73,80 @@ fun rulerStroke(
     tolerance: Float = 0f,
 ): RulerStroke {
     if (points.isEmpty()) return RulerStroke(emptyList(), emptyList(), false)
-    val start = snapPoint(points.first(), targets, tolerance)
-    if (points.size == 1) return RulerStroke(listOf(start.point), start.guides, start.snapped)
-    val direction = rulerDirection(rulerDegrees, imageSize, transform)
-    val delta = points.last() - start.point
-    val along = delta.x * direction.x + delta.y * direction.y
-    val locked = start.point + direction * along
-    val end = snapAlongLine(start.point, locked, direction, targets, tolerance)
-    val guides = start.guides + end.guides
-    val snapped = start.snapped || end.snapped
-    if (end.point == start.point) return RulerStroke(listOf(start.point), guides, snapped)
-    return RulerStroke(listOf(start.point, end.point), guides.distinct(), snapped)
+    val axes = RulerAxes(rulerDirection(rulerDegrees, imageSize, transform))
+    val features = targets.points.map { axes.coordinates(it) to it }
+    val first = axes.coordinates(points.first())
+    val startAlong = nearestFeature(first.along, features, tolerance) { it.along }
+    val startAcross = nearestFeature(first.across, features, tolerance) { it.across }
+    val startAt = RulerCoordinates(startAlong ?: first.along, startAcross ?: first.across)
+    val start = points.first() + axes.shift(startAt.along - first.along, startAt.across - first.across)
+    val startGuides =
+        listOfNotNull(
+            startAlong?.let { guide(start, startAt.along, features, axes.across) { it.along } },
+            startAcross?.let { guide(start, startAt.across, features, axes.along) { it.across } },
+        )
+    val startSnapped = startAlong != null || startAcross != null
+    if (points.size == 1) return RulerStroke(listOf(start), startGuides, startSnapped)
+    val fingerAlong = axes.coordinates(points.last()).along
+    // The end comes from the start and the feature alone, so the guide stays equal while the finger moves and ticks once
+    val endAlong = nearestFeature(fingerAlong, features, tolerance) { it.along }
+    val end = start + axes.shift((endAlong ?: fingerAlong) - startAt.along, 0.0)
+    val guides = startGuides + listOfNotNull(endAlong?.let { guide(end, it, features, axes.across) { it.along } })
+    val snapped = startSnapped || endAlong != null
+    if (end == start) return RulerStroke(listOf(start), guides.distinct(), snapped)
+    return RulerStroke(listOf(start, end), guides.distinct(), snapped)
 }
+
+/** A source point measured along the ruler's direction and across it, in source pixels from the source origin. */
+private data class RulerCoordinates(
+    val along: Double,
+    val across: Double,
+)
+
+private class RulerAxes(
+    direction: Point,
+) {
+    val along = direction
+    val across = Point(-direction.y, direction.x)
+
+    fun coordinates(point: Point): RulerCoordinates = RulerCoordinates(dot(point, along), dot(point, across))
+
+    // A shift rather than a point rebuilt from coordinates, so a point that does not snap keeps its exact value
+    fun shift(
+        alongBy: Double,
+        acrossBy: Double,
+    ): Point = Point((alongBy * along.x + acrossBy * across.x).toFloat(), (alongBy * along.y + acrossBy * across.y).toFloat())
+}
+
+private fun dot(
+    a: Point,
+    b: Point,
+): Double = a.x.toDouble() * b.x + a.y.toDouble() * b.y
+
+/** The feature coordinate nearest [value], if one is within [tolerance]. */
+private fun nearestFeature(
+    value: Double,
+    features: List<Pair<RulerCoordinates, Point>>,
+    tolerance: Float,
+    coordinate: (RulerCoordinates) -> Double,
+): Double? =
+    features
+        .map { coordinate(it.first) }
+        .filter { abs(it - value) <= tolerance }
+        .minByOrNull { abs(it - value) }
+
+/** The segment along [running] that covers [point] and every feature whose [coordinate] is [value]. */
+private fun guide(
+    point: Point,
+    value: Double,
+    features: List<Pair<RulerCoordinates, Point>>,
+    running: Point,
+    coordinate: (RulerCoordinates) -> Double,
+): Segment {
+    val lined = features.filter { abs(coordinate(it.first) - value) <= ALIGNED_EPSILON }.map { it.second } + point
+    return Segment(lined.minBy { dot(it, running) }, lined.maxBy { dot(it, running) })
+}
+
+private const val ALIGNED_EPSILON: Double = 1e-3
 
 private const val DIRECTION_REACH: Double = 1000.0
