@@ -9,6 +9,11 @@ data class UserMessage(
     val args: List<String> = emptyList(),
     val kind: MessageKind = MessageKind.Transient,
     val action: MessageAction? = null,
+    /**
+     * Not shown. It tells apart two messages with the same text, such as deletes of two templates of one name, so the
+     * second gets its own snackbar and its full time.
+     */
+    val subject: String? = null,
 )
 
 enum class MessageAction {

@@ -25,9 +25,12 @@ import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
 
-/** Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged. */
+/**
+ * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged, and an older
+ * version reads with defaults for what it lacks.
+ */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 1
+    const val FORMAT_VERSION: Int = 2
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -48,7 +51,7 @@ internal object DraftCodec {
         try {
             val element = json.parseToJsonElement(text)
             val version = element.jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull
-            if (version != FORMAT_VERSION) {
+            if (version == null || version !in 1..FORMAT_VERSION) {
                 null
             } else {
                 json.decodeFromJsonElement(DraftFileDto.serializer(), element).toDomain()
@@ -85,6 +88,7 @@ internal object DraftCodec {
             imageSize = imageSizeDto,
             source = SourceInfoDto(source.mimeType, source.displayName, source.uri, source.relativePath),
             hasUnexportedChanges = hasUnexportedChanges,
+            templateOfferClosed = templateOfferClosed,
             current = history.current,
             layers = keys.layers,
             steps = steps,
@@ -131,6 +135,7 @@ internal object DraftCodec {
             source = SourceInfo(source.mimeType, source.displayName, source.uri, source.relativePath),
             history = History(historySteps, current),
             hasUnexportedChanges = hasUnexportedChanges,
+            templateOfferClosed = templateOfferClosed,
         )
     }
 

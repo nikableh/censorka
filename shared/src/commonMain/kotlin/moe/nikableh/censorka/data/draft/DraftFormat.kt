@@ -19,6 +19,8 @@ internal data class DraftFileDto(
     @SerialName("imageSize") val imageSize: ImageSizeDto,
     @SerialName("source") val source: SourceInfoDto,
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
+    // Version 1 has no such key and reads as false
+    @SerialName("templateOfferClosed") val templateOfferClosed: Boolean = false,
     @SerialName("current") val current: Int,
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,

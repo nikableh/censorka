@@ -230,4 +230,7 @@ object DraftFixtures {
                 ),
             hasUnexportedChanges = true,
         )
+
+    /** The Draft that fixtures/draft-v2-encoded.json holds: [v1] with the template offer closed. */
+    val v2: Draft = v1.copy(templateOfferClosed = true)
 }

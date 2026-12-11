@@ -91,6 +91,7 @@ class EditorTemplatesTest {
     private class Editor(
         val viewModel: EditorViewModel,
         val templates: FakeTemplateRepository,
+        val drafts: FakeDraftRepository,
     ) {
         fun ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
     }
@@ -106,7 +107,22 @@ class EditorTemplatesTest {
             EditorViewModel(drafts, Autosaver(drafts, backgroundScope), repository, FakeSettingsRepository(Settings()), CountingIds())
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
-        return Editor(viewModel, repository)
+        return Editor(viewModel, repository, drafts)
+    }
+
+    /** A new ViewModel on the same draft and templates, as after the process was killed. */
+    private suspend fun TestScope.restored(editor: Editor): Editor {
+        val viewModel =
+            EditorViewModel(
+                editor.drafts,
+                Autosaver(editor.drafts, backgroundScope),
+                editor.templates,
+                FakeSettingsRepository(Settings()),
+                CountingIds(),
+            )
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        return Editor(viewModel, editor.templates, editor.drafts)
     }
 
     private fun threeLayers(): Document {
@@ -192,6 +208,45 @@ class EditorTemplatesTest {
                     .history.rows
                     .isEmpty(),
             )
+        }
+
+    @Test
+    fun aTemplateSavedFromThisImageIsNotOfferedBackAfterARestore() =
+        runTest(dispatcher) {
+            val editor = editor(templates = emptyList(), document = threeLayers())
+            editor.viewModel.onSaveTemplateClicked()
+            editor.viewModel.onDialogTextChanged("Shipping label")
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+
+            val restored = restored(editor)
+            assertNull(restored.ready().templates.offer)
+            assertEquals(
+                listOf("id1"),
+                restored
+                    .ready()
+                    .templates.fitting
+                    .map { it.id },
+            )
+            assertFalse(restored.ready().hasUnexportedChanges)
+            assertTrue(
+                restored
+                    .ready()
+                    .history.rows
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun aDismissedOfferStaysDismissedAfterARestore() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onTemplateOfferDismissed()
+            advanceUntilIdle()
+            assertNull(editor.ready().templates.offer)
+            assertFalse(editor.ready().hasUnexportedChanges)
+
+            assertNull(restored(editor).ready().templates.offer)
         }
 
     @Test
@@ -367,7 +422,7 @@ class EditorTemplatesTest {
                     .map { it.id },
             )
             assertEquals(
-                UserMessage(MessageKey.TemplateDeleted, listOf("Shipping label"), action = MessageAction.Undo),
+                UserMessage(MessageKey.TemplateDeleted, listOf("Shipping label"), action = MessageAction.Undo, subject = "ship"),
                 editor.ready().userMessage,
             )
             editor.viewModel.onUserMessageActionClicked()
@@ -379,6 +434,28 @@ class EditorTemplatesTest {
                     .map { it.id },
             )
             assertNull(editor.ready().userMessage)
+        }
+
+    @Test
+    fun deletesOfTwoTemplatesOfOneNameGiveDifferentMessages() =
+        runTest(dispatcher) {
+            val editor = editor(templates = listOf(shipping, shipping.copy(id = "twin")))
+            editor.viewModel.onTemplateDeleteClicked("ship")
+            advanceUntilIdle()
+            val first = editor.ready().userMessage
+            editor.viewModel.onTemplateDeleteClicked("twin")
+            advanceUntilIdle()
+            val second = editor.ready().userMessage
+            assertNotNull(second)
+            assertTrue(first != second)
+
+            editor.viewModel.onUserMessageActionClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf("twin"),
+                editor.templates.state.value
+                    .map { it.id },
+            )
         }
 
     @Test

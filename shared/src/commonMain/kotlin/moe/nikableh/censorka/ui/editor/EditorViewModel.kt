@@ -641,9 +641,7 @@ class EditorViewModel(
         changeHistory { it.record(HistoryLabel.ApplyTemplate(template.name, applied.layers.size), applied.document) }
     }
 
-    fun onTemplateOfferDismissed() {
-        controls.update { it.copy(offerDismissed = true) }
-    }
+    fun onTemplateOfferDismissed() = closeTemplateOffer()
 
     /**
      * Undo on frame 23's chip goes back to just below the latest template apply, so it takes all of that template's
@@ -696,7 +694,13 @@ class EditorViewModel(
                 controls.update {
                     it.copy(
                         deletedTemplate = DeletedTemplate(template, index),
-                        userMessage = UserMessage(MessageKey.TemplateDeleted, listOf(template.name), action = MessageAction.Undo),
+                        userMessage =
+                            UserMessage(
+                                MessageKey.TemplateDeleted,
+                                listOf(template.name),
+                                action = MessageAction.Undo,
+                                subject = template.id,
+                            ),
                     )
                 }
             } else {
@@ -947,10 +951,24 @@ class EditorViewModel(
     private fun saveTemplate(name: String) {
         val document = openDraft()?.history?.document ?: return
         val template = (document.toTemplate(name, ids.newId()) as? TemplateFromDocument.Created)?.template ?: return
-        controls.update { it.copy(dialog = null, offerDismissed = true) }
+        controls.update { it.copy(dialog = null) }
+        closeTemplateOffer()
         viewModelScope.launch {
             if (!templates.add(template)) showFailure(MessageKey.TemplateNotSaved)
         }
+    }
+
+    /**
+     * Kept in the draft, so the offer stays closed after a restore. It is not an edit, so history and the unexported
+     * flag stay as they are.
+     */
+    private fun closeTemplateOffer() {
+        if (controls.value.closing) return
+        val draft = openDraft() ?: return
+        if (draft.templateOfferClosed) return
+        val updated = draft.copy(templateOfferClosed = true)
+        session.value = Session.Open(updated)
+        autosaver.submit(updated)
     }
 
     private fun showFailure(key: MessageKey) {
@@ -1137,7 +1155,7 @@ class EditorViewModel(
                     offer =
                         fitting
                             .firstOrNull()
-                            ?.takeIf { !controls.offerDismissed && history.steps.none { it.label is HistoryLabel.ApplyTemplate } }
+                            ?.takeIf { !draft.templateOfferClosed && history.steps.none { it.label is HistoryLabel.ApplyTemplate } }
                             ?.let { TemplateOffer(it.id, it.name) },
                     review = history.templateReview(),
                 ),
@@ -1306,7 +1324,6 @@ class EditorViewModel(
         val sheet: EditorSheet? = null,
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
-        val offerDismissed: Boolean = false,
         /** The template the current message can undo the delete of. */
         val deletedTemplate: DeletedTemplate? = null,
         /** The current run of failed autosaves was reported and dismissed. */

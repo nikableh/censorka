@@ -99,9 +99,38 @@ class CropEditTest {
     }
 
     @Test
-    fun fitMovesACentreOutsideTheTurnedImageToTheMiddle() {
-        val fitted = fitCropToImage(Rect(0f, 0f, 2f, 2f), size, 45f)
-        assertClose(Point(540f, 720f), fitted.center, 0.01f)
+    fun aFrameDraggedIntoAnEmptyCornerStopsAtTheTurnedEdge() {
+        val image = ImageSize(4000, 3000)
+        val edit = CropEdit(image).straightened(30f)
+        val crop = assertNotNull(edit.constrained(Rect(0f, 0f, 100f, 100f)))
+        assertTrue(crop.center.x < 1000f && crop.center.y < 1500f, "$crop jumped towards the middle")
+        assertInsideTurnedImage(crop, image, 30f)
+
+        // A frame slid along the top edge, out of the empty corner and into the image, never jumps
+        var last = fitCropToImage(Rect(0f, 0f, 100f, 100f), image, 30f)
+        for (x in 1..2000) {
+            val fitted = fitCropToImage(Rect(x.toFloat(), 0f, x + 100f, 100f), image, 30f)
+            assertClose(last.center, fitted.center, 2f, "at $x")
+            assertInsideTurnedImage(fitted, image, 30f)
+            last = fitted
+        }
+    }
+
+    private fun assertInsideTurnedImage(
+        crop: Rect,
+        image: ImageSize,
+        degrees: Float,
+    ) {
+        val radians = -degrees * kotlin.math.PI / 180.0
+        val cx = image.width / 2.0
+        val cy = image.height / 2.0
+        for ((x, y) in listOf(crop.left to crop.top, crop.right to crop.top, crop.right to crop.bottom, crop.left to crop.bottom)) {
+            val dx = x - cx
+            val dy = y - cy
+            val ux = cx + dx * kotlin.math.cos(radians) - dy * kotlin.math.sin(radians)
+            val uy = cy + dx * kotlin.math.sin(radians) + dy * kotlin.math.cos(radians)
+            assertTrue(ux in -0.01..image.width + 0.01 && uy in -0.01..image.height + 0.01, "($x, $y) maps to ($ux, $uy)")
+        }
     }
 
     @Test

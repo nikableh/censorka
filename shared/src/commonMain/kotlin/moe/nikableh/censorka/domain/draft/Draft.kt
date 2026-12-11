@@ -20,4 +20,6 @@ data class Draft(
     val history: History,
     /** Set by every committed step and cleared only by a successful export. Back from the editor asks first only while it is set. */
     val hasUnexportedChanges: Boolean,
+    /** The template chip was dismissed or a template was saved from this image, so no template is offered to it again. */
+    val templateOfferClosed: Boolean = false,
 )

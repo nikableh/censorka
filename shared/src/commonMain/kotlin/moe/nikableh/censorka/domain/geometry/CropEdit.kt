@@ -174,7 +174,9 @@ fun AspectPreset.ratio(
 
 /**
  * Shrinks [rect] about its centre, keeping its shape, until every corner lies inside the oriented image of [size]
- * turned clockwise by [degrees] about its centre. A centre outside the turned image moves to the image centre first.
+ * turned clockwise by [degrees] about its centre. When it does not fit, a centre less than [MIN_CROP_SIZE] inside the
+ * turned image first moves to the nearest point that far inside, so a frame dragged into an empty corner stops at the
+ * edge instead of jumping to the middle.
  */
 fun fitCropToImage(
     rect: Rect,
@@ -195,25 +197,42 @@ fun fitCropToImage(
         y: Double,
     ): Pair<Double, Double> = (cx + x * c - y * s) to (cy + x * s + y * c)
 
-    var centreX = (rect.left + rect.right) / 2.0
-    var centreY = (rect.top + rect.bottom) / 2.0
-    val (ux0, uy0) = back(centreX - cx, centreY - cy)
-    if (ux0 !in 0.0..w || uy0 !in 0.0..h) {
-        centreX = cx
-        centreY = cy
-    }
-    val (ux, uy) = back(centreX - cx, centreY - cy)
     val halfW = rect.width / 2.0
     val halfH = rect.height / 2.0
-    var scale = 1.0
-    for ((dx, dy) in listOf(-halfW to -halfH, halfW to -halfH, halfW to halfH, -halfW to halfH)) {
-        val vx = dx * c - dy * s
-        val vy = dx * s + dy * c
-        scale = min(scale, limit(ux, vx, w))
-        scale = min(scale, limit(uy, vy, h))
+
+    // How far the frame can grow about an unturned centre before a corner leaves the image
+    fun scaleAt(
+        ux: Double,
+        uy: Double,
+    ): Double {
+        var scale = 1.0
+        for ((dx, dy) in listOf(-halfW to -halfH, halfW to -halfH, halfW to halfH, -halfW to halfH)) {
+            val vx = dx * c - dy * s
+            val vy = dx * s + dy * c
+            scale = min(scale, limit(ux, vx, w))
+            scale = min(scale, limit(uy, vy, h))
+        }
+        return scale
     }
+
+    var centreX = (rect.left + rect.right) / 2.0
+    var centreY = (rect.top + rect.bottom) / 2.0
+    var (ux, uy) = back(centreX - cx, centreY - cy)
+    var scale = scaleAt(ux, uy)
     // A crop that already fits comes back unchanged, so reopening a straightened crop and applying records nothing
-    if (scale >= 1.0 - FIT_TOLERANCE && centreX == (rect.left + rect.right) / 2.0 && centreY == (rect.top + rect.bottom) / 2.0) return rect
+    if (scale >= 1.0 - FIT_TOLERANCE) return rect
+    // The inset keeps the shrunk crop's minimum size inside the image. An image too small for it keeps its centre.
+    val inset = MIN_CROP_SIZE.toDouble()
+    if (ux !in inset..w - inset || uy !in inset..h - inset) {
+        ux = if (w > 2 * inset) ux.coerceIn(inset, w - inset) else cx
+        uy = if (h > 2 * inset) uy.coerceIn(inset, h - inset) else cy
+        // Rotation keeps distances, so the nearest point in the unturned image is the nearest in the turned one
+        val dx = ux - cx
+        val dy = uy - cy
+        centreX = cx + dx * c + dy * s
+        centreY = cy - dx * s + dy * c
+        scale = scaleAt(ux, uy)
+    }
     val fitW = max(halfW * scale, MIN_CROP_SIZE / 2.0)
     val fitH = max(halfH * scale, MIN_CROP_SIZE / 2.0)
     return Rect((centreX - fitW).toFloat(), (centreY - fitH).toFloat(), (centreX + fitW).toFloat(), (centreY + fitH).toFloat())

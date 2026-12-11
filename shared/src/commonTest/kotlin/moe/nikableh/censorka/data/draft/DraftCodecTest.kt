@@ -22,13 +22,21 @@ class DraftCodecTest {
     // Written by the encoder before shapes and styles moved to the shared format, so that move cannot change a byte.
     private val encodedFixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v1-encoded.json".toPath()) { readUtf8() }
 
+    // Version 2 adds templateOfferClosed and changes nothing else, so it is the version 1 bytes plus that key
+    private val encodedV2Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v2-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedFixture, DraftCodec.encode(DraftFixtures.v1))
+        assertEquals(encodedV2Fixture, DraftCodec.encode(DraftFixtures.v2))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
+        assertEquals(DraftFixtures.v2, DraftCodec.decode(encodedV2Fixture))
+    }
+
+    @Test
+    fun aVersion1DraftReadsWithTheTemplateOfferOpen() {
         assertEquals(DraftFixtures.v1, DraftCodec.decode(encodedFixture))
     }
 
