@@ -1,0 +1,38 @@
+package moe.nikableh.censorka.domain.geometry
+
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.TipShape
+
+fun testLayer(
+    id: Long,
+    shape: LayerShape,
+    hidden: Boolean = false,
+    locked: Boolean = false,
+): Layer = Layer(LayerId(id), id.toInt(), shape, RedactionStyle.Solid(), hidden = hidden, locked = locked)
+
+fun stroke(
+    vararg points: Point,
+    width: Float = 10f,
+): LayerShape.Stroke = LayerShape.Stroke(points.toList(), width, TipShape.Round, EndCaps.Round)
+
+fun region(vararg parts: Pair<CombineOp, RegionPrimitive>): LayerShape.Region =
+    LayerShape.Region(parts.map { (op, primitive) -> RegionPart(op, primitive) })
+
+fun add(primitive: RegionPrimitive): Pair<CombineOp, RegionPrimitive> = CombineOp.Add to primitive
+
+fun subtract(primitive: RegionPrimitive): Pair<CombineOp, RegionPrimitive> = CombineOp.Subtract to primitive
+
+/** An axis-aligned rectangle given by its edges. */
+fun rectangle(
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+): RegionPrimitive.Rectangle = RegionPrimitive.Rectangle(Point((left + right) / 2, (top + bottom) / 2), right - left, bottom - top)
