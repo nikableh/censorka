@@ -42,9 +42,9 @@ Gradle runs on JDK 21 through `JAVA_HOME`. The Android SDK needs platform `andro
 - `./gradlew spotlessApply` fixes formatting. A compose-rules finding has to be fixed by hand
 - `./gradlew :androidApp:installDebug` installs the debug build on a running emulator or device. Add `-Pcensorka.debugSuffix=true` to install it beside a release build as `moe.nikableh.censorka.debug`
 - `./gradlew buildHealth` writes dependency advice to `build/reports/dependency-analysis/`. It is advisory and not part of `check`
-- Lint baselines are `androidApp/lint-baseline.xml` and `shared/lint-baseline.xml`. The app baseline holds only `MissingApplicationIcon`, which milestone 2 removes with the launcher icon
+- Lint baselines are `androidApp/lint-baseline.xml` and `shared/lint-baseline.xml`. The app baseline is empty. Fix new findings instead of adding them
 
-There are no screenshot tests yet. Roborazzi arrives in milestone 2.
+`./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records the Roborazzi screenshots into `androidApp/src/test/screenshots`. Compare a changed image with its frame by eye. `verifyRoborazzi` stays out of `check`, because images recorded on Windows may differ on Linux CI.
 
 ## Git
 

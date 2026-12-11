@@ -1,0 +1,57 @@
+package moe.nikableh.censorka.theme
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** Corner radii from docs/theme-tokens.json `shape`. `full` is CircleShape and has no number. */
+object Radii {
+    val none = 0.dp
+    val glyph = 2.dp
+    val extraSmall = 4.dp
+    val small = 8.dp
+    val medium = 12.dp
+    val chip = 14.dp
+    val large = 16.dp
+    val largeIncreased = 20.dp
+    val panel = 24.dp
+    val extraLarge = 28.dp
+    val extraLargeIncreased = 32.dp
+
+    val byName: Map<String, Dp>
+        get() =
+            mapOf(
+                "none" to none,
+                "glyph" to glyph,
+                "extraSmall" to extraSmall,
+                "small" to small,
+                "medium" to medium,
+                "chip" to chip,
+                "large" to large,
+                "largeIncreased" to largeIncreased,
+                "panel" to panel,
+                "extraLarge" to extraLarge,
+                "extraLargeIncreased" to extraLargeIncreased,
+            )
+}
+
+internal val CensorkaShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(Radii.extraSmall),
+        small = RoundedCornerShape(Radii.small),
+        medium = RoundedCornerShape(Radii.medium),
+        large = RoundedCornerShape(Radii.large),
+        largeIncreased = RoundedCornerShape(Radii.largeIncreased),
+        extraLarge = RoundedCornerShape(Radii.extraLarge),
+        extraLargeIncreased = RoundedCornerShape(Radii.extraLargeIncreased),
+    )
+
+/** Compose shadow elevations from `elevation`. */
+object Elevations {
+    val level1 = 1.dp
+    val level2 = 3.dp
+    val level3 = 6.dp
+    val level4 = 8.dp
+    val sheet = 8.dp
+}

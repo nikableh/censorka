@@ -1,0 +1,202 @@
+package moe.nikableh.censorka.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import moe.nikableh.censorka.R
+import moe.nikableh.censorka.theme.IconSizes
+import moe.nikableh.censorka.theme.Radii
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
+
+/** Where a row sits in its group, which sets its corners. */
+enum class GroupPosition { Single, First, Middle, Last }
+
+private fun GroupPosition.shape(): Shape {
+    val outer = Radii.largeIncreased
+    val inner = Radii.extraSmall
+    return when (this) {
+        GroupPosition.Single -> RoundedCornerShape(outer)
+        GroupPosition.First -> RoundedCornerShape(outer, outer, inner, inner)
+        GroupPosition.Middle -> RoundedCornerShape(inner)
+        GroupPosition.Last -> RoundedCornerShape(inner, inner, outer, outer)
+    }
+}
+
+/** Position of item [index] in a group of [count]. */
+fun groupPosition(
+    index: Int,
+    count: Int,
+): GroupPosition =
+    when {
+        count == 1 -> GroupPosition.Single
+        index == 0 -> GroupPosition.First
+        index == count - 1 -> GroupPosition.Last
+        else -> GroupPosition.Middle
+    }
+
+@Composable
+fun ListSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s16, bottom = Spacing.s6),
+        )
+        content()
+    }
+}
+
+/**
+ * A grouped list row: 56 dp with one line, 72 dp with a second line.
+ * [interactionModifier] carries the click or toggle, so the whole row is one target.
+ */
+@Composable
+fun ListRow(
+    title: String,
+    position: GroupPosition,
+    modifier: Modifier = Modifier,
+    interactionModifier: Modifier = Modifier,
+    supporting: String? = null,
+    supportingStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    @DrawableRes leadingIcon: Int? = null,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = if (supporting == null) Sizes.row else Sizes.rowTwoLine)
+                .clip(position.shape())
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .then(interactionModifier)
+                .padding(horizontal = Spacing.s16, vertical = Spacing.s8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                painter = painterResource(leadingIcon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSizes.large),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (supporting != null) {
+                Text(
+                    text = supporting,
+                    style = supportingStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        trailing()
+    }
+}
+
+/** A row that opens a choice, showing the current value and a chevron. */
+@Composable
+fun ValueRow(
+    title: String,
+    value: String,
+    position: GroupPosition,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    ListRow(
+        title = title,
+        position = position,
+        modifier = modifier,
+        interactionModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.atMostHalfWidth(),
+        )
+        TrailingIcon(R.drawable.ic_chevron_right)
+    }
+}
+
+@Composable
+fun SwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    position: GroupPosition,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+) {
+    ListRow(
+        title = title,
+        position = position,
+        modifier = modifier,
+        supporting = supporting,
+        interactionModifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+    ) {
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+fun TrailingIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    size: Dp = IconSizes.small,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.size(size),
+    )
+}
+
+// Caps a trailing value at half the width left to it, so a long value cannot squeeze the title into a narrow column.
+private fun Modifier.atMostHalfWidth() =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth / 2))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }

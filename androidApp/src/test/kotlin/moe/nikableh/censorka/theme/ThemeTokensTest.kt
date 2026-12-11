@@ -1,0 +1,157 @@
+package moe.nikableh.censorka.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+import kotlin.math.roundToInt
+
+/** Fails when the Kotlin theme drifts from docs/theme-tokens.json, or when a token has no Kotlin value. */
+class ThemeTokensTest {
+    private val tokens: JsonObject =
+        Json.parseToJsonElement(File("../docs/theme-tokens.json").readText()).jsonObject
+
+    private fun group(path: String): JsonObject = path.split('.').fold(tokens) { obj, key -> obj.getValue(key).jsonObject }
+
+    private fun JsonObject.tokenKeys() = keys.filterNot { it.startsWith("_") || it == "use" }
+
+    private fun number(element: JsonElement): Double? = (element as? JsonPrimitive)?.doubleOrNull
+
+    @Test
+    fun colorRoles() {
+        val json = group("color")
+        assertEquals("colour roles", json.tokenKeys().toSet(), LightRoles.byName.keys)
+        assertEquals("colour roles", json.tokenKeys().toSet(), DarkRoles.byName.keys)
+        for (key in json.tokenKeys()) {
+            val role = json.getValue(key).jsonObject
+            assertColor("color.$key.light", role.getValue("light").jsonPrimitive.content, LightRoles.byName.getValue(key))
+            assertColor("color.$key.dark", role.getValue("dark").jsonPrimitive.content, DarkRoles.byName.getValue(key))
+        }
+    }
+
+    @Test
+    fun overlayColors() {
+        val json = group("overlay")
+        assertEquals(json.tokenKeys().toSet(), OverlayColors.byName.keys)
+        for (key in json.tokenKeys()) {
+            val value =
+                json
+                    .getValue(key)
+                    .jsonObject
+                    .getValue("value")
+                    .jsonPrimitive.content
+            assertColor("overlay.$key", value, OverlayColors.byName.getValue(key))
+        }
+    }
+
+    @Test
+    fun typography() {
+        val json = group("typography.styles")
+        assertEquals(json.tokenKeys().toSet(), TypeTokens.byName.keys)
+        for (key in json.tokenKeys()) {
+            val spec = json.getValue(key).jsonObject
+            val style: TextStyle = TypeTokens.byName.getValue(key)
+            assertEquals("$key size", spec.double("size"), style.fontSize.value.toDouble(), 0.0)
+            assertEquals("$key lineHeight", spec.double("lineHeight"), style.lineHeight.value.toDouble(), 0.0)
+            assertEquals("$key weight", spec.double("weight").toInt(), style.fontWeight?.weight)
+            assertEquals("$key tracking", spec.double("tracking"), style.letterSpacing.value.toDouble(), 0.0001)
+            val mono = key.startsWith("mono")
+            assertEquals("$key family", if (mono) RobotoMono else RobotoFlex, style.fontFamily)
+        }
+    }
+
+    @Test
+    fun shapes() {
+        val json = group("shape")
+        val numeric = json.tokenKeys().filter { number(json.getValue(it).jsonObject.getValue("value")) != null }
+        assertEquals(numeric.toSet(), Radii.byName.keys)
+        numeric.forEach { assertDp("shape.$it", json.getValue(it).jsonObject.double("value"), Radii.byName.getValue(it)) }
+    }
+
+    @Test
+    fun dimensions() {
+        assertGroup("spacing", Spacing.byName)
+        assertGroup("size", Sizes.byName)
+        assertGroup("icon", IconSizes.byName, ignore = setOf("strokeWidth", "strokeWidthCheck"))
+        assertGroup("stroke", Strokes.byName)
+    }
+
+    @Test
+    fun layoutAndComponents() {
+        Layout.byName.forEach { (path, value) -> assertDp("layout.$path", leaf("layout.$path"), value) }
+        assertDp("components.dialog.width", leaf("components.dialog.width"), ComponentSizes.dialogWidth)
+        val art = numbersIn(group("components.emptyState").getValue("art").jsonPrimitive.content)
+        assertDp("components.emptyState.art", art[0], ComponentSizes.emptyStateArt)
+        assertDp("components.emptyState.art with a card", art[1], ComponentSizes.emptyStateArtWithCard)
+        assertDp("components.radio.ring", leaf("components.radio.ring"), ComponentSizes.radioRing)
+        assertDp("components.radio.dot", leaf("components.radio.dot"), ComponentSizes.radioDot)
+    }
+
+    @Test
+    fun elevations() {
+        val json = group("elevation")
+        mapOf("level1" to Elevations.level1, "level2" to Elevations.level2, "level3" to Elevations.level3, "level4" to Elevations.level4)
+            .forEach { (key, value) ->
+                val compose =
+                    json
+                        .getValue(key)
+                        .jsonObject
+                        .getValue("compose")
+                        .jsonPrimitive.content
+                assertDp("elevation.$key", numbersIn(compose).first(), value)
+            }
+    }
+
+    private fun leaf(path: String): Double {
+        val parent = group(path.substringBeforeLast('.'))
+        return number(parent.getValue(path.substringAfterLast('.')))
+            ?: error("$path is not a number")
+    }
+
+    private fun assertGroup(
+        name: String,
+        kotlin: Map<String, Dp>,
+        ignore: Set<String> = emptySet(),
+    ) {
+        val json = group(name)
+        val keys = json.tokenKeys().filter { it !in ignore && number(json.getValue(it)) != null }
+        assertEquals("$name tokens", keys.toSet(), kotlin.keys)
+        keys.forEach { assertDp("$name.$it", json.getValue(it).jsonPrimitive.double, kotlin.getValue(it)) }
+    }
+
+    private fun JsonObject.double(key: String) = getValue(key).jsonPrimitive.double
+
+    private fun numbersIn(text: String) = Regex("""\d+(\.\d+)?""").findAll(text).map { it.value.toDouble() }.toList()
+
+    private fun assertDp(
+        name: String,
+        expected: Double,
+        actual: Dp,
+    ) = assertEquals(name, expected, actual.value.toDouble(), 0.0)
+
+    private fun assertColor(
+        name: String,
+        css: String,
+        actual: Color,
+    ) {
+        val expected =
+            if (css.startsWith("#")) {
+                (0xFF000000 or css.removePrefix("#").toLong(16)).toInt()
+            } else {
+                val (r, g, b, a) = numbersIn(css)
+                ((a * 255).roundToInt() shl 24) or (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
+            }
+        assertEquals(name, Integer.toHexString(expected), Integer.toHexString(actual.toArgb()))
+    }
+}

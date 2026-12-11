@@ -1,6 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Censorka</string>
-    <string name="start_clipboard_image">The clipboard holds an image</string>
-    <string name="start_clipboard_empty">The clipboard holds no image</string>
+    <string name="action_back">Back</string>
+    <string name="action_about">About</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="start_title">Pick an image to redact</string>
+    <string name="start_body">Cover names, faces and numbers, then save or share the result</string>
+    <string name="start_paste_image">Paste image</string>
+    <string name="start_open_image">Open image</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_redaction">Redaction</string>
+    <string name="settings_default_style">Default style</string>
+    <string name="settings_default_style_value">Solid, black</string>
+    <string name="settings_default_brush">Default brush</string>
+    <string name="settings_default_brush_value">24 px, square</string>
+    <string name="settings_section_ruler">Ruler and snapping</string>
+    <string name="settings_snap_step">Snap step</string>
+    <string name="settings_snap_step_value" translatable="false">%1$d°</string>
+    <string name="settings_haptic_tick">Haptic tick on snap</string>
+    <string name="settings_snap_to_layers">Snap to layers</string>
+    <string name="settings_section_display">Display</string>
+    <string name="settings_loupe">Magnifier loupe</string>
+    <string name="settings_loupe_supporting">Shown while a finger is down</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_section_export">Export</string>
+    <string name="settings_default_format">Default format</string>
+    <string name="settings_format_same">Same as original</string>
+    <string name="settings_format_same_supporting">HEIC and others become JPEG</string>
+    <string name="settings_format_png" translatable="false">PNG</string>
+    <string name="settings_format_png_supporting">Lossless, larger files</string>
+    <string name="settings_format_jpeg" translatable="false">JPEG</string>
+    <string name="settings_format_jpeg_supporting">Smaller files, quality 90</string>
+    <string name="settings_format_webp" translatable="false">WebP</string>
+    <string name="settings_format_webp_supporting">Small files, lossless or lossy</string>
+    <string name="settings_save_to">Save to</string>
+    <string name="settings_save_album">Censorka album</string>
+    <string name="settings_save_album_supporting" translatable="false">Pictures/Censorka</string>
+    <string name="settings_save_same_folder">Same folder as the original</string>
+    <string name="settings_save_same_folder_supporting">A new file next to it</string>
+    <string name="settings_save_overwrite">Overwrite the original</string>
+    <string name="settings_save_overwrite_supporting">Replaces the file. Asks first</string>
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="settings_no_network">No network access</string>
+    <string name="settings_no_network_supporting">The app cannot connect to the internet</string>
+    <string name="settings_no_network_always_on">Always on</string>
+    <string name="message_settings_not_saved">Settings could not be saved</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_tagline">Cover what should not be seen in an image, without it leaving your device</string>
+    <string name="about_source_code">Source code</string>
+    <string name="about_commit">Commit</string>
+    <string name="about_send_feedback">Send feedback</string>
+    <string name="about_send_feedback_supporting">Report bugs and ideas on GitHub</string>
+    <string name="about_copyright" translatable="false">© 2026 Nika Krasnova</string>
+    <string name="message_commit_copied">Commit %1$s copied</string>
 </resources>

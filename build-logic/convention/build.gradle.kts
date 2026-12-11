@@ -18,6 +18,7 @@ dependencies {
     compileOnly(libs.compose.compiler.gradlePlugin)
     compileOnly(libs.metro.gradlePlugin)
     compileOnly(libs.spotless.gradlePlugin)
+    compileOnly(libs.roborazzi.gradlePlugin)
 }
 
 gradlePlugin {
@@ -49,6 +50,13 @@ gradlePlugin {
                     .get()
                     .pluginId
             implementationClass = "QualityConventionPlugin"
+        }
+        register("androidScreenshots") {
+            id =
+                libs.plugins.censorka.android.screenshots
+                    .get()
+                    .pluginId
+            implementationClass = "AndroidScreenshotsConventionPlugin"
         }
         register("manifestCheck") {
             id =

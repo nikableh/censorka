@@ -78,7 +78,7 @@ The user rejected these. Do not build them, stub them or leave hooks for them, a
 3. **Screens take state plus callbacks, never the ViewModel.** A thin route composable collects the ViewModel and passes `UiState` and lambdas to the screen. Previews and screenshot tests pass state directly. This is Sift's best seam, kept. *app*
 4. **No event streams. Messages, navigation triggers and dialogs are fields in `UiState`.** The UI shows them and calls back to clear them. *shared*
 5. **Shared code never emits user-facing text.** It emits typed message keys and values, and the Android app resolves them from `strings.xml`. This keeps localization native on every client. *shared and app*
-6. **Plain versioned files for the autosave draft, Preferences DataStore for settings, no Room.** The draft format is a contract from the first release, with fixture tests. *shared* (deviation, see below)
+6. **Plain versioned files for the autosave draft, DataStore with a serialized `Settings` class for settings, no Room.** The draft format is a contract from the first release, with fixture tests. *shared* (deviation, see below)
 7. **Metro for DI from the first commit.** The graph lives in `shared`, and the Android app supplies the platform bindings. *shared and app* ([Google, dependency injection](research/google-guidance.md#dependency-injection))
 8. **Writes report failure, and no action ever refuses silently.** Every refusable action exposes its availability in state with a typed reason, and the UI shows the reason next to the control or as its tooltip. *shared* ([Sift, error handling](research/sift-practices.md#error-handling))
 9. **Compose only, single activity, Navigation 3 1.2.x, Material 3 1.5 with `MaterialExpressiveTheme` fed by Censorka's own fixed tokens.** No dynamic colour for now. The design lists it as a later option. *app*
@@ -244,7 +244,7 @@ To verify at bootstrap:
 ## Android app
 
 - **Compose only.** No Fragments, no XML layouts, no View-based Jetpack libraries. Sift's custom `View` pager is not repeated. Use Compose gestures unless a measured need says otherwise ([Google, Compose](research/google-guidance.md#compose-material-3-expressive-and-theming))
-- **Theme.** A `CensorkaTheme` composable wraps `MaterialExpressiveTheme` with the fixed light and dark colour schemes, typography and shapes from [theme-tokens.json](theme-tokens.json). Roles M3 has no slot for go in `CensorkaColors` and `CensorkaExtras` through CompositionLocals, as in [theme.md, Compose mapping](theme.md#compose-mapping). Spacing and size tokens are a Kotlin object, so no screen writes a raw `dp`. A JVM test reads `theme-tokens.json` and fails when the Kotlin values drift from it. The app maps `ThemeMode` to light or dark, using `isSystemInDarkTheme()` for `System`. The splash screen and system bars should follow the in-app choice too. `UiModeManager.setApplicationNightMode` (API 31) is the likely tool, to verify. Material Symbols, not `material-icons`
+- **Theme.** A `CensorkaTheme` composable wraps `MaterialExpressiveTheme` with the fixed light and dark colour schemes, typography and shapes from [theme-tokens.json](theme-tokens.json). Roles M3 has no slot for go in `CensorkaColors` and `CensorkaExtras` through CompositionLocals, as in [theme.md, Compose mapping](theme.md#compose-mapping). Spacing and size tokens are a Kotlin object, so no screen writes a raw `dp`. A JVM test reads `theme-tokens.json` and fails when the Kotlin values drift from it. The app maps `ThemeMode` to light or dark, using `isSystemInDarkTheme()` for `System`. The splash screen and system bars follow the in-app choice too. The activity calls `UiModeManager.setApplicationNightMode` (API 31) whenever the mode changes, and the system reads that mode for the next launch's splash (verified on API 37.0). Material Symbols, not `material-icons`
 - **Fonts.** Roboto Flex on its variable weight axis (the theme uses weight 650) and Roboto Mono at 500, both bundled in `res/font`. Downloadable fonts need the Play services font provider and a network, so they are out
 - **Touch targets.** Controls draw at 44 dp and take touches across 48 dp. Material components do this themselves. Our own 44 dp controls put `minimumInteractiveComponentSize()` before the size modifier ([theme.md, touch target](theme.md#touch-target))
 - **Ways in.** The single activity has an `ACTION_SEND` intent filter for `image/*` and handles a share that arrives while it is open through `onNewIntent`. The start screen shows Paste image only while the clipboard holds an image. The app checks with `getPrimaryClipDescription()`, which reads only the MIME type, so Android shows no clipboard toast. It checks again on window focus and from an `OnPrimaryClipChangedListener`, and reports the result to the ViewModel through `onClipboardChanged(hasImage)`. The clipboard is an Android fact, so `shared` only receives it. Open image uses the document picker, `ACTION_OPEN_DOCUMENT` with `image/*`, and takes a persistable read and write grant, so Same folder and Overwrite work for an opened file (decided 2026-12-11)
@@ -378,14 +378,14 @@ The bootstrap build of 2026-12-11 passed `./gradlew check` with Kotlin 2.5.0, AG
 These are defaults I picked. Change any of them before the bootstrap build.
 
 - **Module name.** `shared`. JetBrains names a UI-free module `sharedLogic`
-- **File I/O library in `shared`.** kotlinx-io or Okio. Not researched, decide at bootstrap
+- **File I/O library in `shared`.** Okio, decided at milestone 2 because `datastore-core-okio` needs it. The draft store uses the same library
 - **Serbian scripts.** Both Cyrillic and Latin assumed
 - **Default save target.** `Album` assumed
-- **Settings storage.** Default style, default brush and recent colours are structured values, which Preferences DataStore holds only as strings. My default is DataStore with one `Settings` data class and a kotlinx.serialization serializer, so settings get the same versioned format and fixture tests as the draft
+- **Settings storage.** Default style, default brush and recent colours are structured values, which Preferences DataStore holds only as strings. So settings use DataStore core with Okio storage, one `Settings` data class and a kotlinx.serialization JSON serializer, which gives them the same versioned format and fixture tests as the draft. Built at milestone 2 as `settings.json` in the app's files folder. Default style, default brush and recent colours join the class with the editor, with a `formatVersion` bump if their absence would change how version 1 reads
 
 ## Not verified
 
-- The bootstrap build covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1 and compileSdk 37.2 with a ViewModel, Compose and Material 3 1.5.0. The Navigation 3, Adaptive, DataStore and kotlinx.serialization pins above are not in the version catalog yet and have not been built
+- The builds so far covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1, compileSdk 37.2, Compose with Material 3 1.5.0, Navigation 3 1.2.2, DataStore 1.3.0 and kotlinx.serialization 1.13.0. The Adaptive pin is not in the version catalog yet and has not been built
 - The Compose BOM mapping in the Google report was inferred from the order of rows on the mapping page
 - The Sift report's KMP library names were not checked against current docs. This doc relies on the Google report for those
 - The editor model, gesture split and image pipeline sections are my inference and are backed by neither report
@@ -394,8 +394,8 @@ These are defaults I picked. Change any of them before the bootstrap build.
 - Which permissions the Play library AARs merge into the manifest. Their POMs were read, their manifests were not. The CI check above covers this
 - The F-Droid metadata folder name for Serbian Latin
 - The design check of 2026-12-11 read the canvas notes and the text of the Settings and Export frames, not every frame's drawing
-- Roboto Flex's variable weight axis at 650 on the chosen `minSdk`, and the size the two bundled fonts add to the APK
-- Whether the splash screen API plays the tilt and land animation as drawn, on which API levels, and what older versions show instead
+- Roboto Flex's variable weight axis on API 33. It renders 400 to 700 as distinct weights on API 37.0 and under Robolectric. The two fonts add 1.97 MB before compression (Roboto Flex 1.79 MB, Roboto Mono 0.18 MB)
+- The splash animation on API 33 to 36. On API 37.0 a screen recording shows the card swing in and the bar land as drawn
 
 ## Bootstrap results
 
@@ -410,6 +410,19 @@ Measured on 2026-12-11 on the API 37.0 emulator (Android 17, x86_64 Google Play 
 - **Encoding.** `Bitmap.compress` writes JPEG, PNG, WEBP_LOSSY and WEBP_LOSSLESS. The emulator has software HEVC and AV1 encoders with constant quality mode. No HEIC or AVIF image encoder was tested
 - **Decoding.** `ImageDecoder.isMimeTypeSupported` is true for HEIF, AVIF, WebP, JPEG and PNG on API 37. No sample HEIC, AVIF or Ultra HDR file was decoded, and nothing ran on API 33
 - **Locale config.** `generateLocaleConfig` writes `en`, `ru`, `uk`, `sr` and `sr-Latn`, with `defaultLocale="en"`. `localeFilters` accepts `b+sr+Latn`. The system's language page for Censorka lists them as English, Русский, Українська, Српски (ћирилица) and Srpski (latinica), so both Serbian entries name their script
+
+## Theme and shell results
+
+From milestone 2, 2026-12-11.
+
+- **Colour slots the tokens leave out.** `theme-tokens.json` has 28 roles and M3's `ColorScheme` has more. The app fills the rest from the nearest role: `primaryContainer` and the `primaryFixed` and `secondaryFixed` families take `secondaryContainer`, `secondary` takes `primary`, `tertiary` and `tertiaryFixedDim` take `tertiaryFixed`, `surface`, `surfaceBright` and `surfaceContainerLowest` take `background`, `surfaceVariant` takes `surfaceContainerHighest`, `surfaceDim` takes `canvas`, `surfaceTint` takes `primary`, `onError` takes `background` and `scrim` is black. No screen built so far draws one of these slots. The design side may want real values
+- **Insets.** Screens pad by the real status bar inset, not `statusBarInset` (44 dp), which is the frames' drawn status bar. The bottom gap is the larger of `bottomInset` (28 dp) and the navigation bar inset. Screenshot tests draw a 44 dp status bar so they line up with the frames
+- **Sizes with no token.** The About icon is 96 dp, kept in `SpecGaps` in the app's theme code until a token exists
+- **Dialog actions.** The Settings dialogs use the token's 12 dp above Cancel. The frames draw 24 dp, and center the dialog higher than the system does
+- **Copy confirmation.** On Android 13 and later the system shows its own clipboard confirmation, so the Commit copied snackbar of frame 44b appears beside it. Kept as drawn until the design decides
+- **Inert controls.** Paste image, Open image, Default style and Default brush draw as in the frames and do nothing until the editor arrives in milestone 4
+- **Adaptive icon folder.** The launcher icon XML lives in `res/mipmap`. In `mipmap-anydpi` AGP 9.5.3 dropped it from the build, and `mipmap-anydpi-v26` fails lint's `ObsoleteSdkInt` at `minSdk` 33
+- **Screenshots.** `./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records 30 images into `androidApp/src/test/screenshots`, ten screens and dialogs in light, dark and Russian. `verifyRoborazzi` is not part of `check`, because images recorded on Windows may differ from a Linux CI run
 
 ## Build order
 

@@ -2,8 +2,18 @@ package moe.nikableh.censorka
 
 import android.app.Application
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.di.AppGraph
+import moe.nikableh.censorka.platform.AppDispatchers
+import moe.nikableh.censorka.platform.AppInfo
+import moe.nikableh.censorka.platform.AppPaths
 
 class CensorkaApplication : Application() {
-    val graph: AppGraph by lazy { createGraphFactory<AppGraph.Factory>().create() }
+    val graph: AppGraph by lazy {
+        createGraphFactory<AppGraph.Factory>().create(
+            paths = AppPaths(settingsFile = filesDir.resolve("settings.json").absolutePath),
+            appInfo = AppInfo(versionName = BuildConfig.VERSION_NAME, commit = BuildConfig.COMMIT),
+            dispatchers = AppDispatchers(io = Dispatchers.IO),
+        )
+    }
 }

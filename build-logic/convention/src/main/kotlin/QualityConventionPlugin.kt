@@ -21,7 +21,9 @@ class QualityConventionPlugin : Plugin<Project> {
                         ktlint(ktlintVersion)
                     } else {
                         target("src/**/*.kt")
-                        ktlint(ktlintVersion).customRuleSets(listOf(composeRules))
+                        ktlint(ktlintVersion)
+                            .setEditorConfigPath(rootProject.file(".editorconfig"))
+                            .customRuleSets(listOf(composeRules))
                     }
                 }
                 kotlinGradle {

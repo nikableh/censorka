@@ -13,10 +13,21 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import moe.nikableh.censorka.ui.start.StartViewModel
 
 @Composable
-fun StartRoute(viewModel: StartViewModel = metroViewModel()) {
+fun StartRoute(
+    onAboutClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    viewModel: StartViewModel = metroViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
-    StartScreen(state = state)
+    // Paste image and Open image lead to the editor, which arrives in milestone 4.
+    StartScreen(
+        state = state,
+        onAboutClick = onAboutClick,
+        onSettingsClick = onSettingsClick,
+        onPasteImageClick = {},
+        onOpenImageClick = {},
+    )
 }
 
 @Composable

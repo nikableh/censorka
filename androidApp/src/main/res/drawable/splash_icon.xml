@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design option F, tilt and land: the card swings from upright to its tilt, then the bar lands at 700 ms and settles by 940 ms -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:pivotX="54"
+                android:pivotY="54"
+                android:rotation="-12">
+                <group
+                    android:name="card"
+                    android:pivotX="54"
+                    android:pivotY="54"
+                    android:rotation="12"
+                    android:scaleX="0.86"
+                    android:scaleY="0.86">
+                    <path
+                        android:name="cardFill"
+                        android:fillAlpha="0"
+                        android:fillColor="#FFFFFF"
+                        android:pathData="M39,29h30a10,10 0 0 1 10,10v30a10,10 0 0 1 -10,10h-30a10,10 0 0 1 -10,-10v-30a10,10 0 0 1 10,-10z" />
+                    <path
+                        android:name="lines"
+                        android:fillAlpha="0"
+                        android:fillColor="#75796C"
+                        android:pathData="M39.5,35h29a3.5,3.5 0 0 1 0,7h-29a3.5,3.5 0 0 1 0,-7zM39.5,50.5h29a3.5,3.5 0 0 1 0,7h-29a3.5,3.5 0 0 1 0,-7zM39.5,66h16a3.5,3.5 0 0 1 0,7h-16a3.5,3.5 0 0 1 0,-7z" />
+                </group>
+                <group
+                    android:name="bar"
+                    android:pivotX="54"
+                    android:pivotY="54"
+                    android:rotation="-8"
+                    android:scaleX="1.6"
+                    android:scaleY="1.6">
+                    <path
+                        android:name="barFill"
+                        android:fillAlpha="0"
+                        android:fillColor="#000000"
+                        android:pathData="M24,46h60v16h-60z" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="cardFill">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="fillAlpha"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:interpolator="@android:anim/linear_interpolator" />
+        </aapt:attr>
+    </target>
+    <target android:name="lines">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="fillAlpha"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:interpolator="@android:anim/linear_interpolator" />
+        </aapt:attr>
+    </target>
+    <target android:name="card">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <set>
+                    <objectAnimator android:duration="360" android:propertyName="rotation" android:valueFrom="12" android:valueTo="-3" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="360" android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="360" android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
+                </set>
+                <set>
+                    <objectAnimator android:duration="160" android:propertyName="rotation" android:valueFrom="-3" android:valueTo="0" android:interpolator="@interpolator/standard" />
+                    <objectAnimator android:duration="160" android:propertyName="scaleX" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
+                    <objectAnimator android:duration="160" android:propertyName="scaleY" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
+                </set>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="barFill">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:startOffset="480"
+                android:duration="100"
+                android:propertyName="fillAlpha"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:interpolator="@android:anim/linear_interpolator" />
+        </aapt:attr>
+    </target>
+    <target android:name="bar">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially" android:startOffset="480">
+                <set>
+                    <objectAnimator android:duration="220" android:propertyName="rotation" android:valueFrom="-8" android:valueTo="1" android:interpolator="@interpolator/emphasized_accelerate" />
+                    <objectAnimator android:duration="220" android:propertyName="scaleX" android:valueFrom="1.6" android:valueTo="0.94" android:interpolator="@interpolator/emphasized_accelerate" />
+                    <objectAnimator android:duration="220" android:propertyName="scaleY" android:valueFrom="1.6" android:valueTo="0.94" android:interpolator="@interpolator/emphasized_accelerate" />
+                </set>
+                <set>
+                    <objectAnimator android:duration="120" android:propertyName="rotation" android:valueFrom="1" android:valueTo="0" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="120" android:propertyName="scaleX" android:valueFrom="0.94" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="120" android:propertyName="scaleY" android:valueFrom="0.94" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
+                </set>
+                <set>
+                    <objectAnimator android:duration="120" android:propertyName="scaleX" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
+                    <objectAnimator android:duration="120" android:propertyName="scaleY" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
+                </set>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
