@@ -376,6 +376,31 @@ class LayerEditsTest {
     }
 
     @Test
+    fun shrinkStopsBeforeTaperedArmsComeToAPoint() {
+        // Arms 3 px wide at the base and 2 px at the tip, so their sides almost face each other
+        val u =
+            RegionPrimitive.Polygon(
+                listOf(
+                    Point(0f, 0f),
+                    Point(2f, 0f),
+                    Point(3f, 40f),
+                    Point(37f, 40f),
+                    Point(38f, 0f),
+                    Point(40f, 0f),
+                    Point(40f, 43f),
+                    Point(0f, 43f),
+                ),
+            )
+        val shrunk = u.grow(-1.4f)
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
+        val outline = outlineOf(shrunk.value.single())
+        assertEquals(8, outline.size, "A tip was swallowed: $outline")
+        // The tips are the shortest edges. One more half pixel would collapse them, which leaves them a hair under a pixel
+        val tip = outline.indices.minOf { outline[it].distanceTo(outline[(it + 1) % outline.size]) }
+        assertClose(1f, tip, 0.02f, "Tip of $outline")
+    }
+
+    @Test
     fun shrinkStopsWhileAThinLassoArmIsOnePixelWide() {
         val l =
             RegionPrimitive.Lasso(
@@ -512,9 +537,26 @@ class LayerEditsTest {
                 val radius = 1 + 600 * cos(angle) * cos(angle) + random.nextFloat() * 0.2 - 0.1
                 Point((700 + radius * cos(angle)).toFloat(), (700 + radius * sin(angle)).toFloat())
             }
-        val outlines = listOf("circle" to circle, "twice round" to twice, "overshooting" to overshooting, "peanut" to peanut)
+        // A smooth dumbbell with a 4 px neck, so a shrink searches for the depth where the neck is a pixel wide
+        val dumbbell =
+            List(5000) { i ->
+                val angle = i * 2 * PI / 5000
+                val radius = 2 + 600 * cos(angle) * cos(angle)
+                Point((700 + radius * cos(angle)).toFloat(), (700 + radius * sin(angle)).toFloat())
+            }
+        for (amount in listOf(-4f, -1000f)) {
+            assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), RegionPrimitive.Lasso(dumbbell).grow(amount).reach)
+        }
+        val outlines =
+            listOf(
+                "circle" to circle,
+                "twice round" to twice,
+                "overshooting" to overshooting,
+                "peanut" to peanut,
+                "dumbbell" to dumbbell,
+            )
         for ((name, points) in outlines) {
-            for (amount in listOf(4f, -4f)) {
+            for (amount in listOf(4f, -4f, -1000f)) {
                 val shape = region(add(RegionPrimitive.Lasso(points)))
                 repeat(5) { shape.grown(amount) }
                 val times = List(10) { measureTime { shape.grown(amount) } }.sorted()
