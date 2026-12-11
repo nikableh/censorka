@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.domain.geometry
 
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import kotlin.math.PI
@@ -14,6 +15,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class LayerEditsTest {
     private val square = listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f), Point(0f, 10f))
@@ -43,24 +46,38 @@ class LayerEditsTest {
     @Test
     fun rectangleAndEllipseGrowOnEverySide() {
         val rectangle = RegionPrimitive.Rectangle(Point(5f, 5f), 10f, 4f, 20f)
-        assertEquals(rectangle.copy(width = 16f, height = 10f), rectangle.grown(3f))
-        assertEquals(rectangle.copy(width = 1f, height = 1f), rectangle.grown(-10f))
+        assertEquals(rectangle.copy(width = 16f, height = 10f), rectangle.grown(3f).single())
+        assertEquals(rectangle.copy(width = 1f, height = 1f), rectangle.grown(-10f).single())
         val ellipse = RegionPrimitive.Ellipse(Point(5f, 5f), 10f, 4f)
-        assertEquals(ellipse.copy(width = 8f, height = 2f), ellipse.grown(-1f))
+        assertEquals(ellipse.copy(width = 8f, height = 2f), ellipse.grown(-1f).single())
         val sliver = RegionPrimitive.Rectangle(Point.Zero, 0.5f, 10f)
-        assertEquals(sliver.copy(height = 1f), sliver.grown(-10f))
+        assertEquals(sliver.copy(height = 1f), sliver.grown(-10f).single())
     }
 
     @Test
     fun polygonGrowsEachEdgeOutwardInEitherWinding() {
         val grown = listOf(Point(-2f, -2f), Point(12f, -2f), Point(12f, 12f), Point(-2f, 12f))
-        assertEquals(grown, RegionPrimitive.Polygon(square).grown(2f).let { (it as RegionPrimitive.Polygon).points })
-        assertEquals(grown.reversed(), RegionPrimitive.Lasso(square.reversed()).grown(2f).let { (it as RegionPrimitive.Lasso).points })
+        assertEquals(
+            grown,
+            RegionPrimitive
+                .Polygon(square)
+                .grown(2f)
+                .single()
+                .let { (it as RegionPrimitive.Polygon).points },
+        )
+        assertEquals(
+            grown.reversed(),
+            RegionPrimitive
+                .Lasso(square.reversed())
+                .grown(2f)
+                .single()
+                .let { (it as RegionPrimitive.Lasso).points },
+        )
     }
 
     @Test
     fun polygonShrinkStopsAtOnePixel() {
-        val shrunk = (RegionPrimitive.Polygon(square).grown(-100f) as RegionPrimitive.Polygon).points
+        val shrunk = (RegionPrimitive.Polygon(square).grown(-100f).single() as RegionPrimitive.Polygon).points
         assertEquals(listOf(Point(4.5f, 4.5f), Point(5.5f, 4.5f), Point(5.5f, 5.5f), Point(4.5f, 5.5f)), shrunk)
     }
 
@@ -70,11 +87,11 @@ class LayerEditsTest {
         val thin = listOf(Point(0f, 0f), Point(100f, 100f), Point(102f, 100f), Point(2f, 0f))
         for (outline in listOf(triangle, thin, triangle.reversed())) {
             for (amount in listOf(-2f, -4f, -100f)) {
-                val shrunk = (RegionPrimitive.Lasso(outline).grown(amount) as RegionPrimitive.Lasso).points
+                val shrunk = (RegionPrimitive.Lasso(outline).grown(amount).single() as RegionPrimitive.Lasso).points
                 assertEdgesKeepTheirDirection(outline, shrunk)
             }
         }
-        val tiny = (RegionPrimitive.Polygon(triangle).grown(-100f) as RegionPrimitive.Polygon).points
+        val tiny = (RegionPrimitive.Polygon(triangle).grown(-100f).single() as RegionPrimitive.Polygon).points
         // Shrunk about its incentre until half a pixel of its inradius is left
         val leg = (10 * 0.5 / (5 * (2 - sqrt(2.0)))).toFloat()
         assertClose(leg, tiny[0].distanceTo(tiny[1]), 1e-3f)
@@ -94,7 +111,7 @@ class LayerEditsTest {
                     val angle = i * step + (random.nextDouble() - 0.5) * 0.4 * step
                     Point((radiusX * cos(angle)).toFloat(), (radiusY * sin(angle)).toFloat())
                 }
-            val shrunk = (RegionPrimitive.Polygon(points).grown(-random.nextFloat() * 300) as RegionPrimitive.Polygon).points
+            val shrunk = (RegionPrimitive.Polygon(points).grown(-random.nextFloat() * 300).single() as RegionPrimitive.Polygon).points
             assertEdgesKeepTheirDirection(points, shrunk, "case $case")
         }
     }
@@ -102,7 +119,7 @@ class LayerEditsTest {
     @Test
     fun duplicatePointsMoveWithTheirTwin() {
         val points = listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 0f), Point(10f, 10f), Point(0f, 10f), Point(0f, 0f))
-        val grown = (RegionPrimitive.Lasso(points).grown(1f) as RegionPrimitive.Lasso).points
+        val grown = (RegionPrimitive.Lasso(points).grown(1f).single() as RegionPrimitive.Lasso).points
         assertEquals(
             listOf(Point(-1f, -1f), Point(11f, -1f), Point(11f, -1f), Point(11f, 11f), Point(-1f, 11f), Point(-1f, -1f)),
             grown,
@@ -123,7 +140,7 @@ class LayerEditsTest {
                 }
             if (random.nextBoolean()) points = points.reversed()
             val amount = random.nextFloat() * 13 - 3
-            val grown = (RegionPrimitive.Polygon(points).grown(amount) as RegionPrimitive.Polygon).points
+            val grown = (RegionPrimitive.Polygon(points).grown(amount).single() as RegionPrimitive.Polygon).points
             val centre = Point(200f, 200f)
             for (i in points.indices) {
                 val a = points[i]
@@ -188,7 +205,15 @@ class LayerEditsTest {
             assertTrue(grown.isHit(point, 0f), "$point is lost in $grown")
         }
         assertKeepsCoverage(eight, grown, grow = true, Rect(-10f, -10f, 140f, 110f), 0.73f)
-        assertKeepsCoverage(eight, eight.grown(-5f) as LayerShape.Region, grow = false, Rect(-10f, -10f, 140f, 110f), 0.73f)
+        val shrunk = eight.grown(-5f) as LayerShape.Region
+        assertKeepsCoverage(eight, shrunk, grow = false, Rect(-10f, -10f, 140f, 110f), 0.73f)
+        // Each lobe moves on its own outer side. The right lobe has corners past the miter limit, so its right edge moves less
+        for (point in listOf(Point(-4.5f, 50f), Point(50f, -4.5f), Point(132f, 50f))) {
+            assertTrue(!eight.isHit(point, 0f) && grown.isHit(point, 0f), "$point is not reached by $grown")
+        }
+        for (point in listOf(Point(4.5f, 50f), Point(50f, 95.5f), Point(128f, 50f))) {
+            assertTrue(eight.isHit(point, 0f) && !shrunk.isHit(point, 0f), "$point is still covered by $shrunk")
+        }
     }
 
     @Test
@@ -199,8 +224,10 @@ class LayerEditsTest {
             )
         val grown = listOf(Point(-3f, -3f), Point(63f, -3f), Point(63f, 23f), Point(23f, 23f), Point(23f, 63f), Point(-3f, 63f))
         val shrunk = listOf(Point(3f, 3f), Point(57f, 3f), Point(57f, 17f), Point(17f, 17f), Point(17f, 57f), Point(3f, 57f))
-        (l.grown(3f) as RegionPrimitive.Polygon).points.zip(grown).forEach { (actual, expected) -> assertClose(expected, actual) }
-        (l.grown(-3f) as RegionPrimitive.Polygon).points.zip(shrunk).forEach { (actual, expected) -> assertClose(expected, actual) }
+        (l.grown(3f).single() as RegionPrimitive.Polygon).points.zip(grown).forEach { (actual, expected) -> assertClose(expected, actual) }
+        (l.grown(-3f).single() as RegionPrimitive.Polygon).points.zip(shrunk).forEach { (actual, expected) ->
+            assertClose(expected, actual)
+        }
     }
 
     @Test
@@ -219,7 +246,7 @@ class LayerEditsTest {
             if (random.nextBoolean()) points = points.reversed()
             val primitive = if (random.nextBoolean()) RegionPrimitive.Polygon(points) else RegionPrimitive.Lasso(points)
             val amount = (0.5f + random.nextFloat() * 19.5f) * if (random.nextBoolean()) 1 else -1
-            if (outlineOf(primitive.grown(amount)) != points) moved++
+            if (outlinesOf(primitive.grown(amount)) != points) moved++
             assertCoverageUnderARectangle(primitive, amount, random, "case $case")
         }
         assertTrue(moved > CASES * 3 / 4, "Only $moved of $CASES outlines moved")
@@ -228,14 +255,129 @@ class LayerEditsTest {
     @Test
     fun selfCrossingLassosKeepCoverageWhenGrownOrShrunk() {
         val random = Random(31)
+        var moved = 0
         repeat(CASES) { case ->
             var points: List<Point>
             do {
                 points = List(random.nextInt(4, 11)) { Point(40 + random.nextFloat() * 120, 40 + random.nextFloat() * 120) }
             } while (!selfCrossing(points))
             val amount = (0.5f + random.nextFloat() * 19.5f) * if (random.nextBoolean()) 1 else -1
+            if (outlinesOf(RegionPrimitive.Lasso(points).grown(amount)) != points) moved++
             assertCoverageUnderARectangle(RegionPrimitive.Lasso(points), amount, random, "case $case")
         }
+        assertTrue(moved > CASES / 2, "Only $moved of $CASES outlines moved")
+    }
+
+    @Test
+    fun overshootingLassosMoveTheirOuterBoundaryAndKeepCoverage() {
+        val random = Random(53)
+        val centre = Point(200f, 200f)
+        for (overshoot in listOf(15.0, 40.0)) {
+            for (jitter in listOf(0f, 0.2f)) {
+                for (reversed in listOf(false, true)) {
+                    val points = overshootingLasso(overshoot, jitter, random).let { if (reversed) it.reversed() else it }
+                    val lasso = RegionPrimitive.Lasso(points)
+                    for (amount in listOf(1f, -1f, 4f, -4f)) {
+                        val message = "overshoot $overshoot, jitter $jitter, reversed $reversed, amount $amount"
+                        val before = region(add(lasso))
+                        val after = before.grown(amount) as LayerShape.Region
+                        assertEquals(EditReach.Full, lasso.grow(amount).reach, message)
+                        val box = Rect(80f, 80f, 320f, 320f)
+                        assertKeepsCoverage(before, after, amount > 0, box, 1.7f, message)
+                        val holed = region(add(rectangle(60f, 60f, 340f, 340f)), subtract(lasso))
+                        assertKeepsCoverage(holed, holed.grown(-amount) as LayerShape.Region, amount < 0, box, 1.7f, message)
+                        // Away from the closure every vertex is passed by the moved boundary at 90 percent of the amount
+                        for (vertex in points.filter { it.x < 190f }) {
+                            val radius = vertex.distanceTo(centre)
+                            val probe = centre + (vertex - centre) * ((radius + 0.9f * amount) / radius)
+                            assertTrue(after.isHit(probe, 0f) == (amount > 0), "$probe near $vertex did not move, $message: $after")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun growShrinkReportsHowFarItGot() {
+        val squareLayer = testLayer(1, region(add(RegionPrimitive.Polygon(square))))
+        assertEquals(EditReach.Full, growShrink(squareLayer, 2f).reach)
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), growShrink(squareLayer, -100f).reach)
+        assertEquals(EditReach.Full, growShrink(squareLayer, 0f).reach)
+        assertEquals(EditReach.None(UnavailableReason.LayerSizeOutOfRange), growShrink(squareLayer, Float.NaN).reach)
+        val dot = testLayer(2, region(add(rectangle(0f, 0f, 1f, 1f))))
+        val shrunkDot = growShrink(dot, -3f)
+        assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), shrunkDot.reach)
+        assertEquals(dot, shrunkDot.value)
+        val mixed = testLayer(3, region(add(rectangle(0f, 0f, 1f, 1f)), add(rectangle(10f, 10f, 30f, 30f))))
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), growShrink(mixed, -3f).reach)
+        val line = testLayer(4, region(add(RegionPrimitive.Lasso(listOf(Point(0f, 0f), Point(10f, 0f))))))
+        assertEquals(EditReach.None(UnavailableReason.LayerHasNoArea), growShrink(line, 3f).reach)
+        val dumbbell =
+            RegionPrimitive.Polygon(
+                listOf(
+                    Point(0f, 0f),
+                    Point(40f, 0f),
+                    Point(40f, 18f),
+                    Point(80f, 18f),
+                    Point(80f, 0f),
+                    Point(120f, 0f),
+                    Point(120f, 40f),
+                    Point(80f, 40f),
+                    Point(80f, 22f),
+                    Point(40f, 22f),
+                    Point(40f, 40f),
+                    Point(0f, 40f),
+                ),
+            )
+        assertEquals(EditReach.Partial(UnavailableReason.OutlineTooTight), growShrink(testLayer(5, region(add(dumbbell))), -6f).reach)
+        val shortStroke = testLayer(6, stroke(Point(0f, 0f), Point(10f, 0f), width = 4f))
+        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), growShrink(shortStroke, -10f).reach)
+        assertEquals(EditReach.Full, growShrink(shortStroke, 1f).reach)
+    }
+
+    @Test
+    fun largeLassosGrowAndShrinkQuickly() {
+        val random = Random(61)
+        val circle =
+            List(5000) { i ->
+                val angle = i * 2 * PI / 5000
+                val radius = 600 + random.nextFloat() * 2 - 1
+                Point((700 + radius * cos(angle)).toFloat(), (700 + radius * sin(angle)).toFloat())
+            }
+        // Two jittered turns cross each other hundreds of times, so the outline is offset whole and every try fails
+        val twice =
+            List(5000) { i ->
+                val angle = i * 4 * PI / 5000
+                val radius = 600 + random.nextFloat() * 6 - 3
+                Point((700 + radius * cos(angle)).toFloat(), (700 + radius * sin(angle)).toFloat())
+            }
+        val overshooting =
+            List(5000) { i ->
+                val along = i / 4999.0
+                val radius = 600 + 60 * along + random.nextFloat() * 2 - 1
+                Point((700 + radius * cos(along * 2.2 * PI)).toFloat(), (700 + radius * sin(along * 2.2 * PI)).toFloat())
+            }
+        // A peanut with a 2 px neck, starting just past it, so every shrink try that pinches is caught last in the list
+        val peanut =
+            List(5000) { i ->
+                val angle = PI / 2 + 0.05 + i * 2 * PI / 5000
+                val radius = 1 + 600 * cos(angle) * cos(angle) + random.nextFloat() * 0.2 - 0.1
+                Point((700 + radius * cos(angle)).toFloat(), (700 + radius * sin(angle)).toFloat())
+            }
+        val outlines = listOf("circle" to circle, "twice round" to twice, "overshooting" to overshooting, "peanut" to peanut)
+        for ((name, points) in outlines) {
+            for (amount in listOf(4f, -4f)) {
+                val shape = region(add(RegionPrimitive.Lasso(points)))
+                repeat(5) { shape.grown(amount) }
+                val times = List(10) { measureTime { shape.grown(amount) } }.sorted()
+                println("5000 point $name grown by $amount: fastest ${times.first()}, median ${times[5]}, slowest ${times.last()}")
+                // Only a smoke check, the bound is far above the 20 ms the code is meant to stay under
+                assertTrue(times[5] < 2.seconds, "5000 point $name grown by $amount took $times")
+            }
+        }
+        val grown = outlinesOf(RegionPrimitive.Lasso(circle).grown(4f))
+        assertTrue(grown != circle, "The jittered circle did not grow")
     }
 
     @Test
@@ -246,13 +388,13 @@ class LayerEditsTest {
         val spiked = listOf(Point(-50f, -50f), p, v, n, Point(-50f, 50f))
         for (points in listOf(listOf(p, v, n), spiked)) {
             for (amount in listOf(-20f, -1f, 1f, 20f)) {
-                val grown = outlineOf(RegionPrimitive.Lasso(points).grown(amount))
+                val grown = outlinesOf(RegionPrimitive.Lasso(points).grown(amount))
                 assertTrue(grown.all { it.isFinite }, "$points grown by $amount gave $grown")
             }
         }
         // A NaN miter would only be caught and the outline left in place, so the spiked outline has to really grow
         for (amount in listOf(1f, 20f)) {
-            assertTrue(outlineOf(RegionPrimitive.Lasso(spiked).grown(amount)) != spiked, "Spiked outline did not grow by $amount")
+            assertTrue(outlinesOf(RegionPrimitive.Lasso(spiked).grown(amount)) != spiked, "Spiked outline did not grow by $amount")
         }
     }
 
@@ -277,7 +419,7 @@ class LayerEditsTest {
             }
             val amount = random.nextFloat() * 200 - 100
             for (primitive in listOf(RegionPrimitive.Lasso(points), RegionPrimitive.Polygon(points))) {
-                val grown = outlineOf(primitive.grown(amount))
+                val grown = outlinesOf(primitive.grown(amount))
                 assertTrue(grown.all { it.isFinite }, "case $case: $points grown by $amount gave $grown")
             }
         }
@@ -383,6 +525,23 @@ class LayerEditsTest {
                 x += step
             }
             y += step
+        }
+    }
+
+    private fun outlinesOf(primitives: List<RegionPrimitive>): List<Point> = primitives.flatMap { outlineOf(it) }
+
+    /** A freehand circle that goes [overshootDegrees] past its start, widening from radius 100 to 110 about (200, 200). */
+    private fun overshootingLasso(
+        overshootDegrees: Double,
+        jitter: Float,
+        random: Random,
+    ): List<Point> {
+        val count = 300
+        val sweep = (360 + overshootDegrees) * PI / 180
+        return List(count) { i ->
+            val along = i / (count - 1.0)
+            val radius = 100 + 10 * along + (random.nextFloat() * 2 - 1) * jitter
+            Point((200 + radius * cos(along * sweep)).toFloat(), (200 + radius * sin(along * sweep)).toFloat())
         }
     }
 

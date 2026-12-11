@@ -1,27 +1,45 @@
 package moe.nikableh.censorka.domain.geometry
 
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import kotlin.math.hypot
 
 /** No edit leaves a width, height or stroke end segment below this many pixels. */
 const val MIN_LAYER_SIZE: Float = 1f
 
-/** Corners of a grown lasso or polygon reach at most this many times the grow amount from where they were. */
-private const val MITER_LIMIT: Double = 4.0
+internal const val SAME_POINT: Double = 1e-4
 
-private const val SAME_POINT: Double = 1e-4
+/** How much of an asked edit happened. Anything short of all of it comes with the reason. */
+sealed interface EditReach {
+    data object Full : EditReach
 
-/** Edges this close to doubling back have a normal sum too small to give the miter a direction. */
-private const val SPIKE_NORMAL_SUM: Double = 1e-6
+    data class Partial(
+        val reason: UnavailableReason,
+    ) : EditReach
 
-/** An offset outline closer than this to the original counts as touching it. */
-private const val TOUCH_DISTANCE: Double = 1e-5
+    data class None(
+        val reason: UnavailableReason,
+    ) : EditReach
+}
 
-/** How many times an offset that fails the containment check is halved before the outline is left as it was. */
-private const val OFFSET_TRIES: Int = 8
+data class EditResult<out T>(
+    val value: T,
+    val reach: EditReach,
+)
+
+/** Full when every piece moved fully, None when none moved, otherwise Partial with the first piece's reason. */
+internal fun combineReaches(reaches: List<EditReach>): EditReach {
+    val reason =
+        when (val short = reaches.firstOrNull { it != EditReach.Full }) {
+            null -> return EditReach.Full
+            is EditReach.Partial -> short.reason
+            is EditReach.None -> short.reason
+            EditReach.Full -> error("Filtered out")
+        }
+    return if (reaches.all { it is EditReach.None }) EditReach.None(reason) else EditReach.Partial(reason)
+}
 
 fun nudge(
     layer: Layer,
@@ -49,33 +67,62 @@ fun RegionPrimitive.translated(delta: Point): RegionPrimitive =
 /**
  * Moves every edge outward by [amount] pixels, or inward when it is negative. Subtract parts of a region shrink while
  * the region grows, so the holes move outward with the rest. A grow never uncovers a pixel the layer covered and a
- * shrink never covers one it did not, so an outline that cannot move the full amount safely moves less or stays put.
+ * shrink never covers one it did not, so an outline that cannot move the full amount safely moves less or stays put,
+ * and the reach says so with the reason. A lasso or polygon that crosses itself, like a freehand lasso that ends past
+ * its start, may come back as several parts with the same op in place of its one part.
  */
 fun growShrink(
     layer: Layer,
     amount: Float,
-): Layer = layer.copy(shape = layer.shape.grown(amount))
+): EditResult<Layer> {
+    val grown = layer.shape.grow(amount)
+    return EditResult(layer.copy(shape = grown.value), grown.reach)
+}
 
-fun LayerShape.grown(amount: Float): LayerShape {
-    if (!amount.isFinite()) return this
+/** [grow] without the reach. */
+fun LayerShape.grown(amount: Float): LayerShape = grow(amount).value
+
+fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
+    if (!amount.isFinite()) return EditResult(this, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
     return when (this) {
         is LayerShape.Stroke -> {
             grownStroke(this, amount)
         }
 
         is LayerShape.Region -> {
-            copy(parts = parts.map { it.copy(primitive = it.primitive.grown(if (it.op == CombineOp.Add) amount else -amount)) })
+            val grown = parts.map { it.primitive.grow(if (it.op == CombineOp.Add) amount else -amount) }
+            val newParts = parts.zip(grown).flatMap { (part, primitives) -> primitives.value.map { part.copy(primitive = it) } }
+            EditResult(copy(parts = newParts), combineReaches(grown.map { it.reach }))
         }
     }
 }
 
-fun RegionPrimitive.grown(amount: Float): RegionPrimitive {
-    if (!amount.isFinite()) return this
+/** [grow] without the reach. */
+fun RegionPrimitive.grown(amount: Float): List<RegionPrimitive> = grow(amount).value
+
+/** A rectangle or an ellipse stays one primitive. An outline that crosses itself may split into several. */
+fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
+    if (!amount.isFinite()) return EditResult(listOf(this), EditReach.None(UnavailableReason.LayerSizeOutOfRange))
     return when (this) {
-        is RegionPrimitive.Rectangle -> copy(width = grownSize(width, amount), height = grownSize(height, amount))
-        is RegionPrimitive.Ellipse -> copy(width = grownSize(width, amount), height = grownSize(height, amount))
-        is RegionPrimitive.Lasso -> copy(points = offsetOutline(points, amount))
-        is RegionPrimitive.Polygon -> copy(points = offsetOutline(points, amount))
+        is RegionPrimitive.Rectangle -> {
+            val width = grownSize(width, amount)
+            val height = grownSize(height, amount)
+            EditResult(listOf(copy(width = width.value, height = height.value)), combineReaches(listOf(width.reach, height.reach)))
+        }
+
+        is RegionPrimitive.Ellipse -> {
+            val width = grownSize(width, amount)
+            val height = grownSize(height, amount)
+            EditResult(listOf(copy(width = width.value, height = height.value)), combineReaches(listOf(width.reach, height.reach)))
+        }
+
+        is RegionPrimitive.Lasso -> {
+            offsetLoops(points, amount).let { loops -> EditResult(loops.value.map { RegionPrimitive.Lasso(it) }, loops.reach) }
+        }
+
+        is RegionPrimitive.Polygon -> {
+            offsetLoops(points, amount).let { loops -> EditResult(loops.value.map { RegionPrimitive.Polygon(it) }, loops.reach) }
+        }
     }
 }
 
@@ -106,9 +153,15 @@ fun extendStrokeEnd(
 private fun grownSize(
     size: Float,
     amount: Float,
-): Float {
-    val grown = (size + 2 * amount).coerceAtLeast(minOf(size, MIN_LAYER_SIZE))
-    return if (grown.isFinite()) grown else size
+): EditResult<Float> {
+    val wanted = size + 2 * amount
+    val grown = wanted.coerceAtLeast(minOf(size, MIN_LAYER_SIZE))
+    return when {
+        !grown.isFinite() -> EditResult(size, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+        grown == wanted -> EditResult(grown, EditReach.Full)
+        grown == size -> EditResult(size, EditReach.None(UnavailableReason.LayerAtMinimumSize))
+        else -> EditResult(grown, EditReach.Partial(UnavailableReason.LayerAtMinimumSize))
+    }
 }
 
 /**
@@ -118,15 +171,24 @@ private fun grownSize(
 private fun grownStroke(
     stroke: LayerShape.Stroke,
     amount: Float,
-): LayerShape.Stroke {
+): EditResult<LayerShape.Stroke> {
     var points = stroke.points
+    val reaches = mutableListOf<EditReach>()
     // Both ends are measured on the original points, so the second end does not see the first one's shrink
     for (end in listOfNotNull(strokeEnd(stroke.points, atStart = true), strokeEnd(stroke.points, atStart = false))) {
-        val shift = if (amount >= 0) amount.toDouble() else maxOf(amount.toDouble(), -maxOf(0.0, (end.length - MIN_LAYER_SIZE) / 2))
+        val wanted = amount.toDouble()
+        val shift = if (amount >= 0) wanted else maxOf(wanted, -maxOf(0.0, (end.length - MIN_LAYER_SIZE) / 2))
+        reaches +=
+            when (shift) {
+                wanted -> EditReach.Full
+                0.0 -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
+                else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
+            }
         points = end.replace(points, end.tip.offset(end.ux, end.uy, shift))
     }
-    if (points.any { !it.isFinite }) return stroke
-    return stroke.copy(points = points, width = grownSize(stroke.width, amount))
+    if (points.any { !it.isFinite }) return EditResult(stroke, EditReach.None(UnavailableReason.LayerSizeOutOfRange))
+    val width = grownSize(stroke.width, amount)
+    return EditResult(stroke.copy(points = points, width = width.value), combineReaches(listOf(width.reach) + reaches))
 }
 
 /**
@@ -161,189 +223,6 @@ private fun strokeEnd(
     return StrokeEnd(run, tip, neighbour, (tip.x - neighbour.x) / length, (tip.y - neighbour.y) / length, length)
 }
 
-/**
- * Offsets each vertex along the miter of its two edge normals, which keeps every edge [amount] from where it was.
- * Duplicate points move with their twin. Outward is taken from the net signed area, which is wrong for a figure eight
- * lobe and lets a concave neck pinch, so the shift is halved until [keepsContainment] accepts the result.
- */
-private fun offsetOutline(
-    points: List<Point>,
-    amount: Float,
-): List<Point> {
-    if (points.size < 3 || amount == 0f) return points
-    val area = doubleSignedArea(points)
-    if (area == 0.0 || !area.isFinite()) return points
-    val outward = if (area > 0) 1.0 else -1.0
-    val miters =
-        points.indices.map { i ->
-            val previous = distinctNeighbour(points, i, -1) ?: return points
-            val next = distinctNeighbour(points, i, 1) ?: return points
-            val (n1x, n1y) = edgeNormal(previous, points[i], outward)
-            val (n2x, n2y) = edgeNormal(points[i], next, outward)
-            miter(n1x, n1y, n2x, n2y, points[i].x - previous.x.toDouble(), points[i].y - previous.y.toDouble())
-        }
-    var shift = maxOf(amount.toDouble(), -shrinkLimit(points, miters))
-    repeat(OFFSET_TRIES) {
-        if (shift == 0.0) return points
-        val moved = points.indices.map { i -> points[i].offset(miters[i].first, miters[i].second, shift) }
-        if (keepsContainment(points, moved, grow = amount > 0)) return moved
-        shift /= 2
-    }
-    return points
-}
-
-/**
- * Whether the nonzero fill of [moved] contains the fill of [original] when [grow], or lies inside it otherwise. Both
- * are connected closed curves, so once they keep apart each lies in a single face of the other. A bounded face of a
- * closed curve has no holes, so a curve inside one winds zero times around everything outside it. A grown outline
- * therefore holds [original] when it winds around a point of it and sits in its outer face, and a shrunk one lies
- * inside when it sits in a filled face.
- */
-private fun keepsContainment(
-    original: List<Point>,
-    moved: List<Point>,
-    grow: Boolean,
-): Boolean {
-    if (moved.any { !it.isFinite } || !outlinesApart(original, moved)) return false
-    val movedInFilledFace = windingNumber(original, moved[0]) != 0
-    return if (grow) !movedInFilledFace && windingNumber(moved, original[0]) != 0 else movedInFilledFace
-}
-
-private fun outlinesApart(
-    a: List<Point>,
-    b: List<Point>,
-): Boolean {
-    for (i in a.indices) {
-        val a0 = a[i]
-        val a1 = a[(i + 1) % a.size]
-        val left = minOf(a0.x, a1.x) - TOUCH_DISTANCE
-        val right = maxOf(a0.x, a1.x) + TOUCH_DISTANCE
-        val top = minOf(a0.y, a1.y) - TOUCH_DISTANCE
-        val bottom = maxOf(a0.y, a1.y) + TOUCH_DISTANCE
-        for (j in b.indices) {
-            val b0 = b[j]
-            val b1 = b[(j + 1) % b.size]
-            if (maxOf(b0.x, b1.x) < left || minOf(b0.x, b1.x) > right || maxOf(b0.y, b1.y) < top || minOf(b0.y, b1.y) > bottom) {
-                continue
-            }
-            if (segmentsTouch(a0, a1, b0, b1)) return false
-        }
-    }
-    return true
-}
-
-private fun segmentsTouch(
-    a0: Point,
-    a1: Point,
-    b0: Point,
-    b1: Point,
-): Boolean {
-    val d1 = cross(a0, a1, b0)
-    val d2 = cross(a0, a1, b1)
-    val d3 = cross(b0, b1, a0)
-    val d4 = cross(b0, b1, a1)
-    val properCrossing = ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
-    return properCrossing ||
-        distanceToSegment(b0, a0, a1) <= TOUCH_DISTANCE ||
-        distanceToSegment(b1, a0, a1) <= TOUCH_DISTANCE ||
-        distanceToSegment(a0, b0, b1) <= TOUCH_DISTANCE ||
-        distanceToSegment(a1, b0, b1) <= TOUCH_DISTANCE
-}
-
-private fun cross(
-    origin: Point,
-    a: Point,
-    b: Point,
-): Double = (a.x.toDouble() - origin.x) * (b.y.toDouble() - origin.y) - (a.y.toDouble() - origin.y) * (b.x.toDouble() - origin.x)
-
-/**
- * How far an outline may shrink before it gets narrower than [MIN_LAYER_SIZE]. Each edge shortens linearly with the
- * shrink and would turn over at its own limit, so the outline stops half a pixel short of the first edge to collapse.
- * That is exact for convex outlines. A jittery freehand lasso stops at its tightest bend, which may be less than asked.
- * A concave neck can still pinch within this limit, and [keepsContainment] catches that.
- */
-private fun shrinkLimit(
-    points: List<Point>,
-    miters: List<Pair<Double, Double>>,
-): Double {
-    val box = Rect.of(points)
-    var limit = (minOf(box.width, box.height) - MIN_LAYER_SIZE) / 2.0
-    for (i in points.indices) {
-        val j = (i + 1) % points.size
-        val length = distance(points[i], points[j])
-        if (length <= SAME_POINT) continue
-        val ux = (points[j].x - points[i].x.toDouble()) / length
-        val uy = (points[j].y - points[i].y.toDouble()) / length
-        val shortening = (miters[j].first - miters[i].first) * ux + (miters[j].second - miters[i].second) * uy
-        if (shortening > 0) limit = minOf(limit, length / shortening - MIN_LAYER_SIZE / 2.0)
-    }
-    return maxOf(0.0, limit)
-}
-
-/**
- * The miter vector for unit normals n1 and n2, capped at [MITER_LIMIT]. [ex], [ey] is the incoming edge. The length
- * is 2 / |n1 + n2|, the same as sqrt(2 / (1 + n1.n2)) for unit normals, but it cannot go negative under the root when
- * the normals are nearly opposite.
- */
-private fun miter(
-    n1x: Double,
-    n1y: Double,
-    n2x: Double,
-    n2y: Double,
-    ex: Double,
-    ey: Double,
-): Pair<Double, Double> {
-    val sumX = n1x + n2x
-    val sumY = n1y + n2y
-    val sumLength = hypot(sumX, sumY)
-    // A spike that doubles back has opposite normals and a sum made of rounding error, so the miter runs on along the incoming edge
-    if (sumLength < SPIKE_NORMAL_SUM) {
-        val length = hypot(ex, ey)
-        return (ex / length * MITER_LIMIT) to (ey / length * MITER_LIMIT)
-    }
-    val miterLength = minOf(2.0 / sumLength, MITER_LIMIT)
-    return (sumX / sumLength * miterLength) to (sumY / sumLength * miterLength)
-}
-
-/** With y down, a positive [doubleSignedArea] means the outward normal of edge (dx, dy) is (dy, -dx). */
-private fun edgeNormal(
-    from: Point,
-    to: Point,
-    outward: Double,
-): Pair<Double, Double> {
-    val dx = to.x.toDouble() - from.x
-    val dy = to.y.toDouble() - from.y
-    val length = hypot(dx, dy)
-    return (outward * dy / length) to (outward * -dx / length)
-}
-
-private fun distinctNeighbour(
-    points: List<Point>,
-    index: Int,
-    direction: Int,
-): Point? {
-    for (step in 1 until points.size) {
-        val candidate = points[(index + direction * step).mod(points.size)]
-        if (distance(candidate, points[index]) > SAME_POINT) return candidate
-    }
-    return null
-}
-
-private fun doubleSignedArea(points: List<Point>): Double {
-    var sum = 0.0
-    for (i in points.indices) {
-        val a = points[i]
-        val b = points[(i + 1) % points.size]
-        sum += a.x.toDouble() * b.y - b.x.toDouble() * a.y
-    }
-    return sum
-}
-
-private fun distance(
-    a: Point,
-    b: Point,
-): Double = hypot(a.x.toDouble() - b.x, a.y.toDouble() - b.y)
-
 private fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
@@ -361,9 +240,3 @@ private fun LayerShape.isFinite(): Boolean =
             }
         }
     }
-
-private fun Point.offset(
-    ux: Double,
-    uy: Double,
-    distance: Double,
-): Point = Point((x + ux * distance).toFloat(), (y + uy * distance).toFloat())

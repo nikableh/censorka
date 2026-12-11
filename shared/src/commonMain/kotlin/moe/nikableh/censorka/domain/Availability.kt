@@ -18,4 +18,10 @@ enum class UnavailableReason {
     TemplateSizeMismatch,
     TemplateNameEmpty,
     TemplateHasNoLayers,
+    LayerAtMinimumSize,
+
+    /** A lasso or polygon has a neck or crossing too narrow to move the asked amount without uncovering pixels. */
+    OutlineTooTight,
+    LayerHasNoArea,
+    LayerSizeOutOfRange,
 }
