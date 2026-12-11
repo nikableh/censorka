@@ -25,7 +25,7 @@ Never build anything listed under "Not in scope", even as a stub.
 - Every action the ViewModel may refuse has `Available` or `Unavailable(reason)`, and the UI shows the reason. Nothing refuses silently
 - Writes report failure through state. Catch specific exceptions and always rethrow `CancellationException`
 - No hardcoded dispatchers, no `GlobalScope`, no coroutines launched in `init`
-- Metro only in graph files. Constructor injection everywhere else
+- Constructor injection everywhere. Graphs, bindings and providers live in graph files. Outside them, Metro appears only as `@Inject` on a constructor, the `Application` creating the graph, and the metrox ViewModel factory and `metroViewModel()` in the app
 - No raw colour, `dp` or `sp` in a screen. Use the theme tokens
 - Never edit docs/theme.md or docs/theme-tokens.json. They are copies of the design tools' originals, and the next copy from the design side overwrites any edit made here. If a screen needs a value no token has, report it to the user as a spec gap
 - No `INTERNET` permission, no Google Play libraries, no Firebase. A CI check fails on `INTERNET` in the merged manifest
