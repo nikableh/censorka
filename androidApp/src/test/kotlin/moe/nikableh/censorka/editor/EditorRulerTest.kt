@@ -1,0 +1,145 @@
+package moe.nikableh.censorka.editor
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.screens.EditorFixtures
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.RulerState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Two fingers twist the ruler and snap it, a stroke locks to it, and match angle measures a drag. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+class EditorRulerTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val toolState = CanvasToolState()
+    private val viewState = CanvasViewState()
+    private val strokes = mutableListOf<List<Point>>()
+    private val rotations = mutableListOf<Float>()
+    private val matches = mutableListOf<Pair<Point, Point>>()
+    private val ticks = mutableListOf<HapticFeedbackType>()
+
+    private val haptics =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                ticks += hapticFeedbackType
+            }
+        }
+
+    private fun show(state: EditorUiState.Ready) {
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CensorkaTheme(darkTheme = false) {
+                    EditorScreen(
+                        state = state,
+                        images = null,
+                        comparing = false,
+                        viewState = viewState,
+                        actions =
+                            EditorActions(
+                                onStrokeDrawn = { points, _ -> strokes += points },
+                                ruler =
+                                    RulerActions(
+                                        onRotate = { rotations += it },
+                                        onMatchAngleFinish = { from, to, _ -> matches += from to to },
+                                    ),
+                            ),
+                        toolState = toolState,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ready(ruler: RulerState) = EditorFixtures.ready(EditorFixtures.idleHistory, ruler = ruler).copy(snapToLayers = false)
+
+    @Test
+    fun twistSnapsTheRulerAndLeavesTheView() {
+        show(ready(RulerState(isOn = true)))
+        // The ruler starts at the image centre, which the editor puts near the screen centre
+        val reach = 200f
+        compose.onRoot().performTouchInput {
+            down(0, center - Offset(reach, 0f))
+            down(1, center + Offset(reach, 0f))
+        }
+        // A frame between moves, as on a device, so each step the twist crosses reaches the state
+        for (step in 1..8) {
+            val radians = Math.toRadians(32.0 * step / 8)
+            compose.onRoot().performTouchInput {
+                val turn = Offset(reach * cos(radians).toFloat(), -reach * sin(radians).toFloat())
+                moveTo(0, center - turn)
+                moveTo(1, center + turn)
+            }
+            compose.waitForIdle()
+        }
+        compose.onRoot().performTouchInput {
+            up(1)
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(30f), rotations)
+        assertEquals(0f, viewState.rotationDegrees, 0f)
+        assertEquals(1f, viewState.zoom, 0f)
+        assertTrue(strokes.isEmpty())
+        // 0 to 15 and 15 to 30, each at the 15 degree step's tick
+        assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.SegmentTick), ticks)
+    }
+
+    @Test
+    fun lockedStrokeRunsAlongTheRuler() {
+        show(ready(RulerState(isOn = true, angleDegrees = 30f)))
+        compose.onRoot().performTouchInput {
+            val start = center - Offset(150f, 400f)
+            down(0, start)
+            listOf(Offset(60f, -10f), Offset(120f, 30f), Offset(200f, 10f), Offset(300f, 60f)).forEach { moveTo(0, start + it) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(1, strokes.size)
+        val locked = toolState.committed!!.points
+        assertEquals(2, locked.size)
+        val (from, to) = locked
+        val degrees = Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble()))
+        assertEquals(30.0, degrees, 0.01)
+    }
+
+    @Test
+    fun matchAngleDragMeasuresTheLineAndDrawsNothing() {
+        show(ready(RulerState(isOn = true, matchingAngle = true)))
+        compose.onRoot().performTouchInput {
+            val start = center - Offset(200f, 0f)
+            val radians = Math.toRadians(30.0)
+            down(0, start)
+            for (step in 1..8) {
+                val length = 400f * step / 8
+                moveTo(0, start + Offset(length * cos(radians).toFloat(), -length * sin(radians).toFloat()))
+            }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertTrue(strokes.isEmpty())
+        val (from, to) = matches.single()
+        assertEquals(30.0, Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble())), 0.5)
+    }
+}

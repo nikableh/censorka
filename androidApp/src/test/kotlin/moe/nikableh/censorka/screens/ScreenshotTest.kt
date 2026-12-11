@@ -17,6 +17,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -32,11 +33,13 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.TipShape
+import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EditorScreen
+import moe.nikableh.censorka.editor.RulerViewState
 import moe.nikableh.censorka.settings.SettingsActions
 import moe.nikableh.censorka.settings.SettingsScreen
 import moe.nikableh.censorka.start.StartActions
@@ -47,6 +50,7 @@ import moe.nikableh.censorka.ui.about.AboutUiState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -63,6 +67,8 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Screens at the frames' 390 by 844 dp, with the frames' 44 dp status bar drawn in.
@@ -235,6 +241,82 @@ class ScreenshotTest(
     }
 
     @Test
+    fun editorrulerPlace() = shoot("editor_ruler_place", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) })
+
+    @Test
+    fun editorRulerSnap() =
+        shoot("editor_ruler_snap", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
+            // Frame 6: two fingers on the ruler twist it 32 degrees counterclockwise, which snaps to 30
+            compose.onRoot().performTouchInput {
+                val centre = imageDp(RULER_PLACE)
+                down(0, dp(centre.first - TWIST_REACH to centre.second))
+                down(1, dp(centre.first + TWIST_REACH to centre.second))
+                for (step in 1..TWIST_STEPS) {
+                    val radians = Math.toRadians(TWIST_DEGREES * step / TWIST_STEPS)
+                    val dx = TWIST_REACH * cos(radians).toFloat()
+                    val dy = TWIST_REACH * sin(radians).toFloat()
+                    moveTo(0, dp(centre.first - dx to centre.second + dy))
+                    moveTo(1, dp(centre.first + dx to centre.second - dy))
+                }
+            }
+        }
+
+    @Test
+    fun editorrulerAtStroke() =
+        shoot("editor_ruler_stroke", {
+            // Snap to layers stays off: it snaps to source x and y, and on this tilted receipt every end lands near one
+            EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f).copy(snapToLayers = false), ruler = rulerAtStroke())
+        }) {
+            // Frame 7: the finger wanders below the line, and the bar runs along the ruler from where it landed
+            drag(listOf(16f to 168.5f, 34f to 172.5f, 50f to 181.5f, 66f to 186.5f, 82f to 190f, 92f to 193.5f, 104f to 198.5f))
+        }
+
+    @Test
+    fun editorSnapLayers() =
+        shoot("editor_snap_layers", { EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f), ruler = rulerAtStroke()) }) {
+            // Frame 18: the bar's end slides onto the end of the bar above
+            drag(listOf(16f to 168.5f, 50f to 172f, 80f to 175f, 106f to 176f))
+        }
+
+    @Test
+    fun editorRulerAngle() =
+        shoot("editor_ruler_angle", {
+            EditorContent(
+                rulerState(EditorFixtures.empty).copy(dialog = EditorDialog.RulerAngle(text = "30", confirm = Availability.Available)),
+                ruler = rulerPlace(),
+            )
+        })
+
+    @Test
+    fun editorMatchAngle() =
+        shoot("editor_match_angle", {
+            EditorContent(rulerState(EditorFixtures.empty, matching = true), ruler = rulerPlace())
+        }) {
+            // Frame 38: down on the left end of a text line, the finger now at its right end
+            compose.onRoot().performTouchInput {
+                val from = imageDp(MATCH_FROM)
+                val to = imageDp(MATCH_TO)
+                down(0, dp(from))
+                for (step in 1..TWIST_STEPS) {
+                    val t = step / TWIST_STEPS.toFloat()
+                    moveTo(0, dp(from.first + (to.first - from.first) * t to from.second + (to.second - from.second) * t))
+                }
+            }
+        }
+
+    @Test
+    fun editorRulerSnapMenu() =
+        shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
+            val label =
+                ApplicationProvider.getApplicationContext<Context>().resources.getQuantityString(
+                    R.plurals.snap_angle_description,
+                    15,
+                    15,
+                )
+            compose.onNodeWithContentDescription(label).performClick()
+        }
+
+    @Test
     fun startRestoreFailed() = shoot("start_restore_failed", { StartContent(true, DraftCard.Damaged) })
 
     @Test
@@ -319,6 +401,7 @@ class ScreenshotTest(
         state: EditorUiState.Ready,
         comparing: Boolean = false,
         pixels: EditorPixels = EditorPixels.None,
+        ruler: RulerViewState? = null,
     ) = EditorScreen(
         state = state,
         images = remember(state.document) { EditorFixtures.images(state.document) },
@@ -326,7 +409,38 @@ class ScreenshotTest(
         viewState = remember { CanvasViewState() },
         actions = EditorActions(),
         pixels = pixels,
+        rulerState = remember { ruler ?: RulerViewState() },
     )
+
+    /** The ruler on at [angle], snapping at 15 degrees, as frames 5 to 7, 18, 37, 38 and 45 show it. */
+    private fun rulerState(
+        history: History,
+        angle: Float = 0f,
+        matching: Boolean = false,
+    ) = EditorFixtures.ready(
+        history,
+        brush = if (history === EditorFixtures.empty) Brush() else BarBrush,
+        ruler = RulerState(isOn = true, angleDegrees = angle, matchingAngle = matching),
+        loupe = false,
+    )
+
+    /** Frame 5's ruler centre, 179 and 318 into the 358 by 478 image, in output pixels. */
+    private fun rulerPlace() = RulerViewState(Offset(RULER_PLACE.first * 2, RULER_PLACE.second * 2))
+
+    /** Frames 7 and 18's ruler centre, 224 and 408 into the image. */
+    private fun rulerAtStroke() = RulerViewState(Offset(224f * 2, 408f * 2))
+
+    /** One finger down along [path] in the frames' paper coordinates, still down at the end. */
+    private fun drag(path: List<Pair<Float, Float>>) {
+        val points = path.map { (x, y) -> EditorFixtures.paper(x, y).let { imageDp(it.x / 2 to it.y / 2) } }
+        compose.onRoot().performTouchInput {
+            down(0, dp(points.first()))
+            points.drop(1).forEach { moveTo(0, dp(it)) }
+        }
+    }
+
+    /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 181). */
+    private fun imageDp(point: Pair<Float, Float>) = (IMAGE_LEFT + point.first) to (IMAGE_TOP + point.second)
 
     /** Frame 32: solid black with a picked paper colour and a custom navy in the row. */
     private fun colourSheetState() =
@@ -362,6 +476,15 @@ class ScreenshotTest(
         private val BlurStyle = RedactionStyle.Blur(strength = 0.6f)
         private val RecentColours = listOf(0xEDEBE3, 0x1C2B3A)
         private const val DENSITY = 3f
+        private val BarBrush = Brush(width = 34f, tip = TipShape.Square, caps = EndCaps.Flat)
+        private const val IMAGE_LEFT = 16f
+        private const val IMAGE_TOP = 181f
+        private val RULER_PLACE = 179f to 318f
+        private val MATCH_FROM = 85.5f to 246.1f
+        private val MATCH_TO = 210.2f to 174.1f
+        private const val TWIST_REACH = 70f
+        private const val TWIST_DEGREES = 32.0
+        private const val TWIST_STEPS = 8
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

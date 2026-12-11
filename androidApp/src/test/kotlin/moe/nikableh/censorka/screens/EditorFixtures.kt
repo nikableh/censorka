@@ -43,6 +43,7 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
@@ -175,6 +176,24 @@ object EditorFixtures {
 
     val empty: History = History.start(Document(imageSize))
 
+    /** Frames 7 and 18: the receipt's top three lines under 17 high bars. */
+    val threeBars: History by lazy {
+        var history = History.start(Document(imageSize))
+        var doc = history.document
+        listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f), bar(124f, 112f, height = 17f)).forEach { shape ->
+            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            history = history.record(HistoryLabel.AddStroke(layer.ref), next)
+            doc = next
+        }
+        history
+    }
+
+    /** A point on the receipt in the frames' paper coordinates, in source pixels. */
+    fun paper(
+        x: Float,
+        y: Float,
+    ): Point = paperToImage(x, y)
+
     /** What the eyedropper reads: the real renderer over the full size photo. */
     fun pixels(document: Document): EditorPixels =
         object : EditorPixels {
@@ -197,6 +216,8 @@ object EditorFixtures {
         styleSheet: StyleSheetState? = null,
         recentColours: List<Int> = emptyList(),
         pickingColour: Boolean = false,
+        ruler: RulerState = RulerState(),
+        loupe: Boolean = true,
     ) = EditorUiState.Ready(
         document = history.document,
         sourcePath = "/draft/source",
@@ -205,6 +226,8 @@ object EditorFixtures {
         styleSheet = styleSheet,
         recentColours = recentColours,
         pickingColour = pickingColour,
+        ruler = ruler,
+        loupe = loupe,
         layersPanel =
             LayersPanelState(
                 rows = emptyList(),
