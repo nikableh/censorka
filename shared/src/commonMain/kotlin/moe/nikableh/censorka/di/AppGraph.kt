@@ -19,9 +19,13 @@ import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import moe.nikableh.censorka.data.crash.CrashReportRepository
+import moe.nikableh.censorka.data.crash.FileCrashReportRepository
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.FileDraftRepository
+import moe.nikableh.censorka.data.export.ExportCache
+import moe.nikableh.censorka.data.export.FileExportCache
 import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.data.image.SourceImporter
 import moe.nikableh.censorka.data.settings.DataStoreSettingsRepository
@@ -56,6 +60,9 @@ interface AppGraph : ViewModelGraph {
     /** Full resolution reads for smart fill and the eyedropper, one sampler per open image. */
     val sourceSamplers: SourceSamplers
 
+    /** The platform's uncaught exception handler writes reports through this. */
+    val crashReports: FileCrashReportRepository
+
     @Binds
     val CensorkaViewModelFactory.bind: MetroViewModelFactory
 
@@ -64,6 +71,9 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     val RandomIdGenerator.bind: IdGenerator
+
+    @Binds
+    val FileExportCache.bind: ExportCache
 
     @Binds
     @IntoMap
@@ -112,6 +122,18 @@ interface AppGraph : ViewModelGraph {
         repository: DraftRepository,
         scope: CoroutineScope,
     ): Autosaver = Autosaver(repository, scope)
+
+    // Holds the trigger that rereads the report after a dismiss
+    @Provides
+    @SingleIn(AppScope::class)
+    fun crashReports(
+        fileSystem: FileSystem,
+        paths: AppPaths,
+        dispatchers: AppDispatchers,
+    ): FileCrashReportRepository = FileCrashReportRepository(fileSystem, paths, dispatchers)
+
+    @Binds
+    val FileCrashReportRepository.bind: CrashReportRepository
 
     @Provides
     @SingleIn(AppScope::class)

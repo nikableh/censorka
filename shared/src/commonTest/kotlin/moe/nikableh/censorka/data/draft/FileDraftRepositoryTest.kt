@@ -65,7 +65,13 @@ class FileDraftRepositoryTest {
     private fun TestScope.repository(files: FileSystem = fileSystem) =
         FileDraftRepository(
             files,
-            AppPaths(settingsFile = (root / "settings.json").toString(), draftDir = draftDir.toString(), templatesFile = ""),
+            AppPaths(
+                settingsFile = (root / "settings.json").toString(),
+                draftDir = draftDir.toString(),
+                templatesFile = "",
+                exportCacheDir = "",
+                crashReportFile = "",
+            ),
             AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
         )
 

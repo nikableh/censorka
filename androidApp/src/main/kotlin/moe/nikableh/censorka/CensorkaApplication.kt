@@ -26,6 +26,8 @@ class CensorkaApplication : Application() {
                     settingsFile = filesDir.resolve("settings.json").absolutePath,
                     draftDir = noBackupFilesDir.resolve("draft").absolutePath,
                     templatesFile = noBackupFilesDir.resolve("templates.json").absolutePath,
+                    exportCacheDir = cacheDir.resolve("exports").absolutePath,
+                    crashReportFile = noBackupFilesDir.resolve("crash-report.txt").absolutePath,
                 ),
             appInfo = AppInfo(versionName = BuildConfig.VERSION_NAME, commit = BuildConfig.COMMIT),
             dispatchers = dispatchers,

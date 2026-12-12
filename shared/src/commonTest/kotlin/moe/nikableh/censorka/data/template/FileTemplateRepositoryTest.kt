@@ -44,7 +44,7 @@ class FileTemplateRepositoryTest {
     private fun TestScope.repository(fileSystem: FileSystem = system) =
         FileTemplateRepository(
             fileSystem,
-            AppPaths(settingsFile = "", draftDir = "", templatesFile = file.toString()),
+            AppPaths(settingsFile = "", draftDir = "", templatesFile = file.toString(), exportCacheDir = "", crashReportFile = ""),
             AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
         )
 
