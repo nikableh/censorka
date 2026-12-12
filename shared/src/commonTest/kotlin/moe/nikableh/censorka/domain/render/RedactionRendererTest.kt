@@ -390,6 +390,69 @@ class RedactionRendererTest {
         }
     }
 
+    /** Mean step between neighbouring pixels inside the box, the fine detail that keeps text readable. */
+    private fun detail(
+        pixels: Pixels,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ): Double {
+        var total = 0L
+        var count = 0
+        for (y in top until bottom - 1) {
+            for (x in left until right - 1) {
+                for (shift in listOf(0, 8, 16)) {
+                    val here = (pixels[x, y] shr shift) and 0xFF
+                    total += abs(here - ((pixels[x + 1, y] shr shift) and 0xFF)) + abs(here - ((pixels[x, y + 1] shr shift) and 0xFF))
+                    count += 2
+                }
+            }
+        }
+        return total.toDouble() / count
+    }
+
+    @Test
+    fun theExportCoversEveryStyleAtLeastAsMuchAsThePreviewShows() =
+        runTest {
+            val source = noise()
+            val region = rectangle(64f, 64f, 192f, 192f)
+            val stroke = LayerShape.Stroke(listOf(Point(32f, 128f), Point(224f, 128f)), 96f, TipShape.Square, EndCaps.Flat)
+            val styles =
+                listOf(
+                    RedactionStyle.Solid(0x202020),
+                    RedactionStyle.Blur(0f),
+                    RedactionStyle.Blur(1f),
+                    RedactionStyle.Pixelate(0f),
+                    RedactionStyle.Pixelate(1f),
+                    RedactionStyle.SmartFill,
+                )
+            val sourceDetail = detail(shrink(source, 4), 18, 18, 46, 46)
+            // Preview pixels well inside each layer: the region spans 16 to 48 and the stroke 20 to 44 down
+            for ((shape, rows) in listOf(region to 18..46, stroke to 22..42)) {
+                for (style in styles) {
+                    for (opacity in listOf(1f, 0.6f)) {
+                        var document = document(shape to style)
+                        val id = document.layers.single().id
+                        document = document.updateLayer(id) { it.copy(previewOpacity = opacity) }
+                        val full = source.copy()
+                        val preview = shrink(source, 4)
+                        render(document, full, RenderMode.Export, source)
+                        render(document, preview, RenderMode.Preview, source)
+
+                        // Inside the layer at preview scale, away from edges that mix in and out of it when shrunk
+                        val exported = detail(shrink(full, 4), 18, rows.first, 46, rows.last)
+                        val shown = detail(preview, 18, rows.first, 46, rows.last)
+                        assertTrue(
+                            exported <= shown + 0.5,
+                            "$style on ${shape::class.simpleName} at $opacity keeps $exported levels of detail where the preview shows $shown",
+                        )
+                        assertTrue(exported < sourceDetail / 4, "$style on ${shape::class.simpleName} leaves $exported of $sourceDetail")
+                    }
+                }
+            }
+        }
+
     @Test
     fun boxesReachTheGaussiansVarianceAndStayClose() {
         for (sigma in (6..400).map { it * 0.75f }) {
