@@ -21,6 +21,9 @@ class FakeDraftRepository(
     /** Makes discard and dismissDamaged fail. */
     var failDeletes = false
 
+    /** The next discard waits for this, if set. */
+    var discardGate: CompletableDeferred<Unit>? = null
+
     val saved = mutableListOf<Draft>()
     var activeWrites = 0
         private set
@@ -69,6 +72,7 @@ class FakeDraftRepository(
     }
 
     override suspend fun discard(): Boolean {
+        discardGate?.also { discardGate = null }?.await()
         if (failDeletes) return false
         draft.value = null
         sourceBytes = null

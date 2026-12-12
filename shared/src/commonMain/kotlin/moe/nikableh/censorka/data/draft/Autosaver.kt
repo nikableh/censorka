@@ -29,6 +29,8 @@ class Autosaver(
     private val written = MutableStateFlow(0L)
     private val writerStarted = MutableStateFlow(false)
     private val failed = MutableStateFlow(false)
+    private val discarding = MutableStateFlow(false)
+    private val skippedWhileDiscarding = MutableStateFlow(false)
 
     /** The latest draft of the open image, written or not. Null before [load] or a submit, and after [discard]. */
     val draft: StateFlow<Draft?> = current.asStateFlow()
@@ -47,18 +49,23 @@ class Autosaver(
 
     fun submit(draft: Draft) {
         current.value = draft
-        enqueue(draft)
+        enqueue()
     }
 
     // Takes the draft in memory at the moment of queueing, so two threads that submit at once never leave an older
     // draft queued after a newer one
-    private fun enqueue(draft: Draft) {
-        submitted.update { Submission((it?.number ?: 0) + 1, current.value ?: draft) }
+    private fun enqueue() {
+        submitted.update { Submission((it?.number ?: 0) + 1, current.value ?: return) }
         if (writerStarted.compareAndSet(expect = false, update = true)) {
             // A StateFlow collector that is still busy receives only the newest value next, which is the latest wins rule.
             scope.launch {
                 submitted.filterNotNull().collect { submission ->
-                    failed.value = !repository.save(submission.draft)
+                    // A draft that is no longer the one in memory has a newer submission behind it, or belongs to an
+                    // image being discarded, whose file this write would bring back after the delete
+                    when {
+                        discarding.value -> skippedWhileDiscarding.value = true
+                        submission.draft === current.value -> failed.value = !repository.save(submission.draft)
+                    }
                     written.value = submission.number
                 }
             }
@@ -71,13 +78,14 @@ class Autosaver(
      */
     fun update(change: (Draft) -> Draft): Draft? {
         while (true) {
+            if (discarding.value) return null
             val draft = current.value ?: return null
             val changed = change(draft)
             if (changed == draft) return draft
             // Export finishes on the app scope while the editor records on the main thread, so a change made between
             // the read and the write is applied again rather than lost
             if (current.compareAndSet(draft, changed)) {
-                enqueue(changed)
+                enqueue()
                 return changed
             }
         }
@@ -91,13 +99,23 @@ class Autosaver(
 
     /**
      * Waits for any write in flight, since it would bring the draft back, then deletes the draft and its source copy.
-     * Returns false when that failed, and the draft in memory stays.
+     * Changes made meanwhile, such as an export finishing on the app scope, are dropped and never written. Returns
+     * false when the delete failed, and the draft in memory stays and is written again.
      */
     suspend fun discard(): Boolean {
-        flush()
-        if (!repository.discard()) return false
-        current.value = null
-        return true
+        skippedWhileDiscarding.value = false
+        discarding.value = true
+        var deleted = false
+        try {
+            flush()
+            deleted = repository.discard()
+            if (deleted) current.value = null
+        } finally {
+            discarding.value = false
+            // The skipped write may have been this draft's latest
+            if (!deleted && skippedWhileDiscarding.value) enqueue()
+        }
+        return deleted
     }
 
     // Not a data class, so two submissions of an equal draft both reach the writer.

@@ -154,4 +154,39 @@ class AutosaverTest {
             assertNull(autosaver.draft.value)
             assertNull(autosaver.load())
         }
+
+    @Test
+    fun aChangeMadeWhileTheDeleteRunsIsNeverWritten() =
+        runTest {
+            val autosaver = autosaver()
+            autosaver.submit(draft("1"))
+            autosaver.flush()
+            val gate = CompletableDeferred<Unit>()
+            repository.discardGate = gate
+            val discarded = async { autosaver.discard() }
+            runCurrent()
+
+            assertNull(autosaver.update { it.copy(hasUnexportedChanges = false) }, "An export finishing now changes nothing")
+            gate.complete(Unit)
+            assertTrue(discarded.await())
+            runCurrent()
+            assertEquals(listOf(draft("1")), repository.saved)
+            assertNull(repository.load(), "No write brought the draft back")
+        }
+
+    @Test
+    fun aWriteQueuedBeforeTheDiscardIsSkippedAndWrittenAgainWhenTheDeleteFails() =
+        runTest {
+            val autosaver = autosaver()
+            autosaver.submit(draft("1"))
+            assertTrue(autosaver.discard())
+            runCurrent()
+            assertTrue(repository.saved.isEmpty(), "The queued write ran after the discard began, so it was skipped")
+
+            autosaver.submit(draft("2"))
+            repository.failDeletes = true
+            assertFalse(autosaver.discard())
+            autosaver.flush()
+            assertEquals(listOf(draft("2")), repository.saved, "The draft that stays is on disk again")
+        }
 }
