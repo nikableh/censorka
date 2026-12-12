@@ -257,4 +257,7 @@ object DraftFixtures {
                 ),
             export = ExportChoices(SaveTarget.SameFolder, ExportFormat.Webp, 75),
         )
+
+    /** The Draft that fixtures/draft-v4-encoded.json holds: [v3] with the source's MediaStore volume. */
+    val v4: Draft = v3.copy(source = v3.source.copy(volume = "external_primary"))
 }

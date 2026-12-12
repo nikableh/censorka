@@ -33,12 +33,15 @@ class AndroidSourceImporter(
                 } catch (e: SecurityException) {
                     null
                 } ?: return@withContext null
+            val media = mediaItemOf(parsed)
             val info =
                 SourceInfo(
                     mimeType = mimeType(parsed),
                     displayName = queryString(parsed, OpenableColumns.DISPLAY_NAME),
                     uri = uri,
-                    relativePath = relativePath(parsed),
+                    relativePath = media?.let { queryString(it, MediaStore.MediaColumns.RELATIVE_PATH) },
+                    // The URI's own volume segment is often "external", which spans the SD card as well
+                    volume = media?.let { queryString(it, MediaStore.MediaColumns.VOLUME_NAME) },
                 )
             ImportedSource(info, stream.source())
         }
@@ -50,16 +53,13 @@ class AndroidSourceImporter(
             null
         }
 
-    /** Same folder needs this. Only MediaStore items have one, and a document picker URI maps to one when it can. */
-    private fun relativePath(uri: Uri): String? {
-        val mediaUri =
-            when {
-                uri.authority == MediaStore.AUTHORITY -> uri
-                DocumentsContract.isDocumentUri(context, uri) -> mediaUriOf(uri)
-                else -> null
-            } ?: return null
-        return queryString(mediaUri, MediaStore.MediaColumns.RELATIVE_PATH)
-    }
+    /** Same folder needs its folder and volume. Only MediaStore items have them, and a document URI maps to one when it can. */
+    private fun mediaItemOf(uri: Uri): Uri? =
+        when {
+            uri.authority == MediaStore.AUTHORITY -> uri
+            DocumentsContract.isDocumentUri(context, uri) -> mediaUriOf(uri)
+            else -> null
+        }
 
     private fun mediaUriOf(documentUri: Uri): Uri? =
         try {

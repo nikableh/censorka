@@ -35,6 +35,8 @@ internal data class SourceInfoDto(
     @SerialName("displayName") val displayName: String? = null,
     @SerialName("uri") val uri: String? = null,
     @SerialName("relativePath") val relativePath: String? = null,
+    // Versions 1 to 3 have no such key, and Same folder then saves to the primary volume
+    @SerialName("volume") val volume: String? = null,
 )
 
 @Serializable

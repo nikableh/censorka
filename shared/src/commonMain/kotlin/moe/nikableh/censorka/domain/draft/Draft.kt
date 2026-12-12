@@ -13,6 +13,8 @@ data class SourceInfo(
     val displayName: String? = null,
     val uri: String? = null,
     val relativePath: String? = null,
+    /** The MediaStore volume [relativePath] is on, such as "external_primary" or an SD card's "1234-5678". */
+    val volume: String? = null,
 )
 
 /** Everything autosave keeps for the open image, the whole undo history included. */

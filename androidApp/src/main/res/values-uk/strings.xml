@@ -386,6 +386,7 @@
     <string name="failure_storage_full">Пам\'ять пристрою заповнена.</string>
     <string name="failure_no_write_access">Censorka більше не має права записувати туди.</string>
     <string name="failure_source_gone">Оригінального файлу більше немає.</string>
+    <string name="failure_original_incomplete">Оригінальний файл замінено лише частково, і він може бути пошкоджений.</string>
     <string name="failure_write_failed">Не вдалося записати файл.</string>
     <string name="reason_overwrite_format">Недоступно. Censorka не вміє записувати цей формат, тому не може замінити файл</string>
     <string name="reason_overwrite_no_source">Недоступно. Невідомо, де лежить оригінал, наприклад після вставлення</string>

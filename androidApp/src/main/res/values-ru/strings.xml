@@ -386,6 +386,7 @@
     <string name="failure_storage_full">Память устройства заполнена.</string>
     <string name="failure_no_write_access">У Censorka больше нет права записывать туда.</string>
     <string name="failure_source_gone">Исходного файла больше нет.</string>
+    <string name="failure_original_incomplete">Исходный файл заменён лишь частично и может быть повреждён.</string>
     <string name="failure_write_failed">Не удалось записать файл.</string>
     <string name="reason_overwrite_format">Недоступно. Censorka не умеет записывать этот формат, поэтому не может заменить файл</string>
     <string name="reason_overwrite_no_source">Недоступно. Неизвестно, где лежит оригинал, например после вставки</string>

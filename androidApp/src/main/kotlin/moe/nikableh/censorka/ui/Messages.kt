@@ -68,6 +68,7 @@ fun ExportFailure.text(): String =
             ExportFailure.StorageFull -> R.string.failure_storage_full
             ExportFailure.NoWriteAccess -> R.string.failure_no_write_access
             ExportFailure.SourceGone -> R.string.failure_source_gone
+            ExportFailure.OriginalIncomplete -> R.string.failure_original_incomplete
             ExportFailure.WriteFailed -> R.string.failure_write_failed
         },
     )

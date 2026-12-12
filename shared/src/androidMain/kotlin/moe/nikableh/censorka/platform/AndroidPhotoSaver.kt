@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.settings.SaveTarget
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * Saves through MediaStore, which needs no storage permission for files the app creates. Album and Same folder insert
@@ -50,7 +51,7 @@ class AndroidPhotoSaver(
             val file = File(request.encodedPath)
             when (request.target) {
                 SaveTarget.Album -> {
-                    when (val inserted = insert(file, request, ALBUM_FOLDER)) {
+                    when (val inserted = insert(file, request, ALBUM_FOLDER, MediaStore.VOLUME_EXTERNAL_PRIMARY)) {
                         is Inserted.Saved -> SaveResult.Saved(SavedLocation(ALBUM_FOLDER, inserted.uri.toString()))
                         is Inserted.Refused -> SaveResult.Failed(ExportFailure.WriteFailed)
                         is Inserted.Failed -> SaveResult.Failed(inserted.reason)
@@ -73,16 +74,19 @@ class AndroidPhotoSaver(
     ): SaveResult {
         val folder = request.source.folder()
         if (folder != null) {
-            when (val inserted = insert(file, request, folder)) {
+            // Drafts from before version 4 do not know the volume, and most sources are on the primary one
+            val volume = request.source.volume ?: MediaStore.VOLUME_EXTERNAL_PRIMARY
+            when (val inserted = insert(file, request, folder, volume)) {
                 is Inserted.Saved -> return SaveResult.Saved(SavedLocation(folder, inserted.uri.toString()))
 
                 is Inserted.Failed -> return SaveResult.Failed(inserted.reason)
 
-                // MediaStore keeps images under DCIM and Pictures, so a source in Download or on a cloud drive lands here
+                // MediaStore keeps images under DCIM and Pictures, so a source in Download, on a cloud drive or on a
+                // removed SD card lands here
                 is Inserted.Refused -> Unit
             }
         }
-        return when (val inserted = insert(file, request, ALBUM_FOLDER)) {
+        return when (val inserted = insert(file, request, ALBUM_FOLDER, MediaStore.VOLUME_EXTERNAL_PRIMARY)) {
             is Inserted.Saved -> {
                 SaveResult.SavedElsewhere(SavedLocation(ALBUM_FOLDER, inserted.uri.toString()), FallbackReason.FolderUnreachable)
             }
@@ -101,6 +105,7 @@ class AndroidPhotoSaver(
         file: File,
         request: SaveRequest,
         folder: String,
+        volume: String,
     ): Inserted {
         val values =
             ContentValues().apply {
@@ -111,14 +116,20 @@ class AndroidPhotoSaver(
             }
         val uri =
             try {
-                resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+                resolver.insert(MediaStore.Images.Media.getContentUri(volume), values)
             } catch (e: IllegalArgumentException) {
                 null
             } catch (e: SecurityException) {
                 null
+            } catch (e: IllegalStateException) {
+                // "Failed to build unique file" when every numbered name is taken
+                null
             } ?: return Inserted.Refused
         try {
-            copy(file, uri, "w")
+            file.inputStream().use { input ->
+                val out = resolver.openOutputStream(uri, "w") ?: throw IOException("No stream for the new item")
+                out.use { input.copyTo(it) }
+            }
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             return Inserted.Saved(uri)
         } catch (e: IOException) {
@@ -127,6 +138,12 @@ class AndroidPhotoSaver(
         } catch (e: SecurityException) {
             deleteQuietly(uri)
             return Inserted.Failed(ExportFailure.NoWriteAccess)
+        } catch (e: IllegalStateException) {
+            deleteQuietly(uri)
+            return Inserted.Failed(ExportFailure.WriteFailed)
+        } catch (e: UnsupportedOperationException) {
+            deleteQuietly(uri)
+            return Inserted.Failed(ExportFailure.WriteFailed)
         }
     }
 
@@ -134,6 +151,9 @@ class AndroidPhotoSaver(
      * Writes over the source. A document URI with a write grant takes the write as it is. Otherwise the media item
      * behind it does, once Android's consent dialog allowed it. The ViewModel passes the same request again after a
      * yes, so this tries the same steps in the same order.
+     *
+     * Mode `wt` empties the original as it opens, so the encoded file is opened first. An open file stays readable
+     * even when the export cache is cleared meanwhile, and a missing one never gets as far as the original.
      */
     private fun overwrite(
         file: File,
@@ -143,28 +163,45 @@ class AndroidPhotoSaver(
         val tried = mutableListOf(source)
         mediaUriOf(source)?.takeIf { it != source }?.let(tried::add)
         for (uri in tried) {
-            try {
-                copy(file, uri, "wt")
-                return SaveResult.Saved(SavedLocation(folder = null, uri = uri.toString()))
-            } catch (e: SecurityException) {
-                // RecoverableSecurityException included: the next URI, or the consent dialog, may still allow it
-            } catch (e: FileNotFoundException) {
-                return SaveResult.Failed(ExportFailure.SourceGone)
-            } catch (e: IOException) {
-                return SaveResult.Failed(e.failure())
-            }
+            if (file.length() == 0L) return SaveResult.Failed(ExportFailure.WriteFailed)
+            val input =
+                try {
+                    file.inputStream()
+                } catch (e: FileNotFoundException) {
+                    return SaveResult.Failed(ExportFailure.WriteFailed)
+                }
+            val written = input.use { writeOver(it, uri) } ?: continue
+            return written
         }
         val media = tried.firstOrNull { it.isMediaItem() } ?: return SaveResult.Failed(ExportFailure.NoWriteAccess)
         return SaveResult.NeedsConsent(ConsentRequest(media.toString()))
     }
 
-    private fun copy(
-        file: File,
+    /** Null when [uri] refused the write before anything changed, so the next URI or the consent dialog may allow it. */
+    private fun writeOver(
+        input: InputStream,
         uri: Uri,
-        mode: String,
-    ) {
-        val out = resolver.openOutputStream(uri, mode) ?: throw IOException("No stream for the target")
-        out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
+    ): SaveResult? {
+        val out =
+            try {
+                resolver.openOutputStream(uri, "wt")
+            } catch (e: SecurityException) {
+                // RecoverableSecurityException included
+                return null
+            } catch (e: FileNotFoundException) {
+                return SaveResult.Failed(ExportFailure.SourceGone)
+            } catch (e: IllegalStateException) {
+                return SaveResult.Failed(ExportFailure.WriteFailed)
+            } catch (e: UnsupportedOperationException) {
+                return SaveResult.Failed(ExportFailure.WriteFailed)
+            } ?: return SaveResult.Failed(ExportFailure.WriteFailed)
+        return try {
+            out.use { input.copyTo(it) }
+            SaveResult.Saved(SavedLocation(folder = null, uri = uri.toString()))
+        } catch (e: IOException) {
+            // The original was emptied when the stream opened, so it now holds part of the new image at most
+            SaveResult.Failed(ExportFailure.OriginalIncomplete)
+        }
     }
 
     private fun deleteQuietly(uri: Uri) {

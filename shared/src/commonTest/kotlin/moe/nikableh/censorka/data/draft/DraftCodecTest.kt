@@ -28,13 +28,21 @@ class DraftCodecTest {
     // Version 3 adds the export choices and the showHiddenLayers label
     private val encodedV3Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v3-encoded.json".toPath()) { readUtf8() }
 
+    // Version 4 adds the source's volume
+    private val encodedV4Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v4-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV3Fixture, DraftCodec.encode(DraftFixtures.v3))
+        assertEquals(encodedV4Fixture, DraftCodec.encode(DraftFixtures.v4))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
+        assertEquals(DraftFixtures.v4, DraftCodec.decode(encodedV4Fixture))
+    }
+
+    @Test
+    fun aVersion3DraftReadsWithNoVolume() {
         assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV3Fixture))
     }
 
@@ -45,15 +53,15 @@ class DraftCodecTest {
 
     @Test
     fun anExportQualityOutOfRangeIsClamped() {
-        val text = encodedV3Fixture.replace(""""quality":75""", """"quality":250""")
-        assertNotEquals(encodedV3Fixture, text)
+        val text = encodedV4Fixture.replace(""""quality":75""", """"quality":250""")
+        assertNotEquals(encodedV4Fixture, text)
         assertEquals(100, DraftCodec.decode(text)?.export?.quality)
     }
 
     @Test
     fun anUnknownSaveTargetCountsAsDamage() {
-        val text = encodedV3Fixture.replace(""""saveTarget":"sameFolder"""", """"saveTarget":"cloud"""")
-        assertNotEquals(encodedV3Fixture, text)
+        val text = encodedV4Fixture.replace(""""saveTarget":"sameFolder"""", """"saveTarget":"cloud"""")
+        assertNotEquals(encodedV4Fixture, text)
         assertNull(DraftCodec.decode(text))
     }
 

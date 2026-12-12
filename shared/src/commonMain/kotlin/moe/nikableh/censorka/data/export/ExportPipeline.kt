@@ -25,6 +25,9 @@ enum class ExportFailure {
     /** The file Overwrite should replace no longer exists. */
     SourceGone,
 
+    /** Overwrite failed partway through, after the original was emptied, so the original may be incomplete. */
+    OriginalIncomplete,
+
     /** Any other failed write or encode. */
     WriteFailed,
 }

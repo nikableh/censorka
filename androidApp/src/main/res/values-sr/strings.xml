@@ -370,6 +370,7 @@
     <string name="failure_storage_full">Меморија уређаја је пуна.</string>
     <string name="failure_no_write_access">Censorka више нема дозволу да пише тамо.</string>
     <string name="failure_source_gone">Оригинална датотека више не постоји.</string>
+    <string name="failure_original_incomplete">Оригинална датотека је само делимично замењена и можда је оштећена.</string>
     <string name="failure_write_failed">Датотека није могла да се упише.</string>
     <string name="reason_overwrite_format">Није доступно. Censorka не може да пише овај формат, па не може да замени датотеку</string>
     <string name="reason_overwrite_no_source">Није доступно. Није познато где је оригинал, на пример после лепљења</string>

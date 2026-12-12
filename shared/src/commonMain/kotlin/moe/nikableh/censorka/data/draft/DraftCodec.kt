@@ -34,7 +34,7 @@ import moe.nikableh.censorka.domain.settings.SaveTarget
  * version reads with defaults for what it lacks.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 3
+    const val FORMAT_VERSION: Int = 4
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -90,7 +90,7 @@ internal object DraftCodec {
         return DraftFileDto(
             formatVersion = FORMAT_VERSION,
             imageSize = imageSizeDto,
-            source = SourceInfoDto(source.mimeType, source.displayName, source.uri, source.relativePath),
+            source = SourceInfoDto(source.mimeType, source.displayName, source.uri, source.relativePath, source.volume),
             hasUnexportedChanges = hasUnexportedChanges,
             templateOfferClosed = templateOfferClosed,
             export = export.toDto(),
@@ -137,7 +137,7 @@ internal object DraftCodec {
                 )
             }
         return Draft(
-            source = SourceInfo(source.mimeType, source.displayName, source.uri, source.relativePath),
+            source = SourceInfo(source.mimeType, source.displayName, source.uri, source.relativePath, source.volume),
             history = History(historySteps, current),
             hasUnexportedChanges = hasUnexportedChanges,
             templateOfferClosed = templateOfferClosed,

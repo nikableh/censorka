@@ -374,6 +374,7 @@
     <string name="failure_storage_full">The device storage is full.</string>
     <string name="failure_no_write_access">Censorka is no longer allowed to write there.</string>
     <string name="failure_source_gone">The original file is gone.</string>
+    <string name="failure_original_incomplete">The original was only partly replaced and may be damaged.</string>
     <string name="failure_write_failed">The file could not be written.</string>
     <string name="reason_overwrite_format">Not available. Censorka can\'t write this format, so it can\'t replace this file</string>
     <string name="reason_overwrite_no_source">Not available. The original\'s location is not known, for example after a paste</string>
