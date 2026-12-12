@@ -1,0 +1,590 @@
+package moe.nikableh.censorka.export
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.settings.SaveTarget
+import moe.nikableh.censorka.editor.ReasonText
+import moe.nikableh.censorka.editor.SegmentedRow
+import moe.nikableh.censorka.editor.SheetSlider
+import moe.nikableh.censorka.editor.ValueLabel
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.IconSizes
+import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.SpecGaps
+import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.MessageEffect
+import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.export.ExportDialog
+import moe.nikableh.censorka.ui.export.ExportUiState
+import moe.nikableh.censorka.ui.export.ExportWork
+import kotlin.math.roundToInt
+
+data class ExportActions(
+    val onBack: () -> Unit = {},
+    val onShowHiddenLayersClick: () -> Unit = {},
+    val onReviewTemplateLayersClick: () -> Unit = {},
+    val onFormatSelect: (ExportFormat) -> Unit = {},
+    val onQualityChange: (Int) -> Unit = {},
+    val onSaveToClick: () -> Unit = {},
+    val onSaveTargetSelect: (SaveTarget) -> Unit = {},
+    val onDialogDismiss: () -> Unit = {},
+    val onSaveClick: () -> Unit = {},
+    val onOverwriteConfirm: () -> Unit = {},
+    val onShareClick: () -> Unit = {},
+    val onCopyClick: () -> Unit = {},
+    val onUserMessageShown: () -> Unit = {},
+    val onUserMessageAction: () -> Unit = {},
+)
+
+/**
+ * Frame 13 and its states 24 to 27, 30 and 47. The back bar and the actions stay put while the rest scrolls, so two
+ * warnings and a long language never squeeze anything. [thumbnail] is the redacted image for the file card.
+ */
+@Composable
+fun ExportScreen(
+    state: ExportUiState,
+    thumbnail: ImageBitmap?,
+    actions: ExportActions,
+    modifier: Modifier = Modifier,
+) {
+    val snackbar = remember { SnackbarHostState() }
+    val ready = state as? ExportUiState.Ready
+    MessageEffect(
+        message = ready?.userMessage,
+        hostState = snackbar,
+        onConsume = actions.onUserMessageShown,
+        onAction = actions.onUserMessageAction,
+    )
+    // A Surface rather than a background, so text outside the cards takes onBackground in both themes
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+                ExportHeader(onBack = actions.onBack, modifier = Modifier.padding(horizontal = Layout.screenMargin))
+                when (state) {
+                    // Reading the draft takes a moment, and the header alone avoids a flash of an empty page
+                    ExportUiState.Loading -> {}
+
+                    is ExportUiState.Failed -> {
+                        Text(
+                            text = stringResource(R.string.editor_failed_not_found),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Layout.screenMargin, vertical = Spacing.s14),
+                        )
+                    }
+
+                    is ExportUiState.Ready -> {
+                        ExportContent(state, thumbnail, actions, Modifier.weight(1f))
+                        ExportActionRow(state, actions)
+                    }
+                }
+            }
+            MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars))
+        }
+    }
+    when (val dialog = ready?.dialog) {
+        is ExportDialog.SaveTo -> {
+            SaveToSheet(
+                dialog = dialog,
+                sourceMimeType = ready.sourceMimeType,
+                onSelect = actions.onSaveTargetSelect,
+                onDismiss = actions.onDialogDismiss,
+            )
+        }
+
+        is ExportDialog.OverwriteConfirm -> {
+            OverwriteConfirmDialog(
+                fileName = dialog.fileName,
+                onConfirm = actions.onOverwriteConfirm,
+                onDismiss = actions.onDialogDismiss,
+            )
+        }
+
+        null -> {}
+    }
+}
+
+/** The frames' 48 dp round back button on `surfaceContainer`, beside the large title. */
+@Composable
+private fun ExportHeader(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(Sizes.controlLarge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+    ) {
+        val label = stringResource(R.string.export_back)
+        Surface(
+            onClick = onBack,
+            modifier = Modifier.size(Sizes.controlLarge).semantics { contentDescription = label },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+            }
+        }
+        Text(
+            text = stringResource(R.string.export_title),
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun ExportContent(
+    state: ExportUiState.Ready,
+    thumbnail: ImageBitmap?,
+    actions: ExportActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s14, bottom = Spacing.s14),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s14),
+    ) {
+        if (state.hiddenLayerCount > 0) {
+            WarningBanner(
+                text = pluralStringResource(R.plurals.export_hidden_layers, state.hiddenLayerCount, state.hiddenLayerCount),
+                action = stringResource(R.string.export_show),
+                onAction = actions.onShowHiddenLayersClick,
+            )
+        }
+        if (state.reviewLayerCount > 0) {
+            WarningBanner(
+                text = pluralStringResource(R.plurals.export_review_layers, state.reviewLayerCount, state.reviewLayerCount),
+                action = stringResource(R.string.export_review),
+                onAction = actions.onReviewTemplateLayersClick,
+            )
+        }
+        FileCard(state, thumbnail)
+        if (state.overwrite) {
+            KeptFormat(state.format)
+        } else {
+            FormatChoice(state.formats, state.format, actions.onFormatSelect)
+        }
+        state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
+        SaveToRow(state.saveTarget, actions.onSaveToClick)
+        AlwaysRemovedCard(overwrite = state.overwrite)
+    }
+}
+
+/** `components.banner` in its warning variant, with a filled button in the banner's ink. */
+@Composable
+private fun WarningBanner(
+    text: String,
+    action: String,
+    onAction: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = Spacing.s16, top = Spacing.s14, end = Spacing.s8, bottom = Spacing.s14),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Button(
+                onClick = onAction,
+                modifier = Modifier.heightIn(min = Sizes.control),
+                shape = CircleShape,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onErrorContainer,
+                        contentColor = MaterialTheme.colorScheme.errorContainer,
+                    ),
+                contentPadding = PaddingValues(horizontal = Spacing.s14),
+            ) {
+                Text(text = action, style = MaterialTheme.typography.labelLargeEmphasized)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileCard(
+    state: ExportUiState.Ready,
+    thumbnail: ImageBitmap?,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CensorkaTheme.extras.panel,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.s14),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(width = SpecGaps.exportThumbnailWidth, height = SpecGaps.exportThumbnailHeight)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            ) {
+                if (thumbnail != null) {
+                    Image(
+                        bitmap = thumbnail,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
+                val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                val compact = CensorkaTheme.extras.bodyCompact
+                Text(
+                    text = stringResource(if (state.overwrite) R.string.export_replaces else R.string.export_saves_as),
+                    style = compact,
+                    color = muted,
+                )
+                Text(
+                    text = state.fileName ?: stringResource(R.string.export_original_unknown),
+                    style = if (state.fileName != null) CensorkaTheme.extras.monoLarge else MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(text = stringResource(R.string.export_one_layer), style = compact, color = muted)
+                Text(text = stringResource(R.string.export_opaque), style = compact, color = muted)
+            }
+        }
+    }
+}
+
+/** Frame 25: Overwrite keeps the source's format, so the chips give way to a line saying so. */
+@Composable
+private fun KeptFormat(format: ExportFormat) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
+        Text(
+            text = stringResource(R.string.export_format),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+        )
+        Text(
+            text = stringResource(R.string.export_format_kept, format.label()),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
+@Composable
+private fun FormatChoice(
+    formats: List<ExportFormat>,
+    selected: ExportFormat,
+    onSelect: (ExportFormat) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        Text(
+            text = stringResource(R.string.export_format),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SegmentedRow(
+            options = formats.map { it.label() },
+            selected = formats.indexOf(selected),
+            onSelect = { onSelect(formats[it]) },
+        )
+    }
+}
+
+@Composable
+private fun QualitySlider(
+    format: ExportFormat,
+    quality: Int,
+    onChange: (Int) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s6)) {
+        ValueLabel(label = stringResource(R.string.export_quality), value = "$quality")
+        SheetSlider(
+            value = quality / MAX_QUALITY,
+            onValueChange = { onChange((it * MAX_QUALITY).roundToInt()) },
+            label = stringResource(R.string.export_quality_label, format.label()),
+        )
+    }
+}
+
+@Composable
+private fun SaveToRow(
+    target: SaveTarget,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.controlLarge),
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s12, top = Spacing.s12, bottom = Spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_save_to),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = target.label(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(IconSizes.small),
+            )
+        }
+    }
+}
+
+/** What export always drops. Overwrite keeps the name, so frame 25 leaves Original file name out. */
+@Composable
+private fun AlwaysRemovedCard(overwrite: Boolean) {
+    val items =
+        listOfNotNull(
+            R.string.export_removed_location,
+            R.string.export_removed_device,
+            R.string.export_removed_dates,
+            R.string.export_removed_thumbnail,
+            R.string.export_removed_xmp,
+            R.string.export_removed_maker_notes,
+            R.string.export_removed_credentials,
+            R.string.export_removed_file_name.takeUnless { overwrite },
+        )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CensorkaTheme.extras.panel,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(modifier = Modifier.padding(Spacing.s16), verticalArrangement = Arrangement.spacedBy(Spacing.s10)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s10)) {
+                Icon(
+                    painterResource(R.drawable.ic_verified_user),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(IconSizes.large),
+                )
+                Text(
+                    text = stringResource(R.string.export_always_removed),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            Column {
+                items.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
+                        pair.forEach { RemovedItem(it, Modifier.weight(1f)) }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                // The longest item takes the whole row, as the frames draw it
+                RemovedItem(R.string.export_removed_hdr, Modifier.fillMaxWidth())
+            }
+            Text(
+                text = stringResource(R.string.export_srgb),
+                style = CensorkaTheme.extras.bodyCompact,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemovedItem(
+    text: Int,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.bodyMedium
+    // The bullet centres on the first line, so an item that wraps in Russian keeps it beside its first word
+    val bulletTop = with(LocalDensity.current) { (style.lineHeight.toDp() - SpecGaps.exportBullet) / 2 }
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        Box(
+            Modifier
+                .padding(top = bulletTop)
+                .size(SpecGaps.exportBullet)
+                .background(MaterialTheme.colorScheme.primary, CensorkaTheme.extras.glyph),
+        )
+        Text(text = stringResource(text), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Save copy or Overwrite, then Share and Copy. A reason shows under them whenever they cannot run. */
+@Composable
+private fun ExportActionRow(
+    state: ExportUiState.Ready,
+    actions: ExportActions,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
+                ).padding(horizontal = Layout.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s8),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+            SaveButton(
+                text = stringResource(if (state.overwrite) R.string.export_overwrite else R.string.export_save_copy),
+                enabled = state.save.isAvailable,
+                working = state.working == ExportWork.Saving,
+                onClick = actions.onSaveClick,
+                modifier = Modifier.weight(1f),
+            )
+            SquareAction(
+                icon = R.drawable.ic_share,
+                label = stringResource(R.string.export_share),
+                enabled = state.share.isAvailable,
+                working = state.working == ExportWork.Sharing,
+                onClick = actions.onShareClick,
+            )
+            SquareAction(
+                icon = R.drawable.ic_content_copy,
+                label = stringResource(R.string.export_copy),
+                enabled = state.copy.isAvailable,
+                working = state.working == ExportWork.Copying,
+                onClick = actions.onCopyClick,
+            )
+        }
+        val refused =
+            listOf(
+                state.save,
+                state.share,
+                state.copy,
+            ).firstOrNull { it is Availability.Unavailable } as? Availability.Unavailable
+        if (refused != null) ReasonText(text = refused.reason.exportText(state.sourceMimeType))
+    }
+}
+
+/** `components.buttonLarge` with the download icon, which turns into progress while the save runs. */
+@Composable
+private fun SaveButton(
+    text: String,
+    enabled: Boolean,
+    working: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = Sizes.row),
+        enabled = enabled,
+        shape = CircleShape,
+        contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
+    ) {
+        if (working) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(IconSizes.large),
+                color = LocalContentColor.current,
+                strokeWidth = Strokes.regular,
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_download), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+        }
+        Spacer(Modifier.width(Spacing.s8))
+        Text(text = text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** `components.squareAction`: Share and Copy next to Save copy. */
+@Composable
+private fun SquareAction(
+    @DrawableRes icon: Int,
+    label: String,
+    enabled: Boolean,
+    working: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(Sizes.row).semantics { contentDescription = label },
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer else CensorkaTheme.colors.onSurfaceDisabled,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (working) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(IconSizes.large),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    strokeWidth = Strokes.regular,
+                )
+            } else {
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+            }
+        }
+    }
+}
+
+private const val MAX_QUALITY = 100f

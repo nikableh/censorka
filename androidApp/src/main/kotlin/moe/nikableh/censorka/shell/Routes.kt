@@ -20,3 +20,9 @@ data object AboutKey : NavKey
 data class EditorKey(
     val openId: Long,
 ) : NavKey
+
+/** Frame 13. [openId] is new for every opening, so each gets its own ViewModel and file name. */
+@Serializable
+data class ExportKey(
+    val openId: Long,
+) : NavKey

@@ -106,6 +106,7 @@ fun EditorTopBar(
     onCompareChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onLayersClick: () -> Unit = {},
+    onExportClick: () -> Unit = {},
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(Sizes.controlLarge),
@@ -151,9 +152,8 @@ fun EditorTopBar(
                 Badge(count = layerCount, modifier = Modifier.align(Alignment.TopEnd).offset(x = Spacing.s2, y = -Spacing.s2))
             }
         }
-        // Export arrives with milestone 5. It draws as frame 2 does and does nothing yet.
         Button(
-            onClick = {},
+            onClick = onExportClick,
             modifier = Modifier.width(ComponentSizes.topBarButtonWidth).height(Sizes.controlLarge),
             contentPadding = PaddingValues(Spacing.s0),
         ) {

@@ -2,6 +2,10 @@ package moe.nikableh.censorka.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -10,15 +14,20 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import moe.nikableh.censorka.about.AboutRoute
 import moe.nikableh.censorka.editor.EditorRoute
+import moe.nikableh.censorka.export.ExportRoute
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.settings.SettingsRoute
 import moe.nikableh.censorka.start.StartRoute
+import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
 
 /**
  * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor leaves through
  * its close step, so unexported changes still ask first (frame 36). Start imports the image once it is the only
  * screen and calls [onSharedImageTake]. Keeping the image in frame 36 also calls it, which drops the share.
+ *
+ * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
+ * applies it once it is on top again.
  */
 @Composable
 fun CensorkaNavigation(
@@ -29,6 +38,7 @@ fun CensorkaNavigation(
 ) {
     val backStack = rememberNavBackStack(StartKey)
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    var editorRequest by rememberSaveable { mutableStateOf<EditorRequest?>(null) }
     LaunchedEffect(sharedImage) {
         if (sharedImage != null) {
             while (backStack.size > 1 && backStack.last() !is EditorKey) backStack.removeAt(backStack.lastIndex)
@@ -55,12 +65,28 @@ fun CensorkaNavigation(
                         onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
                     )
                 }
-                entry<EditorKey> {
+                entry<EditorKey> { key ->
+                    val onTop = backStack.lastOrNull() == key
                     EditorRoute(
                         previewRendering = previewRendering,
-                        leaveRequested = sharedImage != null && backStack.lastOrNull() == it,
+                        leaveRequested = sharedImage != null && onTop,
                         onLeave = back,
                         onLeaveRequestDrop = onSharedImageTake,
+                        onOpenExport = { if (backStack.lastOrNull() == key) backStack.add(ExportKey(Random.nextLong())) },
+                        editorRequest = editorRequest.takeIf { onTop },
+                        onEditorRequestConsume = { editorRequest = null },
+                    )
+                }
+                entry<ExportKey> { key ->
+                    ExportRoute(
+                        previewRendering = previewRendering,
+                        onBack = back,
+                        onEditorRequest = { request ->
+                            if (backStack.lastOrNull() == key) {
+                                editorRequest = request
+                                back()
+                            }
+                        },
                     )
                 }
                 entry<SettingsKey> { SettingsRoute(onBack = back) }

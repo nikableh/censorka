@@ -273,4 +273,11 @@ object SpecGaps {
     val straightenHeight = 36.dp
     val straightenMinorTick = 12.dp
     val straightenMajorTick = 20.dp
+
+    /** Frame 13's redacted thumbnail on the file card, 64 by 86. */
+    val exportThumbnailWidth = 64.dp
+    val exportThumbnailHeight = 86.dp
+
+    /** The square bullets in frame 13's Always removed list, 6 across with `shape.glyph` corners. */
+    val exportBullet = 6.dp
 }

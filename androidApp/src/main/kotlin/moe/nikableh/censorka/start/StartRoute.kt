@@ -4,7 +4,6 @@ import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,18 +11,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import moe.nikableh.censorka.render.PreviewRendering
+import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.ui.start.DraftCard
-import moe.nikableh.censorka.ui.start.DraftPreview
 import moe.nikableh.censorka.ui.start.StartViewModel
 
 @Composable
@@ -62,7 +58,7 @@ fun StartRoute(
                 viewModel.onImageChosen(uri.toString())
             }
         }
-    val thumbnail = restoreThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering)
+    val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
 
     StartScreen(
         state = state,
@@ -82,22 +78,6 @@ fun StartRoute(
                 onUserMessageConsume = viewModel::onUserMessageShown,
             ),
     )
-}
-
-/** The redacted current document of the draft, small enough for the 52 by 70 dp slot of frame 15. */
-@Composable
-private fun restoreThumbnail(
-    preview: DraftPreview?,
-    rendering: PreviewRendering,
-): ImageBitmap? {
-    val thumbnail by produceState<Bitmap?>(null, preview) {
-        value = null
-        if (preview == null) return@produceState
-        val base = rendering.decode(preview.sourcePath, THUMBNAIL_SIDE) ?: return@produceState
-        value =
-            rendering.sampler(preview.sourcePath, preview.document.imageSize).use { rendering.render(preview.document, base, it)?.redacted }
-    }
-    return remember(thumbnail) { thumbnail?.asImageBitmap() }
 }
 
 /**
@@ -138,6 +118,8 @@ private fun Context.clipboardImageUri(): Uri? {
 }
 
 private const val IMAGE_TYPE = "image/*"
+
+// The 52 by 70 dp slot of frame 15 at up to 4 pixels a dp
 private const val THUMBNAIL_SIDE = 512
 
 @Composable

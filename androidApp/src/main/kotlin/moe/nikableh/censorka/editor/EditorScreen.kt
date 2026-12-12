@@ -98,6 +98,7 @@ class EditorImages(
 /** Callbacks of the editor screen. */
 data class EditorActions(
     val onCloseClick: () -> Unit = {},
+    val onExportClick: () -> Unit = {},
     val onUndoClick: () -> Unit = {},
     val onRedoClick: () -> Unit = {},
     val onHistoryClick: () -> Unit = {},
@@ -813,6 +814,7 @@ private fun ReadyChrome(
                 onRedoClick = actions.onRedoClick,
                 onCompareChange = actions.onCompareChange,
                 onLayersClick = actions.onLayersClick,
+                onExportClick = actions.onExportClick,
             )
             Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
             ZoomChip(

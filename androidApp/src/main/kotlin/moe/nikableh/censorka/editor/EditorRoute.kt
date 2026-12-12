@@ -32,11 +32,15 @@ import moe.nikableh.censorka.render.previewMaxSide
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
+import moe.nikableh.censorka.ui.export.EditorRequest
 import moe.nikableh.censorka.ui.message.MessageKey
 
 /**
  * [leaveRequested] is set while a share waits for the editor to close. The editor then runs its close step as back
  * does, and calls [onLeaveRequestDrop] when the user keeps the image or the draft cannot be deleted.
+ *
+ * [editorRequest] is Show or Review from Export. The editor applies it once it is ready and calls
+ * [onEditorRequestConsume].
  */
 @Composable
 fun EditorRoute(
@@ -44,6 +48,9 @@ fun EditorRoute(
     leaveRequested: Boolean,
     onLeave: () -> Unit,
     onLeaveRequestDrop: () -> Unit,
+    onOpenExport: () -> Unit,
+    editorRequest: EditorRequest?,
+    onEditorRequestConsume: () -> Unit,
     viewModel: EditorViewModel = metroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -167,6 +174,22 @@ fun EditorRoute(
             currentOnLeave()
         }
     }
+    val currentOnOpenExport by rememberUpdatedState(onOpenExport)
+    LaunchedEffect(ready?.openExport) {
+        if (ready?.openExport == true) {
+            viewModel.onExportOpened()
+            currentOnOpenExport()
+        }
+    }
+    val currentOnEditorRequestConsume by rememberUpdatedState(onEditorRequestConsume)
+    LaunchedEffect(editorRequest, ready != null) {
+        if (editorRequest == null || ready == null) return@LaunchedEffect
+        when (editorRequest) {
+            EditorRequest.ShowHiddenLayers -> viewModel.onShowHiddenLayersRequested()
+            EditorRequest.ReviewTemplateLayers -> viewModel.onReviewTemplateLayersRequested()
+        }
+        currentOnEditorRequestConsume()
+    }
     val currentOnLeaveRequestDrop by rememberUpdatedState(onLeaveRequestDrop)
     LaunchedEffect(leaveRequested, state::class) {
         if (!leaveRequested) return@LaunchedEffect
@@ -212,6 +235,7 @@ internal fun editorActions(
 ): EditorActions =
     EditorActions(
         onCloseClick = viewModel::onCloseClicked,
+        onExportClick = viewModel::onExportClicked,
         onUndoClick = viewModel::onUndoClicked,
         onRedoClick = viewModel::onRedoClicked,
         onHistoryClick = viewModel::onHistoryClicked,
