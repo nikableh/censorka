@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.domain.draft
 
+import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.history.History
 
 /**
@@ -22,4 +23,6 @@ data class Draft(
     val hasUnexportedChanges: Boolean,
     /** The template chip was dismissed or a template was saved from this image, so no template is offered to it again. */
     val templateOfferClosed: Boolean = false,
+    /** Save to, format and quality picked on Export for this image. Not an edit, so it never sets [hasUnexportedChanges]. */
+    val export: ExportChoices = ExportChoices(),
 )

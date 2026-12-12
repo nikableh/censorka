@@ -147,6 +147,7 @@
     <string name="aspect_square">square</string>
     <string name="history_apply_template">Apply %1$s</string>
     <string name="history_review_template">Check template layers</string>
+    <string name="history_show_hidden">Show hidden layers</string>
     <string name="close_title">Close without exporting?</string>
     <string name="close_body_empty">Your changes will be lost. The original image is not changed.</string>
     <string name="close_keep">Keep editing</string>
@@ -194,6 +195,10 @@
     <plurals name="history_layers_checked">
         <item quantity="one">%d layer checked</item>
         <item quantity="other">%d layers checked</item>
+    </plurals>
+    <plurals name="history_layers_shown">
+        <item quantity="one">%d layer shown</item>
+        <item quantity="other">%d layers shown</item>
     </plurals>
     <plurals name="close_body">
         <item quantity="one">The %d redaction layer will be lost. The original image is not changed.</item>

@@ -248,6 +248,13 @@ fun HistoryRow.text(): HistoryRowText {
                 pluralStringResource(R.plurals.history_layers_checked, label.layerCount, label.layerCount),
             )
         }
+
+        is HistoryLabel.ShowHiddenLayers -> {
+            HistoryRowText(
+                stringResource(R.string.history_show_hidden),
+                pluralStringResource(R.plurals.history_layers_shown, label.layerCount, label.layerCount),
+            )
+        }
     }
 }
 
@@ -263,7 +270,7 @@ fun HistoryLabel.icon(): Int =
 
         is HistoryLabel.ChangeStyle, is HistoryLabel.PreviewOpacity -> R.drawable.ic_drop
 
-        is HistoryLabel.SetHidden -> R.drawable.ic_visibility
+        is HistoryLabel.SetHidden, is HistoryLabel.ShowHiddenLayers -> R.drawable.ic_visibility
 
         HistoryLabel.Crop -> R.drawable.ic_crop
 

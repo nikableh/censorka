@@ -25,14 +25,36 @@ class DraftCodecTest {
     // Version 2 adds templateOfferClosed and changes nothing else, so it is the version 1 bytes plus that key
     private val encodedV2Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v2-encoded.json".toPath()) { readUtf8() }
 
+    // Version 3 adds the export choices and the showHiddenLayers label
+    private val encodedV3Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v3-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV2Fixture, DraftCodec.encode(DraftFixtures.v2))
+        assertEquals(encodedV3Fixture, DraftCodec.encode(DraftFixtures.v3))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV3Fixture))
+    }
+
+    @Test
+    fun aVersion2DraftReadsWithExportChoicesFollowingSettings() {
         assertEquals(DraftFixtures.v2, DraftCodec.decode(encodedV2Fixture))
+    }
+
+    @Test
+    fun anExportQualityOutOfRangeIsClamped() {
+        val text = encodedV3Fixture.replace(""""quality":75""", """"quality":250""")
+        assertNotEquals(encodedV3Fixture, text)
+        assertEquals(100, DraftCodec.decode(text)?.export?.quality)
+    }
+
+    @Test
+    fun anUnknownSaveTargetCountsAsDamage() {
+        val text = encodedV3Fixture.replace(""""saveTarget":"sameFolder"""", """"saveTarget":"cloud"""")
+        assertNotEquals(encodedV3Fixture, text)
+        assertNull(DraftCodec.decode(text))
     }
 
     @Test

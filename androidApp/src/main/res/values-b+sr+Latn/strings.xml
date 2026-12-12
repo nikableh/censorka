@@ -135,6 +135,7 @@
     <string name="aspect_square">kvadrat</string>
     <string name="history_apply_template">Šablon: %1$s</string>
     <string name="history_review_template">Provera slojeva šablona</string>
+    <string name="history_show_hidden">Prikaz skrivenih slojeva</string>
     <string name="close_title">Zatvoriti bez izvoza?</string>
     <string name="close_body_empty">Izmene će biti izgubljene. Originalna slika se ne menja.</string>
     <string name="close_keep">Nastavi uređivanje</string>
@@ -187,6 +188,11 @@
         <item quantity="one">%d sloj je proveren</item>
         <item quantity="few">%d sloja su proverena</item>
         <item quantity="other">%d slojeva je provereno</item>
+    </plurals>
+    <plurals name="history_layers_shown">
+        <item quantity="one">Prikazan %d sloj</item>
+        <item quantity="few">Prikazana %d sloja</item>
+        <item quantity="other">Prikazano %d slojeva</item>
     </plurals>
     <plurals name="close_body">
         <item quantity="one">%d sloj cenzure će biti izgubljen. Originalna slika se ne menja.</item>

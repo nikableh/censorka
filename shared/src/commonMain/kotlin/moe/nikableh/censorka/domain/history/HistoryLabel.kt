@@ -84,4 +84,9 @@ sealed interface HistoryLabel {
     data class ReviewTemplateLayers(
         val layerCount: Int,
     ) : HistoryLabel
+
+    /** Show on Export's hidden layer warning, frame 13. Every hidden layer becomes visible in one step. */
+    data class ShowHiddenLayers(
+        val layerCount: Int,
+    ) : HistoryLabel
 }

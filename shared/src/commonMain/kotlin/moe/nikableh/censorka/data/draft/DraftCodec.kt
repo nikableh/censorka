@@ -20,17 +20,21 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.export.ExportChoices
+import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
+import moe.nikableh.censorka.domain.settings.SaveTarget
 
 /**
  * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged, and an older
  * version reads with defaults for what it lacks.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 2
+    const val FORMAT_VERSION: Int = 3
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -89,6 +93,7 @@ internal object DraftCodec {
             source = SourceInfoDto(source.mimeType, source.displayName, source.uri, source.relativePath),
             hasUnexportedChanges = hasUnexportedChanges,
             templateOfferClosed = templateOfferClosed,
+            export = export.toDto(),
             current = history.current,
             layers = keys.layers,
             steps = steps,
@@ -136,6 +141,7 @@ internal object DraftCodec {
             history = History(historySteps, current),
             hasUnexportedChanges = hasUnexportedChanges,
             templateOfferClosed = templateOfferClosed,
+            export = export.toDomain(),
         )
     }
 
@@ -286,6 +292,7 @@ internal object DraftCodec {
             HistoryLabel.Crop -> LabelDto.Crop
             is HistoryLabel.ApplyTemplate -> LabelDto.ApplyTemplate(templateName, layerCount)
             is HistoryLabel.ReviewTemplateLayers -> LabelDto.ReviewTemplateLayers(layerCount)
+            is HistoryLabel.ShowHiddenLayers -> LabelDto.ShowHiddenLayers(layerCount)
         }
 
     private fun LabelDto.toDomain(): HistoryLabel =
@@ -306,5 +313,45 @@ internal object DraftCodec {
             LabelDto.Crop -> HistoryLabel.Crop
             is LabelDto.ApplyTemplate -> HistoryLabel.ApplyTemplate(templateName, layerCount)
             is LabelDto.ReviewTemplateLayers -> HistoryLabel.ReviewTemplateLayers(layerCount)
+            is LabelDto.ShowHiddenLayers -> HistoryLabel.ShowHiddenLayers(layerCount)
         }
+
+    private fun ExportChoices.toDto() =
+        ExportChoicesDto(
+            saveTarget =
+                when (saveTarget) {
+                    null -> null
+                    SaveTarget.Album -> SaveTargetDto.Album
+                    SaveTarget.SameFolder -> SaveTargetDto.SameFolder
+                    SaveTarget.Overwrite -> SaveTargetDto.Overwrite
+                },
+            format =
+                when (format) {
+                    null -> null
+                    ExportFormat.Png -> ExportFormatDto.Png
+                    ExportFormat.Jpeg -> ExportFormatDto.Jpeg
+                    ExportFormat.Webp -> ExportFormatDto.Webp
+                },
+            quality = quality?.let(ExportQuality::coerce),
+        )
+
+    // A quality out of range is clamped rather than counted as damage, since it changes no redaction
+    private fun ExportChoicesDto.toDomain() =
+        ExportChoices(
+            saveTarget =
+                when (saveTarget) {
+                    null -> null
+                    SaveTargetDto.Album -> SaveTarget.Album
+                    SaveTargetDto.SameFolder -> SaveTarget.SameFolder
+                    SaveTargetDto.Overwrite -> SaveTarget.Overwrite
+                },
+            format =
+                when (format) {
+                    null -> null
+                    ExportFormatDto.Png -> ExportFormat.Png
+                    ExportFormatDto.Jpeg -> ExportFormat.Jpeg
+                    ExportFormatDto.Webp -> ExportFormat.Webp
+                },
+            quality = quality?.let(ExportQuality::coerce),
+        )
 }

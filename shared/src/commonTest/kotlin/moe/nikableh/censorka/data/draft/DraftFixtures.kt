@@ -18,12 +18,15 @@ import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.export.ExportChoices
+import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
+import moe.nikableh.censorka.domain.settings.SaveTarget
 
 /** The Draft that fixtures/draft-v1/draft.json holds, written out by hand so it does not lean on the encoder. */
 object DraftFixtures {
@@ -233,4 +236,25 @@ object DraftFixtures {
 
     /** The Draft that fixtures/draft-v2-encoded.json holds: [v1] with the template offer closed. */
     val v2: Draft = v1.copy(templateOfferClosed = true)
+
+    /**
+     * The Draft that fixtures/draft-v3-encoded.json holds: [v2] with per-image export choices and one more step, Show on
+     * Export's hidden layer warning, which shows region 2 again.
+     */
+    val v3: Draft =
+        v2.copy(
+            history =
+                v2.history.copy(
+                    steps =
+                        v2.history.steps +
+                            step(
+                                HistoryLabel.ShowHiddenLayers(1),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized),
+                                Triple(7, 3, 5),
+                                cropped,
+                            ),
+                    current = 16,
+                ),
+            export = ExportChoices(SaveTarget.SameFolder, ExportFormat.Webp, 75),
+        )
 }

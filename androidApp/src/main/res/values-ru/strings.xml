@@ -136,6 +136,7 @@
     <string name="aspect_square">квадрат</string>
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Проверка слоёв шаблона</string>
+    <string name="history_show_hidden">Показ скрытых слоёв</string>
     <string name="close_title">Закрыть без экспорта?</string>
     <string name="close_body_empty">Изменения будут потеряны. Исходное изображение не изменится.</string>
     <string name="close_keep">Продолжить</string>
@@ -193,6 +194,12 @@
         <item quantity="few">%d слоя проверено</item>
         <item quantity="many">%d слоёв проверено</item>
         <item quantity="other">%d слоя проверено</item>
+    </plurals>
+    <plurals name="history_layers_shown">
+        <item quantity="one">Показан %d слой</item>
+        <item quantity="few">Показано %d слоя</item>
+        <item quantity="many">Показано %d слоёв</item>
+        <item quantity="other">Показано %d слоя</item>
     </plurals>
     <plurals name="close_body">
         <item quantity="one">%d слой цензуры будет потерян. Исходное изображение не изменится.</item>

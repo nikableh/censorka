@@ -21,6 +21,8 @@ internal data class DraftFileDto(
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
     // Version 1 has no such key and reads as false
     @SerialName("templateOfferClosed") val templateOfferClosed: Boolean = false,
+    // Versions 1 and 2 have no such key and follow Settings
+    @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,
@@ -252,4 +254,45 @@ internal sealed interface LabelDto {
     data class ReviewTemplateLayers(
         @SerialName("layerCount") val layerCount: Int,
     ) : LabelDto
+
+    @Serializable
+    @SerialName("showHiddenLayers")
+    data class ShowHiddenLayers(
+        @SerialName("layerCount") val layerCount: Int,
+    ) : LabelDto
+}
+
+/** Null follows Settings. Added in version 3. */
+@Serializable
+@SerialName("export")
+internal data class ExportChoicesDto(
+    @SerialName("saveTarget") val saveTarget: SaveTargetDto? = null,
+    @SerialName("format") val format: ExportFormatDto? = null,
+    @SerialName("quality") val quality: Int? = null,
+)
+
+@Serializable
+@SerialName("saveTarget")
+internal enum class SaveTargetDto {
+    @SerialName("album")
+    Album,
+
+    @SerialName("sameFolder")
+    SameFolder,
+
+    @SerialName("overwrite")
+    Overwrite,
+}
+
+@Serializable
+@SerialName("exportFormat")
+internal enum class ExportFormatDto {
+    @SerialName("png")
+    Png,
+
+    @SerialName("jpeg")
+    Jpeg,
+
+    @SerialName("webp")
+    Webp,
 }

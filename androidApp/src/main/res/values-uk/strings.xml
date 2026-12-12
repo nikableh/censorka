@@ -136,6 +136,7 @@
     <string name="aspect_square">квадрат</string>
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Перевірка шарів шаблону</string>
+    <string name="history_show_hidden">Показ прихованих шарів</string>
     <string name="close_title">Закрити без експорту?</string>
     <string name="close_body_empty">Зміни буде втрачено. Оригінальне зображення не зміниться.</string>
     <string name="close_keep">Продовжити</string>
@@ -193,6 +194,12 @@
         <item quantity="few">%d шари перевірено</item>
         <item quantity="many">%d шарів перевірено</item>
         <item quantity="other">%d шару перевірено</item>
+    </plurals>
+    <plurals name="history_layers_shown">
+        <item quantity="one">Показано %d шар</item>
+        <item quantity="few">Показано %d шари</item>
+        <item quantity="many">Показано %d шарів</item>
+        <item quantity="other">Показано %d шару</item>
     </plurals>
     <plurals name="close_body">
         <item quantity="one">%d шар цензури буде втрачено. Оригінальне зображення не зміниться.</item>
