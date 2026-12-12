@@ -35,8 +35,10 @@ fun interface ProcessExits {
 }
 
 /**
- * Report text a user can share without giving away what they redacted. Exception messages can carry a content URI,
- * a path or a file name, so every one of those is replaced before the text is kept.
+ * Report text a user can share without giving away what they redacted. An exception message can carry a content
+ * URI, a path, a file name with spaces in it or a piece of a draft, and no pattern can tell where such a name starts.
+ * So each message keeps only its first line, and only when that line names no file, folder or URI. The rest of the
+ * text, the stack frames and a hang's dump, is scrubbed of URIs, paths and file names.
  */
 object CrashReportText {
     /** Share hands the text over in an intent extra, and a binder transaction has a size limit. */
@@ -51,7 +53,7 @@ object CrashReportText {
         build(header, timestampMillis) {
             appendLine("Uncaught exception in thread \"$threadName\"")
             appendLine()
-            append(error.stackTraceToString())
+            append(withSafeMessages(error))
         }
 
     fun forExit(
@@ -73,12 +75,38 @@ object CrashReportText {
             }
         }
 
+    /** The first line of [message], or a placeholder when that line may name a file, a folder or a URI. */
+    fun safeMessage(message: String): String {
+        val line = message.lineSequence().first()
+        val namesAFile = '/' in line || '\\' in line || FILE_EXTENSION.containsMatchIn(line)
+        return if (namesAFile) HIDDEN else line
+    }
+
     /** Replaces URIs, paths outside the system's own libraries, and image and document file names. */
     fun scrub(text: String): String =
         text
             .replace(URI, "<uri>")
             .replace(PATH, "<path>")
             .replace(FILE_NAME, "<file>")
+
+    private fun withSafeMessages(error: Throwable): String {
+        var text = error.stackTraceToString()
+        val seen = mutableSetOf<Throwable>()
+        val queue = ArrayDeque(listOf(error))
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            // A cause chain can loop back on itself
+            if (!seen.add(current)) continue
+            val message = current.message
+            val shown = current.toString()
+            if (!message.isNullOrEmpty() && shown.endsWith(message)) {
+                text = text.replace(shown, shown.removeSuffix(message) + safeMessage(message))
+            }
+            current.cause?.let(queue::add)
+            queue.addAll(current.suppressedExceptions)
+        }
+        return text
+    }
 
     // A hang's dump holds every thread. The main thread's stack is the part that says what hung
     private fun mainThread(trace: String): String {
@@ -108,10 +136,12 @@ object CrashReportText {
     }
 
     private const val CUT = "\n[Cut to fit a share]"
+    private const val HIDDEN = "<message hidden, it named a file>"
+    private const val EXTENSIONS = "jpe?g|png|webp|heic|heif|avif|gif|bmp|dng|tiff?|pdf|txt|json"
+    private val FILE_EXTENSION = Regex("""\.(?i:$EXTENSIONS)\b""")
     private val URI = Regex("""\b(?:content|file)://\S+""")
 
     // A slash after a letter, digit, dot or dollar is part of a name such as a component, not the start of a path
     private val PATH = Regex("""(?<![\w.$/])/(?!(?:apex|system|vendor)/)[^\s'"(),:]+""")
-    private val FILE_NAME =
-        Regex("""[^\s/\\:'"(),]+\.(?i:jpe?g|png|webp|heic|heif|avif|gif|bmp|dng|tiff?|pdf|txt)\b""")
+    private val FILE_NAME = Regex("""[^\s/\\:'"(),]+\.(?i:$EXTENSIONS)\b""")
 }

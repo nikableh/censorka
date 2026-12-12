@@ -10,14 +10,13 @@ class CrashReportTextTest {
     private val header = CrashHeader("1.0", "abc1234", "Android 17 (API 37)", "Google Pixel 9")
 
     @Test
-    fun anExceptionReportKeepsTheTypeAndStackButNotUriPathOrFileName() {
-        val cause = IllegalStateException("cannot read /storage/emulated/0/DCIM/Camera/passport-scan.jpg")
+    fun anExceptionReportKeepsTheTypeAndStackButNoMessageThatNamesAFile() {
+        val cause = IllegalStateException("cannot read /storage/emulated/0/DCIM/Mom passport 2024.jpg")
+        val suppressed = IllegalArgumentException("Pictures/Tax returns/")
         val error =
-            SecurityException(
-                "Permission Denial: reading content://com.android.providers.media.documents/document/image%3A1000 " +
-                    "for IMG_0412.HEIC",
-                cause,
-            )
+            SecurityException("Permission Denial: reading content://media/external/images/media/1000", cause).apply {
+                addSuppressed(suppressed)
+            }
 
         val text = CrashReportText.forException(header, 0, "main", error)
 
@@ -25,12 +24,36 @@ class CrashReportTextTest {
         assertContains(text, "Android 17 (API 37)")
         assertContains(text, "Google Pixel 9")
         assertContains(text, "Uncaught exception in thread \"main\"")
-        assertContains(text, "SecurityException: Permission Denial: reading <uri> for <file>")
-        assertContains(text, "Caused by: java.lang.IllegalStateException: cannot read <path>")
+        assertContains(text, "java.lang.SecurityException: <message hidden, it named a file>")
+        assertContains(text, "Caused by: java.lang.IllegalStateException: <message hidden, it named a file>")
+        assertContains(text, "Suppressed: java.lang.IllegalArgumentException: <message hidden, it named a file>")
         assertContains(text, "CrashReportTextTest")
-        for (secret in listOf("passport", "IMG_0412", "image%3A1000", "DCIM", "storage")) {
+        for (secret in listOf("passport", "Mom", "Tax", "1000", "DCIM", "storage", "Pictures")) {
             assertFalse(secret in text, "$secret is in the report")
         }
+    }
+
+    @Test
+    fun aMessageKeepsOnlyItsFirstLineAndOnlyWhenItNamesNoFile() {
+        assertEquals(
+            "Unexpected JSON token at offset 12",
+            CrashReportText.safeMessage("Unexpected JSON token at offset 12\n{\"name\":\"Mom\"}"),
+        )
+        assertEquals("<message hidden, it named a file>", CrashReportText.safeMessage("Mom passport 2024.JPG"))
+        assertEquals("<message hidden, it named a file>", CrashReportText.safeMessage("""C:\Users\x"""))
+        assertEquals("index 3 out of bounds for length 2", CrashReportText.safeMessage("index 3 out of bounds for length 2"))
+    }
+
+    @Test
+    fun aCauseThatLoopsBackEndsTheChain() {
+        val first = IllegalStateException("first")
+        val second = IllegalArgumentException("second /secret", first)
+        first.initCause(second)
+
+        val text = CrashReportText.forException(header, 0, "main", first)
+
+        assertContains(text, "IllegalStateException: first")
+        assertFalse("secret" in text)
     }
 
     @Test
