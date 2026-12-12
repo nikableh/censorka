@@ -16,4 +16,20 @@ class FakeCrashReportRepository(
         report.value = null
         return true
     }
+
+    override suspend fun save(text: String): Boolean {
+        report.value = CrashReport(text)
+        return true
+    }
+}
+
+class FakeProcessExits(
+    var report: String? = null,
+) : ProcessExits {
+    var reads = 0
+
+    override suspend fun unseenReport(): String? {
+        reads++
+        return report.also { report = null }
+    }
 }

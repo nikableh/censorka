@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -14,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.crash.CrashReport
 import moe.nikableh.censorka.data.crash.FakeCrashReportRepository
+import moe.nikableh.censorka.data.crash.FakeProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
@@ -52,10 +54,43 @@ class StartViewModelTest {
         decoder: FakePhotoDecoder = FakePhotoDecoder(),
         crashReports: FakeCrashReportRepository = FakeCrashReportRepository(),
         cache: FakeExportCache = FakeExportCache(),
+        exits: FakeProcessExits = FakeProcessExits(),
     ): StartViewModel {
         val autosaver = Autosaver(drafts, backgroundScope)
-        return StartViewModel(drafts, ImageOpener(FakeSourceImporter(), decoder, drafts, autosaver), autosaver, crashReports, cache)
+        return StartViewModel(drafts, ImageOpener(FakeSourceImporter(), decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
     }
+
+    @Test
+    fun aNativeCrashOrHangOfTheLastProcessShowsTheCrashCardOnce() =
+        runTest(dispatcher) {
+            val reports = FakeCrashReportRepository()
+            val exits = FakeProcessExits("Native crash")
+            val viewModel = startViewModel(FakeDraftRepository(), crashReports = reports, exits = exits)
+            val collector = backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.crashCard)
+            assertEquals(CrashReport("Native crash"), reports.report.value)
+
+            collector.cancel()
+            advanceTimeBy(10_000)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertEquals(1, exits.reads, "A second subscription reads the exit records again")
+        }
+
+    @Test
+    fun withNoUnseenExitTheHandlerReportStays() =
+        runTest(dispatcher) {
+            val reports = FakeCrashReportRepository(CrashReport("java.lang.IllegalStateException"))
+            val viewModel = startViewModel(FakeDraftRepository(), crashReports = reports, exits = FakeProcessExits(null))
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertEquals(CrashReport("java.lang.IllegalStateException"), reports.report.value)
+            assertTrue(viewModel.uiState.value.crashCard)
+        }
 
     @Test
     fun choosingAnImageOpensTheEditorOnceTheDraftIsSaved() =

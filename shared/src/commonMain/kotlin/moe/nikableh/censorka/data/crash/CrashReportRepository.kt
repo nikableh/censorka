@@ -28,6 +28,9 @@ interface CrashReportRepository {
 
     /** Deletes the report. Returns false when that failed. */
     suspend fun dismiss(): Boolean
+
+    /** Keeps [text] as the report in place of any older one. Returns false when the write failed. */
+    suspend fun save(text: String): Boolean
 }
 
 /**
@@ -59,20 +62,27 @@ class FileCrashReportRepository(
             }
         }.also { changes.value++ }
 
+    override suspend fun save(text: String): Boolean = withContext(dispatchers.io) { write(text) }.also { changes.value++ }
+
     /**
      * Writes [text] as the report, blocking the calling thread, since an uncaught exception handler cannot suspend. A
-     * failed write is dropped: the app is crashing and has nowhere to say so.
+     * failed write is dropped, because the app is crashing and has nowhere to say so.
      */
     fun record(text: String) {
-        val temp = file.parent?.div("${file.name}.tmp") ?: return
-        try {
+        write(text)
+        changes.value++
+    }
+
+    private fun write(text: String): Boolean {
+        val temp = file.parent?.div("${file.name}.tmp") ?: return false
+        return try {
             file.parent?.let(fileSystem::createDirectories)
             fileSystem.write(temp) { writeUtf8(text) }
             fileSystem.atomicMove(temp, file)
+            true
         } catch (e: IOException) {
-            // Nothing left to tell
+            false
         }
-        changes.value++
     }
 
     private fun read(): CrashReport? =

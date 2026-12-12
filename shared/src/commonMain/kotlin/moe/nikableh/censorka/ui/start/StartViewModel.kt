@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.crash.CrashReportRepository
+import moe.nikableh.censorka.data.crash.ProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.DraftStatus
@@ -35,12 +36,13 @@ class StartViewModel(
     private val autosaver: Autosaver,
     private val crashReports: CrashReportRepository,
     private val exportCache: ExportCache,
+    private val processExits: ProcessExits,
 ) : ViewModel() {
     private val clipboardHasImage = MutableStateFlow(false)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
     private val opening = MutableStateFlow(Opening.Idle)
     private val crashShare = MutableStateFlow<String?>(null)
-    private var exportsCleared = false
+    private var startChecked = false
 
     val uiState: StateFlow<StartUiState> =
         combine(
@@ -60,7 +62,7 @@ class StartViewModel(
                 crashCard = crash != null,
                 shareCrashReport = crashShare,
             )
-        }.onStart { clearExports() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
+        }.onStart { startChecks() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     /**
      * Open image, Paste and a share intent all end here with a content URI. The image replaces any draft that was
@@ -137,13 +139,16 @@ class StartViewModel(
     }
 
     /**
-     * Files Share and Copy handed out belong to an image that is closed by now, or to the last process. Once per
-     * process, since Start is the first screen.
+     * Files Share and Copy handed out belong to an image that is closed by now, or to the last process. A native
+     * crash or a hang of the last process never reached the exception handler, so its report is written here. Once
+     * per process, since Start is the first screen.
      */
-    private suspend fun clearExports() {
-        if (exportsCleared) return
-        exportsCleared = true
+    private suspend fun startChecks() {
+        if (startChecked) return
+        startChecked = true
         exportCache.clear()
+        // A report that could not be written has nothing the user could do about it
+        processExits.unseenReport()?.let { crashReports.save(it) }
     }
 
     fun onUserMessageShown() {

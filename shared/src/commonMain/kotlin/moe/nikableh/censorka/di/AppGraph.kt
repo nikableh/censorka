@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import moe.nikableh.censorka.data.crash.CrashReportRepository
 import moe.nikableh.censorka.data.crash.FileCrashReportRepository
+import moe.nikableh.censorka.data.crash.ProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.FileDraftRepository
@@ -63,9 +64,6 @@ interface AppGraph : ViewModelGraph {
 
     /** Full resolution reads for smart fill and the eyedropper, one sampler per open image. */
     val sourceSamplers: SourceSamplers
-
-    /** The platform's uncaught exception handler writes reports through this. */
-    val crashReports: FileCrashReportRepository
 
     @Binds
     val CensorkaViewModelFactory.bind: MetroViewModelFactory
@@ -178,6 +176,7 @@ interface AppGraph : ViewModelGraph {
             @Provides exportFlattener: ExportFlattener,
             @Provides photoEncoder: PhotoEncoder,
             @Provides photoSaver: PhotoSaver,
+            @Provides processExits: ProcessExits,
         ): AppGraph
     }
 }
