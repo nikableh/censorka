@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.start
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,6 +40,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.SpecGaps
+import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.start.DraftCard
 
 private val OutlinedPadding = PaddingValues(horizontal = Spacing.s20)
@@ -62,11 +65,7 @@ fun DraftCardView(
                 meta = stringResource(R.string.start_restore_meta),
                 modifier = modifier,
             ) {
-                OutlinedButton(
-                    onClick = onDiscardClick,
-                    modifier = Modifier.heightIn(min = Sizes.control),
-                    contentPadding = OutlinedPadding,
-                ) { ButtonLabel(stringResource(R.string.action_discard)) }
+                CardOutlinedButton(stringResource(R.string.action_discard), onDiscardClick)
                 Button(
                     onClick = onRestoreClick,
                     modifier = Modifier.heightIn(min = Sizes.control),
@@ -92,11 +91,7 @@ fun DraftCardView(
                 meta = null,
                 modifier = modifier,
             ) {
-                OutlinedButton(
-                    onClick = onDismissDamagedClick,
-                    modifier = Modifier.heightIn(min = Sizes.control),
-                    contentPadding = OutlinedPadding,
-                ) { ButtonLabel(stringResource(R.string.action_dismiss)) }
+                CardOutlinedButton(stringResource(R.string.action_dismiss), onDismissDamagedClick)
             }
         }
     }
@@ -116,11 +111,7 @@ fun CrashCardView(
         meta = null,
         modifier = modifier,
     ) {
-        OutlinedButton(
-            onClick = onNotNowClick,
-            modifier = Modifier.heightIn(min = Sizes.control),
-            contentPadding = OutlinedPadding,
-        ) { ButtonLabel(stringResource(R.string.action_not_now)) }
+        CardOutlinedButton(stringResource(R.string.action_not_now), onNotNowClick)
         Button(
             onClick = onShareClick,
             modifier = Modifier.heightIn(min = Sizes.control),
@@ -172,6 +163,21 @@ private fun StartCard(
             )
         }
     }
+}
+
+/** `components.button` outlined: a hairline in `outline` and the card's ink, where Material defaults to `outlineVariant`. */
+@Composable
+private fun CardOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = Sizes.control),
+        border = BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        contentPadding = OutlinedPadding,
+    ) { ButtonLabel(text) }
 }
 
 @Composable
