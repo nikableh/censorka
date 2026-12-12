@@ -350,4 +350,24 @@
         <item quantity="few">Чува положај и стилове %1$d видљива слоја. Садржај слике се не чува.</item>
         <item quantity="other">Чува положај и стилове %1$d видљивих слојева. Садржај слике се не чува.</item>
     </plurals>
+    <string name="message_saved_to">Сачувано у %1$s</string>
+    <string name="message_saved_next_to_original">Сачувано у %1$s, поред оригинала</string>
+    <string name="message_saved_over_original">Датотека %1$s је замењена</string>
+    <string name="message_saved_to_album_instead">Уместо тога сачувано у %1$s. Censorka не може да приступи фасцикли оригинала.</string>
+    <string name="message_save_failed">Чување није успело.</string>
+    <string name="message_share_failed">Дељење није успело.</string>
+    <string name="message_copy_failed">Копирање није успело.</string>
+    <string name="message_overwrite_not_allowed">Оригинал није замењен јер Android то није дозволио</string>
+    <string name="message_crash_report_not_deleted">Извештај о паду није могао да се обрише</string>
+    <string name="failure_not_enough_memory">Слика је превелика за расположиву меморију.</string>
+    <string name="failure_source_unreadable">Слика више не може да се прочита.</string>
+    <string name="failure_storage_full">Меморија уређаја је пуна.</string>
+    <string name="failure_no_write_access">Censorka више нема дозволу да пише тамо.</string>
+    <string name="failure_source_gone">Оригинална датотека више не постоји.</string>
+    <string name="failure_write_failed">Датотека није могла да се упише.</string>
+    <string name="reason_overwrite_format">Није доступно. Censorka не може да пише овај формат, па не може да замени датотеку</string>
+    <string name="reason_overwrite_no_source">Није доступно. Није познато где је оригинал, на пример после лепљења</string>
+    <string name="reason_overwrite_no_access">Није доступно. Censorka више нема дозволу да мења оригинал</string>
+    <string name="reason_export_running">Сачекајте да се тренутни извоз заврши</string>
+    <string name="action_open">Отвори</string>
 </resources>

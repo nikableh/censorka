@@ -350,4 +350,24 @@
         <item quantity="few">Čuva položaj i stilove %1$d vidljiva sloja. Sadržaj slike se ne čuva.</item>
         <item quantity="other">Čuva položaj i stilove %1$d vidljivih slojeva. Sadržaj slike se ne čuva.</item>
     </plurals>
+    <string name="message_saved_to">Sačuvano u %1$s</string>
+    <string name="message_saved_next_to_original">Sačuvano u %1$s, pored originala</string>
+    <string name="message_saved_over_original">Datoteka %1$s je zamenjena</string>
+    <string name="message_saved_to_album_instead">Umesto toga sačuvano u %1$s. Censorka ne može da pristupi fascikli originala.</string>
+    <string name="message_save_failed">Čuvanje nije uspelo.</string>
+    <string name="message_share_failed">Deljenje nije uspelo.</string>
+    <string name="message_copy_failed">Kopiranje nije uspelo.</string>
+    <string name="message_overwrite_not_allowed">Original nije zamenjen jer Android to nije dozvolio</string>
+    <string name="message_crash_report_not_deleted">Izveštaj o padu nije mogao da se obriše</string>
+    <string name="failure_not_enough_memory">Slika je prevelika za raspoloživu memoriju.</string>
+    <string name="failure_source_unreadable">Slika više ne može da se pročita.</string>
+    <string name="failure_storage_full">Memorija uređaja je puna.</string>
+    <string name="failure_no_write_access">Censorka više nema dozvolu da piše tamo.</string>
+    <string name="failure_source_gone">Originalna datoteka više ne postoji.</string>
+    <string name="failure_write_failed">Datoteka nije mogla da se upiše.</string>
+    <string name="reason_overwrite_format">Nije dostupno. Censorka ne može da piše ovaj format, pa ne može da zameni datoteku</string>
+    <string name="reason_overwrite_no_source">Nije dostupno. Nije poznato gde je original, na primer posle lepljenja</string>
+    <string name="reason_overwrite_no_access">Nije dostupno. Censorka više nema dozvolu da menja original</string>
+    <string name="reason_export_running">Sačekajte da se trenutni izvoz završi</string>
+    <string name="action_open">Otvori</string>
 </resources>

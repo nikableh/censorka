@@ -366,4 +366,24 @@
         <item quantity="many">Сохраняет положение и стили %1$d видимых слоёв. Содержимое изображения не сохраняется.</item>
         <item quantity="other">Сохраняет положение и стили %1$d видимого слоя. Содержимое изображения не сохраняется.</item>
     </plurals>
+    <string name="message_saved_to">Сохранено в %1$s</string>
+    <string name="message_saved_next_to_original">Сохранено в %1$s, рядом с оригиналом</string>
+    <string name="message_saved_over_original">Файл %1$s заменён</string>
+    <string name="message_saved_to_album_instead">Вместо этого сохранено в %1$s. У Censorka нет доступа к папке оригинала.</string>
+    <string name="message_save_failed">Не удалось сохранить.</string>
+    <string name="message_share_failed">Не удалось поделиться.</string>
+    <string name="message_copy_failed">Не удалось скопировать.</string>
+    <string name="message_overwrite_not_allowed">Оригинал не заменён, потому что Android этого не разрешил</string>
+    <string name="message_crash_report_not_deleted">Не удалось удалить отчёт о сбое</string>
+    <string name="failure_not_enough_memory">Изображение слишком большое для доступной памяти.</string>
+    <string name="failure_source_unreadable">Изображение больше не читается.</string>
+    <string name="failure_storage_full">Память устройства заполнена.</string>
+    <string name="failure_no_write_access">У Censorka больше нет права записывать туда.</string>
+    <string name="failure_source_gone">Исходного файла больше нет.</string>
+    <string name="failure_write_failed">Не удалось записать файл.</string>
+    <string name="reason_overwrite_format">Недоступно. Censorka не умеет записывать этот формат, поэтому не может заменить файл</string>
+    <string name="reason_overwrite_no_source">Недоступно. Неизвестно, где лежит оригинал, например после вставки</string>
+    <string name="reason_overwrite_no_access">Недоступно. У Censorka больше нет права изменять оригинал</string>
+    <string name="reason_export_running">Дождитесь окончания текущего экспорта</string>
+    <string name="action_open">Открыть</string>
 </resources>

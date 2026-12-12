@@ -58,4 +58,16 @@ enum class UnavailableReason {
 
     /** Undo, redo and history jumps while crop and straighten is open. Apply or Cancel first. */
     CropOpen,
+
+    /** Overwrite on a source format Censorka cannot encode, such as HEIC or AVIF, frame 24. */
+    OverwriteFormatNotWritable,
+
+    /** Overwrite with no source URI to write through, such as a pasted image. */
+    OverwriteNoSource,
+
+    /** Overwrite when the platform no longer grants write access to the source, for example after a restore. */
+    OverwriteNoAccess,
+
+    /** Save copy, Share or Copy while another export of this image is still running. */
+    ExportRunning,
 }

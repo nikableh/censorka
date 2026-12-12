@@ -1,5 +1,7 @@
 package moe.nikableh.censorka.ui.message
 
+import moe.nikableh.censorka.data.export.ExportFailure
+
 /**
  * A typed message the app resolves to text. Transient ones time out, sticky ones wait for a dismiss. An [action] is a
  * button on the snackbar, and the screen's ViewModel has a method for it.
@@ -14,10 +16,15 @@ data class UserMessage(
      * second gets its own snackbar and its full time.
      */
     val subject: String? = null,
+    /** Why an export failed. The app says it after the message, as frame 30 does after "Couldn't save.". */
+    val reason: ExportFailure? = null,
 )
 
 enum class MessageAction {
     Undo,
+
+    /** Views a saved file, frames 26 and 27. */
+    Open,
 }
 
 enum class MessageKey {
@@ -47,6 +54,29 @@ enum class MessageKey {
 
     /** Undo on [TemplateDeleted] failed to write the template back. */
     TemplateNotRestored,
+
+    /** Saved to the album, or wherever Same folder put it. Args: the folder, such as "Pictures/Censorka". Comes with Open. */
+    SavedTo,
+
+    /** Same folder, frame 26. Args: the folder. Comes with Open. */
+    SavedNextToOriginal,
+
+    /** Overwrite replaced the source. Args: its file name. Comes with Open. */
+    SavedOverOriginal,
+
+    /** Same folder fell back to the album, frame 27. Args: the album folder. Sticky, with Open. */
+    SavedToAlbumInstead,
+
+    /** Frame 30. Sticky, with a [UserMessage.reason]. */
+    SaveFailed,
+    ShareFailed,
+    CopyFailed,
+
+    /** The user said no to the system dialog that Overwrite needs. Not a failure. */
+    OverwriteNotAllowed,
+
+    /** Not now or Share report on the crash card could not delete the report. */
+    CrashReportNotDeleted,
 }
 
 enum class MessageKind {

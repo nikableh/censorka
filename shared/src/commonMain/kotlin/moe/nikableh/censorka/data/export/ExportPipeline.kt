@@ -5,6 +5,9 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 
+/** Where Album saves, as MediaStore's relative path. Data, not text, so every language shows the same folder. */
+const val ALBUM_FOLDER: String = "Pictures/Censorka"
+
 /** Why an export step did not finish. The app says it after "Couldn't save." and the like, frame 30. */
 enum class ExportFailure {
     /** The source at full resolution, or the turned copy of it, did not fit in memory. */

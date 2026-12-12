@@ -114,7 +114,7 @@ class FakePhotoSaver(
     }
 
     companion object {
-        const val ALBUM = "Pictures/Censorka"
+        const val ALBUM = ALBUM_FOLDER
     }
 }
 

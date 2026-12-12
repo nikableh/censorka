@@ -354,4 +354,24 @@
         <item quantity="one">Saves where the visible layer sits and its style. No image content is saved.</item>
         <item quantity="other">Saves where the %1$d visible layers sit and their styles. No image content is saved.</item>
     </plurals>
+    <string name="message_saved_to">Saved to %1$s</string>
+    <string name="message_saved_next_to_original">Saved to %1$s, next to the original</string>
+    <string name="message_saved_over_original">Replaced %1$s</string>
+    <string name="message_saved_to_album_instead">Saved to %1$s instead. Censorka can\'t reach the original\'s folder.</string>
+    <string name="message_save_failed">Couldn\'t save.</string>
+    <string name="message_share_failed">Couldn\'t share.</string>
+    <string name="message_copy_failed">Couldn\'t copy.</string>
+    <string name="message_overwrite_not_allowed">The original was not replaced, because Android did not allow it</string>
+    <string name="message_crash_report_not_deleted">The crash report could not be deleted</string>
+    <string name="failure_not_enough_memory">The image is too large for the memory available.</string>
+    <string name="failure_source_unreadable">The image can no longer be read.</string>
+    <string name="failure_storage_full">The device storage is full.</string>
+    <string name="failure_no_write_access">Censorka is no longer allowed to write there.</string>
+    <string name="failure_source_gone">The original file is gone.</string>
+    <string name="failure_write_failed">The file could not be written.</string>
+    <string name="reason_overwrite_format">Not available. Censorka can\'t write this format, so it can\'t replace this file</string>
+    <string name="reason_overwrite_no_source">Not available. The original\'s location is not known, for example after a paste</string>
+    <string name="reason_overwrite_no_access">Not available. Censorka is no longer allowed to change the original</string>
+    <string name="reason_export_running">Wait for the current export to finish</string>
+    <string name="action_open">Open</string>
 </resources>

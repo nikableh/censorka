@@ -366,4 +366,24 @@
         <item quantity="many">Зберігає положення і стилі %1$d видимих шарів. Вміст зображення не зберігається.</item>
         <item quantity="other">Зберігає положення і стилі %1$d видимого шару. Вміст зображення не зберігається.</item>
     </plurals>
+    <string name="message_saved_to">Збережено в %1$s</string>
+    <string name="message_saved_next_to_original">Збережено в %1$s, поруч з оригіналом</string>
+    <string name="message_saved_over_original">Файл %1$s замінено</string>
+    <string name="message_saved_to_album_instead">Натомість збережено в %1$s. Censorka не має доступу до папки оригіналу.</string>
+    <string name="message_save_failed">Не вдалося зберегти.</string>
+    <string name="message_share_failed">Не вдалося поділитися.</string>
+    <string name="message_copy_failed">Не вдалося скопіювати.</string>
+    <string name="message_overwrite_not_allowed">Оригінал не замінено, бо Android цього не дозволив</string>
+    <string name="message_crash_report_not_deleted">Не вдалося видалити звіт про збій</string>
+    <string name="failure_not_enough_memory">Зображення завелике для доступної пам\'яті.</string>
+    <string name="failure_source_unreadable">Зображення більше не читається.</string>
+    <string name="failure_storage_full">Пам\'ять пристрою заповнена.</string>
+    <string name="failure_no_write_access">Censorka більше не має права записувати туди.</string>
+    <string name="failure_source_gone">Оригінального файлу більше немає.</string>
+    <string name="failure_write_failed">Не вдалося записати файл.</string>
+    <string name="reason_overwrite_format">Недоступно. Censorka не вміє записувати цей формат, тому не може замінити файл</string>
+    <string name="reason_overwrite_no_source">Недоступно. Невідомо, де лежить оригінал, наприклад після вставлення</string>
+    <string name="reason_overwrite_no_access">Недоступно. Censorka більше не має права змінювати оригінал</string>
+    <string name="reason_export_running">Дочекайтеся завершення поточного експорту</string>
+    <string name="action_open">Відкрити</string>
 </resources>
