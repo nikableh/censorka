@@ -2,6 +2,9 @@ package moe.nikableh.censorka.export
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorSpace
+import android.graphics.Gainmap
 import android.graphics.ImageDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -23,6 +26,8 @@ import moe.nikableh.censorka.platform.AndroidExportFlattener
 import moe.nikableh.censorka.platform.AndroidPhotoEncoder
 import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
 import moe.nikableh.censorka.platform.AppDispatchers
+import moe.nikableh.censorka.platform.BitmapImage
+import moe.nikableh.censorka.platform.toExportPixels
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,7 +44,8 @@ import java.nio.ByteBuffer
 
 /**
  * The spec's metadata fixture test. Each fixture goes through the real export path, the flattener and the encoder,
- * into every format, and each output is parsed block by block against an allow list.
+ * into every format, and each output is parsed block by block against an allow list. A real gain map is never decoded
+ * here, see [decodedPixelsEndUpAs8BitSrgbWithNoGainmap].
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -68,6 +74,7 @@ class MetadataStripTest {
             .forEach { assertTrue("$it missing from ${blocks.names}", it in blocks.names) }
         assertFalse(isSrgb(iccOf(blocks.named("APP2:ICC_PROFILE").single())))
         assertTrue(blocks.trailingBytes > 0)
+        assertEquals(2, String(MetadataFixtures.jpeg(), Charsets.ISO_8859_1).split("hdrgm:Version").size - 1)
     }
 
     @Test
@@ -124,6 +131,63 @@ class MetadataStripTest {
                     assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
                 }
             }
+        }
+
+    @Test
+    fun aSourceWiderThan8BitsExportsSrgbPixelsAndNothingElse() =
+        runBlocking {
+            val bytes = MetadataFixtures.png16()
+            val wide =
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, _, _ ->
+                    decoder.allocator =
+                        ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            assertEquals("The fixture has to take the wide decode branch", Bitmap.Config.RGBA_F16, wide.config)
+            val source = folder.newFile("wide.png").apply { writeBytes(bytes) }
+            for (format in ExportFormat.entries) {
+                val output = export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
+                assertClean("16 bit PNG to $format", output, format)
+            }
+            // The bottom right quadrant is untouched, so it keeps the fixture's colour in sRGB
+            val untouched = decode(export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), ExportFormat.Png))
+            assertEquals(ColorSpace.get(ColorSpace.Named.SRGB), untouched.colorSpace)
+            val pixel = untouched.getPixel(72, 48)
+            assertTrue("Colour lost: %08x".format(pixel), (pixel shr 16 and 0xFF) > 0xC0 && (pixel and 0xFF) < 0x80)
+        }
+
+    /**
+     * Robolectric decodes no gain map from the Ultra HDR fixture and writes none, so the decode branch is fed bitmaps
+     * built here, a gain map set by hand and wide formats among them, and each result must encode clean.
+     */
+    @Test
+    fun decodedPixelsEndUpAs8BitSrgbWithNoGainmap() =
+        runBlocking {
+            val cases =
+                mapOf(
+                    "sRGB with a gain map" to { withGainmap(bitmap(Bitmap.Config.ARGB_8888, ColorSpace.Named.SRGB)) },
+                    "Display P3" to { bitmap(Bitmap.Config.ARGB_8888, ColorSpace.Named.DISPLAY_P3) },
+                    "F16 in BT.2020 with a gain map" to { withGainmap(bitmap(Bitmap.Config.RGBA_F16, ColorSpace.Named.BT2020)) },
+                    "F16 in linear extended sRGB" to { bitmap(Bitmap.Config.RGBA_F16, ColorSpace.Named.LINEAR_EXTENDED_SRGB) },
+                )
+            for ((case, decoded) in cases) {
+                for (format in ExportFormat.entries) {
+                    val pixels = toExportPixels(decoded())
+                    assertEquals(case, Bitmap.Config.ARGB_8888, pixels.config)
+                    assertEquals(case, ColorSpace.get(ColorSpace.Named.SRGB), pixels.colorSpace)
+                    assertFalse("$case kept its gain map", pixels.hasGainmap())
+                    assertClean("$case to $format", encode(pixels, format), format)
+                }
+            }
+        }
+
+    @Test
+    fun theEncoderDropsAGainmapItIsHanded() =
+        runBlocking {
+            val flattened = withGainmap(bitmap(Bitmap.Config.ARGB_8888, ColorSpace.Named.SRGB))
+            assertTrue(flattened.hasGainmap())
+            val output = encode(flattened, ExportFormat.Jpeg)
+            assertFalse(flattened.hasGainmap())
+            assertClean("a flattened image with a gain map", output, ExportFormat.Jpeg)
         }
 
     @Test
@@ -220,7 +284,30 @@ class MetadataStripTest {
         }
     }
 
+    private suspend fun encode(
+        bitmap: Bitmap,
+        format: ExportFormat,
+    ): ByteArray {
+        val out = File(folder.root, "out-${System.nanoTime()}.${format.extension}")
+        assertEquals(EncodeResult.Encoded, encoder.encode(BitmapImage(bitmap), format, 90, out.path))
+        return out.readBytes()
+    }
+
     private fun decode(bytes: ByteArray): Bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+
+    private fun bitmap(
+        config: Bitmap.Config,
+        colorSpace: ColorSpace.Named,
+    ): Bitmap =
+        Bitmap.createBitmap(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT, config, true, ColorSpace.get(colorSpace)).apply {
+            Canvas(this).drawBitmap(MetadataFixtures.pixels(), 0f, 0f, null)
+        }
+
+    private fun withGainmap(bitmap: Bitmap): Bitmap =
+        bitmap.apply {
+            gainmap = Gainmap(Bitmap.createBitmap(MetadataFixtures.WIDTH / 4, MetadataFixtures.HEIGHT / 4, Bitmap.Config.ARGB_8888))
+            check(hasGainmap()) { "This runtime cannot attach a gain map" }
+        }
 
     /** A solid layer at preview opacity 0.3, a blur and a smart fill layer, and a hidden solid layer. */
     private fun document(size: ImageSize): Document {

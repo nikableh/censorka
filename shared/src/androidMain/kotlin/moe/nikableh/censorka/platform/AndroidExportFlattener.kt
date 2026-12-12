@@ -2,6 +2,7 @@ package moe.nikableh.censorka.platform
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.os.Build
@@ -103,16 +104,11 @@ class AndroidExportFlattener(
             } catch (e: OutOfMemoryError) {
                 return Decoded.Failed(ExportFailure.NotEnoughMemory)
             }
-        // An Ultra HDR gain map can hold the picture under the redactions, and the copy below would carry it along
-        clearGainmap(bitmap)
-        if (bitmap.config == Bitmap.Config.ARGB_8888) return Decoded.Image(bitmap)
-        // 10 bit HEIC and AVIF decode wider than 8 bits, and the renderer works on 8 bit ARGB
         return try {
-            Decoded.Image(bitmap.copy(Bitmap.Config.ARGB_8888, true))
+            Decoded.Image(toExportPixels(bitmap))
         } catch (e: OutOfMemoryError) {
-            Decoded.Failed(ExportFailure.NotEnoughMemory)
-        } finally {
             bitmap.recycle()
+            Decoded.Failed(ExportFailure.NotEnoughMemory)
         }
     }
 
@@ -129,6 +125,23 @@ class AndroidExportFlattener(
     private companion object {
         const val BYTES_PER_PIXEL = 4L
     }
+}
+
+/**
+ * The decoded source as the renderer and the encoder need it: 8 bit ARGB in sRGB with no gain map. An Ultra HDR gain
+ * map holds the picture under the redactions, and `Bitmap.compress` writes an ICC profile for any colour space but
+ * sRGB. Returns [bitmap] itself when it already fits, and otherwise a new bitmap, after recycling [bitmap].
+ */
+fun toExportPixels(bitmap: Bitmap): Bitmap {
+    clearGainmap(bitmap)
+    val srgb = ColorSpace.get(ColorSpace.Named.SRGB)
+    if (bitmap.config == Bitmap.Config.ARGB_8888 && bitmap.colorSpace == srgb) return bitmap
+    // 10 bit HEIC and AVIF decode wider than 8 bits, and an HDR one can keep a wide or linear colour space. Drawing
+    // converts both, where Bitmap.copy keeps the colour space
+    val pixels = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888, bitmap.hasAlpha(), srgb)
+    Canvas(pixels).drawBitmap(bitmap, 0f, 0f, null)
+    bitmap.recycle()
+    return pixels
 }
 
 /** Removes an HDR gain map, which `Bitmap.compress` would otherwise write back out as Ultra HDR. */

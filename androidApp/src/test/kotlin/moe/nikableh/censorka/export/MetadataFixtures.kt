@@ -12,8 +12,10 @@ import java.util.zip.Deflater
 
 /**
  * Source files that carry every metadata block export must drop: EXIF with GPS, dates, camera, a maker note and an
- * embedded thumbnail, XMP, IPTC, a Display P3 colour profile and, in JPEG, content credentials and an MPF secondary
- * image after the end marker, where an Ultra HDR gain map sits. Built by hand, so no fixture file needs a download.
+ * embedded thumbnail, XMP, IPTC, a Display P3 colour profile and, in JPEG, content credentials and an Ultra HDR gain
+ * map: the gain map XMP and container directory, and an MPF secondary image after the end marker. Built by hand, so no
+ * fixture file needs a download. Robolectric decodes the JPEG without its gain map, so [MetadataStripTest] hands the
+ * decode and encode steps bitmaps with a gain map set as well.
  */
 object MetadataFixtures {
     const val WIDTH = 96
@@ -40,12 +42,12 @@ object MetadataFixtures {
 
     fun jpeg(orientation: Int = 1): ByteArray {
         val base = compress(pixels(), Bitmap.CompressFormat.JPEG)
-        val gainmap = compress(Bitmap.createBitmap(WIDTH / 4, HEIGHT / 4, Bitmap.Config.ARGB_8888), Bitmap.CompressFormat.JPEG)
+        val gainmap = gainmapJpeg()
         val app0End = 2 + 2 + ((base.u8(4) shl 8) or base.u8(5))
         check(base.u8(3) == 0xE0) { "Expected APP0 first" }
         val inserted =
             segment(0xE1, "Exif\u0000\u0000".latin1() + exif(orientation)) +
-                segment(0xE1, "http://ns.adobe.com/xap/1.0/\u0000".latin1() + xmp().toByteArray()) +
+                segment(0xE1, XMP_NAMESPACE.latin1() + xmp(ultraHdrDescription(gainmap.size)).toByteArray()) +
                 segment(0xED, iptc()) +
                 segment(0xEB, jumbf())
         val withoutMpf = base.copyOfRange(0, app0End) + inserted + base.copyOfRange(app0End, base.size)
@@ -67,6 +69,13 @@ object MetadataFixtures {
                 chunk("iTXt", "XML:com.adobe.xmp\u0000\u0000\u0000\u0000\u0000".latin1() + xmp().toByteArray()) +
                 chunk("zTXt", "Raw profile type iptc\u0000\u0000".latin1() + deflate(iptc()))
         return base.copyOfRange(0, ihdrEnd) + chunks + base.copyOfRange(ihdrEnd, base.size)
+    }
+
+    /** The four quadrants as a 16 bit PNG in linear sRGB, which decodes wider than 8 bits, as 10 bit HEIC and AVIF do. */
+    fun png16(): ByteArray {
+        val wide = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.RGBA_F16, true, ColorSpace.get(ColorSpace.Named.LINEAR_EXTENDED_SRGB))
+        Canvas(wide).drawBitmap(pixels(), 0f, 0f, null)
+        return compress(wide, Bitmap.CompressFormat.PNG)
     }
 
     fun webp(): ByteArray {
@@ -91,10 +100,35 @@ object MetadataFixtures {
         format: Bitmap.CompressFormat,
     ): ByteArray = ByteArrayOutputStream().also { bitmap.compress(format, 90, it) }.toByteArray()
 
-    private fun xmp(): String =
+    private fun xmp(more: String = ""): String =
         "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
             "<rdf:Description xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" exif:GPSLatitude=\"51,30.04N\" " +
-            "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" dc:description=\"$SECRET\"/></rdf:RDF></x:xmpmeta>"
+            "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" dc:description=\"$SECRET\"/>$more</rdf:RDF></x:xmpmeta>"
+
+    /**
+     * The secondary image of Ultra HDR: a grey JPEG a quarter of the size with the gain map's own XMP, as Android
+     * writes it.
+     */
+    private fun gainmapJpeg(): ByteArray {
+        val grey = Bitmap.createBitmap(WIDTH / 4, HEIGHT / 4, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF808080.toInt()) }
+        val plain = compress(grey, Bitmap.CompressFormat.JPEG)
+        val metadata =
+            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+                "<rdf:Description xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" hdrgm:Version=\"1.0\" " +
+                "hdrgm:GainMapMin=\"0\" hdrgm:GainMapMax=\"2\" hdrgm:Gamma=\"1\" hdrgm:OffsetSDR=\"0\" hdrgm:OffsetHDR=\"0\" " +
+                "hdrgm:HDRCapacityMin=\"0\" hdrgm:HDRCapacityMax=\"2\" hdrgm:BaseRenditionIsHDR=\"False\"/>" +
+                "</rdf:RDF></x:xmpmeta>"
+        return plain.copyOfRange(0, 2) + segment(0xE1, XMP_NAMESPACE.latin1() + metadata.toByteArray()) + plain.copyOfRange(2, plain.size)
+    }
+
+    /** The primary image's half of Ultra HDR: the gain map version and the container directory that names the gain map. */
+    private fun ultraHdrDescription(gainmapSize: Int): String =
+        "<rdf:Description xmlns:Container=\"http://ns.google.com/photos/1.0/container/\" " +
+            "xmlns:Item=\"http://ns.google.com/photos/1.0/container/item/\" " +
+            "xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" hdrgm:Version=\"1.0\"><Container:Directory><rdf:Seq>" +
+            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"Primary\" Item:Mime=\"image/jpeg\"/></rdf:li>" +
+            "<rdf:li rdf:parseType=\"Resource\"><Container:Item Item:Semantic=\"GainMap\" Item:Mime=\"image/jpeg\" " +
+            "Item:Length=\"$gainmapSize\"/></rdf:li></rdf:Seq></Container:Directory></rdf:Description>"
 
     /** Photoshop's image resource block with one IPTC record: the caption. */
     private fun iptc(): ByteArray {
@@ -197,6 +231,7 @@ object MetadataFixtures {
         return out.toByteArray()
     }
 
+    private const val XMP_NAMESPACE = "http://ns.adobe.com/xap/1.0/\u0000"
     private const val VP8X_ICC = 0x20
     private const val VP8X_EXIF = 0x08
     private const val VP8X_XMP = 0x04
