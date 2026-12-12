@@ -121,7 +121,7 @@ class EditorViewModel(
                 is Session.Open -> {
                     readyState(
                         live.takeUnless {
-                            controls.closing || controls.closed
+                            controls.closing || controls.left
                         } ?: session.draft,
                         controls,
                         templates,
@@ -910,7 +910,7 @@ class EditorViewModel(
     /** The draft in memory, which Export also changes, or the editor's last one once the image is closing. */
     private fun openDraft(): Draft? =
         (session.value as? Session.Open)?.let { open ->
-            if (controls.value.closing || controls.value.closed) open.draft else autosaver.draft.value ?: open.draft
+            if (controls.value.closing || controls.value.left) open.draft else autosaver.draft.value ?: open.draft
         }
 
     private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
@@ -995,7 +995,8 @@ class EditorViewModel(
         val history = change(draft.history)
         if (history == draft.history) return
         // Undo back to the opened image still counts, since an export may have saved a later step
-        val updated = draft.copy(history = history, hasUnexportedChanges = true)
+        // Applied to the latest draft, so a choice or flag Export wrote meanwhile stays
+        val updated = autosaver.update { it.copy(history = history, hasUnexportedChanges = true) } ?: return
         session.value = Session.Open(updated)
         // A selected or checked layer that an undo or delete took away stays unselected when a redo brings it back
         controls.update {
@@ -1006,7 +1007,6 @@ class EditorViewModel(
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
-        autosaver.submit(updated)
     }
 
     /** Undo, redo and history jumps, which wait while crop is open, as [HistoryState.undo] says then. */
@@ -1047,9 +1047,8 @@ class EditorViewModel(
         if (controls.value.closing) return
         val draft = openDraft() ?: return
         if (draft.templateOfferClosed == closed) return
-        val updated = draft.copy(templateOfferClosed = closed)
+        val updated = autosaver.update { it.copy(templateOfferClosed = closed) } ?: return
         session.value = Session.Open(updated)
-        autosaver.submit(updated)
     }
 
     private fun showFailure(key: MessageKey) {
@@ -1184,7 +1183,7 @@ class EditorViewModel(
         viewModelScope.launch {
             if (autosaver.discard()) {
                 exportCache.clear()
-                controls.update { it.copy(closing = false, closed = true) }
+                controls.update { it.copy(closing = false, closed = true, left = true) }
             } else {
                 controls.update {
                     it.copy(closing = false, userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky))
@@ -1414,6 +1413,8 @@ class EditorViewModel(
         /** The close step is deleting the draft. History changes wait it out, since the image is going away. */
         val closing: Boolean = false,
         val closed: Boolean = false,
+        /** The draft was deleted. Unlike [closed], never reset, so a leaving editor never shows the next image's draft. */
+        val left: Boolean = false,
         val openExport: Boolean = false,
     ) {
         /** Add and Subtract with nothing selected start a new selection, so the row shows New. */

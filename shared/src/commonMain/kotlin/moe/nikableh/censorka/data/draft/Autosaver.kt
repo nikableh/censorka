@@ -47,7 +47,13 @@ class Autosaver(
 
     fun submit(draft: Draft) {
         current.value = draft
-        submitted.update { Submission((it?.number ?: 0) + 1, draft) }
+        enqueue(draft)
+    }
+
+    // Takes the draft in memory at the moment of queueing, so two threads that submit at once never leave an older
+    // draft queued after a newer one
+    private fun enqueue(draft: Draft) {
+        submitted.update { Submission((it?.number ?: 0) + 1, current.value ?: draft) }
         if (writerStarted.compareAndSet(expect = false, update = true)) {
             // A StateFlow collector that is still busy receives only the newest value next, which is the latest wins rule.
             scope.launch {
@@ -64,10 +70,17 @@ class Autosaver(
      * or null when there is no draft.
      */
     fun update(change: (Draft) -> Draft): Draft? {
-        val draft = current.value ?: return null
-        val changed = change(draft)
-        if (changed != draft) submit(changed)
-        return changed
+        while (true) {
+            val draft = current.value ?: return null
+            val changed = change(draft)
+            if (changed == draft) return draft
+            // Export finishes on the app scope while the editor records on the main thread, so a change made between
+            // the read and the write is applied again rather than lost
+            if (current.compareAndSet(draft, changed)) {
+                enqueue(changed)
+                return changed
+            }
+        }
     }
 
     /** Waits until the latest submitted draft has been through a write, whether it succeeded or not. */

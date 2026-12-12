@@ -2,8 +2,10 @@ package moe.nikableh.censorka.ui.export
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -105,6 +107,7 @@ class ExportViewModelTest {
         draft: Draft = Draft(source, history(), hasUnexportedChanges = true),
         given: FakeDraftRepository? = null,
         saver: FakePhotoSaver = FakePhotoSaver(),
+        appScope: CoroutineScope = backgroundScope,
     ): Export {
         val drafts = given ?: FakeDraftRepository().also { it.save(draft) }
         drafts.saved.clear()
@@ -121,7 +124,7 @@ class ExportViewModelTest {
                 encoder,
                 saver,
                 cache,
-                backgroundScope,
+                appScope,
             ) { "c0ffee00-7f3a" }
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -330,6 +333,8 @@ class ExportViewModelTest {
             assertEquals(Availability.Available, export.ready().save)
 
             export.viewModel.onSaveToClicked()
+            advanceUntilIdle()
+            assertIs<ExportDialog.SaveTo>(export.ready().dialog)
             export.viewModel.onSaveTargetSelected(SaveTarget.Overwrite)
             advanceUntilIdle()
             assertEquals(SaveTarget.Album, export.ready().saveTarget, "An unavailable option cannot be picked")
@@ -386,9 +391,14 @@ class ExportViewModelTest {
     @Test
     fun aCancelledSaveShowsNothingAndLeavesTheDraftAlone() =
         runTest(dispatcher) {
-            val export = export()
-            export.flattener.throws += CancellationException("App scope cancelled")
-            saveAndSettle(export)
+            val appJob = Job(backgroundScope.coroutineContext[Job])
+            val export = export(appScope = CoroutineScope(backgroundScope.coroutineContext + appJob))
+            export.flattener.throws += CancellationException("Cancelled")
+            export.viewModel.onSaveClicked()
+            val save = appJob.children.single()
+            advanceUntilIdle()
+
+            assertTrue(save.isCancelled, "The cancellation reaches the app scope instead of being swallowed")
 
             assertNull(export.ready().userMessage)
             assertNull(export.ready().working)
