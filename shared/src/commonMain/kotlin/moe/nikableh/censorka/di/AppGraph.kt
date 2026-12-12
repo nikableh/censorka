@@ -25,7 +25,10 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.FileDraftRepository
 import moe.nikableh.censorka.data.export.ExportCache
+import moe.nikableh.censorka.data.export.ExportFlattener
 import moe.nikableh.censorka.data.export.FileExportCache
+import moe.nikableh.censorka.data.export.PhotoEncoder
+import moe.nikableh.censorka.data.export.PhotoSaver
 import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.data.image.SourceImporter
 import moe.nikableh.censorka.data.settings.DataStoreSettingsRepository
@@ -45,6 +48,7 @@ import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
 import moe.nikableh.censorka.ui.about.AboutViewModel
 import moe.nikableh.censorka.ui.editor.EditorViewModel
+import moe.nikableh.censorka.ui.export.ExportViewModel
 import moe.nikableh.censorka.ui.settings.SettingsViewModel
 import moe.nikableh.censorka.ui.shell.ShellViewModel
 import moe.nikableh.censorka.ui.start.StartViewModel
@@ -54,7 +58,7 @@ import kotlin.reflect.KClass
 
 @DependencyGraph(AppScope::class)
 interface AppGraph : ViewModelGraph {
-    /** The editor preview draws through this, and export will too. */
+    /** The editor preview draws through this. Export builds its own from the same platform parts. */
     val redactionRenderer: RedactionRenderer
 
     /** Full resolution reads for smart fill and the eyedropper, one sampler per open image. */
@@ -99,6 +103,11 @@ interface AppGraph : ViewModelGraph {
     @IntoMap
     @ViewModelKey
     val EditorViewModel.bind: ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey
+    val ExportViewModel.bind: ViewModel
 
     @Provides
     @SingleIn(AppScope::class)
@@ -166,6 +175,9 @@ interface AppGraph : ViewModelGraph {
             @Provides photoDecoder: PhotoDecoder,
             @Provides maskRasterizer: MaskRasterizer,
             @Provides sourceRegionReaders: SourceRegionReaders,
+            @Provides exportFlattener: ExportFlattener,
+            @Provides photoEncoder: PhotoEncoder,
+            @Provides photoSaver: PhotoSaver,
         ): AppGraph
     }
 }

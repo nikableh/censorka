@@ -4,7 +4,12 @@ import android.app.Application
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.di.AppGraph
+import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.platform.AndroidExportFlattener
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
+import moe.nikableh.censorka.platform.AndroidPhotoEncoder
+import moe.nikableh.censorka.platform.AndroidPhotoSaver
 import moe.nikableh.censorka.platform.AndroidSourceImporter
 import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
 import moe.nikableh.censorka.platform.AppDispatchers
@@ -20,6 +25,15 @@ class CensorkaApplication : Application() {
     val photoDecoder: AndroidPhotoDecoder by lazy { AndroidPhotoDecoder(dispatchers) }
 
     val graph: AppGraph by lazy {
+        val rasterizer = AndroidMaskRasterizer()
+        val regionReaders = AndroidSourceRegionReaders(dispatchers)
+        // The flattener is a graph input, so it cannot take the graph's renderer. Both are stateless
+        val flattener =
+            AndroidExportFlattener(
+                RedactionRenderer(rasterizer, dispatchers),
+                SourceSamplers(regionReaders, rasterizer, dispatchers),
+                dispatchers,
+            )
         createGraphFactory<AppGraph.Factory>().create(
             paths =
                 AppPaths(
@@ -33,8 +47,11 @@ class CensorkaApplication : Application() {
             dispatchers = dispatchers,
             sourceImporter = AndroidSourceImporter(this, dispatchers),
             photoDecoder = photoDecoder,
-            maskRasterizer = AndroidMaskRasterizer(),
-            sourceRegionReaders = AndroidSourceRegionReaders(dispatchers),
+            maskRasterizer = rasterizer,
+            sourceRegionReaders = regionReaders,
+            exportFlattener = flattener,
+            photoEncoder = AndroidPhotoEncoder(dispatchers),
+            photoSaver = AndroidPhotoSaver(this, dispatchers),
         )
     }
 }

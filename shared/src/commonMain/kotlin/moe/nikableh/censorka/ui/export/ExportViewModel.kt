@@ -45,6 +45,7 @@ import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
+import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
  * Export, frames 13, 24 to 27, 30 and 47. Saves, shares and copies run in the app scope, so leaving the screen never
@@ -425,6 +426,7 @@ class ExportViewModel(
         val action = if (running) Availability.Unavailable(UnavailableReason.ExportRunning) else Availability.Available
         val layers = draft.history.document.layers
         return ExportUiState.Ready(
+            preview = DraftPreview(draft.history.document, drafts.sourcePath),
             fileName = if (overwrite) source.displayName else neutralName(format),
             overwrite = overwrite,
             hiddenLayerCount = layers.count { it.hidden },

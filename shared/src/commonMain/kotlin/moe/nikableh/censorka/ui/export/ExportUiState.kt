@@ -5,6 +5,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.ui.message.UserMessage
+import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
  * Frame 13 and its variants 24 to 27, 30 and 47. Export reads the open image's draft, which the editor keeps current,
@@ -18,6 +19,8 @@ sealed interface ExportUiState {
     ) : ExportUiState
 
     data class Ready(
+        /** The document and the source copy it is drawn on, for the redacted thumbnail on frame 13's file card. */
+        val preview: DraftPreview,
         /**
          * "Saves as image-7f3a.jpg", or for Overwrite the source's own name, "Replaces IMG_0412.jpg". Null only when
          * Overwrite does not know the source's name.

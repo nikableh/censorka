@@ -1,0 +1,252 @@
+package moe.nikableh.censorka.export
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import moe.nikableh.censorka.data.export.EncodeResult
+import moe.nikableh.censorka.data.export.FlattenResult
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.platform.AndroidExportFlattener
+import moe.nikableh.censorka.platform.AndroidPhotoEncoder
+import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
+import moe.nikableh.censorka.platform.AppDispatchers
+import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.nio.ByteBuffer
+
+/**
+ * The spec's metadata fixture test. Each fixture goes through the real export path, the flattener and the encoder,
+ * into every format, and each output is parsed block by block against an allow list.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class MetadataStripTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val dispatchers = AppDispatchers(io = Dispatchers.Unconfined, compute = Dispatchers.Unconfined)
+    private val rasterizer = AndroidMaskRasterizer()
+
+    // ImageDecoder cannot read a file under Robolectric on Windows, so the test hands it the bytes instead
+    private val flattener =
+        AndroidExportFlattener(
+            RedactionRenderer(rasterizer, dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), rasterizer, dispatchers),
+            dispatchers,
+            openSource = { ImageDecoder.createSource(ByteBuffer.wrap(File(it).readBytes())) },
+        )
+    private val encoder = AndroidPhotoEncoder(dispatchers)
+
+    @Test
+    fun theJpegFixtureCarriesEveryBlockTheTestLooksFor() {
+        val blocks = jpegBlocks(MetadataFixtures.jpeg())
+        listOf("APP1:Exif", "APP1:http://ns.adobe.com/xap/1.0/", "APP13:Photoshop 3.0", "APP11:JP", "APP2:MPF", "APP2:ICC_PROFILE")
+            .forEach { assertTrue("$it missing from ${blocks.names}", it in blocks.names) }
+        assertFalse(isSrgb(iccOf(blocks.named("APP2:ICC_PROFILE").single())))
+        assertTrue(blocks.trailingBytes > 0)
+    }
+
+    @Test
+    fun thePngFixtureCarriesEveryBlockTheTestLooksFor() {
+        val blocks = pngBlocks(MetadataFixtures.png())
+        listOf("eXIf", "tEXt", "iTXt", "zTXt", "iCCP").forEach { assertTrue("$it missing from ${blocks.names}", it in blocks.names) }
+        assertFalse(isSrgb(iccOf(blocks.named("iCCP").single())))
+    }
+
+    @Test
+    fun theWebpFixtureCarriesEveryBlockTheTestLooksFor() {
+        val blocks = webpBlocks(MetadataFixtures.webp())
+        listOf("VP8X", "ICCP", "EXIF", "XMP ").forEach { assertTrue("$it missing from ${blocks.names}", it in blocks.names) }
+        assertFalse(isSrgb(iccOf(blocks.named("ICCP").single())))
+        assertEquals(
+            0x2C,
+            blocks
+                .named("VP8X")
+                .single()
+                .payload[0]
+                .toInt() and 0x2C,
+        )
+    }
+
+    @Test
+    fun theAllowListRejectsEveryFixtureAsItCame() {
+        val fixtures =
+            mapOf(
+                ExportFormat.Jpeg to MetadataFixtures.jpeg(),
+                ExportFormat.Png to MetadataFixtures.png(),
+                ExportFormat.Webp to MetadataFixtures.webp(),
+            )
+        for ((format, bytes) in fixtures) {
+            val rejected =
+                try {
+                    assertClean("fixture $format", bytes, format)
+                    false
+                } catch (e: AssertionError) {
+                    true
+                }
+            assertTrue("The $format fixture passed the check", rejected)
+        }
+    }
+
+    @Test
+    fun everyExportOfEveryFixtureHoldsPixelsAndNothingElse() =
+        runBlocking {
+            val fixtures = mapOf("jpg" to MetadataFixtures.jpeg(), "png" to MetadataFixtures.png(), "webp" to MetadataFixtures.webp())
+            for ((extension, bytes) in fixtures) {
+                val source = folder.newFile("source.$extension").apply { writeBytes(bytes) }
+                for (format in ExportFormat.entries) {
+                    val output = export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
+                    assertClean("$extension to $format", output, format)
+                    assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
+                }
+            }
+        }
+
+    @Test
+    fun theExportDrawsVisibleLayersOpaqueAndLeavesHiddenOnesOut() =
+        runBlocking {
+            val source = folder.newFile("source.png").apply { writeBytes(MetadataFixtures.png()) }
+            val output = decode(export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), ExportFormat.Png))
+            // The solid layer covers the top left quadrant's middle at preview opacity 0.3, and export ignores that
+            assertEquals(0xFF000000.toInt(), output.getPixel(24, 16))
+            // The hidden layer sits on the bottom right quadrant, which keeps its colour converted to sRGB
+            val untouched = output.getPixel(72, 48)
+            assertTrue("Hidden layer drawn: %08x".format(untouched), untouched != 0xFF000000.toInt() && (untouched shr 16 and 0xFF) > 0xC0)
+        }
+
+    @Test
+    fun orientationIsBakedIntoThePixelsAndTheTransformApplied() =
+        runBlocking {
+            val source = folder.newFile("turned.jpg").apply { writeBytes(MetadataFixtures.jpeg(orientation = 6)) }
+            // EXIF 6 turns the stored 96 by 64 a quarter clockwise
+            val oriented = ImageSize(MetadataFixtures.HEIGHT, MetadataFixtures.WIDTH)
+            val plain = decode(export(source, document(oriented), ExportFormat.Png))
+            assertEquals(oriented.width, plain.width)
+            assertEquals(oriented.height, plain.height)
+            val turned = decode(export(source, document(oriented).copy(transform = ImageTransform(quarterTurns = 1)), ExportFormat.Jpeg))
+            assertEquals(oriented.height, turned.width)
+            assertEquals(oriented.width, turned.height)
+        }
+
+    private suspend fun export(
+        source: File,
+        document: Document,
+        format: ExportFormat,
+    ): ByteArray {
+        val flattened = flattener.flatten(document, source.path)
+        check(flattened is FlattenResult.Flattened) { "Flatten failed: $flattened" }
+        val out = File(folder.root, "out-${System.nanoTime()}.${format.extension}")
+        val encoded = flattened.image.use { encoder.encode(it, format, 90, out.path) }
+        assertEquals(EncodeResult.Encoded, encoded)
+        return out.readBytes()
+    }
+
+    private fun assertClean(
+        case: String,
+        bytes: ByteArray,
+        format: ExportFormat,
+    ) {
+        when (format) {
+            ExportFormat.Jpeg -> {
+                val blocks = jpegBlocks(bytes)
+                for (block in blocks.blocks) {
+                    val allowed =
+                        when (block.name) {
+                            "APP0:JFIF", "DQT", "DHT", "SOF", "DRI", "SOS" -> true
+                            "APP2:ICC_PROFILE" -> isSrgb(iccOf(block))
+                            else -> false
+                        }
+                    assertTrue("$case: ${block.name} in ${blocks.names}", allowed)
+                }
+                assertEquals("$case: bytes after the end marker", 0, blocks.trailingBytes)
+            }
+
+            ExportFormat.Png -> {
+                val blocks = pngBlocks(bytes)
+                for (block in blocks.blocks) {
+                    val allowed =
+                        when (block.name) {
+                            "IHDR", "PLTE", "tRNS", "IDAT", "IEND", "sRGB", "gAMA", "cHRM", "sBIT" -> true
+                            "iCCP" -> isSrgb(iccOf(block))
+                            else -> false
+                        }
+                    assertTrue("$case: ${block.name} in ${blocks.names}", allowed)
+                }
+                assertEquals("$case: bytes after IEND", 0, blocks.trailingBytes)
+            }
+
+            ExportFormat.Webp -> {
+                val blocks = webpBlocks(bytes)
+                for (block in blocks.blocks) {
+                    val allowed =
+                        when (block.name) {
+                            "VP8 ", "VP8L", "ALPH" -> true
+
+                            // Flags: ICC 0x20, EXIF 0x08, XMP 0x04, animation 0x02
+                            "VP8X" -> block.payload[0].toInt() and 0x0E == 0
+
+                            "ICCP" -> isSrgb(iccOf(block))
+
+                            else -> false
+                        }
+                    assertTrue("$case: ${block.name} in ${blocks.names}", allowed)
+                }
+                assertEquals("$case: bytes after the RIFF", 0, blocks.trailingBytes)
+            }
+        }
+    }
+
+    private fun decode(bytes: ByteArray): Bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+
+    /** A solid layer at preview opacity 0.3, a blur and a smart fill layer, and a hidden solid layer. */
+    private fun document(size: ImageSize): Document {
+        var document = Document(size)
+        val w = size.width.toFloat()
+        val h = size.height.toFloat()
+        document = document.addLayer(rect(w * 0.25f, h * 0.25f, w * 0.2f, h * 0.2f), RedactionStyle.Solid()).first
+        document = document.addLayer(rect(w * 0.75f, h * 0.25f, w * 0.2f, h * 0.2f), RedactionStyle.Blur()).first
+        document = document.addLayer(rect(w * 0.25f, h * 0.75f, w * 0.2f, h * 0.2f), RedactionStyle.SmartFill).first
+        val (withHidden, hidden) = document.addLayer(rect(w * 0.75f, h * 0.75f, w * 0.3f, h * 0.3f), RedactionStyle.Solid())
+        return withHidden.copy(
+            layers =
+                withHidden.layers.map {
+                    when (it.id) {
+                        hidden.id -> it.copy(hidden = true)
+                        withHidden.layers.first().id -> it.copy(previewOpacity = 0.3f)
+                        else -> it
+                    }
+                },
+        )
+    }
+
+    private fun rect(
+        cx: Float,
+        cy: Float,
+        width: Float,
+        height: Float,
+    ) = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(cx, cy), width, height, 0f))))
+}
