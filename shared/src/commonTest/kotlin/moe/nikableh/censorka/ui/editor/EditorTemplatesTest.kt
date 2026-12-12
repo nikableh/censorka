@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
@@ -104,7 +105,14 @@ class EditorTemplatesTest {
         drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
         val repository = FakeTemplateRepository(templates)
         val viewModel =
-            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), repository, FakeSettingsRepository(Settings()), CountingIds())
+            EditorViewModel(
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                repository,
+                FakeSettingsRepository(Settings()),
+                CountingIds(),
+                FakeExportCache(),
+            )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
         return Editor(viewModel, repository, drafts)
@@ -119,6 +127,7 @@ class EditorTemplatesTest {
                 editor.templates,
                 FakeSettingsRepository(Settings()),
                 CountingIds(),
+                FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()

@@ -42,10 +42,8 @@ class ImageOpener(
         val imported = importer.open(uri) ?: return OpenResult.Failed(OpenFailure.NotReadable)
         var sourceHandedOver = false
         try {
-            // A write still in flight would put the previous draft.json back beside the new image
-            autosaver.flush()
             // The old draft goes before the copy, so a kill in between never pairs old layers with the new image
-            if (!drafts.discard()) return OpenResult.Failed(OpenFailure.DraftNotDeleted)
+            if (!autosaver.discard()) return OpenResult.Failed(OpenFailure.DraftNotDeleted)
             sourceHandedOver = true
             if (!drafts.writeSource(imported.source)) return failed(OpenFailure.NotReadable)
         } finally {
@@ -61,7 +59,7 @@ class ImageOpener(
 
     /** Leaves no copy of an image that did not open, since it may be the very image the user wants redacted. */
     private suspend fun failed(reason: OpenFailure): OpenResult {
-        drafts.discard()
+        autosaver.discard()
         return OpenResult.Failed(reason)
     }
 }

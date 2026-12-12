@@ -67,6 +67,8 @@ sealed interface EditorUiState {
         val hapticTickOnSnap: Boolean = true,
         /** The image was closed. The app leaves the editor and calls [EditorViewModel.onClosedHandled]. */
         val closed: Boolean = false,
+        /** Export was clicked. The app opens frame 13 and calls [EditorViewModel.onExportOpened]. */
+        val openExport: Boolean = false,
     ) : EditorUiState {
         /** The badge on the layers button counts every layer, hidden ones included. */
         val layerCount: Int get() = document.layers.size

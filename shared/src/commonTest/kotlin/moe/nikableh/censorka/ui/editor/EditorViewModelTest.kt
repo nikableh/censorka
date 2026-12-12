@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
@@ -90,6 +91,7 @@ class EditorViewModelTest {
                 FakeTemplateRepository(templates),
                 FakeSettingsRepository(settings),
                 CountingIds(),
+                FakeExportCache(),
             )
         backgroundScope.collect(viewModel)
         return Editor(viewModel, drafts)

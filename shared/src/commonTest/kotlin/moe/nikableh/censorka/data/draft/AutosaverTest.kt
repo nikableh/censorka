@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.history.History
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AutosaverTest {
@@ -106,5 +107,51 @@ class AutosaverTest {
             autosaver.flush()
             assertEquals(listOf(draft("1")), repository.saved)
             assertFalse(autosaver.lastWriteFailed.value)
+        }
+
+    @Test
+    fun loadPrefersTheDraftInMemoryOverAnOlderFileAfterAFailedWrite() =
+        runTest {
+            repository.save(draft("on disk"))
+            val autosaver = autosaver()
+            assertEquals(draft("on disk"), autosaver.load())
+
+            repository.results += false
+            autosaver.submit(draft("newer"))
+            runCurrent()
+            assertTrue(autosaver.lastWriteFailed.value)
+            assertEquals(draft("newer"), autosaver.load())
+        }
+
+    @Test
+    fun updateChangesTheDraftInMemoryAndWritesIt() =
+        runTest {
+            val autosaver = autosaver()
+            assertNull(autosaver.update { it.copy(hasUnexportedChanges = false) }, "No draft, nothing to change")
+
+            autosaver.submit(draft("1"))
+            runCurrent()
+            autosaver.update { it.copy(hasUnexportedChanges = false) }
+            runCurrent()
+            assertFalse(repository.saved.last().hasUnexportedChanges)
+            val writes = repository.saved.size
+            autosaver.update { it }
+            runCurrent()
+            assertEquals(writes, repository.saved.size, "An unchanged draft is not written again")
+        }
+
+    @Test
+    fun discardDropsTheDraftInMemoryOnlyWhenTheDeleteWorked() =
+        runTest {
+            val autosaver = autosaver()
+            autosaver.submit(draft("1"))
+            repository.failDeletes = true
+            assertFalse(autosaver.discard())
+            assertEquals(draft("1"), autosaver.draft.value)
+
+            repository.failDeletes = false
+            assertTrue(autosaver.discard())
+            assertNull(autosaver.draft.value)
+            assertNull(autosaver.load())
         }
 }

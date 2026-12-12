@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
@@ -82,7 +83,8 @@ class EditorTemplateCropTest {
     ) {
         val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
         templates = MemoryTemplateRepository(saved)
-        viewModel = EditorViewModel(drafts, Autosaver(drafts, scope), templates, MemorySettingsRepository()) { "new-template" }
+        viewModel =
+            EditorViewModel(drafts, Autosaver(drafts, scope), templates, MemorySettingsRepository(), { "new-template" }, NoExportCache)
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 val state by viewModel.uiState.collectAsState()
@@ -337,4 +339,12 @@ class EditorTemplateCropTest {
         val fit = CropFit.of(area, EditorFixtures.imageSize)
         return fit.toScreen(Offset(EditorFixtures.imageSize.width.toFloat(), EditorFixtures.imageSize.height.toFloat())) - Offset(2f, 2f)
     }
+}
+
+private object NoExportCache : ExportCache {
+    override suspend fun newFile(fileName: String): String? = null
+
+    override suspend fun delete(path: String) = Unit
+
+    override suspend fun clear(): Boolean = true
 }

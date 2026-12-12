@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.template.TemplateRepository
 import moe.nikableh.censorka.domain.Availability
@@ -90,6 +91,7 @@ class EditorViewModel(
     private val templates: TemplateRepository,
     private val settings: SettingsRepository,
     private val ids: IdGenerator,
+    private val exportCache: ExportCache,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
     private val controls = MutableStateFlow(Controls())
@@ -100,16 +102,33 @@ class EditorViewModel(
 
     val uiState: StateFlow<EditorUiState> =
         combine(
-            session.onStart { load() },
+            combine(session.onStart { load() }, autosaver.draft, ::Pair),
             controls,
             templateList,
             settings.settings,
             autosaver.lastWriteFailed,
-        ) { session, controls, templates, settings, writeFailed ->
+        ) { (session, live), controls, templates, settings, writeFailed ->
             when (session) {
-                Session.NotLoaded -> EditorUiState.Loading
-                is Session.Failed -> EditorUiState.Failed(session.reason)
-                is Session.Open -> readyState(session.draft, controls, templates, settings, writeFailed)
+                Session.NotLoaded -> {
+                    EditorUiState.Loading
+                }
+
+                is Session.Failed -> {
+                    EditorUiState.Failed(session.reason)
+                }
+
+                // Once closing, the draft in memory goes away or becomes the next image's, so the last one shown stays
+                is Session.Open -> {
+                    readyState(
+                        live.takeUnless {
+                            controls.closing || controls.closed
+                        } ?: session.draft,
+                        controls,
+                        templates,
+                        settings,
+                        writeFailed,
+                    )
+                }
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EditorUiState.Loading)
 
@@ -137,6 +156,59 @@ class EditorViewModel(
 
     fun onClosedHandled() {
         controls.update { it.copy(closed = false) }
+    }
+
+    // Export
+
+    /**
+     * Export in the top bar. An open Change style sheet records its step first, so Export sees it. Export reads the
+     * draft in memory, which already holds every committed step. Nothing happens during crop, whose controls replace
+     * the top bar.
+     */
+    fun onExportClicked() {
+        if (!canEdit() || controls.value.crop != null) return
+        leaveSheet()
+        controls.update { it.copy(openExport = true, dialog = null) }
+    }
+
+    fun onExportOpened() {
+        controls.update { it.copy(openExport = false) }
+    }
+
+    /**
+     * Show on Export's hidden layer warning, frame 13. Every hidden layer becomes visible as one step. The editor applies
+     * it, since it is the only writer of the document.
+     */
+    fun onShowHiddenLayersRequested() {
+        if (controls.value.crop != null) return
+        changeHistory { history ->
+            val hidden = history.document.layers.filter { it.hidden }
+            if (hidden.isEmpty()) {
+                history
+            } else {
+                val shown = hidden.fold(history.document) { document, layer -> document.updateLayer(layer.id) { it.copy(hidden = false) } }
+                history.record(HistoryLabel.ShowHiddenLayers(hidden.size), shown)
+            }
+        }
+    }
+
+    /**
+     * Review on Export's template warning, frame 47. The layers sheet opens with every layer still under review checked,
+     * so they show as selected rows next to the template chip's Done.
+     */
+    fun onReviewTemplateLayersRequested() {
+        if (!canEdit() || controls.value.crop != null) return
+        val inReview =
+            openDraft()
+                ?.history
+                ?.document
+                ?.layers
+                ?.filter { it.inReview }
+                ?.map { it.id } ?: return
+        if (inReview.isEmpty()) return
+        openSheet(EditorSheet.Layers)
+        selectLayer(null)
+        controls.update { it.copy(checked = inReview.toSet()) }
     }
 
     /** The app could not decode the draft's copy of the source for the preview. */
@@ -826,7 +898,7 @@ class EditorViewModel(
 
     private suspend fun load() {
         if (session.value != Session.NotLoaded) return
-        val draft = drafts.load()
+        val draft = autosaver.load()
         session.value =
             when {
                 draft != null -> Session.Open(draft)
@@ -835,7 +907,11 @@ class EditorViewModel(
             }
     }
 
-    private fun openDraft(): Draft? = (session.value as? Session.Open)?.draft
+    /** The draft in memory, which Export also changes, or the editor's last one once the image is closing. */
+    private fun openDraft(): Draft? =
+        (session.value as? Session.Open)?.let { open ->
+            if (controls.value.closing || controls.value.closed) open.draft else autosaver.draft.value ?: open.draft
+        }
 
     private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
 
@@ -1106,9 +1182,8 @@ class EditorViewModel(
         if (controls.value.closing) return
         controls.update { it.copy(closing = true) }
         viewModelScope.launch {
-            // A write still in flight would bring the draft back after the delete
-            autosaver.flush()
-            if (drafts.discard()) {
+            if (autosaver.discard()) {
+                exportCache.clear()
                 controls.update { it.copy(closing = false, closed = true) }
             } else {
                 controls.update {
@@ -1194,6 +1269,7 @@ class EditorViewModel(
                         kind = MessageKind.Sticky,
                     ).takeIf { writeFailed && !controls.saveFailureShown },
             hasUnexportedChanges = draft.hasUnexportedChanges,
+            openExport = controls.openExport,
             loupe = settings.loupe,
             hapticTickOnSnap = settings.hapticTickOnSnap,
             closed = controls.closed,
@@ -1338,6 +1414,7 @@ class EditorViewModel(
         /** The close step is deleting the draft. History changes wait it out, since the image is going away. */
         val closing: Boolean = false,
         val closed: Boolean = false,
+        val openExport: Boolean = false,
     ) {
         /** Add and Subtract with nothing selected start a new selection, so the row shows New. */
         val effectiveCombine: SelectionCombine get() = if (parts.isEmpty()) SelectionCombine.New else combine
