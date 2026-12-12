@@ -102,6 +102,37 @@ fun DraftCardView(
     }
 }
 
+/** Frame 28, the offer to share the report of the last crash. */
+@Composable
+fun CrashCardView(
+    onNotNowClick: () -> Unit,
+    onShareClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StartCard(
+        lead = { LeadTile(icon = R.drawable.ic_warning, tint = MaterialTheme.colorScheme.error) },
+        title = stringResource(R.string.start_crash_title),
+        body = stringResource(R.string.start_crash_body),
+        meta = null,
+        modifier = modifier,
+    ) {
+        OutlinedButton(
+            onClick = onNotNowClick,
+            modifier = Modifier.heightIn(min = Sizes.control),
+            contentPadding = OutlinedPadding,
+        ) { ButtonLabel(stringResource(R.string.action_not_now)) }
+        Button(
+            onClick = onShareClick,
+            modifier = Modifier.heightIn(min = Sizes.control),
+            contentPadding = IconPadding,
+        ) {
+            Icon(painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+            Spacer(Modifier.width(Spacing.s8))
+            ButtonLabel(stringResource(R.string.action_share_report))
+        }
+    }
+}
+
 @Composable
 private fun StartCard(
     lead: @Composable () -> Unit,
@@ -228,5 +259,21 @@ private fun DamagedCardPreview() {
 private fun DamagedCardDarkPreview() {
     CensorkaTheme(darkTheme = true) {
         DraftCardView(DraftCard.Damaged, thumbnail = null, onRestoreClick = {}, onDiscardClick = {}, onDismissDamagedClick = {})
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun CrashCardPreview() {
+    CensorkaTheme(darkTheme = false) {
+        CrashCardView(onNotNowClick = {}, onShareClick = {})
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun CrashCardDarkPreview() {
+    CensorkaTheme(darkTheme = true) {
+        CrashCardView(onNotNowClick = {}, onShareClick = {})
     }
 }

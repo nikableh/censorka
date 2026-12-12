@@ -52,7 +52,7 @@ import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
 
-/** Frames 1, 15, 29 and 46. Paste image shows only while the clipboard holds an image. */
+/** Frames 1, 15, 28, 29 and 46. Paste image shows only while the clipboard holds an image. */
 @Composable
 fun StartScreen(
     state: StartUiState,
@@ -79,31 +79,44 @@ fun StartScreen(
                         ),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
+                val withCard = card != null || state.crashCard
                 Column {
                     StartHeader(onAboutClick = actions.onAboutClick, onSettingsClick = actions.onSettingsClick)
-                    if (card != null) {
-                        DraftCardView(
-                            card = card,
-                            thumbnail = restoreThumbnail,
-                            onRestoreClick = actions.onRestoreDraftClick,
-                            onDiscardClick = actions.onDiscardDraftClick,
-                            onDismissDamagedClick = actions.onDismissDamagedDraftClick,
+                    if (withCard) {
+                        Column(
                             modifier =
                                 Modifier.padding(
                                     start = Layout.screenMargin,
                                     end = Layout.screenMargin,
                                     top = Layout.startContentTop - Sizes.statusBarInset - Sizes.bar,
                                 ),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(Spacing.s16),
+                        ) {
+                            if (state.crashCard) {
+                                CrashCardView(
+                                    onNotNowClick = actions.onDismissCrashReportClick,
+                                    onShareClick = actions.onShareCrashReportClick,
+                                )
+                            }
+                            if (card != null) {
+                                DraftCardView(
+                                    card = card,
+                                    thumbnail = restoreThumbnail,
+                                    onRestoreClick = actions.onRestoreDraftClick,
+                                    onDiscardClick = actions.onDiscardDraftClick,
+                                    onDismissDamagedClick = actions.onDismissDamagedDraftClick,
+                                )
+                            }
+                        }
                     }
                 }
                 EmptyState(
-                    withCard = card != null,
+                    withCard = withCard,
                     modifier =
                         Modifier.padding(
                             start = Layout.screenMargin + Spacing.s16,
                             end = Layout.screenMargin + Spacing.s16,
-                            top = if (card != null) Spacing.s16 else Layout.startContentTop - Sizes.statusBarInset - Sizes.bar,
+                            top = if (withCard) Spacing.s16 else Layout.startContentTop - Sizes.statusBarInset - Sizes.bar,
                             bottom = Spacing.s32,
                         ),
                 )
@@ -152,6 +165,8 @@ data class StartActions(
     val onRestoreDraftClick: () -> Unit = {},
     val onDiscardDraftClick: () -> Unit = {},
     val onDismissDamagedDraftClick: () -> Unit = {},
+    val onShareCrashReportClick: () -> Unit = {},
+    val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
 )
 
@@ -227,6 +242,7 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             StartUiState(showPasteImage = false),
             StartUiState(showPasteImage = true, draftCard = DraftCard.Restore(layerCount = 3)),
             StartUiState(showPasteImage = true, draftCard = DraftCard.Damaged),
+            StartUiState(showPasteImage = true, crashCard = true),
         )
 }
 

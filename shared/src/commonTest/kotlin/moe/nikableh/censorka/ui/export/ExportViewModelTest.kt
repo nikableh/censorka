@@ -176,9 +176,14 @@ class ExportViewModelTest {
             advanceUntilIdle()
             assertEquals("content://media/album/image-7f3a.jpg", export.ready().openSaved)
             assertNull(export.ready().userMessage)
-            export.viewModel.onOpenSavedHandled()
+            export.viewModel.onOpenSavedHandled(opened = true)
             advanceUntilIdle()
             assertNull(export.ready().openSaved)
+            assertNull(export.ready().userMessage)
+
+            export.viewModel.onOpenSavedHandled(opened = false)
+            advanceUntilIdle()
+            assertEquals(UserMessage(MessageKey.NothingToOpen), export.ready().userMessage, "No viewer is said, not swallowed")
         }
 
     @Test

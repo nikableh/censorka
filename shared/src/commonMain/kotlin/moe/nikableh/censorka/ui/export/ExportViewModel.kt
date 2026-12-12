@@ -178,8 +178,11 @@ class ExportViewModel(
         }
     }
 
-    fun onOpenSavedHandled() {
-        controls.update { it.copy(openSaved = null) }
+    /** [opened] is false when no app could view the image, which the user is told instead of nothing happening. */
+    fun onOpenSavedHandled(opened: Boolean) {
+        controls.update {
+            it.copy(openSaved = null, userMessage = if (opened) it.userMessage else UserMessage(MessageKey.NothingToOpen))
+        }
     }
 
     // Warnings

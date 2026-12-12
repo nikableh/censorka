@@ -359,6 +359,12 @@
     <string name="message_copy_failed">Kopiranje nije uspelo.</string>
     <string name="message_overwrite_not_allowed">Original nije zamenjen jer Android to nije dozvolio</string>
     <string name="message_crash_report_not_deleted">Izveštaj o padu nije mogao da se obriše</string>
+    <string name="start_crash_title">Censorka se neočekivano zatvorila</string>
+    <string name="start_crash_body">Izveštaj o padu može da pomogne da se to popravi. Otvara se meni za deljenje, ništa se ne šalje samo od sebe.</string>
+    <string name="action_not_now">Ne sada</string>
+    <string name="action_share_report">Podeli izveštaj</string>
+    <string name="crash_report_subject">Censorka izveštaj o padu</string>
+    <string name="message_nothing_to_open">Nema aplikacije koja može da otvori ovu sliku</string>
     <string name="failure_not_enough_memory">Slika je prevelika za raspoloživu memoriju.</string>
     <string name="failure_source_unreadable">Slika više ne može da se pročita.</string>
     <string name="failure_storage_full">Memorija uređaja je puna.</string>

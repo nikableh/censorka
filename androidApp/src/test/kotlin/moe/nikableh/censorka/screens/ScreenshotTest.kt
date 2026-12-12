@@ -513,6 +513,20 @@ class ScreenshotTest(
         }
 
     @Test
+    fun startCrash() = shoot("start_crash", { StartContent(true, crash = true) })
+
+    @Test
+    fun startCrashRestore() =
+        shoot("start_crash_restore", {
+            StartContent(
+                true,
+                DraftCard.Restore(layerCount = 3),
+                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
+                crash = true,
+            )
+        })
+
+    @Test
     fun startRestoreFailed() = shoot("start_restore_failed", { StartContent(true, DraftCard.Damaged) })
 
     @Test
@@ -577,6 +591,7 @@ class ScreenshotTest(
         message: UserMessage? = null,
         thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
+        crash: Boolean = false,
     ) {
         StartScreen(
             state =
@@ -586,6 +601,7 @@ class ScreenshotTest(
                     userMessage = message,
                     openImage =
                         if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
+                    crashCard = crash,
                 ),
             actions = StartActions(),
             restoreThumbnail = thumbnail,

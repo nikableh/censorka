@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.start
 
+import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
@@ -17,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.ui.start.DraftCard
@@ -51,6 +53,11 @@ fun StartRoute(
         }
     }
 
+    LaunchedEffect(state.shareCrashReport) {
+        val report = state.shareCrashReport ?: return@LaunchedEffect
+        viewModel.onCrashReportShareHandled(shared = context.shareReport(report))
+    }
+
     val picker =
         rememberLauncherForActivityResult(OpenImageDocument()) { uri ->
             if (uri != null) {
@@ -75,6 +82,8 @@ fun StartRoute(
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
                 onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
+                onShareCrashReportClick = viewModel::onShareCrashReportClicked,
+                onDismissCrashReportClick = viewModel::onCrashReportDismissed,
                 onUserMessageConsume = viewModel::onUserMessageShown,
             ),
     )
@@ -115,6 +124,21 @@ private fun Context.clipboardImageUri(): Uri? {
     if (!clip.description.hasMimeType(IMAGE_TYPE) || clip.itemCount == 0) return null
     // A file URI from another app could point into this app's own storage
     return clip.getItemAt(0).uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+}
+
+/** Share report on frame 28. The app has no network, so the share sheet is the only way a report leaves. */
+private fun Context.shareReport(report: String): Boolean {
+    val send =
+        Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_report_subject))
+            .putExtra(Intent.EXTRA_TEXT, report)
+    return try {
+        startActivity(Intent.createChooser(send, null))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    }
 }
 
 private const val IMAGE_TYPE = "image/*"

@@ -375,6 +375,12 @@
     <string name="message_copy_failed">Не вдалося скопіювати.</string>
     <string name="message_overwrite_not_allowed">Оригінал не замінено, бо Android цього не дозволив</string>
     <string name="message_crash_report_not_deleted">Не вдалося видалити звіт про збій</string>
+    <string name="start_crash_title">Censorka несподівано закрилася</string>
+    <string name="start_crash_body">Звіт про збій допоможе виправити помилку. Він відкриється в меню надсилання, сам нікуди не піде.</string>
+    <string name="action_not_now">Не зараз</string>
+    <string name="action_share_report">Надіслати звіт</string>
+    <string name="crash_report_subject">Звіт про збій Censorka</string>
+    <string name="message_nothing_to_open">Немає застосунку, який може відкрити це зображення</string>
     <string name="failure_not_enough_memory">Зображення завелике для доступної пам\'яті.</string>
     <string name="failure_source_unreadable">Зображення більше не читається.</string>
     <string name="failure_storage_full">Пам\'ять пристрою заповнена.</string>

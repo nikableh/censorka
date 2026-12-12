@@ -75,6 +75,9 @@ enum class MessageKey {
     /** The user said no to the system dialog that Overwrite needs. Not a failure. */
     OverwriteNotAllowed,
 
+    /** Open on a saved message found no app that views images. The file is saved. */
+    NothingToOpen,
+
     /** Not now or Share report on the crash card could not delete the report. */
     CrashReportNotDeleted,
 }

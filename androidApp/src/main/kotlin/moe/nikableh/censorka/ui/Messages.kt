@@ -54,6 +54,7 @@ fun UserMessage.text(): String =
         MessageKey.ShareFailed -> stringResource(R.string.message_share_failed)
         MessageKey.CopyFailed -> stringResource(R.string.message_copy_failed)
         MessageKey.OverwriteNotAllowed -> stringResource(R.string.message_overwrite_not_allowed)
+        MessageKey.NothingToOpen -> stringResource(R.string.message_nothing_to_open)
         MessageKey.CrashReportNotDeleted -> stringResource(R.string.message_crash_report_not_deleted)
     }.let { text -> reason?.let { "$text ${it.text()}" } ?: text }
 

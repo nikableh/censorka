@@ -56,8 +56,7 @@ fun ExportRoute(
     }
     LaunchedEffect(ready?.openSaved) {
         val uri = ready?.openSaved ?: return@LaunchedEffect
-        context.view(uri)
-        viewModel.onOpenSavedHandled()
+        viewModel.onOpenSavedHandled(opened = context.view(uri))
     }
     val currentOnEditorRequest by rememberUpdatedState(onEditorRequest)
     LaunchedEffect(ready?.editorRequest) {
@@ -156,18 +155,19 @@ private fun Context.handOff(handOff: ExportHandOff): Boolean {
     }
 }
 
-/** Open on a saved message. A phone with no image viewer leaves the message gone and the file saved. */
-private fun Context.view(uri: String) {
+/** Open on a saved message. False when no app could view it, or the grant went away since the save. */
+private fun Context.view(uri: String): Boolean {
     val intent =
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri.toUri(), IMAGE_TYPE)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    try {
+    return try {
         startActivity(intent)
+        true
     } catch (e: ActivityNotFoundException) {
-        // Nothing to open it with
+        false
     } catch (e: SecurityException) {
-        // A grant that went away since the save
+        false
     }
 }
 
