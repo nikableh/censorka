@@ -126,6 +126,7 @@ class ExportScreenTest {
     fun aRefusedSaveShowsItsReason() {
         show(ready(save = Availability.Unavailable(UnavailableReason.ExportRunning)))
         compose.onNodeWithText(text(R.string.export_save_copy)).assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.reason_export_running), substring = true).assertExists()
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextFirstInDialog(label: String) {
