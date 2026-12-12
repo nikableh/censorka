@@ -12,6 +12,13 @@ data class StartUiState(
     val openImage: Availability = Availability.Available,
     /** The draft is ready. The app opens the editor and calls [StartViewModel.onEditorOpened]. */
     val openEditor: Boolean = false,
+    /** Frame 28. Shown above the restore or damaged draft card when both apply. */
+    val crashCard: Boolean = false,
+    /**
+     * The report to share as plain text through `ACTION_SEND`. The app opens the share sheet and calls
+     * [StartViewModel.onCrashReportShareHandled].
+     */
+    val shareCrashReport: String? = null,
 )
 
 /** The card at the top of the start screen after the app was killed with an image open. */

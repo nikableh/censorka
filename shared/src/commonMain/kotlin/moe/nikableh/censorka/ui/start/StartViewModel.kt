@@ -8,11 +8,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import moe.nikableh.censorka.data.crash.CrashReportRepository
+import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.image.ImageOpener
 import moe.nikableh.censorka.data.image.OpenFailure
 import moe.nikableh.censorka.data.image.OpenResult
@@ -27,13 +32,24 @@ import moe.nikableh.censorka.ui.message.UserMessage
 class StartViewModel(
     private val drafts: DraftRepository,
     private val opener: ImageOpener,
+    private val autosaver: Autosaver,
+    private val crashReports: CrashReportRepository,
+    private val exportCache: ExportCache,
 ) : ViewModel() {
     private val clipboardHasImage = MutableStateFlow(false)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
     private val opening = MutableStateFlow(Opening.Idle)
+    private val crashShare = MutableStateFlow<String?>(null)
+    private var exportsCleared = false
 
     val uiState: StateFlow<StartUiState> =
-        combine(clipboardHasImage, drafts.status.mapLatest { it.toCard() }, userMessage, opening) { hasImage, card, message, opening ->
+        combine(
+            combine(clipboardHasImage, drafts.status.mapLatest { it.toCard() }, ::Pair),
+            userMessage,
+            opening,
+            crashReports.latest,
+            crashShare,
+        ) { (hasImage, card), message, opening, crash, crashShare ->
             StartUiState(
                 showPasteImage = hasImage,
                 draftCard = card,
@@ -41,8 +57,10 @@ class StartViewModel(
                 openImage =
                     if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
                 openEditor = opening == Opening.Done,
+                crashCard = crash != null,
+                shareCrashReport = crashShare,
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
+        }.onStart { clearExports() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     /**
      * Open image, Paste and a share intent all end here with a content URI. The image replaces any draft that was
@@ -88,7 +106,7 @@ class StartViewModel(
 
     fun onDiscardDraftClicked() {
         viewModelScope.launch {
-            if (!drafts.discard()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+            if (!autosaver.discard()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
         }
     }
 
@@ -96,6 +114,36 @@ class StartViewModel(
         viewModelScope.launch {
             if (!drafts.dismissDamaged()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
         }
+    }
+
+    /** Share report on frame 28. The app opens the share sheet with [StartUiState.shareCrashReport] as plain text. */
+    fun onShareCrashReportClicked() {
+        viewModelScope.launch { crashShare.value = crashReports.latest.first()?.text }
+    }
+
+    /** The share sheet opened, or could not. Once shared, the report has done its job and goes. */
+    fun onCrashReportShareHandled(shared: Boolean) {
+        crashShare.value = null
+        if (shared) dismissCrashReport()
+    }
+
+    /** Not now on frame 28. The report goes until the next crash. */
+    fun onCrashReportDismissed() = dismissCrashReport()
+
+    private fun dismissCrashReport() {
+        viewModelScope.launch {
+            if (!crashReports.dismiss()) userMessage.value = UserMessage(MessageKey.CrashReportNotDeleted, kind = MessageKind.Sticky)
+        }
+    }
+
+    /**
+     * Files Share and Copy handed out belong to an image that is closed by now, or to the last process. Once per
+     * process, since Start is the first screen.
+     */
+    private suspend fun clearExports() {
+        if (exportsCleared) return
+        exportsCleared = true
+        exportCache.clear()
     }
 
     fun onUserMessageShown() {

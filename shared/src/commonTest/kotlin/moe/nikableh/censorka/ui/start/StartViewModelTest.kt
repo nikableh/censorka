@@ -12,9 +12,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import moe.nikableh.censorka.data.crash.CrashReport
+import moe.nikableh.censorka.data.crash.FakeCrashReportRepository
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
 import moe.nikableh.censorka.data.image.FakeSourceImporter
 import moe.nikableh.censorka.data.image.ImageOpener
@@ -47,7 +50,12 @@ class StartViewModelTest {
     private fun TestScope.startViewModel(
         drafts: FakeDraftRepository,
         decoder: FakePhotoDecoder = FakePhotoDecoder(),
-    ): StartViewModel = StartViewModel(drafts, ImageOpener(FakeSourceImporter(), decoder, drafts, Autosaver(drafts, backgroundScope)))
+        crashReports: FakeCrashReportRepository = FakeCrashReportRepository(),
+        cache: FakeExportCache = FakeExportCache(),
+    ): StartViewModel {
+        val autosaver = Autosaver(drafts, backgroundScope)
+        return StartViewModel(drafts, ImageOpener(FakeSourceImporter(), decoder, drafts, autosaver), autosaver, crashReports, cache)
+    }
 
     @Test
     fun choosingAnImageOpensTheEditorOnceTheDraftIsSaved() =
@@ -229,5 +237,75 @@ class StartViewModelTest {
                 viewModel.onUserMessageShown()
                 assertEquals(null, awaitItem().userMessage)
             }
+        }
+
+    @Test
+    fun aCrashReportShowsBesideTheRestoreCardAndNotNowDeletesIt() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository(DraftStatus.Restorable(layerCount = 2))
+            val reports = FakeCrashReportRepository(CrashReport("java.lang.IllegalStateException: boom"))
+            val viewModel = startViewModel(drafts, crashReports = reports)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.crashCard)
+            assertEquals(DraftCard.Restore(layerCount = 2), viewModel.uiState.value.draftCard)
+
+            viewModel.onCrashReportDismissed()
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.crashCard)
+            assertEquals(DraftCard.Restore(layerCount = 2), viewModel.uiState.value.draftCard)
+        }
+
+    @Test
+    fun shareReportHandsOverTheTextAndDeletesTheReportOnceShared() =
+        runTest(dispatcher) {
+            val reports = FakeCrashReportRepository(CrashReport("trace"))
+            val viewModel = startViewModel(FakeDraftRepository(), crashReports = reports)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            viewModel.onShareCrashReportClicked()
+            advanceUntilIdle()
+            assertEquals("trace", viewModel.uiState.value.shareCrashReport)
+
+            viewModel.onCrashReportShareHandled(shared = false)
+            advanceUntilIdle()
+            assertEquals(null, viewModel.uiState.value.shareCrashReport)
+            assertTrue(viewModel.uiState.value.crashCard, "A share sheet that did not open keeps the report")
+
+            viewModel.onShareCrashReportClicked()
+            advanceUntilIdle()
+            viewModel.onCrashReportShareHandled(shared = true)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.crashCard)
+        }
+
+    @Test
+    fun aReportThatCannotBeDeletedSaysSo() =
+        runTest(dispatcher) {
+            val reports = FakeCrashReportRepository(CrashReport("trace")).apply { failDismiss = true }
+            val viewModel = startViewModel(FakeDraftRepository(), crashReports = reports)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            viewModel.onCrashReportDismissed()
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.crashCard)
+            assertEquals(UserMessage(MessageKey.CrashReportNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+        }
+
+    @Test
+    fun theExportCacheIsClearedOncePerProcess() =
+        runTest(dispatcher) {
+            val cache = FakeExportCache()
+            val viewModel = startViewModel(FakeDraftRepository(), cache = cache)
+            val first = backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+            first.cancel()
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertEquals(1, cache.clears)
         }
 }
