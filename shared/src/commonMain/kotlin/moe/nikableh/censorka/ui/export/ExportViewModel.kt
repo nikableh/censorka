@@ -149,7 +149,18 @@ class ExportViewModel(
      * not a failure, and the original stays as it was.
      */
     fun onConsentResult(granted: Boolean) {
-        val pending = controls.value.consent ?: return
+        val pending = controls.value.consent
+        if (pending == null) {
+            // The process was killed while the dialog showed, and the request went with it, so nothing can be written
+            val message =
+                if (granted) {
+                    UserMessage(MessageKey.SaveFailed, kind = MessageKind.Sticky, reason = ExportFailure.WriteFailed)
+                } else {
+                    UserMessage(MessageKey.OverwriteNotAllowed)
+                }
+            controls.update { it.copy(userMessage = message) }
+            return
+        }
         controls.update { it.copy(consent = null) }
         if (granted) {
             appScope.launch { runJob(ExportWork.Saving) { finishSave(pending.request, pending.exported, afterConsent = true) } }
@@ -164,18 +175,33 @@ class ExportViewModel(
     fun onCopyClicked() = handOff(HandOffKind.Copy)
 
     /**
-     * The app handed the file to the share sheet or the clipboard, or could not. Once handed off, the redacted image
-     * has left the app, so it counts as exported.
+     * The app put the file on the clipboard, opened the share sheet, or could not. Only a file that left the app
+     * counts as exported, so an open share sheet waits for [onShareTargetChosen].
      */
-    fun onHandOffResult(delivered: Boolean) {
+    fun onHandOffResult(result: HandOffResult) {
         val pending = controls.value.handOff ?: return
         controls.update { it.copy(handOff = null) }
-        if (delivered) {
-            markExported(pending.exported)
-        } else {
-            val key = if (pending.handOff.kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed
-            controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky)) }
+        when (result) {
+            HandOffResult.Delivered -> {
+                markExported(pending.exported)
+            }
+
+            HandOffResult.ChooserOpened -> {
+                controls.update { it.copy(sharing = pending.exported) }
+            }
+
+            HandOffResult.Failed -> {
+                val key = if (pending.handOff.kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed
+                controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky)) }
+            }
         }
+    }
+
+    /** An app was picked in the share sheet, so the shared image has left the app. A closed sheet never calls this. */
+    fun onShareTargetChosen() {
+        val exported = controls.value.sharing ?: return
+        controls.update { it.copy(sharing = null) }
+        markExported(exported)
     }
 
     /** [opened] is false when no app could view the image, which the user is told instead of nothing happening. */
@@ -511,6 +537,8 @@ class ExportViewModel(
         val dialog: DialogKind? = null,
         val consent: PendingConsent? = null,
         val handOff: PendingHandOff? = null,
+        /** The history of the latest file in an open share sheet. Not an export that runs, so it blocks nothing. */
+        val sharing: History? = null,
         val userMessage: UserMessage? = null,
         /** What Open on the current saved message views. */
         val savedUri: String? = null,

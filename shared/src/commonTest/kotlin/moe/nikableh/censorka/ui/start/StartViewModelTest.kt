@@ -293,7 +293,7 @@ class StartViewModelTest {
         }
 
     @Test
-    fun shareReportHandsOverTheTextAndDeletesTheReportOnceShared() =
+    fun shareReportHandsOverTheTextAndDeletesTheReportOnceAnAppIsPicked() =
         runTest(dispatcher) {
             val reports = FakeCrashReportRepository(CrashReport("trace"))
             val viewModel = startViewModel(FakeDraftRepository(), crashReports = reports)
@@ -304,14 +304,12 @@ class StartViewModelTest {
             advanceUntilIdle()
             assertEquals("trace", viewModel.uiState.value.shareCrashReport)
 
-            viewModel.onCrashReportShareHandled(shared = false)
+            viewModel.onCrashReportShareHandled()
             advanceUntilIdle()
             assertEquals(null, viewModel.uiState.value.shareCrashReport)
-            assertTrue(viewModel.uiState.value.crashCard, "A share sheet that did not open keeps the report")
+            assertTrue(viewModel.uiState.value.crashCard, "The share sheet may close with no app picked, so the report stays")
 
-            viewModel.onShareCrashReportClicked()
-            advanceUntilIdle()
-            viewModel.onCrashReportShareHandled(shared = true)
+            viewModel.onCrashReportShareTargetChosen()
             advanceUntilIdle()
             assertFalse(viewModel.uiState.value.crashCard)
         }

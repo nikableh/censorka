@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +22,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
+import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartViewModel
 
@@ -53,9 +55,11 @@ fun StartRoute(
         }
     }
 
+    val shareTarget = rememberShareTargetCallback(CRASH_REPORT_TARGET_CHOSEN, onTargetPick = viewModel::onCrashReportShareTargetChosen)
     LaunchedEffect(state.shareCrashReport) {
         val report = state.shareCrashReport ?: return@LaunchedEffect
-        viewModel.onCrashReportShareHandled(shared = context.shareReport(report))
+        context.shareReport(report, shareTarget)
+        viewModel.onCrashReportShareHandled()
     }
 
     val picker =
@@ -127,21 +131,25 @@ private fun Context.clipboardImageUri(): Uri? {
 }
 
 /** Share report on frame 28. The app has no network, so the share sheet is the only way a report leaves. */
-private fun Context.shareReport(report: String): Boolean {
+private fun Context.shareReport(
+    report: String,
+    shareTarget: IntentSender,
+) {
     val send =
         Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_report_subject))
             .putExtra(Intent.EXTRA_TEXT, report)
-    return try {
-        startActivity(Intent.createChooser(send, null))
-        true
+    try {
+        startActivity(Intent.createChooser(send, null, shareTarget))
     } catch (e: ActivityNotFoundException) {
-        false
+        // No app takes text, so the report stays for Not now
     }
 }
 
 private const val IMAGE_TYPE = "image/*"
+
+private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
 
 // The 52 by 70 dp slot of frame 15 at up to 4 pixels a dp
 private const val THUMBNAIL_SIDE = 512

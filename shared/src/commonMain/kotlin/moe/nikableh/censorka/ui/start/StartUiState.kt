@@ -16,7 +16,8 @@ data class StartUiState(
     val crashCard: Boolean = false,
     /**
      * The report to share as plain text through `ACTION_SEND`. The app opens the share sheet and calls
-     * [StartViewModel.onCrashReportShareHandled].
+     * [StartViewModel.onCrashReportShareHandled], and [StartViewModel.onCrashReportShareTargetChosen] once the user
+     * picks an app.
      */
     val shareCrashReport: String? = null,
 )

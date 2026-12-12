@@ -317,6 +317,24 @@ class ExportViewModelTest {
         }
 
     @Test
+    fun aConsentAnswerWithNoSaveWaitingSaysNothingWasSaved() =
+        runTest(dispatcher) {
+            // A new process after the old one was killed while the dialog showed
+            val export = export(settings = Settings(saveTarget = SaveTarget.Overwrite))
+            export.viewModel.onConsentResult(granted = true)
+            advanceUntilIdle()
+            assertEquals(
+                UserMessage(MessageKey.SaveFailed, kind = MessageKind.Sticky, reason = ExportFailure.WriteFailed),
+                export.ready().userMessage,
+            )
+            assertTrue(export.saver.requests.isEmpty())
+
+            export.viewModel.onConsentResult(granted = false)
+            advanceUntilIdle()
+            assertEquals(UserMessage(MessageKey.OverwriteNotAllowed), export.ready().userMessage)
+        }
+
+    @Test
     fun overwriteOfAFormatCensorkaCannotWriteIsRefusedWithItsReason() =
         runTest(dispatcher) {
             val export = export(source = heic, settings = Settings(saveTarget = SaveTarget.Overwrite))
@@ -495,19 +513,49 @@ class ExportViewModelTest {
             assertTrue(export.saver.requests.isEmpty())
             assertEquals(Availability.Unavailable(UnavailableReason.ExportRunning), export.ready().copy)
 
-            export.viewModel.onHandOffResult(delivered = true)
+            export.viewModel.onHandOffResult(HandOffResult.ChooserOpened)
             advanceUntilIdle()
             assertNull(export.ready().handOff)
+            assertEquals(Availability.Available, export.ready().share, "An open share sheet blocks nothing")
+            assertTrue(export.drafts.load()!!.hasUnexportedChanges, "The share sheet may still close with no app picked")
+            export.viewModel.onShareTargetChosen()
+            advanceUntilIdle()
             assertFalse(export.drafts.load()!!.hasUnexportedChanges)
 
             export.autosaver.update { it.copy(hasUnexportedChanges = true) }
+            export.viewModel.onShareTargetChosen()
+            advanceUntilIdle()
+            assertTrue(export.drafts.load()!!.hasUnexportedChanges, "A second callback for one share changes nothing")
+
             export.viewModel.onCopyClicked()
             advanceUntilIdle()
             assertEquals(HandOffKind.Copy, export.ready().handOff?.kind)
-            export.viewModel.onHandOffResult(delivered = false)
+            export.viewModel.onHandOffResult(HandOffResult.Failed)
             advanceUntilIdle()
             assertEquals(UserMessage(MessageKey.CopyFailed, kind = MessageKind.Sticky), export.ready().userMessage)
             assertTrue(export.drafts.load()!!.hasUnexportedChanges)
+
+            export.viewModel.onCopyClicked()
+            advanceUntilIdle()
+            export.viewModel.onHandOffResult(HandOffResult.Delivered)
+            advanceUntilIdle()
+            assertFalse(export.drafts.load()!!.hasUnexportedChanges, "A copy is on the clipboard once handed over")
+        }
+
+    @Test
+    fun aShareSheetClosedWithNoAppPickedKeepsTheChangesUnexported() =
+        runTest(dispatcher) {
+            val export = export()
+            export.viewModel.onShareClicked()
+            advanceUntilIdle()
+            export.viewModel.onHandOffResult(HandOffResult.ChooserOpened)
+            advanceUntilIdle()
+            assertTrue(export.drafts.load()!!.hasUnexportedChanges)
+            assertTrue(
+                export.autosaver.draft.value!!
+                    .hasUnexportedChanges,
+                "Closing the image still asks first",
+            )
         }
 
     @Test

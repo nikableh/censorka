@@ -57,7 +57,8 @@ sealed interface ExportUiState {
         val pendingConsent: ConsentRequest? = null,
         /**
          * An encoded file for Share or Copy. The app hands a FileProvider URI for it to the share sheet or the
-         * clipboard and calls [ExportViewModel.onHandOffResult].
+         * clipboard and calls [ExportViewModel.onHandOffResult]. After [HandOffResult.ChooserOpened], it calls
+         * [ExportViewModel.onShareTargetChosen] once the user picks an app.
          */
         val handOff: ExportHandOff? = null,
         /** Open on a saved message was tapped. The app views this URI and calls [ExportViewModel.onOpenSavedHandled]. */
@@ -118,6 +119,17 @@ enum class HandOffKind {
 
     /** The clipboard. */
     Copy,
+}
+
+enum class HandOffResult {
+    /** The file is on the clipboard. */
+    Delivered,
+
+    /** The share sheet opened. The user may still close it without picking an app, so nothing has left the app yet. */
+    ChooserOpened,
+
+    /** Nothing could take the file. */
+    Failed,
 }
 
 /** What Export asks of the editor, which is the only writer of the document. */

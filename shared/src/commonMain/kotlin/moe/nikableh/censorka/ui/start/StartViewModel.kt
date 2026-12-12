@@ -123,11 +123,13 @@ class StartViewModel(
         viewModelScope.launch { crashShare.value = crashReports.latest.first()?.text }
     }
 
-    /** The share sheet opened, or could not. Once shared, the report has done its job and goes. */
-    fun onCrashReportShareHandled(shared: Boolean) {
+    /** The share sheet opened, or could not. Either way the report stays, since the sheet may close with no app picked. */
+    fun onCrashReportShareHandled() {
         crashShare.value = null
-        if (shared) dismissCrashReport()
     }
+
+    /** An app was picked in the share sheet, so the report has done its job and goes. */
+    fun onCrashReportShareTargetChosen() = dismissCrashReport()
 
     /** Not now on frame 28. The report goes until the next crash. */
     fun onCrashReportDismissed() = dismissCrashReport()

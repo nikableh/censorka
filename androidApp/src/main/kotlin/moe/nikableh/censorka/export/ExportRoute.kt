@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -31,6 +32,8 @@ import moe.nikableh.censorka.ui.export.ExportHandOff
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportViewModel
 import moe.nikableh.censorka.ui.export.HandOffKind
+import moe.nikableh.censorka.ui.export.HandOffResult
+import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import java.io.File
 
 /**
@@ -50,9 +53,10 @@ fun ExportRoute(
     val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering, THUMBNAIL_SIDE)
 
     ConsentEffect(ready?.pendingConsent?.uri, onResult = viewModel::onConsentResult)
+    val shareTarget = rememberShareTargetCallback(SHARE_TARGET_CHOSEN, onTargetPick = viewModel::onShareTargetChosen)
     LaunchedEffect(ready?.handOff) {
         val handOff = ready?.handOff ?: return@LaunchedEffect
-        viewModel.onHandOffResult(context.handOff(handOff))
+        viewModel.onHandOffResult(context.handOff(handOff, shareTarget))
     }
     LaunchedEffect(ready?.openSaved) {
         val uri = ready?.openSaved ?: return@LaunchedEffect
@@ -122,13 +126,16 @@ private fun ConsentEffect(
     }
 }
 
-/** Hands the encoded file to the share sheet or the clipboard. False when nothing could take it. */
-private fun Context.handOff(handOff: ExportHandOff): Boolean {
+/** Hands the encoded file to the share sheet, which reports a picked app to [shareTarget], or to the clipboard. */
+private fun Context.handOff(
+    handOff: ExportHandOff,
+    shareTarget: IntentSender,
+): HandOffResult {
     val uri =
         try {
             FileProvider.getUriForFile(this, "$packageName.exports", File(handOff.path))
         } catch (e: IllegalArgumentException) {
-            return false
+            return HandOffResult.Failed
         }
     return when (handOff.kind) {
         HandOffKind.Share -> {
@@ -140,17 +147,17 @@ private fun Context.handOff(handOff: ExportHandOff): Boolean {
             // The chooser grants only what the clip names, so the URI goes there too
             send.clipData = ClipData.newRawUri(null, uri)
             try {
-                startActivity(Intent.createChooser(send, null))
-                true
+                startActivity(Intent.createChooser(send, null, shareTarget))
+                HandOffResult.ChooserOpened
             } catch (e: ActivityNotFoundException) {
-                false
+                HandOffResult.Failed
             }
         }
 
         HandOffKind.Copy -> {
-            val clipboard = getSystemService(ClipboardManager::class.java) ?: return false
+            val clipboard = getSystemService(ClipboardManager::class.java) ?: return HandOffResult.Failed
             clipboard.setPrimaryClip(ClipData.newUri(contentResolver, getString(R.string.export_clip_label), uri))
-            true
+            HandOffResult.Delivered
         }
     }
 }
@@ -172,6 +179,8 @@ private fun Context.view(uri: String): Boolean {
 }
 
 private const val IMAGE_TYPE = "image/*"
+
+private const val SHARE_TARGET_CHOSEN = "EXPORT_SHARE_TARGET_CHOSEN"
 
 // The 64 by 86 dp slot at up to 4 pixels a dp
 private const val THUMBNAIL_SIDE = 344
