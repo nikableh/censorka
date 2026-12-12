@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
@@ -24,6 +25,7 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import moe.nikableh.censorka.MainActivity
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
@@ -147,7 +149,15 @@ private fun Context.handOff(
             // The chooser grants only what the clip names, so the URI goes there too
             send.clipData = ClipData.newRawUri(null, uri)
             try {
-                startActivity(Intent.createChooser(send, null, shareTarget))
+                val chooser =
+                    Intent
+                        .createChooser(send, null, shareTarget)
+                        // Sharing into Censorka would only reopen the export as a new image
+                        .putExtra(
+                            Intent.EXTRA_EXCLUDE_COMPONENTS,
+                            arrayOf(ComponentName(this, MainActivity::class.java)),
+                        )
+                startActivity(chooser)
                 HandOffResult.ChooserOpened
             } catch (e: ActivityNotFoundException) {
                 HandOffResult.Failed
