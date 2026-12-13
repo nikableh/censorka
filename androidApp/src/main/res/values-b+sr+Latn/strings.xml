@@ -12,7 +12,6 @@
     <string name="settings_title">Podešavanja</string>
     <string name="settings_section_redaction">Cenzura</string>
     <string name="settings_default_style">Podrazumevani stil</string>
-    <string name="settings_default_style_value">Puna boja, crna</string>
     <string name="settings_default_brush">Podrazumevana četkica</string>
     <string name="settings_default_brush_round">%1$s, okrugli krajevi</string>
     <string name="settings_default_brush_flat">%1$s, ravni krajevi</string>

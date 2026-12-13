@@ -12,7 +12,6 @@
     <string name="settings_title">Налаштування</string>
     <string name="settings_section_redaction">Цензура</string>
     <string name="settings_default_style">Стиль за замовчуванням</string>
-    <string name="settings_default_style_value">Суцільний, чорний</string>
     <string name="settings_default_brush">Пензель за замовчуванням</string>
     <string name="settings_default_brush_round">%1$s, круглі кінці</string>
     <string name="settings_default_brush_flat">%1$s, пласкі кінці</string>

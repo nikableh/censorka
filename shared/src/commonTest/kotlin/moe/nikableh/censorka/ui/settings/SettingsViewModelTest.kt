@@ -8,6 +8,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -82,5 +86,54 @@ class SettingsViewModelTest {
                 assertNull(awaitItem().userMessage)
             }
             assertEquals(true, repository.state.value.loupe)
+        }
+
+    @Test
+    fun theDefaultStyleIsWrittenOnceWhenItsSheetCloses() =
+        runTest(dispatcher) {
+            val viewModel = SettingsViewModel(repository)
+            viewModel.uiState.test {
+                viewModel.onDefaultStyleClicked()
+                viewModel.onStyleColourSelected(0xFFFFFF)
+                viewModel.onStyleKindSelected(StyleKind.Blur)
+                viewModel.onStyleStrengthChanged(0.5f)
+                dispatcher.scheduler.advanceUntilIdle()
+                assertEquals(RedactionStyle.Solid(), repository.state.value.defaultStyle)
+                assertEquals(SettingsDialog.DefaultStyle(RedactionStyle.Blur(0.5f)), expectMostRecentItem().dialog)
+                viewModel.onStyleKindSelected(StyleKind.Solid)
+                viewModel.onDialogDismissed()
+                dispatcher.scheduler.advanceUntilIdle()
+                assertEquals(RedactionStyle.Solid(0xFFFFFF), repository.state.value.defaultStyle)
+                assertNull(expectMostRecentItem().dialog)
+            }
+        }
+
+    @Test
+    fun aCustomDefaultColourJoinsTheRecentOnes() =
+        runTest(dispatcher) {
+            val viewModel = SettingsViewModel(repository)
+            viewModel.onDefaultStyleClicked()
+            viewModel.onCustomColourClicked()
+            viewModel.onCustomColourTextChanged("12")
+            viewModel.onCustomColourConfirmed()
+            viewModel.onCustomColourTextChanged("#1C2B3A")
+            viewModel.onCustomColourConfirmed()
+            viewModel.onDialogDismissed()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(0x1C2B3A), repository.state.value.defaultStyle)
+            assertEquals(listOf(0x1C2B3A), repository.state.value.recentColours)
+        }
+
+    @Test
+    fun theDefaultBrushIsWrittenWhenItsSheetCloses() =
+        runTest(dispatcher) {
+            val viewModel = SettingsViewModel(repository)
+            viewModel.onDefaultBrushClicked()
+            viewModel.onBrushWidthChanged(40f)
+            viewModel.onBrushCapsSelected(EndCaps.Flat)
+            viewModel.onBrushFixedSizeToggled()
+            viewModel.onDialogDismissed()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(Brush(40f, EndCaps.Flat, fixedSizeOnScreen = true), repository.state.value.defaultBrush)
         }
 }

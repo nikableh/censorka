@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import moe.nikableh.censorka.editor.BrushSheetActions
+import moe.nikableh.censorka.editor.StyleSheetActions
 import moe.nikableh.censorka.ui.settings.SettingsViewModel
 
 @Composable
@@ -28,6 +30,25 @@ fun SettingsRoute(
                 onSnapStepClick = viewModel::onSnapStepClicked,
                 onDefaultFormatClick = viewModel::onDefaultFormatClicked,
                 onSaveTargetClick = viewModel::onSaveTargetClicked,
+                onDefaultStyleClick = viewModel::onDefaultStyleClicked,
+                onDefaultBrushClick = viewModel::onDefaultBrushClicked,
+                style =
+                    StyleSheetActions(
+                        onKindSelect = viewModel::onStyleKindSelected,
+                        onStrengthChange = viewModel::onStyleStrengthChanged,
+                        onColourSelect = viewModel::onStyleColourSelected,
+                        onCustomColourClick = viewModel::onCustomColourClicked,
+                        onEyedropperClick = null,
+                    ),
+                brush =
+                    BrushSheetActions(
+                        onWidthChange = viewModel::onBrushWidthChanged,
+                        onCapsSelect = viewModel::onBrushCapsSelected,
+                        onFixedSizeToggle = viewModel::onBrushFixedSizeToggled,
+                    ),
+                onCustomColourTextChange = viewModel::onCustomColourTextChanged,
+                onCustomColourConfirm = viewModel::onCustomColourConfirmed,
+                onCustomColourDismiss = viewModel::onCustomColourDismissed,
                 onLanguageClick = { context.openAppLanguageSettings() },
                 onThemeModeSelect = viewModel::onThemeModeSelected,
                 onSnapStepSelect = viewModel::onSnapStepSelected,

@@ -57,7 +57,8 @@ data class StyleSheetActions(
     val onColourSelect: (Int) -> Unit = {},
     val onWidthChange: (Float) -> Unit = {},
     val onCustomColourClick: () -> Unit = {},
-    val onEyedropperClick: () -> Unit = {},
+    /** Null leaves the eyedropper out. */
+    val onEyedropperClick: (() -> Unit)? = {},
     val onHintDismiss: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )

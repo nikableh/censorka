@@ -12,7 +12,6 @@
     <string name="settings_title">Подешавања</string>
     <string name="settings_section_redaction">Цензура</string>
     <string name="settings_default_style">Подразумевани стил</string>
-    <string name="settings_default_style_value">Пуна боја, црна</string>
     <string name="settings_default_brush">Подразумевана четкица</string>
     <string name="settings_default_brush_round">%1$s, округли крајеви</string>
     <string name="settings_default_brush_flat">%1$s, равни крајеви</string>

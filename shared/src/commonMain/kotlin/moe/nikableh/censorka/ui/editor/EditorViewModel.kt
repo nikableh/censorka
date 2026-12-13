@@ -33,7 +33,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -288,14 +287,7 @@ class EditorViewModel(
     fun onStyleKindSelected(kind: StyleKind) = editStyle { style, memory -> if (style.kind == kind) style else memory.styleOf(kind) }
 
     /** Slider position from 0 to 1, see [moe.nikableh.censorka.domain.document.Strength]. Only blur and pixelate have one. */
-    fun onStyleStrengthChanged(strength: Float) =
-        editStyle { style, _ ->
-            when (style) {
-                is RedactionStyle.Blur -> RedactionStyle.Blur(Strength.coerce(strength))
-                is RedactionStyle.Pixelate -> RedactionStyle.Pixelate(Strength.coerce(strength))
-                else -> style
-            }
-        }
+    fun onStyleStrengthChanged(strength: Float) = editStyle { style, _ -> style.withStrength(strength) }
 
     /** A swatch in the colour row. [rgb] is opaque 0xRRGGBB. The row's own colours do not join the recent ones. */
     fun onStyleColourSelected(rgb: Int) = editStyle { _, _ -> RedactionStyle.Solid(rgb and RGB) }
@@ -314,7 +306,7 @@ class EditorViewModel(
     fun onCustomColourClicked() {
         val (style, _) = editableStyle() ?: return
         val rgb = (style as? RedactionStyle.Solid)?.rgb ?: controls.value.styleMemory.rgb
-        controls.update { it.copy(dialog = EditorDialog.CustomColour(rgb, hex(rgb), Availability.Available)) }
+        controls.update { it.copy(dialog = customColourDialog(rgb)) }
     }
 
     /** Frame 34. The sheet stays open underneath and comes back on pick or cancel. */
@@ -829,11 +821,7 @@ class EditorViewModel(
         when (val dialog = controls.value.dialog) {
             is EditorDialog.CustomColour -> {
                 if (!dialog.confirm.isAvailable) return
-                val rgb =
-                    dialog.text
-                        .trim()
-                        .removePrefix("#")
-                        .toInt(HEX)
+                val rgb = dialog.typedRgb()
                 controls.update { it.copy(dialog = null) }
                 applyNewColour(rgb)
             }
@@ -1352,28 +1340,6 @@ class EditorViewModel(
         ) : Session
     }
 
-    /** What style sheets keep across kind switches: the last solid colour and the last blur or pixelate strength. */
-    private data class StyleMemory(
-        val rgb: Int = RedactionStyle.BLACK,
-        val strength: Float = Strength.DEFAULT,
-    ) {
-        fun remember(style: RedactionStyle): StyleMemory =
-            when (style) {
-                is RedactionStyle.Solid -> copy(rgb = style.rgb)
-                is RedactionStyle.Blur -> copy(strength = style.strength)
-                is RedactionStyle.Pixelate -> copy(strength = style.strength)
-                RedactionStyle.SmartFill -> this
-            }
-
-        fun styleOf(kind: StyleKind): RedactionStyle =
-            when (kind) {
-                StyleKind.Solid -> RedactionStyle.Solid(rgb)
-                StyleKind.Blur -> RedactionStyle.Blur(strength)
-                StyleKind.Pixelate -> RedactionStyle.Pixelate(strength)
-                StyleKind.SmartFill -> RedactionStyle.SmartFill
-            }
-    }
-
     /** Editor state that is not the draft. Settings fill the rest when the state is built. */
     private data class Controls(
         val tool: EditorTool = EditorTool.Brush,
@@ -1427,9 +1393,6 @@ private fun RulerState.leavingMatch(): RulerState = copy(matchingAngle = false, 
 private fun snapDistance(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f
 
 private const val RGB = 0xFFFFFF
-private const val HEX = 16
-
-private fun hex(rgb: Int): String = (rgb and RGB).toString(HEX).uppercase().padStart(6, '0')
 
 /** A shape a layer can keep: finite points, a width of at least 1 pixel, or a valid region. */
 private fun LayerShape.isKeepable(): Boolean =
@@ -1457,7 +1420,7 @@ private fun History.latestApply(): Int? = (current downTo 1).firstOrNull { steps
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 
 /** Checks the text the way Confirm will read it, so the dialog can say why Confirm is unavailable. */
-private fun EditorDialog.withText(text: String): EditorDialog =
+internal fun EditorDialog.withText(text: String): EditorDialog =
     when (this) {
         is EditorDialog.CloseConfirm -> {
             this

@@ -18,7 +18,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +33,13 @@ import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
+import moe.nikableh.censorka.editor.BrushSheet
+import moe.nikableh.censorka.editor.BrushSheetActions
+import moe.nikableh.censorka.editor.CustomColourDialog
+import moe.nikableh.censorka.editor.StyleSheet
+import moe.nikableh.censorka.editor.StyleSheetActions
+import moe.nikableh.censorka.editor.capitalized
+import moe.nikableh.censorka.editor.text
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
@@ -46,6 +56,8 @@ import moe.nikableh.censorka.ui.PageTopBar
 import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
+import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import kotlin.math.roundToInt
@@ -57,6 +69,8 @@ data class SettingsActions(
     val onSnapStepClick: () -> Unit = {},
     val onDefaultFormatClick: () -> Unit = {},
     val onSaveTargetClick: () -> Unit = {},
+    val onDefaultStyleClick: () -> Unit = {},
+    val onDefaultBrushClick: () -> Unit = {},
     val onLanguageClick: () -> Unit = {},
     val onThemeModeSelect: (ThemeMode) -> Unit = {},
     val onSnapStepSelect: (Int) -> Unit = {},
@@ -65,6 +79,11 @@ data class SettingsActions(
     val onHapticTickChange: (Boolean) -> Unit = {},
     val onSnapToLayersChange: (Boolean) -> Unit = {},
     val onLoupeChange: (Boolean) -> Unit = {},
+    val style: StyleSheetActions = StyleSheetActions(onEyedropperClick = null),
+    val brush: BrushSheetActions = BrushSheetActions(),
+    val onCustomColourTextChange: (String) -> Unit = {},
+    val onCustomColourConfirm: () -> Unit = {},
+    val onCustomColourDismiss: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
 )
@@ -116,13 +135,12 @@ private fun SettingsContent(
     actions: SettingsActions,
 ) {
     val settings = state.settings
-    // Default style and Default brush open the editor's style and brush sheets, which arrive with the editor.
     ListSection(title = stringResource(R.string.settings_section_redaction)) {
         ValueRow(
             title = stringResource(R.string.settings_default_style),
-            value = stringResource(R.string.settings_default_style_value),
+            value = settings.defaultStyle.text().capitalized(),
             position = GroupPosition.First,
-            onClick = null,
+            onClick = actions.onDefaultStyleClick,
         )
         ValueRow(
             title = stringResource(R.string.settings_default_brush),
@@ -135,7 +153,7 @@ private fun SettingsContent(
                     stringResource(R.string.editor_brush_size, settings.defaultBrush.width.roundToInt()),
                 ),
             position = GroupPosition.Last,
-            onClick = null,
+            onClick = actions.onDefaultBrushClick,
         )
     }
     ListSection(title = stringResource(R.string.settings_section_ruler)) {
@@ -217,7 +235,8 @@ private fun SettingsDialogs(
     actions: SettingsActions,
 ) {
     val settings = state.settings
-    when (state.dialog) {
+    var hintDismissed by rememberSaveable { mutableStateOf(false) }
+    when (val dialog = state.dialog) {
         SettingsDialog.Theme -> {
             ChoiceDialog(
                 title = stringResource(R.string.settings_theme),
@@ -256,6 +275,22 @@ private fun SettingsDialogs(
                 onSelect = actions.onSaveTargetSelect,
                 onDismiss = actions.onDialogDismiss,
             )
+        }
+
+        is SettingsDialog.DefaultStyle -> {
+            StyleSheet(
+                state = StyleSheetState(StyleTarget.NewLayers, dialog.style),
+                recentColours = settings.recentColours,
+                showHint = !hintDismissed,
+                actions = actions.style.copy(onHintDismiss = { hintDismissed = true }, onDismiss = actions.onDialogDismiss),
+            )
+            dialog.customColour?.let {
+                CustomColourDialog(it, actions.onCustomColourTextChange, actions.onCustomColourConfirm, actions.onCustomColourDismiss)
+            }
+        }
+
+        is SettingsDialog.DefaultBrush -> {
+            BrushSheet(dialog.brush, actions.brush.copy(onDismiss = actions.onDialogDismiss))
         }
 
         null -> {

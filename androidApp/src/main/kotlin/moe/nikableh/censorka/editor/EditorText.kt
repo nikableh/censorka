@@ -285,4 +285,4 @@ fun SelectionShape.label(): String = text().capitalized()
 
 private const val PERCENT = 100
 
-private fun String.capitalized(): String = replaceFirstChar { it.titlecase(Locale.getDefault()) }
+internal fun String.capitalized(): String = replaceFirstChar { it.titlecase(Locale.getDefault()) }

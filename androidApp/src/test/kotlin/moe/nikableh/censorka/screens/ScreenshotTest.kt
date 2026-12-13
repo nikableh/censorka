@@ -558,6 +558,13 @@ class ScreenshotTest(
     fun settingsFormat() = shoot("settings_format", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultFormat)) })
 
     @Test
+    fun settingsStyle() =
+        shoot("settings_style", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultStyle(RedactionStyle.Solid()))) })
+
+    @Test
+    fun settingsBrush() = shoot("settings_brush", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultBrush(Brush()))) })
+
+    @Test
     fun settingsSaveTo() =
         shoot("settings_save", {
             SettingsContent(SettingsUiState(settings = Settings(), dialog = SettingsDialog.SaveTarget))

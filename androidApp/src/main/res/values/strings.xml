@@ -13,7 +13,6 @@
     <string name="settings_title">Settings</string>
     <string name="settings_section_redaction">Redaction</string>
     <string name="settings_default_style">Default style</string>
-    <string name="settings_default_style_value">Solid, black</string>
     <string name="settings_default_brush">Default brush</string>
     <string name="settings_default_brush_round">%1$s, round ends</string>
     <string name="settings_default_brush_flat">%1$s, flat ends</string>
