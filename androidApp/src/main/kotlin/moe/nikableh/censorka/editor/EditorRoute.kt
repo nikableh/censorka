@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.editor
 
 import android.graphics.Bitmap
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -120,6 +121,7 @@ fun EditorRoute(
                 )
             }
         }
+    ReportDrawnWhen { images != null }
     var comparing by remember { mutableStateOf(false) }
     val viewState = remember { CanvasViewState() }
     val toolState = remember { CanvasToolState() }

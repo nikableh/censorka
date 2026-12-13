@@ -30,6 +30,13 @@ gradlePlugin {
                     .pluginId
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidBenchmark") {
+            id =
+                libs.plugins.censorka.android.benchmark
+                    .get()
+                    .pluginId
+            implementationClass = "AndroidBenchmarkConventionPlugin"
+        }
         register("androidCompose") {
             id =
                 libs.plugins.censorka.android.compose

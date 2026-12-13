@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -38,6 +39,9 @@ fun StartRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // A shared image passes through here on its way to the editor, which then reports itself
+    val passesThrough = remember { sharedImage != null }
+    ReportDrawnWhen { !passesThrough }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
     val currentOnSharedImageTaken by rememberUpdatedState(onSharedImageTake)
