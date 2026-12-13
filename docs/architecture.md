@@ -58,6 +58,13 @@ The user rejected these. Do not build them, stub them or leave hooks for them, a
 - Rating, review and update prompts, and anything else from Google Play libraries
 - Dynamic colour, for now. The design lists it as a later option
 
+## Ideas for later
+
+Raised by the user on 2026-12-13. Each needs planning and the user's decision first. Do not build them yet.
+
+- A toggle to keep HDR on export. The gain map holds its own copy of the picture, so it would have to be redacted as well before it could be kept
+- The restore card. The user is not sure it should appear at all, since the usual flow is open, censor, export and done. A Settings toggle is one option
+
 ## Design and assets
 
 **Canvas.** The screens are on a private claude.ai Design canvas, slug `ad6218a8-013f-4662-adc8-0941c6dbb98d`, https://claude.ai/artifact/NQnZX19eosBKu38gJozYaG. Read it with the claude-artifacts tools (`list_files`, then `read_file` on `project/canvas.json` and the frame files). The user and a Design session also edit it, so read it fresh each time and never publish to it. If the tools are not available, stop and ask the user for exported frames instead of guessing from this doc.
@@ -501,6 +508,7 @@ From milestone 4, 2026-12-11. Calls the doc and the frames left open, each with 
 - **Long brush row.** The brush options row scrolls sideways when it does not fit, as frame 9's selection row does. In Russian at 390 dp the Layers toggle runs past the edge, and with the ruler on so does Match angle. The alternative was shorter Russian tip labels, which cut the text and still leave the ruler's row too wide
 - **Sheet shadow.** The editor's bottom sheets draw no `elevation.sheet` shadow, so they meet the photo at a hard edge. Material's `ModalBottomSheet` takes no shadow elevation, and a shadow modifier on it draws where the sheet sits before its drag offset, at the top of the screen. The alternative was drawing the sheet surface inside a transparent sheet, with a transparent band above it for the shadow that would catch touches meant for the photo
 - **Layer menu placement.** A row menu opens below its row when it fits with Material's 48 dp margin to the window edge, and above the row otherwise. With the two line header of the layers sheet, frame 20's Stroke 4 row is low enough that the menu opens above it and covers the header buttons. The alternative was a custom menu position with a smaller margin
+- **Brush preview.** The preview stroke is at the brush's own width up to 32 px. From there to the 400 px maximum it grows with the slider up to 64 units, the most the box shows whole. Before 2026-12-13 it stopped growing at 64 px
 - **Brush size label.** The size chip and the brush sheet say px even while Fixed size on screen is on, as frame 4 does, though the number is then dp
 - **Sheet height.** Each sheet is as tall as its content, so frame 32's solid sheet is shorter than frame 3's blur sheet. Frame 32 keeps frame 3's height
 - **Stroke width and colour sheet.** Frame 35's sheet opens from `EditorSheet.LayerStyle`, which the style button in frame 10's options row and Change style in frame 20's menu set since milestone 4.4
