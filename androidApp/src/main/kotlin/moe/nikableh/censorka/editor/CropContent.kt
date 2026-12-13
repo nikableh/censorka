@@ -263,12 +263,11 @@ private fun CropToolButton(
     onClick: () -> Unit,
 ) = EditorIconButton(icon = icon, label = label, onClick = onClick)
 
-/** "-2.5°" as frame 12 writes it: whole degrees bare, the rest to one decimal in the user's locale. */
+/** "-2.5°" as frame 12 writes it. Whole degrees keep the decimal, so the centred text does not jump as the slider moves. */
 @Composable
 private fun degreesText(degrees: Float): String {
     val locale = LocalConfiguration.current.locales[0]
-    val whole = degrees.roundToInt()
-    return if (degrees == whole.toFloat()) "$whole" else String.format(locale, "%.1f", degrees)
+    return String.format(locale, "%.1f", degrees)
 }
 
 /**
