@@ -35,6 +35,11 @@ android {
                 applicationIdSuffix = ".debug"
             }
         }
+        release {
+            optimization {
+                enable = true
+            }
+        }
     }
 
     androidResources {

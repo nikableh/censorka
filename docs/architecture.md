@@ -340,6 +340,7 @@ One build for both stores, with no product flavors. Play's libraries offer nothi
 
 **Packaging per store**
 
+- Release builds run R8 with code and resource optimization, and without obfuscation. The source is public, and a crash report the user shares stays readable without a mapping file
 - Play gets an Android App Bundle, F-Droid gets an APK, both from the same release variant
 - `dependenciesInfo { includeInApk = false }`, because F-Droid's scanner reports that block. It stays in the bundle for Play's SDK reports
 - `bundle { language { enableSplit = false } }`, so picking an app language that differs from the system's works offline on Play installs
