@@ -3,6 +3,7 @@ package moe.nikableh.censorka.ui.editor
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
+import moe.nikableh.censorka.domain.document.LogScale
 import moe.nikableh.censorka.domain.document.RedactionStyle
 
 /** What the open style sheet changes. */
@@ -17,6 +18,12 @@ sealed interface StyleTarget {
     ) : StyleTarget
 }
 
+/** Frame 35's width row: a stroke's [width] in image pixels and the slider's [scale]. */
+data class StrokeWidth(
+    val width: Float,
+    val scale: LogScale,
+)
+
 /**
  * The style sheet of frames 3, 32 and 35 while it is open, also while the custom colour dialog or the eyedropper sits
  * over it. [style] shows every change at once.
@@ -24,8 +31,8 @@ sealed interface StyleTarget {
 data class StyleSheetState(
     val target: StyleTarget,
     val style: RedactionStyle,
-    /** Frame 35's width row in image pixels. Null for regions and for the new layer style, which have no width row. */
-    val strokeWidth: Float? = null,
+    /** Null for regions and for the new layer style, which have no width row. */
+    val strokeWidth: StrokeWidth? = null,
     /** Every control in the sheet. Unavailable with the reason while the layer is locked. */
     val edit: Availability = Availability.Available,
 )

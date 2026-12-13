@@ -48,8 +48,15 @@ fun BrushSheet(
         val width = brush.width.roundToInt()
         ValueLabel(sizeLabel, stringResource(R.string.editor_brush_size, width), Modifier.padding(top = Spacing.s20))
         SheetSlider(
-            value = Brush.sliderPosition(brush.width),
-            onValueChange = { actions.onWidthChange(Brush.widthAt(it).roundToInt().toFloat()) },
+            value = Brush.widthScale.position(brush.width),
+            onValueChange = {
+                actions.onWidthChange(
+                    Brush.widthScale
+                        .valueAt(it)
+                        .roundToInt()
+                        .toFloat(),
+                )
+            },
             label = sizeLabel,
             modifier = Modifier.padding(top = Spacing.s6),
         )
@@ -87,8 +94,8 @@ private const val PREVIEW_EXACT_WIDTH = 32f
  */
 internal fun brushPreviewWidth(width: Float): Float {
     if (width <= PREVIEW_EXACT_WIDTH) return width.coerceAtLeast(1f)
-    val start = Brush.sliderPosition(PREVIEW_EXACT_WIDTH)
-    val past = (Brush.sliderPosition(width) - start) / (1f - start)
+    val start = Brush.widthScale.position(PREVIEW_EXACT_WIDTH)
+    val past = (Brush.widthScale.position(width) - start) / (1f - start)
     return PREVIEW_EXACT_WIDTH + past * (PREVIEW_MAX_WIDTH - PREVIEW_EXACT_WIDTH)
 }
 

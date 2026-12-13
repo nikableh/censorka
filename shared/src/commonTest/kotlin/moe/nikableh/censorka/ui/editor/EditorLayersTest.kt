@@ -487,7 +487,14 @@ class EditorLayersTest {
             editor.viewModel.onLayerStyleClicked(two)
             advanceUntilIdle()
             assertEquals(EditorSheet.LayerStyle(two), editor.ready().sheet)
-            assertEquals(20f, editor.ready().styleSheet!!.strokeWidth)
+            assertEquals(
+                20f,
+                editor
+                    .ready()
+                    .styleSheet!!
+                    .strokeWidth!!
+                    .width,
+            )
         }
 
     @Test

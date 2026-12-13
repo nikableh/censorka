@@ -1,8 +1,6 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /**
@@ -37,17 +35,9 @@ data class Brush(
         const val MIN_WIDTH: Float = MIN_LAYER_SIZE
         const val MAX_WIDTH: Float = 400f
 
-        fun coerceWidth(width: Float): Float = if (width.isNaN()) DEFAULT_WIDTH else width.coerceIn(MIN_WIDTH, MAX_WIDTH)
+        /** The width slider of frame 4. */
+        val widthScale = LogScale(MIN_WIDTH, MAX_WIDTH)
 
-        /**
-         * The width slider of frames 4 and 35, from 0 to 1. It is logarithmic, so fine widths for text lines in a
-         * screenshot get as much travel as wide ones for a photo.
-         */
-        fun sliderPosition(width: Float): Float = (ln(coerceWidth(width) / MIN_WIDTH) / ln(MAX_WIDTH / MIN_WIDTH))
-
-        fun widthAt(position: Float): Float {
-            val clamped = if (position.isNaN()) sliderPosition(DEFAULT_WIDTH) else position.coerceIn(0f, 1f)
-            return coerceWidth(MIN_WIDTH * exp(clamped * ln(MAX_WIDTH / MIN_WIDTH)))
-        }
+        fun coerceWidth(width: Float): Float = if (width.isNaN()) DEFAULT_WIDTH else widthScale.coerce(width)
     }
 }

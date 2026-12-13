@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.theme.ArtColors
@@ -103,12 +102,12 @@ fun StyleSheet(
             }
         }
         (state.edit as? Availability.Unavailable)?.let { ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8)) }
-        state.strokeWidth?.let { width ->
+        state.strokeWidth?.let { (width, scale) ->
             val label = stringResource(R.string.style_width)
             ValueLabel(label, stringResource(R.string.editor_brush_size, width.roundToInt()), Modifier.padding(top = Spacing.s24))
             SheetSlider(
-                value = Brush.sliderPosition(width),
-                onValueChange = { actions.onWidthChange(Brush.widthAt(it).roundToInt().toFloat()) },
+                value = scale.position(width),
+                onValueChange = { actions.onWidthChange(scale.valueAt(it).roundToInt().toFloat()) },
                 label = label,
                 enabled = enabled,
                 modifier = Modifier.padding(top = Spacing.s6),

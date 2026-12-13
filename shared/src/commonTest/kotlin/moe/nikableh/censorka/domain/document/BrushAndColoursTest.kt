@@ -22,12 +22,12 @@ class BrushAndColoursTest {
 
     @Test
     fun theWidthSliderRunsFromTheMinimumToTheMaximumAndBack() {
-        assertEquals(Brush.MIN_WIDTH, Brush.widthAt(0f))
-        assertTrue(abs(Brush.widthAt(1f) - Brush.MAX_WIDTH) < 0.01f)
+        assertEquals(Brush.MIN_WIDTH, Brush.widthScale.valueAt(0f))
+        assertTrue(abs(Brush.widthScale.valueAt(1f) - Brush.MAX_WIDTH) < 0.01f)
         for (width in listOf(1f, 3f, 24f, 150f, 400f)) {
-            assertTrue(abs(Brush.widthAt(Brush.sliderPosition(width)) - width) < width * 1e-4f, "$width")
+            assertTrue(abs(Brush.widthScale.valueAt(Brush.widthScale.position(width)) - width) < width * 1e-4f, "$width")
         }
-        assertEquals(Brush.MAX_WIDTH, Brush.widthAt(7f), 0.01f)
+        assertEquals(Brush.MAX_WIDTH, Brush.widthScale.valueAt(7f), 0.01f)
     }
 
     @Test

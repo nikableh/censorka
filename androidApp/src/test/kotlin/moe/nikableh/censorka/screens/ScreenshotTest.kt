@@ -57,6 +57,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TemplateReview
@@ -214,7 +215,7 @@ class ScreenshotTest(
                         StyleSheetState(
                             StyleTarget.Layer(layer.id, layer.ref),
                             layer.style,
-                            strokeWidth = (layer.shape as LayerShape.Stroke).width,
+                            strokeWidth = StrokeWidth((layer.shape as LayerShape.Stroke).width, Brush.widthScale),
                         ),
                     recentColours = RecentColours,
                 ),

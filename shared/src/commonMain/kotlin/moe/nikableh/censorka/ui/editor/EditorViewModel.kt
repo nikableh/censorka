@@ -303,7 +303,7 @@ class EditorViewModel(
         val session = styleSession(layerId) ?: return
         val layer = session.document.layer(layerId)?.takeUnless { it.locked } ?: return
         if (layer.shape !is LayerShape.Stroke || !width.isFinite()) return
-        val changed = setStrokeWidth(layer, Brush.coerceWidth(width)).value
+        val changed = setStrokeWidth(layer, Brush.widthScale.coerce(width)).value
         controls.update { it.copy(styleSession = session.edit { changed }) }
     }
 
@@ -1286,7 +1286,7 @@ class EditorViewModel(
                     StyleSheetState(
                         target = StyleTarget.Layer(it.id, it.ref),
                         style = it.style,
-                        strokeWidth = (it.shape as? LayerShape.Stroke)?.width,
+                        strokeWidth = (it.shape as? LayerShape.Stroke)?.let { stroke -> StrokeWidth(stroke.width, Brush.widthScale) },
                         edit = it.lockable(),
                     )
                 }

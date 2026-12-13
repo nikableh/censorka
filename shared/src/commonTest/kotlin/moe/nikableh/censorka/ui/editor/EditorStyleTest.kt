@@ -367,7 +367,14 @@ class EditorStyleTest {
             editor.viewModel.onLayerStyleClicked(strokeId)
             advanceUntilIdle()
             assertEquals(EditorSheet.LayerStyle(strokeId), editor.ready().sheet)
-            assertEquals(24f, editor.ready().styleSheet?.strokeWidth)
+            assertEquals(
+                24f,
+                editor
+                    .ready()
+                    .styleSheet
+                    ?.strokeWidth
+                    ?.width,
+            )
 
             editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
             editor.viewModel.onStyleStrengthChanged(0.6f)

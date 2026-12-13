@@ -8,7 +8,7 @@ import org.junit.Test
 class BrushPreviewTest {
     @Test
     fun everyStepOfTheSizeSliderGrowsThePreview() {
-        val widths = (0..20).map { brushPreviewWidth(Brush.widthAt(it / 20f)) }
+        val widths = (0..20).map { brushPreviewWidth(Brush.widthScale.valueAt(it / 20f)) }
         assertTrue(widths.zipWithNext().all { (narrow, wide) -> wide > narrow })
         assertEquals(64f, widths.last(), 0.01f)
     }
