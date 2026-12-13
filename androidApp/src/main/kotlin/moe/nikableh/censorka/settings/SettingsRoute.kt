@@ -42,9 +42,8 @@ fun SettingsRoute(
                     ),
                 brush =
                     BrushSheetActions(
-                        onWidthChange = viewModel::onBrushWidthChanged,
+                        onSizeChange = viewModel::onBrushSizeChanged,
                         onCapsSelect = viewModel::onBrushCapsSelected,
-                        onFixedSizeToggle = viewModel::onBrushFixedSizeToggled,
                     ),
                 onCustomColourTextChange = viewModel::onCustomColourTextChanged,
                 onCustomColourConfirm = viewModel::onCustomColourConfirmed,

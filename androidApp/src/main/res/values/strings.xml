@@ -84,7 +84,8 @@
     <!-- editor -->
     <string name="editor_zoom" translatable="false">%1$d%%</string>
     <string name="editor_rotation" translatable="false">%1$d°</string>
-    <string name="editor_brush_size" translatable="false">%1$d px</string>
+    <string name="editor_brush_size" translatable="false">%1$d%%</string>
+    <string name="editor_pixels" translatable="false">%1$d px</string>
     <string name="aspect_four_three" translatable="false">4:3</string>
     <string name="aspect_sixteen_nine" translatable="false">16:9</string>
     <string name="colour_hex" translatable="false">#%1$06X</string>
@@ -175,10 +176,7 @@
     <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_template_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_crop_open">Apply or cancel the crop first</string>
-    <plurals name="editor_brush_size_description">
-        <item quantity="one">Brush size %d pixel</item>
-        <item quantity="other">Brush size %d pixels</item>
-    </plurals>
+    <string name="editor_brush_size_description">Brush size %1$d%%</string>
     <plurals name="history_delete_many">
         <item quantity="one">Delete %d layer</item>
         <item quantity="other">Delete %d layers</item>
@@ -227,8 +225,6 @@
     <string name="brush_caps">End caps</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>
-    <string name="brush_fixed_size">Fixed size on screen</string>
-    <string name="brush_fixed_size_supporting">Zoom in for a finer stroke</string>
     <string name="custom_colour_title">Custom colour</string>
     <string name="custom_colour_square">Saturation and brightness</string>
     <string name="custom_colour_hue">Hue</string>

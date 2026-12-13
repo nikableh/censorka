@@ -116,11 +116,11 @@ class EditorStyleTest {
     fun aStrokeCommitsOneLayerAsOneStepWithTheBrushAndTheNewLayerStyle() =
         runTest(dispatcher) {
             val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f)))
-            editor.viewModel.onBrushWidthChanged(40f)
+            editor.viewModel.onBrushSizeChanged(30f)
             editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
-            editor.viewModel.onStrokeDrawn(line, viewScale = 3f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 3f, screenShortSide = 400f)
             advanceUntilIdle()
 
             val ready = editor.ready()
@@ -138,11 +138,11 @@ class EditorStyleTest {
         }
 
     @Test
-    fun aFixedSizeBrushTurnsIntoImagePixelsAtTheViewScaleOfTheGesture() =
+    fun theBrushTurnsIntoImagePixelsAtTheViewScaleOfTheGesture() =
         runTest(dispatcher) {
-            val editor = editor(settings = Settings(defaultBrush = Brush(width = 24f, fixedSizeOnScreen = true)))
+            val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 6f)))
             for (scale in listOf(4f, 0.5f, Float.NaN)) {
-                editor.viewModel.onStrokeDrawn(line, viewScale = scale)
+                editor.viewModel.onStrokeDrawn(line, viewScale = scale, screenShortSide = 400f)
                 advanceUntilIdle()
             }
 
@@ -152,7 +152,7 @@ class EditorStyleTest {
                     .document.layers
                     .drop(2)
                     .map { (it.shape as LayerShape.Stroke).width }
-            assertEquals(listOf(6f, 48f, 24f), widths)
+            assertEquals(listOf(6f, 48f, 1f), widths)
             assertEquals(3, editor.drafts.saved.size)
         }
 
@@ -160,8 +160,8 @@ class EditorStyleTest {
     fun emptyOrBrokenStrokesCommitNothing() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(emptyList(), 1f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), 1f)
+            editor.viewModel.onStrokeDrawn(emptyList(), viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
 
             assertEquals(2, editor.ready().layerCount)
@@ -172,7 +172,7 @@ class EditorStyleTest {
     fun aTapLeavesAOnePointStroke() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
 
             assertEquals(
@@ -188,24 +188,24 @@ class EditorStyleTest {
         }
 
     @Test
-    fun brushWidthStaysInsideItsLimits() =
+    fun brushSizeStaysInsideItsLimits() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onBrushWidthChanged(0f)
+            editor.viewModel.onBrushSizeChanged(0f)
             advanceUntilIdle()
-            assertEquals(Brush.MIN_WIDTH, editor.ready().brush.width)
-            editor.viewModel.onBrushWidthChanged(1e6f)
+            assertEquals(Brush.sizeScale.min, editor.ready().brush.sizePercent)
+            editor.viewModel.onBrushSizeChanged(1e6f)
             advanceUntilIdle()
-            assertEquals(Brush.MAX_WIDTH, editor.ready().brush.width)
-            editor.viewModel.onBrushWidthChanged(Float.NaN)
+            assertEquals(Brush.sizeScale.max, editor.ready().brush.sizePercent)
+            editor.viewModel.onBrushSizeChanged(Float.NaN)
             advanceUntilIdle()
-            assertEquals(Brush.DEFAULT_WIDTH, editor.ready().brush.width)
+            assertEquals(Brush.DEFAULT_SIZE, editor.ready().brush.sizePercent)
         }
 
     @Test
     fun theEditorStartsFromTheSettingsDefaults() =
         runTest(dispatcher) {
-            val brush = Brush(width = 60f, caps = EndCaps.Flat)
+            val brush = Brush(sizePercent = 20f, caps = EndCaps.Flat)
             val editor =
                 editor(settings = Settings(defaultStyle = RedactionStyle.SmartFill, defaultBrush = brush, recentColours = listOf(0x112233)))
 
@@ -220,14 +220,13 @@ class EditorStyleTest {
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onBrushOptionsClicked()
-            editor.viewModel.onBrushWidthChanged(30f)
-            editor.viewModel.onBrushFixedSizeToggled()
+            editor.viewModel.onBrushSizeChanged(30f)
             advanceUntilIdle()
             assertEquals(Brush(), editor.settings.state.value.defaultBrush)
 
             editor.viewModel.onSheetDismissed()
             advanceUntilIdle()
-            assertEquals(Brush(width = 30f, fixedSizeOnScreen = true), editor.settings.state.value.defaultBrush)
+            assertEquals(Brush(sizePercent = 30f), editor.settings.state.value.defaultBrush)
         }
 
     @Test
@@ -426,6 +425,36 @@ class EditorStyleTest {
         }
 
     @Test
+    fun aLayerCanBeAsWideAsTheImageIsLong() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerStyleClicked(strokeId)
+            editor.viewModel.onLayerWidthChanged(1e6f)
+            advanceUntilIdle()
+
+            val size = editor.ready().document.imageSize
+            val longSide = maxOf(size.width, size.height).toFloat()
+            assertTrue(longSide > 400f)
+            assertEquals(
+                longSide,
+                editor
+                    .ready()
+                    .styleSheet
+                    ?.strokeWidth
+                    ?.width,
+            )
+            assertEquals(
+                longSide,
+                editor
+                    .ready()
+                    .styleSheet
+                    ?.strokeWidth
+                    ?.scale
+                    ?.max,
+            )
+        }
+
+    @Test
     fun regionsHaveNoWidthRow() =
         runTest(dispatcher) {
             val editor = editor()
@@ -450,7 +479,7 @@ class EditorStyleTest {
             val editor = editor()
             editor.viewModel.onLayerStyleClicked(regionId)
             editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
-            editor.viewModel.onStrokeDrawn(line, 1f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
 
             val labels =

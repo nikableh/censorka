@@ -73,6 +73,6 @@ data class Settings(
     val recentColours: List<Int> = emptyList(),
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 3
+        const val FORMAT_VERSION: Int = 4
     }
 }

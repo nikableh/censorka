@@ -104,7 +104,7 @@ fun StyleSheet(
         (state.edit as? Availability.Unavailable)?.let { ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8)) }
         state.strokeWidth?.let { (width, scale) ->
             val label = stringResource(R.string.style_width)
-            ValueLabel(label, stringResource(R.string.editor_brush_size, width.roundToInt()), Modifier.padding(top = Spacing.s24))
+            ValueLabel(label, stringResource(R.string.editor_pixels, width.roundToInt()), Modifier.padding(top = Spacing.s24))
             SheetSlider(
                 value = scale.position(width),
                 onValueChange = { actions.onWidthChange(scale.valueAt(it).roundToInt().toFloat()) },

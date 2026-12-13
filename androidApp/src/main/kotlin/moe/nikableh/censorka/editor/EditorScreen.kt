@@ -91,6 +91,7 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.SelectionCombine
+import moe.nikableh.censorka.ui.screenShortSide
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -126,8 +127,8 @@ data class EditorActions(
     val onBrushOptionsClick: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
-    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
-    val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
+    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel, the screen's shorter side in dp. */
+    val onStrokeDrawn: (points: List<Point>, viewScale: Float, screenShortSide: Float) -> Unit = { _, _, _ -> },
     val brush: BrushSheetActions = BrushSheetActions(),
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
@@ -477,6 +478,7 @@ private fun ReadyCanvas(
     val outputSize = outputSize(document.imageSize, document.transform)
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
+    val screenShortSide = screenShortSide()
     // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
     val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
     val matching = rulerShown && state.ruler.matchingAngle
@@ -501,9 +503,10 @@ private fun ReadyCanvas(
         } else {
             { points -> lockToRuler(points, state, targets, viewState.screenScale(fit) / density).points }
         }
-    val livePaint = rememberLivePaint(state, images, fit, viewState, density, pixels)
-    if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val screenScale = viewState.screenScale(fit)
+    val brushWidth = state.brush.imageWidth(screenScale / density, screenShortSide)
+    val livePaint = rememberLivePaint(state, images, brushWidth, pixels)
+    if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =
         if (tool == CanvasTool.Brush || tool == CanvasTool.Select) {
@@ -536,6 +539,7 @@ private fun ReadyCanvas(
         toolState = toolState,
         tool = tool,
         brush = state.brush,
+        screenShortSide = screenShortSide,
         livePaint = livePaint,
         onStrokeDraw = actions.onStrokeDrawn,
         onAimLift = { toolState.pendingPick = it },
@@ -597,7 +601,7 @@ private fun ReadyCanvas(
         BrushLoupe(
             touch = touch,
             top = loupeTop,
-            brushScreenWidth = state.brush.imageWidth(screenScale / density) * screenScale,
+            brushScreenWidth = brushWidth * screenScale,
             drawScene = {
                 drawScene(
                     image = image,
@@ -608,11 +612,7 @@ private fun ReadyCanvas(
                     viewState = viewState,
                     toolState = toolState,
                     look = { points ->
-                        StrokeLook(
-                            state.brush.imageWidth(screenScale / density),
-                            state.brush.caps,
-                            livePaint.resolveForLoupe(points),
-                        )
+                        StrokeLook(brushWidth, state.brush.caps, livePaint.resolveForLoupe(points))
                     },
                     lock = lock,
                 )
@@ -717,22 +717,20 @@ private fun SnapTicks(
 
 /**
  * The paint a new stroke shows while drawing. Blur and pixelate need an effect image of the whole preview, made off
- * the main thread for the style and for the stroke width rounded to quarter octaves, so zooming with a fixed size
- * brush does not remake it on every frame.
+ * the main thread for the style and for the stroke width rounded to quarter octaves, so zooming does
+ * not remake it on every frame.
  */
 @Composable
 private fun rememberLivePaint(
     state: EditorUiState.Ready,
     images: EditorImages?,
-    fit: CanvasFit,
-    viewState: CanvasViewState,
-    density: Float,
+    brushWidth: Float,
     pixels: EditorPixels,
 ): LivePaint {
     val style = state.newLayerStyle
     val stand = CensorkaTheme.colors.overlay.inkSoft
     val effectStyle = style.takeIf { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
-    val width = quarterOctave(state.brush.imageWidth(viewState.screenScale(fit) / density))
+    val width = quarterOctave(brushWidth)
     val redacted = images?.redacted
     val outputWidth = outputSize(state.document.imageSize, state.document.transform).width
     val effect by produceState<ImageBitmap?>(null, redacted, effectStyle, width) {

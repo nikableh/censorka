@@ -164,12 +164,7 @@
     <string name="reason_layer_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_template_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_crop_open">Сначала примените или отмените обрезку</string>
-    <plurals name="editor_brush_size_description">
-        <item quantity="one">Размер кисти %d пиксель</item>
-        <item quantity="few">Размер кисти %d пикселя</item>
-        <item quantity="many">Размер кисти %d пикселей</item>
-        <item quantity="other">Размер кисти %d пикселя</item>
-    </plurals>
+    <string name="editor_brush_size_description">Размер кисти %1$d%%</string>
     <plurals name="history_delete_many">
         <item quantity="one">Удаление %d слоя</item>
         <item quantity="few">Удаление %d слоёв</item>
@@ -229,8 +224,6 @@
     <string name="brush_caps">Концы</string>
     <string name="brush_caps_round">Круглые</string>
     <string name="brush_caps_flat">Плоские</string>
-    <string name="brush_fixed_size">Постоянный размер на экране</string>
-    <string name="brush_fixed_size_supporting">Приблизьте, чтобы штрих стал тоньше</string>
     <string name="custom_colour_title">Свой цвет</string>
     <string name="custom_colour_square">Насыщенность и яркость</string>
     <string name="custom_colour_hue">Оттенок</string>

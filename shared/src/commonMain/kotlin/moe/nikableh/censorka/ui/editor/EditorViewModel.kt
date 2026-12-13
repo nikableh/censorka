@@ -59,6 +59,7 @@ import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
+import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -276,15 +277,13 @@ class EditorViewModel(
 
     // Brush, frame 4. Settings get the brush when its sheet closes, or at once for a change made outside it.
 
-    /** [width] in image pixels, or in dp while the brush keeps a fixed size on screen. Clamped to [Brush]'s limits. */
-    fun onBrushWidthChanged(width: Float) = editBrush { it.copy(width = Brush.coerceWidth(width)) }
+    /** Clamped to [Brush]'s limits. */
+    fun onBrushSizeChanged(percent: Float) = editBrush { it.copy(sizePercent = Brush.coerceSize(percent)) }
 
     /** The `[` and `]` keys. */
     fun onBrushStepped(larger: Boolean) = editBrush { it.stepped(larger) }
 
     fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
-
-    fun onBrushFixedSizeToggled() = editBrush { it.copy(fixedSizeOnScreen = !it.fixedSizeOnScreen) }
 
     // Style, frames 3, 32 to 35. These change the open sheet's target: the new layer style, which Settings get when
     // the sheet closes, or one layer, where the whole sheet is one undo step.
@@ -297,13 +296,13 @@ class EditorViewModel(
     /** A swatch in the colour row. [rgb] is opaque 0xRRGGBB. The row's own colours do not join the recent ones. */
     fun onStyleColourSelected(rgb: Int) = editStyle { _, _ -> RedactionStyle.Solid(rgb and RGB) }
 
-    /** The width row of frame 35, in image pixels. Clamped to [Brush]'s limits. */
+    /** The width row of frame 35, in image pixels. Clamped to [strokeWidthScale]. */
     fun onLayerWidthChanged(width: Float) {
         val layerId = (controls.value.sheet as? EditorSheet.LayerStyle)?.layerId ?: return
         val session = styleSession(layerId) ?: return
         val layer = session.document.layer(layerId)?.takeUnless { it.locked } ?: return
         if (layer.shape !is LayerShape.Stroke || !width.isFinite()) return
-        val changed = setStrokeWidth(layer, Brush.widthScale.coerce(width)).value
+        val changed = setStrokeWidth(layer, strokeWidthScale(session.document.imageSize).coerce(width)).value
         controls.update { it.copy(styleSession = session.edit { changed }) }
     }
 
@@ -335,14 +334,15 @@ class EditorViewModel(
 
     /**
      * A brush or ruler stroke ended, and becomes one layer and one history step. Points are in source image pixels.
-     * [viewScale] is how many dp one image pixel spans on screen at the end of the gesture, which turns a brush with a
-     * fixed size on screen into image pixels and sets the snap distance. With the ruler on, the stroke is locked to it
+     * [viewScale] is how many dp one image pixel spans on screen at the end of the gesture, and sets the snap distance.
+     * With [screenShortSide], the screen's shorter side in dp, it turns the brush's size into image pixels. With the ruler on, the stroke is locked to it
      * through [rulerStroke], and its ends snap to other layers while snap to layers is on. The app may pass the raw
      * finger points or what [rulerStroke] gave its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
         points: List<Point>,
         viewScale: Float,
+        screenShortSide: Float,
     ) {
         if (points.isEmpty() || points.any { !it.isFinite }) return
         val ready = uiState.value as? EditorUiState.Ready ?: return
@@ -360,7 +360,7 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale).coerceAtLeast(MIN_LAYER_SIZE), brush.caps)
+        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale, screenShortSide), brush.caps)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)
@@ -1286,7 +1286,10 @@ class EditorViewModel(
                     StyleSheetState(
                         target = StyleTarget.Layer(it.id, it.ref),
                         style = it.style,
-                        strokeWidth = (it.shape as? LayerShape.Stroke)?.let { stroke -> StrokeWidth(stroke.width, Brush.widthScale) },
+                        strokeWidth =
+                            (it.shape as? LayerShape.Stroke)?.let { stroke ->
+                                StrokeWidth(stroke.width, strokeWidthScale(document.imageSize))
+                            },
                         edit = it.lockable(),
                     )
                 }

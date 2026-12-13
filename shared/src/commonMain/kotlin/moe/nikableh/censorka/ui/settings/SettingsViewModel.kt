@@ -95,11 +95,9 @@ class SettingsViewModel(
         write { it.copy(recentColours = RecentColours.add(it.recentColours, rgb)) }
     }
 
-    fun onBrushWidthChanged(width: Float) = editBrush { it.copy(width = Brush.coerceWidth(width)) }
+    fun onBrushSizeChanged(percent: Float) = editBrush { it.copy(sizePercent = Brush.coerceSize(percent)) }
 
     fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
-
-    fun onBrushFixedSizeToggled() = editBrush { it.copy(fixedSizeOnScreen = !it.fixedSizeOnScreen) }
 
     fun onThemeModeSelected(mode: ThemeMode) = choose { it.copy(themeMode = mode) }
 

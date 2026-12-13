@@ -157,7 +157,6 @@ object ComponentSizes {
     val startCardLead = 52.dp
     val startCardThumbnailHeight = 70.dp
     val chipBrushMark = 14.dp
-    val brushPreviewHeight = 80.dp
     val colourSquareHeight = 160.dp
     val colourKnob = 24.dp
     val colourPairWidth = 72.dp
@@ -208,7 +207,6 @@ object ComponentSizes {
                 "startCard.leadSize" to startCardLead,
                 "startCard.thumbnailHeight" to startCardThumbnailHeight,
                 "chip.brushMark" to chipBrushMark,
-                "brushPreview.height" to brushPreviewHeight,
                 "colourPicker.squareHeight" to colourSquareHeight,
                 "colourPicker.knob" to colourKnob,
                 "colourPicker.pairWidth" to colourPairWidth,

@@ -58,7 +58,7 @@ class EditorToolTest {
                     viewState = CanvasViewState(),
                     actions =
                         EditorActions(
-                            onStrokeDrawn = { points, scale -> strokes += points to scale },
+                            onStrokeDrawn = { points, scale, _ -> strokes += points to scale },
                             onColourPick = onColourPick,
                         ),
                     toolState = toolState,
@@ -109,10 +109,11 @@ class EditorToolTest {
     }
 
     @Test
-    fun fixedSizeStrokeDrawsTheWidthItCommits() {
-        val brush = Brush(width = 24f, fixedSizeOnScreen = true)
+    fun aStrokeDrawsTheWidthItCommits() {
+        val brush = Brush(sizePercent = 6f)
         val state = EditorFixtures.ready(EditorFixtures.idleHistory, brush = brush)
         var drawnWidth: Float? = null
+        var screenShortSide = 0f
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
@@ -122,7 +123,8 @@ class EditorToolTest {
                     viewState = CanvasViewState(),
                     actions =
                         EditorActions(
-                            onStrokeDrawn = { points, scale ->
+                            onStrokeDrawn = { points, scale, side ->
+                                screenShortSide = side
                                 strokes += points to scale
                                 drawnWidth = toolState.committed?.look?.width
                             },
@@ -138,7 +140,8 @@ class EditorToolTest {
         }
         compose.waitForIdle()
         val (_, viewScale) = strokes.single()
-        assertEquals(brush.imageWidth(viewScale), drawnWidth!!, 0.001f)
+        assertEquals(390f, screenShortSide, 1f)
+        assertEquals(brush.imageWidth(viewScale, screenShortSide), drawnWidth!!, 0.001f)
     }
 
     @Test
