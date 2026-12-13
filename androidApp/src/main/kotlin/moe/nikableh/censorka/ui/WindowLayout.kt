@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,9 +25,6 @@ import moe.nikableh.censorka.theme.Spacing
 
 /** How the editor arranges itself: sheets over the image, or a side panel next to it. */
 enum class WindowLayout { Phone, Wide }
-
-/** The frames' sheets are 390 dp wide, so the side panel is too and their content keeps its drawn width. */
-val SidePanelWidth = Layout.editorContentWidth + Layout.screenMargin * 2
 
 /** The editor's toolbar standing at the left of a wide window, with its margins. */
 val SideToolbarSpace = Layout.screenMargin + Sizes.bar + Layout.screenMargin
@@ -51,7 +46,7 @@ fun currentWindowLayout(): WindowLayout {
     val bars = WindowInsets.barsAndCutout
     val sides = with(density) { (bars.getLeft(density, direction) + bars.getRight(density, direction)).toDp() }
     val width = LocalWindowInfo.current.containerDpSize.width - sides
-    val barFits = width >= SidePanelWidth + SideToolbarSpace + WideTopBarWidth + Layout.screenMargin
+    val barFits = width >= Layout.sidePanelWidth + SideToolbarSpace + WideTopBarWidth + Layout.screenMargin
     return if (expanded || (short && barFits)) WindowLayout.Wide else WindowLayout.Phone
 }
 
@@ -59,11 +54,10 @@ fun currentWindowLayout(): WindowLayout {
 val WindowInsets.Companion.barsAndCutout: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-/** Centres a page's content and caps it at the width Material gives a sheet, clear of bars and cutouts at the sides. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Centres a page's content and caps its width, clear of bars and cutouts at the sides. */
 fun Modifier.pageWidth(insets: WindowInsets): Modifier =
     windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
         .fillMaxWidth()
         .wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = BottomSheetDefaults.SheetMaxWidth)
+        .widthIn(max = Layout.pageMaxWidth)
         .fillMaxWidth()

@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "Censorka theme",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "date": "2026-12-13",
     "unit": "dp for sizes, sp for type; values in px on the 390 by 844 canvas are 1:1 with dp",
     "baseline": "gen.mjs and its out/ frames after the round 6 migration. The start screens are layout H. The rejected home options A to I are not part of the theme",
@@ -476,7 +476,7 @@
     "glyph": {
       "value": 2,
       "compose": "ext.glyph",
-      "use": "Marks at icon scale: ticks, bullets, square brush tip, slider inner corners",
+      "use": "Marks at icon scale: ticks, bullets, flat brush end, slider inner corners",
       "override": "Own token for tiny marks"
     },
     "extraSmall": {
@@ -658,6 +658,8 @@
     },
     "screenMargin": 16,
     "pageMargin": 20,
+    "sidePanelWidth": 390,
+    "pageMaxWidth": 640,
     "editor": {
       "topBarY": 44,
       "zoomChipY": 100,
@@ -677,7 +679,9 @@
     },
     "use": {
       "screenMargin": "Editor chrome, settings and About lists, Export, start screen",
-      "pageMargin": "Bottom sheets and snackbar sides only"
+      "pageMargin": "Bottom sheets and snackbar sides only",
+      "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush, history and template sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
+      "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window"
     },
     "start": {
       "headerY": 44,

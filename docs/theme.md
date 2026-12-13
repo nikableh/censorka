@@ -121,7 +121,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | Token | Radius | Compose | Use | Why it differs from M3 |
 |---|---|---|---|---|
 | none | 0 | RectangleShape |  |  |
-| glyph | 2 | ext.glyph | Marks at icon scale: ticks, bullets, square brush tip, slider inner corners | Own token for tiny marks |
+| glyph | 2 | ext.glyph | Marks at icon scale: ticks, bullets, flat brush end, slider inner corners | Own token for tiny marks |
 | extraSmall | 4 | extraSmall | Text field, tooltip, inner corners of settings groups |  |
 | small | 8 | small | Snackbar, inner corners of segmented groups, document thumbnails |  |
 | medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card |  |
@@ -226,6 +226,8 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | canvas | 390 by 844 | Frame size |
 | screenMargin | 16 | Editor chrome, settings and About lists, Export, start screen |
 | pageMargin | 20 | Bottom sheets and snackbar sides only |
+| sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush, history and template sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
+| pageMaxWidth | 640 | Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window |
 | statusBarInset | 44 | Top of every screen |
 | bottomInset | 28 | Bottom padding on pages, sheets and the start screen, and below the toolbar |
 | editor.topBarY | 44 | Top bar, 48 high |

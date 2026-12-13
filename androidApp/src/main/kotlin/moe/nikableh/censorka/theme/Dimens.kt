@@ -98,6 +98,8 @@ object Strokes {
 object Layout {
     val screenMargin = 16.dp
     val pageMargin = 20.dp
+    val sidePanelWidth = 390.dp
+    val pageMaxWidth = 640.dp
     val topAppBar = 108.dp
     val startContentTop = 116.dp
     val snackbarBottomOffset = 100.dp
@@ -119,6 +121,8 @@ object Layout {
                 "editor.contentWidth" to editorContentWidth,
                 "screenMargin" to screenMargin,
                 "pageMargin" to pageMargin,
+                "sidePanelWidth" to sidePanelWidth,
+                "pageMaxWidth" to pageMaxWidth,
                 "topAppBar.height" to topAppBar,
                 "start.contentTop" to startContentTop,
                 "snackbar.bottomOffset" to snackbarBottomOffset,

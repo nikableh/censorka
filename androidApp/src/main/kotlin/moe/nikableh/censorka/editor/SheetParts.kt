@@ -56,12 +56,12 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
+import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.MessageHost
-import moe.nikableh.censorka.ui.SidePanelWidth
 import moe.nikableh.censorka.ui.barsAndCutout
 
 /**
@@ -134,7 +134,7 @@ fun SidePanel(
                 Modifier
                     .windowInsetsPadding(
                         WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Right),
-                    ).width(SidePanelWidth)
+                    ).width(Layout.sidePanelWidth)
                     .padding(top = if (onClose == null) Spacing.s20 else Spacing.s8),
         ) {
             if (onClose != null) {
