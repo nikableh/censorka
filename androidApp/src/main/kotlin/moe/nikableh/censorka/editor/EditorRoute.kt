@@ -29,7 +29,10 @@ import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
+import moe.nikableh.censorka.ui.WindowLayout
+import moe.nikableh.censorka.ui.currentWindowLayout
 import moe.nikableh.censorka.ui.editor.EditorDialog
+import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
 import moe.nikableh.censorka.ui.export.EditorRequest
@@ -152,18 +155,37 @@ fun EditorRoute(
             }
         }
 
+    val layout = currentWindowLayout()
+    val currentLayout by rememberUpdatedState(layout)
+
     // Closing always goes through the ViewModel, even with nothing to confirm, because it deletes the draft
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = ready != null && !ready.closed,
         onBackCompleted = {
-            // Back while the eyedropper aims, match angle waits or crop is open leaves that mode, as its Cancel does
+            // Back while the eyedropper aims, match angle waits or crop is open leaves that mode, as its Cancel does. A
+            // bottom sheet takes back itself, and a side panel goes back to the layers here
             val current = viewModel.uiState.value as? EditorUiState.Ready
             when {
-                current?.pickingColour == true -> viewModel.onColourPickCancelled()
-                current?.ruler?.matchingAngle == true -> viewModel.onMatchAngleCancelled()
-                current?.crop != null && current.dialog == null -> viewModel.onCropCancelled()
-                else -> viewModel.onCloseClicked()
+                current?.pickingColour == true -> {
+                    viewModel.onColourPickCancelled()
+                }
+
+                current?.ruler?.matchingAngle == true -> {
+                    viewModel.onMatchAngleCancelled()
+                }
+
+                current?.crop != null && current.dialog == null -> {
+                    viewModel.onCropCancelled()
+                }
+
+                currentLayout == WindowLayout.Wide && current?.sheet.let { it != null && it != EditorSheet.Layers } -> {
+                    viewModel.onSheetDismissed()
+                }
+
+                else -> {
+                    viewModel.onCloseClicked()
+                }
             }
         },
     )
@@ -214,6 +236,7 @@ fun EditorRoute(
         toolState = toolState,
         pixels = pixels,
         rulerState = rulerState,
+        layout = layout,
         actions =
             remember(viewModel) {
                 editorActions(
@@ -255,6 +278,7 @@ internal fun editorActions(
         onCompareChange = onCompareChange,
         onLeave = onLeave,
         onBrushOptionsClick = viewModel::onBrushOptionsClicked,
+        onBrushStep = viewModel::onBrushStepped,
         onStyleClick = viewModel::onStyleClicked,
         onStrokeDrawn = viewModel::onStrokeDrawn,
         brush =
@@ -303,7 +327,8 @@ internal fun editorActions(
             LayerActions(
                 onStyleClick = viewModel::onLayerStyleClicked,
                 onAdjustClick = viewModel::onLayerAdjustClicked,
-                onNudge = viewModel::onLayerNudged,
+                onNudge = { viewModel.onLayerNudged(it) },
+                onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
                 onGrowClick = viewModel::onLayerGrowClicked,
                 onShrinkClick = viewModel::onLayerShrinkClicked,
                 onDuplicateClick = viewModel::onLayerDuplicateClicked,

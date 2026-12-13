@@ -51,6 +51,8 @@ import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.PageTopBar
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.about.AboutUiState
+import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.pageWidth
 
 const val SOURCE_URL = "https://github.com/nikableh/censorka"
 const val ISSUES_URL = "$SOURCE_URL/issues"
@@ -86,7 +88,8 @@ fun AboutScreen(
                     .verticalScroll(scroll)
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
-                    ).padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s24),
+                    ).pageWidth(WindowInsets.barsAndCutout)
+                    .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s24),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             AppIcon()

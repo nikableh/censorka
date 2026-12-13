@@ -74,10 +74,11 @@ fun StyleSheet(
     showHint: Boolean,
     actions: StyleSheetActions,
     modifier: Modifier = Modifier,
+    inPanel: Boolean = false,
 ) {
     val style = state.style
     val enabled = state.edit.isAvailable
-    EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier) {
+    EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = inPanel) {
         when (val target = state.target) {
             StyleTarget.NewLayers -> {
                 SheetTitle(stringResource(R.string.style_title))

@@ -92,8 +92,9 @@ fun TemplatesSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState? = null,
+    inPanel: Boolean = false,
 ) {
-    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar, inPanel = inPanel) {
         SheetTitle(stringResource(R.string.templates_title))
         if (templates.fitting.isEmpty() && templates.otherSizes.isEmpty()) {
             Text(

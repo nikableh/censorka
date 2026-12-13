@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.document
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /**
  * The brush for new strokes, set in frame 4 and kept in Settings as the default brush. [width] is in image pixels,
@@ -24,7 +25,14 @@ data class Brush(
         return if (scaled.isFinite()) scaled.coerceAtLeast(MIN_LAYER_SIZE) else width
     }
 
+    /** One key press wider or narrower: a tenth of the width, and at least 1. */
+    fun stepped(larger: Boolean): Brush {
+        val step = (width * STEP).roundToInt().coerceAtLeast(1)
+        return copy(width = coerceWidth(width.roundToInt() + if (larger) step.toFloat() else -step.toFloat()))
+    }
+
     companion object {
+        private const val STEP = 0.1f
         const val DEFAULT_WIDTH: Float = 24f
         const val MIN_WIDTH: Float = MIN_LAYER_SIZE
         const val MAX_WIDTH: Float = 400f

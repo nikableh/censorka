@@ -104,8 +104,9 @@ fun LayersSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState? = null,
+    inPanel: Boolean = false,
 ) {
-    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar, inPanel = inPanel, closable = false) {
         LayersHeader(panel.saveAsTemplate, onTemplatesClick, actions.onSaveTemplateClick)
         val gap = with(LocalDensity.current) { Spacing.s4.toPx() }
         val fallbackHeight = with(LocalDensity.current) { Sizes.row.toPx() }

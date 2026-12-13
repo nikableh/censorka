@@ -593,4 +593,45 @@ class EditorStyleTest {
             assertEquals(listOf(0x222222, 0x333333), editor.ready().recentColours)
             assertEquals(listOf(0x222222, 0x333333), editor.settings.state.value.recentColours)
         }
+
+    @Test
+    fun closingAsksAboutAStyleChangeStillInItsSheet() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerStyleClicked(strokeId)
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertIs<EditorDialog.CloseConfirm>(editor.ready().dialog)
+            assertEquals(3, editor.ready().history.current)
+            assertNull(editor.ready().sheet)
+        }
+
+    @Test
+    fun closingKeepsTheNewLayerStyleFromAnOpenSheet() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleColourSelected(0xFFFFFF)
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertTrue(editor.ready().closed)
+            assertEquals(RedactionStyle.Solid(0xFFFFFF), editor.settings.state.value.defaultStyle)
+        }
+
+    @Test
+    fun selectingAnotherLayerRecordsAndClosesTheOpenChangeStyleSheet() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerSelected(strokeId)
+            editor.viewModel.onLayerStyleClicked(strokeId)
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            editor.viewModel.onLayerSelected(strokeId)
+            advanceUntilIdle()
+            assertEquals(EditorSheet.LayerStyle(strokeId), editor.ready().sheet)
+            editor.viewModel.onLayerSelected(regionId)
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet)
+            assertEquals(3, editor.ready().history.current)
+        }
 }

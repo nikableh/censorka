@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.IntOffset
@@ -31,6 +32,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import kotlin.math.floor
+import kotlin.math.pow
 
 /** What one finger does on the canvas. Two fingers always move the view. */
 enum class CanvasTool {
@@ -117,7 +119,7 @@ fun EditorCanvas(
 
     Canvas(
         modifier =
-            modifier.pointerInput(viewState, toolState, rulerState, editState) {
+            modifier.wheelZoom(viewState) { currentFit }.pointerInput(viewState, toolState, rulerState, editState) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val gestureFit = currentFit
@@ -318,6 +320,28 @@ fun EditorCanvas(
     }
 }
 
+/** A mouse wheel notch zooms about the pointer. A stroke or a drag in progress keeps the view still. */
+private fun Modifier.wheelZoom(
+    viewState: CanvasViewState,
+    fit: () -> CanvasFit,
+): Modifier =
+    pointerInput(viewState) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull() ?: continue
+                if (event.type != PointerEventType.Scroll || change.pressed) continue
+                viewState.transformBy(
+                    centroid = change.position - fit().centre,
+                    panChange = Offset.Zero,
+                    zoomChange = WHEEL_ZOOM.pow(-change.scrollDelta.y),
+                    rotationChange = 0f,
+                )
+                change.consume()
+            }
+        }
+    }
+
 /** The image with the stroke in progress, or the one waiting for its preview. The brush loupe draws this too. */
 fun DrawScope.drawScene(
     image: ImageBitmap?,
@@ -385,3 +409,6 @@ private fun IntOffset.inside(size: ImageSize): Boolean = x in 0 until size.width
 private const val MIN_STEP_PX = 1f
 private const val MEDIAN_SAMPLES = 64
 private const val COMMITTED_TIMEOUT_MS = 5_000L
+
+// Four notches double the zoom
+private const val WHEEL_ZOOM = 1.19f

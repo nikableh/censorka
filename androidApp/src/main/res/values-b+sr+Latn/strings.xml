@@ -4,6 +4,7 @@
     <string name="action_about">O aplikaciji</string>
     <string name="action_settings">Podešavanja</string>
     <string name="action_cancel">Otkaži</string>
+    <string name="action_close">Zatvori</string>
     <string name="action_dismiss">Odbaci</string>
     <string name="start_title">Izaberite sliku za cenzuru</string>
     <string name="start_body">Prekrijte imena, lica i brojeve, pa sačuvajte ili podelite rezultat</string>

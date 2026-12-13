@@ -9,10 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -55,11 +61,16 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.SidePanelWidth
+import moe.nikableh.censorka.ui.barsAndCutout
 
 /**
  * `components.sheet`: the editor's bottom sheets, over the image with no scrim. The sheet is its own window, so it
  * hosts [snackbar] itself when a message has to stay tappable. The message goes under the content, which may be too
  * short to hold it without losing the title.
+ *
+ * [inPanel] fills the side panel of a wide window instead. There is no handle to drag down there, so a [closable] one
+ * gets a close button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,8 +78,22 @@ fun EditorBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState? = null,
+    inPanel: Boolean = false,
+    closable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (inPanel) {
+        SidePanel(modifier = modifier, onClose = if (closable) onDismiss else null) {
+            Column(
+                modifier =
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = Spacing.s20, end = Spacing.s20, bottom = Sizes.bottomInset),
+                content = content,
+            )
+        }
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
@@ -89,6 +114,36 @@ fun EditorBottomSheet(
             content = content,
         )
         if (snackbar != null && showsMessage) MessageHost(snackbar, bottomOffset = Sizes.bottomInset)
+    }
+}
+
+/** The panel at the right of a wide window, in the sheets' colour and corners. */
+@Composable
+fun SidePanel(
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxHeight(),
+        shape = RoundedCornerShape(topStart = Radii.extraLargeIncreased, bottomStart = Radii.extraLargeIncreased),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Right),
+                    ).width(SidePanelWidth)
+                    .padding(top = if (onClose == null) Spacing.s20 else Spacing.s8),
+        ) {
+            if (onClose != null) {
+                Box(Modifier.align(Alignment.End).padding(end = Spacing.s8)) {
+                    EditorIconButton(icon = R.drawable.ic_close, label = stringResource(R.string.action_close), onClick = onClose)
+                }
+            }
+            content()
+        }
     }
 }
 

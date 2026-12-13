@@ -1,0 +1,114 @@
+package moe.nikableh.censorka.editor
+
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.LayerSelection
+
+/**
+ * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush and the arrows for the selected layer. They do what
+ * the buttons do, so they wait while a dialog, crop or the eyedropper has the editor. A focused control gets its keys
+ * first, and the arrows move a layer only while no control has the focus.
+ */
+@Composable
+internal fun Modifier.editorKeys(
+    state: EditorUiState.Ready?,
+    actions: EditorActions,
+    onLockedNudge: () -> Unit,
+): Modifier {
+    val focus = remember { FocusRequester() }
+    var anyFocused by remember { mutableStateOf(false) }
+    var selfFocused by remember { mutableStateOf(false) }
+    val current by rememberUpdatedState(state)
+    // A control that had the focus may go away, such as a closed panel's, and the keys would go with it
+    LaunchedEffect(anyFocused) { if (!anyFocused) focus.requestFocus() }
+    return this
+        .onFocusChanged {
+            anyFocused = it.hasFocus
+            selfFocused = it.isFocused
+        }.onKeyEvent { event ->
+            val ready = current?.takeIf { it.crop == null && it.dialog == null && !it.pickingColour } ?: return@onKeyEvent false
+            handleKey(event, ready, actions, arrows = selfFocused, onLockedNudge)
+        }.focusRequester(focus)
+        .focusable()
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                // Only presses no control took, which are the ones on the image
+                awaitFirstDown(requireUnconsumed = true)
+                focus.requestFocus()
+            }
+        }
+}
+
+private fun handleKey(
+    event: KeyEvent,
+    state: EditorUiState.Ready,
+    actions: EditorActions,
+    arrows: Boolean,
+    onLockedNudge: () -> Unit,
+): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    val repeated = event.nativeKeyEvent.repeatCount > 0
+    if (event.isCtrlPressed) {
+        if (event.key != Key.Z) return false
+        if (event.isShiftPressed) actions.onRedoClick() else actions.onUndoClick()
+        return true
+    }
+    when (event.key) {
+        Key.R -> {
+            if (!repeated) actions.ruler.onToggle()
+        }
+
+        Key.LeftBracket -> {
+            actions.onBrushStep(false)
+        }
+
+        Key.RightBracket -> {
+            actions.onBrushStep(true)
+        }
+
+        else -> {
+            val layer = state.selection.layer?.takeIf { arrows } ?: return false
+            val direction = event.key.direction() ?: return false
+            val step = if (event.isShiftPressed) LayerSelection.LONG_NUDGE else 1f
+            val delta = Point(direction.x * step, direction.y * step)
+            when {
+                !layer.edit.isAvailable -> onLockedNudge()
+                repeated -> actions.layers.onNudgeRepeat(delta)
+                else -> actions.layers.onNudge(delta)
+            }
+        }
+    }
+    return true
+}
+
+private fun Key.direction(): Point? =
+    when (this) {
+        Key.DirectionLeft -> Point(-1f, 0f)
+        Key.DirectionRight -> Point(1f, 0f)
+        Key.DirectionUp -> Point(0f, -1f)
+        Key.DirectionDown -> Point(0f, 1f)
+        else -> null
+    }

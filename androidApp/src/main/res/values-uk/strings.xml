@@ -4,6 +4,7 @@
     <string name="action_about">Про застосунок</string>
     <string name="action_settings">Налаштування</string>
     <string name="action_cancel">Скасувати</string>
+    <string name="action_close">Закрити</string>
     <string name="action_dismiss">Закрити</string>
     <string name="start_title">Виберіть зображення для цензури</string>
     <string name="start_body">Закрийте імена, обличчя й номери, потім збережіть або надішліть результат</string>

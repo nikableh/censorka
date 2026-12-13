@@ -4,6 +4,7 @@
     <string name="action_about">О приложении</string>
     <string name="action_settings">Настройки</string>
     <string name="action_cancel">Отмена</string>
+    <string name="action_close">Закрыть</string>
     <string name="action_dismiss">Закрыть</string>
     <string name="start_title">Выберите изображение для цензуры</string>
     <string name="start_body">Закройте имена, лица и номера, затем сохраните или отправьте результат</string>

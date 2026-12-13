@@ -39,4 +39,13 @@ class BrushAndColoursTest {
         assertEquals(listOf(0x123456), RecentColours.add(listOf(0x123456), PaletteColour.Grey.rgb))
         assertEquals(listOf(0x123456), RecentColours.add(emptyList(), 0xFF123456.toInt()))
     }
+
+    @Test
+    fun aKeyStepIsATenthAndAtLeastOne() {
+        assertEquals(26f, Brush(24f).stepped(larger = true).width)
+        assertEquals(22f, Brush(24f).stepped(larger = false).width)
+        assertEquals(3f, Brush(2f).stepped(larger = true).width)
+        assertEquals(1f, Brush(1f).stepped(larger = false).width)
+        assertEquals(400f, Brush(390f).stepped(larger = true).width)
+    }
 }

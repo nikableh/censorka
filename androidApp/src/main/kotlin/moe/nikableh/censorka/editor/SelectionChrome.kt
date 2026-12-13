@@ -315,7 +315,7 @@ fun ReasonTooltip(
         state = tooltip,
         modifier = modifier,
         enableUserInput = false,
-    ) { content { scope.launch { tooltip.show() } } }
+    ) { Box(Modifier.reasonOnHover(tooltip, reason != null)) { content { scope.launch { tooltip.show() } } } }
 }
 
 /** What the layer row and the adjust panel call. */

@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +19,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -35,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -47,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
@@ -75,6 +82,10 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.SideToolbarSpace
+import moe.nikableh.censorka.ui.WideTopBarWidth
+import moe.nikableh.censorka.ui.WindowLayout
+import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
@@ -113,6 +124,7 @@ data class EditorActions(
     /** Back from the failed state, where there is no draft to close. */
     val onLeave: () -> Unit = {},
     val onBrushOptionsClick: () -> Unit = {},
+    val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
     /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
     val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
@@ -150,6 +162,8 @@ data class LayerActions(
     val onAdjustClick: () -> Unit = {},
     /** Pixels in the image as shown. */
     val onNudge: (Point) -> Unit = {},
+    /** A held arrow key repeats. */
+    val onNudgeRepeat: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
     val onDuplicateClick: (LayerId) -> Unit = {},
@@ -238,11 +252,40 @@ private val ImageAreaTop = ZoomChipTop + Sizes.control + Spacing.s8
 private val OptionsGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.control
 private val ImageAreaBottom = Sizes.bar + OptionsGap + Sizes.control + Spacing.s8
 
+// A wide window has the zoom chip in the top bar and the toolbar at the left, so the image starts and ends closer
+private val WideImageAreaTop = Spacing.s8 + Sizes.controlLarge + Spacing.s8
+private val WideImageAreaBottom = Sizes.control + Spacing.s8
+
+// The widest reading, at 1600% and turned past 100 degrees
+private val ZoomChipRoom = Sizes.controlLarge * 3
+
+/** How a wide window's chrome fits next to its side panel. */
+private data class WideChrome(
+    /** The window is too short for the toolbar between the top bar and the bottom edge, so the bar starts beside it. */
+    val toolbarBesideBar: Boolean,
+    /** The top bar has room for the zoom chip. Without it the chip floats under the bar, over the image's corner. */
+    val zoomInBar: Boolean,
+) {
+    companion object {
+        fun of(
+            width: Dp,
+            height: Dp,
+        ): WideChrome {
+            val beside = height < SideToolbarLength + (WideImageAreaTop + Spacing.s8) * 2
+            val barWidth = width - Layout.screenMargin - if (beside) SideToolbarSpace else Layout.screenMargin
+            return WideChrome(toolbarBesideBar = beside, zoomInBar = barWidth >= WideTopBarWidth + ZoomChipRoom)
+        }
+    }
+}
+
 /**
  * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
  * selected layer, aims the eyedropper or measures match angle, two move the view or turn the ruler. A long press with
  * any tool selects the layer under the finger. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
  * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
+ *
+ * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
+ * shows the layers whenever no other sheet is open.
  */
 @Composable
 fun EditorScreen(
@@ -256,7 +299,9 @@ fun EditorScreen(
     pixels: EditorPixels = EditorPixels.None,
     rulerState: RulerViewState = remember { RulerViewState() },
     editState: CanvasEditState = remember { CanvasEditState() },
+    layout: WindowLayout = WindowLayout.Phone,
 ) {
+    val wide = layout == WindowLayout.Wide
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
     var hintDismissed by rememberSaveable { mutableStateOf(false) }
@@ -266,11 +311,12 @@ fun EditorScreen(
         onConsume = actions.onUserMessageShown,
         onAction = actions.onUserMessageAction,
     )
-    // These sheets are their own windows over this one and template messages arrive while they are open, so they host
-    // the snackbar
+    // On a phone these sheets are their own windows over this one and template messages arrive while they are open, so
+    // they host the snackbar
     val sheetHostsMessages =
-        ready != null && !ready.pickingColour && (ready.sheet == EditorSheet.Templates || ready.sheet == EditorSheet.Layers)
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(CensorkaTheme.colors.canvas)) {
+        !wide && ready != null && !ready.pickingColour && (ready.sheet == EditorSheet.Templates || ready.sheet == EditorSheet.Layers)
+    val keys = Modifier.editorKeys(ready, actions, onLockedNudge = { editState.lockedDrag = true })
+    Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
         when (state) {
             EditorUiState.Loading -> {
                 Unit
@@ -282,75 +328,132 @@ fun EditorScreen(
 
             is EditorUiState.Ready if state.crop != null -> {
                 state.crop?.let { crop ->
-                    CropContent(crop = crop, imageSize = state.document.imageSize, source = images?.cropSource, actions = actions.crop)
+                    CropContent(
+                        crop = crop,
+                        imageSize = state.document.imageSize,
+                        source = images?.cropSource,
+                        actions = actions.crop,
+                        wide = wide,
+                    )
                 }
-                ReadySheets(
-                    state = state,
-                    original = images?.original,
-                    showHint = !hintDismissed,
-                    onHintDismiss = { hintDismissed = true },
-                    actions = actions,
-                    snackbar = snackbar,
-                )
+                ReadyDialogs(state, actions)
             }
 
             is EditorUiState.Ready -> {
-                val density = LocalDensity.current
-                val direction = LocalLayoutDirection.current
-                val statusBar = WindowInsets.statusBars.getTop(density).toFloat()
-                val top = statusBar + with(density) { ImageAreaTop.toPx() }
-                val bottomInset =
-                    maxOf(WindowInsets.navigationBars.getBottom(density).toFloat(), with(density) { Sizes.bottomInset.toPx() })
-                val margin = with(density) { Layout.screenMargin.toPx() }
-                val width = with(density) { maxWidth.toPx() }
-                val height = with(density) { maxHeight.toPx() }
-                val area =
-                    Rect(
-                        left = margin + WindowInsets.navigationBars.getLeft(density, direction),
-                        top = top,
-                        right = width - margin - WindowInsets.navigationBars.getRight(density, direction),
-                        bottom = height - bottomInset - with(density) { ImageAreaBottom.toPx() },
+                Row {
+                    // A zoomed image and the loupe stop at the panel
+                    Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.clipToBounds() else Modifier)) {
+                        ReadyEditor(
+                            state = state,
+                            images = images,
+                            comparing = comparing,
+                            viewState = viewState,
+                            toolState = toolState,
+                            pixels = pixels,
+                            rulerState = rulerState,
+                            editState = editState,
+                            actions = actions,
+                            wide = wide,
+                        )
+                        if (wide) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+                    }
+                    ReadySheets(
+                        state = state,
+                        original = images?.original,
+                        showHint = !hintDismissed,
+                        onHintDismiss = { hintDismissed = true },
+                        actions = actions,
+                        snackbar = snackbar,
+                        wide = wide,
                     )
-                ReadyCanvas(
-                    state = state,
-                    images = images,
-                    comparing = comparing,
-                    area = area,
-                    loupeTop = statusBar,
-                    viewState = viewState,
-                    toolState = toolState,
-                    pixels = pixels,
-                    rulerState = rulerState,
-                    editState = editState,
-                    actions = actions,
-                )
-                val matchAngle =
-                    liveMatchAngle(
-                        state,
-                        rulerState,
-                        viewState,
-                        CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform)),
-                    )
-                ReadyChrome(
-                    state = state,
-                    comparing = comparing,
-                    viewState = viewState,
-                    rulerState = rulerState,
-                    editState = editState,
-                    matchAngle = matchAngle,
-                    actions = actions,
-                )
-                ReadySheets(
-                    state = state,
-                    original = images?.original,
-                    showHint = !hintDismissed,
-                    onHintDismiss = { hintDismissed = true },
-                    actions = actions,
-                    snackbar = snackbar,
-                )
+                }
+                ReadyDialogs(state, actions)
             }
         }
-        if (!sheetHostsMessages) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        val besidePanel = wide && ready != null && ready.crop == null
+        if (!sheetHostsMessages && !besidePanel) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** The image with its chrome, without the sheets. It may be narrower than the window, and all its places are its own. */
+@Composable
+private fun ReadyEditor(
+    state: EditorUiState.Ready,
+    images: EditorImages?,
+    comparing: Boolean,
+    viewState: CanvasViewState,
+    toolState: CanvasToolState,
+    pixels: EditorPixels,
+    rulerState: RulerViewState,
+    editState: CanvasEditState,
+    actions: EditorActions,
+    wide: Boolean,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val direction = LocalLayoutDirection.current
+        val bars = WindowInsets.barsAndCutout
+        val top = (if (wide) bars else WindowInsets.statusBars).getTop(density)
+        val bottomInset =
+            maxOf(WindowInsets.navigationBars.getBottom(density).toFloat(), with(density) { Sizes.bottomInset.toPx() })
+        val chrome =
+            if (wide) {
+                WideChrome.of(
+                    maxWidth - with(density) { bars.getLeft(density, direction).toDp() },
+                    maxHeight - with(density) { top.toDp() },
+                )
+            } else {
+                null
+            }
+        val margin = with(density) { Layout.screenMargin.toPx() }
+        val width = with(density) { maxWidth.toPx() }
+        val height = with(density) { maxHeight.toPx() }
+        val area =
+            if (wide) {
+                Rect(
+                    left = bars.getLeft(density, direction) + with(density) { SideToolbarSpace.toPx() },
+                    top = top + with(density) { WideImageAreaTop.toPx() },
+                    right = width - margin,
+                    bottom = height - bottomInset - with(density) { WideImageAreaBottom.toPx() },
+                )
+            } else {
+                Rect(
+                    left = margin + WindowInsets.navigationBars.getLeft(density, direction),
+                    top = top + with(density) { ImageAreaTop.toPx() },
+                    right = width - margin - WindowInsets.navigationBars.getRight(density, direction),
+                    bottom = height - bottomInset - with(density) { ImageAreaBottom.toPx() },
+                )
+            }
+        ReadyCanvas(
+            state = state,
+            images = images,
+            comparing = comparing,
+            area = area,
+            loupeTop = top.toFloat(),
+            viewState = viewState,
+            toolState = toolState,
+            pixels = pixels,
+            rulerState = rulerState,
+            editState = editState,
+            actions = actions,
+        )
+        val matchAngle =
+            liveMatchAngle(
+                state,
+                rulerState,
+                viewState,
+                CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform)),
+            )
+        ReadyChrome(
+            state = state,
+            comparing = comparing,
+            viewState = viewState,
+            rulerState = rulerState,
+            editState = editState,
+            matchAngle = matchAngle,
+            actions = actions,
+            wide = chrome,
+        )
     }
 }
 
@@ -703,16 +806,18 @@ private fun ReadySheets(
     onHintDismiss: () -> Unit,
     actions: EditorActions,
     snackbar: SnackbarHostState,
+    wide: Boolean,
 ) {
-    // The eyedropper hides the sheet it came from without closing it, so the style step stays open
-    if (!state.pickingColour) {
-        when (state.sheet) {
+    // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
+    // of the image and stays
+    if (wide || !state.pickingColour) {
+        when (state.sheet ?: EditorSheet.Layers.takeIf { wide }) {
             EditorSheet.History -> {
-                HistorySheet(state.history, actions.onHistoryStepClick, actions.onSheetDismiss)
+                HistorySheet(state.history, actions.onHistoryStepClick, actions.onSheetDismiss, inPanel = wide)
             }
 
             EditorSheet.Brush -> {
-                BrushSheet(state.brush, actions.brush.copy(onDismiss = actions.onSheetDismiss))
+                BrushSheet(state.brush, actions.brush.copy(onDismiss = actions.onSheetDismiss), inPanel = wide)
             }
 
             EditorSheet.Layers -> {
@@ -724,6 +829,7 @@ private fun ReadySheets(
                     onTemplatesClick = actions.templates.onTemplatesClick,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
+                    inPanel = wide,
                 )
             }
 
@@ -734,6 +840,7 @@ private fun ReadySheets(
                     actions = actions.templates,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
+                    inPanel = wide,
                 )
             }
 
@@ -744,6 +851,7 @@ private fun ReadySheets(
                         recentColours = state.recentColours,
                         showHint = showHint,
                         actions = actions.style.copy(onHintDismiss = onHintDismiss, onDismiss = actions.onSheetDismiss),
+                        inPanel = wide,
                     )
                 }
             }
@@ -753,6 +861,13 @@ private fun ReadySheets(
             }
         }
     }
+}
+
+@Composable
+private fun ReadyDialogs(
+    state: EditorUiState.Ready,
+    actions: EditorActions,
+) {
     when (val dialog = state.dialog) {
         is EditorDialog.CloseConfirm -> {
             CloseConfirmDialog(dialog.layerCount, actions.onCloseConfirm, actions.onDialogDismiss)
@@ -793,18 +908,42 @@ private fun ReadyChrome(
     editState: CanvasEditState,
     matchAngle: Int?,
     actions: EditorActions,
+    wide: WideChrome?,
 ) {
-    Box(Modifier.fillMaxSize()) {
+    val bars = WindowInsets.barsAndCutout
+    val zoomChip: @Composable () -> Unit = {
+        ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
+    }
+    val toolbar: @Composable () -> Unit = {
+        EditorToolbar(
+            tool = state.tool,
+            newLayerStyle = state.newLayerStyle,
+            onStyleClick = actions.onStyleClick,
+            rulerOn = state.ruler.isOn,
+            onRulerClick = actions.ruler.onToggle,
+            onToolSelect = actions.onToolSelect,
+            onCropClick = actions.crop.onCropClick,
+            vertical = wide != null,
+        )
+    }
+    Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Left)) else Modifier)) {
+        val top =
+            if (wide != null) {
+                Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Top)).padding(top = Spacing.s8)
+            } else {
+                Modifier.windowInsetsPadding(WindowInsets.statusBars)
+            }
         Column(
             modifier =
-                Modifier
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = Layout.screenMargin),
+                top.padding(
+                    start = if (wide?.toolbarBesideBar == true) SideToolbarSpace else Layout.screenMargin,
+                    end = Layout.screenMargin,
+                ),
         ) {
             EditorTopBar(
                 undo = state.history.undo,
                 redo = state.history.redo,
-                layerCount = state.layerCount,
+                layerCount = if (wide == null) state.layerCount else null,
                 comparing = comparing,
                 onCloseClick = actions.onCloseClick,
                 onUndoClick = actions.onUndoClick,
@@ -814,13 +953,12 @@ private fun ReadyChrome(
                 onCompareChange = actions.onCompareChange,
                 onLayersClick = actions.onLayersClick,
                 onExportClick = actions.onExportClick,
+                zoom = zoomChip.takeIf { wide?.zoomInBar == true },
             )
-            Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
-            ZoomChip(
-                zoomPercent = viewState.zoomPercent,
-                rotation = viewState.rotationShown,
-                onClick = viewState::reset,
-            )
+            if (wide?.zoomInBar != true) {
+                Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
+                zoomChip()
+            }
         }
         if (comparing) {
             ComparePill(
@@ -828,8 +966,18 @@ private fun ReadyChrome(
                     Modifier
                         .align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(top = ComparePillTop),
+                        .padding(start = if (wide != null) SideToolbarSpace else Spacing.s0, top = ComparePillTop),
             )
+        }
+        if (wide != null && !state.pickingColour) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .windowInsetsPadding(bars.only(WindowInsetsSides.Vertical))
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Layout.screenMargin, vertical = Spacing.s8),
+            ) { toolbar() }
         }
         val bottom =
             Modifier
@@ -839,9 +987,15 @@ private fun ReadyChrome(
                     WindowInsets.navigationBars
                         .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                         .union(WindowInsets(bottom = Sizes.bottomInset)),
-                )
+                ).padding(start = if (wide != null) SideToolbarSpace - Layout.screenMargin else Spacing.s0)
+        val strip =
+            Modifier
+                .padding(horizontal = Layout.screenMargin)
+                .then(if (wide != null) Modifier.widthIn(max = Layout.editorContentWidth) else Modifier)
         if (state.pickingColour) {
-            EyedropperStrip(onCancel = actions.onColourPickCancel, modifier = bottom.padding(horizontal = Layout.screenMargin))
+            Box(bottom, contentAlignment = Alignment.Center) {
+                EyedropperStrip(onCancel = actions.onColourPickCancel, modifier = strip)
+            }
         } else {
             Column(
                 modifier = bottom,
@@ -854,14 +1008,14 @@ private fun ReadyChrome(
                         liveAngle = matchAngle.takeIf { rulerState.match != null },
                         lift = ruler.matchAngleLift,
                         onCancel = actions.ruler.onMatchAngleCancel,
-                        modifier = Modifier.padding(horizontal = Layout.screenMargin),
+                        modifier = strip,
                     )
                 }
                 val selection = state.selection
                 val layer = selection.layer?.takeIf { it.layer != null }
                 val layerActions = layer?.let { actions.layers.forLayer(it.id) }
                 if (layer != null && layerActions != null && layer.adjustOpen) {
-                    AdjustPanel(layer, layerActions, Modifier.padding(horizontal = Layout.screenMargin))
+                    AdjustPanel(layer, layerActions, strip)
                 }
                 // Frames 22 and 23 put the chip 6 above the options row, closer than the row is to the toolbar
                 Column(
@@ -870,11 +1024,10 @@ private fun ReadyChrome(
                 ) {
                     val review = state.templates.review
                     val offer = state.templates.offer
-                    val chip = Modifier.padding(horizontal = Layout.screenMargin)
                     when {
                         comparing -> Unit
-                        review != null -> TemplateReviewStrip(review, actions.templates, chip)
-                        offer != null -> TemplateOfferStrip(offer, actions.templates, chip)
+                        review != null -> TemplateReviewStrip(review, actions.templates, strip)
+                        offer != null -> TemplateOfferStrip(offer, actions.templates, strip)
                     }
                     when {
                         layer != null && layerActions != null -> {
@@ -913,15 +1066,7 @@ private fun ReadyChrome(
                         }
                     }
                 }
-                EditorToolbar(
-                    tool = state.tool,
-                    newLayerStyle = state.newLayerStyle,
-                    onStyleClick = actions.onStyleClick,
-                    rulerOn = ruler.isOn,
-                    onRulerClick = actions.ruler.onToggle,
-                    onToolSelect = actions.onToolSelect,
-                    onCropClick = actions.crop.onCropClick,
-                )
+                if (wide == null) toolbar()
             }
         }
     }

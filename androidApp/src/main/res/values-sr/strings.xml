@@ -4,6 +4,7 @@
     <string name="action_about">О апликацији</string>
     <string name="action_settings">Подешавања</string>
     <string name="action_cancel">Откажи</string>
+    <string name="action_close">Затвори</string>
     <string name="action_dismiss">Одбаци</string>
     <string name="start_title">Изаберите слику за цензуру</string>
     <string name="start_body">Прекријте имена, лица и бројеве, па сачувајте или поделите резултат</string>

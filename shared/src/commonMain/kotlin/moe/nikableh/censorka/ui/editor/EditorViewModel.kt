@@ -138,6 +138,8 @@ class EditorViewModel(
      */
     fun onCloseClicked() {
         if (controls.value.closing) return
+        // A style sheet can stay open beside the image, and its changes count as unexported too
+        leaveSheet()
         val draft = openDraft() ?: return
         if (draft.hasUnexportedChanges) {
             controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
@@ -276,6 +278,9 @@ class EditorViewModel(
 
     /** [width] in image pixels, or in dp while the brush keeps a fixed size on screen. Clamped to [Brush]'s limits. */
     fun onBrushWidthChanged(width: Float) = editBrush { it.copy(width = Brush.coerceWidth(width)) }
+
+    /** The `[` and `]` keys. */
+    fun onBrushStepped(larger: Boolean) = editBrush { it.stepped(larger) }
 
     fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
 
@@ -563,20 +568,23 @@ class EditorViewModel(
     /**
      * An arrow of frame 19 moved the selected layer by [delta] pixels in the image as shown, after flips, turns and
      * straighten, so Left moves it left on screen while the view is not turned. 1 per tap, [LayerSelection.LONG_NUDGE]
-     * on long press. Each nudge is one step.
+     * on long press. Each nudge is one step. One that [continues] a held arrow key grows the key's step instead.
      */
-    fun onLayerNudged(delta: Point) {
+    fun onLayerNudged(
+        delta: Point,
+        continues: Boolean = false,
+    ) {
         val document = openDraft()?.history?.document ?: return
         val layer = controls.value.selectedLayer?.let(::editableLayer) ?: return
         if (!delta.isFinite) return
         val move = shownDeltaToSource(delta, document.imageSize, document.transform)
         val moved = nudge(layer, move.x, move.y)
         if (moved.reach is EditReach.None) return
+        val label = HistoryLabel.Move(layer.ref)
         changeHistory {
-            it.record(
-                HistoryLabel.Move(layer.ref),
-                it.document.updateLayer(layer.id) { old -> old.copy(shape = moved.value.shape) },
-            )
+            val next = it.document.updateLayer(layer.id) { old -> old.copy(shape = moved.value.shape) }
+            val held = continues && it.steps[it.current].label == label
+            (if (held) it.undo() else it).record(label, next)
         }
     }
 
@@ -913,6 +921,9 @@ class EditorViewModel(
 
     /** A layer selection and a live selection never exist at once, so selecting a layer drops the live selection. */
     private fun selectLayer(id: LayerId?) {
+        // Beside the image a Change style sheet stays open, and it must not go on changing the layer selected before
+        val styled = (controls.value.sheet as? EditorSheet.LayerStyle)?.layerId
+        if (id != null && styled != null && id != styled) leaveSheet()
         controls.update {
             when {
                 id == null -> it.copy(selectedLayer = null, adjustOpen = false)

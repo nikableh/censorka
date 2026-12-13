@@ -67,9 +67,11 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.export.ExportDialog
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
+import moe.nikableh.censorka.ui.pageWidth
 import kotlin.math.roundToInt
 
 data class ExportActions(
@@ -112,7 +114,10 @@ fun ExportScreen(
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-                ExportHeader(onBack = actions.onBack, modifier = Modifier.padding(horizontal = Layout.screenMargin))
+                ExportHeader(
+                    onBack = actions.onBack,
+                    modifier = Modifier.pageWidth(WindowInsets.barsAndCutout).padding(horizontal = Layout.screenMargin),
+                )
                 when (state) {
                     // Reading the draft takes a moment, and the header alone avoids a flash of an empty page
                     ExportUiState.Loading -> {}
@@ -199,6 +204,7 @@ private fun ExportContent(
             modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .pageWidth(WindowInsets.barsAndCutout)
                 .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s14, bottom = Spacing.s14),
         verticalArrangement = Arrangement.spacedBy(Spacing.s14),
     ) {
@@ -487,7 +493,7 @@ private fun ExportActionRow(
     Column(
         modifier =
             Modifier
-                .fillMaxWidth()
+                .pageWidth(WindowInsets.barsAndCutout)
                 .windowInsetsPadding(
                     WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
                 ).padding(horizontal = Layout.screenMargin),

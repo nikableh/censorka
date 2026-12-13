@@ -39,8 +39,9 @@ fun BrushSheet(
     brush: Brush,
     actions: BrushSheetActions,
     modifier: Modifier = Modifier,
+    inPanel: Boolean = false,
 ) {
-    EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier) {
+    EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = inPanel) {
         SheetTitle(stringResource(R.string.brush_title))
         BrushPreview(brush, Modifier.padding(top = Spacing.s16))
         val sizeLabel = stringResource(R.string.brush_size)

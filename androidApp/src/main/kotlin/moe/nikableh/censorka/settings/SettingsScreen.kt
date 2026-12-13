@@ -56,8 +56,10 @@ import moe.nikableh.censorka.ui.PageTopBar
 import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
+import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
+import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import kotlin.math.roundToInt
@@ -120,7 +122,8 @@ fun SettingsScreen(
                     .verticalScroll(scroll)
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
-                    ).padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s8),
+                    ).pageWidth(WindowInsets.barsAndCutout)
+                    .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s8),
             verticalArrangement = Arrangement.spacedBy(Spacing.s24),
         ) {
             SettingsContent(state = state, actions = actions)
@@ -352,6 +355,7 @@ private fun saveTargetSupporting(target: SaveTarget) =
     )
 
 @Preview(widthDp = 390, heightDp = 844)
+@Preview(widthDp = 1280, heightDp = 800)
 @Composable
 private fun SettingsScreenPreview() {
     CensorkaTheme(darkTheme = false) {

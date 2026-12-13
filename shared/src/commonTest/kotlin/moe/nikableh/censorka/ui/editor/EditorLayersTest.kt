@@ -505,4 +505,20 @@ class EditorLayersTest {
             advanceUntilIdle()
             assertNull(editor.selected())
         }
+
+    @Test
+    fun aHeldArrowKeyIsOneStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            val before = editor.ready().history.current
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            repeat(4) { editor.viewModel.onLayerNudged(Point(1f, 0f), continues = true) }
+            advanceUntilIdle()
+            assertEquals(small.translated(Point(5f, 0f)), editor.layer(three).shape)
+            assertEquals(before + 1, editor.ready().history.current)
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            advanceUntilIdle()
+            assertEquals(before + 2, editor.ready().history.current)
+        }
 }

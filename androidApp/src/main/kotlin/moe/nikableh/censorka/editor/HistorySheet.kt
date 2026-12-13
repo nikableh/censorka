@@ -40,8 +40,9 @@ fun HistorySheet(
     onStepClick: (Int) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    inPanel: Boolean = false,
 ) {
-    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+    EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, inPanel = inPanel) {
         SheetTitle(stringResource(R.string.history_title))
         Text(
             text = stringResource(R.string.history_subtitle),

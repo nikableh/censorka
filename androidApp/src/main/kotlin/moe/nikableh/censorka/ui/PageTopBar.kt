@@ -51,6 +51,7 @@ fun PageTopBar(
                 .fillMaxWidth()
                 .background(container)
                 .windowInsetsPadding(WindowInsets.statusBars)
+                .pageWidth(WindowInsets.barsAndCutout)
                 .height(Sizes.bar)
                 .padding(start = Spacing.s4, end = Spacing.s16),
         verticalAlignment = Alignment.CenterVertically,

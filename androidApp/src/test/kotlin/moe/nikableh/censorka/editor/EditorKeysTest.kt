@@ -1,0 +1,118 @@
+package moe.nikableh.censorka.editor
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.test.withKeysDown
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.screens.EditorFixtures
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.WindowLayout
+import moe.nikableh.censorka.ui.editor.EditorDialog
+import moe.nikableh.censorka.ui.editor.EditorUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w1280dp-h800dp-mdpi")
+class EditorKeysTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val viewState = CanvasViewState()
+    private val done = mutableListOf<String>()
+
+    private fun show(state: EditorUiState.Ready) {
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                EditorScreen(
+                    state = state,
+                    images = null,
+                    comparing = false,
+                    viewState = viewState,
+                    actions =
+                        EditorActions(
+                            onUndoClick = { done += "undo" },
+                            onRedoClick = { done += "redo" },
+                            onBrushStep = { larger -> done += if (larger) "wider" else "narrower" },
+                            ruler = RulerActions(onToggle = { done += "ruler" }),
+                            layers = LayerActions(onNudge = { done += "nudge ${it.x} ${it.y}" }),
+                        ),
+                    layout = WindowLayout.Wide,
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun keysDoWhatTheButtonsDo() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers))
+        compose.onRoot().performKeyInput {
+            withKeyDown(Key.CtrlLeft) { pressKey(Key.Z) }
+            withKeysDown(listOf(Key.CtrlLeft, Key.ShiftLeft)) { pressKey(Key.Z) }
+            pressKey(Key.R)
+            pressKey(Key.LeftBracket)
+            pressKey(Key.RightBracket)
+            // Nothing is selected, so there is nothing to move
+            pressKey(Key.DirectionLeft)
+        }
+        assertEquals(listOf("undo", "redo", "ruler", "narrower", "wider"), done)
+    }
+
+    @Test
+    fun keysWaitForADialog() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, dialog = EditorDialog.RulerAngle("0", Availability.Available)))
+        compose
+            .onAllNodes(
+                androidx.compose.ui.test
+                    .isRoot(),
+            )[0]
+            .performKeyInput { pressKey(Key.R) }
+        assertTrue(done.isEmpty())
+    }
+
+    @Test
+    fun theWheelZoomsAboutThePointer() {
+        show(EditorFixtures.ready(EditorFixtures.empty))
+        val at = Offset(300f, 300f)
+        compose.onRoot().performMouseInput {
+            moveTo(at)
+            scroll(-4f)
+        }
+        compose.waitForIdle()
+        assertEquals(2f, viewState.zoom, 0.01f)
+        compose.onRoot().performMouseInput { scroll(4f) }
+        compose.waitForIdle()
+        assertEquals(1f, viewState.zoom, 0.01f)
+        assertEquals(0f, viewState.pan.getDistance(), 0.1f)
+    }
+
+    @Test
+    fun drawingLeavesTheKeysWorking() {
+        show(EditorFixtures.ready(EditorFixtures.empty))
+        compose.onRoot().performTouchInput {
+            down(Offset(400f, 400f))
+            moveTo(Offset(500f, 420f))
+            up()
+        }
+        compose.onRoot().performKeyInput { pressKey(Key.RightBracket) }
+        assertEquals(listOf("wider"), done)
+    }
+}

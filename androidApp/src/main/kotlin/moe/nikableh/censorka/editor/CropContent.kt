@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -83,6 +84,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.EndWrapRow
+import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.CropState
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -108,7 +110,8 @@ data class CropActions(
 
 /**
  * Frame 12. The image turns, flips and straightens under a crop frame that stays upright, with handles on its corners
- * and sides. [source] is the image with its layers before any transform, so the buttons need no new render.
+ * and sides. [source] is the image with its layers before any transform, so the buttons need no new render. In a [wide]
+ * window the controls fill the side panel.
  */
 @Composable
 fun CropContent(
@@ -117,7 +120,28 @@ fun CropContent(
     source: ImageBitmap?,
     actions: CropActions,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
+    if (wide) {
+        Row(modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Left))
+                    .padding(top = Spacing.s8),
+            ) {
+                CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
+                Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, actions.onRectChange) }
+            }
+            SidePanel {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Sizes.bottomInset),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) { CropControls(crop, actions) }
+            }
+        }
+        return
+    }
     Column(
         modifier =
             modifier

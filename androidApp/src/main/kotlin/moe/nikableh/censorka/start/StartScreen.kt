@@ -48,6 +48,8 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
@@ -76,7 +78,7 @@ fun StartScreen(
                             WindowInsets.navigationBars
                                 .only(WindowInsetsSides.Bottom)
                                 .union(WindowInsets(bottom = Sizes.bottomInset)),
-                        ),
+                        ).pageWidth(WindowInsets.barsAndCutout),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 val withCard = card != null || state.crashCard
@@ -247,6 +249,7 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@Preview(widthDp = 1280, heightDp = 800)
 @Composable
 private fun StartScreenPreview(
     @PreviewParameter(StartStateProvider::class) state: StartUiState,
