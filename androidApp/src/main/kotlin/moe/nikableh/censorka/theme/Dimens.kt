@@ -257,7 +257,7 @@ object SpecGaps {
     val layerKnob = 16.dp
     val layerOutlineGap = 3.dp
 
-    /** The name pill of frame 10 has no width. Past this a long name ends in an ellipsis so the buttons stay on screen. */
+    /** The name pill of frame 10 has no width. The row scrolls, so this only limits how far a long name pushes the buttons. */
     val layerPillMaxWidth = 160.dp
 
     /** Frame 21's template tile is 40 by 52. The width is `size.sheetRowThumbnail`, the height has no token. */
