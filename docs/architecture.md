@@ -358,7 +358,7 @@ F-Droid's docs say `baseline.prof` is not always deterministic. If F-Droid's bui
 
 | Sift mistake | Covered by |
 |---|---|
-| One huge ViewModel handed to every screen | One ViewModel per screen, screens take state. The editor's own is still too long |
+| One huge ViewModel handed to every screen | One ViewModel per screen, screens take state. |
 | One `SnackbarHostState` shared across screens | Per-screen host and message |
 | `object` singletons, main thread by comment | Classes in the Metro graph, injected scopes and dispatchers |
 | Non-observable data read in composition | Everything the UI reads comes through `StateFlow` |
@@ -371,7 +371,7 @@ F-Droid's docs say `baseline.prof` is not always deterministic. If F-Droid's bui
 | Gradle task reading AGP intermediates | Not copied. Recheck only if the API 37 install issue shows up |
 | Broad `configChanges` | Not used. State survives through ViewModels, saved state and the draft |
 | Unsaved hand-built back stack | Navigation 3 with `rememberNavBackStack` |
-| 1,000-line screen files | Missed for the editor, see [code-map.md](code-map.md#files-that-are-too-long). `ProjectRulesTest` now caps every source file outside the tests |
+| 1,000-line screen files | One file per screen, with its sheets, dialogs and overlays in files of their own. The editor is still long, see [code-map.md](code-map.md#the-long-editor-files) |
 | State mirrored between a `View` and Compose | Compose gestures only |
 | Storage importer that lost data | Draft format contract and fixtures from the first release |
 | No lint, no PR CI | CI on every push and pull request |

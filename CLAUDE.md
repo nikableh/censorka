@@ -22,18 +22,15 @@ The six milestones in docs/architecture.md are done. Work from here is changes t
 - Replace, do not add beside. Remove the code, strings, tests and doc lines the change makes obsolete
 - A bug fix comes with a test that failed before it. New logic goes in `shared` with a `commonTest`
 - Add no layer, option or interface that nothing uses yet
+- Judge a file by what it does, not by its length. One algorithm or one screen can be long. Split a file when it holds concerns that change for different reasons
 - For a change to what the user sees, record the screenshots and look at every one that changed
 - Update docs/architecture.md in the same commit when a decision changes, and docs/code-map.md when things move. Correct the line that is now wrong wherever it stands. Do not append a dated note under it
 
-## Who decides
+## When the spec is wrong
 
-The user decides direction: what the app does, what is in scope, how it looks, and anything that breaks a format. When the spec contradicts itself, a frame contradicts it or a request conflicts with a product decision in it, say what you found, what the doc says and the options, then wait. Update the doc once they decide. A request that only changes how something works, with a clear result in mind, is the decision. Build it and correct the doc.
+Stop and report. That covers a check that disagrees with docs/architecture.md, a design frame that contradicts it, and a decision it does not cover. Give what you found, what the doc says and the options, then wait for the user. Update the doc once they decide.
 
-Operational details are yours: thresholds, names, test cases, internal structure. Decide, record it where it matters and mention it in a line at most.
-
-Looks and common sense come before the Material 3 spec. When a request breaks M3, say so in one line and build it anyway. Never squeeze spacing or drop text to make a page fit. Pages scroll.
-
-Never build anything listed under "Not in scope", even as a stub. An entry in "Ideas for later" needs a plan the user has agreed to first.
+Never build anything listed under "Not in scope", even as a stub.
 
 ## Rules that are easy to break
 
@@ -46,7 +43,7 @@ Never build anything listed under "Not in scope", even as a stub. An entry in "I
 - No hardcoded dispatchers, no `GlobalScope`, no coroutines launched in `init`
 - Constructor injection everywhere. Graphs, bindings and providers live in graph files. Outside them, Metro appears only as `@Inject` on a constructor, the `Application` creating the graph, and the metrox ViewModel factory and `metroViewModel()` in the app
 - No raw colour, `dp` or `sp` in a screen. Use the theme tokens
-- `ProjectRulesTest` enforces several of these and a 700 line limit per source file outside the tests. When it fails, change the code. Never raise a limit or add an exception to pass
+- `ProjectRulesTest` enforces several of these. When it fails, change the code, not the test
 - The design side owns docs/theme.md and docs/theme-tokens.json. Never edit them from app work. Use the nearest token first. When a screen really needs a value no token has, report it to the user, who passes it to the Designer session
 - No `INTERNET` permission, no Google Play libraries, no Firebase. A CI check fails on `INTERNET` in the merged manifest
 - `draft.json`, `templates.json` and the settings file are contracts. A format change bumps `formatVersion`, reads older versions with defaults and adds a fixture

@@ -38,7 +38,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 
 ## What the build checks
 
-- `ProjectRulesTest` reads the source and fails on raw sizes and colours in screens, a ViewModel outside a Route, Android or Compose imports in `commonMain`, event streams, hardcoded dispatchers and files that grow too long
+- `ProjectRulesTest` reads the source and fails on raw sizes and colours in screens, a ViewModel outside a Route, Android or Compose imports in `commonMain`, event streams and hardcoded dispatchers
 - `ThemeTokensTest` compares the Kotlin theme with `theme-tokens.json`
 - `AccessibilityTest` checks labels and touch targets on the main screens
 - `MetadataStripTest` parses exported files and fails on any metadata
@@ -47,6 +47,6 @@ Where things are and how a change goes through the code. The reasons are in [arc
 
 Nothing checks how a screen looks. Record the screenshots and look at the ones that changed.
 
-## Files that are too long
+## The long editor files
 
-`EditorViewModel.kt`, `EditorScreen.kt`, `EditorChrome.kt`, `OutlineOffset.kt` and `SelectionChrome.kt` are over the 700 line limit in `ProjectRulesTest`, which holds them at a ceiling. `OutlineOffset.kt` is one algorithm and can stay. The editor files hold several tools each. Put new logic for a tool in a file of its own. A change of a few lines fits under the ceiling. A bigger one moves that tool out first, in its own commit, and lowers the ceiling. Never raise it.
+`EditorViewModel.kt` and `EditorScreen.kt` are each over 1,000 lines, because the editor is one screen with many tools. The ViewModel has a section per tool over one shared state. When a change adds a lot to one tool, look first at moving that tool into a file of its own. Length alone is no reason to split.

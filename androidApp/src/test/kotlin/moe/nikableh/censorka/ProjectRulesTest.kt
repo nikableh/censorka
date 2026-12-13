@@ -47,17 +47,6 @@ class ProjectRulesTest {
             )
     }
 
-    @Test
-    fun filesStayShort() {
-        val long =
-            (common + platform + app).mapNotNull { file ->
-                val lines = file.readLines().size
-                val limit = CEILINGS[file.name] ?: MAX_LINES
-                if (lines > limit) "${file.name} has $lines lines, the limit is $limit" else null
-            }
-        assertTrue("Move one concern out, see docs/code-map.md\n" + long.joinToString("\n"), long.isEmpty())
-    }
-
     private fun sources(path: String): List<File> {
         val files = File(path).walk().filter { it.extension == "kt" }.toList()
         assertTrue("No sources in $path", files.isNotEmpty())
@@ -75,19 +64,5 @@ class ProjectRulesTest {
                 }
             }
         assertTrue(advice + "\n" + found.joinToString("\n"), found.isEmpty())
-    }
-
-    private companion object {
-        const val MAX_LINES = 700
-
-        /** Files that were already longer. These only go down. */
-        val CEILINGS =
-            mapOf(
-                "EditorViewModel.kt" to 1500,
-                "EditorScreen.kt" to 1150,
-                "OutlineOffset.kt" to 1050,
-                "EditorChrome.kt" to 930,
-                "SelectionChrome.kt" to 750,
-            )
     }
 }
