@@ -1,6 +1,6 @@
 # Censorka architecture decisions
 
-Draft of 2026-12-10, checked against the design canvas notes and [theme.md](theme.md) on 2026-12-11. Milestone 1 (Bootstrap) was built on 2026-12-11, see [Bootstrap results](#bootstrap-results).
+Decided on 2026-12-10 and built from 2026-12-11 to 2026-12-13.
 
 This file merges two research reports into one set of decisions. The evidence stays in the reports, and each decision links to the section that backs it.
 
@@ -9,13 +9,13 @@ This file merges two research reports into one set of decisions. The evidence st
 
 Each decision is tagged with where it lives. **shared** is the KMP logic library, **app** is the Android client and **build** is Gradle and CI.
 
-## For the agent implementing this
+## How to read this
 
-This doc, the design canvas and [theme.md](theme.md) are the spec. Build in the order of [Build order](#build-order), one milestone at a time.
+All six milestones of [Build order](#build-order) are done. The sections up to "To confirm" are the rules and decisions. The "results" sections are what was built and why. They win where the two differ, and the older line should then be corrected. [code-map.md](code-map.md) says where the code is.
 
-When something in this doc turns out to be wrong, stop and report it instead of working around it. That covers a bootstrap check that disagrees with the doc (an API level, a library version, photo picker behaviour), a design frame that contradicts the doc, and a decision the doc does not cover. Say what you found, what the doc says, and the options. Then wait for the user, and update this doc once they decide. The sections marked as inference are proposals, and an implementation reason to change them is worth reporting too.
+Sections marked as inference started as proposals, and the results sections say what became of them. [Not verified](#not-verified) lists what nobody has checked yet.
 
-Two things are never decided by the implementing agent. Nothing in [Not in scope](#not-in-scope) gets built, and nothing is pushed, published or sent anywhere without the user saying so.
+Nothing in [Not in scope](#not-in-scope) gets built. The working rules are in [CLAUDE.md](../CLAUDE.md).
 
 ## What Censorka is, as far as architecture cares
 
@@ -71,12 +71,12 @@ Raised by the user on 2026-12-13. Each needs planning and the user's decision fi
 
 - The Screens page is the spec. Frames are 390 by 844 px, and 1 px there is 1 dp. Each frame exists in dark (`Name.dc.html`) and light (`NameLight.dc.html`). Light frames sit on the left, dark ones 3070 px to the right
 - The sticky note under each frame says how it behaves. Notes that say "my addition" or "my proposal" were accepted along with the frame unless this doc says otherwise
-- Frames to build, by number: 1 start, 2 editor, 3 style, 4 brush, 5 to 7 ruler, 8 and 9 selection, 10 and 11 layers, 12 crop, 13 export, 14 to 14d settings, 15 restore card, 16 loupe, 17 compare, 18 snap to layers, 19 layer adjust, 20 layer menu, 21 to 23 templates, 24 to 27 save location, 28 crash report card, 29 damaged draft, 30 save failed, 31 history, 32 to 35 colour and stroke style, 36 to 41 dialogs and menus, 42 and 43 settings dialogs, 44 and 44b About, 45 snap step menu, 46 start without a clipboard image, 47 template review warning
+- Frames by number, all built. Frame 4 still drew a Tip control when last read, and the user removed that control on 2026-12-13: 1 start, 2 editor, 3 style, 4 brush, 5 to 7 ruler, 8 and 9 selection, 10 and 11 layers, 12 crop, 13 export, 14 to 14d settings, 15 restore card, 16 loupe, 17 compare, 18 snap to layers, 19 layer adjust, 20 layer menu, 21 to 23 templates, 24 to 27 save location, 28 crash report card, 29 damaged draft, 30 save failed, 31 history, 32 to 35 colour and stroke style, 36 to 41 dialogs and menus, 42 and 43 settings dialogs, 44 and 44b About, 45 snap step menu, 46 start without a clipboard image, 47 template review warning
 - The "Home screen options" page holds rejected start screens. Only H was chosen, and it is frame 1. The "Icon animation" page holds splash options. Only F, tilt and land at 940 ms, was chosen. Nothing else on those two pages gets built
 - The "Theme" page draws the tokens from [theme-tokens.json](theme-tokens.json). The JSON wins if the two disagree
 - Chromebook and wide layouts are not drawn. Build them from the text in [Android app](#android-app) after the phone layout works
 
-**Branding.** [branding/](../branding/) holds the finished icon. Copy `branding/android/res/` into the app's `res/`. It has the adaptive icon with a monochrome layer for themed icons and the background colour. `minSdk` is 33, so delete the `mipmap-*dpi` PNG fallbacks. [branding/README.md](../branding/README.md) lists the store and web files, including the 512 px Play icon. The splash animation is not in `branding/` yet. Build it as an animated vector drawable from frame F on the Icon animation page, ending on the static icon. [design/icon-animations.mp4](../design/icon-animations.mp4) is a recording of the options.
+**Branding.** [branding/](../branding/) holds the finished icon. The app's `res/` has a copy of the adaptive icon from `branding/android/res/`, with its monochrome layer, in `res/mipmap` for the reason under **Adaptive icon folder** in [Theme and shell results](#theme-and-shell-results). [branding/README.md](../branding/README.md) lists the store and web files, including the 512 px Play icon. The splash animation is an animated vector drawable in the app, drawn from frame F on the Icon animation page. [design/icon-animations.mp4](../design/icon-animations.mp4) is a recording of the options.
 
 ## Top decisions
 
@@ -105,7 +105,7 @@ Raised by the user on 2026-12-13. Each needs planning and the user's decision fi
 | Domain layer | The rewrite's full use-case layer was judged over-built for its size | Optional, add when logic is reused or a ViewModel grows | A `domain` package in `shared` for the document model, layer geometry, undo history and export planning. No use-case class per action | That logic is real, pure and worth testing alone. Thin pass-through use cases add files and nothing else |
 | Process-scoped work | `MoveRunner` outlived the ViewModel, with a foreground service as a hint | Long work in an injected app scope, WorkManager only if it must survive process death | Export runs in the injected app scope. No service, no WorkManager | Export of one image is short. The autosave draft already covers process death |
 | Adaptive layout | `BoxWithConstraints` and a 600dp margin helper only | Window size classes, `NavigationSuiteScaffold`, list-detail scenes, Play Tier 3 from April 2027 | Google | Sift was thin here, and Chromebook support is a stated goal |
-| Navigation | Hand-built back stack, lost on process death. The rewrite used Navigation 3 with a `Navigator` seam | Navigation 3 | Navigation 3 with the rewrite's small `Navigator` interface. Keys stay in the app | Each future client owns its own navigation |
+| Navigation | Hand-built back stack, lost on process death. The rewrite used Navigation 3 with a `Navigator` seam | Navigation 3 | Navigation 3. `CensorkaNavigation` edits the back stack itself, since five screens need no `Navigator` interface. Keys stay in the app | Each future client owns its own navigation |
 | Theme override | Follows system, no switch | A `ThemeMode` enum stored in DataStore, mapped to a color scheme in the app | Google. `ThemeMode { System, Light, Dark }`, default `System` | The design already has the switch. The enum lives in `shared` so a future client reads the same preference without Compose |
 | Strings | Hardcoded English in Kotlin | Resolve strings in the UI layer | `strings.xml` from the first screen, with plurals. Shared code emits keys | Four languages at launch, three of them with more plural forms than English |
 
@@ -126,7 +126,6 @@ censorka/
     src/commonMain/     domain, data, ViewModels, message keys
     src/androidMain/    file paths, image decode and encode, metadata-free writer
     src/commonTest/
-    src/androidHostTest/
   androidApp/           com.android.application: Activity, Compose UI, theme, Nav3, container root
   baselineprofile/      com.android.test, the profile generator and the startup benchmark
   scripts/              the release check the workflow and a local run share
@@ -159,7 +158,7 @@ censorka/
 - Dialogs are a nullable sealed `dialog` field with `onDialogDismissed()`
 - Messages are a nullable `userMessage` field holding a typed key, its arguments and an optional action. The design has two kinds. A transient message times out, like "Saved to Pictures/Censorka" with Open or a deleted template with Undo. A sticky message stays until dismissed, like the album fallback and a failed save. The kind is part of the message, so the UI picks the snackbar duration from it
 - Every action the ViewModel may refuse has an availability value, `Available` or `Unavailable(reason)`, where the reason is a typed message key. Icon buttons show the reason as a tooltip on long press or hover. Text buttons show it under the control, like Overwrite on a HEIC source or a template saved from another image size. This replaces a bare `canX` boolean, because a boolean cannot say why
-- `SavedStateHandle` holds only the minimum input. Everything else reloads from the draft
+- After process death, state reloads from the draft. No ViewModel needs `SavedStateHandle`
 - The app collects with `collectAsStateWithLifecycle()`
 - Compose sees `shared` models as unstable because `shared` does not use the Compose compiler. Strong skipping covers this in most cases. If profiling shows extra recomposition, list the `shared` model packages in a stability configuration file in the app ([Google, quality](research/google-guidance.md#quality))
 
@@ -186,6 +185,8 @@ The design fixes what the model has to hold. How it is split up is still my prop
 - The eyedropper samples what the user sees, redaction layers included, at full image resolution. Smart fill takes the median colour under the region from full resolution source pixels. Both need a full resolution read of a small area, not the downsampled preview
 
 ## Persistence and autosave
+
+Current format versions are `draft.json` 5, `templates.json` 2 and `settings.json` 3. The `FORMAT_VERSION` constants and the fixtures are the authority.
 
 - The draft is a folder in app storage holding a copy of the source image and a `draft.json` with a `formatVersion` field, written with kotlinx.serialization
 - `draft.json` holds the whole undo history, not only the current document: every step's label, the index of the current step, and the steps above it that redo can still reach. Brush and lasso paths can have many points, so each step should not repeat every layer. My proposal is to store each layer revision once, keyed by layer id and revision, and to store each step as its image transform plus a list of those keys. That mirrors how the immutable documents share unchanged layers in memory
@@ -259,15 +260,15 @@ To verify at bootstrap:
 - **Ways in.** The single activity has an `ACTION_SEND` intent filter for `image/*` and handles a share that arrives while it is open through `onNewIntent`. The start screen shows Paste image only while the clipboard holds an image. The app checks with `getPrimaryClipDescription()`, which reads only the MIME type, so Android shows no clipboard toast. It checks again on window focus and from an `OnPrimaryClipChangedListener`, and reports the result to the ViewModel through `onClipboardChanged(hasImage)`. The clipboard is an Android fact, so `shared` only receives it. Open image uses the document picker, `ACTION_OPEN_DOCUMENT` with `image/*`, and takes a persistable read and write grant, so Same folder and Overwrite work for an opened file (decided 2026-12-11)
 - **Launch.** The splash screen API with the tilt and land animated icon (design option F). The launcher icon is Redacted Line as an adaptive icon with a monochrome layer for themed icons
 - **About.** It shows the version name and the commit the build came from. Source code opens https://github.com/nikableh/censorka and Send feedback opens its issues page, both in the browser through `ACTION_VIEW`, which needs no `INTERNET`
-- **Experimental APIs.** Wrap still-experimental expressive components (`LoadingIndicator`, `MaterialShapes`) in thin app components so churn stays in one place
+- **Experimental APIs.** A still-experimental component used in more than one place goes in a thin app component, so churn stays there
 - **Text input.** State-based `TextFieldState` from the first field
-- **Layout.** `FlexBox` and `Grid` instead of `FlowRow` and `constraintlayout-compose`
+- **Layout.** Rows, columns and `FlowRow`. No `constraintlayout-compose`
 - **Adaptive.** Branch on `currentWindowAdaptiveInfoV2().windowSizeClass`. Never lock orientation. Cap content width. On wide windows the bottom toolbar becomes a vertical toolbar on the left, and sheets become a right side panel with layers always open. The ViewModel exposes selection, the app decides pane count. Every gesture has a visible control. Keyboard and mouse get Ctrl+Z and Ctrl+Shift+Z, R for the ruler, `[` and `]` for brush size, arrow keys for nudge and the wheel for zoom, which the design lists as candidates
 - **Edge to edge.** `enableEdgeToEdge()`, `adjustResize`, apply `Scaffold` padding yourself. Splash screen API
 - **Back.** Navigation 3's predictive back. For the editor's unsaved state, use `NavigationBackHandler` with `enabled` driven from state
-- **Motion.** `MaterialTheme.motionScheme` specs, shared elements between the picker and the editor. Honor the animator duration scale the way Sift's `rememberAnimationsOn` did
-- **Accessibility.** Semantics on every custom control, especially layer handles. Automated accessibility checks in Compose tests, plus a manual TalkBack pass before release
-- **Previews.** Every screen, dialog and component has a preview that takes `UiState` directly, in light and dark, phone and tablet sizes
+- **Motion.** Only the splash animation and what Material and Navigation 3 do by default. The plan also had shared elements between the picker and the editor and our own `motionScheme` specs. Neither was built, and no frame draws them
+- **Accessibility.** Semantics on every custom control, especially layer handles. `AccessibilityTest` checks labels and touch targets, and a manual TalkBack pass comes before release
+- **Previews.** Start, its cards, Settings and About have previews. The editor and Export have none, and their screenshot tests show every state instead
 
 ## Languages
 
@@ -275,13 +276,13 @@ Evidence for this section is in [research/languages-and-stores.md](research/lang
 
 - English is the default. Russian, Ukrainian and Serbian ship at launch
 - Serbian is written in both Cyrillic and Latin. Ship both, as `values-sr` (Cyrillic) and `values-b+sr+Latn`. Android never falls back from one script to the other, so every string needs both
-- `androidResources { generateLocaleConfig = true }` with a `resources.properties` setting `unqualifiedResLocale=en`. This puts Censorka in the system's App languages settings with no code. `localeFilters` lists exactly `en`, `ru`, `uk`, `sr` and `b+sr+Latn`, and a check confirms the generated config has those five entries
+- `androidResources { generateLocaleConfig = true }` with a `resources.properties` setting `unqualifiedResLocale=en`. This puts Censorka in the system's App languages settings with no code. `localeFilters` lists exactly `en`, `ru`, `uk`, `sr` and `b+sr+Latn`, which the generated config was checked for by hand once. No test covers it
 - No in-app language list. The Settings screen has a Language row that opens the system's own per-app language page for Censorka, through an intent with `Settings.ACTION_APP_LOCALE_SETTINGS` and the data URI `package:<applicationId>`. The row has no subtitle. Android stores and backs up the choice, and the app keeps no copy. Source: [Settings reference](https://developer.android.com/reference/kotlin/android/provider/Settings) and [app languages guide](https://developer.android.com/guide/topics/resources/app-languages), read 2026-12-10
 - If no activity resolves that intent on some vendor build, fall back to the app's details page with `ACTION_APPLICATION_DETAILS_SETTINGS`
 - The intent needs API 33, which is `minSdk`, so the Language row is always shown
 - Skip `setOverrideLocaleConfig`, the grammatical gender API and Play's automatic string translation
 - Every count uses `<plurals>`. Russian and Ukrainian need the `one`, `few`, `many` and `other` forms, Serbian needs `one`, `few` and `other`, and English needs two. Source: CLDR plural rules
-- Every preview and screenshot test runs in at least one of the long-text languages as well as English, to catch clipped labels
+- The phone screenshots run in Russian as well as English, to catch clipped labels. The wide ones run in Russian only at the smallest size
 - Drafted translations get a native speaker's review before release
 - Store listings for F-Droid live as fastlane metadata in all four languages (see release)
 
@@ -309,8 +310,8 @@ Evidence for this section is in [research/languages-and-stores.md](research/lang
 - History tests that one template apply and one style sheet each undo in one step, and that jumping back keeps the later steps for redo until the next edit. A round trip through `draft.json` keeps every step, its label, the current index and the redo steps
 - Save flow tests against a `FakePhotoSaver` for every `SaveTarget`, including a per-image choice that differs from the Settings default, consent denied, same folder falling back to the album, and an overwrite of a format the app cannot encode
 - A pure function for each piece of geometry (snap, nudge, hit testing), with randomized property tests where a simpler reference exists, as Sift did for its selection grouping
-- Compose UI tests on the v2 APIs, on Robolectric where possible, with `TestFailurePolicy` capturing a screenshot on failure
-- Roborazzi screenshot tests from the previews. This replaces Sift's `previews.py` diff tool with something CI can run
+- Compose UI tests on the v2 APIs, on Robolectric where possible
+- Roborazzi screenshot tests that call the screens with fixtures from `EditorFixtures`. This replaces Sift's `previews.py` diff tool with something CI can run
 - One Macrobenchmark for startup and editor open, on a physical device
 
 ## Release and performance
@@ -357,7 +358,7 @@ F-Droid's docs say `baseline.prof` is not always deterministic. If F-Droid's bui
 
 | Sift mistake | Covered by |
 |---|---|
-| One huge ViewModel handed to every screen | One ViewModel per screen, screens take state |
+| One huge ViewModel handed to every screen | One ViewModel per screen, screens take state. The editor's own is still too long |
 | One `SnackbarHostState` shared across screens | Per-screen host and message |
 | `object` singletons, main thread by comment | Classes in the Metro graph, injected scopes and dispatchers |
 | Non-observable data read in composition | Everything the UI reads comes through `StateFlow` |
@@ -370,7 +371,7 @@ F-Droid's docs say `baseline.prof` is not always deterministic. If F-Droid's bui
 | Gradle task reading AGP intermediates | Not copied. Recheck only if the API 37 install issue shows up |
 | Broad `configChanges` | Not used. State survives through ViewModels, saved state and the draft |
 | Unsaved hand-built back stack | Navigation 3 with `rememberNavBackStack` |
-| 1,000-line screen files | One file per screen, components split out early |
+| 1,000-line screen files | Missed for the editor, see [code-map.md](code-map.md#files-that-are-too-long). `ProjectRulesTest` now caps every source file outside the tests |
 | State mirrored between a `View` and Compose | Compose gestures only |
 | Storage importer that lost data | Draft format contract and fixtures from the first release |
 | No lint, no PR CI | CI on every push and pull request |
@@ -385,7 +386,7 @@ The bootstrap build of 2026-12-11 passed `./gradlew check` with Kotlin 2.5.0, AG
 
 ## To confirm
 
-These are defaults I picked. Change any of them before the bootstrap build.
+Defaults picked before the build. They are all in use now.
 
 - **Module name.** `shared`. JetBrains names a UI-free module `sharedLogic`
 - **File I/O library in `shared`.** Okio, decided at milestone 2 because `datastore-core-okio` needs it. The draft store uses the same library
@@ -441,7 +442,7 @@ From milestone 2, 2026-12-11.
 - **Inert controls.** Paste image and Open image work since milestone 4, and the crash card's Share report and Not now since milestone 5
 - **Default style and Default brush.** They open the sheets of frames 3 and 4, as frame 43's note says, since milestone 6. A sheet writes once when it closes. The eyedropper is left out of the colour row, because Settings has no image to pick from
 - **Adaptive icon folder.** The launcher icon XML lives in `res/mipmap`. In `mipmap-anydpi` AGP 9.5.3 dropped it from the build, and `mipmap-anydpi-v26` fails lint's `ObsoleteSdkInt` at `minSdk` 33
-- **Screenshots.** `./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records 168 images into `androidApp/src/test/screenshots`, fifty-six screens and dialogs in light, dark and Russian. `verifyRoborazzi` is not part of `check`, because images recorded on Windows may differ from a Linux CI run
+- **Screenshots.** `./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records the images in `androidApp/src/test/screenshots`, every phone screen and dialog in light, dark and Russian, plus the wide layouts. `verifyRoborazzi` is not part of `check`, because images recorded on Windows may differ from a Linux CI run
 
 ## Document model results
 
@@ -552,7 +553,7 @@ From milestone 4, 2026-12-11. Calls the doc and the frames left open, each with 
 - **Templates button.** The layers sheet's header has a Templates button next to Save as template, which opens the picker of frame 21. No frame draws it. The chip alone was not enough, because it goes away once the offer is dismissed or used or a template is saved from the image, and an image with no fitting template never gets one, so templates could not be seen, renamed or deleted there. The button always works, also with no layers, with only templates from other sizes and with no templates at all. It is a text button, so Save as template stays the stronger of the two. When the title and both buttons do not fit on one line, the buttons move to a line under the title, and under each other if they still do not fit. The picker replaces the layers sheet, since one sheet is open at a time, so closing it by back, a tap outside or a swipe returns to the editor. Decided 2026-12-11. The alternatives were a Templates screen in Settings, and leaving the chip as the only way in
 - **Template messages in a sheet.** The picker and the layers sheet are their own windows, so while one is open it hosts the snackbar. A delete's Undo stays tappable in the picker, and a failed template save shows in the layers sheet at once. The snackbar sits under the sheet's content, and the sheet grows for it while it shows, so it never covers the title or a row. The alternative was the 100 dp offset over the sheet, which covered the title once one template or none was left. Undo on a message calls only `onUserMessageActionClicked`, which clears the message itself. Calling `onUserMessageShown` as well would mark a save failure as seen and could wipe the restore failure that Undo may raise
 - **Template chips, frames 22 and 23.** The chip sits 6 dp above the options row, as both frames place it, and hides while compare is held. When the text does not fit on one line beside the buttons, as Russian "Шаблон «Shipping label» применён" does not, the buttons move to a line under it and the chip grows, so nothing is cut. Layers in review get frame 23's dashed lime outline 4 dp outside the layer with an ink keyline, through the same outline geometry as a selected layer, and the selected layer shows its own outline instead. The dashes are 6 dp with 5 dp gaps, the match line's, since frame 23 draws a CSS dashed border with no lengths
-- **Crop in the app.** Frame 12 replaces the canvas and chrome while the session is open, and dialogs still show over it. The image is rendered once per session with its layers and no transform, and the turns, flips and straighten of the session map it on screen, so the buttons need no new render. The crop frame stays upright with the image turned under it. A drag on a handle or inside the frame draws `CropEdit.constrained` live in Compose state and calls `onCropRectChanged` once on lift, a move slides the frame and stops at the image edge, and a second finger or a cancelled stream reports nothing. On a small frame each handle keeps to a third of its side, drawn and grabbed, so corners never cover the sides. A phone in landscape keeps the portrait stack and leaves the image about 95 dp of height. No frame draws that layout, so it waits for the wide layouts of milestone 6 or a decision. View zoom does not apply during crop. The straighten ruler is Material's slider with frame 12's ticks and marker, in half degree steps, and it reports while it moves since nothing is recorded until Apply. System back calls Cancel. When the bar's labels do not fit on one line, as in Russian, Reset and Apply move under the title
+- **Crop in the app.** Frame 12 replaces the canvas and chrome while the session is open, and dialogs still show over it. The image is rendered once per session with its layers and no transform, and the turns, flips and straighten of the session map it on screen, so the buttons need no new render. The crop frame stays upright with the image turned under it. A drag on a handle or inside the frame draws `CropEdit.constrained` live in Compose state and calls `onCropRectChanged` once on lift, a move slides the frame and stops at the image edge, and a second finger or a cancelled stream reports nothing. On a small frame each handle keeps to a third of its side, drawn and grabbed, so corners never cover the sides. A window wide enough for the side panel puts the controls there. A smaller phone on its side keeps the portrait stack, which leaves the image about 95 dp of height View zoom does not apply during crop. The straighten ruler is Material's slider with frame 12's ticks and marker, in half degree steps, and it reports while it moves since nothing is recorded until Apply. System back calls Cancel. When the bar's labels do not fit on one line, as in Russian, Reset and Apply move under the title
 - **Inert controls.** Export opens frame 13 since milestone 5. Crop opens frame 12 and Save as template opens frame 40 since milestone 4.5. The brush size chip opens frame 4 and the style button opens frame 3 since milestone 4.2, Ruler toggles the ruler since milestone 4.3, and Select and the Layers button work since milestone 4.4
 
 ## Export results
@@ -603,7 +604,7 @@ The app side, also from milestone 5, 2026-12-12:
 From milestone 6, 2026-12-13.
 
 - **When a window is wide.** From the expanded width class (840 dp), or when the window is less than 480 dp tall and the side panel, the side toolbar and the top bar fit next to each other, which takes 786 dp. A tablet in portrait and a smaller phone on its side keep the phone layout
-- **The panel.** Layers show until a style, brush, history or template sheet takes the panel. Close, Back or the sheet's own button brings the layers back. Crop's controls take the panel too. It is 390 dp wide, the frames' phone width. No token holds that, nor the 640 dp cap on Start, Settings, About and Export, which is M3's sheet width
+- **The panel.** Layers show until a style, brush, history or template sheet takes the panel. Close, Back or the sheet's own button brings the layers back. Crop's controls take the panel too. It is 390 dp wide, the frames' phone width, which the app adds up from the content width and two margins. The panel has no token of its own, nor has the 640 dp cap on Start, Settings, About and Export, which is M3's sheet width
 - **A sheet left open.** The panel does not block the image, so Close and a tap on another layer can arrive while Change style is open. Both record the change first
 - **Keys.** They do what the buttons do, and wait while a dialog, crop or the eyedropper has the editor. `[` and `]` change the brush by a tenth, at least 1 px. Arrows move the selected layer by 1 px, with Shift by the long press step, and only while no control has the focus, since arrows also move the focus. A held arrow key is one undo step
 - **Mouse.** Four wheel notches double the zoom, about the pointer. Resting on an unavailable control shows its reason. Panning and turning the view still take two fingers or a trackpad
@@ -614,6 +615,8 @@ From milestone 6, 2026-12-13.
 - **Reproducible builds.** Two clean clones of one commit at different paths, built without the build cache, gave the same unsigned APK and the same bundle byte for byte. Both ran on one Windows machine with one JDK and SDK. A Linux build, which is what F-Droid runs, was not compared
 
 ## Build order
+
+Done on 2026-12-13. Kept as a record of what each milestone had to prove.
 
 One milestone at a time, each ending in local commits on `main` and a short report to the user of what works and what was not checked. A milestone is done when its checks pass. A green build alone is not a check of anything visual or on a device.
 

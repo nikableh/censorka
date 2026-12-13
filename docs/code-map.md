@@ -1,0 +1,52 @@
+# Code map
+
+Where things are and how a change goes through the code. The reasons are in [architecture.md](architecture.md).
+
+## How it fits together
+
+- `shared` holds everything that is not drawing or Android. `domain/` has plain values and pure functions, `data/` has files and repositories, `ui/<feature>/` has one ViewModel and its `UiState` per screen, and `di/AppGraph.kt` connects them
+- `shared/src/androidMain/` has the Android side of shared interfaces. `platform/` has decode, encode, save, import, region reads and exit records, and `render/` has the mask rasterizer and bitmap work. `CensorkaApplication` creates them and hands them to the graph
+- `androidApp` draws. Each screen has a Route and a Screen. The Route collects the ViewModel's state, owns Android work such as pickers and consent dialogs, and passes state and callbacks down. The Screen gets plain values, so previews and tests can call it
+- `shell/CensorkaNavigation.kt` holds the back stack. `theme/` holds every token. `ui/` holds components that more than one screen uses
+- Some shared components still live in `editor/`. Settings opens the editor's `BrushSheet`, `StyleSheet` and `CustomColourDialog`, and Export uses `SegmentedRow`, `SheetSlider`, `ValueLabel`, `ReasonText` and `SheetHandle`. A change to one of them shows on both screens
+
+## One edit, from finger to file
+
+1. A gesture runs in Compose state in the app (`CanvasEdits`, `CanvasToolState`, `RulerViewState`). It calls `domain/geometry` itself for snapping and limits, so the finger sees the result. Nothing reaches the ViewModel while it moves. Sliders are the exception and report every move
+2. When it ends, the screen calls one callback in `EditorActions`, and `EditorRoute` passes it to one `EditorViewModel.onXxx()` method
+3. The ViewModel checks the result, without snapping it again, or calls a pure function for a button such as Grow. It records the new `Document` in `History` with a typed `HistoryLabel`. One user action is one step
+4. `Autosaver` holds the one live `Draft` and writes it. The editor and Export both read and change it there
+5. `uiState` is built again from the draft, the editor's controls, the templates and Settings. The Route renders the new document through `PreviewRendering`
+6. Export renders the same document at full size through the same `RedactionRenderer`, so the preview and the file cannot disagree
+
+## Where a change goes
+
+| Change | Start here | Also needs |
+|---|---|---|
+| What an edit does to a layer | A pure function in `domain/geometry` with a `commonTest` | The ViewModel method that records it |
+| A new editor action | `EditorViewModel`, in the section for its tool, with an `Availability` in `UiState` if it can be refused | The matching actions class in the app, `editorActions` in `EditorRoute`, and a history label with its text in `EditorText.kt` |
+| What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
+| A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
+| How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and the strength floor |
+| A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump with a fixture when a field is added or its meaning changes. A new default value needs neither |
+| A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
+| Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |
+| A colour, size or text style | The design side adds the token, see CLAUDE.md | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
+| A new platform need | An interface in `commonMain`, with a fake for tests | The Android class in `androidMain/platform` and a graph input in `AppGraph.Factory` |
+| A new screen | A ViewModel and `UiState` in `shared`, a key in `shell/Routes.kt` | Route, Screen, graph binding, screenshots |
+| Wide windows | `ui/WindowLayout.kt` decides, screens take `WindowLayout` | `WideScreenshotTest` |
+
+## What the build checks
+
+- `ProjectRulesTest` reads the source and fails on raw sizes and colours in screens, a ViewModel outside a Route, Android or Compose imports in `commonMain`, event streams, hardcoded dispatchers and files that grow too long
+- `ThemeTokensTest` compares the Kotlin theme with `theme-tokens.json`
+- `AccessibilityTest` checks labels and touch targets on the main screens
+- `MetadataStripTest` parses exported files and fails on any metadata
+- The fixture tests read every older format of the draft, templates and settings
+- Lint, ktlint with compose-rules and the `INTERNET` check run in `./gradlew check`
+
+Nothing checks how a screen looks. Record the screenshots and look at the ones that changed.
+
+## Files that are too long
+
+`EditorViewModel.kt`, `EditorScreen.kt`, `EditorChrome.kt`, `OutlineOffset.kt` and `SelectionChrome.kt` are over the 700 line limit in `ProjectRulesTest`, which holds them at a ceiling. `OutlineOffset.kt` is one algorithm and can stay. The editor files hold several tools each. Put new logic for a tool in a file of its own. A change of a few lines fits under the ceiling. A bigger one moves that tool out first, in its own commit, and lowers the ceiling. Never raise it.
