@@ -10,10 +10,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.shadow.DropShadowPainter
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -21,6 +36,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.Radii
+import moe.nikableh.censorka.theme.SheetShadow
 import moe.nikableh.censorka.theme.Spacing
 
 /** `components.sheet` without its content. [scrimColor] is transparent where the image behind has to stay true to colour. */
@@ -32,18 +48,68 @@ fun CensorkaBottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val handlePosition = remember { HandlePosition() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = modifier.sheetShadow(sheetState, handlePosition),
+        sheetState = sheetState,
         shape = SheetShape,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         scrimColor = scrimColor,
         tonalElevation = Elevations.none,
-        dragHandle = { SheetHandle() },
+        dragHandle = { SheetHandle(Modifier.onGloballyPositioned(handlePosition::update)) },
         content = content,
     )
 }
+
+/**
+ * Where the handle is drawn in the window. The back gesture shrinks the sheet, and Material keeps that scale to itself,
+ * but the handle shrinks with it and sits at the sheet's top edge.
+ */
+@Stable
+private class HandlePosition {
+    var top by mutableFloatStateOf(0f)
+        private set
+    var scale by mutableFloatStateOf(1f)
+        private set
+    var windowHeight by mutableIntStateOf(0)
+        private set
+
+    fun update(handle: LayoutCoordinates) {
+        val start = handle.localToWindow(Offset.Zero)
+        val end = handle.localToWindow(Offset(handle.size.width.toFloat(), 0f))
+        top = start.y
+        windowHeight = handle.findRootCoordinates().size.height
+        scale = (end.x - start.x) / handle.size.width
+    }
+}
+
+/**
+ * `elevation.sheet`. Material moves and scales the sheet inside the modifier it is given, so the shadow follows both
+ * itself. It moves one cached painter, because `Modifier.dropShadow` would build a new one on every frame of a drag.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Modifier.sheetShadow(
+    sheetState: SheetState,
+    handle: HandlePosition,
+): Modifier =
+    drawWithCache {
+        val painter = DropShadowPainter(SheetShape, Shadow(radius = SheetShadow.blur, color = SheetShadow.color))
+        onDrawBehind {
+            val shrunk = handle.scale < SHRUNK_SCALE
+            val sheetTop = if (shrunk) handle.top else sheetState.requireOffset()
+            // A sheet still below the screen would cast its shadow over the bottom edge
+            val alpha = ((handle.windowHeight - sheetTop) / SheetShadow.blur.toPx()).coerceIn(0f, 1f)
+            val shadowTop = sheetTop + SheetShadow.offsetY.toPx()
+            withTransform({
+                translate(top = shadowTop)
+                if (shrunk) scale(scaleX = handle.scale, scaleY = 1f)
+            }) {
+                with(painter) { draw(size, alpha) }
+            }
+        }
+    }
 
 /** `components.sheet.handle`. */
 @Composable
@@ -61,3 +127,6 @@ private fun SheetHandle(modifier: Modifier = Modifier) {
 }
 
 private val SheetShape = RoundedCornerShape(topStart = Radii.extraLargeIncreased, topEnd = Radii.extraLargeIncreased)
+
+/** Just under 1, so that rounding in the measured scale does not count as a back gesture. */
+private const val SHRUNK_SCALE = 0.999f

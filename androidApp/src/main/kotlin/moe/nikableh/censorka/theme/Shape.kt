@@ -2,6 +2,7 @@ package moe.nikableh.censorka.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -54,5 +55,11 @@ object Elevations {
     val level2 = 3.dp
     val level3 = 6.dp
     val level4 = 8.dp
-    val sheet = 8.dp
+}
+
+/** `elevation.sheet`. Compose elevation only casts down, so the sheet draws this shadow itself. */
+object SheetShadow {
+    val offsetY = (-8).dp
+    val blur = 24.dp
+    val color = Color(red = 0, green = 0, blue = 0, alpha = 115)
 }
