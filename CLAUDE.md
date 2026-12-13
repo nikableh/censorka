@@ -66,7 +66,7 @@ Gradle runs on JDK 21 through `JAVA_HOME`. The Android SDK needs platform `andro
 
 ## Git
 
-- Commit locally on `main` when a coherent piece of work is done. Never push, open pull requests or touch the remote unless the user says so in those words
+- Commit locally on the branch the session started on when a coherent piece of work is done. Merge into `main` only when the user says so. Never push, open pull requests or touch the remote unless the user says so in those words
 - Commit subjects are capitalized, have no prefix and no trailing period, and stay under about 65 characters. Add a body only when the subject alone would mislead. Match the style of `git log`
 - No AI or Claude attribution anywhere. No `Co-Authored-By` trailers, no "Generated with" lines
 - Code comments are rare and say why, not what
