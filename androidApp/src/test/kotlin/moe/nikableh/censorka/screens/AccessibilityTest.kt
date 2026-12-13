@@ -1,0 +1,111 @@
+package moe.nikableh.censorka.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
+import moe.nikableh.censorka.editor.CanvasViewState
+import moe.nikableh.censorka.editor.EditorActions
+import moe.nikableh.censorka.editor.EditorScreen
+import moe.nikableh.censorka.settings.SettingsActions
+import moe.nikableh.censorka.settings.SettingsScreen
+import moe.nikableh.censorka.start.StartActions
+import moe.nikableh.censorka.start.StartScreen
+import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.WindowLayout
+import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.settings.SettingsUiState
+import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.StartUiState
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Every control has a label for TalkBack and a 48 dp touch target. Compose's own accessibility checks do not run on
+ * Robolectric.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xhdpi")
+class AccessibilityTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun check(content: @Composable () -> Unit) {
+        compose.setContent { CensorkaTheme(darkTheme = false, content = content) }
+        compose.waitForIdle()
+        val adjustable = SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
+        val controls = compose.onAllNodes(hasClickAction() or adjustable).fetchSemanticsNodes()
+        assertTrue("No controls found", controls.isNotEmpty())
+        val problems = controls.filter { it.isWholeOnScreen() }.flatMap { it.problems() }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    // A row scrolled half out of its list reports only the part that shows
+    private fun SemanticsNode.isWholeOnScreen() = boundsInRoot.width >= size.width && boundsInRoot.height >= size.height
+
+    private fun SemanticsNode.problems(): List<String> {
+        val label =
+            config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString() +
+                config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString()
+        val least = with(compose.density) { 48.dp.toPx() } - 1f
+        val target = touchBoundsInRoot
+        return buildList {
+            if (label.isBlank()) add("No label on the control at $boundsInRoot")
+            // A slider is as tall as its token, 44 dp
+            if (SemanticsActions.OnClick in config &&
+                (target.width < least || target.height < least)
+            ) {
+                add("\"$label\" has a touch target of only ${target.size}")
+            }
+        }
+    }
+
+    private fun editor(
+        sheet: EditorSheet? = null,
+        layout: WindowLayout = WindowLayout.Phone,
+    ) = check {
+        val state = EditorFixtures.ready(EditorFixtures.fourLayers, sheet = sheet)
+        EditorScreen(
+            state = state,
+            images = remember { EditorFixtures.images(state.document) },
+            comparing = false,
+            viewState = remember { CanvasViewState() },
+            actions = EditorActions(),
+            layout = layout,
+        )
+    }
+
+    @Test
+    fun editorOnAPhone() = editor()
+
+    @Test
+    fun layersSheet() = editor(sheet = EditorSheet.Layers)
+
+    @Test
+    fun historySheet() = editor(sheet = EditorSheet.History)
+
+    @Test
+    fun brushSheet() = editor(sheet = EditorSheet.Brush)
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xhdpi")
+    fun editorOnATablet() = editor(layout = WindowLayout.Wide)
+
+    @Test
+    fun start() = check { StartScreen(state = StartUiState(draftCard = DraftCard.Restore(3), crashCard = true), actions = StartActions()) }
+
+    @Test
+    fun settings() = check { SettingsScreen(state = SettingsUiState(), actions = SettingsActions()) }
+}

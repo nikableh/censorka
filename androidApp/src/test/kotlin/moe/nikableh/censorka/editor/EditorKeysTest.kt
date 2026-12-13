@@ -1,9 +1,13 @@
 package moe.nikableh.censorka.editor
 
+import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -11,6 +15,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.withKeysDown
+import androidx.test.core.app.ApplicationProvider
+import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.screens.EditorFixtures
@@ -114,5 +120,16 @@ class EditorKeysTest {
         }
         compose.onRoot().performKeyInput { pressKey(Key.RightBracket) }
         assertEquals(listOf("wider"), done)
+    }
+
+    @Test
+    fun aMouseOverAnUnavailableControlShowsItsReason() {
+        show(EditorFixtures.ready(EditorFixtures.empty))
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        val reason = resources.getString(R.string.reason_nothing_to_redo)
+        compose.onNodeWithText(reason).assertDoesNotExist()
+        compose.onNodeWithContentDescription(resources.getString(R.string.editor_redo)).performMouseInput { moveTo(center) }
+        compose.waitForIdle()
+        compose.onNodeWithText(reason).assertExists()
     }
 }

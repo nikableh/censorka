@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import moe.nikableh.censorka.R
@@ -62,12 +63,15 @@ fun HistorySheet(
 /** `components.sheet.handle`. */
 @Composable
 fun SheetHandle(modifier: Modifier = Modifier) {
+    // The sheet closes on a tap here, and Material reads this label for it
+    val close = stringResource(R.string.action_close)
     Box(
         modifier =
             modifier
                 .padding(vertical = Spacing.s12)
                 .size(width = ComponentSizes.sheetHandleWidth, height = ComponentSizes.sheetHandleHeight)
-                .background(MaterialTheme.colorScheme.outline, CircleShape),
+                .background(MaterialTheme.colorScheme.outline, CircleShape)
+                .semantics { contentDescription = close },
     )
 }
 

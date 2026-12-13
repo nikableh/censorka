@@ -333,7 +333,7 @@ fun ZoomChip(
     ) {
         val reset = stringResource(R.string.editor_reset_view)
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.s14).semantics(mergeDescendants = true) { contentDescription = reset },
+            modifier = Modifier.padding(horizontal = Spacing.s14).semantics { contentDescription = reset },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s10),
         ) {
