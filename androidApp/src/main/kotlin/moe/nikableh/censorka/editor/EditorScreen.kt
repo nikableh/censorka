@@ -247,7 +247,6 @@ interface EditorPixels {
 
 // Where frame 2 puts the chrome, measured from the top and bottom insets rather than the screen edges.
 private val ZoomChipTop = Layout.editorZoomChipY - Layout.editorTopBarY
-private val ComparePillTop = ZoomChipTop + Sizes.control + Spacing.s20
 private val ImageAreaTop = ZoomChipTop + Sizes.control + Spacing.s8
 private val OptionsGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.control
 private val ImageAreaBottom = Sizes.bar + OptionsGap + Sizes.control + Spacing.s8
@@ -955,18 +954,12 @@ private fun ReadyChrome(
                 onExportClick = actions.onExportClick,
                 zoom = zoomChip.takeIf { wide?.zoomInBar == true },
             )
-            if (wide?.zoomInBar != true) {
-                Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
-                zoomChip()
-            }
-        }
-        if (comparing) {
-            ComparePill(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(start = if (wide != null) SideToolbarSpace else Spacing.s0, top = ComparePillTop),
+            Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
+            ZoomRow(
+                zoom = { if (wide?.zoomInBar != true) zoomChip() },
+                pill = { if (comparing) ComparePill() },
+                // The image is centred right of the toolbar, also where the bar runs above the toolbar
+                startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
             )
         }
         if (wide != null && !state.pickingColour) {
