@@ -2,7 +2,7 @@
 
 Our own constants for colour, type, shape, spacing, sizes and elevation. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
 
-The tokens file is the source of truth. In the repo it is `docs/theme-tokens.json`, a copy of the design tool's `tokens.json`, and this spec is `docs/theme.md`. The tables below and the canvas boards are generated from the tokens by `gen-theme.mjs`, so edit the JSON and regenerate instead of editing a table by hand. The generators (`gen.mjs`, `gen-theme.mjs`, `inventory.mjs`, `shoot-theme.ps1`) are design tools and are not in the repo. The app reads only the JSON.
+The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this spec is `docs/theme.md`. Both are originals, not copies. The design side edits them, the JSON first and then the matching table here. The scripts that once filled the tables no longer exist, so the two are kept in step by hand, and the JSON wins if they disagree. The app reads only the JSON.
 
 ## Rules
 
@@ -12,7 +12,7 @@ The tokens file is the source of truth. In the repo it is `docs/theme-tokens.jso
 4. Text comes from the type styles. Numbers, angles, sizes and file names use the mono styles.
 5. Controls draw at 44 dp or larger. The sizes the user chose stay: 44 dp chips and buttons, 48 dp round icon buttons, 64 dp toolbar.
 6. Every tappable element has a hit area of at least 48 by 48 dp (`size.touchTarget`). This is separate from the visual size: a 44 dp chip or button still draws at 44, and its hit area reaches 2 dp past each edge. Hit areas never overlap, so 44 dp controls sit at least 4 dp apart. See Touch target below.
-7. When a new value seems needed, fold it into the nearest token first. If it really is new, add it to `docs/theme-tokens.json` in the repo with a use line, then regenerate.
+7. When a new value seems needed, fold it into the nearest token first. If it really is new, the design side adds it to `docs/theme-tokens.json` with a use line and updates the table here. A size drawn in one place only goes under One-off sizes instead.
 8. Fold up, not down, when two tokens are equally near. Pages scroll, so nothing gets squeezed to fit a frame.
 
 ## Colour
@@ -240,12 +240,12 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 
 ## Components
 
-Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` draws them.
+Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` draws the main ones.
 
 <!-- components:start -->
 | Component | Tokens |
 |---|---|
-| chip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.8`; shape: `shape.chip`; border: `stroke.hairline` `color.outlineVariant`; container: `color.floatingSurface`; label: `typography.labelLarge` `color.onSurface`; icon: `icon.small`; selected: container `color.secondaryContainer`, content `color.onSecondaryContainer`, border `color.primary` in light and `color.secondaryContainer` in dark; elevation: `elevation.level1`; hitArea: `size.touchTarget` |
+| chip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.8`; shape: `shape.chip`; border: `stroke.hairline` `color.outlineVariant`; container: `color.floatingSurface`; label: `typography.labelLarge` `color.onSurface`; icon: `icon.small`; selected: container `color.secondaryContainer`, content `color.onSecondaryContainer`, border `color.primary` in light and `color.secondaryContainer` in dark; elevation: `elevation.level1`; hitArea: `size.touchTarget`; brushMark: 14 |
 | iconButtonRound | size: `size.controlLarge`; shape: `shape.full`; container: `color.surfaceContainer`; icon: `icon.large`; elevation: `elevation.level1`; use: Editor top bar, crop bar, page back buttons have no container |
 | iconButtonRow | size: `size.control`; shape: `shape.full`; container: `color.surfaceContainer`; border: `stroke.hairline` `color.outlineVariant`; icon: `icon.medium`; pressed: container `color.secondaryContainer`, border as chip; hitArea: `size.touchTarget` |
 | button | height: `size.control`; shape: `shape.full`; paddingX: `spacing.20`; paddingWithIcon: `spacing.14` start, `spacing.20` end; iconGap: `spacing.8`; icon: `icon.small`; label: `typography.labelLargeEmphasized`; variants: filled `color.primary`, tonal `color.secondaryContainer`, outlined `stroke.hairline` `color.outline`, danger outlined `color.error`; hitArea: `size.touchTarget` |
@@ -278,9 +278,37 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | swatch | touch: `size.controlLarge`; dot: 40; selectedDot: 36; selectedRing: `stroke.thick` `color.primary`; edge: `stroke.hairline` `color.outline` |
 | startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
 | startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, only with an image in the clipboard; open: filled, `color.primary`; gap: `spacing.8` |
-| startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; meta: `typography.bodySmall` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`, or a 52 by 70 thumbnail at `shape.medium`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen |
+| startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; meta: `typography.bodySmall` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`, or a 52 by 70 thumbnail at `shape.medium`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52; thumbnailHeight: 70 |
 | emptyState | art: 200 dp, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
+| aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
+| brushPreview | height: 80; shape: `shape.panel` |
+| colourPicker | squareHeight: 160; squareShape: `shape.large`; knob: 24; knobRing: `stroke.thick` `overlay.paper` with a `stroke.hairline` `overlay.ink` keyline; hueTrack: `components.slider.track`; pairWidth: 72; pairHeight: `size.controlLarge`; pairShape: `shape.medium` |
+| readoutPill | height: `size.pill`; shape: `shape.full`; container: `overlay.pill`; comparePadding: `spacing.10` start, `spacing.14` end; eyedropperPadding: `spacing.6` start, `spacing.12` end; gap: `spacing.8`; swatch: 20 |
+| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; crosshair: 28; crosshairWidth: `stroke.regular`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper |
+| ruler | height: `size.bar`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong` |
+| straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `color.primary` |
+| cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame; sideShape: `shape.glyph` |
+| editHandle | corner: 18; side: 10; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`, `overlay.paper` on side handles; use: corner on selection corners, polygon corners and match angle ends, side on the middle of a selection side, layer on a selected layer |
+| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on live selections, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
+| templateThumbnail | width: 40; height: 52; shape: `shape.small` |
+| exportThumbnail | width: 64; height: 86; shape: `shape.small` |
+| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Always removed list on Export |
 <!-- components:end -->
+
+### One-off sizes
+
+Sizes drawn in one place only. They stay as named constants in the app and need no token. If a second place needs one, it becomes a token. Values are in dp.
+
+| Size | Value | Frame |
+|---|---|---|
+| polygonCloseRing | 28 across, a 2.5 accent line on a 5 ink line | 8 |
+| snapDiamond | 10 across | 18 |
+| strokeConnectorDash | 3 dash, 3 gap | 7 |
+| strokeTrailDots | one dot every 7 | 7 |
+| protractor | radius 118, ticks 10 long, active tick 22 long and 4 wide, 5 ink line under the arc, baseline 2 dash and 6 gap | 6 |
+| snapReadout | 88 wide, centre 166 from the ruler centre along the angle | 6 |
+| matchReadoutOffset | 36 from the middle of the line | 38 |
+| layerPillMaxWidth | 160, not drawn in a frame. An app limit for long names | 10 |
 
 ## Compose mapping
 
@@ -444,19 +472,8 @@ Margin rule: full pages (editor, settings, About, Export, start screen) use `scr
 
 ## Files
 
-In the repo:
+- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, one-off sizes, migration rows and the resolved home values
+- `docs/theme.md`: this spec
+- `ThemeColour.dc.html`, `ThemeType.dc.html`, `ThemeShape.dc.html`, `ThemeSpacing.dc.html`, `ThemeComponents.dc.html`: boards on the Theme page of the design canvas, not in the repo
 
-- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, migration rows and the resolved home values. A copy of the design tool's `tokens.json`
-- `docs/theme.md`: this spec; the tables between the markers are generated. A copy of the design tool's `THEME.md`
-
-Design tools, not in the repo:
-
-- `tokens.json` and `THEME.md`: the originals of the two repo files. Edit these, regenerate, then copy them to `docs/`
-- `gen.mjs`: draws the mockup frames into `out/`
-- `gen-theme.mjs`: draws the boards and fills the tables from `tokens.json`
-- `inventory.mjs`: counts every style value in the generators and the rendered frames; `inventory.txt` is its last output
-- `shoot-theme.ps1`: renders the boards with headless Edge; `-Measure` finds each board height first
-- `heights.json`: board heights written by `shoot-theme.ps1 -Measure`
-- `ThemeColour.dc.html`, `ThemeType.dc.html`, `ThemeShape.dc.html`, `ThemeSpacing.dc.html`, `ThemeComponents.dc.html`: the boards, with PNGs of the same name
-
-To regenerate: `node theme/inventory.mjs > theme/inventory.txt`, then `theme/shoot-theme.ps1 -Measure`, then `theme/shoot-theme.ps1`.
+`gen.mjs`, `gen-theme.mjs`, `inventory.mjs` and `shoot-theme.ps1`, named in some tables above, were design scripts in a temporary folder. They no longer exist. The canvas holds the frames they drew.

@@ -39,10 +39,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.roundToInt
 
@@ -79,7 +79,7 @@ fun loupeCentre(
 }
 
 /** The loupe's radius with the white and ink rings [drawLoupeFrame] puts round it. */
-private fun Density.loupeReach(): Float = (SpecGaps.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
+private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
 /** Frame 16. The view under the finger at 2.5 times, a lime crosshair and the brush outline at its size on screen. */
 @Composable
@@ -93,19 +93,19 @@ fun BrushLoupe(
     val overlay = CensorkaTheme.colors.overlay
     Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
         drawTouchMarker(touch)
-        val radius = SpecGaps.loupeDiameter.toPx() / 2
-        val centre = loupeCentre(touch, SpecGaps.loupeOffset.toPx(), loupeReach(), top, size)
+        val radius = ComponentSizes.loupeDiameter.toPx() / 2
+        val centre = loupeCentre(touch, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
         drawLoupeFrame(centre, radius) {
             withTransform({
                 translate(centre.x, centre.y)
-                scale(SpecGaps.LOUPE_ZOOM, SpecGaps.LOUPE_ZOOM, pivot = Offset.Zero)
+                scale(ComponentSizes.LOUPE_ZOOM, ComponentSizes.LOUPE_ZOOM, pivot = Offset.Zero)
                 translate(-touch.x, -touch.y)
             }) { drawScene() }
         }
-        val outline = brushScreenWidth * SpecGaps.LOUPE_ZOOM / 2
+        val outline = brushScreenWidth * ComponentSizes.LOUPE_ZOOM / 2
         drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
         drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
-        val arm = SpecGaps.loupeCrosshair.toPx() / 2
+        val arm = ComponentSizes.loupeCrosshair.toPx() / 2
         val stroke = Strokes.regular.toPx()
         drawLine(overlay.accent, centre - Offset(arm, 0f), centre + Offset(arm, 0f), stroke)
         drawLine(overlay.accent, centre - Offset(0f, arm), centre + Offset(0f, arm), stroke)
@@ -128,19 +128,19 @@ fun EyedropperLoupe(
 ) {
     val overlay = CensorkaTheme.colors.overlay
     val density = LocalDensity.current
-    val radius = with(density) { SpecGaps.loupeDiameter.toPx() / 2 }
+    val radius = with(density) { ComponentSizes.loupeDiameter.toPx() / 2 }
     BoxWithConstraints(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
         val canvas = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val centre =
             with(density) {
                 val readout = (Spacing.s10 + Sizes.pill).toPx()
-                loupeCentre(touch, SpecGaps.eyedropperLoupeOffset.toPx(), loupeReach(), top, canvas, readout)
+                loupeCentre(touch, ComponentSizes.loupeOffsetWithReadout.toPx(), loupeReach(), top, canvas, readout)
             }
         Canvas(Modifier.fillMaxSize()) {
             drawTouchMarker(touch)
             drawLoupeFrame(centre, radius) {
                 if (patch == null || pixel == null) return@drawLoupeFrame
-                val cell = SpecGaps.eyedropperCell.toPx()
+                val cell = ComponentSizes.eyedropperCell.toPx()
                 val zoom = cell / screenScale
                 val middle = sourceToScreen.map(Offset(pixel.x + 0.5f, pixel.y + 0.5f))
                 withTransform({
@@ -226,7 +226,7 @@ private fun Readout(
     ) {
         Box(
             Modifier
-                .size(SpecGaps.readoutSwatch)
+                .size(ComponentSizes.readoutSwatch)
                 .background(overlay.paper, CircleShape)
                 .padding(Strokes.hairline)
                 .background(Color(OPAQUE or rgb), CircleShape),
@@ -258,7 +258,12 @@ private fun DrawScope.drawLoupeFrame(
         val paint =
             android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = overlay.ink.toArgb()
-                setShadowLayer(SpecGaps.loupeShadowBlur.toPx() / 2, 0f, SpecGaps.loupeShadowY.toPx(), SpecGaps.loupeShadow.toArgb())
+                setShadowLayer(
+                    ComponentSizes.loupeShadowBlur.toPx() / 2,
+                    0f,
+                    ComponentSizes.loupeShadowY.toPx(),
+                    ComponentSizes.loupeShadow.toArgb(),
+                )
             }
         canvas.nativeCanvas.drawCircle(centre.x, centre.y, radius + white + ink, paint)
     }

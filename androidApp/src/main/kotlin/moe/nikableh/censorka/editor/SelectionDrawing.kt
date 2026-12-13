@@ -21,9 +21,10 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.theme.ComponentSizes
+import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.PI
 import kotlin.math.cos
@@ -118,7 +119,7 @@ fun DrawScope.drawSelectionOutline(
     drawPath(
         screen,
         overlay.paper,
-        style = Stroke(Strokes.overlayKeyline.toPx(), pathEffect = dashes(SpecGaps.matchDash, SpecGaps.matchGap)),
+        style = Stroke(Strokes.overlayKeyline.toPx(), pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap)),
     )
 }
 
@@ -129,8 +130,8 @@ fun DrawScope.drawSelectionHandles(
 ) {
     val overlay = OverlayColors
     val keyline = Strokes.regular.toPx()
-    sides.forEach { knob(it, SpecGaps.sideKnob.toPx() / 2, overlay.paper, keyline) }
-    corners.forEach { knob(it, SpecGaps.cornerKnob.toPx() / 2, overlay.accent, keyline) }
+    sides.forEach { knob(it, ComponentSizes.editHandleSide.toPx() / 2, overlay.paper, keyline) }
+    corners.forEach { knob(it, ComponentSizes.editHandleCorner.toPx() / 2, overlay.accent, keyline) }
 }
 
 /**
@@ -149,7 +150,11 @@ fun DrawScope.drawPolygonDraft(
         drawPath(
             path,
             overlay.paper,
-            style = Stroke(Strokes.overlayKeyline.toPx(), pathEffect = dashes(SpecGaps.matchDash, SpecGaps.matchGap)),
+            style =
+                Stroke(
+                    Strokes.overlayKeyline.toPx(),
+                    pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap),
+                ),
         )
     }
     if (finger != null) {
@@ -160,14 +165,14 @@ fun DrawScope.drawPolygonDraft(
             last,
             finger,
             Strokes.overlayKeyline.toPx(),
-            pathEffect = dashes(Spacing.s2, SpecGaps.matchGap),
+            pathEffect = dashes(Spacing.s2, ComponentSizes.editOutlineGap),
         )
     }
     val first = corners.first()
-    val ring = SpecGaps.closeRing.toPx() / 2
-    drawCircle(overlay.ink, ring, first, style = Stroke(SpecGaps.closeRingKeyline.toPx()))
-    drawCircle(overlay.accent, ring, first, style = Stroke(SpecGaps.closeRingLine.toPx()))
-    corners.drop(1).forEach { knob(it, SpecGaps.cornerKnob.toPx() / 2, overlay.accent, Strokes.regular.toPx()) }
+    val ring = OneOffSizes.closeRing.toPx() / 2
+    drawCircle(overlay.ink, ring, first, style = Stroke(OneOffSizes.closeRingKeyline.toPx()))
+    drawCircle(overlay.accent, ring, first, style = Stroke(OneOffSizes.closeRingLine.toPx()))
+    corners.drop(1).forEach { knob(it, ComponentSizes.editHandleCorner.toPx() / 2, overlay.accent, Strokes.regular.toPx()) }
 }
 
 /**
@@ -183,7 +188,7 @@ fun DrawScope.drawLayerOutline(
     val line = Strokes.regular.toPx()
     closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(line)) }
     closedPath(corners)?.let { drawPath(it, overlay.paper, style = Stroke(line)) }
-    handles.forEach { knob(it, SpecGaps.layerKnob.toPx() / 2, overlay.accent, line) }
+    handles.forEach { knob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
 }
 
 /** Frame 23's outline on a layer a template added: a dashed lime line with an ink keyline outside it. */
@@ -194,7 +199,11 @@ fun DrawScope.drawReviewOutline(
     val overlay = OverlayColors
     closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(Strokes.overlayKeyline.toPx())) }
     closedPath(corners)?.let {
-        drawPath(it, overlay.accent, style = Stroke(Strokes.regular.toPx(), pathEffect = dashes(SpecGaps.matchDash, SpecGaps.matchGap)))
+        drawPath(
+            it,
+            overlay.accent,
+            style = Stroke(Strokes.regular.toPx(), pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap)),
+        )
     }
 }
 
@@ -220,7 +229,7 @@ fun DrawScope.drawSnapGuide(
         drawLine(overlay.ink, start - reach, end + reach, line + Strokes.hairline.toPx() * 2)
         drawLine(overlay.accent, start - reach, end + reach, line)
     }
-    val side = SpecGaps.snapDiamond.toPx()
+    val side = OneOffSizes.snapDiamond.toPx()
     listOf(start, end).distinct().forEach { point ->
         rotate(DIAMOND, point) {
             drawRect(overlay.accent, point - Offset(side / 2, side / 2), Size(side, side))

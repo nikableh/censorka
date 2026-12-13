@@ -67,7 +67,6 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.DialogScrim
 import moe.nikableh.censorka.ui.editor.EditorDialog
@@ -200,7 +199,7 @@ private fun SaturationValueSquare(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(SpecGaps.colourSquareHeight)
+                .height(ComponentSizes.colourSquareHeight)
                 .clip(MaterialTheme.shapes.large)
                 .semantics { contentDescription = label }
                 .pointerInput(Unit) {
@@ -215,7 +214,7 @@ private fun SaturationValueSquare(
         drawRect(Brush.horizontalGradient(listOf(Hsv(hue, 0f, 1f).color(), Hsv(hue, 1f, 1f).color())))
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Hsv(hue, 0f, 0f).color())))
         val knob = Offset(saturation * size.width, (1f - value) * size.height)
-        val radius = SpecGaps.colourKnob.toPx() / 2
+        val radius = ComponentSizes.colourKnob.toPx() / 2
         drawCircle(Hsv(hue, saturation, value).color(), radius, knob)
         drawCircle(overlay.paper, radius - Strokes.thick.toPx() / 2, knob, style = Stroke(Strokes.thick.toPx()))
         drawCircle(overlay.ink, radius + Strokes.hairline.toPx() / 2, knob, style = Stroke(Strokes.hairline.toPx()))
@@ -269,7 +268,7 @@ private fun ColourPair(
     Row(
         modifier =
             Modifier
-                .size(SpecGaps.colourPairWidth, Sizes.controlLarge)
+                .size(ComponentSizes.colourPairWidth, Sizes.controlLarge)
                 .clip(MaterialTheme.shapes.medium)
                 .border(Strokes.hairline, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
     ) {

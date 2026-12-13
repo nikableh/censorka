@@ -39,10 +39,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ListRow
@@ -149,7 +149,7 @@ private fun AppIcon() {
     Box(
         modifier =
             Modifier
-                .size(SpecGaps.aboutIcon)
+                .size(ComponentSizes.aboutIcon)
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(colorResource(R.color.ic_launcher_background))
                 .border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraLarge),
@@ -158,7 +158,7 @@ private fun AppIcon() {
         Image(
             painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
-            modifier = Modifier.requiredSize(SpecGaps.aboutIcon * 1.5f),
+            modifier = Modifier.requiredSize(ComponentSizes.aboutIcon * 1.5f),
         )
     }
 }

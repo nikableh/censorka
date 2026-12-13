@@ -59,11 +59,11 @@ import moe.nikableh.censorka.editor.SegmentedRow
 import moe.nikableh.censorka.editor.SheetSlider
 import moe.nikableh.censorka.editor.ValueLabel
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -283,7 +283,7 @@ private fun FileCard(
             Box(
                 modifier =
                     Modifier
-                        .size(width = SpecGaps.exportThumbnailWidth, height = SpecGaps.exportThumbnailHeight)
+                        .size(width = ComponentSizes.exportThumbnailWidth, height = ComponentSizes.exportThumbnailHeight)
                         .clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             ) {
@@ -466,12 +466,12 @@ private fun RemovedItem(
 ) {
     val style = MaterialTheme.typography.bodyMedium
     // The bullet centres on the first line, so an item that wraps in Russian keeps it beside its first word
-    val bulletTop = with(LocalDensity.current) { (style.lineHeight.toDp() - SpecGaps.exportBullet) / 2 }
+    val bulletTop = with(LocalDensity.current) { (style.lineHeight.toDp() - ComponentSizes.bullet) / 2 }
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         Box(
             Modifier
                 .padding(top = bulletTop)
-                .size(SpecGaps.exportBullet)
+                .size(ComponentSizes.bullet)
                 .background(MaterialTheme.colorScheme.primary, CensorkaTheme.extras.glyph),
         )
         Text(text = stringResource(text), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)

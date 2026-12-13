@@ -36,10 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.start.DraftCard
 
@@ -193,7 +193,7 @@ private fun LeadTile(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(SpecGaps.startCardLead),
+        modifier = Modifier.size(ComponentSizes.startCardLead),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(IconSizes.large))
@@ -207,7 +207,7 @@ private fun RestoreThumbnail(thumbnail: ImageBitmap?) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(width = SpecGaps.startCardLead, height = SpecGaps.startCardThumbnailHeight),
+        modifier = Modifier.size(width = ComponentSizes.startCardLead, height = ComponentSizes.startCardThumbnailHeight),
     ) {
         if (thumbnail != null) {
             Image(bitmap = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopStart)

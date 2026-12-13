@@ -82,7 +82,6 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.text
@@ -324,7 +323,7 @@ fun ComparePill(modifier: Modifier = Modifier) {
             modifier
                 .height(Sizes.pill)
                 .background(CensorkaTheme.colors.overlay.pill, CircleShape)
-                .padding(start = SpecGaps.comparePillPaddingStart, end = Spacing.s14),
+                .padding(start = Spacing.s10, end = Spacing.s14),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
     ) {
@@ -382,7 +381,7 @@ private fun RowScope.BrushOptions(
                 stringResource(R.string.editor_brush_options),
         onClick = onBrushOptionsClick,
     ) {
-        Box(Modifier.size(SpecGaps.brushDot).background(MaterialTheme.colorScheme.onSurface, dotShape))
+        Box(Modifier.size(ComponentSizes.chipBrushMark).background(MaterialTheme.colorScheme.onSurface, dotShape))
         Text(text = stringResource(R.string.editor_brush_size, width), style = MaterialTheme.typography.labelLarge)
     }
     Text(

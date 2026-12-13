@@ -21,8 +21,8 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.theme.ArtColors
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import kotlin.math.roundToInt
 
 /** Callbacks of the brush sheet, frame 4. */
@@ -99,7 +99,7 @@ private fun BrushPreview(
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(SpecGaps.brushPreviewHeight)
+            .height(ComponentSizes.brushPreviewHeight)
             .clip(CensorkaTheme.extras.panel)
             .clearAndSetSemantics {},
     ) {

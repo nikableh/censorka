@@ -62,7 +62,6 @@ import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.TemplateRow
 import moe.nikableh.censorka.ui.editor.TemplatesState
@@ -299,7 +298,7 @@ private fun TemplateThumbnail(row: TemplateRow) {
     Canvas(
         modifier =
             Modifier
-                .size(width = ComponentSizes.sheetRowThumbnail, height = SpecGaps.templateThumbnailHeight)
+                .size(width = ComponentSizes.templateThumbnailWidth, height = ComponentSizes.templateThumbnailHeight)
                 .clip(shape)
                 .background(ArtColors.tilePaper)
                 .border(Strokes.hairline, MaterialTheme.colorScheme.outline, shape),

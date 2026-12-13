@@ -67,10 +67,10 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.SelectionCombine
@@ -359,7 +359,7 @@ fun LayerOptionsRow(
                 modifier =
                     Modifier
                         .padding(end = Spacing.s4)
-                        .widthIn(max = SpecGaps.layerPillMaxWidth)
+                        .widthIn(max = OneOffSizes.layerPillMaxWidth)
                         .heightIn(min = Sizes.control)
                         .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
                         .padding(horizontal = Spacing.s14),

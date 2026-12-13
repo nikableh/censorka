@@ -1,11 +1,11 @@
 {
   "meta": {
     "name": "Censorka theme",
-    "version": "0.2.0",
-    "date": "2026-12-11",
+    "version": "0.3.0",
+    "date": "2026-12-13",
     "unit": "dp for sizes, sp for type; values in px on the 390 by 844 canvas are 1:1 with dp",
     "baseline": "gen.mjs and its out/ frames after the round 6 migration. The start screens are layout H. The rejected home options A to I are not part of the theme",
-    "files": "In the repo this file is docs/theme-tokens.json and the spec is docs/theme.md, copies of the design tool's tokens.json and THEME.md. gen.mjs, gen-theme.mjs, inventory.mjs and shoot-theme.ps1 are design tools that are not in the repo. The app reads only this JSON",
+    "files": "This file and docs/theme.md are the originals. The design side edits them, and the app side reports a missing value instead of adding one. The scripts that drew the mockup frames and filled the tables (gen.mjs, gen-theme.mjs, inventory.mjs, shoot-theme.ps1) lived in a temporary folder and no longer exist. The app reads only this JSON",
     "refs": "A value written as {group.name} points at another token in this file"
   },
   "color": {
@@ -703,7 +703,8 @@
       "icon": "{icon.small}",
       "selected": "container {color.secondaryContainer}, content {color.onSecondaryContainer}, border {color.primary} in light and {color.secondaryContainer} in dark",
       "elevation": "{elevation.level1}",
-      "hitArea": "{size.touchTarget}"
+      "hitArea": "{size.touchTarget}",
+      "brushMark": 14
     },
     "iconButtonRound": {
       "size": "{size.controlLarge}",
@@ -980,7 +981,9 @@
       "meta": "{typography.bodySmall} {color.onSurfaceVariant}",
       "lead": "52 dp tile at {shape.large} on {color.surfaceContainerHigh}, or a 52 by 70 thumbnail at {shape.medium}",
       "actions": "outlined and filled 44 dp buttons, end aligned, {spacing.8} apart",
-      "note": "Roomier than the Export card (14 and 10) because it sits alone on the start screen"
+      "note": "Roomier than the Export card (14 and 10) because it sits alone on the start screen",
+      "leadSize": 52,
+      "thumbnailHeight": 70
     },
     "emptyState": {
       "art": "200 dp, 140 when a start card is shown",
@@ -989,6 +992,144 @@
       "body": "{typography.bodyLarge} {color.onSurfaceVariant}, {spacing.8} below the title",
       "hint": "{typography.bodyMedium} with an {icon.small} share icon, {spacing.12} gap, {spacing.20} below the body",
       "padding": "0 {spacing.16}"
+    },
+    "aboutIcon": {
+      "size": 96,
+      "shape": "{shape.extraLarge}",
+      "border": "{stroke.hairline} {color.outlineVariant}"
+    },
+    "brushPreview": {
+      "height": 80,
+      "shape": "{shape.panel}"
+    },
+    "colourPicker": {
+      "squareHeight": 160,
+      "squareShape": "{shape.large}",
+      "knob": 24,
+      "knobRing": "{stroke.thick} {overlay.paper} with a {stroke.hairline} {overlay.ink} keyline",
+      "hueTrack": "{components.slider.track}",
+      "pairWidth": 72,
+      "pairHeight": "{size.controlLarge}",
+      "pairShape": "{shape.medium}"
+    },
+    "readoutPill": {
+      "height": "{size.pill}",
+      "shape": "{shape.full}",
+      "container": "{overlay.pill}",
+      "comparePadding": "{spacing.10} start, {spacing.14} end",
+      "eyedropperPadding": "{spacing.6} start, {spacing.12} end",
+      "gap": "{spacing.8}",
+      "swatch": 20
+    },
+    "loupe": {
+      "diameter": 128,
+      "offset": 104,
+      "offsetWithReadout": 120,
+      "readoutGap": "{spacing.10}",
+      "crosshair": 28,
+      "crosshairWidth": "{stroke.regular}",
+      "zoom": 2.5,
+      "eyedropperZoom": 8,
+      "shadowY": 10,
+      "shadowBlur": 24,
+      "shadowColor": "rgba(0,0,0,0.5)",
+      "elevation": "{elevation.overlay}",
+      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper"
+    },
+    "ruler": {
+      "height": "{size.bar}",
+      "minorTick": 7,
+      "majorTick": 13,
+      "minorSpacing": 10,
+      "majorSpacing": 50,
+      "tickWidth": "{stroke.hairline} minor, {stroke.regular} major",
+      "container": "{overlay.mask}",
+      "ticks": "{overlay.paperStrong}"
+    },
+    "straightenRuler": {
+      "width": 300,
+      "height": 36,
+      "minorTick": 12,
+      "majorTick": 20,
+      "minorSpacing": "{components.ruler.minorSpacing}",
+      "majorSpacing": "{components.ruler.majorSpacing}",
+      "tickWidth": "{stroke.hairline} {color.outline} minor, {stroke.regular} {color.onSurface} major",
+      "marker": "as wide as the slider handle, full height, {color.primary}"
+    },
+    "cropHandle": {
+      "cornerLength": 22,
+      "sideLength": 28,
+      "thickness": 4,
+      "color": "{overlay.paper}",
+      "position": "just outside the frame",
+      "sideShape": "{shape.glyph}"
+    },
+    "editHandle": {
+      "corner": 18,
+      "side": 10,
+      "layer": 16,
+      "keyline": "{stroke.regular} {overlay.ink}",
+      "fill": "{overlay.accent}, {overlay.paper} on side handles",
+      "use": "corner on selection corners, polygon corners and match angle ends, side on the middle of a selection side, layer on a selected layer"
+    },
+    "editOutline": {
+      "dash": 6,
+      "gap": 5,
+      "layerGap": 3,
+      "pending": "{spacing.2} dash with the same gap",
+      "use": "Dashes on live selections, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it"
+    },
+    "templateThumbnail": {
+      "width": 40,
+      "height": 52,
+      "shape": "{shape.small}"
+    },
+    "exportThumbnail": {
+      "width": 64,
+      "height": 86,
+      "shape": "{shape.small}"
+    },
+    "bullet": {
+      "size": 6,
+      "shape": "{shape.glyph}",
+      "color": "{color.primary}",
+      "gap": "{spacing.8}",
+      "use": "Always removed list on Export"
+    }
+  },
+  "oneOffSizes": {
+    "_note": "Sizes drawn in one place only. They stay as named constants in the app and need no token. If a second place needs one, it becomes a token",
+    "polygonCloseRing": {
+      "value": "28 across, a 2.5 accent line on a 5 ink line",
+      "frame": "8"
+    },
+    "snapDiamond": {
+      "value": "10 across",
+      "frame": "18"
+    },
+    "strokeConnectorDash": {
+      "value": "3 dash, 3 gap",
+      "frame": "7"
+    },
+    "strokeTrailDots": {
+      "value": "one dot every 7",
+      "frame": "7"
+    },
+    "protractor": {
+      "value": "radius 118, ticks 10 long, active tick 22 long and 4 wide, 5 ink line under the arc, baseline 2 dash and 6 gap",
+      "frame": "6"
+    },
+    "snapReadout": {
+      "value": "88 wide, centre 166 from the ruler centre along the angle",
+      "frame": "6"
+    },
+    "matchReadoutOffset": {
+      "value": "36 from the middle of the line",
+      "frame": "38"
+    },
+    "layerPillMaxWidth": {
+      "value": "160, not drawn in a frame. An app limit for long names",
+      "frame": "10"
     }
   },
   "excluded": {

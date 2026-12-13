@@ -24,8 +24,8 @@ import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.SnapFrame
 import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.SelectionCombine
 import moe.nikableh.censorka.ui.editor.SelectionState
@@ -102,7 +102,7 @@ fun EditOverlay(
 
         if (selectedLayer != null) {
             val shape = live?.takeIf { it.id == selectedLayer.id }?.shape ?: selectedLayer.shape
-            editOutline(shape, document, SpecGaps.layerOutlineGap.value / scale, Strokes.regular.value / scale)?.let { outline ->
+            editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / scale, Strokes.regular.value / scale)?.let { outline ->
                 val editable = selection.layer?.edit == Availability.Available
                 drawLayerOutline(
                     corners = outline.corners.map(sourceToScreen::map),

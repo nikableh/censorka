@@ -44,11 +44,12 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
+import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.PI
 import kotlin.math.cos
@@ -104,7 +105,7 @@ fun RulerOverlay(
                         Stroke(
                             width = Strokes.regular.toPx(),
                             cap = StrokeCap.Round,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOT, SpecGaps.trailDotGap.toPx())),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOT, OneOffSizes.trailDotGap.toPx())),
                         ),
                 )
                 drawLine(
@@ -112,7 +113,10 @@ fun RulerOverlay(
                     sourceToScreen.map(raw.last().offset()),
                     sourceToScreen.map(locked.points.last().offset()),
                     strokeWidth = Strokes.overlayKeyline.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(SpecGaps.connectorDash.toPx(), SpecGaps.connectorDash.toPx())),
+                    pathEffect =
+                        PathEffect.dashPathEffect(
+                            floatArrayOf(OneOffSizes.connectorDash.toPx(), OneOffSizes.connectorDash.toPx()),
+                        ),
                 )
             }
             if (showTouch && touch != null && toolState.drawing) drawTouchMarker(touch)
@@ -136,7 +140,7 @@ fun RulerOverlay(
                 drawProtractor(centre, frame.view.rotationDegrees, twist.shown, twist.step)
                 twist.fingers.forEach { drawTouchMarker(it) }
             }
-            val distance = with(density) { SpecGaps.snapReadoutDistance.toPx() }
+            val distance = with(density) { OneOffSizes.snapReadoutDistance.toPx() }
             SnapReadout(
                 angle = twist.shown,
                 snapped = twist.step != null,
@@ -164,9 +168,12 @@ fun MatchAngleOverlay(
                 from,
                 to,
                 strokeWidth = Strokes.regular.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(SpecGaps.matchDash.toPx(), SpecGaps.matchGap.toPx())),
+                pathEffect =
+                    PathEffect.dashPathEffect(
+                        floatArrayOf(ComponentSizes.editOutlineDash.toPx(), ComponentSizes.editOutlineGap.toPx()),
+                    ),
             )
-            val radius = SpecGaps.matchDot.toPx() / 2
+            val radius = ComponentSizes.editHandleCorner.toPx() / 2
             listOf(from, to).forEach { point ->
                 drawCircle(overlay.accent, radius, point)
                 drawCircle(overlay.ink, radius, point, style = Stroke(Strokes.regular.toPx()))
@@ -174,7 +181,7 @@ fun MatchAngleOverlay(
             drawTouchMarker(to)
         }
         if (angle != null) {
-            val offset = with(LocalDensity.current) { SpecGaps.matchReadoutOffset.toPx() }
+            val offset = with(LocalDensity.current) { OneOffSizes.matchReadoutOffset.toPx() }
             val line = drag.toScreen - drag.fromScreen
             val length = line.getDistance()
             // The readout sits on the side of the line that faces up the screen
@@ -276,7 +283,7 @@ private fun SnapReadout(
 ) {
     val overlay = CensorkaTheme.colors.overlay
     Surface(
-        modifier = modifier.size(width = SpecGaps.snapReadoutWidth, height = Sizes.control),
+        modifier = modifier.size(width = OneOffSizes.snapReadoutWidth, height = Sizes.control),
         shape = MaterialTheme.shapes.large,
         color = overlay.accent,
         contentColor = overlay.onAccent,
@@ -298,15 +305,15 @@ private fun DrawScope.drawBand() {
     val edge = Strokes.overlayKeyline.toPx()
     drawLine(overlay.paperStrong, Offset(0f, edge / 2), Offset(size.width, edge / 2), edge)
     drawLine(overlay.paperStrong, Offset(0f, size.height - edge / 2), Offset(size.width, size.height - edge / 2), edge)
-    val minor = SpecGaps.rulerMinorTickSpacing.toPx()
-    val perMajor = (SpecGaps.rulerMajorTickSpacing.toPx() / minor).roundToInt()
+    val minor = ComponentSizes.rulerMinorSpacing.toPx()
+    val perMajor = (ComponentSizes.rulerMajorSpacing.toPx() / minor).roundToInt()
     val middle = size.width / 2
     val count = (middle / minor).toInt()
     for (i in -count..count) {
         val x = middle + i * minor
         val major = i % perMajor == 0
         val width = if (major) Strokes.regular.toPx() else Strokes.hairline.toPx()
-        val tick = if (major) SpecGaps.rulerMajorTickLength.toPx() else SpecGaps.rulerMinorTickLength.toPx()
+        val tick = if (major) ComponentSizes.rulerMajorTick.toPx() else ComponentSizes.rulerMinorTick.toPx()
         drawLine(overlay.paperStrong, Offset(x, 0f), Offset(x, tick), width)
     }
 }
@@ -322,12 +329,12 @@ private fun DrawScope.drawProtractor(
     step: Int?,
 ) {
     val overlay = OverlayPaletteForRuler
-    val radius = SpecGaps.protractorRadius.toPx()
+    val radius = OneOffSizes.protractorRadius.toPx()
     val top = if (angle <= QUARTER) QUARTER else HALF
     val topLeft = centre - Offset(radius, radius)
     val box = Size(radius * 2, radius * 2)
     drawArc(overlay.accentFill, base - angle, angle, useCenter = true, topLeft = topLeft, size = box)
-    val keyline = SpecGaps.protractorKeyline.toPx()
+    val keyline = OneOffSizes.protractorKeyline.toPx()
     val line = Strokes.regular.toPx()
     drawArc(overlay.ink, base - top, top, useCenter = false, topLeft = topLeft, size = box, style = Stroke(keyline, cap = StrokeCap.Round))
     drawArc(overlay.paper, base - top, top, useCenter = false, topLeft = topLeft, size = box, style = Stroke(line, cap = StrokeCap.Round))
@@ -336,10 +343,10 @@ private fun DrawScope.drawProtractor(
         centre,
         centre + direction(base) * radius,
         line,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(SpecGaps.protractorDash.toPx(), SpecGaps.protractorGap.toPx())),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(OneOffSizes.protractorDash.toPx(), OneOffSizes.protractorGap.toPx())),
         cap = StrokeCap.Round,
     )
-    val tick = SpecGaps.protractorTickLength.toPx()
+    val tick = OneOffSizes.protractorTickLength.toPx()
     val every = max(step ?: UNSNAPPED_TICKS, MIN_TICK_STEP)
     var degrees = 0
     while (degrees <= top) {
@@ -347,13 +354,13 @@ private fun DrawScope.drawProtractor(
         drawLine(overlay.paper, centre + dir * (radius - tick * TICK_INSIDE), centre + dir * (radius + tick * (1 - TICK_INSIDE)), line)
         degrees += every
     }
-    val active = SpecGaps.protractorActiveTickLength.toPx()
+    val active = OneOffSizes.protractorActiveTickLength.toPx()
     val dir = direction(base - angle)
     drawLine(
         overlay.accent,
         centre + dir * (radius - active * ACTIVE_INSIDE),
         centre + dir * (radius + active * (1 - ACTIVE_INSIDE)),
-        SpecGaps.protractorActiveTickWidth.toPx(),
+        OneOffSizes.protractorActiveTickWidth.toPx(),
         cap = StrokeCap.Round,
     )
 }

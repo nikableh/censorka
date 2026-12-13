@@ -81,7 +81,6 @@ import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.EndWrapRow
 import moe.nikableh.censorka.ui.editor.CropState
@@ -270,24 +269,24 @@ private fun StraightenSlider(
         onValueChange = { onChange((it * 2).roundToInt() / 2f) },
         modifier =
             Modifier
-                .size(width = SpecGaps.straightenWidth, height = SpecGaps.straightenHeight)
+                .size(width = ComponentSizes.straightenWidth, height = ComponentSizes.straightenHeight)
                 .semantics { contentDescription = label },
         thumb = {
             Box(
                 Modifier
-                    .size(width = ComponentSizes.sliderHandleWidth, height = SpecGaps.straightenHeight)
+                    .size(width = ComponentSizes.sliderHandleWidth, height = ComponentSizes.straightenHeight)
                     .background(marker, RoundedCornerShape(ComponentSizes.sliderHandleWidth / 2)),
             )
         },
         track = {
-            Canvas(Modifier.fillMaxWidth().height(SpecGaps.straightenHeight)) {
-                val step = SpecGaps.rulerMinorTickSpacing.toPx()
-                val every = (SpecGaps.rulerMajorTickSpacing.toPx() / step).roundToInt()
+            Canvas(Modifier.fillMaxWidth().height(ComponentSizes.straightenHeight)) {
+                val step = ComponentSizes.rulerMinorSpacing.toPx()
+                val every = (ComponentSizes.rulerMajorSpacing.toPx() / step).roundToInt()
                 val count = (size.width / step).toInt()
                 for (i in 0..count) {
                     val x = i * step
                     val big = i % every == 0
-                    val length = (if (big) SpecGaps.straightenMajorTick else SpecGaps.straightenMinorTick).toPx()
+                    val length = (if (big) ComponentSizes.straightenMajorTick else ComponentSizes.straightenMinorTick).toPx()
                     val width = (if (big) Strokes.regular else Strokes.hairline).toPx()
                     drawRect(
                         color = if (big) major else minor,
@@ -586,9 +585,9 @@ private fun DrawScope.drawCropFrame(frame: ScreenRect) {
         Size(frame.width - edge, frame.height - edge),
         style = Stroke(edge),
     )
-    val thick = SpecGaps.cropHandleWidth.toPx()
+    val thick = ComponentSizes.cropHandleThickness.toPx()
     // A small frame gets shorter handles, so the corners and the sides stay apart
-    val length = SpecGaps.cropCornerLength.toPx()
+    val length = ComponentSizes.cropCornerLength.toPx()
     val armX = min(length, frame.width / THIRDS)
     val armY = min(length, frame.height / THIRDS)
     val (l, t, r, b) = listOf(frame.left - thick, frame.top - thick, frame.right + thick, frame.bottom + thick)
@@ -603,7 +602,7 @@ private fun DrawScope.drawCropFrame(frame: ScreenRect) {
             drawRect(overlay.paper, bar.topLeft, bar.size)
         }
     }
-    val side = SpecGaps.cropSideLength.toPx()
+    val side = ComponentSizes.cropSideLength.toPx()
     val sideX = min(side, frame.width / THIRDS)
     val sideY = min(side, frame.height / THIRDS)
     val radius =

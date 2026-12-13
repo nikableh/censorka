@@ -40,8 +40,8 @@ import moe.nikableh.censorka.domain.geometry.snapCorner
 import moe.nikableh.censorka.domain.geometry.snapTargetsIn
 import moe.nikableh.censorka.domain.geometry.strokeBox
 import moe.nikableh.censorka.domain.geometry.strokeWidthAt
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Sizes
-import moe.nikableh.censorka.theme.SpecGaps
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.SelectionCombine
@@ -243,7 +243,7 @@ class CanvasEdits(
 
     // Half the touch target, so a handle catches a finger anywhere on its hit area
     private val reach = Sizes.touchTarget.value / 2 * density
-    private val knobReach = SpecGaps.cornerKnob.value / 2 * density
+    private val knobReach = ComponentSizes.editHandleCorner.value / 2 * density
 
     /** The finger landed. Null leaves it to the tool, so the brush draws. */
     fun grab(
@@ -285,7 +285,7 @@ class CanvasEdits(
         val layer = document.layer(selected.id) ?: return null
         val shape = layer.shape
         if (selected.edit != Availability.Available) return if (shape.isHit(source, slop)) LockedDrag() else null
-        val outline = editOutline(shape, document, SpecGaps.layerOutlineGap.value / viewScale)
+        val outline = editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / viewScale)
         val handle = outline?.handles?.nearestTo(screen, inside = shape.isHit(source, 0f))
         if (handle != null) {
             return when (handle) {
