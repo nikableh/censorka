@@ -11,17 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,14 +36,13 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.settings.SaveTarget
-import moe.nikableh.censorka.editor.SheetHandle
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
-import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.CensorkaBottomSheet
 import moe.nikableh.censorka.ui.DialogScrim
 import moe.nikableh.censorka.ui.RadioRow
 import moe.nikableh.censorka.ui.export.ExportDialog
@@ -55,7 +51,6 @@ import moe.nikableh.censorka.ui.export.ExportDialog
  * Frame 24, a bottom sheet over a scrim. Picking an available option applies it for this image and closes the sheet.
  * An unavailable one draws greyed with its reason underneath.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SaveToSheet(
     dialog: ExportDialog.SaveTo,
@@ -64,16 +59,7 @@ fun SaveToSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = Radii.extraLargeIncreased, topEnd = Radii.extraLargeIncreased),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = CensorkaTheme.colors.scrim,
-        tonalElevation = Elevations.none,
-        dragHandle = { SheetHandle() },
-    ) {
+    CensorkaBottomSheet(onDismiss = onDismiss, scrimColor = CensorkaTheme.colors.scrim, modifier = modifier) {
         Column(
             modifier =
                 Modifier

@@ -24,17 +24,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,13 +51,13 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.PaletteColour
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.CensorkaBottomSheet
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.barsAndCutout
 
@@ -72,7 +69,6 @@ import moe.nikableh.censorka.ui.barsAndCutout
  * [inPanel] fills the side panel of a wide window instead. There is no handle to drag down there, so a [closable] one
  * gets a close button.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorBottomSheet(
     onDismiss: () -> Unit,
@@ -94,16 +90,7 @@ fun EditorBottomSheet(
         }
         return
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = Radii.extraLargeIncreased, topEnd = Radii.extraLargeIncreased),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = Color.Transparent,
-        tonalElevation = Elevations.none,
-        dragHandle = { SheetHandle() },
-    ) {
+    CensorkaBottomSheet(onDismiss = onDismiss, scrimColor = Color.Transparent, modifier = modifier) {
         val showsMessage = snackbar?.currentSnackbarData != null
         Column(
             modifier =
