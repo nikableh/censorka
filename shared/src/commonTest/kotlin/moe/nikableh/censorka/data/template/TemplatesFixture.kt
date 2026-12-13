@@ -6,7 +6,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.template.Template
@@ -17,7 +16,10 @@ import okio.Path.Companion.toPath
 internal object TemplatesFixture {
     fun v1Text(): String = FileSystem.SYSTEM.read("src/commonTest/fixtures/templates-v1.json".toPath()) { readUtf8() }
 
-    val v1: List<Template> =
+    fun v2Text(): String = FileSystem.SYSTEM.read("src/commonTest/fixtures/templates-v2.json".toPath()) { readUtf8() }
+
+    /** What both fixtures hold. Version 1 also gave each stroke a tip, which is ignored. */
+    val templates: List<Template> =
         listOf(
             Template(
                 id = "b2c4f6a8",
@@ -44,7 +46,6 @@ internal object TemplatesFixture {
                             LayerShape.Stroke(
                                 listOf(Point(0.125f, 0.5f), Point(0.875f, 0.5f)),
                                 0.03125f,
-                                TipShape.Square,
                                 EndCaps.Flat,
                             ),
                             RedactionStyle.Blur(0.5f),
@@ -61,7 +62,6 @@ internal object TemplatesFixture {
                             LayerShape.Stroke(
                                 listOf(Point(0.25f, 0.25f), Point(0.375f, 0.3125f), Point(0.5f, 0.25f)),
                                 0.015625f,
-                                TipShape.Round,
                                 EndCaps.Round,
                             ),
                             RedactionStyle.Pixelate(0.25f),

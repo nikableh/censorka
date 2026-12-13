@@ -3,7 +3,6 @@ package moe.nikableh.censorka.editor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,7 +19,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.theme.ArtColors
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Spacing
@@ -30,13 +28,12 @@ import kotlin.math.roundToInt
 /** Callbacks of the brush sheet, frame 4. */
 data class BrushSheetActions(
     val onWidthChange: (Float) -> Unit = {},
-    val onTipSelect: (TipShape) -> Unit = {},
     val onCapsSelect: (EndCaps) -> Unit = {},
     val onFixedSizeToggle: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
 
-/** Frame 4. The preview stroke crosses a line of text at the brush's width, shape and caps. */
+/** Frame 4. The preview stroke crosses a line of text at the brush's width with its end caps. */
 @Composable
 fun BrushSheet(
     brush: Brush,
@@ -55,23 +52,13 @@ fun BrushSheet(
             label = sizeLabel,
             modifier = Modifier.padding(top = Spacing.s6),
         )
-        Row(modifier = Modifier.padding(top = Spacing.s20), horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-                ValueLabel(stringResource(R.string.brush_tip), null)
-                SegmentedRow(
-                    options = listOf(stringResource(R.string.brush_tip_round), stringResource(R.string.brush_tip_square)),
-                    selected = TipShape.entries.indexOf(brush.tip),
-                    onSelect = { actions.onTipSelect(TipShape.entries[it]) },
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-                ValueLabel(stringResource(R.string.brush_caps), null)
-                SegmentedRow(
-                    options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
-                    selected = EndCaps.entries.indexOf(brush.caps),
-                    onSelect = { actions.onCapsSelect(EndCaps.entries[it]) },
-                )
-            }
+        Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+            ValueLabel(stringResource(R.string.brush_caps), null)
+            SegmentedRow(
+                options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
+                selected = EndCaps.entries.indexOf(brush.caps),
+                onSelect = { actions.onCapsSelect(EndCaps.entries[it]) },
+            )
         }
         SwitchRow(
             title = stringResource(R.string.brush_fixed_size),
@@ -122,7 +109,6 @@ private fun BrushPreview(
             listOf(24f to 46f, 78f to 72f, 158f to 52f, 218f to 82f, 308f to 18f).forEach { (x, w) ->
                 drawRoundRect(ArtColors.tileText, Offset(x, 36f), Size(w, 9f), corner)
             }
-            // The preview stays a straight bar, since a straight line shows no joins and the tip only shapes corners
             val width = brushPreviewWidth(brush.width)
             val cap = if (brush.caps == EndCaps.Round) StrokeCap.Round else StrokeCap.Butt
             val inset = if (cap == StrokeCap.Round) width / 2 else 0f

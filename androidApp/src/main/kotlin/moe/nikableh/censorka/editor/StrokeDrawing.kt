@@ -18,14 +18,12 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import moe.nikableh.censorka.domain.document.EndCaps
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 
 /** How a stroke in progress looks. [width] is in source pixels. */
 data class StrokeLook(
     val width: Float,
-    val tip: TipShape,
     val caps: EndCaps,
     val paint: StrokePaint,
 )
@@ -70,7 +68,7 @@ fun DrawScope.drawOutputImage(
 }
 
 /**
- * Draws [points] as the renderer will: bevel joins for a square tip, and a square cap on a single point so a tap
+ * Draws [points] as the renderer will: round joins, and a square cap on a single point so a tap
  * with flat caps still leaves a mark, matching the mask rasterizer.
  */
 fun DrawScope.drawStroke(
@@ -97,7 +95,7 @@ fun DrawScope.drawStroke(
                     single -> StrokeCap.Square
                     else -> StrokeCap.Butt
                 },
-            join = if (look.tip == TipShape.Round) StrokeJoin.Round else StrokeJoin.Bevel,
+            join = StrokeJoin.Round,
         )
     when (val paint = look.paint) {
         is StrokePaint.Solid -> {

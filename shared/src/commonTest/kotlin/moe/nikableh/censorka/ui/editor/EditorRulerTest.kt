@@ -21,7 +21,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -47,7 +46,7 @@ class EditorRulerTest {
     private val size = ImageSize(1000, 800)
 
     /** A bar whose right end sits at x = 400, y = 100. */
-    private val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, TipShape.Round, EndCaps.Round)
+    private val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {

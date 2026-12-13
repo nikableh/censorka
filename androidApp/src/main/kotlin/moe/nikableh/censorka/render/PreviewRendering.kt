@@ -7,7 +7,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.LazySourceSampler
@@ -89,7 +88,7 @@ class PreviewRendering(
         previewScale: Float,
     ): Bitmap? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), strokeWidth, TipShape.Round, EndCaps.Round)
+            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), strokeWidth, EndCaps.Round)
             val pixels = Pixels(redacted.width, redacted.height)
             redacted.getPixels(pixels.argb, 0, redacted.width, 0, 0, redacted.width, redacted.height)
             val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })

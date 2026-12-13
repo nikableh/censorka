@@ -4,7 +4,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.TipShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -39,7 +38,7 @@ class RulerSnapReceiptTest {
                 bars.mapIndexed { i, (y, end) ->
                     testLayer(
                         i + 1L,
-                        LayerShape.Stroke(listOf(paper(16f, y), paper(end, y)), 34f, TipShape.Square, EndCaps.Flat),
+                        LayerShape.Stroke(listOf(paper(16f, y), paper(end, y)), 34f, EndCaps.Flat),
                     )
                 },
         )

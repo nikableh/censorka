@@ -23,7 +23,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -49,7 +48,7 @@ import kotlin.test.assertTrue
 class EditorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, TipShape.Round, EndCaps.Round)
+    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {
@@ -230,7 +229,7 @@ class EditorViewModelTest {
         runTest(dispatcher) {
             val bar =
                 TemplateLayer(
-                    LayerShape.Stroke(listOf(Point(0.1f, 0.2f), Point(0.5f, 0.2f)), 0.02f, TipShape.Square, EndCaps.Flat),
+                    LayerShape.Stroke(listOf(Point(0.1f, 0.2f), Point(0.5f, 0.2f)), 0.02f, EndCaps.Flat),
                     RedactionStyle.Solid(),
                 )
             val fits = Template("a", "Shipping label", size, listOf(bar))

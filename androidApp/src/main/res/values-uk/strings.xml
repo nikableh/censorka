@@ -14,7 +14,8 @@
     <string name="settings_default_style">Стиль за замовчуванням</string>
     <string name="settings_default_style_value">Суцільний, чорний</string>
     <string name="settings_default_brush">Пензель за замовчуванням</string>
-    <string name="settings_default_brush_value">24 пкс, квадратний</string>
+    <string name="settings_default_brush_round">%1$s, круглі кінці</string>
+    <string name="settings_default_brush_flat">%1$s, пласкі кінці</string>
     <string name="settings_section_ruler">Лінійка та прив\'язка</string>
     <string name="settings_snap_step">Крок прив\'язки</string>
     <string name="settings_haptic_tick">Вібрація під час прив\'язки</string>
@@ -85,8 +86,6 @@
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
     <string name="editor_brush_options">Відкрити налаштування пензля</string>
-    <string name="editor_tip_round">Круглий кінчик</string>
-    <string name="editor_tip_square">Квадратний кінчик</string>
     <string name="editor_snap">Прив\'язка</string>
     <string name="editor_snap_layers">Шари</string>
     <string name="editor_snap_layers_description">Прив\'язка до шарів</string>
@@ -227,10 +226,7 @@
     <string name="colour_pick">Взяти колір із зображення</string>
     <string name="brush_title">Пензель</string>
     <string name="brush_size">Розмір</string>
-    <string name="brush_tip">Кінчик</string>
     <string name="brush_caps">Кінці</string>
-    <string name="brush_tip_round">Круг</string>
-    <string name="brush_tip_square">Квадрат</string>
     <string name="brush_caps_round">Круглі</string>
     <string name="brush_caps_flat">Пласкі</string>
     <string name="brush_fixed_size">Сталий розмір на екрані</string>

@@ -14,7 +14,8 @@
     <string name="settings_default_style">Подразумевани стил</string>
     <string name="settings_default_style_value">Пуна боја, црна</string>
     <string name="settings_default_brush">Подразумевана четкица</string>
-    <string name="settings_default_brush_value">24 px, квадратна</string>
+    <string name="settings_default_brush_round">%1$s, округли крајеви</string>
+    <string name="settings_default_brush_flat">%1$s, равни крајеви</string>
     <string name="settings_section_ruler">Лењир и поравнање</string>
     <string name="settings_snap_step">Корак поравнања</string>
     <string name="settings_haptic_tick">Вибрација при поравнању</string>
@@ -84,8 +85,6 @@
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
     <string name="editor_brush_options">Отвори подешавања четкице</string>
-    <string name="editor_tip_round">Округли врх</string>
-    <string name="editor_tip_square">Четвртасти врх</string>
     <string name="editor_snap">Привлачење</string>
     <string name="editor_snap_layers">Слојеви</string>
     <string name="editor_snap_layers_description">Привлачење уз слојеве</string>
@@ -219,10 +218,7 @@
     <string name="colour_pick">Узми боју са слике</string>
     <string name="brush_title">Четкица</string>
     <string name="brush_size">Величина</string>
-    <string name="brush_tip">Врх</string>
     <string name="brush_caps">Крајеви</string>
-    <string name="brush_tip_round">Круг</string>
-    <string name="brush_tip_square">Квадрат</string>
     <string name="brush_caps_round">Округли</string>
     <string name="brush_caps_flat">Равни</string>
     <string name="brush_fixed_size">Иста величина на екрану</string>

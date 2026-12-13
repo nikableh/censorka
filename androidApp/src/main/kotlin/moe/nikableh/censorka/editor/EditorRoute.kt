@@ -260,7 +260,6 @@ internal fun editorActions(
         brush =
             BrushSheetActions(
                 onWidthChange = viewModel::onBrushWidthChanged,
-                onTipSelect = viewModel::onBrushTipSelected,
                 onCapsSelect = viewModel::onBrushCapsSelected,
                 onFixedSizeToggle = viewModel::onBrushFixedSizeToggled,
             ),

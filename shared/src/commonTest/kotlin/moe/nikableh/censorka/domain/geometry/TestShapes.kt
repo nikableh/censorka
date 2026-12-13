@@ -8,7 +8,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 
 fun testLayer(
     id: Long,
@@ -20,7 +19,7 @@ fun testLayer(
 fun stroke(
     vararg points: Point,
     width: Float = 10f,
-): LayerShape.Stroke = LayerShape.Stroke(points.toList(), width, TipShape.Round, EndCaps.Round)
+): LayerShape.Stroke = LayerShape.Stroke(points.toList(), width, EndCaps.Round)
 
 fun region(vararg parts: Pair<CombineOp, RegionPrimitive>): LayerShape.Region =
     LayerShape.Region(parts.map { (op, primitive) -> RegionPart(op, primitive) })

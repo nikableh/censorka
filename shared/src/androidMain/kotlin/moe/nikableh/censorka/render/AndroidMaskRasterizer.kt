@@ -10,7 +10,6 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.render.Mask
@@ -66,7 +65,7 @@ class AndroidMaskRasterizer : MaskRasterizer {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke.width
                 // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
-                strokeJoin = if (stroke.tip == TipShape.Round) Paint.Join.ROUND else Paint.Join.BEVEL
+                strokeJoin = Paint.Join.ROUND
                 strokeCap =
                     when {
                         stroke.caps == EndCaps.Round -> Paint.Cap.ROUND

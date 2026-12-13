@@ -26,7 +26,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -49,7 +48,7 @@ import kotlin.test.assertTrue
 class EditorStyleTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, TipShape.Round, EndCaps.Round)
+    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
     private val region =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(300f, 300f), 100f, 40f))))
     private val strokeId = LayerId(1)
@@ -118,7 +117,6 @@ class EditorStyleTest {
         runTest(dispatcher) {
             val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f)))
             editor.viewModel.onBrushWidthChanged(40f)
-            editor.viewModel.onBrushTipSelected(TipShape.Square)
             editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
@@ -127,7 +125,7 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             val layer = ready.document.layers.last()
-            assertEquals(LayerShape.Stroke(line, 40f, TipShape.Square, EndCaps.Flat), layer.shape)
+            assertEquals(LayerShape.Stroke(line, 40f, EndCaps.Flat), layer.shape)
             assertEquals(RedactionStyle.Pixelate(0.2f), layer.style)
             assertEquals(3, ready.history.current)
             assertIs<HistoryLabel.AddStroke>(
@@ -207,7 +205,7 @@ class EditorStyleTest {
     @Test
     fun theEditorStartsFromTheSettingsDefaults() =
         runTest(dispatcher) {
-            val brush = Brush(width = 60f, tip = TipShape.Square)
+            val brush = Brush(width = 60f, caps = EndCaps.Flat)
             val editor =
                 editor(settings = Settings(defaultStyle = RedactionStyle.SmartFill, defaultBrush = brush, recentColours = listOf(0x112233)))
 
@@ -236,10 +234,10 @@ class EditorStyleTest {
     fun aBrushChangeOutsideItsSheetGoesToSettingsAtOnce() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onBrushTipSelected(TipShape.Square)
+            editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
-            assertEquals(TipShape.Square, editor.settings.state.value.defaultBrush.tip)
+            assertEquals(EndCaps.Flat, editor.settings.state.value.defaultBrush.caps)
         }
 
     @Test
@@ -247,11 +245,11 @@ class EditorStyleTest {
         runTest(dispatcher) {
             val editor = editor()
             editor.settings.failWrites = true
-            editor.viewModel.onBrushTipSelected(TipShape.Square)
+            editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
             assertEquals(MessageKey.SettingsNotSaved, editor.ready().userMessage?.key)
-            assertEquals(TipShape.Square, editor.ready().brush.tip)
+            assertEquals(EndCaps.Flat, editor.ready().brush.caps)
         }
 
     @Test

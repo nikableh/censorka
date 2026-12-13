@@ -94,7 +94,7 @@ fun EditorCanvas(
     val currentTransform by rememberUpdatedState(transform)
     // viewScale is dp per image pixel, as Brush.imageWidth and onStrokeDraw take it
     val currentLook by rememberUpdatedState { viewScale: Float, points: List<Point> ->
-        StrokeLook(brush.imageWidth(viewScale), brush.tip, brush.caps, livePaint.resolve(points, imageSize, transform))
+        StrokeLook(brush.imageWidth(viewScale), brush.caps, livePaint.resolve(points, imageSize, transform))
     }
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)

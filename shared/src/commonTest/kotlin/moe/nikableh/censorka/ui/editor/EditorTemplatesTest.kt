@@ -24,7 +24,6 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -56,7 +55,7 @@ import kotlin.test.assertTrue
 class EditorTemplatesTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val bar = LayerShape.Stroke(listOf(Point(108f, 144f), Point(540f, 144f)), 36f, TipShape.Square, EndCaps.Flat)
+    private val bar = LayerShape.Stroke(listOf(Point(108f, 144f), Point(540f, 144f)), 36f, EndCaps.Flat)
     private val box = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(108f, 720f, 540f, 1080f))))
 
     /** Two relative layers for 1080 by 1440 images: a bar and a box, as [bar] and [box] are in pixels. */
@@ -68,7 +67,7 @@ class EditorTemplatesTest {
             layers =
                 listOf(
                     TemplateLayer(
-                        LayerShape.Stroke(listOf(Point(0.1f, 0.1f), Point(0.5f, 0.1f)), 36f / 1080f, TipShape.Square, EndCaps.Flat),
+                        LayerShape.Stroke(listOf(Point(0.1f, 0.1f), Point(0.5f, 0.1f)), 36f / 1080f, EndCaps.Flat),
                         RedactionStyle.Solid(),
                     ),
                     TemplateLayer(

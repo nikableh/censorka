@@ -6,7 +6,6 @@ import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -35,7 +34,7 @@ fun LayerShape.shownBounds(
 
 /**
  * The box of what a stroke covers with its points at [at], in the frame [at] is given in: each segment, with round joins
- * and caps where it has them.
+ * and the caps it has.
  */
 fun LayerShape.Stroke.strokeBox(at: List<Point>): Rect? {
     if (at.isEmpty()) return null
@@ -49,7 +48,7 @@ fun LayerShape.Stroke.strokeBox(at: List<Point>): Rect? {
         }
     val round =
         at.filterIndexed { i, _ ->
-            if (i == 0 || i == at.lastIndex) caps == EndCaps.Round else tip == TipShape.Round
+            caps == EndCaps.Round || (i != 0 && i != at.lastIndex)
         }
     val box = Rect.of(segments)
     return if (round.isEmpty()) box else box.union(Rect.of(round).inflate(half))
@@ -72,7 +71,7 @@ fun LayerShape.translationTo(other: LayerShape): Point? =
             val stroke = other as? LayerShape.Stroke
             when {
                 stroke == null || stroke.points.size != points.size || points.isEmpty() -> null
-                stroke.width != width || stroke.tip != tip || stroke.caps != caps -> null
+                stroke.width != width || stroke.caps != caps -> null
                 else -> (stroke.points.first() - points.first()).takeIf { delta -> sameMoved(points, stroke.points, delta) }
             }
         }

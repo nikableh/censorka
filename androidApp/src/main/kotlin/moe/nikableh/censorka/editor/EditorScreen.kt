@@ -507,7 +507,6 @@ private fun ReadyCanvas(
                     look = { points ->
                         StrokeLook(
                             state.brush.imageWidth(screenScale / density),
-                            state.brush.tip,
                             state.brush.caps,
                             livePaint.resolveForLoupe(points),
                         )

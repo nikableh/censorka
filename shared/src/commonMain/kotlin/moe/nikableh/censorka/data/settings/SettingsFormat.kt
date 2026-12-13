@@ -9,7 +9,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import moe.nikableh.censorka.data.format.CapsDto
 import moe.nikableh.censorka.data.format.StyleDto
-import moe.nikableh.censorka.data.format.TipDto
 import moe.nikableh.censorka.data.format.formatColor
 import moe.nikableh.censorka.data.format.parseColor
 import moe.nikableh.censorka.data.format.toDomain
@@ -19,7 +18,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RecentColours
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.Strength
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
@@ -28,7 +26,7 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
 
 /*
  * settings.json. Version 2 added defaultStyle, defaultBrush and recentColors, written the way draft.json and
- * templates.json write styles and colours. Each of them reads on its own and falls back to its default, so one value
+ * templates.json write styles and colours. Version 3 dropped the brush's tip. Each of them reads on its own and falls back to its default, so one value
  * this build cannot read never resets the rest of the file.
  */
 
@@ -50,7 +48,6 @@ internal data class SettingsDto(
 @Serializable
 internal data class BrushDto(
     @SerialName("width") val width: Float = Brush.DEFAULT_WIDTH,
-    @SerialName("tip") val tip: TipDto = TipDto.Round,
     @SerialName("caps") val caps: CapsDto = CapsDto.Round,
     @SerialName("fixedSizeOnScreen") val fixedSizeOnScreen: Boolean = false,
 )
@@ -134,11 +131,6 @@ private fun coerceBrush(brush: Brush): Brush = brush.copy(width = Brush.coerceWi
 private fun Brush.toDto() =
     BrushDto(
         width = width,
-        tip =
-            when (tip) {
-                TipShape.Round -> TipDto.Round
-                TipShape.Square -> TipDto.Square
-            },
         caps =
             when (caps) {
                 EndCaps.Round -> CapsDto.Round
@@ -150,11 +142,6 @@ private fun Brush.toDto() =
 private fun BrushDto.toDomain() =
     Brush(
         width = width,
-        tip =
-            when (tip) {
-                TipDto.Round -> TipShape.Round
-                TipDto.Square -> TipShape.Square
-            },
         caps =
             when (caps) {
                 CapsDto.Round -> EndCaps.Round

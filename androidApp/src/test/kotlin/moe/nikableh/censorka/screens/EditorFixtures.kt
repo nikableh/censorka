@@ -23,7 +23,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -149,7 +148,7 @@ object EditorFixtures {
         history.jumpTo(5)
     }
 
-    /** Frames 17 and 36: three bars and the smart fill region, square tip. */
+    /** Frames 17 and 36: three bars and the smart fill region. */
     val fourLayers: History by lazy {
         var history = History.start(Document(imageSize))
         var doc = history.document
@@ -358,7 +357,6 @@ object EditorFixtures {
                     LayerShape.Stroke(
                         points = listOf(Point(w * 0.12f, y), Point(w * (0.55f + 0.08f * (i % 2)), y)),
                         width = size.shorterSide * 0.05f,
-                        tip = TipShape.Square,
                         caps = EndCaps.Flat,
                     )
                 doc.addLayer(shape, RedactionStyle.Solid()).first
@@ -411,7 +409,6 @@ object EditorFixtures {
     ) = LayerShape.Stroke(
         points = points.map { (x, y) -> paperToImage(x, y) },
         width = width * SCALE,
-        tip = if (round) TipShape.Round else TipShape.Square,
         caps = if (round) EndCaps.Round else EndCaps.Flat,
     )
 

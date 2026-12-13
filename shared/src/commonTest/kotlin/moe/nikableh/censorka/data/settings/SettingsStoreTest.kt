@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.runTest
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
@@ -27,9 +26,9 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
 
-    private val version2 =
+    private val version3 =
         Settings(
-            formatVersion = 2,
+            formatVersion = 3,
             themeMode = ThemeMode.Light,
             saveTarget = SaveTarget.Overwrite,
             defaultFormat = DefaultFormat.Png,
@@ -38,7 +37,7 @@ class SettingsStoreTest {
             snapToLayers = false,
             loupe = true,
             defaultStyle = RedactionStyle.Pixelate(0.5f),
-            defaultBrush = Brush(width = 40f, tip = TipShape.Square, caps = EndCaps.Flat, fixedSizeOnScreen = true),
+            defaultBrush = Brush(width = 40f, caps = EndCaps.Flat, fixedSizeOnScreen = true),
             recentColours = listOf(0xEDEBE3, 0x1C2B3A),
         )
 
@@ -74,18 +73,25 @@ class SettingsStoreTest {
         }
 
     @Test
-    fun readsTheVersion2Fixture() =
+    fun readsTheVersion2FixtureWithoutItsTip() =
         runTest {
             val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v2.json".toPath()) { readUtf8() }
-            assertEquals(version2, decode(fixture))
+            assertEquals(version3.copy(formatVersion = 2), decode(fixture))
         }
 
     @Test
-    fun version2RoundTrips() =
+    fun readsTheVersion3Fixture() =
+        runTest {
+            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v3.json".toPath()) { readUtf8() }
+            assertEquals(version3, decode(fixture))
+        }
+
+    @Test
+    fun version3RoundTrips() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(version2, buffer)
-            assertEquals(version2, decode(buffer.readUtf8()))
+            SettingsSerializer.writeTo(version3, buffer)
+            assertEquals(version3, decode(buffer.readUtf8()))
             for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
                 val out = Buffer()
                 SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
@@ -117,7 +123,7 @@ class SettingsStoreTest {
         runTest {
             val settings =
                 decode(
-                    """{"formatVersion":2,"defaultStyle":{"type":"blur","strength":9},"defaultBrush":{"width":100000,"tip":"star"}}""",
+                    """{"formatVersion":2,"defaultStyle":{"type":"blur","strength":9},"defaultBrush":{"width":100000,"caps":"star"}}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
             assertEquals(Brush(width = Brush.MAX_WIDTH), settings.defaultBrush)
@@ -149,7 +155,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 2""" in text, text)
+            assertTrue(""""formatVersion": 3""" in text, text)
             assertEquals(Settings(loupe = false), decode(text))
         }
 

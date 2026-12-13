@@ -16,7 +16,6 @@ import moe.nikableh.censorka.domain.document.PaletteColour
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.ui.editor.EditorLoadFailure
 import moe.nikableh.censorka.ui.editor.HistoryRow
@@ -68,15 +67,6 @@ fun SelectionShape.text(): String =
             SelectionShape.Ellipse -> R.string.shape_ellipse
             SelectionShape.Lasso -> R.string.shape_lasso
             SelectionShape.Polygon -> R.string.shape_polygon
-        },
-    )
-
-@Composable
-fun TipShape.text(): String =
-    stringResource(
-        when (this) {
-            TipShape.Round -> R.string.editor_tip_round
-            TipShape.Square -> R.string.editor_tip_square
         },
     )
 

@@ -14,7 +14,7 @@ import kotlin.math.sin
 
 /**
  * Hard edged coverage from pixel centres, with no antialiasing. Strokes cover pixels within half their width of the
- * path whatever their tip and caps, which is enough for the renderer's tests.
+ * path whatever their caps, which is enough for the renderer's tests.
  */
 class FakeMaskRasterizer : MaskRasterizer {
     override fun rasterize(

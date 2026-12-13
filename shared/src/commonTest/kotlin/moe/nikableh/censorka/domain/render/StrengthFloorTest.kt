@@ -6,7 +6,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.Strength
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.Point
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +14,7 @@ import kotlin.test.assertTrue
 class StrengthFloorTest {
     private val strokes =
         listOf(1f, 4f, 12f, 24f, 64f, 200f).map {
-            LayerShape.Stroke(listOf(Point(0f, 0f), Point(300f, 40f)), it, TipShape.Round, EndCaps.Round)
+            LayerShape.Stroke(listOf(Point(0f, 0f), Point(300f, 40f)), it, EndCaps.Round)
         }
 
     private val regions =

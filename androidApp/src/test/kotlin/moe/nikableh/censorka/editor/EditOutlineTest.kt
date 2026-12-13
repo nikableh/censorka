@@ -4,7 +4,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
@@ -23,7 +22,7 @@ class EditOutlineTest {
         val transforms = listOf(ImageTransform(), ImageTransform(straightenDegrees = 20f), ImageTransform(quarterTurns = 1))
         for (transform in transforms) {
             for (caps in EndCaps.entries) {
-                val stroke = LayerShape.Stroke(curve, width = 40f, tip = TipShape.Square, caps = caps)
+                val stroke = LayerShape.Stroke(curve, width = 40f, caps = caps)
                 val corners = editOutline(stroke, Document(size, transform), gap = 0f)!!.corners
                 assertSame(stroke.shownBounds(size, transform)!!, Rect.of(corners.map { sourceToOutput(it, size, transform) }))
             }
@@ -33,7 +32,7 @@ class EditOutlineTest {
     @Test
     fun flatCapsEndTheOutlineAtTheStrokesEnds() {
         val level = listOf(Point(100f, 100f), Point(150f, 100f), Point(200f, 140f), Point(250f, 140f))
-        val stroke = LayerShape.Stroke(level, width = 40f, tip = TipShape.Square, caps = EndCaps.Flat)
+        val stroke = LayerShape.Stroke(level, width = 40f, caps = EndCaps.Flat)
         assertSame(Rect(100f, 80f, 250f, 160f), Rect.of(editOutline(stroke, Document(size), gap = 0f)!!.corners))
     }
 

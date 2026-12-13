@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 fun Layer.bounds(): Rect? = shape.bounds()
 
 /**
- * A stroke reaches half its width out on every side of its points, whatever its tip and caps. A region covers its Add
+ * A stroke reaches half its width out on every side of its points, whatever its caps. A region covers its Add
  * parts only, since Subtract parts can only remove area.
  */
 fun LayerShape.bounds(): Rect? =

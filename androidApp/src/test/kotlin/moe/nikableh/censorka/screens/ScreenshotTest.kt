@@ -36,7 +36,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
@@ -146,7 +145,7 @@ class ScreenshotTest(
     @Test
     fun editorCompare() =
         shoot("editor_compare", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = SquareBrush), comparing = true)
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush), comparing = true)
         })
 
     @Test
@@ -157,7 +156,7 @@ class ScreenshotTest(
     fun editorCloseConfirm() =
         shoot("editor_close_confirm", {
             EditorContent(
-                EditorFixtures.ready(EditorFixtures.fourLayers, dialog = EditorDialog.CloseConfirm(layerCount = 4), brush = SquareBrush),
+                EditorFixtures.ready(EditorFixtures.fourLayers, dialog = EditorDialog.CloseConfirm(layerCount = 4), brush = FlatBrush),
             )
         })
 
@@ -194,7 +193,7 @@ class ScreenshotTest(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
                     sheet = EditorSheet.Brush,
-                    brush = Brush(tip = TipShape.Square, caps = EndCaps.Flat, fixedSizeOnScreen = true),
+                    brush = Brush(caps = EndCaps.Flat, fixedSizeOnScreen = true),
                 ),
             )
         })
@@ -210,7 +209,7 @@ class ScreenshotTest(
                     sheet = EditorSheet.LayerStyle(layer.id),
                     tool = EditorTool.Select,
                     selection = EditorFixtures.layerSelection(history.document, layer.id),
-                    brush = SquareBrush,
+                    brush = FlatBrush,
                     styleSheet =
                         StyleSheetState(
                             StyleTarget.Layer(layer.id, layer.ref),
@@ -462,7 +461,7 @@ class ScreenshotTest(
     @Test
     fun editorTemplateOffer() =
         shoot("editor_template_offer", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, brush = SquareBrush, templates = EditorFixtures.templates))
+            EditorContent(EditorFixtures.ready(EditorFixtures.empty, brush = FlatBrush, templates = EditorFixtures.templates))
         })
 
     @Test
@@ -472,7 +471,7 @@ class ScreenshotTest(
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.templateApplied,
-                    brush = SquareBrush,
+                    brush = FlatBrush,
                     templates = EditorFixtures.templates.copy(offer = null, review = review),
                 ),
             )
@@ -685,11 +684,11 @@ class ScreenshotTest(
 
     companion object {
         private const val COMMIT = "3f9c2a1e"
-        private val SquareBrush = Brush(tip = TipShape.Square)
+        private val FlatBrush = Brush(caps = EndCaps.Flat)
         private val BlurStyle = RedactionStyle.Blur(strength = 0.6f)
         private val RecentColours = listOf(0xEDEBE3, 0x1C2B3A)
         private const val DENSITY = 3f
-        private val BarBrush = Brush(width = 34f, tip = TipShape.Square, caps = EndCaps.Flat)
+        private val BarBrush = Brush(width = 34f, caps = EndCaps.Flat)
         private const val IMAGE_LEFT = 16f
         private const val IMAGE_TOP = 181f
         private val RULER_PLACE = 179f to 318f

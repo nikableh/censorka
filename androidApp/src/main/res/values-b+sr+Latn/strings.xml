@@ -14,7 +14,8 @@
     <string name="settings_default_style">Podrazumevani stil</string>
     <string name="settings_default_style_value">Puna boja, crna</string>
     <string name="settings_default_brush">Podrazumevana četkica</string>
-    <string name="settings_default_brush_value">24 px, kvadratna</string>
+    <string name="settings_default_brush_round">%1$s, okrugli krajevi</string>
+    <string name="settings_default_brush_flat">%1$s, ravni krajevi</string>
     <string name="settings_section_ruler">Lenjir i poravnanje</string>
     <string name="settings_snap_step">Korak poravnanja</string>
     <string name="settings_haptic_tick">Vibracija pri poravnanju</string>
@@ -84,8 +85,6 @@
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
     <string name="editor_brush_options">Otvori podešavanja četkice</string>
-    <string name="editor_tip_round">Okrugli vrh</string>
-    <string name="editor_tip_square">Četvrtasti vrh</string>
     <string name="editor_snap">Privlačenje</string>
     <string name="editor_snap_layers">Slojevi</string>
     <string name="editor_snap_layers_description">Privlačenje uz slojeve</string>
@@ -219,10 +218,7 @@
     <string name="colour_pick">Uzmi boju sa slike</string>
     <string name="brush_title">Četkica</string>
     <string name="brush_size">Veličina</string>
-    <string name="brush_tip">Vrh</string>
     <string name="brush_caps">Krajevi</string>
-    <string name="brush_tip_round">Krug</string>
-    <string name="brush_tip_square">Kvadrat</string>
     <string name="brush_caps_round">Okrugli</string>
     <string name="brush_caps_flat">Ravni</string>
     <string name="brush_fixed_size">Ista veličina na ekranu</string>

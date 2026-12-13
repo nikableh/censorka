@@ -15,7 +15,6 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -48,7 +47,7 @@ object DraftFixtures {
         Layer(
             id = LayerId(1),
             number = 1,
-            shape = LayerShape.Stroke(brushPoints, 24f, TipShape.Round, EndCaps.Round),
+            shape = LayerShape.Stroke(brushPoints, 24f, EndCaps.Round),
             style = RedactionStyle.Solid(0x3366CC),
         )
     private val stroke1Named = stroke1.copy(name = "Card number")
@@ -57,13 +56,13 @@ object DraftFixtures {
         Layer(
             id = LayerId(2),
             number = 2,
-            shape = LayerShape.Stroke(listOf(Point(300f, 700f), Point(700f, 700f)), 12f, TipShape.Square, EndCaps.Flat),
+            shape = LayerShape.Stroke(listOf(Point(300f, 700f), Point(700f, 700f)), 12f, EndCaps.Flat),
             style = RedactionStyle.Blur(0.5f),
         )
     private val stroke2Locked = stroke2.copy(locked = true)
     private val stroke2Moved =
         stroke2Locked.copy(
-            shape = LayerShape.Stroke(listOf(Point(320f, 690f), Point(720f, 690f)), 12f, TipShape.Square, EndCaps.Flat),
+            shape = LayerShape.Stroke(listOf(Point(320f, 690f), Point(720f, 690f)), 12f, EndCaps.Flat),
         )
 
     private val regionShape =
@@ -258,6 +257,6 @@ object DraftFixtures {
             export = ExportChoices(SaveTarget.SameFolder, ExportFormat.Webp, 75),
         )
 
-    /** The Draft that fixtures/draft-v4-encoded.json holds: [v3] with the source's MediaStore volume. */
-    val v4: Draft = v3.copy(source = v3.source.copy(volume = "external_primary"))
+    /** The Draft that fixtures/draft-v5-encoded.json holds: [v3] with the source's MediaStore volume, which version 4 added. */
+    val v5: Draft = v3.copy(source = v3.source.copy(volume = "external_primary"))
 }

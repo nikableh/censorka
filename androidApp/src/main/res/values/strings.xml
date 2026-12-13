@@ -15,7 +15,8 @@
     <string name="settings_default_style">Default style</string>
     <string name="settings_default_style_value">Solid, black</string>
     <string name="settings_default_brush">Default brush</string>
-    <string name="settings_default_brush_value">24 px, square</string>
+    <string name="settings_default_brush_round">%1$s, round ends</string>
+    <string name="settings_default_brush_flat">%1$s, flat ends</string>
     <string name="settings_section_ruler">Ruler and snapping</string>
     <string name="settings_snap_step">Snap step</string>
     <string name="settings_snap_step_value" translatable="false">%1$d°</string>
@@ -96,8 +97,6 @@
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
     <string name="editor_brush_options">Open brush settings</string>
-    <string name="editor_tip_round">Round tip</string>
-    <string name="editor_tip_square">Square tip</string>
     <string name="editor_snap">Snap</string>
     <string name="editor_snap_layers">Layers</string>
     <string name="editor_snap_layers_description">Snap to layers</string>
@@ -225,10 +224,7 @@
     <string name="colour_pick">Pick a colour from the image</string>
     <string name="brush_title">Brush</string>
     <string name="brush_size">Size</string>
-    <string name="brush_tip">Tip</string>
     <string name="brush_caps">End caps</string>
-    <string name="brush_tip_round">Round</string>
-    <string name="brush_tip_square">Square</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>
     <string name="brush_fixed_size">Fixed size on screen</string>

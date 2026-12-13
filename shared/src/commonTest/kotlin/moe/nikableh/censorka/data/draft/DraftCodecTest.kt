@@ -5,7 +5,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -31,14 +30,22 @@ class DraftCodecTest {
     // Version 4 adds the source's volume
     private val encodedV4Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v4-encoded.json".toPath()) { readUtf8() }
 
+    // Version 5 drops the tip of each stroke
+    private val encodedV5Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v5-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV4Fixture, DraftCodec.encode(DraftFixtures.v4))
+        assertEquals(encodedV5Fixture, DraftCodec.encode(DraftFixtures.v5))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
-        assertEquals(DraftFixtures.v4, DraftCodec.decode(encodedV4Fixture))
+        assertEquals(DraftFixtures.v5, DraftCodec.decode(encodedV5Fixture))
+    }
+
+    @Test
+    fun aVersion4DraftReadsWithoutItsTips() {
+        assertEquals(DraftFixtures.v5, DraftCodec.decode(encodedV4Fixture))
     }
 
     @Test
@@ -72,7 +79,7 @@ class DraftCodecTest {
 
     @Test
     fun aStrokeWithoutPointsIsRefused() {
-        val stroke = LayerShape.Stroke(emptyList(), 8f, TipShape.Round, EndCaps.Round)
+        val stroke = LayerShape.Stroke(emptyList(), 8f, EndCaps.Round)
         val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke, RedactionStyle.Solid())
         val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
         assertFailsWith<FormatException> { DraftCodec.encode(draft) }

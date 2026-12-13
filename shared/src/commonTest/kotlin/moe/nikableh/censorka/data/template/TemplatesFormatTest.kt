@@ -6,7 +6,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.template.TemplateLayer
 import kotlin.test.Test
@@ -31,15 +30,20 @@ class TemplatesFormatTest {
         """{"type":"region","parts":[{"op":"add","primitive":{"type":"rectangle","center":[0.5,0.5],"width":0.1,"height":0.1}}]}"""
 
     @Test
-    fun readsTheVersion1Fixture() {
-        assertEquals(TemplatesFixture.v1, TemplatesFormat.decode(TemplatesFixture.v1Text()))
+    fun readsTheVersion1FixtureWithoutItsTips() {
+        assertEquals(TemplatesFixture.templates, TemplatesFormat.decode(TemplatesFixture.v1Text()))
+    }
+
+    @Test
+    fun readsTheVersion2Fixture() {
+        assertEquals(TemplatesFixture.templates, TemplatesFormat.decode(TemplatesFixture.v2Text()))
     }
 
     @Test
     fun writesWhatItReads() {
-        val text = TemplatesFormat.encode(TemplatesFixture.v1)
-        assertTrue(""""formatVersion": 1""" in text, text)
-        assertEquals(TemplatesFixture.v1, TemplatesFormat.decode(text))
+        val text = TemplatesFormat.encode(TemplatesFixture.templates)
+        assertTrue(""""formatVersion": 2""" in text, text)
+        assertEquals(TemplatesFixture.templates, TemplatesFormat.decode(text))
     }
 
     @Test
@@ -63,8 +67,8 @@ class TemplatesFormatTest {
 
     @Test
     fun aNewerFormatVersionCannotBeRead() {
-        assertNull(TemplatesFormat.decode("""{"formatVersion":2,"templates":[]}"""))
-        assertNull(TemplatesFormat.decode("""{"formatVersion":2,"somethingElse":true}"""))
+        assertNull(TemplatesFormat.decode("""{"formatVersion":3,"templates":[]}"""))
+        assertNull(TemplatesFormat.decode("""{"formatVersion":3,"somethingElse":true}"""))
     }
 
     @Test
@@ -88,13 +92,9 @@ class TemplatesFormatTest {
 
     @Test
     fun anUnknownEnumValueCannotBeRead() {
-        fun stroke(
-            tip: String,
-            caps: String,
-        ) = """{"type":"stroke","points":[[0.1,0.1]],"width":0.1,"tip":"$tip","caps":"$caps"}"""
-        assertEquals(1, TemplatesFormat.decode(oneLayer(stroke("round", "flat")))?.size)
-        assertNull(TemplatesFormat.decode(oneLayer(stroke("diamond", "flat"))))
-        assertNull(TemplatesFormat.decode(oneLayer(stroke("round", "arrow"))))
+        fun stroke(caps: String) = """{"type":"stroke","points":[[0.1,0.1]],"width":0.1,"caps":"$caps"}"""
+        assertEquals(1, TemplatesFormat.decode(oneLayer(stroke("flat")))?.size)
+        assertNull(TemplatesFormat.decode(oneLayer(stroke("arrow"))))
         assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""add"""", """"intersect""""))))
     }
 
@@ -117,7 +117,7 @@ class TemplatesFormatTest {
         assertNull(TemplatesFormat.decode(oneLayer(rectangle).edit(""""width":10""", """"width":0""")))
         assertNull(TemplatesFormat.decode(oneLayer(rectangle.replace(""""add"""", """"subtract""""))))
         assertNull(TemplatesFormat.decode(oneLayer("""{"type":"region","parts":[]}""")))
-        assertNull(TemplatesFormat.decode(oneLayer("""{"type":"stroke","points":[],"width":0.1,"tip":"round","caps":"flat"}""")))
+        assertNull(TemplatesFormat.decode(oneLayer("""{"type":"stroke","points":[],"width":0.1,"caps":"flat"}""")))
     }
 
     @Test
@@ -150,7 +150,7 @@ class TemplatesFormatTest {
 
     @Test
     fun aColourIsWrittenAsUppercaseHex() {
-        val template = TemplatesFixture.v1.first()
+        val template = TemplatesFixture.templates.first()
         val text =
             TemplatesFormat.encode(
                 listOf(template.copy(layers = listOf(TemplateLayer(template.layers.first().shape, RedactionStyle.Solid(0x3366CC))))),
@@ -168,7 +168,7 @@ class TemplatesFormatTest {
 
     @Test
     fun theImageSizeIsOneObject() {
-        val text = TemplatesFormat.encode(TemplatesFixture.v1)
+        val text = TemplatesFormat.encode(TemplatesFixture.templates)
         assertTrue(""""imageSize": {""" in text, text)
         assertNull(
             TemplatesFormat.decode(
@@ -187,7 +187,7 @@ class TemplatesFormatTest {
 
     @Test
     fun nonFiniteNumbersAreRefusedOnWrite() {
-        val template = TemplatesFixture.v1.first()
+        val template = TemplatesFixture.templates.first()
         val bad =
             template.copy(
                 layers =
@@ -202,7 +202,7 @@ class TemplatesFormatTest {
                         ),
             )
         assertFailsWith<IllegalArgumentException> { TemplatesFormat.encode(listOf(bad)) }
-        val stroke = LayerShape.Stroke(listOf(Point.Zero), Float.POSITIVE_INFINITY, TipShape.Round, EndCaps.Round)
+        val stroke = LayerShape.Stroke(listOf(Point.Zero), Float.POSITIVE_INFINITY, EndCaps.Round)
         val infiniteWidth = template.copy(layers = listOf(TemplateLayer(stroke, RedactionStyle.SmartFill)))
         assertFailsWith<IllegalArgumentException> { TemplatesFormat.encode(listOf(infiniteWidth)) }
     }

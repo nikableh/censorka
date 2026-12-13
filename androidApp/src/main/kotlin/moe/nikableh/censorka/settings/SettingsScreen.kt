@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.SnapSteps
@@ -47,6 +48,7 @@ import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
+import kotlin.math.roundToInt
 
 /** Callbacks of the Settings screen. The Language row is the app's, since it opens a system page. */
 data class SettingsActions(
@@ -124,7 +126,14 @@ private fun SettingsContent(
         )
         ValueRow(
             title = stringResource(R.string.settings_default_brush),
-            value = stringResource(R.string.settings_default_brush_value),
+            value =
+                stringResource(
+                    when (settings.defaultBrush.caps) {
+                        EndCaps.Round -> R.string.settings_default_brush_round
+                        EndCaps.Flat -> R.string.settings_default_brush_flat
+                    },
+                    stringResource(R.string.editor_brush_size, settings.defaultBrush.width.roundToInt()),
+                ),
             position = GroupPosition.Last,
             onClick = null,
         )

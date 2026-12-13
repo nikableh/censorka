@@ -25,7 +25,6 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -57,7 +56,7 @@ class EditorLayersTest {
     private val wide = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(100f, 100f, 500f, 400f))))
 
     /** Layer 2, a bar across the middle of layer 1. */
-    private val bar = LayerShape.Stroke(listOf(Point(150f, 250f), Point(450f, 250f)), 20f, TipShape.Round, EndCaps.Round)
+    private val bar = LayerShape.Stroke(listOf(Point(150f, 250f), Point(450f, 250f)), 20f, EndCaps.Round)
 
     /** Layer 3, the top, a small region inside layer 1 away from the bar. */
     private val small = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 260f, 160f))))

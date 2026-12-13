@@ -34,7 +34,7 @@ import moe.nikableh.censorka.domain.settings.SaveTarget
  * version reads with defaults for what it lacks.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 4
+    const val FORMAT_VERSION: Int = 5
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =

@@ -25,7 +25,6 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -51,7 +50,7 @@ import kotlin.test.assertTrue
 class EditorCropTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val bar = LayerShape.Stroke(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, TipShape.Round, EndCaps.Round)
+    private val bar = LayerShape.Stroke(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, EndCaps.Round)
     private val box = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(300f, 600f, 700f, 900f))))
 
     @BeforeTest

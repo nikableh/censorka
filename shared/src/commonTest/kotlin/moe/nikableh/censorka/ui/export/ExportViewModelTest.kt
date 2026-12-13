@@ -31,7 +31,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportFormat
@@ -78,7 +77,7 @@ class ExportViewModelTest {
     ): History {
         var history = History.start(Document(ImageSize(400, 300)))
         repeat(3) { i ->
-            val shape = LayerShape.Stroke(listOf(Point(10f, 20f + i * 40), Point(200f, 20f + i * 40)), 12f, TipShape.Round, EndCaps.Round)
+            val shape = LayerShape.Stroke(listOf(Point(10f, 20f + i * 40), Point(200f, 20f + i * 40)), 12f, EndCaps.Round)
             val (document, layer) = history.document.addLayer(shape, RedactionStyle.Solid())
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }

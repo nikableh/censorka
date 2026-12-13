@@ -10,7 +10,6 @@ import kotlin.math.ln
  */
 data class Brush(
     val width: Float = DEFAULT_WIDTH,
-    val tip: TipShape = TipShape.Round,
     val caps: EndCaps = EndCaps.Round,
     /** Keeps the brush the same size on screen, so zooming in gives a finer stroke. */
     val fixedSizeOnScreen: Boolean = false,

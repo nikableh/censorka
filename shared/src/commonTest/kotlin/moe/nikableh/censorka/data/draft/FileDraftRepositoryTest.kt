@@ -20,7 +20,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -104,7 +103,7 @@ class FileDraftRepositoryTest {
 
     private val size = ImageSize(400, 300)
 
-    private fun strokeShape(vararg points: Point) = LayerShape.Stroke(points.toList(), 8f, TipShape.Round, EndCaps.Round)
+    private fun strokeShape(vararg points: Point) = LayerShape.Stroke(points.toList(), 8f, EndCaps.Round)
 
     private fun rectangleShape(width: Float) =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(100f, 100f), width, 40f))))
@@ -346,7 +345,7 @@ class FileDraftRepositoryTest {
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }
 
     @Test
-    fun anUnknownEnumValueIsDamaged() = runTest { assertDamaged(fixtureWith(""""tip": "square"""", """"tip": "triangle"""")) }
+    fun anUnknownEnumValueIsDamaged() = runTest { assertDamaged(fixtureWith(""""caps": "flat"""", """"caps": "triangle"""")) }
 
     @Test
     fun aRegionWithoutPartsIsDamaged() =
@@ -357,7 +356,7 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1""", """"formatVersion": 5""")) }
+    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1""", """"formatVersion": 6""")) }
 
     @Test
     fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1,""", "")) }

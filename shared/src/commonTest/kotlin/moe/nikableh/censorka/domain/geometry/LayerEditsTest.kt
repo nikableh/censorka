@@ -6,7 +6,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -664,7 +663,7 @@ class LayerEditsTest {
 
     @Test
     fun aFreehandStrokeShrinksPastItsClosePoints() {
-        val straight = LayerShape.Stroke((0..50).map { Point(it.toFloat(), 0f) }, 10f, TipShape.Square, EndCaps.Flat)
+        val straight = LayerShape.Stroke((0..50).map { Point(it.toFloat(), 0f) }, 10f, EndCaps.Flat)
         val shorter = growShrink(testLayer(1, straight), -2f)
         assertEquals(EditReach.Full, shorter.reach)
         val points = (shorter.value.shape as LayerShape.Stroke).points

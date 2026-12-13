@@ -7,7 +7,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import kotlin.test.Test
@@ -16,7 +15,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class HistoryTest {
-    private val stroke = LayerShape.Stroke(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, TipShape.Round, EndCaps.Round)
+    private val stroke = LayerShape.Stroke(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
     private val opened = Document(ImageSize(100, 80))
 
     private fun Document.add(inReview: Boolean = false): Document = addLayer(stroke, RedactionStyle.Solid(), inReview).first

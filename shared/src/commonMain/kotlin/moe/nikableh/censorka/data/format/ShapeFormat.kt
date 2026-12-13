@@ -15,7 +15,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 
@@ -68,7 +67,6 @@ internal sealed interface ShapeDto {
     data class Stroke(
         @SerialName("points") val points: List<PointDto>,
         @SerialName("width") val width: Float,
-        @SerialName("tip") val tip: TipDto,
         @SerialName("caps") val caps: CapsDto,
     ) : ShapeDto
 
@@ -77,16 +75,6 @@ internal sealed interface ShapeDto {
     data class Region(
         @SerialName("parts") val parts: List<RegionPartDto>,
     ) : ShapeDto
-}
-
-@Serializable
-@SerialName("tip")
-internal enum class TipDto {
-    @SerialName("round")
-    Round,
-
-    @SerialName("square")
-    Square,
 }
 
 @Serializable
@@ -221,11 +209,6 @@ internal fun LayerShape.toDto(): ShapeDto =
             ShapeDto.Stroke(
                 points = points.map { it.toDto() },
                 width = finite(width),
-                tip =
-                    when (tip) {
-                        TipShape.Round -> TipDto.Round
-                        TipShape.Square -> TipDto.Square
-                    },
                 caps =
                     when (caps) {
                         EndCaps.Round -> CapsDto.Round
@@ -247,11 +230,6 @@ internal fun ShapeDto.toDomain(): LayerShape =
             LayerShape.Stroke(
                 points = points.map { it.toDomain() },
                 width = finite(width),
-                tip =
-                    when (tip) {
-                        TipDto.Round -> TipShape.Round
-                        TipDto.Square -> TipShape.Square
-                    },
                 caps =
                     when (caps) {
                         CapsDto.Round -> EndCaps.Round

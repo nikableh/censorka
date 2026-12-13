@@ -56,12 +56,11 @@ data class LayerRef(
 sealed interface LayerShape {
     /**
      * A brush or ruler stroke. A ruler stroke has two points. [width] is in image pixels.
-     * [tip] shapes the body and corners, [caps] the start and end.
+     * Corners are always round, and [caps] shapes the start and end.
      */
     data class Stroke(
         val points: List<Point>,
         val width: Float,
-        val tip: TipShape,
         val caps: EndCaps,
     ) : LayerShape
 
@@ -72,11 +71,6 @@ sealed interface LayerShape {
         /** The shape the user started with, which names the region in history. */
         val firstShape: SelectionShape get() = parts.first().primitive.selectionShape
     }
-}
-
-enum class TipShape {
-    Round,
-    Square,
 }
 
 enum class EndCaps {

@@ -9,7 +9,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.TipShape
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,7 +99,7 @@ class RegionSnapTest {
     /** A bar along tilted paper: its box edges sit where nothing on screen marks them. */
     @Test
     fun aTiltedBarOffersItsEndsAndNotItsBox() {
-        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(300f, 215f)), 34f, TipShape.Square, EndCaps.Flat)
+        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(300f, 215f)), 34f, EndCaps.Flat)
         val document = Document(size, layers = listOf(testLayer(1, bar)))
         val anchor = Point(400f, 400f)
         // The left edge lands 4 px from the bar's box at 317 and 21 px from its nearest end at 300
@@ -358,7 +357,7 @@ class RegionSnapTest {
             (0 until 6).map { row ->
                 val start = Point(150f, 300f + row * 60f)
                 val end = start + Point(250f * 0.8660254f, -250f * 0.5f)
-                testLayer(row + 1L, LayerShape.Stroke(listOf(start, end), 34f, TipShape.Square, EndCaps.Flat))
+                testLayer(row + 1L, LayerShape.Stroke(listOf(start, end), 34f, EndCaps.Flat))
             }
         val document = Document(ImageSize(716, 956), layers = bars)
         val targets = snapTargetsIn(document, upright, exclude = null)

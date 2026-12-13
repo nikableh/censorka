@@ -5,7 +5,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,7 +26,7 @@ class LayerBoxTest {
 
     @Test
     fun flatCapsEndTheShownBoxAtTheStrokesEnds() {
-        val bar = stroke(Point(100f, 100f), Point(300f, 100f), width = 20f).copy(tip = TipShape.Square, caps = EndCaps.Flat)
+        val bar = stroke(Point(100f, 100f), Point(300f, 100f), width = 20f).copy(caps = EndCaps.Flat)
         assertClose(Rect(100f, 90f, 300f, 110f), bar.shownBounds(size, ImageTransform())!!)
         assertClose(Rect(690f, 100f, 710f, 300f), bar.shownBounds(size, ImageTransform(quarterTurns = 1))!!)
         // One 2 px Grow adds 2 at each end and each side
@@ -38,7 +37,7 @@ class LayerBoxTest {
         val dot = bar.copy(points = listOf(Point(100f, 100f)))
         assertClose(Rect(90f, 90f, 110f, 110f), dot.shownBounds(size, ImageTransform())!!)
         // A round join reaches past the corner it turns, a flat end does not
-        val bent = bar.copy(points = listOf(Point(100f, 100f), Point(200f, 200f), Point(100f, 300f)), tip = TipShape.Round)
+        val bent = bar.copy(points = listOf(Point(100f, 100f), Point(200f, 200f), Point(100f, 300f)))
         assertClose(Rect(92.929f, 92.929f, 210f, 307.071f), bent.shownBounds(size, ImageTransform())!!)
     }
 

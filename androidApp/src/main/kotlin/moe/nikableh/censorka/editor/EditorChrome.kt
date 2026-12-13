@@ -72,8 +72,8 @@ import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -342,9 +342,9 @@ data class RulerOptions(
 )
 
 /**
- * The options row above the toolbar for the brush: size, tip and the Snap pair. With the ruler on, frame 5 drops the
- * tip and adds the snap step chip and Match angle. It scrolls sideways when a long language does not fit. Size and
- * tip open brush settings, frame 4, and the step chip opens frame 45's menu.
+ * The options row above the toolbar for the brush: size and the Snap pair. With the ruler on, frame 5 adds the snap
+ * step chip and Match angle. It scrolls sideways when a long language does not fit. Size opens brush settings,
+ * frame 4, and the step chip opens frame 45's menu.
  */
 @Composable
 fun BrushOptionsRow(
@@ -375,7 +375,7 @@ private fun RowScope.BrushOptions(
     rulerActions: RulerActions,
 ) {
     val width = brush.width.roundToInt()
-    val dotShape: Shape = if (brush.tip == TipShape.Round) CircleShape else CensorkaTheme.extras.glyph
+    val dotShape: Shape = if (brush.caps == EndCaps.Round) CircleShape else CensorkaTheme.extras.glyph
     OptionChip(
         description =
             pluralStringResource(R.plurals.editor_brush_size_description, width, width) + ", " +
@@ -384,12 +384,6 @@ private fun RowScope.BrushOptions(
     ) {
         Box(Modifier.size(SpecGaps.brushDot).background(MaterialTheme.colorScheme.onSurface, dotShape))
         Text(text = stringResource(R.string.editor_brush_size, width), style = MaterialTheme.typography.labelLarge)
-    }
-    if (ruler == null) {
-        val tip = brush.tip.text()
-        OptionChip(description = tip + ", " + stringResource(R.string.editor_brush_options), onClick = onBrushOptionsClick) {
-            Text(text = tip, style = MaterialTheme.typography.labelLarge)
-        }
     }
     Text(
         text = stringResource(R.string.editor_snap),

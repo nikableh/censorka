@@ -19,7 +19,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -56,7 +55,7 @@ class EditorExportTest {
         Dispatchers.resetMain()
     }
 
-    private fun stroke(y: Float) = LayerShape.Stroke(listOf(Point(10f, y), Point(200f, y)), 24f, TipShape.Round, EndCaps.Round)
+    private fun stroke(y: Float) = LayerShape.Stroke(listOf(Point(10f, y), Point(200f, y)), 24f, EndCaps.Round)
 
     /** Three strokes. The first is hidden, the second and third came from a template and wait for review. */
     private fun history(): History {

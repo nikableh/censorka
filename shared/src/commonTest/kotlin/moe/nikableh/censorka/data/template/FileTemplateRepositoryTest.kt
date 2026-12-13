@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.runTest
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.template.Template
@@ -31,7 +30,7 @@ class FileTemplateRepositoryTest {
     private val damagedFile = folder / FileTemplateRepository.DAMAGED_FILE_NAME
     private val system = FileSystem.SYSTEM
 
-    private val fixture = TemplatesFixture.v1
+    private val fixture = TemplatesFixture.templates
     private val a = template("a", "Alpha")
     private val b = template("b", "Beta")
     private val c = template("c", "Gamma")
@@ -356,7 +355,7 @@ class FileTemplateRepositoryTest {
     @Test
     fun aNewerFormatVersionIsKeptAsideNotOverwritten() =
         runTest {
-            val newer = """{"formatVersion":2,"templates":[],"folders":[]}"""
+            val newer = """{"formatVersion":3,"templates":[],"folders":[]}"""
             writeFile(newer)
             val repository = repository()
             assertEquals(emptyList(), repository.templates.first())
@@ -392,7 +391,7 @@ class FileTemplateRepositoryTest {
         layers =
             listOf(
                 TemplateLayer(
-                    LayerShape.Stroke(listOf(Point(0.1f, 0.2f)), width, TipShape.Round, EndCaps.Flat),
+                    LayerShape.Stroke(listOf(Point(0.1f, 0.2f)), width, EndCaps.Flat),
                     RedactionStyle.Solid(),
                 ),
             ),

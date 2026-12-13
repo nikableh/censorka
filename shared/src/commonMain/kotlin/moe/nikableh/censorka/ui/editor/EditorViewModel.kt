@@ -35,7 +35,6 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.EditReach
@@ -279,8 +278,6 @@ class EditorViewModel(
     /** [width] in image pixels, or in dp while the brush keeps a fixed size on screen. Clamped to [Brush]'s limits. */
     fun onBrushWidthChanged(width: Float) = editBrush { it.copy(width = Brush.coerceWidth(width)) }
 
-    fun onBrushTipSelected(tip: TipShape) = editBrush { it.copy(tip = tip) }
-
     fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
 
     fun onBrushFixedSizeToggled() = editBrush { it.copy(fixedSizeOnScreen = !it.fixedSizeOnScreen) }
@@ -366,7 +363,7 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale).coerceAtLeast(MIN_LAYER_SIZE), brush.tip, brush.caps)
+        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale).coerceAtLeast(MIN_LAYER_SIZE), brush.caps)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)

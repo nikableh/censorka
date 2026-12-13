@@ -10,7 +10,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.TipShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
@@ -27,7 +26,7 @@ class TemplateFunctionsTest {
     private val size = ImageSize(1000, 500)
 
     private val stroke =
-        LayerShape.Stroke(listOf(Point(100f, 50f), Point(900f, 450f)), width = 25f, tip = TipShape.Square, caps = EndCaps.Flat)
+        LayerShape.Stroke(listOf(Point(100f, 50f), Point(900f, 450f)), width = 25f, caps = EndCaps.Flat)
     private val region =
         LayerShape.Region(
             listOf(
@@ -66,7 +65,7 @@ class TemplateFunctionsTest {
             template.layers.map { it.style },
         )
         assertEquals(
-            LayerShape.Stroke(listOf(Point(0.1f, 0.1f), Point(0.9f, 0.9f)), width = 0.05f, tip = TipShape.Square, caps = EndCaps.Flat),
+            LayerShape.Stroke(listOf(Point(0.1f, 0.1f), Point(0.9f, 0.9f)), width = 0.05f, caps = EndCaps.Flat),
             template.layers[0].shape,
         )
         assertEquals(
@@ -188,7 +187,7 @@ class TemplateFunctionsTest {
             fun length() = random.nextFloat() * imageSize.width
             val shape =
                 if (random.nextBoolean()) {
-                    LayerShape.Stroke(List(random.nextInt(1, 20)) { point() }, length(), TipShape.Round, EndCaps.Round)
+                    LayerShape.Stroke(List(random.nextInt(1, 20)) { point() }, length(), EndCaps.Round)
                 } else {
                     LayerShape.Region(
                         listOf(
@@ -226,7 +225,6 @@ class TemplateFunctionsTest {
         when (expected) {
             is LayerShape.Stroke -> {
                 val stroke = assertIs<LayerShape.Stroke>(actual)
-                assertEquals(expected.tip, stroke.tip)
                 assertEquals(expected.caps, stroke.caps)
                 assertNear(expected.width, stroke.width)
                 assertPointsNear(expected.points, stroke.points)
