@@ -1,0 +1,27 @@
+Censorka covers the parts of an image that other people should not see. You open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it
+
+The app has no internet permission, so your images cannot leave the device through it. It has no ads, no accounts and no tracking
+
+<b>Cover</b>
+
+• Draw with a brush, or select a rectangle, an ellipse, a lasso or a polygon
+• Choose solid colour, blur, pixelate or smart fill, which uses the typical colour of the area it covers
+• Lay the ruler along a tilted line of text and strokes follow it
+• Zoom with two fingers, and check small details in the loupe
+
+<b>Change</b>
+
+• Every stroke and region is a layer you can move, resize, restyle, hide, lock or delete
+• Undo any step from the history
+• Save a set of layers as a template for screenshots that hide the same places every time
+• Crop, turn, flip and straighten
+
+<b>Export</b>
+
+• Save as JPEG, PNG or WebP, into an album, next to the original or over it
+• The result is one flat image, and the covered pixels are not in it
+• Location, camera details, dates, the embedded thumbnail and other metadata are always removed
+
+Blur and pixelate over text can sometimes be reversed. Use solid or smart fill for text
+
+Available in English, Russian, Ukrainian and Serbian. The source code is open under the MIT license

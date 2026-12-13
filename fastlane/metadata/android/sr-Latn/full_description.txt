@@ -1,0 +1,27 @@
+Censorka prekriva na slici ono što drugi ne treba da vide. Otvorite snimak ekrana ili fotografiju, precrtajte ime, lice ili broj računa, pa sačuvajte kopiju ili je podelite
+
+Aplikacija nema dozvolu za pristup internetu, pa slike ne može da pošalje na mrežu. Nema reklama, naloga ni praćenja
+
+<b>Prekrivanje</b>
+
+• Crtajte četkicom ili izaberite pravougaonik, elipsu, laso ili mnogougao
+• Izaberite punu boju, zamućenje, pikselizaciju ili pametno popunjavanje, koje uzima tipičnu boju prekrivene oblasti
+• Postavite lenjir duž nagnutog reda teksta i potezi će ga pratiti
+• Uvećajte sa dva prsta i proverite sitne detalje u lupi
+
+<b>Izmene</b>
+
+• Svaki potez i svaka oblast su poseban sloj. Možete da ga pomerite, promenite mu veličinu i stil, sakrijete, zaključate ili izbrišete
+• Opozovite bilo koji korak u istoriji
+• Sačuvajte skup slojeva kao šablon za snimke ekrana na kojima svaki put prekrivate ista mesta
+• Opsecite, okrenite, prevrnite i ispravite sliku
+
+<b>Izvoz</b>
+
+• Sačuvajte kao JPEG, PNG ili WebP, u album, pored originala ili preko njega
+• Rezultat ima samo jedan sloj i prekriveni pikseli nisu u njemu
+• Lokacija, podaci o kameri, datumi, ugrađena sličica i drugi metapodaci uvek se uklanjaju
+
+Zamućenje i pikselizacija preko teksta ponekad mogu da se ponište. Za tekst koristite punu boju ili pametno popunjavanje
+
+Dostupno na srpskom, engleskom, ruskom i ukrajinskom. Izvorni kod je otvoren pod licencom MIT
