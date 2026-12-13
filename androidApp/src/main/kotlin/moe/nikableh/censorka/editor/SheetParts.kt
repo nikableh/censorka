@@ -71,6 +71,9 @@ import moe.nikableh.censorka.ui.barsAndCutout
  *
  * [inPanel] fills the side panel of a wide window instead. There is no handle to drag down there, so a [closable] one
  * gets a close button.
+ *
+ * [footer] stays at the sheet's bottom edge while the content above it scrolls or changes height. A panel hangs from its
+ * top edge and draws no footer.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +83,7 @@ fun EditorBottomSheet(
     snackbar: SnackbarHostState? = null,
     inPanel: Boolean = false,
     closable: Boolean = true,
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (inPanel) {
@@ -105,14 +109,18 @@ fun EditorBottomSheet(
         dragHandle = { SheetHandle() },
     ) {
         val showsMessage = snackbar?.currentSnackbarData != null
+        val bottomInset = if (showsMessage) Spacing.s14 else Sizes.bottomInset
         Column(
             modifier =
                 Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = Spacing.s20, end = Spacing.s20, bottom = if (showsMessage) Spacing.s14 else Sizes.bottomInset),
+                    .padding(start = Spacing.s20, end = Spacing.s20, bottom = if (footer == null) bottomInset else Spacing.s0),
             content = content,
         )
+        if (footer != null) {
+            Column(Modifier.padding(start = Spacing.s20, end = Spacing.s20, bottom = bottomInset), content = footer)
+        }
         if (snackbar != null && showsMessage) MessageHost(snackbar, bottomOffset = Sizes.bottomInset)
     }
 }
