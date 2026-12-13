@@ -90,6 +90,20 @@ private const val PREVIEW_MIDDLE = 40f
 /** The largest stroke the 80 unit box shows whole, leaving 8 above and below. */
 private const val PREVIEW_MAX_WIDTH = 64f
 
+/** Up to here the preview is at the brush's own width, which covers frame 4's 24 px. */
+private const val PREVIEW_EXACT_WIDTH = 32f
+
+/**
+ * The preview's stroke for a brush of [width]. Wide brushes do not fit the box, so past [PREVIEW_EXACT_WIDTH] the
+ * rest of the box is spread over the rest of the slider, and every step of the slider still grows the stroke.
+ */
+internal fun brushPreviewWidth(width: Float): Float {
+    if (width <= PREVIEW_EXACT_WIDTH) return width.coerceAtLeast(1f)
+    val start = Brush.sliderPosition(PREVIEW_EXACT_WIDTH)
+    val past = (Brush.sliderPosition(width) - start) / (1f - start)
+    return PREVIEW_EXACT_WIDTH + past * (PREVIEW_MAX_WIDTH - PREVIEW_EXACT_WIDTH)
+}
+
 @Composable
 private fun BrushPreview(
     brush: Brush,
@@ -109,7 +123,7 @@ private fun BrushPreview(
                 drawRoundRect(ArtColors.tileText, Offset(x, 36f), Size(w, 9f), corner)
             }
             // The preview stays a straight bar, since a straight line shows no joins and the tip only shapes corners
-            val width = brush.width.coerceIn(1f, PREVIEW_MAX_WIDTH)
+            val width = brushPreviewWidth(brush.width)
             val cap = if (brush.caps == EndCaps.Round) StrokeCap.Round else StrokeCap.Butt
             val inset = if (cap == StrokeCap.Round) width / 2 else 0f
             drawLine(ArtColors.bar, Offset(70f + inset, PREVIEW_MIDDLE), Offset(240f - inset, PREVIEW_MIDDLE), width, cap)

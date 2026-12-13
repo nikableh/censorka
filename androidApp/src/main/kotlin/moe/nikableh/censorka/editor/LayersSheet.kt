@@ -355,7 +355,7 @@ private fun LayerPanelRow(
     }
 }
 
-/** A 48 by 56 icon button inside a row. */
+/** A round 48 dp icon button inside a row, the same shape as the row's More button. */
 @Composable
 private fun RowAction(
     @DrawableRes icon: Int,
@@ -366,7 +366,8 @@ private fun RowAction(
     Box(
         modifier =
             Modifier
-                .size(width = Sizes.touchTarget, height = Sizes.row)
+                .size(Sizes.touchTarget)
+                .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

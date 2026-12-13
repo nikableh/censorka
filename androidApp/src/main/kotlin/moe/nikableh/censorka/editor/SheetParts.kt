@@ -344,6 +344,8 @@ fun SwitchRow(
             modifier
                 .fillMaxWidth()
                 .height(Sizes.bar)
+                // Surface clips its content, not the press highlight of a modifier outside it
+                .clip(MaterialTheme.shapes.largeIncreased)
                 .semantics(mergeDescendants = true) {}
                 .selectable(selected = checked, role = Role.Switch, onClick = onToggle),
         shape = MaterialTheme.shapes.largeIncreased,
