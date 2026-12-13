@@ -23,7 +23,7 @@ data class UserMessage(
 enum class MessageAction {
     Undo,
 
-    /** Views a saved file, frames 26 and 27. */
+    /** Views a saved file, frame 26. */
     Open,
 }
 
@@ -55,25 +55,13 @@ enum class MessageKey {
     /** Undo on [TemplateDeleted] failed to write the template back. */
     TemplateNotRestored,
 
-    /** Saved to the album, or wherever Same folder put it. Args: the folder, such as "Pictures/Censorka". Comes with Open. */
+    /** Save copy finished, frame 26. Args: the folder, "Pictures/Censorka". Comes with Open. */
     SavedTo,
-
-    /** Same folder, frame 26. Args: the folder. Comes with Open. */
-    SavedNextToOriginal,
-
-    /** Overwrite replaced the source. Args: its file name. Comes with Open. */
-    SavedOverOriginal,
-
-    /** Same folder fell back to the album, frame 27. Args: the album folder. Sticky, with Open. */
-    SavedToAlbumInstead,
 
     /** Frame 30. Sticky, with a [UserMessage.reason]. */
     SaveFailed,
     ShareFailed,
     CopyFailed,
-
-    /** The user said no to the system dialog that Overwrite needs. Not a failure. */
-    OverwriteNotAllowed,
 
     /** Open on a saved message found no app that views images. The file is saved. */
     NothingToOpen,

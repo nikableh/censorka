@@ -6,8 +6,8 @@ import okio.Source
 /** Reads an image the user opened, pasted or shared. The platform implements it. */
 interface SourceImporter {
     /**
-     * Opens [uri] for reading. Null when it cannot be read. The facts in [ImportedSource.info] other than the URI are
-     * best effort and stay null when the platform does not give them.
+     * Opens [uri] for reading. Null when it cannot be read. The facts in [ImportedSource.info] are best effort and stay
+     * null when the platform does not give them.
      */
     suspend fun open(uri: String): ImportedSource?
 }

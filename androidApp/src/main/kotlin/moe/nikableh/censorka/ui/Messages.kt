@@ -47,13 +47,9 @@ fun UserMessage.text(): String =
         MessageKey.TemplateDeleted -> stringResource(R.string.message_template_deleted, *args.toTypedArray())
         MessageKey.TemplateNotRestored -> stringResource(R.string.message_template_not_restored)
         MessageKey.SavedTo -> stringResource(R.string.message_saved_to, *args.toTypedArray())
-        MessageKey.SavedNextToOriginal -> stringResource(R.string.message_saved_next_to_original, *args.toTypedArray())
-        MessageKey.SavedOverOriginal -> stringResource(R.string.message_saved_over_original, *args.toTypedArray())
-        MessageKey.SavedToAlbumInstead -> stringResource(R.string.message_saved_to_album_instead, *args.toTypedArray())
         MessageKey.SaveFailed -> stringResource(R.string.message_save_failed)
         MessageKey.ShareFailed -> stringResource(R.string.message_share_failed)
         MessageKey.CopyFailed -> stringResource(R.string.message_copy_failed)
-        MessageKey.OverwriteNotAllowed -> stringResource(R.string.message_overwrite_not_allowed)
         MessageKey.NothingToOpen -> stringResource(R.string.message_nothing_to_open)
         MessageKey.CrashReportNotDeleted -> stringResource(R.string.message_crash_report_not_deleted)
     }.let { text -> reason?.let { "$text ${it.text()}" } ?: text }
@@ -67,8 +63,6 @@ fun ExportFailure.text(): String =
             ExportFailure.SourceUnreadable -> R.string.failure_source_unreadable
             ExportFailure.StorageFull -> R.string.failure_storage_full
             ExportFailure.NoWriteAccess -> R.string.failure_no_write_access
-            ExportFailure.SourceGone -> R.string.failure_source_gone
-            ExportFailure.OriginalIncomplete -> R.string.failure_original_incomplete
             ExportFailure.WriteFailed -> R.string.failure_write_failed
         },
     )
@@ -99,9 +93,6 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
             UnavailableReason.TemplateNameTooLong -> R.string.reason_template_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
-            UnavailableReason.OverwriteFormatNotWritable -> R.string.reason_overwrite_format
-            UnavailableReason.OverwriteNoSource -> R.string.reason_overwrite_no_source
-            UnavailableReason.OverwriteNoAccess -> R.string.reason_overwrite_no_access
             UnavailableReason.ExportRunning -> R.string.reason_export_running
         },
     )

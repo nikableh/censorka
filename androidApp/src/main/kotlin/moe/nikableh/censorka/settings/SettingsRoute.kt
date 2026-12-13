@@ -29,7 +29,6 @@ fun SettingsRoute(
                 onThemeClick = viewModel::onThemeClicked,
                 onSnapStepClick = viewModel::onSnapStepClicked,
                 onDefaultFormatClick = viewModel::onDefaultFormatClicked,
-                onSaveTargetClick = viewModel::onSaveTargetClicked,
                 onDefaultStyleClick = viewModel::onDefaultStyleClicked,
                 onDefaultBrushClick = viewModel::onDefaultBrushClicked,
                 style =
@@ -53,7 +52,6 @@ fun SettingsRoute(
                 onThemeModeSelect = viewModel::onThemeModeSelected,
                 onSnapStepSelect = viewModel::onSnapStepSelected,
                 onDefaultFormatSelect = viewModel::onDefaultFormatSelected,
-                onSaveTargetSelect = viewModel::onSaveTargetSelected,
                 onHapticTickChange = viewModel::onHapticTickChanged,
                 onSnapToLayersChange = viewModel::onSnapToLayersChanged,
                 onLoupeChange = viewModel::onLoupeChanged,

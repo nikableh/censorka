@@ -19,22 +19,21 @@ import moe.nikableh.censorka.domain.document.RecentColours
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.settings.DefaultFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
 
 /*
  * settings.json. Version 2 added defaultStyle, defaultBrush and recentColors, written the way draft.json and
- * templates.json write styles and colours. Version 3 dropped the brush's tip. Each of them reads on its own and falls back to its default, so one value
- * this build cannot read never resets the rest of the file.
+ * templates.json write styles and colours. Version 3 dropped the brush's tip, and version 4 dropped saveTarget. The
+ * version 2 keys each read on their own and fall back to their default, so one value this build cannot read never resets
+ * the rest of the file.
  */
 
 @Serializable
 internal data class SettingsDto(
     @SerialName("formatVersion") val formatVersion: Int = Settings.FORMAT_VERSION,
     @SerialName("themeMode") val themeMode: ThemeMode = ThemeMode.System,
-    @SerialName("saveTarget") val saveTarget: SaveTarget = SaveTarget.Album,
     @SerialName("defaultFormat") val defaultFormat: DefaultFormat = DefaultFormat.SameAsOriginal,
     @SerialName("snapStepDegrees") val snapStepDegrees: Int = SnapSteps.DEFAULT,
     @SerialName("hapticTickOnSnap") val hapticTickOnSnap: Boolean = true,
@@ -56,7 +55,6 @@ internal fun Settings.toDto(json: Json): SettingsDto =
     SettingsDto(
         formatVersion = Settings.FORMAT_VERSION,
         themeMode = themeMode,
-        saveTarget = saveTarget,
         defaultFormat = defaultFormat,
         snapStepDegrees = snapStepDegrees,
         hapticTickOnSnap = hapticTickOnSnap,
@@ -75,7 +73,6 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
     Settings(
         formatVersion = formatVersion,
         themeMode = themeMode,
-        saveTarget = saveTarget,
         defaultFormat = defaultFormat,
         snapStepDegrees = SnapSteps.coerce(snapStepDegrees),
         hapticTickOnSnap = hapticTickOnSnap,

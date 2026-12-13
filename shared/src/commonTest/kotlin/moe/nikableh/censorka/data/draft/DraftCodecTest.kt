@@ -33,23 +33,31 @@ class DraftCodecTest {
     // Version 5 drops the tip of each stroke
     private val encodedV5Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v5-encoded.json".toPath()) { readUtf8() }
 
+    // Version 6 drops the save target and the original's name, URI, folder and volume
+    private val encodedV6Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v6-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV5Fixture, DraftCodec.encode(DraftFixtures.v5))
+        assertEquals(encodedV6Fixture, DraftCodec.encode(DraftFixtures.v3))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
-        assertEquals(DraftFixtures.v5, DraftCodec.decode(encodedV5Fixture))
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV6Fixture))
+    }
+
+    @Test
+    fun aVersion5DraftReadsWithoutItsSaveTargetAndTheOriginalsPlace() {
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV5Fixture))
     }
 
     @Test
     fun aVersion4DraftReadsWithoutItsTips() {
-        assertEquals(DraftFixtures.v5, DraftCodec.decode(encodedV4Fixture))
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV4Fixture))
     }
 
     @Test
-    fun aVersion3DraftReadsWithNoVolume() {
+    fun aVersion3DraftReads() {
         assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV3Fixture))
     }
 
@@ -63,13 +71,6 @@ class DraftCodecTest {
         val text = encodedV4Fixture.replace(""""quality":75""", """"quality":250""")
         assertNotEquals(encodedV4Fixture, text)
         assertEquals(100, DraftCodec.decode(text)?.export?.quality)
-    }
-
-    @Test
-    fun anUnknownSaveTargetCountsAsDamage() {
-        val text = encodedV4Fixture.replace(""""saveTarget":"sameFolder"""", """"saveTarget":"cloud"""")
-        assertNotEquals(encodedV4Fixture, text)
-        assertNull(DraftCodec.decode(text))
     }
 
     @Test

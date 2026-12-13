@@ -30,7 +30,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.settings.DefaultFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.editor.BrushSheet
@@ -70,14 +69,12 @@ data class SettingsActions(
     val onThemeClick: () -> Unit = {},
     val onSnapStepClick: () -> Unit = {},
     val onDefaultFormatClick: () -> Unit = {},
-    val onSaveTargetClick: () -> Unit = {},
     val onDefaultStyleClick: () -> Unit = {},
     val onDefaultBrushClick: () -> Unit = {},
     val onLanguageClick: () -> Unit = {},
     val onThemeModeSelect: (ThemeMode) -> Unit = {},
     val onSnapStepSelect: (Int) -> Unit = {},
     val onDefaultFormatSelect: (DefaultFormat) -> Unit = {},
-    val onSaveTargetSelect: (SaveTarget) -> Unit = {},
     val onHapticTickChange: (Boolean) -> Unit = {},
     val onSnapToLayersChange: (Boolean) -> Unit = {},
     val onLoupeChange: (Boolean) -> Unit = {},
@@ -205,14 +202,8 @@ private fun SettingsContent(
         ValueRow(
             title = stringResource(R.string.settings_default_format),
             value = formatLabel(settings.defaultFormat),
-            position = GroupPosition.First,
+            position = GroupPosition.Single,
             onClick = actions.onDefaultFormatClick,
-        )
-        ValueRow(
-            title = stringResource(R.string.settings_save_to),
-            value = saveTargetLabel(settings.saveTarget),
-            position = GroupPosition.Last,
-            onClick = actions.onSaveTargetClick,
         )
     }
     ListSection(title = stringResource(R.string.settings_section_privacy)) {
@@ -270,16 +261,6 @@ private fun SettingsDialogs(
             )
         }
 
-        SettingsDialog.SaveTarget -> {
-            ChoiceDialog(
-                title = stringResource(R.string.settings_save_to),
-                choices = SaveTarget.entries.map { Choice(it, saveTargetLabel(it), saveTargetSupporting(it)) },
-                selected = settings.saveTarget,
-                onSelect = actions.onSaveTargetSelect,
-                onDismiss = actions.onDialogDismiss,
-            )
-        }
-
         is SettingsDialog.DefaultStyle -> {
             StyleSheet(
                 state = StyleSheetState(StyleTarget.NewLayers, dialog.style),
@@ -331,26 +312,6 @@ private fun formatSupporting(format: DefaultFormat) =
             DefaultFormat.Png -> R.string.settings_format_png_supporting
             DefaultFormat.Jpeg -> R.string.settings_format_jpeg_supporting
             DefaultFormat.Webp -> R.string.settings_format_webp_supporting
-        },
-    )
-
-@Composable
-private fun saveTargetLabel(target: SaveTarget) =
-    stringResource(
-        when (target) {
-            SaveTarget.Album -> R.string.settings_save_album
-            SaveTarget.SameFolder -> R.string.settings_save_same_folder
-            SaveTarget.Overwrite -> R.string.settings_save_overwrite
-        },
-    )
-
-@Composable
-private fun saveTargetSupporting(target: SaveTarget) =
-    stringResource(
-        when (target) {
-            SaveTarget.Album -> R.string.settings_save_album_supporting
-            SaveTarget.SameFolder -> R.string.settings_save_same_folder_supporting
-            SaveTarget.Overwrite -> R.string.settings_save_overwrite_supporting
         },
     )
 

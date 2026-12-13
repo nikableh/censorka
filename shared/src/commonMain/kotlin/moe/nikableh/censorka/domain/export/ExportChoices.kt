@@ -1,7 +1,6 @@
 package moe.nikableh.censorka.domain.export
 
 import moe.nikableh.censorka.domain.settings.DefaultFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 
 /** The formats export writes. Same as original in Settings resolves to one of these through [resolve]. */
 enum class ExportFormat(
@@ -53,7 +52,6 @@ object ExportQuality {
  * the draft so it survives process death, and never written back to Settings.
  */
 data class ExportChoices(
-    val saveTarget: SaveTarget? = null,
     val format: ExportFormat? = null,
     val quality: Int? = null,
 )

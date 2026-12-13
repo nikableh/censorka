@@ -27,14 +27,13 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
-import moe.nikableh.censorka.domain.settings.SaveTarget
 
 /**
  * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged, and an older
  * version reads with defaults for what it lacks.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 5
+    const val FORMAT_VERSION: Int = 6
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -90,7 +89,7 @@ internal object DraftCodec {
         return DraftFileDto(
             formatVersion = FORMAT_VERSION,
             imageSize = imageSizeDto,
-            source = SourceInfoDto(source.mimeType, source.displayName, source.uri, source.relativePath, source.volume),
+            source = SourceInfoDto(source.mimeType),
             hasUnexportedChanges = hasUnexportedChanges,
             templateOfferClosed = templateOfferClosed,
             export = export.toDto(),
@@ -137,7 +136,7 @@ internal object DraftCodec {
                 )
             }
         return Draft(
-            source = SourceInfo(source.mimeType, source.displayName, source.uri, source.relativePath, source.volume),
+            source = SourceInfo(source.mimeType),
             history = History(historySteps, current),
             hasUnexportedChanges = hasUnexportedChanges,
             templateOfferClosed = templateOfferClosed,
@@ -318,13 +317,6 @@ internal object DraftCodec {
 
     private fun ExportChoices.toDto() =
         ExportChoicesDto(
-            saveTarget =
-                when (saveTarget) {
-                    null -> null
-                    SaveTarget.Album -> SaveTargetDto.Album
-                    SaveTarget.SameFolder -> SaveTargetDto.SameFolder
-                    SaveTarget.Overwrite -> SaveTargetDto.Overwrite
-                },
             format =
                 when (format) {
                     null -> null
@@ -338,13 +330,6 @@ internal object DraftCodec {
     // A quality out of range is clamped rather than counted as damage, since it changes no redaction
     private fun ExportChoicesDto.toDomain() =
         ExportChoices(
-            saveTarget =
-                when (saveTarget) {
-                    null -> null
-                    SaveTargetDto.Album -> SaveTarget.Album
-                    SaveTargetDto.SameFolder -> SaveTarget.SameFolder
-                    SaveTargetDto.Overwrite -> SaveTarget.Overwrite
-                },
             format =
                 when (format) {
                     null -> null

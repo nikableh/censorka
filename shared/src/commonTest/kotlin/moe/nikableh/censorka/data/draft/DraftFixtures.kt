@@ -25,7 +25,6 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
-import moe.nikableh.censorka.domain.settings.SaveTarget
 
 /** The Draft that fixtures/draft-v1/draft.json holds, written out by hand so it does not lean on the encoder. */
 object DraftFixtures {
@@ -136,13 +135,7 @@ object DraftFixtures {
 
     val v1: Draft =
         Draft(
-            source =
-                SourceInfo(
-                    mimeType = "image/jpeg",
-                    displayName = "receipt.jpg",
-                    uri = "content://media/external/images/media/42",
-                    relativePath = "Pictures/Scans/",
-                ),
+            source = SourceInfo("image/jpeg"),
             history =
                 History(
                     steps =
@@ -238,7 +231,8 @@ object DraftFixtures {
 
     /**
      * The Draft that fixtures/draft-v3-encoded.json holds: [v2] with per-image export choices and one more step, Show on
-     * Export's hidden layer warning, which shows region 2 again.
+     * Export's hidden layer warning, which shows region 2 again. Versions 4 to 6 hold the same Draft, since they only
+     * added or dropped keys that nothing reads any more.
      */
     val v3: Draft =
         v2.copy(
@@ -254,9 +248,6 @@ object DraftFixtures {
                             ),
                     current = 16,
                 ),
-            export = ExportChoices(SaveTarget.SameFolder, ExportFormat.Webp, 75),
+            export = ExportChoices(ExportFormat.Webp, 75),
         )
-
-    /** The Draft that fixtures/draft-v5-encoded.json holds: [v3] with the source's MediaStore volume, which version 4 added. */
-    val v5: Draft = v3.copy(source = v3.source.copy(volume = "external_primary"))
 }

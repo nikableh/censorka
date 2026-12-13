@@ -17,7 +17,6 @@ import moe.nikableh.censorka.domain.document.RecentColours
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.settings.DefaultFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
@@ -51,8 +50,6 @@ class SettingsViewModel(
     fun onSnapStepClicked() = open(SettingsDialog.SnapStep)
 
     fun onDefaultFormatClicked() = open(SettingsDialog.DefaultFormat)
-
-    fun onSaveTargetClicked() = open(SettingsDialog.SaveTarget)
 
     fun onDefaultStyleClicked() {
         val style = uiState.value.settings.defaultStyle
@@ -106,8 +103,6 @@ class SettingsViewModel(
     fun onSnapStepSelected(degrees: Int) = choose { it.copy(snapStepDegrees = SnapSteps.coerce(degrees)) }
 
     fun onDefaultFormatSelected(format: DefaultFormat) = choose { it.copy(defaultFormat = format) }
-
-    fun onSaveTargetSelected(target: SaveTarget) = choose { it.copy(saveTarget = target) }
 
     fun onHapticTickChanged(enabled: Boolean) = write { it.copy(hapticTickOnSnap = enabled) }
 
