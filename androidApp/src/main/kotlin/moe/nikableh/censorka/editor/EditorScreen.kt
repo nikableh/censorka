@@ -31,8 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -305,6 +306,8 @@ fun EditorScreen(
     val wide = layout == WindowLayout.Wide
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
+    // The sheet is its own window, so the image under it learns its height from here
+    var brushSheetHeight by remember { mutableIntStateOf(0) }
     var hintDismissed by rememberSaveable { mutableStateOf(false) }
     MessageEffect(
         message = ready?.userMessage,
@@ -355,6 +358,7 @@ fun EditorScreen(
                             editState = editState,
                             actions = actions,
                             wide = wide,
+                            brushSheetHeight = brushSheetHeight,
                         )
                         if (wide) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                     }
@@ -366,6 +370,7 @@ fun EditorScreen(
                         actions = actions,
                         snackbar = snackbar,
                         wide = wide,
+                        onBrushSheetHeightChange = { brushSheetHeight = it },
                     )
                 }
                 ReadyDialogs(state, actions)
@@ -389,6 +394,7 @@ private fun ReadyEditor(
     editState: CanvasEditState,
     actions: EditorActions,
     wide: Boolean,
+    brushSheetHeight: Int,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -425,11 +431,20 @@ private fun ReadyEditor(
                     bottom = height - bottomInset - with(density) { ImageAreaBottom.toPx() },
                 )
             }
+        // Null until the sheet has been measured. A panel covers none of the image
+        val brushPreviewArea =
+            when {
+                state.sheet != EditorSheet.Brush || state.pickingColour -> null
+                wide -> area
+                brushSheetHeight == 0 -> null
+                else -> area.copy(bottom = minOf(area.bottom, height - brushSheetHeight).coerceAtLeast(area.top))
+            }
         ReadyCanvas(
             state = state,
             images = images,
             comparing = comparing,
             area = area,
+            brushPreviewArea = brushPreviewArea,
             loupeTop = top.toFloat(),
             viewState = viewState,
             toolState = toolState,
@@ -465,6 +480,7 @@ private fun ReadyCanvas(
     images: EditorImages?,
     comparing: Boolean,
     area: Rect,
+    brushPreviewArea: Rect?,
     loupeTop: Float,
     viewState: CanvasViewState,
     toolState: CanvasToolState,
@@ -565,6 +581,19 @@ private fun ReadyCanvas(
             showHandles = state.tool == EditorTool.Select,
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
+    }
+    if (brushPreviewArea != null) {
+        val outputToScreen = viewState.outputToScreenMatrix(fit)
+        val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
+        val centre = viewState.screenToSource(brushPreviewCentre(brushPreviewArea, shown), fit, document.imageSize, document.transform)
+        BrushSizePreview(
+            centre = centre,
+            look = StrokeLook(brushWidth, state.brush.caps, livePaint.resolve(listOf(centre), document.imageSize, document.transform)),
+            sourceToScreen = sourceToScreen,
+            screenScale = screenScale,
+            outputSize = outputSize,
+            outputToScreen = outputToScreen,
+        )
     }
     val loupeShown = state.loupe && toolState.drawing && !state.pickingColour
     if (rulerFrame != null) {
@@ -733,10 +762,11 @@ private fun rememberLivePaint(
     val width = quarterOctave(brushWidth)
     val redacted = images?.redacted
     val outputWidth = outputSize(state.document.imageSize, state.document.transform).width
-    val effect by produceState<ImageBitmap?>(null, redacted, effectStyle, width) {
-        value = null
-        if (redacted == null || effectStyle == null) return@produceState
-        value = pixels.brushEffect(redacted, effectStyle, width, redacted.width / outputWidth.toFloat())
+    // A new width keeps the last effect until its own is ready, so the size preview does not flicker while the slider moves
+    var effect by remember(redacted, effectStyle) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(redacted, effectStyle, width) {
+        if (redacted == null || effectStyle == null) return@LaunchedEffect
+        effect = pixels.brushEffect(redacted, effectStyle, width, redacted.width / outputWidth.toFloat())
     }
     return when (style) {
         is RedactionStyle.Solid -> {
@@ -805,6 +835,7 @@ private fun ReadySheets(
     actions: EditorActions,
     snackbar: SnackbarHostState,
     wide: Boolean,
+    onBrushSheetHeightChange: (Int) -> Unit,
 ) {
     // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
@@ -815,7 +846,12 @@ private fun ReadySheets(
             }
 
             EditorSheet.Brush -> {
-                BrushSheet(state.brush, actions.brush.copy(onDismiss = actions.onSheetDismiss), inPanel = wide)
+                BrushSheet(
+                    brush = state.brush,
+                    actions = actions.brush.copy(onDismiss = actions.onSheetDismiss),
+                    modifier = Modifier.onSizeChanged { onBrushSheetHeightChange(it.height) },
+                    inPanel = wide,
+                )
             }
 
             EditorSheet.Layers -> {

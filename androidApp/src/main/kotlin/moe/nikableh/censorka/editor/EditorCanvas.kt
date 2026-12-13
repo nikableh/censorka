@@ -369,7 +369,7 @@ fun DrawScope.drawScene(
     if (points.isNotEmpty()) drawStroke(points, look(points), sourceToScreen, outputSize, outputToScreen)
 }
 
-private fun LivePaint.resolve(
+internal fun LivePaint.resolve(
     points: List<Point>,
     imageSize: ImageSize,
     transform: ImageTransform,

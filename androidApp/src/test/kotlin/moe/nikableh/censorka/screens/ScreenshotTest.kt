@@ -201,6 +201,14 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorBrushLargest() =
+        shoot("editor_brush_largest", {
+            EditorContent(
+                EditorFixtures.ready(EditorFixtures.idleHistory, sheet = EditorSheet.Brush, brush = Brush(Brush.sizeScale.max)),
+            )
+        })
+
+    @Test
     fun editorStrokeStyle() {
         val history = EditorFixtures.fiveLayers
         val layer = history.document.layers[2]
