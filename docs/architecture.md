@@ -128,7 +128,9 @@ censorka/
     src/commonTest/
     src/androidHostTest/
   androidApp/           com.android.application: Activity, Compose UI, theme, Nav3, container root
-  baselineprofile/      com.android.test generator, added once the editor exists
+  baselineprofile/      com.android.test, the profile generator and the startup benchmark
+  scripts/              the release check the workflow and a local run share
+  fastlane/             store texts
 ```
 
 - Start with one `shared` module. Split only when build time or ownership asks for it ([Google, module layout](research/google-guidance.md#module-layout))
@@ -393,14 +395,19 @@ These are defaults I picked. Change any of them before the bootstrap build.
 
 ## Not verified
 
-- The builds so far covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1, compileSdk 37.2, Compose with Material 3 1.5.0, Navigation 3 1.2.2, DataStore 1.3.0 and kotlinx.serialization 1.13.0. The Adaptive pin is not in the version catalog yet and has not been built
+- The builds so far covered Kotlin 2.5.0, AGP 9.5.3, Gradle 9.6.0, Metro 1.6.1, compileSdk 37.2, Compose with Material 3 1.5.0, Navigation 3 1.2.2, DataStore 1.3.0 and kotlinx.serialization 1.13.0. Adaptive 1.3.0 joined them at milestone 6
 - The Compose BOM mapping in the Google report was inferred from the order of rows on the mapping page
 - The Sift report's KMP library names were not checked against current docs. This doc relies on the Google report for those
 - The editor model, gesture split and image pipeline sections are my inference and are backed by neither report
 - Decoder API levels for HEIC, AVIF and Ultra HDR were not looked up
 - The save location section rests on the MediaStore reference pages, Sift's code and the bootstrap probes on API 37.0. Document picker roots other than Images, encoder support for HEIC and AVIF, and Play's `MANAGE_MEDIA` policy were not checked
 - Which permissions the Play library AARs merge into the manifest. Their POMs were read, their manifests were not. The CI check above covers this
-- The F-Droid metadata folder name for Serbian Latin
+- How F-Droid's client picks `sr-Latn`. Its server takes folder names in RFC 5646 form, so that is the folder's name, but which text a Serbian Latin phone then shows was not seen
+- The release workflow on GitHub. Its build and its checks ran on Windows with a throwaway key, the YAML itself never ran
+- Reproducible builds across machines. See [Wide layouts and release results](#wide-layouts-and-release-results)
+- Startup timings on a physical phone, and how much the Baseline Profile saves
+- A Chromebook, a real keyboard, mouse or trackpad, and a TalkBack pass
+- Native speakers' review of the app's and the stores' Russian, Ukrainian and Serbian
 - The design check of 2026-12-11 read the canvas notes and the text of the Settings and Export frames, not every frame's drawing
 - Roboto Flex's variable weight axis on API 33. It renders 400 to 700 as distinct weights on API 37.0 and under Robolectric. The two fonts add 1.97 MB before compression (Roboto Flex 1.79 MB, Roboto Mono 0.18 MB)
 - Crash reports on a device. On the API 37.0 emulator, `am crash` wrote the report through the handler, the next start showed frame 28 above the restore card, a share sheet closed with no app picked kept the report and Not now deleted it. A native crash, a hang, the exit records and the share sheet with a 32,000 character report have only been run under Robolectric or not at all
@@ -590,6 +597,21 @@ The app side, also from milestone 5, 2026-12-12:
 - **Visual pass.** The milestone 5 screenshots were compared with frames 13, 24 to 28, 30 and 47 in light, dark and Russian. The start cards' outlined buttons now draw the frames' hairline in `outline` with the card's ink, where Material drew `outlineVariant` and `onSurfaceVariant`. This also changes the restore and damaged draft cards. Left as is: the 44 dp buttons in the warning banner, the start cards and the dialogs measure 48 dp, since Material keeps a 48 dp touch target, so the banner is 76 dp tall where frame 13 draws 72. Under Robolectric a dialog's shadow draws as a rectangle behind its rounded corners, as in the editor's dialogs, and a phone draws it rounded. The snackbar's Open sits 5 dp further from the edge than frames 26 and 27, which is Material's own action padding. In Russian, a row of the Always removed list is as tall as its taller item, as the frame's CSS grid lays it out
 - **Share report.** `ACTION_SEND` with `text/plain`, a subject and the report as `EXTRA_TEXT`, through a chooser with the same picked app callback as Share. The report is deleted once an app is picked
 - **Metadata test.** `MetadataStripTest` runs hand-built JPEG, PNG and WebP fixtures with EXIF (GPS, a maker note and a thumbnail), XMP, IPTC, a C2PA box, an MPF gain map and a Display P3 profile through the real flattener and encoder under Robolectric, parses every output and checks it against an allow list. The JPEG fixture is laid out as Ultra HDR, with the gain map XMP, the container directory and the MPF secondary image, but Robolectric neither decodes it with a gain map nor writes one. So the decode step's conversion, `toExportPixels`, and the encoder are also handed bitmaps with a gain map set by hand, in sRGB, Display P3, and F16 in BT.2020 and linear sRGB, and a 16 bit PNG source runs the whole path. Each must come out 8 bit sRGB with no gain map and encode clean. The conversion draws a wide or non-sRGB decode into a new sRGB bitmap, since `Bitmap.copy` keeps the colour space and `Bitmap.compress` writes an ICC profile for any but sRGB. Clearing a gain map that a decoder attached is not checked on a device
+
+## Wide layouts and release results
+
+From milestone 6, 2026-12-13.
+
+- **When a window is wide.** From the expanded width class (840 dp), or when the window is less than 480 dp tall and the side panel, the side toolbar and the top bar fit next to each other, which takes 786 dp. A tablet in portrait and a smaller phone on its side keep the phone layout
+- **The panel.** Layers show until a style, brush, history or template sheet takes the panel. Close, Back or the sheet's own button brings the layers back. Crop's controls take the panel too. It is 390 dp wide, the frames' phone width. No token holds that, nor the 640 dp cap on Start, Settings, About and Export, which is M3's sheet width
+- **A sheet left open.** The panel does not block the image, so Close and a tap on another layer can arrive while Change style is open. Both record the change first
+- **Keys.** They do what the buttons do, and wait while a dialog, crop or the eyedropper has the editor. `[` and `]` change the brush by a tenth, at least 1 px. Arrows move the selected layer by 1 px, with Shift by the long press step, and only while no control has the focus, since arrows also move the focus. A held arrow key is one undo step
+- **Mouse.** Four wheel notches double the zoom, about the pointer. Resting on an unavailable control shows its reason. Panning and turning the view still take two fingers or a trackpad
+- **Accessibility test.** Compose's `enableAccessibilityChecks` does not run on Robolectric. `AccessibilityTest` checks that each control on the main screens has a label and a 48 dp touch target. It does not check contrast
+- **Baseline and Startup Profiles.** The generator puts a made-up letter in the gallery, shares it to the app and walks brush, style, ruler, selection, crop, undo, Export and Copy. One profile for all variants is committed, so a release build needs no device. The start screen and the editor both report when they are fully drawn. All four startup benchmarks run on the emulator, whose timings say nothing about a phone
+- **Release checks.** `scripts/check_release.py` compares the tag, the certificates and the 16 KB alignment. Without a key the release build is unsigned rather than signed with the debug key, so F-Droid's own build is the same file before signing. The steps are in [releasing.md](releasing.md)
+- **Store texts.** `fastlane/metadata/android` has title, descriptions and the first changelog in `en-US`, `ru`, `uk`, `sr` and `sr-Latn`. Play has one Serbian listing, so it gets `sr`. There are no store screenshots yet
+- **Reproducible builds.** Two clean clones of one commit at different paths, built without the build cache, gave the same unsigned APK and the same bundle byte for byte. Both ran on one Windows machine with one JDK and SDK. A Linux build, which is what F-Droid runs, was not compared
 
 ## Build order
 
