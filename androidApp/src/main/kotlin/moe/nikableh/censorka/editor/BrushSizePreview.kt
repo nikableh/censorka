@@ -12,11 +12,14 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.testTag
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Strokes
+
+internal const val BRUSH_SIZE_PREVIEW = "brushSizePreview"
 
 /**
  * The mark a tap would leave at [centre], in source pixels, shown on the image while the brush sheet is open. The
@@ -33,7 +36,7 @@ fun BrushSizePreview(
     modifier: Modifier = Modifier,
 ) {
     val overlay = CensorkaTheme.colors.overlay
-    Canvas(modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
         drawStroke(listOf(centre), look, sourceToScreen, outputSize, outputToScreen)
         val paper = Strokes.overlayKeyline.toPx() / screenScale
         val ink = Strokes.hairline.toPx() / screenScale

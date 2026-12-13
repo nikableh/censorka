@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -20,6 +21,7 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
@@ -142,6 +144,35 @@ class EditorToolTest {
         val (_, viewScale) = strokes.single()
         assertEquals(390f, screenShortSide, 1f)
         assertEquals(brush.imageWidth(viewScale, screenShortSide), drawnWidth!!, 0.001f)
+    }
+
+    @Test
+    fun theSizePreviewBesideAPanelHidesWhileComparingAndDrawing() {
+        val state = EditorFixtures.ready(EditorFixtures.idleHistory, sheet = EditorSheet.Brush)
+        var comparing by mutableStateOf(false)
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                EditorScreen(
+                    state = state,
+                    images = null,
+                    comparing = comparing,
+                    viewState = CanvasViewState(),
+                    actions = EditorActions(),
+                    toolState = toolState,
+                    layout = WindowLayout.Wide,
+                )
+            }
+        }
+        val preview = compose.onNodeWithTag(BRUSH_SIZE_PREVIEW)
+        preview.assertExists()
+        comparing = true
+        preview.assertDoesNotExist()
+        comparing = false
+        preview.assertExists()
+        toolState.startStroke(Offset.Zero, Point.Zero)
+        preview.assertDoesNotExist()
+        toolState.cancelStroke()
+        preview.assertExists()
     }
 
     @Test

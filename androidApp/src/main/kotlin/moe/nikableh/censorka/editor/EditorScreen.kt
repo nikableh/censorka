@@ -434,7 +434,7 @@ private fun ReadyEditor(
         // Null until the sheet has been measured. A panel covers none of the image
         val brushPreviewArea =
             when {
-                state.sheet != EditorSheet.Brush || state.pickingColour -> null
+                state.sheet != EditorSheet.Brush -> null
                 wide -> area
                 brushSheetHeight == 0 -> null
                 else -> area.copy(bottom = minOf(area.bottom, height - brushSheetHeight).coerceAtLeast(area.top))
@@ -582,7 +582,8 @@ private fun ReadyCanvas(
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
     }
-    if (brushPreviewArea != null) {
+    // The panel of a wide window leaves the canvas usable, and a mark left there would look like a layer
+    if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
         val outputToScreen = viewState.outputToScreenMatrix(fit)
         val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
         val centre = viewState.screenToSource(brushPreviewCentre(brushPreviewArea, shown), fit, document.imageSize, document.transform)
