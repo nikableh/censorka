@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.baselineprofile
 
+import android.os.SystemClock
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.MacrobenchmarkScope
@@ -11,6 +12,8 @@ import androidx.test.uiautomator.By
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private const val IMAGE_FRAME_MS = 2_000L
 
 /**
  * Cold starts to the start screen and to an open image, with and without the Baseline Profile. Time to full display
@@ -46,6 +49,8 @@ class StartupBenchmark {
     private fun MacrobenchmarkScope.openImage() {
         shareToApp(image.uri)
         device.waitForEditor()
+        // The editor shows before its image, and a trace cut before the image's frame has no time to full display
+        SystemClock.sleep(IMAGE_FRAME_MS)
     }
 
     private fun measure(

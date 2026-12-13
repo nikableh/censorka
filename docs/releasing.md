@@ -49,3 +49,5 @@ Startup timings come from a physical phone:
 ```sh
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest
 ```
+
+An emulator refuses to run them without `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`, and its numbers only show that the benchmark works.
