@@ -2,6 +2,7 @@ package moe.nikableh.censorka.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -62,12 +63,14 @@ class WideScreenshotTest(
     private fun editor(
         name: String,
         state: EditorUiState.Ready,
+        comparing: Boolean = false,
+        view: CanvasViewState.() -> Unit = {},
     ) = shoot(name) {
         EditorScreen(
             state = state,
             images = remember { EditorFixtures.images(state.document) },
-            comparing = false,
-            viewState = remember { CanvasViewState() },
+            comparing = comparing,
+            viewState = remember { CanvasViewState().apply(view) },
             actions = EditorActions(),
             layout = WindowLayout.Wide,
         )
@@ -75,6 +78,13 @@ class WideScreenshotTest(
 
     @Test
     fun editorLayers() = editor("editor", EditorFixtures.ready(EditorFixtures.fourLayers))
+
+    /** Zoomed and turned, so the zoom chip is near its widest beside the Original pill. */
+    @Test
+    fun editorCompare() =
+        editor("editor_compare", EditorFixtures.ready(EditorFixtures.fourLayers), comparing = true) {
+            transformBy(Offset.Zero, Offset.Zero, zoomChange = 16f, rotationChange = -120f)
+        }
 
     @Test
     fun editorStyle() =

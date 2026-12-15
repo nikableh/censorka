@@ -1,0 +1,36 @@
+package moe.nikableh.censorka.editor
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Dp
+import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
+
+/**
+ * The line under the top bar: [zoom] at the start and [pill] centred in the width after [startInset]. Either may be
+ * empty. The zoom chip widens with its numbers, so [pill] moves towards the end rather than under it.
+ */
+@Composable
+internal fun ZoomRow(
+    zoom: @Composable () -> Unit,
+    pill: @Composable () -> Unit,
+    startInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(zoom, pill), modifier = modifier) { (zoomMeasurables, pillMeasurables), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val zoomPlaceable = zoomMeasurables.firstOrNull()?.measure(loose)
+        val pillMin = if (zoomPlaceable == null) 0 else zoomPlaceable.width + Spacing.s8.roundToPx()
+        val width = constraints.maxWidth
+        val pillPlaceable = pillMeasurables.firstOrNull()?.measure(loose.copy(maxWidth = (width - pillMin).coerceAtLeast(0)))
+        val height = Sizes.control.roundToPx()
+        layout(width, height) {
+            zoomPlaceable?.placeRelative(0, (height - zoomPlaceable.height) / 2)
+            pillPlaceable?.placeRelative(
+                x = maxOf(pillMin, (width + startInset.roundToPx() - pillPlaceable.width) / 2),
+                y = (height - pillPlaceable.height) / 2,
+            )
+        }
+    }
+}
