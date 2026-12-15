@@ -322,11 +322,21 @@ class EditorTemplateCropTest {
         assertEquals(stepsBefore + 1, ready.history.rows.size)
     }
 
+    @Test
+    fun theAngleKeepsItsDecimalAtWholeDegrees() {
+        show(EditorFixtures.empty)
+        compose.onNodeWithContentDescription(string(R.string.editor_crop)).performClick()
+        listOf(0f to "0.0", 0.5f to "0.5", 1f to "1.0", -2f to "-2.0").forEach { (degrees, shown) ->
+            viewModel.onCropStraightenChanged(degrees)
+            compose.onNodeWithText(context.getString(R.string.crop_angle, shown)).assertExists()
+        }
+    }
+
     /** The bottom right corner of a fresh crop frame, which covers the whole image, in root pixels. */
     private fun cropCanvasCorner(): Offset {
         val density = context.resources.displayMetrics.density
         val bar = compose.onNodeWithContentDescription(string(R.string.crop_cancel)).fetchSemanticsNode().boundsInRoot
-        val angle = compose.onNodeWithText(context.getString(R.string.crop_angle, "0")).fetchSemanticsNode().boundsInRoot
+        val angle = compose.onNodeWithText(context.getString(R.string.crop_angle, "0.0")).fetchSemanticsNode().boundsInRoot
         val width =
             compose
                 .onRoot()
