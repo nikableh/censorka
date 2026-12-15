@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,6 +67,9 @@ data class StyleSheetActions(
 /**
  * Frames 3 and 32 for the new layer style, frame 35 for one layer. Solid shows the colour row, blur and pixelate the
  * strength slider and the hint, smart fill nothing more. A locked layer shows why and every control stays still.
+ *
+ * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
+ * style change height. That is the bottom of a sheet and the top of a side panel.
  */
 @Composable
 fun StyleSheet(
@@ -76,89 +80,165 @@ fun StyleSheet(
     modifier: Modifier = Modifier,
     inPanel: Boolean = false,
 ) {
-    val style = state.style
-    val enabled = state.edit.isAvailable
-    EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = inPanel) {
-        when (val target = state.target) {
-            StyleTarget.NewLayers -> {
-                SheetTitle(stringResource(R.string.style_title))
-                StyleCards(style.kind, enabled, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
-            }
-
-            is StyleTarget.Layer -> {
-                SheetTitle(target.layer.displayName())
-                Text(
-                    text = stringResource(R.string.layer_style_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacing.s4),
-                )
-                SegmentedRow(
-                    options = StyleKind.entries.map { it.title() },
-                    selected = StyleKind.entries.indexOf(style.kind),
-                    onSelect = { actions.onKindSelect(StyleKind.entries[it]) },
-                    enabled = enabled,
-                    modifier = Modifier.padding(top = Spacing.s16),
-                )
-            }
+    val hint = showHint && (state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate)
+    if (inPanel) {
+        EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = true) {
+            StyleHeading(state.target)
+            StylePicker(state, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
+            LockedReason(state.edit)
+            WidthControl(state, actions.onWidthChange)
+            StyleControls(state, recentColours, actions)
+            if (hint) StyleHint(actions.onHintDismiss)
         }
-        (state.edit as? Availability.Unavailable)?.let { ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8)) }
-        state.strokeWidth?.let { width ->
-            val label = stringResource(R.string.style_width)
-            ValueLabel(label, stringResource(R.string.editor_brush_size, width.roundToInt()), Modifier.padding(top = Spacing.s24))
-            SheetSlider(
-                value = Brush.sliderPosition(width),
-                onValueChange = { actions.onWidthChange(Brush.widthAt(it).roundToInt().toFloat()) },
-                label = label,
-                enabled = enabled,
-                modifier = Modifier.padding(top = Spacing.s6),
-            )
-        }
-        val gap = if (state.strokeWidth != null || state.target is StyleTarget.Layer) Spacing.s20 else Spacing.s24
-        when (style) {
-            is RedactionStyle.Solid -> {
-                ValueLabel(stringResource(R.string.style_colour), colourLabel(style.rgb), Modifier.padding(top = gap))
-                ColourRow(
-                    selectedRgb = style.rgb,
-                    recentColours = recentColours,
-                    onColourSelect = actions.onColourSelect,
-                    onCustomClick = actions.onCustomColourClick,
-                    onEyedropperClick = actions.onEyedropperClick,
-                    enabled = enabled,
-                    modifier = Modifier.padding(top = Spacing.s12),
-                )
-            }
-
-            is RedactionStyle.Blur, is RedactionStyle.Pixelate -> {
-                val strength = if (style is RedactionStyle.Blur) style.strength else (style as RedactionStyle.Pixelate).strength
-                val label = stringResource(R.string.style_strength)
-                ValueLabel(
-                    label,
-                    stringResource(R.string.style_strength_value, (strength * 100).roundToInt()),
-                    Modifier.padding(top = Spacing.s20),
-                )
-                SheetSlider(
-                    value = strength,
-                    onValueChange = actions.onStrengthChange,
-                    label = label,
-                    enabled = enabled,
-                    modifier = Modifier.padding(top = Spacing.s8),
-                )
-                if (showHint) {
-                    InfoBanner(
-                        text = stringResource(R.string.style_hint),
-                        action = stringResource(R.string.style_hint_dismiss),
-                        onAction = actions.onHintDismiss,
-                        modifier = Modifier.padding(top = Spacing.s20),
-                    )
-                }
-            }
-
-            RedactionStyle.SmartFill -> {
-                Unit
-            }
+    } else {
+        EditorBottomSheet(
+            onDismiss = actions.onDismiss,
+            modifier = modifier,
+            footer = {
+                WidthControl(state, actions.onWidthChange)
+                LockedReason(state.edit)
+                StylePicker(state, actions.onKindSelect, Modifier.padding(top = Spacing.s20))
+            },
+        ) {
+            StyleHeading(state.target)
+            if (hint) StyleHint(actions.onHintDismiss)
+            StyleControls(state, recentColours, actions)
         }
     }
+}
+
+@Composable
+private fun ColumnScope.StyleHeading(target: StyleTarget) {
+    when (target) {
+        StyleTarget.NewLayers -> {
+            SheetTitle(stringResource(R.string.style_title))
+        }
+
+        is StyleTarget.Layer -> {
+            SheetTitle(target.layer.displayName())
+            Text(
+                text = stringResource(R.string.layer_style_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacing.s4),
+            )
+        }
+    }
+}
+
+/** Cards for the new layer style, a segmented row for one layer. */
+@Composable
+private fun StylePicker(
+    state: StyleSheetState,
+    onSelect: (StyleKind) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selected = state.style.kind
+    val enabled = state.edit.isAvailable
+    when (state.target) {
+        StyleTarget.NewLayers -> {
+            StyleCards(selected, enabled, onSelect, modifier)
+        }
+
+        is StyleTarget.Layer -> {
+            SegmentedRow(
+                options = StyleKind.entries.map { it.title() },
+                selected = StyleKind.entries.indexOf(selected),
+                onSelect = { onSelect(StyleKind.entries[it]) },
+                enabled = enabled,
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LockedReason(edit: Availability) {
+    (edit as? Availability.Unavailable)?.let { ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8)) }
+}
+
+@Composable
+private fun ColumnScope.WidthControl(
+    state: StyleSheetState,
+    onWidthChange: (Float) -> Unit,
+) {
+    val width = state.strokeWidth ?: return
+    val label = stringResource(R.string.style_width)
+    ValueLabel(label, stringResource(R.string.editor_brush_size, width.roundToInt()), Modifier.padding(top = Spacing.s20))
+    SheetSlider(
+        value = Brush.sliderPosition(width),
+        onValueChange = { onWidthChange(Brush.widthAt(it).roundToInt().toFloat()) },
+        label = label,
+        enabled = state.edit.isAvailable,
+        modifier = Modifier.padding(top = Spacing.s6),
+    )
+}
+
+/** What only the selected style has: a colour, a strength or nothing. */
+@Composable
+private fun ColumnScope.StyleControls(
+    state: StyleSheetState,
+    recentColours: List<Int>,
+    actions: StyleSheetActions,
+) {
+    val enabled = state.edit.isAvailable
+    when (val style = state.style) {
+        is RedactionStyle.Solid -> {
+            ValueLabel(stringResource(R.string.style_colour), colourLabel(style.rgb), Modifier.padding(top = Spacing.s20))
+            ColourRow(
+                selectedRgb = style.rgb,
+                recentColours = recentColours,
+                onColourSelect = actions.onColourSelect,
+                onCustomClick = actions.onCustomColourClick,
+                onEyedropperClick = actions.onEyedropperClick,
+                enabled = enabled,
+                modifier = Modifier.padding(top = Spacing.s12),
+            )
+        }
+
+        is RedactionStyle.Blur -> {
+            StrengthControl(style.strength, enabled, actions.onStrengthChange)
+        }
+
+        is RedactionStyle.Pixelate -> {
+            StrengthControl(style.strength, enabled, actions.onStrengthChange)
+        }
+
+        RedactionStyle.SmartFill -> {
+            Unit
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.StrengthControl(
+    strength: Float,
+    enabled: Boolean,
+    onStrengthChange: (Float) -> Unit,
+) {
+    val label = stringResource(R.string.style_strength)
+    ValueLabel(
+        label,
+        stringResource(R.string.style_strength_value, (strength * 100).roundToInt()),
+        Modifier.padding(top = Spacing.s20),
+    )
+    SheetSlider(
+        value = strength,
+        onValueChange = onStrengthChange,
+        label = label,
+        enabled = enabled,
+        modifier = Modifier.padding(top = Spacing.s8),
+    )
+}
+
+@Composable
+private fun StyleHint(onDismiss: () -> Unit) {
+    InfoBanner(
+        text = stringResource(R.string.style_hint),
+        action = stringResource(R.string.style_hint_dismiss),
+        onAction = onDismiss,
+        modifier = Modifier.padding(top = Spacing.s20),
+    )
 }
 
 /** Frame 3's two by two grid of style cards with drawn previews. */
