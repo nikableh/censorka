@@ -383,41 +383,6 @@ private fun RowIconButton(
     }
 }
 
-/** The switch row at the bottom of frame 4. */
-@Composable
-fun SwitchRow(
-    title: String,
-    supporting: String,
-    checked: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(Sizes.bar)
-                // Surface clips its content, not the press highlight of a modifier outside it
-                .clip(MaterialTheme.shapes.largeIncreased)
-                .semantics(mergeDescendants = true) {}
-                .selectable(selected = checked, role = Role.Switch, onClick = onToggle),
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s14),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
-                Text(text = supporting, style = CensorkaTheme.extras.bodyCompact, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked = checked, onCheckedChange = null)
-        }
-    }
-}
-
 /** A plain reason under a control that cannot run, as the UI state contract asks. */
 @Composable
 fun ReasonText(

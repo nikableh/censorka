@@ -583,7 +583,7 @@ private fun GrowStepper(
     ) {
         StepperKey(R.drawable.ic_remove, pluralStringResource(R.plurals.adjust_shrink, step, step), selection.shrink, actions.onShrinkClick)
         Text(
-            text = stringResource(R.string.editor_brush_size, step),
+            text = stringResource(R.string.editor_pixels, step),
             style = CensorkaTheme.extras.monoMedium,
             modifier = Modifier.widthIn(min = Sizes.controlLarge),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

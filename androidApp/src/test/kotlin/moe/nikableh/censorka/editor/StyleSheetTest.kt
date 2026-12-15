@@ -12,8 +12,10 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import org.junit.Assert.assertEquals
@@ -35,7 +37,12 @@ class StyleSheetTest {
 
     private val layer = EditorFixtures.fourLayers.document.layers[0]
     private val newLayers = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid())
-    private val stroke = StyleSheetState(StyleTarget.Layer(layer.id, layer.ref), RedactionStyle.Solid(), strokeWidth = 24f)
+    private val stroke =
+        StyleSheetState(
+            StyleTarget.Layer(layer.id, layer.ref),
+            RedactionStyle.Solid(),
+            strokeWidth = StrokeWidth(24f, strokeWidthScale(EditorFixtures.fourLayers.document.imageSize)),
+        )
 
     @Test
     fun newLayerStylesStayInPlace() = assertStylesStay(newLayers)

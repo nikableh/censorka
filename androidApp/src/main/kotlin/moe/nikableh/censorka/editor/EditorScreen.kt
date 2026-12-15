@@ -31,8 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -91,6 +92,7 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.SelectionCombine
+import moe.nikableh.censorka.ui.screenShortSide
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -126,8 +128,8 @@ data class EditorActions(
     val onBrushOptionsClick: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
-    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
-    val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
+    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel, the screen's shorter side in dp. */
+    val onStrokeDrawn: (points: List<Point>, viewScale: Float, screenShortSide: Float) -> Unit = { _, _, _ -> },
     val brush: BrushSheetActions = BrushSheetActions(),
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
@@ -303,6 +305,8 @@ fun EditorScreen(
     val wide = layout == WindowLayout.Wide
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
+    // The sheet is its own window, so the image under it learns its height from here
+    var brushSheetHeight by remember { mutableIntStateOf(0) }
     var hintDismissed by rememberSaveable { mutableStateOf(false) }
     MessageEffect(
         message = ready?.userMessage,
@@ -353,6 +357,7 @@ fun EditorScreen(
                             editState = editState,
                             actions = actions,
                             wide = wide,
+                            brushSheetHeight = brushSheetHeight,
                         )
                         if (wide) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                     }
@@ -364,6 +369,7 @@ fun EditorScreen(
                         actions = actions,
                         snackbar = snackbar,
                         wide = wide,
+                        onBrushSheetHeightChange = { brushSheetHeight = it },
                     )
                 }
                 ReadyDialogs(state, actions)
@@ -387,6 +393,7 @@ private fun ReadyEditor(
     editState: CanvasEditState,
     actions: EditorActions,
     wide: Boolean,
+    brushSheetHeight: Int,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -423,11 +430,20 @@ private fun ReadyEditor(
                     bottom = height - bottomInset - with(density) { ImageAreaBottom.toPx() },
                 )
             }
+        // Null until the sheet has been measured. A panel covers none of the image
+        val brushPreviewArea =
+            when {
+                state.sheet != EditorSheet.Brush -> null
+                wide -> area
+                brushSheetHeight == 0 -> null
+                else -> area.copy(bottom = minOf(area.bottom, height - brushSheetHeight).coerceAtLeast(area.top))
+            }
         ReadyCanvas(
             state = state,
             images = images,
             comparing = comparing,
             area = area,
+            brushPreviewArea = brushPreviewArea,
             loupeTop = top.toFloat(),
             viewState = viewState,
             toolState = toolState,
@@ -463,6 +479,7 @@ private fun ReadyCanvas(
     images: EditorImages?,
     comparing: Boolean,
     area: Rect,
+    brushPreviewArea: Rect?,
     loupeTop: Float,
     viewState: CanvasViewState,
     toolState: CanvasToolState,
@@ -476,6 +493,7 @@ private fun ReadyCanvas(
     val outputSize = outputSize(document.imageSize, document.transform)
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
+    val screenShortSide = screenShortSide()
     // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
     val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
     val matching = rulerShown && state.ruler.matchingAngle
@@ -500,9 +518,10 @@ private fun ReadyCanvas(
         } else {
             { points -> lockToRuler(points, state, targets, viewState.screenScale(fit) / density).points }
         }
-    val livePaint = rememberLivePaint(state, images, fit, viewState, density, pixels)
-    if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val screenScale = viewState.screenScale(fit)
+    val brushWidth = state.brush.imageWidth(screenScale / density, screenShortSide)
+    val livePaint = rememberLivePaint(state, images, brushWidth, pixels)
+    if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =
         if (tool == CanvasTool.Brush || tool == CanvasTool.Select) {
@@ -535,6 +554,7 @@ private fun ReadyCanvas(
         toolState = toolState,
         tool = tool,
         brush = state.brush,
+        screenShortSide = screenShortSide,
         livePaint = livePaint,
         onStrokeDraw = actions.onStrokeDrawn,
         onAimLift = { toolState.pendingPick = it },
@@ -560,6 +580,20 @@ private fun ReadyCanvas(
             showHandles = state.tool == EditorTool.Select,
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
+    }
+    // The panel of a wide window leaves the canvas usable, and a mark left there would look like a layer
+    if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
+        val outputToScreen = viewState.outputToScreenMatrix(fit)
+        val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
+        val centre = viewState.screenToSource(brushPreviewCentre(brushPreviewArea, shown), fit, document.imageSize, document.transform)
+        BrushSizePreview(
+            centre = centre,
+            look = StrokeLook(brushWidth, state.brush.caps, livePaint.resolve(listOf(centre), document.imageSize, document.transform)),
+            sourceToScreen = sourceToScreen,
+            screenScale = screenScale,
+            outputSize = outputSize,
+            outputToScreen = outputToScreen,
+        )
     }
     val loupeShown = state.loupe && toolState.drawing && !state.pickingColour
     if (rulerFrame != null) {
@@ -596,7 +630,7 @@ private fun ReadyCanvas(
         BrushLoupe(
             touch = touch,
             top = loupeTop,
-            brushScreenWidth = state.brush.imageWidth(screenScale / density) * screenScale,
+            brushScreenWidth = brushWidth * screenScale,
             drawScene = {
                 drawScene(
                     image = image,
@@ -607,11 +641,7 @@ private fun ReadyCanvas(
                     viewState = viewState,
                     toolState = toolState,
                     look = { points ->
-                        StrokeLook(
-                            state.brush.imageWidth(screenScale / density),
-                            state.brush.caps,
-                            livePaint.resolveForLoupe(points),
-                        )
+                        StrokeLook(brushWidth, state.brush.caps, livePaint.resolveForLoupe(points))
                     },
                     lock = lock,
                 )
@@ -716,28 +746,27 @@ private fun SnapTicks(
 
 /**
  * The paint a new stroke shows while drawing. Blur and pixelate need an effect image of the whole preview, made off
- * the main thread for the style and for the stroke width rounded to quarter octaves, so zooming with a fixed size
- * brush does not remake it on every frame.
+ * the main thread for the style and for the stroke width rounded to quarter octaves, so zooming does
+ * not remake it on every frame.
  */
 @Composable
 private fun rememberLivePaint(
     state: EditorUiState.Ready,
     images: EditorImages?,
-    fit: CanvasFit,
-    viewState: CanvasViewState,
-    density: Float,
+    brushWidth: Float,
     pixels: EditorPixels,
 ): LivePaint {
     val style = state.newLayerStyle
     val stand = CensorkaTheme.colors.overlay.inkSoft
     val effectStyle = style.takeIf { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
-    val width = quarterOctave(state.brush.imageWidth(viewState.screenScale(fit) / density))
+    val width = quarterOctave(brushWidth)
     val redacted = images?.redacted
     val outputWidth = outputSize(state.document.imageSize, state.document.transform).width
-    val effect by produceState<ImageBitmap?>(null, redacted, effectStyle, width) {
-        value = null
-        if (redacted == null || effectStyle == null) return@produceState
-        value = pixels.brushEffect(redacted, effectStyle, width, redacted.width / outputWidth.toFloat())
+    // A new width keeps the last effect until its own is ready, so the size preview does not flicker while the slider moves
+    var effect by remember(redacted, effectStyle) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(redacted, effectStyle, width) {
+        if (redacted == null || effectStyle == null) return@LaunchedEffect
+        effect = pixels.brushEffect(redacted, effectStyle, width, redacted.width / outputWidth.toFloat())
     }
     return when (style) {
         is RedactionStyle.Solid -> {
@@ -806,6 +835,7 @@ private fun ReadySheets(
     actions: EditorActions,
     snackbar: SnackbarHostState,
     wide: Boolean,
+    onBrushSheetHeightChange: (Int) -> Unit,
 ) {
     // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
@@ -816,7 +846,12 @@ private fun ReadySheets(
             }
 
             EditorSheet.Brush -> {
-                BrushSheet(state.brush, actions.brush.copy(onDismiss = actions.onSheetDismiss), inPanel = wide)
+                BrushSheet(
+                    brush = state.brush,
+                    actions = actions.brush.copy(onDismiss = actions.onSheetDismiss),
+                    modifier = Modifier.onSizeChanged { onBrushSheetHeightChange(it.height) },
+                    inPanel = wide,
+                )
             }
 
             EditorSheet.Layers -> {

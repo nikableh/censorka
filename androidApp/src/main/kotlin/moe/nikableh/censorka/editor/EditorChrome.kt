@@ -401,16 +401,16 @@ private fun RowScope.BrushOptions(
     ruler: RulerOptions?,
     rulerActions: RulerActions,
 ) {
-    val width = brush.width.roundToInt()
+    val size = brush.sizePercent.roundToInt()
     val dotShape: Shape = if (brush.caps == EndCaps.Round) CircleShape else CensorkaTheme.extras.glyph
     OptionChip(
         description =
-            pluralStringResource(R.plurals.editor_brush_size_description, width, width) + ", " +
+            stringResource(R.string.editor_brush_size_description, size) + ", " +
                 stringResource(R.string.editor_brush_options),
         onClick = onBrushOptionsClick,
     ) {
         Box(Modifier.size(ComponentSizes.chipBrushMark).background(MaterialTheme.colorScheme.onSurface, dotShape))
-        Text(text = stringResource(R.string.editor_brush_size, width), style = MaterialTheme.typography.labelLarge)
+        Text(text = stringResource(R.string.editor_brush_size, size), style = MaterialTheme.typography.labelLarge)
     }
     Text(
         text = stringResource(R.string.editor_snap),

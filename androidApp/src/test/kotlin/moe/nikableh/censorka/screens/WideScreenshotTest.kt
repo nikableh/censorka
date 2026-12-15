@@ -98,6 +98,9 @@ class WideScreenshotTest(
         )
 
     @Test
+    fun editorBrush() = editor("editor_brush", EditorFixtures.ready(EditorFixtures.fourLayers, sheet = EditorSheet.Brush))
+
+    @Test
     fun editorCrop() = editor("editor_crop", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop))
 
     @Test

@@ -129,11 +129,10 @@ class SettingsViewModelTest {
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
             viewModel.onDefaultBrushClicked()
-            viewModel.onBrushWidthChanged(40f)
+            viewModel.onBrushSizeChanged(40f)
             viewModel.onBrushCapsSelected(EndCaps.Flat)
-            viewModel.onBrushFixedSizeToggled()
             viewModel.onDialogDismissed()
             dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(Brush(40f, EndCaps.Flat, fixedSizeOnScreen = true), repository.state.value.defaultBrush)
+            assertEquals(Brush(40f, EndCaps.Flat), repository.state.value.defaultBrush)
         }
 }

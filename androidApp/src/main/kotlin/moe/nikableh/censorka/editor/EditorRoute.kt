@@ -285,9 +285,8 @@ internal fun editorActions(
         onStrokeDrawn = viewModel::onStrokeDrawn,
         brush =
             BrushSheetActions(
-                onWidthChange = viewModel::onBrushWidthChanged,
+                onSizeChange = viewModel::onBrushSizeChanged,
                 onCapsSelect = viewModel::onBrushCapsSelected,
-                onFixedSizeToggle = viewModel::onBrushFixedSizeToggled,
             ),
         style =
             StyleSheetActions(

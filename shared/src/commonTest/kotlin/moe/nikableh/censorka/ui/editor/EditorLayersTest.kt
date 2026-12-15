@@ -185,7 +185,7 @@ class EditorLayersTest {
             assertEquals(three, editor.selected()?.id, "A long press on nothing keeps the selection")
 
             // A new stroke goes back to the brush's options row
-            editor.viewModel.onStrokeDrawn(listOf(Point(600f, 600f), Point(700f, 600f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(600f, 600f), Point(700f, 600f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
             assertNull(editor.selected())
         }
@@ -487,7 +487,14 @@ class EditorLayersTest {
             editor.viewModel.onLayerStyleClicked(two)
             advanceUntilIdle()
             assertEquals(EditorSheet.LayerStyle(two), editor.ready().sheet)
-            assertEquals(20f, editor.ready().styleSheet!!.strokeWidth)
+            assertEquals(
+                20f,
+                editor
+                    .ready()
+                    .styleSheet!!
+                    .strokeWidth!!
+                    .width,
+            )
         }
 
     @Test

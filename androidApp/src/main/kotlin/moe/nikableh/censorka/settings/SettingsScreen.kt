@@ -150,7 +150,7 @@ private fun SettingsContent(
                         EndCaps.Round -> R.string.settings_default_brush_round
                         EndCaps.Flat -> R.string.settings_default_brush_flat
                     },
-                    stringResource(R.string.editor_brush_size, settings.defaultBrush.width.roundToInt()),
+                    stringResource(R.string.editor_brush_size, settings.defaultBrush.sizePercent.roundToInt()),
                 ),
             position = GroupPosition.Last,
             onClick = actions.onDefaultBrushClick,

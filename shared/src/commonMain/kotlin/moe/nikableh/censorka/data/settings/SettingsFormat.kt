@@ -25,9 +25,10 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
 
 /*
  * settings.json. Version 2 added defaultStyle, defaultBrush and recentColors, written the way draft.json and
- * templates.json write styles and colours. Version 3 dropped the brush's tip, and version 4 dropped saveTarget. The
- * version 2 keys each read on their own and fall back to their default, so one value this build cannot read never resets
- * the rest of the file.
+ * templates.json write styles and colours. Version 3 dropped the brush's tip, and version 4 dropped saveTarget. Version 5
+ * replaced the brush's width in image pixels and its fixed size switch with sizePercent. An older width says nothing about
+ * a share of the screen, so it is ignored and the size takes its default. The version 2 keys each read on their own and
+ * fall back to their default, so one value this build cannot read never resets the rest of the file.
  */
 
 @Serializable
@@ -46,9 +47,8 @@ internal data class SettingsDto(
 
 @Serializable
 internal data class BrushDto(
-    @SerialName("width") val width: Float = Brush.DEFAULT_WIDTH,
+    @SerialName("sizePercent") val sizePercent: Float = Brush.DEFAULT_SIZE,
     @SerialName("caps") val caps: CapsDto = CapsDto.Round,
-    @SerialName("fixedSizeOnScreen") val fixedSizeOnScreen: Boolean = false,
 )
 
 internal fun Settings.toDto(json: Json): SettingsDto =
@@ -123,26 +123,24 @@ private fun coerceStyle(style: RedactionStyle): RedactionStyle =
         RedactionStyle.SmartFill -> style
     }
 
-private fun coerceBrush(brush: Brush): Brush = brush.copy(width = Brush.coerceWidth(brush.width))
+private fun coerceBrush(brush: Brush): Brush = brush.copy(sizePercent = Brush.coerceSize(brush.sizePercent))
 
 private fun Brush.toDto() =
     BrushDto(
-        width = width,
+        sizePercent = sizePercent,
         caps =
             when (caps) {
                 EndCaps.Round -> CapsDto.Round
                 EndCaps.Flat -> CapsDto.Flat
             },
-        fixedSizeOnScreen = fixedSizeOnScreen,
     )
 
 private fun BrushDto.toDomain() =
     Brush(
-        width = width,
+        sizePercent = sizePercent,
         caps =
             when (caps) {
                 CapsDto.Round -> EndCaps.Round
                 CapsDto.Flat -> EndCaps.Flat
             },
-        fixedSizeOnScreen = fixedSizeOnScreen,
     )

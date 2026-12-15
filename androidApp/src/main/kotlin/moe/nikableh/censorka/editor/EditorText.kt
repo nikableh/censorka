@@ -74,7 +74,7 @@ fun SelectionShape.text(): String =
 @Composable
 fun Layer.detail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_brush_size, shape.width.roundToInt()))
+        is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
         is LayerShape.Region -> listOf(shape.firstShape.text(), style.kind.text())
     }.joinToString(", ").capitalized()
 
@@ -102,7 +102,7 @@ fun Layer.rowDetail(): String =
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_brush_size, shape.width.roundToInt()))
+        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
         is LayerShape.Region -> listOf(style.kind.text())
     }.joinToString(", ").capitalized()
 

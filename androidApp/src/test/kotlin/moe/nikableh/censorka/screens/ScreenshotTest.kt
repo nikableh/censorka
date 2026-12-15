@@ -37,6 +37,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -57,6 +58,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TemplateReview
@@ -193,8 +195,16 @@ class ScreenshotTest(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
                     sheet = EditorSheet.Brush,
-                    brush = Brush(caps = EndCaps.Flat, fixedSizeOnScreen = true),
+                    brush = Brush(caps = EndCaps.Flat),
                 ),
+            )
+        })
+
+    @Test
+    fun editorBrushLargest() =
+        shoot("editor_brush_largest", {
+            EditorContent(
+                EditorFixtures.ready(EditorFixtures.idleHistory, sheet = EditorSheet.Brush, brush = Brush(Brush.sizeScale.max)),
             )
         })
 
@@ -214,7 +224,11 @@ class ScreenshotTest(
                         StyleSheetState(
                             StyleTarget.Layer(layer.id, layer.ref),
                             layer.style,
-                            strokeWidth = (layer.shape as LayerShape.Stroke).width,
+                            strokeWidth =
+                                StrokeWidth(
+                                    (layer.shape as LayerShape.Stroke).width,
+                                    strokeWidthScale(history.document.imageSize),
+                                ),
                         ),
                     recentColours = RecentColours,
                 ),
@@ -689,7 +703,7 @@ class ScreenshotTest(
         private val BlurStyle = RedactionStyle.Blur(strength = 0.6f)
         private val RecentColours = listOf(0xEDEBE3, 0x1C2B3A)
         private const val DENSITY = 3f
-        private val BarBrush = Brush(width = 34f, caps = EndCaps.Flat)
+        private val BarBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
         private const val IMAGE_LEFT = 16f
         private const val IMAGE_TOP = 181f
         private val RULER_PLACE = 179f to 318f

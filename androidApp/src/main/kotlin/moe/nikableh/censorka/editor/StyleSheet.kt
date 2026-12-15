@@ -37,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.theme.ArtColors
@@ -162,12 +161,12 @@ private fun ColumnScope.WidthControl(
     state: StyleSheetState,
     onWidthChange: (Float) -> Unit,
 ) {
-    val width = state.strokeWidth ?: return
+    val (width, scale) = state.strokeWidth ?: return
     val label = stringResource(R.string.style_width)
-    ValueLabel(label, stringResource(R.string.editor_brush_size, width.roundToInt()), Modifier.padding(top = Spacing.s20))
+    ValueLabel(label, stringResource(R.string.editor_pixels, width.roundToInt()), Modifier.padding(top = Spacing.s20))
     SheetSlider(
-        value = Brush.sliderPosition(width),
-        onValueChange = { onWidthChange(Brush.widthAt(it).roundToInt().toFloat()) },
+        value = scale.position(width),
+        onValueChange = { onWidthChange(scale.valueAt(it).roundToInt().toFloat()) },
         label = label,
         enabled = state.edit.isAvailable,
         modifier = Modifier.padding(top = Spacing.s6),

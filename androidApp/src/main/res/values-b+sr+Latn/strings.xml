@@ -157,11 +157,7 @@
     <string name="reason_layer_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_template_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_crop_open">Prvo primenite ili otkažite opsecanje</string>
-    <plurals name="editor_brush_size_description">
-        <item quantity="one">Veličina četkice %d piksel</item>
-        <item quantity="few">Veličina četkice %d piksela</item>
-        <item quantity="other">Veličina četkice %d piksela</item>
-    </plurals>
+    <string name="editor_brush_size_description">Veličina četkice %1$d%%</string>
     <plurals name="history_delete_many">
         <item quantity="one">Brisanje %d sloja</item>
         <item quantity="few">Brisanje %d sloja</item>
@@ -215,8 +211,6 @@
     <string name="brush_caps">Krajevi</string>
     <string name="brush_caps_round">Okrugli</string>
     <string name="brush_caps_flat">Ravni</string>
-    <string name="brush_fixed_size">Ista veličina na ekranu</string>
-    <string name="brush_fixed_size_supporting">Uvećajte za tanji potez</string>
     <string name="custom_colour_title">Prilagođena boja</string>
     <string name="custom_colour_square">Zasićenost i osvetljenost</string>
     <string name="custom_colour_hue">Nijansa</string>

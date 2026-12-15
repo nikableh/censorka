@@ -309,7 +309,7 @@ class EditorRulerTest {
             rulerOn(editor)
             editor.viewModel.onMatchAngleClicked()
             editor.viewModel.onRulerRotated(60f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
             assertEquals(0f, editor.ruler().angleDegrees)
             assertTrue(
@@ -326,7 +326,11 @@ class EditorRulerTest {
             val editor = editor()
             rulerOn(editor)
             editor.viewModel.onRulerRotated(90f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 600f), Point(530f, 500f), Point(520f, 300f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(
+                listOf(Point(500f, 600f), Point(530f, 500f), Point(520f, 300f)),
+                viewScale = 1f,
+                screenShortSide = 400f,
+            )
             advanceUntilIdle()
 
             val ready = editor.ready()
@@ -351,7 +355,7 @@ class EditorRulerTest {
             editor.viewModel.onRulerAngleClicked()
             editor.viewModel.onDialogTextChanged("45")
             editor.viewModel.onDialogConfirmed()
-            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 500f), Point(400f, 400f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 500f), Point(400f, 400f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
 
             // 45 degrees up and right on screen is up and left on the mirrored source
@@ -372,7 +376,7 @@ class EditorRulerTest {
             val editor = editor(transform = ImageTransform(quarterTurns = 2, flipVertical = true))
             rulerOn(editor)
             editor.viewModel.onRulerRotated(90f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 300f), Point(520f, 600f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 300f), Point(520f, 600f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
             val points =
                 assertIs<LayerShape.Stroke>(
@@ -391,7 +395,7 @@ class EditorRulerTest {
             val editor = editor(withBar = true)
             rulerOn(editor)
             // 3 image pixels short of the bar's end at x = 400, inside 8 dp at 2 dp per pixel
-            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 300f), Point(397f, 310f)), viewScale = 2f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 300f), Point(397f, 310f)), viewScale = 2f, screenShortSide = 400f)
             advanceUntilIdle()
             val points =
                 assertIs<LayerShape.Stroke>(
@@ -403,7 +407,7 @@ class EditorRulerTest {
                 ).points
             assertEquals(listOf(Point(150f, 300f), Point(400f, 300f)), points)
 
-            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 600f), Point(396f, 600f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 600f), Point(396f, 600f)), viewScale = 1f, screenShortSide = 400f)
             advanceUntilIdle()
             val loose =
                 assertIs<LayerShape.Stroke>(
@@ -421,7 +425,7 @@ class EditorRulerTest {
         runTest(dispatcher) {
             val editor = editor(settings = Settings(snapToLayers = false), withBar = true)
             rulerOn(editor)
-            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 300f), Point(397f, 310f)), viewScale = 2f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 300f), Point(397f, 310f)), viewScale = 2f, screenShortSide = 400f)
             advanceUntilIdle()
             val points =
                 assertIs<LayerShape.Stroke>(
@@ -439,7 +443,7 @@ class EditorRulerTest {
         runTest(dispatcher) {
             val editor = editor(withBar = true)
             val line = listOf(Point(150f, 300f), Point(250f, 340f), Point(397f, 310f))
-            editor.viewModel.onStrokeDrawn(line, viewScale = 2f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 2f, screenShortSide = 400f)
             advanceUntilIdle()
             assertEquals(
                 line,

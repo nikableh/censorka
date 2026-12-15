@@ -176,7 +176,7 @@ object ArtColors {
     val pageShadowLight = Color(red = 0, green = 0, blue = 0, alpha = 46)
     val pageShadowDark = Color(red = 0, green = 0, blue = 0, alpha = 102)
 
-    /** The paper and text lines in the style card tiles of frame 3 and the brush preview of frame 4. */
+    /** The paper and text lines in the style card tiles of frame 3. */
     val tilePaper = Color(0xFFEDEBE3)
     val tileText = Color(0xFF3B3A36)
     val tileSmartFill = Color(0xFFE4E1D7)
