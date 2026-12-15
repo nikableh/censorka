@@ -94,7 +94,7 @@ fun EditorBottomSheet(
         }
         return
     }
-    CensorkaBottomSheet(onDismiss = onDismiss, scrimColor = Color.Transparent, modifier = modifier) {
+    CensorkaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
         val showsMessage = snackbar?.currentSnackbarData != null
         val bottomInset = if (showsMessage) Spacing.s14 else Sizes.bottomInset
         Column(

@@ -39,12 +39,11 @@ import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.SheetShadow
 import moe.nikableh.censorka.theme.Spacing
 
-/** `components.sheet` without its content. [scrimColor] is transparent where the image behind has to stay true to colour. */
+/** `components.sheet` without its content. The scrim is transparent, so the image behind stays true to colour. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CensorkaBottomSheet(
     onDismiss: () -> Unit,
-    scrimColor: Color,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -56,7 +55,7 @@ fun CensorkaBottomSheet(
         sheetState = sheetState,
         shape = SheetShape,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = scrimColor,
+        scrimColor = Color.Transparent,
         tonalElevation = Elevations.none,
         dragHandle = { SheetHandle(Modifier.onGloballyPositioned(handlePosition::update)) },
         content = content,
