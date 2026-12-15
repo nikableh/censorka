@@ -1,5 +1,13 @@
 package moe.nikableh.censorka.shell
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -20,6 +29,8 @@ import moe.nikableh.censorka.settings.SettingsRoute
 import moe.nikableh.censorka.start.StartRoute
 import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
+
+private const val SLIDE_MILLIS = 300
 
 /**
  * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor leaves through
@@ -48,6 +59,10 @@ fun CensorkaNavigation(
         backStack = backStack,
         modifier = modifier,
         onBack = back,
+        transitionSpec = { slide(SlideDirection.Start) },
+        popTransitionSpec = { slide(SlideDirection.End) },
+        // Linear, so the screen keeps pace with the finger
+        predictivePopTransitionSpec = { slide(SlideDirection.End, LinearEasing) },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
@@ -93,4 +108,12 @@ fun CensorkaNavigation(
                 entry<AboutKey> { AboutRoute(onBack = back) }
             },
     )
+}
+
+private fun AnimatedContentTransitionScope<*>.slide(
+    towards: SlideDirection,
+    easing: Easing = FastOutSlowInEasing,
+): ContentTransform {
+    val spec = tween<IntOffset>(SLIDE_MILLIS, easing = easing)
+    return slideIntoContainer(towards, spec) togetherWith slideOutOfContainer(towards, spec)
 }
