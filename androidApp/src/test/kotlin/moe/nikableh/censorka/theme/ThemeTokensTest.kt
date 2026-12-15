@@ -142,6 +142,17 @@ class ThemeTokensTest {
             }
     }
 
+    @Test
+    fun sheetShadow() {
+        listOf("light", "dark").forEach { theme ->
+            val css = text("elevation.sheet.$theme")
+            val (offsetY, blur) = Regex("""(-?\d+)px""").findAll(css).map { it.groupValues[1].toDouble() }.toList()
+            assertDp("elevation.sheet.$theme offset", offsetY, SheetShadow.offsetY)
+            assertDp("elevation.sheet.$theme blur", blur, SheetShadow.blur)
+            assertColor("elevation.sheet.$theme colour", css.substringAfter("rgba"), SheetShadow.color)
+        }
+    }
+
     private fun leaf(path: String): Double {
         val parent = group(path.substringBeforeLast('.'))
         return number(parent.getValue(path.substringAfterLast('.')))

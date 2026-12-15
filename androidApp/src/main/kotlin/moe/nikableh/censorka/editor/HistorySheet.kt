@@ -1,16 +1,13 @@
 package moe.nikableh.censorka.editor
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,7 +22,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
-import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
@@ -58,21 +54,6 @@ fun HistorySheet(
             history.rows.forEach { row -> HistoryStepRow(row = row, onClick = { onStepClick(row.index) }) }
         }
     }
-}
-
-/** `components.sheet.handle`. */
-@Composable
-fun SheetHandle(modifier: Modifier = Modifier) {
-    // The sheet closes on a tap here, and Material reads this label for it
-    val close = stringResource(R.string.action_close)
-    Box(
-        modifier =
-            modifier
-                .padding(vertical = Spacing.s12)
-                .size(width = ComponentSizes.sheetHandleWidth, height = ComponentSizes.sheetHandleHeight)
-                .background(MaterialTheme.colorScheme.outline, CircleShape)
-                .semantics { contentDescription = close },
-    )
 }
 
 @Composable
