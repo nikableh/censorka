@@ -18,7 +18,7 @@ Aplikacija nema dozvolu za pristup internetu, pa slike ne može da pošalje na m
 
 <b>Izvoz</b>
 
-• Sačuvajte kao JPEG, PNG ili WebP, u album, pored originala ili preko njega
+• Sačuvajte kopiju kao JPEG, PNG ili WebP u album Censorka
 • Rezultat ima samo jedan sloj i prekriveni pikseli nisu u njemu
 • Lokacija, podaci o kameri, datumi, ugrađena sličica i drugi metapodaci uvek se uklanjaju
 

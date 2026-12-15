@@ -1,6 +1,5 @@
 package moe.nikableh.censorka.export
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -8,18 +7,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
-import android.provider.MediaStore
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -54,7 +46,6 @@ fun ExportRoute(
     val context = LocalContext.current
     val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering, THUMBNAIL_SIDE)
 
-    ConsentEffect(ready?.pendingConsent?.uri, onResult = viewModel::onConsentResult)
     val shareTarget = rememberShareTargetCallback(SHARE_TARGET_CHOSEN, onTargetPick = viewModel::onShareTargetChosen)
     LaunchedEffect(ready?.handOff) {
         val handOff = ready?.handOff ?: return@LaunchedEffect
@@ -82,11 +73,7 @@ fun ExportRoute(
                     onReviewTemplateLayersClick = viewModel::onReviewTemplateLayersClicked,
                     onFormatSelect = viewModel::onFormatSelected,
                     onQualityChange = viewModel::onQualityChanged,
-                    onSaveToClick = viewModel::onSaveToClicked,
-                    onSaveTargetSelect = viewModel::onSaveTargetSelected,
-                    onDialogDismiss = viewModel::onDialogDismissed,
                     onSaveClick = viewModel::onSaveClicked,
-                    onOverwriteConfirm = viewModel::onOverwriteConfirmed,
                     onShareClick = viewModel::onShareClicked,
                     onCopyClick = viewModel::onCopyClicked,
                     onUserMessageShown = viewModel::onUserMessageShown,
@@ -94,38 +81,6 @@ fun ExportRoute(
                 )
             },
     )
-}
-
-/**
- * Launches Android's consent dialog for [uri] once. The URI it was launched for is saved, so a rotation while the
- * dialog is up does not open a second one, and the result still arrives through the registry.
- */
-@Composable
-private fun ConsentEffect(
-    uri: String?,
-    onResult: (granted: Boolean) -> Unit,
-) {
-    val context = LocalContext.current
-    var launchedFor by rememberSaveable { mutableStateOf<String?>(null) }
-    val currentOnResult by rememberUpdatedState(onResult)
-    val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            launchedFor = null
-            currentOnResult(result.resultCode == Activity.RESULT_OK)
-        }
-    LaunchedEffect(uri) {
-        if (uri == null || launchedFor == uri) return@LaunchedEffect
-        val request =
-            try {
-                MediaStore.createWriteRequest(context.contentResolver, listOf(uri.toUri()))
-            } catch (e: IllegalArgumentException) {
-                // Not a MediaStore item after all, so there is nothing Android could allow
-                currentOnResult(false)
-                return@LaunchedEffect
-            }
-        launchedFor = uri
-        launcher.launch(IntentSenderRequest.Builder(request.intentSender).build())
-    }
 }
 
 /** Hands the encoded file to the share sheet, which reports a picked app to [shareTarget], or to the clipboard. */

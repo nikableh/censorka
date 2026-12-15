@@ -12,7 +12,7 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.settings.SaveTarget
+import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -52,12 +52,12 @@ class SettingsViewModelTest {
             val viewModel = SettingsViewModel(repository)
             viewModel.uiState.test {
                 awaitItem()
-                viewModel.onSaveTargetClicked()
-                assertEquals(SettingsDialog.SaveTarget, awaitItem().dialog)
+                viewModel.onDefaultFormatClicked()
+                assertEquals(SettingsDialog.DefaultFormat, awaitItem().dialog)
                 viewModel.onDialogDismissed()
                 val state = awaitItem()
                 assertNull(state.dialog)
-                assertEquals(SaveTarget.Album, state.settings.saveTarget)
+                assertEquals(DefaultFormat.SameAsOriginal, state.settings.defaultFormat)
             }
         }
 

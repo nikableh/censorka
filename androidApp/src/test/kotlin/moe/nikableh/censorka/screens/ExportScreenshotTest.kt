@@ -14,16 +14,12 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.export.ExportActions
 import moe.nikableh.censorka.export.ExportScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
-import moe.nikableh.censorka.ui.export.ExportDialog
 import moe.nikableh.censorka.ui.export.ExportUiState
-import moe.nikableh.censorka.ui.export.SaveToOption
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -37,7 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Export's frames 13, 24 to 27, 30 and 47, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
+/** Export's frames 13, 26, 30 and 47, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -80,65 +76,10 @@ class ExportScreenshotTest(
     fun exportTemplateReview() = shoot("export_review", ready(reviewLayerCount = 4))
 
     @Test
-    fun exportSaveTo() =
-        shoot(
-            "export_save_to",
-            ready(
-                sourceMimeType = "image/heic",
-                dialog =
-                    ExportDialog.SaveTo(
-                        listOf(
-                            SaveToOption(SaveTarget.Album, Availability.Available, ALBUM_FOLDER),
-                            SaveToOption(SaveTarget.SameFolder, Availability.Available, "DCIM/Camera"),
-                            SaveToOption(
-                                SaveTarget.Overwrite,
-                                Availability.Unavailable(UnavailableReason.OverwriteFormatNotWritable),
-                                null,
-                            ),
-                        ),
-                        SaveTarget.Album,
-                    ),
-            ),
-        )
-
-    @Test
-    fun exportOverwrite() =
-        shoot(
-            "export_overwrite",
-            ready(
-                fileName = "IMG_0412.jpg",
-                overwrite = true,
-                formats = emptyList(),
-                saveTarget = SaveTarget.Overwrite,
-                dialog = ExportDialog.OverwriteConfirm("IMG_0412.jpg"),
-            ),
-        )
-
-    @Test
     fun exportSaved() =
         shoot(
             "export_saved",
-            ready(
-                saveTarget = SaveTarget.SameFolder,
-                userMessage = UserMessage(MessageKey.SavedNextToOriginal, listOf("DCIM/Camera"), action = MessageAction.Open),
-            ),
-            waitForMessage = true,
-        )
-
-    @Test
-    fun exportSavedToAlbumInstead() =
-        shoot(
-            "export_fallback",
-            ready(
-                saveTarget = SaveTarget.SameFolder,
-                userMessage =
-                    UserMessage(
-                        MessageKey.SavedToAlbumInstead,
-                        listOf(ALBUM_FOLDER),
-                        kind = MessageKind.Sticky,
-                        action = MessageAction.Open,
-                    ),
-            ),
+            ready(userMessage = UserMessage(MessageKey.SavedTo, listOf(ALBUM_FOLDER), action = MessageAction.Open)),
             waitForMessage = true,
         )
 
@@ -151,30 +92,19 @@ class ExportScreenshotTest(
         )
 
     private fun ready(
-        fileName: String? = "image-7f3a.jpg",
-        overwrite: Boolean = false,
         hiddenLayerCount: Int = 0,
         reviewLayerCount: Int = 0,
-        formats: List<ExportFormat> = ExportFormat.entries,
-        saveTarget: SaveTarget = SaveTarget.Album,
-        sourceMimeType: String? = "image/jpeg",
-        dialog: ExportDialog? = null,
         userMessage: UserMessage? = null,
     ) = ExportUiState.Ready(
         preview = DraftPreview(EditorFixtures.restoreDocument, "/draft/source"),
-        fileName = fileName,
-        overwrite = overwrite,
+        fileName = "image-7f3a.jpg",
         hiddenLayerCount = hiddenLayerCount,
         reviewLayerCount = reviewLayerCount,
         format = ExportFormat.Jpeg,
-        formats = formats,
         quality = 90,
-        saveTarget = saveTarget,
-        sourceMimeType = sourceMimeType,
         save = Availability.Available,
         share = Availability.Available,
         copy = Availability.Available,
-        dialog = dialog,
         userMessage = userMessage,
     )
 

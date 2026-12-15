@@ -35,12 +35,6 @@
     <string name="settings_format_png_supporting">Без потерь, файлы больше</string>
     <string name="settings_format_jpeg_supporting">Файлы меньше, качество 90</string>
     <string name="settings_format_webp_supporting">Маленькие файлы, с потерями или без</string>
-    <string name="settings_save_to">Куда сохранять</string>
-    <string name="settings_save_album">Альбом Censorka</string>
-    <string name="settings_save_same_folder">Папка оригинала</string>
-    <string name="settings_save_same_folder_supporting">Новый файл рядом с ним</string>
-    <string name="settings_save_overwrite">Заменить оригинал</string>
-    <string name="settings_save_overwrite_supporting">Перезаписывает файл. Сначала спросит</string>
     <string name="settings_section_privacy">Конфиденциальность</string>
     <string name="settings_no_network">Без доступа к сети</string>
     <string name="settings_no_network_supporting">Приложение не может подключиться к интернету</string>
@@ -363,13 +357,9 @@
         <item quantity="other">Сохраняет положение и стили %1$d видимого слоя. Содержимое изображения не сохраняется.</item>
     </plurals>
     <string name="message_saved_to">Сохранено в %1$s</string>
-    <string name="message_saved_next_to_original">Сохранено в %1$s, рядом с оригиналом</string>
-    <string name="message_saved_over_original">Файл %1$s заменён</string>
-    <string name="message_saved_to_album_instead">Вместо этого сохранено в %1$s. У Censorka нет доступа к папке оригинала.</string>
     <string name="message_save_failed">Не удалось сохранить.</string>
     <string name="message_share_failed">Не удалось поделиться.</string>
     <string name="message_copy_failed">Не удалось скопировать.</string>
-    <string name="message_overwrite_not_allowed">Оригинал не заменён, потому что Android этого не разрешил</string>
     <string name="message_crash_report_not_deleted">Не удалось удалить отчёт о сбое</string>
     <string name="start_crash_title">Censorka неожиданно закрылась</string>
     <string name="start_crash_body">Отчёт о сбое поможет исправить ошибку. Он откроется в меню отправки, сам никуда не уйдёт.</string>
@@ -381,12 +371,7 @@
     <string name="failure_source_unreadable">Изображение больше не читается.</string>
     <string name="failure_storage_full">Память устройства заполнена.</string>
     <string name="failure_no_write_access">У Censorka больше нет права записывать туда.</string>
-    <string name="failure_source_gone">Исходного файла больше нет.</string>
-    <string name="failure_original_incomplete">Исходный файл заменён лишь частично и может быть повреждён.</string>
     <string name="failure_write_failed">Не удалось записать файл.</string>
-    <string name="reason_overwrite_format">Недоступно. Censorka не умеет записывать этот формат, поэтому не может заменить файл</string>
-    <string name="reason_overwrite_no_source">Недоступно. Неизвестно, где лежит оригинал, например после вставки</string>
-    <string name="reason_overwrite_no_access">Недоступно. У Censorka больше нет права изменять оригинал</string>
     <string name="reason_export_running">Дождитесь окончания текущего экспорта</string>
     <string name="action_open">Открыть</string>
     <string name="export_title">Экспорт</string>
@@ -406,12 +391,9 @@
     </plurals>
     <string name="export_review">Проверить</string>
     <string name="export_saves_as">Сохранится как</string>
-    <string name="export_replaces">Заменит</string>
-    <string name="export_original_unknown">Исходный файл</string>
     <string name="export_one_layer">Один сведённый слой</string>
     <string name="export_opaque">Цензура сохраняется полностью непрозрачной</string>
     <string name="export_format">Формат</string>
-    <string name="export_format_kept">%1$s, как у оригинала</string>
     <string name="export_quality">Качество</string>
     <string name="export_quality_label">Качество %1$s</string>
     <string name="export_always_removed">Всегда удаляется</string>
@@ -426,15 +408,7 @@
     <string name="export_removed_hdr">Карта усиления HDR и данные глубины</string>
     <string name="export_srgb">Цветовой профиль становится sRGB</string>
     <string name="export_save_copy">Сохранить копию</string>
-    <string name="export_overwrite">Заменить</string>
     <string name="export_share">Поделиться</string>
     <string name="export_copy">Копировать в буфер обмена</string>
     <string name="export_clip_label">Изображение с цензурой</string>
-    <string name="export_save_to_body">Для этого изображения. Значение по умолчанию задаётся в настройках.</string>
-    <string name="export_folder_unknown">Папка неизвестна. Сохранится в %1$s</string>
-    <string name="reason_overwrite_format_named">Недоступно. Censorka не умеет записывать файлы %1$s, поэтому не может заменить этот</string>
-    <string name="overwrite_title">Заменить оригинал?</string>
-    <string name="overwrite_body">Изображение с цензурой заменит %1$s. Оригинал и его метаданные восстановить будет нельзя.</string>
-    <string name="overwrite_body_unknown">Изображение с цензурой заменит оригинал. Оригинал и его метаданные восстановить будет нельзя.</string>
-    <string name="overwrite_consent">Затем Android может попросить разрешить изменение.</string>
 </resources>

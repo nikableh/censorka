@@ -57,7 +57,6 @@ class ImageOpenerTest {
 
             val draft = setup.drafts.load()!!
             assertEquals(History.start(Document(ImageSize(1080, 1440))), draft.history)
-            assertEquals(FakeSourceImporter.URI, draft.source.uri)
             assertEquals("image/png", draft.source.mimeType)
             assertFalse(draft.hasUnexportedChanges)
             assertEquals("image bytes".encodeUtf8(), setup.drafts.sourceBytes)

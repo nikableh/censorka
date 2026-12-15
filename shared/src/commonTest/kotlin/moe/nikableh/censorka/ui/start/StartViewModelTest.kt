@@ -55,9 +55,10 @@ class StartViewModelTest {
         crashReports: FakeCrashReportRepository = FakeCrashReportRepository(),
         cache: FakeExportCache = FakeExportCache(),
         exits: FakeProcessExits = FakeProcessExits(),
+        importer: FakeSourceImporter = FakeSourceImporter(),
     ): StartViewModel {
         val autosaver = Autosaver(drafts, backgroundScope)
-        return StartViewModel(drafts, ImageOpener(FakeSourceImporter(), decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
+        return StartViewModel(drafts, ImageOpener(importer, decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
     }
 
     @Test
@@ -122,7 +123,8 @@ class StartViewModelTest {
             val drafts = FakeDraftRepository()
             val gate = CompletableDeferred<Unit>()
             drafts.gates += gate
-            val viewModel = startViewModel(drafts)
+            val importer = FakeSourceImporter()
+            val viewModel = startViewModel(drafts, importer = importer)
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             viewModel.onImageChosen(FakeSourceImporter.URI)
@@ -138,7 +140,7 @@ class StartViewModelTest {
             runCurrent()
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.openEditor)
-            assertEquals(FakeSourceImporter.URI, drafts.load()!!.source.uri)
+            assertEquals(listOf(FakeSourceImporter.URI), importer.opened)
         }
 
     @Test

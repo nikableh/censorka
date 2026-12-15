@@ -35,12 +35,6 @@
     <string name="settings_format_png_supporting">Без губитака, већи фајлови</string>
     <string name="settings_format_jpeg_supporting">Мањи фајлови, квалитет 90</string>
     <string name="settings_format_webp_supporting">Мали фајлови, са губицима или без</string>
-    <string name="settings_save_to">Чувај у</string>
-    <string name="settings_save_album">Албум Censorka</string>
-    <string name="settings_save_same_folder">Фасцикла оригинала</string>
-    <string name="settings_save_same_folder_supporting">Нови фајл поред њега</string>
-    <string name="settings_save_overwrite">Замени оригинал</string>
-    <string name="settings_save_overwrite_supporting">Преписује фајл. Прво пита</string>
     <string name="settings_section_privacy">Приватност</string>
     <string name="settings_no_network">Без приступа мрежи</string>
     <string name="settings_no_network_supporting">Апликација не може да се повеже на интернет</string>
@@ -347,13 +341,9 @@
         <item quantity="other">Чува положај и стилове %1$d видљивих слојева. Садржај слике се не чува.</item>
     </plurals>
     <string name="message_saved_to">Сачувано у %1$s</string>
-    <string name="message_saved_next_to_original">Сачувано у %1$s, поред оригинала</string>
-    <string name="message_saved_over_original">Датотека %1$s је замењена</string>
-    <string name="message_saved_to_album_instead">Уместо тога сачувано у %1$s. Censorka не може да приступи фасцикли оригинала.</string>
     <string name="message_save_failed">Чување није успело.</string>
     <string name="message_share_failed">Дељење није успело.</string>
     <string name="message_copy_failed">Копирање није успело.</string>
-    <string name="message_overwrite_not_allowed">Оригинал није замењен јер Android то није дозволио</string>
     <string name="message_crash_report_not_deleted">Извештај о паду није могао да се обрише</string>
     <string name="start_crash_title">Censorka се неочекивано затворила</string>
     <string name="start_crash_body">Извештај о паду може да помогне да се то поправи. Отвара се мени за дељење, ништа се не шаље само од себе.</string>
@@ -365,12 +355,7 @@
     <string name="failure_source_unreadable">Слика више не може да се прочита.</string>
     <string name="failure_storage_full">Меморија уређаја је пуна.</string>
     <string name="failure_no_write_access">Censorka више нема дозволу да пише тамо.</string>
-    <string name="failure_source_gone">Оригинална датотека више не постоји.</string>
-    <string name="failure_original_incomplete">Оригинална датотека је само делимично замењена и можда је оштећена.</string>
     <string name="failure_write_failed">Датотека није могла да се упише.</string>
-    <string name="reason_overwrite_format">Није доступно. Censorka не може да пише овај формат, па не може да замени датотеку</string>
-    <string name="reason_overwrite_no_source">Није доступно. Није познато где је оригинал, на пример после лепљења</string>
-    <string name="reason_overwrite_no_access">Није доступно. Censorka више нема дозволу да мења оригинал</string>
     <string name="reason_export_running">Сачекајте да се тренутни извоз заврши</string>
     <string name="action_open">Отвори</string>
     <string name="export_title">Извоз</string>
@@ -388,12 +373,9 @@
     </plurals>
     <string name="export_review">Прегледај</string>
     <string name="export_saves_as">Чува се као</string>
-    <string name="export_replaces">Замењује</string>
-    <string name="export_original_unknown">Оригинална датотека</string>
     <string name="export_one_layer">Један спојени слој</string>
     <string name="export_opaque">Прекривено се чува потпуно непровидно</string>
     <string name="export_format">Формат</string>
-    <string name="export_format_kept">%1$s, као код оригинала</string>
     <string name="export_quality">Квалитет</string>
     <string name="export_quality_label">Квалитет %1$s</string>
     <string name="export_always_removed">Увек се уклања</string>
@@ -408,15 +390,7 @@
     <string name="export_removed_hdr">HDR мапа појачања и подаци о дубини</string>
     <string name="export_srgb">Профил боја постаје sRGB</string>
     <string name="export_save_copy">Сачувај копију</string>
-    <string name="export_overwrite">Замени</string>
     <string name="export_share">Дели</string>
     <string name="export_copy">Копирај у привремену меморију</string>
     <string name="export_clip_label">Прекривена слика</string>
-    <string name="export_save_to_body">За ову слику. Подразумевано се бира у подешавањима.</string>
-    <string name="export_folder_unknown">Фасцикла није позната. Чува се у %1$s</string>
-    <string name="reason_overwrite_format_named">Није доступно. Censorka не може да пише %1$s датотеке, па не може да замени ову</string>
-    <string name="overwrite_title">Заменити оригинал?</string>
-    <string name="overwrite_body">Прекривена слика замењује %1$s. Оригинал и његови метаподаци не могу да се врате.</string>
-    <string name="overwrite_body_unknown">Прекривена слика замењује оригинал. Оригинал и његови метаподаци не могу да се врате.</string>
-    <string name="overwrite_consent">Android затим може да затражи да дозволите измену.</string>
 </resources>

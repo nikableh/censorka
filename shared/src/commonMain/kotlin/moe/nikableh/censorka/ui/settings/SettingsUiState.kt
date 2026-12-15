@@ -19,8 +19,6 @@ sealed interface SettingsDialog {
 
     data object DefaultFormat : SettingsDialog
 
-    data object SaveTarget : SettingsDialog
-
     /** Frame 3's sheet on the style new layers start with. [customColour] is frame 33 over it. */
     data class DefaultStyle(
         val style: RedactionStyle,

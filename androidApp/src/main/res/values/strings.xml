@@ -40,13 +40,6 @@
     <string name="settings_format_jpeg_supporting">Smaller files, quality 90</string>
     <string name="settings_format_webp" translatable="false">WebP</string>
     <string name="settings_format_webp_supporting">Small files, lossless or lossy</string>
-    <string name="settings_save_to">Save to</string>
-    <string name="settings_save_album">Censorka album</string>
-    <string name="settings_save_album_supporting" translatable="false">Pictures/Censorka</string>
-    <string name="settings_save_same_folder">Same folder as the original</string>
-    <string name="settings_save_same_folder_supporting">A new file next to it</string>
-    <string name="settings_save_overwrite">Overwrite the original</string>
-    <string name="settings_save_overwrite_supporting">Replaces the file. Asks first</string>
     <string name="settings_section_privacy">Privacy</string>
     <string name="settings_no_network">No network access</string>
     <string name="settings_no_network_supporting">The app cannot connect to the internet</string>
@@ -351,13 +344,9 @@
         <item quantity="other">Saves where the %1$d visible layers sit and their styles. No image content is saved.</item>
     </plurals>
     <string name="message_saved_to">Saved to %1$s</string>
-    <string name="message_saved_next_to_original">Saved to %1$s, next to the original</string>
-    <string name="message_saved_over_original">Replaced %1$s</string>
-    <string name="message_saved_to_album_instead">Saved to %1$s instead. Censorka can\'t reach the original\'s folder.</string>
     <string name="message_save_failed">Couldn\'t save.</string>
     <string name="message_share_failed">Couldn\'t share.</string>
     <string name="message_copy_failed">Couldn\'t copy.</string>
-    <string name="message_overwrite_not_allowed">The original was not replaced, because Android did not allow it</string>
     <string name="message_crash_report_not_deleted">The crash report could not be deleted</string>
     <string name="start_crash_title">Censorka closed unexpectedly</string>
     <string name="start_crash_body">A crash report can help fix it. It opens the share sheet, nothing is sent on its own.</string>
@@ -369,12 +358,7 @@
     <string name="failure_source_unreadable">The image can no longer be read.</string>
     <string name="failure_storage_full">The device storage is full.</string>
     <string name="failure_no_write_access">Censorka is no longer allowed to write there.</string>
-    <string name="failure_source_gone">The original file is gone.</string>
-    <string name="failure_original_incomplete">The original was only partly replaced and may be damaged.</string>
     <string name="failure_write_failed">The file could not be written.</string>
-    <string name="reason_overwrite_format">Not available. Censorka can\'t write this format, so it can\'t replace this file</string>
-    <string name="reason_overwrite_no_source">Not available. The original\'s location is not known, for example after a paste</string>
-    <string name="reason_overwrite_no_access">Not available. Censorka is no longer allowed to change the original</string>
     <string name="reason_export_running">Wait for the current export to finish</string>
     <string name="action_open">Open</string>
     <string name="export_title">Export</string>
@@ -390,12 +374,9 @@
     </plurals>
     <string name="export_review">Review</string>
     <string name="export_saves_as">Saves as</string>
-    <string name="export_replaces">Replaces</string>
-    <string name="export_original_unknown">The original file</string>
     <string name="export_one_layer">One flattened layer</string>
     <string name="export_opaque">Redactions saved fully opaque</string>
     <string name="export_format">Format</string>
-    <string name="export_format_kept">%1$s, kept from the original</string>
     <string name="export_quality">Quality</string>
     <string name="export_quality_label">%1$s quality</string>
     <string name="export_always_removed">Always removed</string>
@@ -410,15 +391,7 @@
     <string name="export_removed_hdr">HDR gain map and depth data</string>
     <string name="export_srgb">Colour profile becomes sRGB</string>
     <string name="export_save_copy">Save copy</string>
-    <string name="export_overwrite">Overwrite</string>
     <string name="export_share">Share</string>
     <string name="export_copy">Copy to clipboard</string>
     <string name="export_clip_label">Redacted image</string>
-    <string name="export_save_to_body">For this image. The default is in Settings.</string>
-    <string name="export_folder_unknown">Folder not known. Saves to %1$s instead</string>
-    <string name="reason_overwrite_format_named">Not available. Censorka can\'t write %1$s files, so it can\'t replace this one</string>
-    <string name="overwrite_title">Overwrite the original?</string>
-    <string name="overwrite_body">The redacted image replaces %1$s. The original and its metadata can\'t be recovered.</string>
-    <string name="overwrite_body_unknown">The redacted image replaces the original. The original and its metadata can\'t be recovered.</string>
-    <string name="overwrite_consent">Android may then ask you to allow the change.</string>
 </resources>

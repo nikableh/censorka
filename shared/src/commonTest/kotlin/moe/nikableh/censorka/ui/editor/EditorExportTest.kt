@@ -28,7 +28,6 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.id.CountingIds
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -139,7 +138,7 @@ class EditorExportTest {
     fun exportChoicesMadeOnExportSurviveTheNextEdit() =
         runTest(dispatcher) {
             val editor = editor()
-            val choices = ExportChoices(SaveTarget.SameFolder, ExportFormat.Webp, 70)
+            val choices = ExportChoices(ExportFormat.Webp, 70)
             editor.autosaver.update { it.copy(export = choices) }
 
             editor.viewModel.onUndoClicked()

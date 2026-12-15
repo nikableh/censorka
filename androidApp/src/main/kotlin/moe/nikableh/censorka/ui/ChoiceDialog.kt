@@ -107,43 +107,29 @@ private fun <T> ChoiceRow(
     choice: Choice<T>,
     selected: Boolean,
     onClick: () -> Unit,
-) = RadioRow(label = choice.label, supporting = choice.supporting, selected = selected, onClick = onClick)
-
-/**
- * One radio option with an optional supporting line, as in frames 14c and 24. A disabled row draws greyed, and its
- * supporting line says why.
- */
-@Composable
-fun RadioRow(
-    label: String,
-    supporting: String?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
 ) {
     Row(
         modifier =
-            modifier
+            Modifier
                 .fillMaxWidth()
                 .heightIn(min = Sizes.row)
-                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(top = Spacing.s6, bottom = Spacing.s6, end = Spacing.s12),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
     ) {
         Box(modifier = Modifier.size(Sizes.control), contentAlignment = Alignment.Center) {
-            RadioMark(selected = selected, enabled = enabled)
+            RadioMark(selected = selected)
         }
         // The first line centres on the radio, and a supporting line hangs below it
         Column(modifier = Modifier.padding(top = Spacing.s10)) {
             Text(
-                text = label,
+                text = choice.label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else CensorkaTheme.colors.onSurfaceMuted,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            if (supporting != null) {
+            if (choice.supporting != null) {
                 Text(
-                    text = supporting,
+                    text = choice.supporting,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -154,16 +140,8 @@ fun RadioRow(
 
 // The token radio has a 10 dp dot where M3's RadioButton draws 12, so it is drawn here.
 @Composable
-private fun RadioMark(
-    selected: Boolean,
-    enabled: Boolean,
-) {
-    val color =
-        when {
-            !enabled -> CensorkaTheme.colors.onSurfaceDisabled
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
+private fun RadioMark(selected: Boolean) {
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Canvas(modifier = Modifier.size(ComponentSizes.radioRing)) {
         val stroke = Strokes.regular.toPx()
         drawCircle(color = color, radius = (size.minDimension - stroke) / 2, style = Stroke(width = stroke))

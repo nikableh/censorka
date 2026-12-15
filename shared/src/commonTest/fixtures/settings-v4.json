@@ -1,0 +1,22 @@
+{
+    "formatVersion": 4,
+    "themeMode": "light",
+    "defaultFormat": "png",
+    "snapStepDegrees": 5,
+    "hapticTickOnSnap": true,
+    "snapToLayers": false,
+    "loupe": true,
+    "defaultStyle": {
+        "type": "pixelate",
+        "strength": 0.5
+    },
+    "defaultBrush": {
+        "width": 40.0,
+        "caps": "flat",
+        "fixedSizeOnScreen": true
+    },
+    "recentColors": [
+        "#EDEBE3",
+        "#1C2B3A"
+    ]
+}

@@ -2,9 +2,7 @@ package moe.nikableh.censorka.data.export
 
 import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.Document
-import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 
 class FakeFlattenedImage(
     val document: Document,
@@ -64,57 +62,16 @@ class FakePhotoEncoder : PhotoEncoder {
     }
 }
 
-/**
- * Saves by target the way the platform saver is meant to: Album always works, Same folder works when the source has
- * a folder and falls back otherwise, Overwrite asks for consent until [consentGiven].
- */
-class FakePhotoSaver(
-    var access: SourceAccess = SourceAccess(folder = "DCIM/Camera", canOverwrite = true),
-) : PhotoSaver {
+/** Saves everything, unless [results] says otherwise. */
+class FakePhotoSaver : PhotoSaver {
     val requests = mutableListOf<SaveRequest>()
 
-    /** Each save returns the next result in line instead of the rule above. */
+    /** Each save returns the next result in line first. */
     val results = ArrayDeque<SaveResult>()
-
-    /** Overwrite asks for consent while this is false. */
-    var consentGiven = false
-    var accessQueries = 0
-        private set
-
-    override suspend fun access(source: SourceInfo): SourceAccess {
-        accessQueries++
-        return access
-    }
 
     override suspend fun save(request: SaveRequest): SaveResult {
         requests += request
-        results.removeFirstOrNull()?.let { return it }
-        return when (request.target) {
-            SaveTarget.Album -> {
-                SaveResult.Saved(SavedLocation(ALBUM, "content://media/album/${request.displayName}"))
-            }
-
-            SaveTarget.SameFolder -> {
-                val folder = access.folder
-                if (folder != null) {
-                    SaveResult.Saved(SavedLocation(folder, "content://media/folder/${request.displayName}"))
-                } else {
-                    SaveResult.SavedElsewhere(
-                        SavedLocation(ALBUM, "content://media/album/${request.displayName}"),
-                        FallbackReason.FolderUnreachable,
-                    )
-                }
-            }
-
-            SaveTarget.Overwrite -> {
-                val uri = request.source.uri ?: return SaveResult.Failed(ExportFailure.SourceGone)
-                if (!consentGiven) SaveResult.NeedsConsent(ConsentRequest(uri)) else SaveResult.Saved(SavedLocation(null, uri))
-            }
-        }
-    }
-
-    companion object {
-        const val ALBUM = ALBUM_FOLDER
+        return results.removeFirstOrNull() ?: SaveResult.Saved("content://media/album/${request.displayName}")
     }
 }
 

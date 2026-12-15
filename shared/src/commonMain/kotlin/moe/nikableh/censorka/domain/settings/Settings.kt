@@ -18,18 +18,6 @@ enum class ThemeMode {
 }
 
 @Serializable
-enum class SaveTarget {
-    @SerialName("album")
-    Album,
-
-    @SerialName("sameFolder")
-    SameFolder,
-
-    @SerialName("overwrite")
-    Overwrite,
-}
-
-@Serializable
 enum class DefaultFormat {
     @SerialName("sameAsOriginal")
     SameAsOriginal,
@@ -59,7 +47,6 @@ object SnapSteps {
 data class Settings(
     val formatVersion: Int = FORMAT_VERSION,
     val themeMode: ThemeMode = ThemeMode.System,
-    val saveTarget: SaveTarget = SaveTarget.Album,
     val defaultFormat: DefaultFormat = DefaultFormat.SameAsOriginal,
     val snapStepDegrees: Int = SnapSteps.DEFAULT,
     val hapticTickOnSnap: Boolean = true,
@@ -73,6 +60,6 @@ data class Settings(
     val recentColours: List<Int> = emptyList(),
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 3
+        const val FORMAT_VERSION: Int = 4
     }
 }

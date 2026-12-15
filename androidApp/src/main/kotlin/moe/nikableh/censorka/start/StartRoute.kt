@@ -9,6 +9,7 @@ import android.content.IntentSender
 import android.net.Uri
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -67,11 +68,9 @@ fun StartRoute(
     }
 
     val picker =
-        rememberLauncherForActivityResult(OpenImageDocument()) { uri ->
-            if (uri != null) {
-                context.keepAccess(uri)
-                viewModel.onImageChosen(uri.toString())
-            }
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            // The import copies the image at once, so the picker's grant does not have to outlive this process
+            if (uri != null) viewModel.onImageChosen(uri.toString())
         }
     val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
 
@@ -86,7 +85,7 @@ fun StartRoute(
                     val uri = context.clipboardImageUri()
                     if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
                 },
-                onOpenImageClick = { picker.launch(arrayOf(IMAGE_TYPE)) },
+                onOpenImageClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
                 onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
@@ -95,35 +94,6 @@ fun StartRoute(
                 onUserMessageConsume = viewModel::onUserMessageShown,
             ),
     )
-}
-
-/**
- * The document picker with a write grant asked up front, so Same folder and Overwrite in milestone 5 can use it.
- * The persistable flag lets the grant outlive this process.
- */
-private class OpenImageDocument : ActivityResultContracts.OpenDocument() {
-    override fun createIntent(
-        context: Context,
-        input: Array<String>,
-    ): Intent =
-        super.createIntent(context, input).addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
-        )
-}
-
-// Some providers grant read only, and then asking for write as well throws
-private fun Context.keepAccess(uri: Uri) {
-    val resolver = contentResolver
-    try {
-        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-    } catch (e: SecurityException) {
-        try {
-            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (e: SecurityException) {
-            // The import copies the image at once, so a grant that does not persist still opens it
-        }
-    }
 }
 
 // Reads the clip itself, which shows Android's paste toast. Only a tap on Paste image gets here.

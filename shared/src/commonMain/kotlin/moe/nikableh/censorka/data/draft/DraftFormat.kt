@@ -28,15 +28,11 @@ internal data class DraftFileDto(
     @SerialName("steps") val steps: List<StepDto>,
 )
 
+/** Version 6 dropped the original's name, URI, folder and volume. */
 @Serializable
 @SerialName("source")
 internal data class SourceInfoDto(
     @SerialName("mimeType") val mimeType: String? = null,
-    @SerialName("displayName") val displayName: String? = null,
-    @SerialName("uri") val uri: String? = null,
-    @SerialName("relativePath") val relativePath: String? = null,
-    // Versions 1 to 3 have no such key, and Same folder then saves to the primary volume
-    @SerialName("volume") val volume: String? = null,
 )
 
 @Serializable
@@ -264,27 +260,13 @@ internal sealed interface LabelDto {
     ) : LabelDto
 }
 
-/** Null follows Settings. Added in version 3. */
+/** Null follows Settings. Added in version 3. Version 6 dropped saveTarget. */
 @Serializable
 @SerialName("export")
 internal data class ExportChoicesDto(
-    @SerialName("saveTarget") val saveTarget: SaveTargetDto? = null,
     @SerialName("format") val format: ExportFormatDto? = null,
     @SerialName("quality") val quality: Int? = null,
 )
-
-@Serializable
-@SerialName("saveTarget")
-internal enum class SaveTargetDto {
-    @SerialName("album")
-    Album,
-
-    @SerialName("sameFolder")
-    SameFolder,
-
-    @SerialName("overwrite")
-    Overwrite,
-}
 
 @Serializable
 @SerialName("exportFormat")

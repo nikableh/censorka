@@ -26,7 +26,7 @@ class FakeSourceImporter(
                     super.close()
                 }
             }
-        return ImportedSource(SourceInfo(mimeType = "image/png", displayName = "photo.png", uri = uri), source)
+        return ImportedSource(SourceInfo(mimeType = "image/png"), source)
     }
 
     companion object {

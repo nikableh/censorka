@@ -16,14 +16,12 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftCodec
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.ConsentRequest
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
 import moe.nikableh.censorka.data.export.FakePhotoEncoder
 import moe.nikableh.censorka.data.export.FakePhotoSaver
 import moe.nikableh.censorka.data.export.SaveResult
-import moe.nikableh.censorka.data.export.SourceAccess
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -39,7 +37,6 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.DefaultFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -58,8 +55,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExportViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val jpeg = SourceInfo("image/jpeg", "IMG_0412.jpg", "content://media/external/images/media/7", "DCIM/Camera/")
-    private val heic = SourceInfo("image/heic", "IMG_0413.heic", "content://media/external/images/media/8", "DCIM/Camera/")
+    private val jpeg = SourceInfo("image/jpeg")
 
     @BeforeTest
     fun setUp() {
@@ -136,20 +132,17 @@ class ExportViewModelTest {
     }
 
     @Test
-    fun theSettingsDefaultSavesToTheAlbumWithANeutralNameAndOpen() =
+    fun saveCopyWritesToTheAlbumWithANeutralNameAndOpen() =
         runTest(dispatcher) {
             val export = export()
             val ready = export.ready()
             assertEquals("image-7f3a.jpg", ready.fileName)
-            assertEquals(SaveTarget.Album, ready.saveTarget)
             assertEquals(ExportFormat.Jpeg, ready.format)
             assertEquals(90, ready.quality)
-            assertFalse(ready.overwrite)
 
             saveAndSettle(export)
 
             val request = export.saver.requests.single()
-            assertEquals(SaveTarget.Album, request.target)
             assertEquals("image-7f3a.jpg", request.displayName)
             assertEquals(
                 ExportFormat.Jpeg to 90,
@@ -186,194 +179,27 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun aPerImageTargetDiffersFromSettingsAndSurvivesADraftRoundTrip() =
+    fun aHeicOriginalSavesAsJpeg() =
+        runTest(dispatcher) {
+            val export = export(source = SourceInfo("image/heic"))
+            assertEquals(ExportFormat.Jpeg, export.ready().format, "Same as original turns HEIC into JPEG")
+            assertEquals("image-7f3a.jpg", export.ready().fileName)
+        }
+
+    @Test
+    fun choicesForThisImageSurviveADraftRoundTrip() =
         runTest(dispatcher) {
             val export = export()
-            export.viewModel.onSaveToClicked()
+            export.viewModel.onFormatSelected(ExportFormat.Webp)
+            export.viewModel.onQualityChanged(70)
             advanceUntilIdle()
-            val dialog = assertIs<ExportDialog.SaveTo>(export.ready().dialog)
-            assertEquals(
-                listOf(
-                    SaveToOption(SaveTarget.Album, Availability.Available, "Pictures/Censorka"),
-                    SaveToOption(SaveTarget.SameFolder, Availability.Available, "DCIM/Camera"),
-                    SaveToOption(SaveTarget.Overwrite, Availability.Available, null),
-                ),
-                dialog.options,
-            )
-
-            export.viewModel.onSaveTargetSelected(SaveTarget.SameFolder)
-            advanceUntilIdle()
-            assertNull(export.ready().dialog)
-            assertEquals(SaveTarget.SameFolder, export.ready().saveTarget)
             assertTrue(export.drafts.load()!!.hasUnexportedChanges, "A choice is not an edit and not an export")
 
             // As after a process kill: the draft is read back from its file by a new screen
             val restored = FakeDraftRepository().also { it.save(DraftCodec.decode(DraftCodec.encode(export.drafts.load()!!))!!) }
             val again = export(given = restored)
-            assertEquals(SaveTarget.SameFolder, again.ready().saveTarget)
-            saveAndSettle(again)
-            assertEquals(
-                SaveTarget.SameFolder,
-                again.saver.requests
-                    .single()
-                    .target,
-            )
-            assertEquals(
-                UserMessage(MessageKey.SavedNextToOriginal, listOf("DCIM/Camera"), MessageKind.Transient, MessageAction.Open),
-                again.ready().userMessage,
-            )
-        }
-
-    @Test
-    fun sameFolderFallsBackToTheAlbumAndSaysSoUntilDismissed() =
-        runTest(dispatcher) {
-            val export =
-                export(
-                    settings = Settings(saveTarget = SaveTarget.SameFolder),
-                    saver = FakePhotoSaver(SourceAccess(folder = null, canOverwrite = false)),
-                )
-            saveAndSettle(export)
-
-            assertEquals(
-                UserMessage(MessageKey.SavedToAlbumInstead, listOf("Pictures/Censorka"), MessageKind.Sticky, MessageAction.Open),
-                export.ready().userMessage,
-            )
-            assertFalse(export.drafts.load()!!.hasUnexportedChanges, "The image was saved, only elsewhere")
-        }
-
-    @Test
-    fun overwriteAsksFirstThenWaitsForConsentAndKeepsTheSourceFormat() =
-        runTest(dispatcher) {
-            val export = export(settings = Settings(saveTarget = SaveTarget.Overwrite, defaultFormat = DefaultFormat.Png))
-            val ready = export.ready()
-            assertTrue(ready.overwrite)
-            assertEquals("IMG_0412.jpg", ready.fileName)
-            assertEquals(ExportFormat.Jpeg, ready.format, "Overwrite keeps the original format")
-            assertEquals(emptyList(), ready.formats)
-            assertEquals(90, ready.quality)
-
-            export.viewModel.onSaveClicked()
-            advanceUntilIdle()
-            assertEquals(ExportDialog.OverwriteConfirm("IMG_0412.jpg"), export.ready().dialog)
-            assertTrue(export.saver.requests.isEmpty())
-
-            export.viewModel.onOverwriteConfirmed()
-            advanceUntilIdle()
-            assertEquals(ConsentRequest(jpeg.uri!!), export.ready().pendingConsent)
-            assertEquals(ExportWork.Saving, export.ready().working)
-            assertEquals(Availability.Unavailable(UnavailableReason.ExportRunning), export.ready().share)
-
-            export.saver.consentGiven = true
-            export.viewModel.onConsentResult(granted = true)
-            advanceUntilIdle()
-
-            assertEquals(2, export.saver.requests.size)
-            assertEquals(export.saver.requests[0], export.saver.requests[1], "The same encoded file is written after consent")
-            assertEquals(1, export.encoder.calls.size)
-            assertNull(export.ready().pendingConsent)
-            assertNull(export.ready().working)
-            assertEquals(
-                UserMessage(MessageKey.SavedOverOriginal, listOf("IMG_0412.jpg"), MessageKind.Transient, MessageAction.Open),
-                export.ready().userMessage,
-            )
-            assertFalse(export.drafts.load()!!.hasUnexportedChanges)
-        }
-
-    @Test
-    fun deniedConsentIsAMessageAndChangesNothing() =
-        runTest(dispatcher) {
-            val export = export(settings = Settings(saveTarget = SaveTarget.Overwrite))
-            export.viewModel.onSaveClicked()
-            export.viewModel.onOverwriteConfirmed()
-            advanceUntilIdle()
-
-            export.viewModel.onConsentResult(granted = false)
-            advanceUntilIdle()
-
-            assertEquals(UserMessage(MessageKey.OverwriteNotAllowed), export.ready().userMessage)
-            assertNull(export.ready().working)
-            assertEquals(Availability.Available, export.ready().save)
-            assertTrue(export.cache.files.isEmpty())
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges)
-        }
-
-    @Test
-    fun aSecondConsentRequestAfterAYesFailsInsteadOfLooping() =
-        runTest(dispatcher) {
-            val export = export(settings = Settings(saveTarget = SaveTarget.Overwrite))
-            export.viewModel.onSaveClicked()
-            export.viewModel.onOverwriteConfirmed()
-            advanceUntilIdle()
-
-            export.viewModel.onConsentResult(granted = true)
-            advanceUntilIdle()
-
-            assertNull(export.ready().pendingConsent)
-            assertEquals(
-                UserMessage(MessageKey.SaveFailed, kind = MessageKind.Sticky, reason = ExportFailure.NoWriteAccess),
-                export.ready().userMessage,
-            )
-        }
-
-    @Test
-    fun aConsentAnswerWithNoSaveWaitingSaysNothingWasSaved() =
-        runTest(dispatcher) {
-            // A new process after the old one was killed while the dialog showed
-            val export = export(settings = Settings(saveTarget = SaveTarget.Overwrite))
-            export.viewModel.onConsentResult(granted = true)
-            advanceUntilIdle()
-            assertEquals(
-                UserMessage(MessageKey.SaveFailed, kind = MessageKind.Sticky, reason = ExportFailure.WriteFailed),
-                export.ready().userMessage,
-            )
-            assertTrue(export.saver.requests.isEmpty())
-
-            export.viewModel.onConsentResult(granted = false)
-            advanceUntilIdle()
-            assertEquals(UserMessage(MessageKey.OverwriteNotAllowed), export.ready().userMessage)
-        }
-
-    @Test
-    fun overwriteOfAFormatCensorkaCannotWriteIsRefusedWithItsReason() =
-        runTest(dispatcher) {
-            val export = export(source = heic, settings = Settings(saveTarget = SaveTarget.Overwrite))
-            val refused = Availability.Unavailable(UnavailableReason.OverwriteFormatNotWritable)
-            assertEquals(refused, export.ready().save)
-            assertEquals("image/heic", export.ready().sourceMimeType)
-
-            saveAndSettle(export)
-            assertNull(export.ready().dialog)
-            assertTrue(export.saver.requests.isEmpty())
-
-            export.viewModel.onSaveToClicked()
-            advanceUntilIdle()
-            val dialog = assertIs<ExportDialog.SaveTo>(export.ready().dialog)
-            assertEquals(refused, dialog.options.single { it.target == SaveTarget.Overwrite }.availability)
-            export.viewModel.onSaveTargetSelected(SaveTarget.Album)
-            advanceUntilIdle()
-            assertEquals(ExportFormat.Jpeg, export.ready().format, "Same as original turns HEIC into JPEG")
-            assertEquals(Availability.Available, export.ready().save)
-
-            export.viewModel.onSaveToClicked()
-            advanceUntilIdle()
-            assertIs<ExportDialog.SaveTo>(export.ready().dialog)
-            export.viewModel.onSaveTargetSelected(SaveTarget.Overwrite)
-            advanceUntilIdle()
-            assertEquals(SaveTarget.Album, export.ready().saveTarget, "An unavailable option cannot be picked")
-        }
-
-    @Test
-    fun overwriteWithoutASourceUriOrWithoutAccessSaysWhy() =
-        runTest(dispatcher) {
-            val pasted = export(source = jpeg.copy(uri = null), settings = Settings(saveTarget = SaveTarget.Overwrite))
-            assertEquals(Availability.Unavailable(UnavailableReason.OverwriteNoSource), pasted.ready().save)
-
-            val noGrant =
-                export(
-                    settings = Settings(saveTarget = SaveTarget.Overwrite),
-                    saver = FakePhotoSaver(SourceAccess(folder = "DCIM/Camera", canOverwrite = false)),
-                )
-            assertEquals(Availability.Unavailable(UnavailableReason.OverwriteNoAccess), noGrant.ready().save)
+            assertEquals(ExportFormat.Webp, again.ready().format)
+            assertEquals(70, again.ready().quality)
         }
 
     @Test
@@ -500,7 +326,7 @@ class ExportViewModelTest {
     @Test
     fun shareAndCopyHandOffAFileAndNeverGoThroughTheSaver() =
         runTest(dispatcher) {
-            val export = export(settings = Settings(saveTarget = SaveTarget.Overwrite))
+            val export = export()
             export.viewModel.onShareClicked()
             advanceUntilIdle()
 

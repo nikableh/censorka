@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.domain.settings.SaveTarget
 import moe.nikableh.censorka.editor.ReasonText
 import moe.nikableh.censorka.editor.SegmentedRow
 import moe.nikableh.censorka.editor.SheetSlider
@@ -68,10 +67,10 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.barsAndCutout
-import moe.nikableh.censorka.ui.export.ExportDialog
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.pageWidth
+import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
 data class ExportActions(
@@ -80,11 +79,7 @@ data class ExportActions(
     val onReviewTemplateLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
     val onQualityChange: (Int) -> Unit = {},
-    val onSaveToClick: () -> Unit = {},
-    val onSaveTargetSelect: (SaveTarget) -> Unit = {},
-    val onDialogDismiss: () -> Unit = {},
     val onSaveClick: () -> Unit = {},
-    val onOverwriteConfirm: () -> Unit = {},
     val onShareClick: () -> Unit = {},
     val onCopyClick: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
@@ -92,7 +87,7 @@ data class ExportActions(
 )
 
 /**
- * Frame 13 and its states 24 to 27, 30 and 47. The back bar and the actions stay put while the rest scrolls, so two
+ * Frame 13 and its states 26, 30 and 47. The back bar and the actions stay put while the rest scrolls, so two
  * warnings and a long language never squeeze anything. [thumbnail] is the redacted image for the file card.
  */
 @Composable
@@ -139,26 +134,6 @@ fun ExportScreen(
             }
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars))
         }
-    }
-    when (val dialog = ready?.dialog) {
-        is ExportDialog.SaveTo -> {
-            SaveToSheet(
-                dialog = dialog,
-                sourceMimeType = ready.sourceMimeType,
-                onSelect = actions.onSaveTargetSelect,
-                onDismiss = actions.onDialogDismiss,
-            )
-        }
-
-        is ExportDialog.OverwriteConfirm -> {
-            OverwriteConfirmDialog(
-                fileName = dialog.fileName,
-                onConfirm = actions.onOverwriteConfirm,
-                onDismiss = actions.onDialogDismiss,
-            )
-        }
-
-        null -> {}
     }
 }
 
@@ -223,14 +198,9 @@ private fun ExportContent(
             )
         }
         FileCard(state, thumbnail)
-        if (state.overwrite) {
-            KeptFormat(state.format)
-        } else {
-            FormatChoice(state.formats, state.format, actions.onFormatSelect)
-        }
+        FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
-        SaveToRow(state.saveTarget, actions.onSaveToClick)
-        AlwaysRemovedCard(overwrite = state.overwrite)
+        AlwaysRemovedCard()
     }
 }
 
@@ -306,13 +276,13 @@ private fun FileCard(
                 val muted = MaterialTheme.colorScheme.onSurfaceVariant
                 val compact = CensorkaTheme.extras.bodyCompact
                 Text(
-                    text = stringResource(if (state.overwrite) R.string.export_replaces else R.string.export_saves_as),
+                    text = stringResource(R.string.export_saves_as),
                     style = compact,
                     color = muted,
                 )
                 Text(
-                    text = state.fileName ?: stringResource(R.string.export_original_unknown),
-                    style = if (state.fileName != null) CensorkaTheme.extras.monoLarge else MaterialTheme.typography.bodyLarge,
+                    text = state.fileName,
+                    style = CensorkaTheme.extras.monoLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -323,30 +293,12 @@ private fun FileCard(
     }
 }
 
-/** Frame 25: Overwrite keeps the source's format, so the chips give way to a line saying so. */
-@Composable
-private fun KeptFormat(format: ExportFormat) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
-        Text(
-            text = stringResource(R.string.export_format),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).alignByBaseline(),
-        )
-        Text(
-            text = stringResource(R.string.export_format_kept, format.label()),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.alignByBaseline(),
-        )
-    }
-}
-
 @Composable
 private fun FormatChoice(
-    formats: List<ExportFormat>,
     selected: ExportFormat,
     onSelect: (ExportFormat) -> Unit,
 ) {
+    val formats = ExportFormat.entries
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         Text(
             text = stringResource(R.string.export_format),
@@ -377,47 +329,11 @@ private fun QualitySlider(
     }
 }
 
+/** What export always drops. */
 @Composable
-private fun SaveToRow(
-    target: SaveTarget,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.controlLarge),
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s12, top = Spacing.s12, bottom = Spacing.s12),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_save_to),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = target.label(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSizes.small),
-            )
-        }
-    }
-}
-
-/** What export always drops. Overwrite keeps the name, so frame 25 leaves Original file name out. */
-@Composable
-private fun AlwaysRemovedCard(overwrite: Boolean) {
+private fun AlwaysRemovedCard() {
     val items =
-        listOfNotNull(
+        listOf(
             R.string.export_removed_location,
             R.string.export_removed_device,
             R.string.export_removed_dates,
@@ -425,7 +341,7 @@ private fun AlwaysRemovedCard(overwrite: Boolean) {
             R.string.export_removed_xmp,
             R.string.export_removed_maker_notes,
             R.string.export_removed_credentials,
-            R.string.export_removed_file_name.takeUnless { overwrite },
+            R.string.export_removed_file_name,
         )
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -484,7 +400,7 @@ private fun RemovedItem(
     }
 }
 
-/** Save copy or Overwrite, then Share and Copy. A reason shows under them whenever they cannot run. */
+/** Save copy, then Share and Copy. A reason shows under them whenever they cannot run. */
 @Composable
 private fun ExportActionRow(
     state: ExportUiState.Ready,
@@ -501,7 +417,7 @@ private fun ExportActionRow(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             SaveButton(
-                text = stringResource(if (state.overwrite) R.string.export_overwrite else R.string.export_save_copy),
+                text = stringResource(R.string.export_save_copy),
                 enabled = state.save.isAvailable,
                 working = state.working == ExportWork.Saving,
                 onClick = actions.onSaveClick,
@@ -528,7 +444,7 @@ private fun ExportActionRow(
                 state.share,
                 state.copy,
             ).firstOrNull { it is Availability.Unavailable } as? Availability.Unavailable
-        if (refused != null) ReasonText(text = refused.reason.exportText(state.sourceMimeType))
+        if (refused != null) ReasonText(text = refused.reason.text())
     }
 }
 

@@ -18,7 +18,7 @@ The app has no internet permission, so your images cannot leave the device throu
 
 <b>Export</b>
 
-• Save as JPEG, PNG or WebP, into an album, next to the original or over it
+• Save a copy as JPEG, PNG or WebP into the Censorka album
 • The result is one flat image, and the covered pixels are not in it
 • Location, camera details, dates, the embedded thumbnail and other metadata are always removed
 

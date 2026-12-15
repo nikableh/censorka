@@ -565,12 +565,6 @@ class ScreenshotTest(
     fun settingsBrush() = shoot("settings_brush", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultBrush(Brush()))) })
 
     @Test
-    fun settingsSaveTo() =
-        shoot("settings_save", {
-            SettingsContent(SettingsUiState(settings = Settings(), dialog = SettingsDialog.SaveTarget))
-        })
-
-    @Test
     fun settingsNotSaved() {
         compose.mainClock.autoAdvance = false
         val message = UserMessage(MessageKey.SettingsNotSaved, kind = MessageKind.Sticky)

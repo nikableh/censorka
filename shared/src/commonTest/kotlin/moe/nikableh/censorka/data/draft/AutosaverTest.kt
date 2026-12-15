@@ -22,7 +22,7 @@ class AutosaverTest {
     private fun TestScope.autosaver() = Autosaver(repository, backgroundScope)
 
     private fun draft(name: String) =
-        Draft(SourceInfo("image/png", displayName = name), History.start(Document(ImageSize(10, 10))), hasUnexportedChanges = true)
+        Draft(SourceInfo("image/$name"), History.start(Document(ImageSize(10, 10))), hasUnexportedChanges = true)
 
     @Test
     fun theLatestDraftWinsAndWritesNeverOverlap() =
