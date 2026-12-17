@@ -123,14 +123,60 @@ class RulerStrokeTest {
             val points = List(1 + random.nextInt(5)) { Point(random.nextFloat() * 800f, random.nextFloat() * 600f) }
             val start = points.first()
             val finger = start + Point(random.nextFloat() * 400f - 200f, random.nextFloat() * 400f - 200f)
-            val result = rulerStroke(points + finger, degrees, size, transform)
+            val path = points + finger
+            val result = rulerStroke(path, degrees, size, transform)
             if (result.points.size < 2 || result.points[0].distanceTo(result.points[1]) < 1f) return@repeat
-            assertClose(start, result.points[0])
             assertSameAngle(degrees, matchRulerAngle(result.points[0], result.points[1], size, transform), "$transform")
+            // The bar covers the landing point and reaches exactly as far back and forward along the ruler as the path
+            val direction = rulerDirection(degrees, size, transform)
+
+            fun along(point: Point) = (point - start).let { it.x * direction.x + it.y * direction.y }
+            val reach = path.map(::along)
+            val ends = result.points.map(::along).sorted()
+            assertEquals(minOf(reach.min(), 0f), ends[0], 1e-2f)
+            assertEquals(maxOf(reach.max(), 0f), ends[1], 1e-2f)
             val again = rulerStroke(result.points, degrees, size, transform).points
             assertEquals(2, again.size)
+            assertClose(result.points[0], again[0], tolerance = 1e-2f)
             assertClose(result.points[1], again[1], tolerance = 1e-2f)
         }
+    }
+
+    @Test
+    fun movingBackOverTheBarNeverShortensIt() {
+        // The finger lands at 0, goes back to -20, forward to +30 and back to +10, measured from x 100 on a level ruler
+        // Every point after the landing wanders 7 px off the line, which the ruler drops
+        fun bar(vararg xs: Float) = rulerStroke(xs.mapIndexed { i, x -> Point(100f + x, if (i == 0) 50f else 57f) }, 0f, size, identity)
+        assertEquals(listOf(Point(100f, 50f), Point(80f, 50f)), bar(0f, -20f).points)
+        val forward = bar(0f, -20f, 30f)
+        assertEquals(listOf(Point(80f, 50f), Point(130f, 50f)), forward.points)
+        assertEquals(Point(130f, 50f), forward.finger)
+        val back = bar(0f, -20f, 30f, 10f)
+        assertEquals(listOf(Point(80f, 50f), Point(130f, 50f)), back.points)
+        // The loupe looks at the finger's point on the bar, not at an end, once the finger is back inside
+        assertEquals(Point(110f, 50f), back.finger)
+    }
+
+    @Test
+    fun onlyAnEndTheFingerPushesSnaps() {
+        // Stroke ends at x 97 and 133, 50 px off the bar's line, so only along the ruler are they in reach of 5 px
+        val document = Document(size, layers = listOf(testLayer(1, stroke(Point(97f, 150f))), testLayer(2, stroke(Point(133f, 150f)))))
+        val ends = snapTargets(document, null)
+
+        fun bar(vararg xs: Float) = rulerStroke(xs.map { Point(it, 200f) }, 0f, size, identity, ends, tolerance = 5f)
+        // Landing at 100 snaps to 97 while it is an end
+        assertEquals(listOf(Point(97f, 200f), Point(120f, 200f)), bar(100f, 120f).points)
+        // Pushed back to 60, the back end is the finger's and the landing snap no longer counts
+        val swept = bar(100f, 60f, 131f)
+        assertEquals(listOf(Point(60f, 200f), Point(133f, 200f)), swept.points)
+        assertEquals(listOf(Segment(Point(133f, 150f), Point(133f, 200f))), swept.guides)
+        assertTrue(swept.snapped)
+        assertEquals(Point(133f, 200f), swept.finger)
+        // Coming back inside keeps the snapped end where it was
+        val inside = bar(100f, 60f, 131f, 110f)
+        assertEquals(swept.points, inside.points)
+        assertEquals(Point(110f, 200f), inside.finger)
+        assertEquals(inside.points, rulerStroke(inside.points, 0f, size, identity, ends, tolerance = 5f).points)
     }
 
     private val box = testLayer(1, region(add(rectangle(100f, 100f, 200f, 150f))))
@@ -285,8 +331,11 @@ class RulerStrokeTest {
                 )
             val degrees = random.nextFloat() * 180f
             val start = Point(random.nextFloat() * 800f, random.nextFloat() * 600f)
-            val finger = start + Point(random.nextFloat() * 400f - 200f, random.nextFloat() * 400f - 200f)
-            val first = rulerStroke(listOf(start, finger), degrees, size, transform, targets, tolerance = 20f)
+            // Up to three finger points, so the path may go back past where it landed and forward again
+            val path =
+                listOf(start) +
+                    List(1 + random.nextInt(3)) { start + Point(random.nextFloat() * 400f - 200f, random.nextFloat() * 400f - 200f) }
+            val first = rulerStroke(path, degrees, size, transform, targets, tolerance = 20f)
             val again = rulerStroke(first.points, degrees, size, transform, targets, tolerance = 20f)
             assertEquals(first.points.size, again.points.size)
             first.points.zip(again.points).forEach { (a, b) -> assertClose(a, b, tolerance = 1e-2f, message = "$degrees on $transform") }

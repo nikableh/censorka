@@ -46,23 +46,30 @@ fun rulerDirection(
     return Point(x / length, y / length)
 }
 
-/** What a stroke drawn with the ruler on becomes: its points, the snap guides to draw and whether it snapped. */
+/**
+ * What a stroke drawn with the ruler on becomes: its points, the snap guides to draw and whether it snapped. [finger]
+ * is the finger's point on the bar, where the loupe looks: its last point projected on the bar's line, or the end it
+ * is pushing further. Null with no points.
+ */
 data class RulerStroke(
     val points: List<Point>,
     val guides: List<Segment>,
     val snapped: Boolean,
+    val finger: Point? = null,
 )
 
 /**
- * Locks a stroke to the ruler, frame 7. The stroke starts where the finger landed and ends where the last point lands
- * on the ruler's line through that start, so sideways movement is dropped. With [targets], both ends snap to the
- * [SnapTargets.points] of other layers measured in the ruler's frame, frame 18. The start snaps along the ruler and
- * across it, each on its own, and draws no guide. The end only slides along the line, so the bar never bends off the
+ * Locks a stroke to the ruler, frames 7 and 7b. The bar lies on the ruler's line through where the finger landed and
+ * runs between the furthest points the finger reached back and forward along it, the landing point included, so
+ * moving back over the bar never shortens it and sideways movement is dropped. With [targets], the ends snap to the
+ * [SnapTargets.points] of other layers measured in the ruler's frame, frame 18. The landing point snaps along the
+ * ruler while it is still an end, and across it always, each on its own, and draws no guide. An end the finger pushed
+ * further only slides along the line, from the finger point furthest out on its side, so the bar never bends off the
  * ruler. Its guide runs through the snapped end and every feature lined up with it, so on screen it tilts with the
  * ruler. [tolerance] is in image pixels.
  *
- * The app calls it on every move for the live bar, and the editor calls it again on the finished stroke, which gives
- * the same points for raw finger points and for points this already returned.
+ * The app calls it on every move with the whole finger path for the live bar, and the editor calls it again on the
+ * finished stroke, which gives the same points for raw finger points and for points this already returned.
  */
 fun rulerStroke(
     points: List<Point>,
@@ -80,17 +87,51 @@ fun rulerStroke(
     val startAcross = nearestFeature(first.across, features, tolerance) { it.across }
     val startAt = RulerCoordinates(startAlong ?: first.along, startAcross ?: first.across)
     val start = points.first() + axes.shift(startAt.along - first.along, startAt.across - first.across)
-    val startSnapped = startAlong != null || startAcross != null
     // Frames 7 and 18 draw no guide at the start, and a start in a column of bar starts would get one on almost every bar
-    if (points.size == 1) return RulerStroke(listOf(start), emptyList(), startSnapped)
-    val fingerAlong = axes.coordinates(points.last()).along
-    // The end comes from the start and the feature alone, so the guide stays equal while the finger moves and ticks once
-    val endAlong = endFeature(fingerAlong, startAt.across, features, tolerance)
-    val end = start + axes.shift((endAlong ?: fingerAlong) - startAt.along, 0.0)
-    val guides = listOfNotNull(endAlong?.let { guide(end, it, features, axes.across) { it.along } })
-    val snapped = startSnapped || endAlong != null
-    if (end == start) return RulerStroke(listOf(start), guides, snapped)
-    return RulerStroke(listOf(start, end), guides, snapped)
+    if (points.size == 1) return RulerStroke(listOf(start), emptyList(), startAlong != null || startAcross != null, start)
+    val alongs = points.map { axes.coordinates(it).along }
+    val back = pushedEnd(alongs.min().takeIf { it < first.along }, startAt.across, features, tolerance)
+    val forward = pushedEnd(alongs.max().takeIf { it > first.along }, startAt.across, features, tolerance)
+
+    fun onLine(along: Double): Point = start + axes.shift(along - startAt.along, 0.0)
+    val backPoint = back?.let { onLine(it.along) } ?: start
+    val forwardPoint = forward?.let { onLine(it.along) } ?: start
+    val guides =
+        listOfNotNull(
+            back?.feature?.let { guide(backPoint, it, features, axes.across) { c -> c.along } },
+            forward?.feature?.let { guide(forwardPoint, it, features, axes.across) { c -> c.along } },
+        )
+    // The landing point's own snap along counts only while it is an end
+    val landingSnapped = startAcross != null || (startAlong != null && (back == null || forward == null))
+    val snapped = landingSnapped || back?.feature != null || forward?.feature != null
+    val last = alongs.last()
+    val finger =
+        when {
+            forward != null && last == alongs.max() -> forwardPoint
+            back != null && last == alongs.min() -> backPoint
+            else -> onLine(last)
+        }
+    val ends = if (back != null && forward == null) listOf(start, backPoint) else listOf(backPoint, forwardPoint)
+    if (ends[0] == ends[1]) return RulerStroke(listOf(ends[0]), guides, snapped, finger)
+    return RulerStroke(ends, guides, snapped, finger)
+}
+
+/** Where an end the finger pushed past the landing point lies along the ruler, and the feature it snapped to. */
+private class PushedEnd(
+    val along: Double,
+    val feature: Double?,
+)
+
+/** The end at [fingerAlong], the furthest the finger reached on its side, or null when it never went that way. */
+private fun pushedEnd(
+    fingerAlong: Double?,
+    lineAcross: Double,
+    features: List<Pair<RulerCoordinates, Point>>,
+    tolerance: Float,
+): PushedEnd? {
+    if (fingerAlong == null) return null
+    val feature = endFeature(fingerAlong, lineAcross, features, tolerance)
+    return PushedEnd(feature ?: fingerAlong, feature)
 }
 
 /**
