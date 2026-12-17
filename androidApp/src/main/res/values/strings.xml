@@ -90,7 +90,6 @@
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
-    <string name="editor_brush_options">Open brush settings</string>
     <string name="editor_snap">Snap</string>
     <string name="editor_snap_layers">Layers</string>
     <string name="editor_snap_layers_description">Snap to layers</string>
@@ -171,7 +170,6 @@
     <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_template_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_crop_open">Apply or cancel the crop first</string>
-    <string name="editor_brush_size_description">Brush size %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Delete %d layer</item>
         <item quantity="other">Delete %d layers</item>

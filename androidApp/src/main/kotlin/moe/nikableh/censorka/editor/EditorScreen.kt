@@ -1124,10 +1124,7 @@ private fun ReadyChrome(
 
                         else -> {
                             BrushOptionsRow(
-                                brush = state.brush,
-                                imageSize = state.document.imageSize,
                                 snapToLayers = state.snapToLayers,
-                                onBrushOptionsClick = actions.onStyleClick,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
                                 modifier = Modifier.fillMaxWidth(),
                                 ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
