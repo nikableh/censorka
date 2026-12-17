@@ -81,6 +81,8 @@
     <string name="editor_pixels" translatable="false">%1$d px</string>
     <string name="aspect_four_three" translatable="false">4:3</string>
     <string name="aspect_sixteen_nine" translatable="false">16:9</string>
+    <string name="aspect_three_four" translatable="false">3:4</string>
+    <string name="aspect_nine_sixteen" translatable="false">9:16</string>
     <string name="colour_hex" translatable="false">#%1$06X</string>
     <string name="editor_close_image">Close image</string>
     <string name="editor_undo">Undo</string>
@@ -321,6 +323,8 @@
     <string name="crop_straighten">Straighten</string>
     <string name="crop_aspect_free">Free</string>
     <string name="crop_aspect_original">Original</string>
+    <string name="crop_aspect_to_portrait">Turn to portrait</string>
+    <string name="crop_aspect_to_landscape">Turn to landscape</string>
     <string name="crop_turn_left">Turn left 90 degrees</string>
     <string name="crop_turn_right">Turn right 90 degrees</string>
     <string name="crop_flip_horizontal">Flip horizontally</string>

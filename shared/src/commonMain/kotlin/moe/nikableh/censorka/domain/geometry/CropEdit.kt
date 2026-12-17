@@ -13,9 +13,11 @@ import kotlin.math.sin
  * One crop and straighten session in progress, frame 12. Every button acts on the image as shown, and the result is
  * written back in [ImageTransform]'s order (flips, turns, straighten, crop).
  *
- * [frame] is the crop the user asked for, in oriented image pixels. [crop] is that frame shrunk about its centre until
- * it fits inside the straightened image, so the output never has empty corners, and straightening back to 0 gives the
- * asked frame again.
+ * [frame] is the frame a ratio is cut from, in oriented image pixels: the session's start, the last drag or the last
+ * turn of a ratio between landscape and portrait. Picking a ratio leaves it, so switching ratios never shrinks the
+ * frame. [askedFrame] is that frame cut to the ratio, and [crop] is the asked frame shrunk about its centre until it fits
+ * inside the straightened image, so the output never has empty corners, and straightening back to 0 gives the asked
+ * frame again.
  */
 data class CropEdit(
     val imageSize: ImageSize,
@@ -28,8 +30,11 @@ data class CropEdit(
 ) {
     val orientedSize: ImageSize get() = orientedSize(imageSize, quarterTurns)
 
+    /** [frame] cut to the aspect ratio. */
+    val askedFrame: Rect get() = aspectRatio?.let { frame.centredWithRatio(it) } ?: frame
+
     /** The crop Apply records, in oriented image pixels. */
-    val crop: Rect get() = fitCropToImage(frame, orientedSize, straightenDegrees)
+    val crop: Rect get() = fitCropToImage(askedFrame, orientedSize, straightenDegrees)
 
     /** Width over height that crop drags keep, or null for Free. */
     val aspectRatio: Float? get() = aspect.ratio(orientedSize, frame)
@@ -56,14 +61,23 @@ data class CropEdit(
     /** Turns the shown image 90 degrees clockwise. The frame turns with it. */
     fun turnedRight(): CropEdit {
         val h = orientedSize.height.toFloat()
-        return copy(quarterTurns = (quarterTurns + 1).mod(4), frame = Rect(h - frame.bottom, frame.left, h - frame.top, frame.right))
+        val f = turningFrame
+        return copy(quarterTurns = (quarterTurns + 1).mod(4), frame = Rect(h - f.bottom, f.left, h - f.top, f.right))
     }
 
     /** Turns the shown image 90 degrees counterclockwise. */
     fun turnedLeft(): CropEdit {
         val w = orientedSize.width.toFloat()
-        return copy(quarterTurns = (quarterTurns + 3).mod(4), frame = Rect(frame.top, w - frame.right, frame.bottom, w - frame.left))
+        val f = turningFrame
+        return copy(quarterTurns = (quarterTurns + 3).mod(4), frame = Rect(f.top, w - f.right, f.bottom, w - f.left))
     }
+
+    /**
+     * The frame a quarter turn carries. A square frame on a square image has no way of its own for a ratio to follow,
+     * so it turns as cut, and a 4:3 cut lies portrait after the turn.
+     */
+    private val turningFrame: Rect
+        get() = if (frame.width == frame.height && orientedSize.width == orientedSize.height) askedFrame else frame
 
     /**
      * Mirrors the shown image left to right. After an odd number of turns that is a vertical flip of the source, and
@@ -97,10 +111,31 @@ data class CropEdit(
         return copy(straightenDegrees = degrees.coerceIn(-max, max) + 0f)
     }
 
-    /** Free keeps the frame. A ratio cuts the largest frame of that ratio out of the middle of the current one. */
-    fun withAspect(preset: AspectPreset): CropEdit {
-        val ratio = preset.ratio(orientedSize, frame) ?: return copy(aspect = preset)
-        return copy(aspect = preset, frame = frame.centredWithRatio(ratio))
+    /**
+     * A ratio cuts the largest frame of it out of the middle of [frame], and Free keeps the frame as cut. A second tap on
+     * the picked 4:3 or 16:9 turns the frame between landscape and portrait, as [turnedAspect] says.
+     */
+    fun withAspect(preset: AspectPreset): CropEdit =
+        when {
+            preset == aspect && preset.turns -> turnedAspect()
+            preset == AspectPreset.Free -> copy(aspect = preset, frame = askedFrame)
+            else -> copy(aspect = preset)
+        }
+
+    /**
+     * The largest frame of the picked ratio lying the other way that fits in the image, about the frame's centre and
+     * moved inside where it would cross an edge, so repeated taps never shrink the frame.
+     */
+    private fun turnedAspect(): CropEdit {
+        val ratio = 1f / (aspectRatio ?: return this)
+        val width = orientedSize.width.toFloat()
+        val height = orientedSize.height.toFloat()
+        val w = min(width, height * ratio)
+        val h = min(height, width / ratio)
+        val centre = askedFrame.center
+        val left = max(min(centre.x - w / 2f, width - w), 0f)
+        val top = max(min(centre.y - h / 2f, height - h), 0f)
+        return copy(frame = Rect(left, top, left + w, top + h))
     }
 
     /** A crop drag ended on [rect]. A rect that is not finite or keeps no image changes nothing. */
@@ -110,7 +145,7 @@ data class CropEdit(
      * What a drag to [rect] would crop, for drawing it live: kept inside the image, cut to the aspect ratio and fitted
      * inside the straightened image, the same as [withFrame] then [crop]. Null when [rect] keeps no image.
      */
-    fun constrained(rect: Rect): Rect? = constrainedFrame(rect)?.let { fitCropToImage(it, orientedSize, straightenDegrees) }
+    fun constrained(rect: Rect): Rect? = constrainedFrame(rect)?.let { copy(frame = it).crop }
 
     /** The image as opened: no turns, flips, straighten or crop. */
     fun reset(): CropEdit = CropEdit(imageSize)
@@ -149,6 +184,9 @@ data class CropEdit(
         }
     }
 }
+
+/** 4:3 and 16:9, which a second tap turns between landscape and portrait. */
+private val AspectPreset.turns: Boolean get() = this == AspectPreset.FourThree || this == AspectPreset.SixteenNine
 
 /** A crop is at least this many pixels each way. */
 const val MIN_CROP_SIZE: Float = 1f
@@ -263,7 +301,7 @@ private fun Rect.isWhole(size: ImageSize): Boolean =
         abs(right - size.width) < WHOLE_TOLERANCE &&
         abs(bottom - size.height) < WHOLE_TOLERANCE
 
-/** The largest rect of [ratio] centred in this one. */
+/** The largest rect of [ratio] centred in this one. A rect already of that ratio comes back unchanged. */
 private fun Rect.centredWithRatio(ratio: Float): Rect {
     val w: Float
     val h: Float
@@ -274,11 +312,15 @@ private fun Rect.centredWithRatio(ratio: Float): Rect {
         w = width
         h = width / ratio
     }
+    if (abs(w - width) < CUT_TOLERANCE && abs(h - height) < CUT_TOLERANCE) return this
     val centre = center
     return Rect(centre.x - w / 2f, centre.y - h / 2f, centre.x + w / 2f, centre.y + h / 2f)
 }
 
 private const val EPSILON = 1e-9
+
+/** A stored crop cut to a ratio before reads back a few float steps off it, in pixels, which is no new cut. */
+private const val CUT_TOLERANCE = 1e-2f
 
 /** Float rounding of a stored crop that was fitted before can ask for a shrink this small, which is no shrink. */
 private const val FIT_TOLERANCE = 1e-4

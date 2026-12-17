@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerKind
@@ -16,6 +16,7 @@ import moe.nikableh.censorka.domain.document.PaletteColour
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.label
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.ui.editor.EditorLoadFailure
 import moe.nikableh.censorka.ui.editor.HistoryRow
@@ -109,7 +110,7 @@ fun Layer.styleDetail(): String =
 @Composable
 private fun ImageTransform.detail(): String {
     val parts = mutableListOf<String>()
-    if (crop != null) parts += aspect.text()
+    if (crop != null) parts += aspect.label(crop).text()
     if (quarterTurns.mod(4) != 0) parts += stringResource(R.string.history_turned)
     if (flipHorizontal || flipVertical) parts += stringResource(R.string.history_flipped)
     if (straightenDegrees != 0f) {
@@ -122,14 +123,17 @@ private fun ImageTransform.detail(): String {
     return parts.joinToString(", ").capitalized()
 }
 
+/** A ratio as history names it, "3:4, straightened 2°". The crop chips share the ratios' text. */
 @Composable
-private fun AspectPreset.text(): String =
+fun AspectLabel.text(): String =
     when (this) {
-        AspectPreset.Free -> stringResource(R.string.aspect_free)
-        AspectPreset.Original -> stringResource(R.string.aspect_original)
-        AspectPreset.Square -> stringResource(R.string.aspect_square)
-        AspectPreset.FourThree -> stringResource(R.string.aspect_four_three)
-        AspectPreset.SixteenNine -> stringResource(R.string.aspect_sixteen_nine)
+        AspectLabel.Free -> stringResource(R.string.aspect_free)
+        AspectLabel.Original -> stringResource(R.string.aspect_original)
+        AspectLabel.Square -> stringResource(R.string.aspect_square)
+        AspectLabel.FourThree -> stringResource(R.string.aspect_four_three)
+        AspectLabel.ThreeFour -> stringResource(R.string.aspect_three_four)
+        AspectLabel.SixteenNine -> stringResource(R.string.aspect_sixteen_nine)
+        AspectLabel.NineSixteen -> stringResource(R.string.aspect_nine_sixteen)
     }
 
 /** The two lines of a history row. */

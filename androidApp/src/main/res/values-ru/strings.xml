@@ -327,6 +327,8 @@
     <string name="crop_straighten">Выравнивание</string>
     <string name="crop_aspect_free">Свободно</string>
     <string name="crop_aspect_original">Исходные</string>
+    <string name="crop_aspect_to_portrait">Сделать вертикальной</string>
+    <string name="crop_aspect_to_landscape">Сделать горизонтальной</string>
     <string name="crop_turn_left">Повернуть влево на 90 градусов</string>
     <string name="crop_turn_right">Повернуть вправо на 90 градусов</string>
     <string name="crop_flip_horizontal">Отразить по горизонтали</string>

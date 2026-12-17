@@ -336,6 +336,11 @@ object EditorFixtures {
         CropState(CropEdit(imageSize, straightenDegrees = -2.5f, frame = Rect(60f, 80f, 656f, 876f)))
     }
 
+    /** Frame 12b: 4:3 picked on the portrait receipt, so the frame and the chip lie portrait and read 3:4. */
+    val cropTurned: CropState by lazy {
+        CropState(CropEdit(imageSize).withAspect(AspectPreset.FourThree))
+    }
+
     private fun Document.template(
         id: String,
         name: String,

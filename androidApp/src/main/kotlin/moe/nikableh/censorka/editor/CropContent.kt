@@ -1,9 +1,11 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -47,16 +49,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -71,7 +77,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.label
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
@@ -240,7 +248,7 @@ private fun ColumnScope.CropControls(
     Spacer(Modifier.height(Spacing.s2))
     StraightenSlider(degrees, actions.onStraightenChange)
     Spacer(Modifier.height(Spacing.s12))
-    AspectRow(crop.edit.aspect, actions.onAspectSelect)
+    AspectRow(crop.edit.aspect, crop.rect, actions.onAspectSelect)
     Spacer(Modifier.height(Spacing.s14))
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(
@@ -322,9 +330,11 @@ private fun StraightenSlider(
     )
 }
 
+/** The ratio chips. The picked one reads the way [frame] lies, so a second tap on 4:3 or 16:9 shows 3:4 or 9:16. */
 @Composable
 private fun AspectRow(
     selected: AspectPreset,
+    frame: CropRect,
     onSelect: (AspectPreset) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -338,31 +348,49 @@ private fun AspectRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AspectPreset.entries.forEach { preset ->
-                AspectChip(preset.label(), preset == selected) { onSelect(preset) }
+                val on = preset == selected
+                AspectChip(preset.label(if (on) frame else null), on) { onSelect(preset) }
             }
         }
     }
 }
 
 @Composable
-private fun AspectPreset.label(): String =
-    stringResource(
-        when (this) {
-            AspectPreset.Free -> R.string.crop_aspect_free
-            AspectPreset.Original -> R.string.crop_aspect_original
-            AspectPreset.Square -> R.string.aspect_one_one
-            AspectPreset.FourThree -> R.string.aspect_four_three
-            AspectPreset.SixteenNine -> R.string.aspect_sixteen_nine
-        },
-    )
+private fun AspectLabel.chipText(): String =
+    when (this) {
+        AspectLabel.Free -> stringResource(R.string.crop_aspect_free)
+        AspectLabel.Original -> stringResource(R.string.crop_aspect_original)
+        AspectLabel.Square -> stringResource(R.string.aspect_one_one)
+        else -> text()
+    }
 
-/** `components.chip` in its pressed and plain looks, as frame 12 draws the ratios. */
+/** Which way a chip that turns lies, or null for a ratio that has no way. */
+private val AspectLabel.portrait: Boolean?
+    get() =
+        when (this) {
+            AspectLabel.FourThree, AspectLabel.SixteenNine -> false
+            AspectLabel.ThreeFour, AspectLabel.NineSixteen -> true
+            AspectLabel.Free, AspectLabel.Original, AspectLabel.Square -> null
+        }
+
+/**
+ * `components.chip` in its pressed and plain looks, as frame 12 draws the ratios. 4:3 and 16:9 lead with the way they
+ * lie, so a chip keeps its width when it turns, and the picked one says what a second tap does.
+ */
 @Composable
 private fun AspectChip(
-    text: String,
+    label: AspectLabel,
     on: Boolean,
     onClick: () -> Unit,
 ) {
+    val portrait = label.portrait
+    val turnLabel =
+        when {
+            !on || portrait == null -> null
+            portrait -> stringResource(R.string.crop_aspect_to_landscape)
+            else -> stringResource(R.string.crop_aspect_to_portrait)
+        }
+    val shape = CensorkaTheme.extras.chip
     val border =
         when {
             !on -> MaterialTheme.colorScheme.outlineVariant
@@ -370,19 +398,31 @@ private fun AspectChip(
             else -> MaterialTheme.colorScheme.primary
         }
     Surface(
-        onClick = onClick,
         modifier =
             Modifier
                 .minimumInteractiveComponentSize()
                 .height(Sizes.control)
-                .semantics { selected = on },
-        shape = CensorkaTheme.extras.chip,
+                .semantics { selected = on }
+                .clip(shape)
+                .clickable(onClickLabel = turnLabel, onClick = onClick),
+        shape = shape,
         color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,
         contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(Strokes.hairline, border),
     ) {
-        Box(Modifier.padding(horizontal = Spacing.s14), contentAlignment = Alignment.Center) {
-            Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Row(
+            modifier = Modifier.padding(horizontal = Spacing.s14),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (portrait != null) {
+                Icon(
+                    painterResource(if (portrait) R.drawable.ic_orientation_portrait else R.drawable.ic_orientation_landscape),
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSizes.xsmall),
+                )
+            }
+            Text(text = label.chipText(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
@@ -496,6 +536,11 @@ private fun CropCanvas(
     var live by remember { mutableStateOf<CropRect?>(null) }
     // A new frame from the ViewModel ends any drawn drag, such as one that a turn arrived in the middle of
     LaunchedEffect(crop) { live = null }
+    val motion = remember { CropMotion() }
+    val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+    motion.follow(crop.edit, animate = motionScale > 0f)
+    val progress = motion.progress
+    LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = TurnEasing)) }
     val currentCrop by rememberUpdatedState(crop)
     val currentOnRectChange by rememberUpdatedState(onRectChange)
     val density = LocalDensity.current
@@ -544,12 +589,21 @@ private fun CropCanvas(
             },
     ) {
         val area = ScreenRect(inset, inset, size.width - inset, size.height - inset)
+        motion.area = area
         val fit = CropFit.of(area, crop.orientedSize)
         if (source != null) {
-            drawOutputImage(source, imageSize, sourceToCropScreen(imageSize, crop, fit), FilterQuality.Medium)
+            val matrix = sourceToCropScreen(imageSize, crop, fit, motion.current(), area.center)
+            drawOutputImage(source, imageSize, matrix, FilterQuality.Medium)
         }
         val shown = live?.let { crop.edit.constrained(it) } ?: crop.rect
-        drawCropFrame(fit.toScreen(shown))
+        val alpha = motion.frameAlpha()
+        if (alpha < 1f) {
+            drawContext.canvas.saveLayer(ScreenRect(Offset.Zero, size), Paint().apply { this.alpha = alpha })
+            drawCropFrame(fit.toScreen(shown))
+            drawContext.canvas.restore()
+        } else {
+            drawCropFrame(fit.toScreen(shown))
+        }
     }
 }
 
@@ -557,11 +611,16 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.awa
     while (awaitPointerEvent().changes.any { it.pressed }) Unit
 }
 
-/** Source pixels to the crop canvas: flips, turns and straighten of the session, without its crop. */
+/**
+ * Source pixels to the crop canvas: flips, turns and straighten of the session, without its crop, then [motion] about
+ * [centre] while a turn or flip animates.
+ */
 private fun sourceToCropScreen(
     imageSize: ImageSize,
     crop: CropState,
     fit: CropFit,
+    motion: ImageMotion,
+    centre: Offset,
 ): Matrix {
     val transform = crop.transform.copy(crop = null)
 
@@ -570,7 +629,7 @@ private fun sourceToCropScreen(
         y: Float,
     ): Offset {
         val oriented = sourceToOutput(Point(x, y), imageSize, transform)
-        return fit.toScreen(Offset(oriented.x, oriented.y))
+        return motion.apply(fit.toScreen(Offset(oriented.x, oriented.y)), centre)
     }
     val origin = map(0f, 0f)
     val unitX = map(1f, 0f) - origin
