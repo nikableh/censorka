@@ -108,7 +108,7 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title |  |
 | labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history | 12 sp at 650 instead of 11 sp at 500 |
 | monoSmall | 13 / 20, mono | 500 | 0 | ext.monoSmall | Zoom and angle chip, eyedropper hex readout, X Y W H in the adjust panel |  |
-| monoMedium | 14 / 20, mono | 500 | 0 | ext.monoMedium | Values next to labels (60%, 24 px, 90), adjust step, commit hash |  |
+| monoMedium | 14 / 20, mono | 500 | 0 | ext.monoMedium | Values next to labels (60%, 5%, 90), adjust step, commit hash |  |
 | monoLarge | 16 / 24, mono | 500 | 0 | ext.monoLarge | File name on Export, ruler angle chip, crop angle, hex input, match angle readout |  |
 | monoDisplay | 18 / 24, mono | 500 | 0 | ext.monoDisplay | Snap readout while rotating the ruler | Own style: the only readout read mid gesture, over the photo |
 <!-- type:end -->
@@ -128,7 +128,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | chip | 14 | ext.chip | Chips, stepper keys, layer pill, ruler angle chip | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
 | large | 16 | large | Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool, lead tile in start cards |  |
 | largeIncreased | 20 | largeIncreased | Menus, banners, square export actions, ends of settings groups, redaction style button |  |
-| panel | 24 | ext.panel | Style cards, adjust panel, Export cards, brush preview | Own token: large 16 plus 8 padding, so inner tiles stay concentric |
+| panel | 24 | ext.panel | Style cards, adjust panel, Export cards | Own token: large 16 plus 8 padding, so inner tiles stay concentric |
 | extraLarge | 28 | extraLarge | Dialogs, start screen cards, About icon |  |
 | extraLargeIncreased | 32 | extraLargeIncreased | Top corners of bottom sheets |  |
 | full | half the shorter side | CircleShape or RoundedCornerShape(50) | Buttons, icon buttons, toolbar, strips, badges, pills, switch, radio |  |
@@ -283,7 +283,6 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; meta: `typography.bodySmall` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`, or a 52 by 70 thumbnail at `shape.medium`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52; thumbnailHeight: 70 |
 | emptyState | art: 200 dp, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
-| brushPreview | height: 80; shape: `shape.panel` |
 | colourPicker | squareHeight: 160; squareShape: `shape.large`; knob: 24; knobRing: `stroke.thick` `overlay.paper` with a `stroke.hairline` `overlay.ink` keyline; hueTrack: `components.slider.track`; pairWidth: 72; pairHeight: `size.controlLarge`; pairShape: `shape.medium` |
 | readoutPill | height: `size.pill`; shape: `shape.full`; container: `overlay.pill`; comparePadding: `spacing.10` start, `spacing.14` end; eyedropperPadding: `spacing.6` start, `spacing.12` end; gap: `spacing.8`; swatch: 20 |
 | loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; crosshair: 28; crosshairWidth: `stroke.regular`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper |
@@ -355,7 +354,7 @@ The colour scheme fills every slot in the colour table. Light `tertiaryFixed` an
 Each row folds a stray value into a token or gives a hard-coded value its token name. Helpers are the functions and blocks in `gen.mjs`, frames are the files in `out/` (each in a light and a dark version). Rows marked grows can push content; check the frame after the change. `gen.mjs` now draws every frame with these values; the frames column lists the frames each row changed.
 
 <!-- migration:start -->
-66 rows: 51 fold a stray value into a token (701 counted uses across the light and dark frames), 15 only give an existing value its token name. Uses count style declarations in the rendered frames; rows without a count need a helper edit that the counter cannot see.
+64 rows: 49 fold a stray value into a token (695 counted uses across the light and dark frames), 15 only give an existing value its token name. Uses count style declarations in the rendered frames; rows without a count need a helper edit that the counter cannot see.
 
 | ID | From | To | Change | Helpers in the generator | Frames (light and dark) | Uses |
 |---|---|---|---|---|---|---|
@@ -409,7 +408,6 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | P3 | 15 start and 14 end padding in the text field, label box at 11 | `spacing.16` both sides, label box at 12 | value, grows. Check fit | field() | LayerRename, RulerAngle, TemplateSave | 6 |
 | P4 | 18 side padding on text-only 44 dp buttons | `spacing.20` | value, grows. Check fit | btnOut on the start cards, tplRow Apply, priBtn | StartCrash, StartRestore, StartRestoreFailed, TemplateApplied, TemplateMenu, TemplateOffer, Templates | 14 |
 | P5 | Buttons with a leading icon at 12/16, 12/18, 18/18 | `spacing.14` start, `spacing.20` end | value, grows. Check fit | layersSheet Save as template, SelectEdit Fill, footer Delete | LayerMenu, LayerRename, Layers, SelectEdit, TemplateSave | 26 |
-| P6 | 18 above the tip group and the switch row in the Brush sheet | `spacing.20` | value, grows. Check fit: Brush sheet content fills its 454 px exactly after P6 and Z1 | 4 Brush settings | Brush | 4 |
 | P8 | 12 between check slot and label in snap menu options | `spacing.14`, like the other menus | value, grows. Check fit | 45 RulerSnapMenu opt() | RulerSnapMenu |  |
 | P9 | 20 above the actions of the overwrite dialog | `spacing.24` | value, grows. Check fit | 25 ExportOverwrite | ExportOverwrite |  |
 | P10 | 10 top and bottom padding in the Export warning banner | `spacing.14`, like the info banner | value, grows. Check fit: Export with the banner: Save copy is in the page flow and ends at 824, so the bottom inset is 20 instead of 28. Nothing is cut and nothing passes 844. Keeping the full 28 needs the page to be 852 high, which means it scrolls like Settings | exportPage warn banner | Export | 2 |
@@ -417,7 +415,6 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | P12 | Icon gap 8 in the start screen 56 dp buttons | `spacing.8`, as in `components.buttonLarge` | name only | Start screen big() | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed |  |
 | P13 | 20 side padding on the Export page | `layout.screenMargin` (16), like Settings | value, grows. Check fit: Content gets 8 dp wider | exportPage | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
 | P14 | Start buttons 32 above the bottom edge | `size.bottomInset` (28) | value | Start screen start() | Main, StartCrash, StartNoClip, StartRestore, StartRestoreFailed | 20 |
-| Z1 | 60 high switch row in the Brush sheet | 64 (`size.bar`) | value, grows. Check fit | 4 Brush settings | Brush | 2 |
 | Z2 | 54 high template strip | `size.row` (56); bottom edge moves from 688 to 690, the options row starts at 696 | value, grows. Check fit | Templates block strip() | TemplateApplied, TemplateOffer | 4 |
 | Z3 | 312 wide dialogs | 328 (`components.dialog.width`), left 31 | value, grows. Check fit | 14 Settings theme dialog, 25 ExportOverwrite | ExportOverwrite, SettingsTheme | 4 |
 | Z4 | 44 dp icon slots with no container that touch each other: eye, lock, reorder and more in layer rows | `size.touchTarget` wide slots, the icon stays `icon.medium` | value, grows. Check fit: Four slots grow by 4 (eye, lock, reorder, more), so the space for the layer name and second line drops from 112 to 96 dp. The widest drawn text, 40% in editor, is 77. A name like Account number (about 115) would now be cut with an ellipsis where before it fitted | Layers block sq and the more button | LayerMenu, LayerRename, Layers, TemplateSave |  |

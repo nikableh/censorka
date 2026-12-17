@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Censorka theme",
-    "version": "0.4.0",
-    "date": "2026-12-13",
+    "version": "0.4.1",
+    "date": "2026-12-17",
     "unit": "dp for sizes, sp for type; values in px on the 390 by 844 canvas are 1:1 with dp",
     "baseline": "gen.mjs and its out/ frames after the round 6 migration. The start screens are layout H. The rejected home options A to I are not part of the theme",
     "files": "This file and docs/theme.md are the originals. The design side edits them, and the app side reports a missing value instead of adding one. The scripts that drew the mockup frames and filled the tables (gen.mjs, gen-theme.mjs, inventory.mjs, shoot-theme.ps1) lived in a temporary folder and no longer exist. The app reads only this JSON",
@@ -444,7 +444,7 @@
         "tracking": 0,
         "family": "mono",
         "compose": "ext.monoMedium",
-        "use": "Values next to labels (60%, 24 px, 90), adjust step, commit hash"
+        "use": "Values next to labels (60%, 5%, 90), adjust step, commit hash"
       },
       "monoLarge": {
         "size": 16,
@@ -513,7 +513,7 @@
     "panel": {
       "value": 24,
       "compose": "ext.panel",
-      "use": "Style cards, adjust panel, Export cards, brush preview",
+      "use": "Style cards, adjust panel, Export cards",
       "override": "Own token: large 16 plus 8 padding, so inner tiles stay concentric"
     },
     "extraLarge": {
@@ -1001,10 +1001,6 @@
       "size": 96,
       "shape": "{shape.extraLarge}",
       "border": "{stroke.hairline} {color.outlineVariant}"
-    },
-    "brushPreview": {
-      "height": 80,
-      "shape": "{shape.panel}"
     },
     "colourPicker": {
       "squareHeight": 160,
@@ -2360,26 +2356,6 @@
       ]
     },
     {
-      "id": "P6",
-      "area": "spacing",
-      "from": "18 above the tip group and the switch row in the Brush sheet",
-      "to": "{spacing.20}",
-      "change": "value",
-      "grows": true,
-      "fit": "Brush sheet content fills its 454 px exactly after P6 and Z1",
-      "where": "4 Brush settings",
-      "match": [
-        [
-          "margin-top",
-          "18px"
-        ]
-      ],
-      "uses": 4,
-      "frames": [
-        "Brush"
-      ]
-    },
-    {
       "id": "P8",
       "area": "spacing",
       "from": "12 between check slot and label in snap menu options",
@@ -2490,25 +2466,6 @@
         "StartRestoreFailed"
       ],
       "uses": 20
-    },
-    {
-      "id": "Z1",
-      "area": "size",
-      "from": "60 high switch row in the Brush sheet",
-      "to": "64 ({size.bar})",
-      "change": "value",
-      "grows": true,
-      "where": "4 Brush settings",
-      "match": [
-        [
-          "height",
-          "60px"
-        ]
-      ],
-      "uses": 2,
-      "frames": [
-        "Brush"
-      ]
     },
     {
       "id": "Z2",
