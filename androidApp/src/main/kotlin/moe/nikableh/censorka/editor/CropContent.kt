@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -62,7 +63,6 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -540,7 +540,7 @@ private fun CropCanvas(
     val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     motion.follow(crop.edit, animate = motionScale > 0f)
     val progress = motion.progress
-    LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = TurnEasing)) }
+    LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = LinearEasing)) }
     val currentCrop by rememberUpdatedState(crop)
     val currentOnRectChange by rememberUpdatedState(onRectChange)
     val density = LocalDensity.current
@@ -591,19 +591,15 @@ private fun CropCanvas(
         val area = ScreenRect(inset, inset, size.width - inset, size.height - inset)
         motion.area = area
         val fit = CropFit.of(area, crop.orientedSize)
+        val shown = live?.let { crop.edit.constrained(it) } ?: crop.rect
+        val frame = motion.frame(fit.toScreen(shown))
+        // A squeezed or turning image leaves parts of the frame bare, which must read as the surround, not the canvas
+        if (motion.moving) clipRect(frame.left, frame.top, frame.right, frame.bottom) { drawRect(OverlayColors.mask) }
         if (source != null) {
             val matrix = sourceToCropScreen(imageSize, crop, fit, motion.current(), area.center)
             drawOutputImage(source, imageSize, matrix, FilterQuality.Medium)
         }
-        val shown = live?.let { crop.edit.constrained(it) } ?: crop.rect
-        val alpha = motion.frameAlpha()
-        if (alpha < 1f) {
-            drawContext.canvas.saveLayer(ScreenRect(Offset.Zero, size), Paint().apply { this.alpha = alpha })
-            drawCropFrame(fit.toScreen(shown))
-            drawContext.canvas.restore()
-        } else {
-            drawCropFrame(fit.toScreen(shown))
-        }
+        drawCropFrame(frame)
     }
 }
 
