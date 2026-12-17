@@ -11,8 +11,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
-import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
 import moe.nikableh.censorka.editor.EditorScreen
@@ -84,7 +84,14 @@ class AccessibilityTest {
         selection: SelectionState = SelectionState(),
     ) = check {
         val styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()).takeIf { sheet == EditorSheet.Style }
-        val state = EditorFixtures.ready(EditorFixtures.fourLayers, sheet = sheet, tool = tool, selection = selection, styleSheet = styleSheet)
+        val state =
+            EditorFixtures.ready(
+                EditorFixtures.fourLayers,
+                sheet = sheet,
+                tool = tool,
+                selection = selection,
+                styleSheet = styleSheet,
+            )
         EditorScreen(
             state = state,
             images = remember { EditorFixtures.images(state.document) },
