@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -99,12 +100,16 @@ class EditorViewModel(
     private val templateList: StateFlow<List<Template>> =
         templates.templates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** The latest Settings, for the style sheet's memory. Live while the screen collects [uiState]. */
+    private val currentSettings: StateFlow<Settings?> =
+        settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val uiState: StateFlow<EditorUiState> =
         combine(
             combine(session.onStart { load() }, autosaver.draft, ::Pair),
             controls,
             templateList,
-            settings.settings,
+            currentSettings.filterNotNull(),
             autosaver.lastWriteFailed,
         ) { (session, live), controls, templates, settings, writeFailed ->
             when (session) {
@@ -309,7 +314,7 @@ class EditorViewModel(
     /** The plus in the colour row opens frame 33 on the target's colour. */
     fun onCustomColourClicked() {
         val (style, _) = editableStyle() ?: return
-        val rgb = (style as? RedactionStyle.Solid)?.rgb ?: controls.value.styleMemory.rgb
+        val rgb = (style as? RedactionStyle.Solid)?.rgb ?: styleMemory().rgb
         controls.update { it.copy(dialog = customColourDialog(rgb)) }
     }
 
@@ -1071,22 +1076,36 @@ class EditorViewModel(
                     null
                 }
             }
-        controls.update {
-            it.copy(sheet = sheet, styleMemory = if (opened == null) it.styleMemory else it.styleMemory.remember(opened))
-        }
+        val memory = opened?.let { styleMemory().remember(it) }
+        controls.update { it.copy(sheet = sheet, styleMemory = memory ?: it.styleMemory) }
     }
 
     /**
-     * Closes the open sheet. A Change style sheet records its one step, and the new layer style and the brush go to
-     * Settings once here rather than on every slider move.
+     * Closes the open sheet. A Change style sheet records its one step. The new layer style, the colour and strengths
+     * a style sheet keeps, and the brush go to Settings once here rather than on every slider move.
      */
     private fun leaveSheet() {
         val closing = controls.value
         commitStyleSession()
         when (closing.sheet) {
-            EditorSheet.Style -> closing.newLayerStyle?.let { style -> writeSettings { it.copy(defaultStyle = style) } }
-            EditorSheet.Brush -> closing.brush?.let { brush -> writeSettings { it.copy(defaultBrush = brush) } }
-            else -> Unit
+            EditorSheet.Style, is EditorSheet.LayerStyle -> {
+                val style = closing.newLayerStyle.takeIf { closing.sheet == EditorSheet.Style }
+                val memory = closing.styleMemory
+                if (style != null || memory != null) {
+                    writeSettings { settings ->
+                        val remembered = memory?.writeTo(settings) ?: settings
+                        if (style == null) remembered else remembered.copy(defaultStyle = style)
+                    }
+                }
+            }
+
+            EditorSheet.Brush -> {
+                closing.brush?.let { brush -> writeSettings { it.copy(defaultBrush = brush) } }
+            }
+
+            else -> {
+                Unit
+            }
         }
         controls.update {
             it.copy(
@@ -1104,6 +1123,9 @@ class EditorViewModel(
             }
         }
     }
+
+    /** Null in the controls follows Settings until a style sheet opens. */
+    private fun styleMemory(): StyleMemory = controls.value.styleMemory ?: currentSettings.value?.let(StyleMemory::of) ?: StyleMemory()
 
     private fun currentNewLayerStyle(): RedactionStyle? =
         controls.value.newLayerStyle ?: (uiState.value as? EditorUiState.Ready)?.newLayerStyle
@@ -1138,13 +1160,14 @@ class EditorViewModel(
 
     private fun editStyle(change: (RedactionStyle, StyleMemory) -> RedactionStyle) {
         val (style, session) = editableStyle() ?: return
-        val next = change(style, controls.value.styleMemory)
+        val memory = styleMemory()
+        val next = change(style, memory)
         if (next == style) return
         controls.update {
             if (session == null) {
-                it.copy(newLayerStyle = next, styleMemory = it.styleMemory.remember(next))
+                it.copy(newLayerStyle = next, styleMemory = memory.remember(next))
             } else {
-                it.copy(styleSession = session.edit { layer -> layer.copy(style = next) }, styleMemory = it.styleMemory.remember(next))
+                it.copy(styleSession = session.edit { layer -> layer.copy(style = next) }, styleMemory = memory.remember(next))
             }
         }
     }
@@ -1362,8 +1385,11 @@ class EditorViewModel(
         val brush: Brush? = null,
         /** Null follows Settings until a colour is added. */
         val recentColours: List<Int>? = null,
-        /** The colour and strength a style sheet last had, so switching kinds keeps them, also after a sheet is closed. */
-        val styleMemory: StyleMemory = StyleMemory(),
+        /**
+         * The colour and strengths a style sheet last had, so switching kinds keeps them, also after a sheet is closed.
+         * Null follows Settings until a style sheet opens.
+         */
+        val styleMemory: StyleMemory? = null,
         /** Changes of the open Change style sheet since it opened or last recorded. */
         val styleSession: StyleSession? = null,
         val ruler: RulerState = RulerState(),

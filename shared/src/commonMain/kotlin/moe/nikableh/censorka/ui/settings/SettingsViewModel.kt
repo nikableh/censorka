@@ -37,7 +37,7 @@ class SettingsViewModel(
     private val dialog = MutableStateFlow<SettingsDialog?>(null)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
 
-    /** Keeps the colour and strength while kinds are switched, as the editor's sheet does. */
+    /** Keeps the colour and strengths while kinds are switched, as the editor's sheet does. Set when the sheet opens. */
     private var styleMemory = StyleMemory()
 
     val uiState: StateFlow<SettingsUiState> =
@@ -52,9 +52,9 @@ class SettingsViewModel(
     fun onDefaultFormatClicked() = open(SettingsDialog.DefaultFormat)
 
     fun onDefaultStyleClicked() {
-        val style = uiState.value.settings.defaultStyle
-        styleMemory = styleMemory.remember(style)
-        open(SettingsDialog.DefaultStyle(style))
+        val settings = uiState.value.settings
+        styleMemory = StyleMemory.of(settings)
+        open(SettingsDialog.DefaultStyle(settings.defaultStyle))
     }
 
     fun onDefaultBrushClicked() = open(SettingsDialog.DefaultBrush(uiState.value.settings.defaultBrush))
@@ -64,7 +64,7 @@ class SettingsViewModel(
         val closing = dialog.value
         dialog.value = null
         when (closing) {
-            is SettingsDialog.DefaultStyle -> write { it.copy(defaultStyle = closing.style) }
+            is SettingsDialog.DefaultStyle -> write { styleMemory.writeTo(it).copy(defaultStyle = closing.style) }
             is SettingsDialog.DefaultBrush -> write { it.copy(defaultBrush = closing.brush) }
             else -> Unit
         }

@@ -4,6 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.Strength
 
 @Serializable
 enum class ThemeMode {
@@ -42,7 +43,8 @@ object SnapSteps {
 
 /**
  * Everything in the settings file. The file format lives in `data/settings`, and a change to it bumps
- * [FORMAT_VERSION] and adds a fixture.
+ * [FORMAT_VERSION]. The style fields hold what was last used, in the editor or in Settings, so there are no separate
+ * defaults for them.
  */
 data class Settings(
     val formatVersion: Int = FORMAT_VERSION,
@@ -52,14 +54,20 @@ data class Settings(
     val hapticTickOnSnap: Boolean = true,
     val snapToLayers: Boolean = true,
     val loupe: Boolean = true,
-    /** The style new layers start with. The editor writes it back when its style sheet closes. */
+    /** The style new layers get, as the Redaction style sheet last left it. */
     val defaultStyle: RedactionStyle = RedactionStyle.Solid(),
-    /** The editor writes it back when its brush sheet closes. */
+    /** The brush last used. */
     val defaultBrush: Brush = Brush(),
+    /** The solid colour a style sheet last had, which Solid comes back in. Opaque 0xRRGGBB. */
+    val lastColour: Int = RedactionStyle.BLACK,
+    /** The blur strength a style sheet last had, which Blur comes back at. */
+    val blurStrength: Float = Strength.DEFAULT,
+    /** The pixelate strength a style sheet last had, which Pixelate comes back at. */
+    val pixelateStrength: Float = Strength.DEFAULT,
     /** Picked and custom solid colours, newest first, at most [RecentColours.MAX]. */
     val recentColours: List<Int> = emptyList(),
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 5
+        const val FORMAT_VERSION: Int = 6
     }
 }

@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.settings.DefaultFormat
+import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -106,6 +107,36 @@ class SettingsViewModelTest {
                 assertEquals(RedactionStyle.Solid(0xFFFFFF), repository.state.value.defaultStyle)
                 assertNull(expectMostRecentItem().dialog)
             }
+        }
+
+    @Test
+    fun theSheetStartsFromWhatTheEditorKeptAndWritesItBack() =
+        runTest(dispatcher) {
+            repository.state.value =
+                Settings(defaultStyle = RedactionStyle.SmartFill, lastColour = 0x123456, blurStrength = 0.2f, pixelateStrength = 0.8f)
+            val viewModel = SettingsViewModel(repository)
+            viewModel.uiState.test {
+                awaitItem()
+                dispatcher.scheduler.advanceUntilIdle()
+                viewModel.onDefaultStyleClicked()
+                val shown =
+                    listOf(StyleKind.Blur, StyleKind.Pixelate, StyleKind.Solid).map {
+                        viewModel.onStyleKindSelected(it)
+                        dispatcher.scheduler.advanceUntilIdle()
+                        (viewModel.uiState.value.dialog as SettingsDialog.DefaultStyle).style
+                    }
+                assertEquals(listOf(RedactionStyle.Blur(0.2f), RedactionStyle.Pixelate(0.8f), RedactionStyle.Solid(0x123456)), shown)
+                viewModel.onStyleKindSelected(StyleKind.Blur)
+                viewModel.onStyleStrengthChanged(0.5f)
+                viewModel.onDialogDismissed()
+                dispatcher.scheduler.advanceUntilIdle()
+                cancelAndIgnoreRemainingEvents()
+            }
+            val written = repository.state.value
+            assertEquals(RedactionStyle.Blur(0.5f), written.defaultStyle)
+            assertEquals(0x123456, written.lastColour)
+            assertEquals(0.5f, written.blurStrength)
+            assertEquals(0.8f, written.pixelateStrength)
         }
 
     @Test
