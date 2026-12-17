@@ -16,7 +16,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 2. When it ends, the screen calls one callback in `EditorActions`, and `EditorRoute` passes it to one `EditorViewModel.onXxx()` method
 3. The ViewModel checks the result, without snapping it again, or calls a pure function for a button such as Grow. It records the new `Document` in `History` with a typed `HistoryLabel`. One user action is one step
 4. `Autosaver` holds the one live `Draft` and writes it. The editor and Export both read and change it there
-5. `uiState` is built again from the draft, the editor's controls, the templates and Settings. The Route renders the new document through `PreviewRendering`
+5. `uiState` is built again from the draft, the editor's controls, the templates and Settings. The Route renders the new document through `PreviewRendering`, one render at a time through `latestRenders`
 6. Export renders the same document at full size through the same `RedactionRenderer`, so the preview and the file cannot disagree
 
 ## Where a change goes

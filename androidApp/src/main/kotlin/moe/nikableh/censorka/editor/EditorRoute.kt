@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -20,13 +21,17 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RenderedArea
+import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
@@ -76,13 +81,23 @@ fun EditorRoute(
             if (sourcePath == null || imageSize == null) null else previewRendering.sampler(sourcePath, imageSize)
         }
     DisposableEffect(sampler) { onDispose { sampler?.close() } }
-    // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas
-    val preview by produceState<PreviewImages?>(null, base, sampler, ready?.document) {
+    // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas. A restyle of
+    // the Change style sheet's layer lets the running render land, so the canvas follows the strength slider. Any other
+    // change cancels it, because a committed stroke stays drawn only until the next preview arrives
+    val preview by produceState<PreviewImages?>(null, base, sampler) {
         val bitmap = base ?: return@produceState
         val source = sampler ?: return@produceState
-        val document = ready?.document ?: return@produceState
-        val rendered = previewRendering.render(document, bitmap, source)
-        if (rendered == null) viewModel.onImageUnreadable() else value = rendered
+        var previous: Document? = null
+        snapshotFlow {
+            (state as? EditorUiState.Ready)?.let { it.document to (it.sheet as? EditorSheet.LayerStyle)?.layerId }
+        }.filterNotNull()
+            .distinctUntilChangedBy { it.first }
+            .latestRenders({ (document, restyled) ->
+                val restyle = restyled != null && previous?.without(restyled) == document.without(restyled)
+                previous = document
+                restyle
+            }) { previewRendering.render(it.first, bitmap, source) }
+            .collect { rendered -> if (rendered == null) viewModel.onImageUnreadable() else value = rendered }
     }
     // A selected layer is dragged in Compose over the preview rendered without it, so the move shows at frame rate
     val draggable =
@@ -91,12 +106,18 @@ fun EditorRoute(
             ?.layer
             ?.takeIf { it.edit == Availability.Available }
             ?.id
-    val withoutLayer by produceState<Pair<LayerId, ImageBitmap>?>(null, base, sampler, ready?.document, draggable) {
+    // Keyed on the other layers, so restyling the selected layer does not render this again on every slider step
+    val others =
+        remember(ready?.document, draggable) {
+            val document = ready?.document
+            if (document == null || draggable == null) null else document.without(draggable)
+        }
+    val withoutLayer by produceState<Pair<LayerId, ImageBitmap>?>(null, base, sampler, others, draggable) {
         val bitmap = base ?: return@produceState
         val source = sampler ?: return@produceState
-        val document = ready?.document ?: return@produceState
+        val document = others ?: return@produceState
         val id = draggable ?: return@produceState
-        val rendered = previewRendering.render(document.copy(layers = document.layers.filterNot { it.id == id }), bitmap, source)
+        val rendered = previewRendering.render(document, bitmap, source)
         value = rendered?.let { id to it.redacted.asImageBitmap() }
     }
     // Crop turns and flips the image as it is before any transform, so one render lasts the whole session
@@ -365,3 +386,5 @@ internal fun editorActions(
                 onCancel = viewModel::onCropCancelled,
             ),
     )
+
+private fun Document.without(id: LayerId): Document = copy(layers = layers.filterNot { it.id == id })
