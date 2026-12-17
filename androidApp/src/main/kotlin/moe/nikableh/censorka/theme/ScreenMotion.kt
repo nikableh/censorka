@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 
 /**
- * Screen changes, with the numbers of Android's own activity transitions. Opening is `activity_open_enter.xml` and
- * `activity_open_exit.xml`. Going back follows the system's cross-activity back animation: the leaving screen shrinks
- * to 90% and ends [backMargin] from the side the finger moves to.
+ * Screen changes. Opening has the numbers of Android's own `activity_open_enter.xml` and `activity_open_exit.xml`.
+ * Going back has chosen numbers that copy the look of the system's back animation from memory, not from its source:
+ * the leaving screen shrinks to 90% and ends [backMargin] from the side the finger moves to.
  */
 object ScreenMotion {
     const val OPEN_MILLIS = 450

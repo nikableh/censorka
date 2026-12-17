@@ -45,14 +45,16 @@ internal fun AnimatedContentTransitionScope<*>.openScreen(density: Density): Con
 }
 
 /**
- * The leaving screen shrinks toward the side the finger moves to, [swipeEdge] being a [NavigationEvent] edge, then
- * fades. The screen under it stays still. A gesture seeks this by its progress, so it uses [LinearEasing] to keep pace
- * with the finger. [ClosingCorners] rounds the corners on the same timing.
+ * The leaving screen shrinks toward the side the finger moves to, [swipeEdge] being a [NavigationEvent] edge. The
+ * screen under it stays still. A gesture seeks this by its progress, so it passes [LinearEasing] to keep pace with the
+ * finger, and no fade, which would fade the screen while the finger still holds it. The back button [fades] it out at
+ * the end. [ClosingCorners] rounds the corners on the same timing.
  */
 internal fun AnimatedContentTransitionScope<*>.closeScreen(
     density: Density,
     swipeEdge: Int,
     easing: Easing,
+    fades: Boolean,
 ): ContentTransform {
     val margin = with(density) { ScreenMotion.backMargin.roundToPx() }
     val towards =
@@ -69,9 +71,8 @@ internal fun AnimatedContentTransitionScope<*>.closeScreen(
             slideOutHorizontally(move) { width ->
                 val gap = ((1 - ScreenMotion.BACK_SCALE) / 2 * width).roundToInt()
                 towards * (gap - margin).coerceAtLeast(0)
-            } +
-            fadeOut(fade)
-    return EnterTransition.None togetherWith exit
+            }
+    return EnterTransition.None togetherWith if (fades) exit + fadeOut(fade) else exit
 }
 
 /**

@@ -46,8 +46,8 @@ class ScreenTransitionsTest {
                 backStack = backStack,
                 onBack = { backStack.removeAt(backStack.lastIndex) },
                 transitionSpec = { openScreen(density) },
-                popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing) },
-                predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing) },
+                popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing, fades = true) },
+                predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing, fades = false) },
                 entryProvider =
                     entryProvider {
                         entry<StartKey> { Box(Modifier.fillMaxSize().testTag("start")) }

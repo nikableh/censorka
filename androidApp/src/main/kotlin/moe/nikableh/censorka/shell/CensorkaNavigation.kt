@@ -56,8 +56,8 @@ fun CensorkaNavigation(
         modifier = modifier,
         onBack = back,
         transitionSpec = { openScreen(density) },
-        popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing) },
-        predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing) },
+        popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing, fades = true) },
+        predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing, fades = false) },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
