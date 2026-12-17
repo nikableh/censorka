@@ -184,6 +184,17 @@ class CropEditTest {
     }
 
     @Test
+    fun switchingRatiosNeverShrinksTheFrame() {
+        val ratios = listOf(AspectPreset.FourThree, AspectPreset.SixteenNine, AspectPreset.Square, AspectPreset.Original)
+        for (start in listOf(CropEdit(size), CropEdit(size).withFrame(Rect(100f, 200f, 900f, 800f)).straightened(4f))) {
+            val once = ratios.fold(start) { edit, ratio -> edit.withAspect(ratio) }
+            val often = (1..5).fold(start) { edit, _ -> ratios.fold(edit) { next, ratio -> next.withAspect(ratio) } }
+            assertEquals(once.crop, often.crop)
+            for (ratio in ratios) assertEquals(start.withAspect(ratio).crop, often.withAspect(ratio).crop)
+        }
+    }
+
+    @Test
     fun originalIsTheImageAsShownAfterTurns() {
         val turned = CropEdit(size).turnedRight().withAspect(AspectPreset.Original)
         assertEquals(1440f / 1080f, turned.aspectRatio)

@@ -13,9 +13,10 @@ import kotlin.math.sin
  * One crop and straighten session in progress, frame 12. Every button acts on the image as shown, and the result is
  * written back in [ImageTransform]'s order (flips, turns, straighten, crop).
  *
- * [frame] is the crop the user asked for, in oriented image pixels. [crop] is that frame shrunk about its centre until
- * it fits inside the straightened image, so the output never has empty corners, and straightening back to 0 gives the
- * asked frame again.
+ * [frame] is the frame a ratio is cut from, in oriented image pixels: the session's start or the last drag. Picking a
+ * ratio leaves it, so switching ratios never shrinks the frame. [askedFrame] is that frame cut to the ratio, and [crop]
+ * is the asked frame shrunk about its centre until it fits inside the straightened image, so the output never has empty
+ * corners, and straightening back to 0 gives the asked frame again.
  */
 data class CropEdit(
     val imageSize: ImageSize,
@@ -28,8 +29,11 @@ data class CropEdit(
 ) {
     val orientedSize: ImageSize get() = orientedSize(imageSize, quarterTurns)
 
+    /** [frame] cut to the aspect ratio. */
+    val askedFrame: Rect get() = aspectRatio?.let { frame.centredWithRatio(it) } ?: frame
+
     /** The crop Apply records, in oriented image pixels. */
-    val crop: Rect get() = fitCropToImage(frame, orientedSize, straightenDegrees)
+    val crop: Rect get() = fitCropToImage(askedFrame, orientedSize, straightenDegrees)
 
     /** Width over height that crop drags keep, or null for Free. */
     val aspectRatio: Float? get() = aspect.ratio(orientedSize, frame)
@@ -97,11 +101,9 @@ data class CropEdit(
         return copy(straightenDegrees = degrees.coerceIn(-max, max) + 0f)
     }
 
-    /** Free keeps the frame. A ratio cuts the largest frame of that ratio out of the middle of the current one. */
-    fun withAspect(preset: AspectPreset): CropEdit {
-        val ratio = preset.ratio(orientedSize, frame) ?: return copy(aspect = preset)
-        return copy(aspect = preset, frame = frame.centredWithRatio(ratio))
-    }
+    /** A ratio cuts the largest frame of it out of the middle of [frame], and Free keeps the frame as cut. */
+    fun withAspect(preset: AspectPreset): CropEdit =
+        if (preset == AspectPreset.Free) copy(aspect = preset, frame = askedFrame) else copy(aspect = preset)
 
     /** A crop drag ended on [rect]. A rect that is not finite or keeps no image changes nothing. */
     fun withFrame(rect: Rect): CropEdit = constrainedFrame(rect)?.let { copy(frame = it) } ?: this
@@ -110,7 +112,7 @@ data class CropEdit(
      * What a drag to [rect] would crop, for drawing it live: kept inside the image, cut to the aspect ratio and fitted
      * inside the straightened image, the same as [withFrame] then [crop]. Null when [rect] keeps no image.
      */
-    fun constrained(rect: Rect): Rect? = constrainedFrame(rect)?.let { fitCropToImage(it, orientedSize, straightenDegrees) }
+    fun constrained(rect: Rect): Rect? = constrainedFrame(rect)?.let { copy(frame = it).crop }
 
     /** The image as opened: no turns, flips, straighten or crop. */
     fun reset(): CropEdit = CropEdit(imageSize)
@@ -263,8 +265,9 @@ private fun Rect.isWhole(size: ImageSize): Boolean =
         abs(right - size.width) < WHOLE_TOLERANCE &&
         abs(bottom - size.height) < WHOLE_TOLERANCE
 
-/** The largest rect of [ratio] centred in this one. */
+/** The largest rect of [ratio] centred in this one. A rect already of that ratio comes back unchanged. */
 private fun Rect.centredWithRatio(ratio: Float): Rect {
+    if (abs(width / height / ratio - 1f) < RATIO_TOLERANCE) return this
     val w: Float
     val h: Float
     if (width / height > ratio) {
@@ -279,6 +282,9 @@ private fun Rect.centredWithRatio(ratio: Float): Rect {
 }
 
 private const val EPSILON = 1e-9
+
+/** A stored crop cut to a ratio before reads back a few float steps off it, which is no new cut. */
+private const val RATIO_TOLERANCE = 1e-5f
 
 /** Float rounding of a stored crop that was fitted before can ask for a shrink this small, which is no shrink. */
 private const val FIT_TOLERANCE = 1e-4
