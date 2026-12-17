@@ -6,19 +6,17 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:rotation="-12">
+        android:rotation="-8">
         <path
             android:strokeColor="#000000"
-            android:strokeWidth="4"
-            android:pathData="M39,31h30a8,8 0 0 1 8,8v30a8,8 0 0 1 -8,8h-30a8,8 0 0 1 -8,-8v-30a8,8 0 0 1 8,-8z" />
+            android:strokeWidth="3"
+            android:strokeLineJoin="round"
+            android:pathData="M40,30H61L72.5,41.5V73.5Q72.5,78 68,78H40Q35.5,78 35.5,73.5V34.5Q35.5,30 40,30ZM61,30V38.5Q61,41.5 64,41.5H72.5" />
         <path
             android:fillColor="#000000"
-            android:pathData="M40.5,36.5h27a2.5,2.5 0 0 1 2.5,2.5v0a2.5,2.5 0 0 1 -2.5,2.5h-27a2.5,2.5 0 0 1 -2.5,-2.5v-0a2.5,2.5 0 0 1 2.5,-2.5z" />
+            android:pathData="M43.75,40h13a2.25,2.25 0 0 1 0,4.5h-13a2.25,2.25 0 0 1 0,-4.5zM43.75,48.5h20a2.25,2.25 0 0 1 0,4.5h-20a2.25,2.25 0 0 1 0,-4.5zM43.75,70h11.5a2.25,2.25 0 0 1 0,4.5h-11.5a2.25,2.25 0 0 1 0,-4.5z" />
         <path
             android:fillColor="#000000"
-            android:pathData="M40.5,66.5h16a2.5,2.5 0 0 1 2.5,2.5v0a2.5,2.5 0 0 1 -2.5,2.5h-16a2.5,2.5 0 0 1 -2.5,-2.5v-0a2.5,2.5 0 0 1 2.5,-2.5z" />
-        <path
-            android:fillColor="#000000"
-            android:pathData="M24,46h60v16h-60z" />
+            android:pathData="M29.5,56.5h49v10h-49z" />
     </group>
 </vector>

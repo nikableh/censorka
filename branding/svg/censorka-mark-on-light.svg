@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512" role="img" aria-label="Censorka">
   <title>Censorka</title>
-  <g transform="rotate(-12 54 54)">
-    <rect x="29.75" y="29.75" width="48.5" height="48.5" rx="9.25" fill="#FFFFFF" stroke="#75796C" stroke-width="1.5"/>
-    <rect x="36" y="35" width="36" height="7" rx="3.5" fill="#75796C"/>
-    <rect x="36" y="66" width="23" height="7" rx="3.5" fill="#75796C"/>
-    <rect x="24" y="46" width="60" height="16" fill="#000000"/>
+  <g transform="rotate(-8 54 54)">
+    <path d="M40,30H61L72.5,41.5V73.5Q72.5,78 68,78H40Q35.5,78 35.5,73.5V34.5Q35.5,30 40,30Z" fill="#FFFFFF" stroke="#1A1C16" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M61,30V38.5Q61,41.5 64,41.5H72.5Z" fill="#DDDED1" stroke="#1A1C16" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="41.5" y="40" width="17.5" height="4.5" rx="2.25" fill="#75786C"/>
+    <rect x="41.5" y="48.5" width="24.5" height="4.5" rx="2.25" fill="#75786C"/>
+    <rect x="41.5" y="70" width="16" height="4.5" rx="2.25" fill="#75786C"/>
+    <rect x="29.5" y="56.5" width="49" height="10" fill="#000000"/>
   </g>
 </svg>

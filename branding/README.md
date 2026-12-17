@@ -1,12 +1,14 @@
 # Censorka icon
 
-The icon is a white card with two text lines and a black bar over the middle one, tilted 12 degrees, on lime `#BDEA5F`
+The icon is an outlined page with a folded top right corner, three text lines and a black bar over a fourth line, tilted 8 degrees, on white. The bar runs past both edges of the page. On a dark page the bar is lime `#BDEA5F`
 
 | Colour | Value |
 |---|---|
-| Background | `#BDEA5F` |
-| Card | `#FFFFFF` |
-| Text lines | `#75796C` |
+| Background | `#FFFFFF` |
+| Page | `#FFFFFF` |
+| Outline, 3 units wide | `#1A1C16` |
+| Folded corner | `#DDDED1` |
+| Text lines | `#75786C` |
 | Bar | `#000000` |
 
 ## Which file to use

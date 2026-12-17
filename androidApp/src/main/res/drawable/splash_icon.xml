@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design option F, tilt and land: the card swings from upright to its tilt, then the bar lands at 700 ms and settles by 940 ms -->
+<!-- Design option F, tilt and land: the page swings from upright to its tilt, then the bar lands at 700 ms and settles by 940 ms -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
@@ -11,24 +11,37 @@
             <group
                 android:pivotX="54"
                 android:pivotY="54"
-                android:rotation="-12">
+                android:rotation="-8">
                 <group
-                    android:name="card"
+                    android:name="page"
                     android:pivotX="54"
                     android:pivotY="54"
-                    android:rotation="12"
+                    android:rotation="8"
                     android:scaleX="0.86"
                     android:scaleY="0.86">
                     <path
-                        android:name="cardFill"
+                        android:name="sheet"
                         android:fillAlpha="0"
                         android:fillColor="#FFFFFF"
-                        android:pathData="M39,29h30a10,10 0 0 1 10,10v30a10,10 0 0 1 -10,10h-30a10,10 0 0 1 -10,-10v-30a10,10 0 0 1 10,-10z" />
+                        android:strokeAlpha="0"
+                        android:strokeColor="#1A1C16"
+                        android:strokeWidth="3"
+                        android:strokeLineJoin="round"
+                        android:pathData="M40,30H61L72.5,41.5V73.5Q72.5,78 68,78H40Q35.5,78 35.5,73.5V34.5Q35.5,30 40,30Z" />
+                    <path
+                        android:name="corner"
+                        android:fillAlpha="0"
+                        android:fillColor="#DDDED1"
+                        android:strokeAlpha="0"
+                        android:strokeColor="#1A1C16"
+                        android:strokeWidth="3"
+                        android:strokeLineJoin="round"
+                        android:pathData="M61,30V38.5Q61,41.5 64,41.5H72.5Z" />
                     <path
                         android:name="lines"
                         android:fillAlpha="0"
-                        android:fillColor="#75796C"
-                        android:pathData="M39.5,35h29a3.5,3.5 0 0 1 0,7h-29a3.5,3.5 0 0 1 0,-7zM39.5,50.5h29a3.5,3.5 0 0 1 0,7h-29a3.5,3.5 0 0 1 0,-7zM39.5,66h16a3.5,3.5 0 0 1 0,7h-16a3.5,3.5 0 0 1 0,-7z" />
+                        android:fillColor="#75786C"
+                        android:pathData="M43.75,40h13a2.25,2.25 0 0 1 0,4.5h-13a2.25,2.25 0 0 1 0,-4.5zM43.75,48.5h20a2.25,2.25 0 0 1 0,4.5h-20a2.25,2.25 0 0 1 0,-4.5zM43.75,59.25h18a2.25,2.25 0 0 1 0,4.5h-18a2.25,2.25 0 0 1 0,-4.5zM43.75,70h11.5a2.25,2.25 0 0 1 0,4.5h-11.5a2.25,2.25 0 0 1 0,-4.5z" />
                 </group>
                 <group
                     android:name="bar"
@@ -41,20 +54,26 @@
                         android:name="barFill"
                         android:fillAlpha="0"
                         android:fillColor="#000000"
-                        android:pathData="M24,46h60v16h-60z" />
+                        android:pathData="M29.5,56.5h49v10h-49z" />
                 </group>
             </group>
         </vector>
     </aapt:attr>
 
-    <target android:name="cardFill">
+    <target android:name="sheet">
         <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="150"
-                android:propertyName="fillAlpha"
-                android:valueFrom="0"
-                android:valueTo="1"
-                android:interpolator="@android:anim/linear_interpolator" />
+            <set>
+                <objectAnimator android:duration="150" android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
+                <objectAnimator android:duration="150" android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="corner">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:duration="150" android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
+                <objectAnimator android:duration="150" android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
+            </set>
         </aapt:attr>
     </target>
     <target android:name="lines">
@@ -67,11 +86,11 @@
                 android:interpolator="@android:anim/linear_interpolator" />
         </aapt:attr>
     </target>
-    <target android:name="card">
+    <target android:name="page">
         <aapt:attr name="android:animation">
             <set android:ordering="sequentially">
                 <set>
-                    <objectAnimator android:duration="360" android:propertyName="rotation" android:valueFrom="12" android:valueTo="-3" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="360" android:propertyName="rotation" android:valueFrom="8" android:valueTo="-3" android:interpolator="@interpolator/emphasized_decelerate" />
                     <objectAnimator android:duration="360" android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
                     <objectAnimator android:duration="360" android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
                 </set>
