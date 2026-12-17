@@ -267,6 +267,103 @@ class RegionSnapTest {
     }
 
     @Test
+    fun aSquareGrowsFromWhereTheFingerLandedByItsLongerReach() {
+        val frame = SnapFrame(-30f)
+        val anchor = frame.fromFrame(Point(100f, 100f))
+        // Up and left of the anchor, 40 across and 70 up in the frame
+        val drawn = drawnPrimitive(SelectionShape.Rectangle, anchor, frame.fromFrame(Point(60f, 30f)), frame, square = true)
+        val square = assertIs<RegionPrimitive.Rectangle>(drawn.primitive)
+        assertTrue(square.square)
+        assertEquals(square.width, square.height)
+        assertClose(70f, square.width)
+        assertEquals(-30f, square.rotationDegrees)
+        assertClose(frame.fromFrame(Point(65f, 65f)), square.center)
+
+        val circle = drawnPrimitive(SelectionShape.Ellipse, anchor, frame.fromFrame(Point(190f, 120f)), frame, square = true).primitive
+        assertIs<RegionPrimitive.Ellipse>(circle)
+        assertTrue(circle.square)
+        assertEquals(circle.width, circle.height)
+        assertClose(90f, circle.width)
+        assertClose(frame.fromFrame(Point(145f, 145f)), circle.center)
+    }
+
+    @Test
+    fun aDrawnSquareSnapsItsCornerToTheNearerLine() {
+        // The finger's longer reach is 205 across, so the dragged corner lands at (305, 305), 5 from the edge at x 300
+        // and 3 from the one at y 302
+        val document =
+            Document(
+                size,
+                layers =
+                    listOf(
+                        testLayer(1, region(add(rectangle(300f, 0f, 400f, 50f)))),
+                        testLayer(2, region(add(rectangle(0f, 302f, 50f, 400f)))),
+                    ),
+            )
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        val drawn = drawnPrimitive(SelectionShape.Rectangle, Point(100f, 100f), Point(305f, 292f), upright, targets, 8f, square = true)
+        val square = assertIs<RegionPrimitive.Rectangle>(drawn.primitive)
+        assertTrue(drawn.snapped)
+        assertClose(202f, square.width)
+        assertEquals(square.width, square.height)
+        assertClose(Point(201f, 201f), square.center)
+        val guide = drawn.guides.single()
+        assertClose(302f, guide.start.y)
+        assertClose(302f, guide.end.y)
+    }
+
+    @Test
+    fun aRegionWithASquarePartHasOnlyCornerHandles() {
+        val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, square = true)
+        assertEquals(4, regionHandles(region(add(square)).parts, upright).size)
+        assertEquals(4, regionHandles(region(add(rectangle(0f, 0f, 300f, 20f)), add(square)).parts, upright).size)
+        // A square cut out of a rectangle leaves it free to stretch
+        assertEquals(8, regionHandles(region(add(rectangle(0f, 0f, 300f, 200f)), subtract(square)).parts, upright).size)
+    }
+
+    @Test
+    fun aCornerScalesASquareRegionAboutTheOppositeCorner() {
+        val frame = SnapFrame(20f)
+        val circle = RegionPrimitive.Ellipse(frame.fromFrame(Point(150f, 150f)), 100f, 100f, 20f, square = true)
+        val bar = RegionPrimitive.Rectangle(frame.fromFrame(Point(300f, 110f)), 100f, 20f, 20f)
+        val parts = region(add(circle), add(bar)).parts
+        // The box runs from (100, 100) to (350, 200) in the frame. The finger pulls the bottom right corner 50 across
+        // and 60 down, so the box grows by its longer reach, 60 down on 100, while the top left stays
+        val scaled = resizeRegion(parts, frame, setOf(BoxEdge.Right, BoxEdge.Bottom), frame.fromFrame(Point(400f, 260f)))
+        assertClose(Rect(100f, 100f, 500f, 260f), regionBox(scaled.parts, frame)!!, 0.01f)
+        val grown = assertIs<RegionPrimitive.Ellipse>(scaled.parts[0].primitive)
+        assertEquals(grown.width, grown.height)
+        assertClose(160f, grown.width, 0.01f)
+        assertTrue(grown.square)
+        val stretched = assertIs<RegionPrimitive.Rectangle>(scaled.parts[1].primitive)
+        assertClose(160f, stretched.width, 0.01f)
+        assertClose(32f, stretched.height, 0.01f)
+
+        // Dragged past the opposite corner it stops where the bar keeps 1 pixel, still in proportion
+        val crossed = resizeRegion(parts, frame, setOf(BoxEdge.Left, BoxEdge.Top), frame.fromFrame(Point(900f, 900f)))
+        val floor = assertIs<RegionPrimitive.Rectangle>(crossed.parts[1].primitive)
+        assertClose(MIN_LAYER_SIZE, floor.height, 0.01f)
+        assertClose(5f, floor.width, 0.01f)
+        assertClose(Point(350f, 200f), Point(regionBox(crossed.parts, frame)!!.right, regionBox(crossed.parts, frame)!!.bottom), 0.01f)
+
+        // A side alone changes nothing
+        assertEquals(parts, resizeRegion(parts, frame, setOf(BoxEdge.Right), frame.fromFrame(Point(400f, 150f))).parts)
+    }
+
+    @Test
+    fun aSquareCornerSnapsToTheNearerLineAndTheOtherSideFollows() {
+        val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(0f, 0f, 50f, 157f))))))
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        val square = region(add(RegionPrimitive.Rectangle(Point(150f, 150f), 100f, 100f, square = true))).parts
+        // The top left corner pulled to (52, 52) is 2 from the edge at x 50, and the top follows it to y 50
+        val snapped = resizeRegion(square, upright, setOf(BoxEdge.Left, BoxEdge.Top), Point(52f, 52f), targets, 8f)
+        assertTrue(snapped.snapped)
+        assertClose(Rect(50f, 50f, 200f, 200f), regionBox(snapped.parts, upright)!!, 0.01f)
+        val result = assertIs<RegionPrimitive.Rectangle>(snapped.parts.single().primitive)
+        assertEquals(result.width, result.height)
+    }
+
+    @Test
     fun aPolygonCornerSnapsOnEachAxis() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(300f, 100f, 400f, 200f))))))
         val targets = snapTargetsIn(document, upright, exclude = null)

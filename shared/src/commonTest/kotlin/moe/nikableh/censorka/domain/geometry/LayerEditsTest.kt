@@ -954,6 +954,24 @@ class LayerEditsTest {
         return ((moved.x - a.x) * nx + (moved.y - a.y) * ny).toFloat()
     }
 
+    @Test
+    fun growAndShrinkKeepASquareSquare() {
+        val square = RegionPrimitive.Rectangle(Point(50f, 50f), 30f, 30f, 15f, square = true)
+        val circle = RegionPrimitive.Ellipse(Point(150f, 50f), 30f, 30f, square = true)
+        for (amount in listOf(2f, -2f, -20f)) {
+            for (primitive in square.grown(amount) + circle.grown(amount)) {
+                val (width, height) =
+                    when (primitive) {
+                        is RegionPrimitive.Rectangle -> primitive.width to primitive.height
+                        is RegionPrimitive.Ellipse -> primitive.width to primitive.height
+                        else -> fail("Expected a rectangle or ellipse")
+                    }
+                assertEquals(width, height)
+                assertTrue(primitive.square)
+            }
+        }
+    }
+
     private companion object {
         const val CASES = 300
     }

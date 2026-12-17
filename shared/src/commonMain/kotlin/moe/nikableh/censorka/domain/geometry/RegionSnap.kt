@@ -168,7 +168,9 @@ fun snapTargetsIn(
 
 /**
  * A rectangle or ellipse dragged from [anchor] to [finger], upright in [frame]. With [targets] from
- * [snapTargetsIn] in the same frame, each edge snaps on its own within [tolerance] image pixels.
+ * [snapTargetsIn] in the same frame, each edge snaps on its own within [tolerance] image pixels. A [square], or a
+ * circle that fills one, grows from [anchor] with its side the longer of the finger's two distances, and snaps the
+ * finger's corner to the line nearer to it, the other side following.
  */
 fun drawnPrimitive(
     shape: SelectionShape,
@@ -177,20 +179,100 @@ fun drawnPrimitive(
     frame: SnapFrame,
     targets: SnapTargets? = null,
     tolerance: Float = 0f,
+    square: Boolean = false,
 ): PrimitiveSnap {
     require(shape == SelectionShape.Rectangle || shape == SelectionShape.Ellipse) { "Only rectangles and ellipses are dragged out" }
-    val box = Rect.of(listOf(frame.toFrame(anchor), frame.toFrame(finger)))
-    val snap = targets?.let { snapResize(box, BoxEdge.entries.toSet(), it.near(box, tolerance), tolerance) }
-    val result = snap?.box ?: box
-    val center = frame.fromFrame(result.center)
+    val from = frame.toFrame(anchor)
+    val to = frame.toFrame(finger)
+    val (center, width, height, snap) =
+        if (square) {
+            val corner = Corner(from, if (to.x < from.x) -1f else 1f, if (to.y < from.y) -1f else 1f, 1f, 1f)
+            val scaled = corner.scaledTo(to, 0f, targets, tolerance)
+            val side = scaled.scale
+            Drawn(Point(from.x + corner.signX * side / 2f, from.y + corner.signY * side / 2f), side, side, scaled.snap)
+        } else {
+            val box = Rect.of(listOf(from, to))
+            val snap = targets?.let { snapResize(box, BoxEdge.entries.toSet(), it.near(box, tolerance), tolerance) }
+            val result = snap?.box ?: box
+            Drawn(result.center, result.width, result.height, snap)
+        }
     val primitive =
         if (shape == SelectionShape.Rectangle) {
-            RegionPrimitive.Rectangle(center, result.width, result.height, frame.degrees)
+            RegionPrimitive.Rectangle(frame.fromFrame(center), width, height, frame.degrees, square)
         } else {
-            RegionPrimitive.Ellipse(center, result.width, result.height, frame.degrees)
+            RegionPrimitive.Ellipse(frame.fromFrame(center), width, height, frame.degrees, square)
         }
     return PrimitiveSnap(primitive, snap?.guides.orEmpty().map { it.fromFrame(frame) }, snap?.snapped == true)
 }
+
+private data class Drawn(
+    val center: Point,
+    val width: Float,
+    val height: Float,
+    val snap: BoxSnap?,
+)
+
+/**
+ * A box in a frame's coordinates that keeps its [width] to [height] ratio, with one corner at [fixed] and the opposite
+ * one [signX] and [signY] away from it, each 1 or -1. Scale 1 is [width] by [height].
+ */
+private class Corner(
+    val fixed: Point,
+    val signX: Float,
+    val signY: Float,
+    val width: Float,
+    val height: Float,
+) {
+    private val xEdge = if (signX > 0f) BoxEdge.Right else BoxEdge.Left
+    private val yEdge = if (signY > 0f) BoxEdge.Bottom else BoxEdge.Top
+
+    fun box(scale: Float): Rect {
+        val x = fixed.x + signX * width * scale
+        val y = fixed.y + signY * height * scale
+        return Rect(minOf(fixed.x, x), minOf(fixed.y, y), maxOf(fixed.x, x), maxOf(fixed.y, y))
+    }
+
+    /**
+     * Scaled so the moving corner reaches [finger] on the axis it reaches further on, at least [minScale]. With
+     * [targets], the moving corner's edge that is nearer to a line within [tolerance] snaps to it and the other follows.
+     */
+    fun scaledTo(
+        finger: Point,
+        minScale: Float,
+        targets: SnapTargets?,
+        tolerance: Float,
+    ): ScaledBox {
+        val wanted = maxOf((finger.x - fixed.x) * signX / width, (finger.y - fixed.y) * signY / height).coerceAtLeast(minScale)
+        val box = box(wanted)
+        if (targets == null) return ScaledBox(wanted, BoxSnap(box, emptyList(), false))
+        val near = targets.near(box, tolerance)
+        val (edge, scale) =
+            listOf(xEdge, yEdge)
+                .mapNotNull { edge ->
+                    val snap = snapResize(box, setOf(edge), near, tolerance)
+                    val shift =
+                        when (edge) {
+                            BoxEdge.Left -> snap.box.left - box.left
+                            BoxEdge.Right -> snap.box.right - box.right
+                            BoxEdge.Top -> snap.box.top - box.top
+                            BoxEdge.Bottom -> snap.box.bottom - box.bottom
+                        }
+                    val scale = if (edge == xEdge) wanted + shift * signX / width else wanted + shift * signY / height
+                    if (!snap.snapped || scale < minScale) null else Triple(edge, abs(shift), scale)
+                }.minByOrNull { it.second }
+                ?.let { it.first to it.third }
+                ?: return ScaledBox(wanted, BoxSnap(box, emptyList(), false))
+        val result = box(scale)
+        // Snapped again where the box ended up, so the guide spans the box the other side moved to
+        val guides = snapResize(result, setOf(edge), targets.near(result, tolerance), tolerance).guides
+        return ScaledBox(scale, BoxSnap(result, guides, true))
+    }
+}
+
+private class ScaledBox(
+    val scale: Float,
+    val snap: BoxSnap,
+)
 
 /** A polygon corner placed at [point], snapped in [frame] on each axis on its own. */
 fun snapCorner(
@@ -233,24 +315,35 @@ fun regionBox(
         .mapNotNull { it.primitive.extentIn(frame) }
         .reduceOrNull(Rect::union)
 
-/** The four corners, then the middles of the four sides, of the region's box in [frame], in source pixels. */
+/**
+ * The four corners, then the middles of the four sides, of the region's box in [frame], in source pixels. A region
+ * that [keepsSquare] has only the corners, since a side alone would stretch its square.
+ */
 fun regionHandles(
     parts: List<RegionPart>,
     frame: SnapFrame,
 ): List<RegionHandle> {
     val box = regionBox(parts, frame) ?: return emptyList()
     val mid = box.center
-    return listOf(
-        RegionHandle(setOf(BoxEdge.Left, BoxEdge.Top), Point(box.left, box.top)),
-        RegionHandle(setOf(BoxEdge.Right, BoxEdge.Top), Point(box.right, box.top)),
-        RegionHandle(setOf(BoxEdge.Right, BoxEdge.Bottom), Point(box.right, box.bottom)),
-        RegionHandle(setOf(BoxEdge.Left, BoxEdge.Bottom), Point(box.left, box.bottom)),
-        RegionHandle(setOf(BoxEdge.Top), Point(mid.x, box.top)),
-        RegionHandle(setOf(BoxEdge.Right), Point(box.right, mid.y)),
-        RegionHandle(setOf(BoxEdge.Bottom), Point(mid.x, box.bottom)),
-        RegionHandle(setOf(BoxEdge.Left), Point(box.left, mid.y)),
-    ).map { it.copy(position = frame.fromFrame(it.position)) }
+    val corners =
+        listOf(
+            RegionHandle(setOf(BoxEdge.Left, BoxEdge.Top), Point(box.left, box.top)),
+            RegionHandle(setOf(BoxEdge.Right, BoxEdge.Top), Point(box.right, box.top)),
+            RegionHandle(setOf(BoxEdge.Right, BoxEdge.Bottom), Point(box.right, box.bottom)),
+            RegionHandle(setOf(BoxEdge.Left, BoxEdge.Bottom), Point(box.left, box.bottom)),
+        )
+    val sides =
+        listOf(
+            RegionHandle(setOf(BoxEdge.Top), Point(mid.x, box.top)),
+            RegionHandle(setOf(BoxEdge.Right), Point(box.right, mid.y)),
+            RegionHandle(setOf(BoxEdge.Bottom), Point(mid.x, box.bottom)),
+            RegionHandle(setOf(BoxEdge.Left), Point(box.left, mid.y)),
+        )
+    return (if (parts.keepsSquare()) corners else corners + sides).map { it.copy(position = frame.fromFrame(it.position)) }
 }
+
+/** An Add part drawn as Square or Circle, so the region scales only as a whole. Subtract parts do not count. */
+fun List<RegionPart>.keepsSquare(): Boolean = any { it.op == CombineOp.Add && it.primitive.square }
 
 /**
  * Drags the [edges] of the region's box in [frame] to [finger] and stretches every part with them. An edge stops
@@ -258,6 +351,7 @@ fun regionHandles(
  * that size, so every result is a region the editor keeps. With [targets], the moving edges snap as
  * [snapResize] does. A rectangle or ellipse turned against the frame keeps its rotation and stretches along its own
  * axes by the frame's stretch measured on them, which is close for small turns and keeps it a rectangle or ellipse.
+ * A region that [keepsSquare] scales as a whole about the opposite corner instead, as [scaleRegion] says.
  */
 fun resizeRegion(
     parts: List<RegionPart>,
@@ -269,6 +363,7 @@ fun resizeRegion(
 ): RegionSnap {
     val box = regionBox(parts, frame) ?: return RegionSnap(parts, emptyList(), false)
     val at = frame.toFrame(finger)
+    if (parts.keepsSquare()) return scaleRegion(parts, frame, box, edges, at, targets, tolerance)
     val wanted =
         Rect(
             left = if (BoxEdge.Left in edges) minOf(at.x, box.right - MIN_LAYER_SIZE) else box.left,
@@ -292,6 +387,51 @@ fun resizeRegion(
         if (fit(result.towards(box, mid)).isValidRegion()) high = mid else low = mid
     }
     return RegionSnap(fit(result.towards(box, high)), emptyList(), false)
+}
+
+/**
+ * A corner drag on a region that keeps a square: the whole box scales about the opposite corner, by the longer of the
+ * finger's two reaches, so every part keeps its proportions. With [targets] the dragged corner snaps to the line
+ * nearer to it and the other side follows. It stops where the narrowest part keeps 1 pixel each way. [at] is in
+ * [frame]. Edges that are not a corner change nothing, since such a region has no side handles.
+ */
+private fun scaleRegion(
+    parts: List<RegionPart>,
+    frame: SnapFrame,
+    box: Rect,
+    edges: Set<BoxEdge>,
+    at: Point,
+    targets: SnapTargets?,
+    tolerance: Float,
+): RegionSnap {
+    val signX =
+        when {
+            BoxEdge.Right in edges -> 1f
+            BoxEdge.Left in edges -> -1f
+            else -> return RegionSnap(parts, emptyList(), false)
+        }
+    val signY =
+        when {
+            BoxEdge.Bottom in edges -> 1f
+            BoxEdge.Top in edges -> -1f
+            else -> return RegionSnap(parts, emptyList(), false)
+        }
+    val corner =
+        Corner(Point(if (signX > 0f) box.left else box.right, if (signY > 0f) box.top else box.bottom), signX, signY, box.width, box.height)
+    val scaled = corner.scaledTo(at, MIN_LAYER_SIZE / minOf(box.width, box.height), targets, tolerance)
+
+    fun fit(scale: Float) = parts.map { it.copy(primitive = it.primitive.fitted(box, corner.box(scale), frame, scale, scale)) }
+    val fitted = fit(scaled.scale)
+    if (fitted.isValidRegion() || !parts.isValidRegion()) {
+        return RegionSnap(fitted, scaled.snap.guides.map { it.fromFrame(frame) }, scaled.snap.snapped)
+    }
+    var low = scaled.scale
+    var high = 1f
+    repeat(FLOOR_STEPS) {
+        val mid = (low + high) / 2f
+        if (fit(mid).isValidRegion()) high = mid else low = mid
+    }
+    return RegionSnap(fit(high), emptyList(), false)
 }
 
 private fun Rect.towards(
@@ -474,15 +614,14 @@ internal fun RegionPrimitive.extentIn(frame: SnapFrame): Rect? =
         }
     }
 
-/** Maps the primitive from box [from] to box [to], both in [frame]. */
+/** Maps the primitive from box [from] to box [to], both in [frame], stretched by [sx] and [sy] along the frame. */
 private fun RegionPrimitive.fitted(
     from: Rect,
     to: Rect,
     frame: SnapFrame,
+    sx: Float = if (from.width > 0f) to.width / from.width else 1f,
+    sy: Float = if (from.height > 0f) to.height / from.height else 1f,
 ): RegionPrimitive {
-    val sx = if (from.width > 0f) to.width / from.width else 1f
-    val sy = if (from.height > 0f) to.height / from.height else 1f
-
     fun map(point: Point): Point {
         val p = frame.toFrame(point)
         return frame.fromFrame(Point(to.left + (p.x - from.left) * sx, to.top + (p.y - from.top) * sy))
