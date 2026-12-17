@@ -170,7 +170,7 @@ class ScreenshotTest(
                     EditorFixtures.idleHistory,
                     sheet = EditorSheet.Style,
                     newLayerStyle = BlurStyle,
-                    styleSheet = StyleSheetState(StyleTarget.NewLayers, BlurStyle),
+                    styleSheet = EditorFixtures.newLayersSheet(BlurStyle),
                 ),
             )
         })
@@ -189,22 +189,32 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorBrush() =
-        shoot("editor_brush", {
+    fun editorStyleSmartFill() =
+        shoot("editor_style_smart_fill", {
+            val brush = Brush(caps = EndCaps.Flat)
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
-                    sheet = EditorSheet.Brush,
-                    brush = Brush(caps = EndCaps.Flat),
+                    sheet = EditorSheet.Style,
+                    brush = brush,
+                    newLayerStyle = RedactionStyle.SmartFill,
+                    styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.SmartFill, brush),
                 ),
             )
         })
 
     @Test
-    fun editorBrushLargest() =
-        shoot("editor_brush_largest", {
+    fun editorStyleLargestBrush() =
+        shoot("editor_style_largest_brush", {
+            val brush = Brush(Brush.sizeScale.max)
             EditorContent(
-                EditorFixtures.ready(EditorFixtures.idleHistory, sheet = EditorSheet.Brush, brush = Brush(Brush.sizeScale.max)),
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    sheet = EditorSheet.Style,
+                    brush = brush,
+                    newLayerStyle = RedactionStyle.SmartFill,
+                    styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.SmartFill, brush),
+                ),
             )
         })
 
@@ -253,7 +263,7 @@ class ScreenshotTest(
             EditorFixtures.ready(
                 EditorFixtures.twoBars,
                 sheet = EditorSheet.Style,
-                styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
                 pickingColour = true,
             )
         shoot("editor_eyedropper", { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
@@ -573,10 +583,7 @@ class ScreenshotTest(
 
     @Test
     fun settingsStyle() =
-        shoot("settings_style", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultStyle(RedactionStyle.Solid()))) })
-
-    @Test
-    fun settingsBrush() = shoot("settings_brush", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultBrush(Brush()))) })
+        shoot("settings_style", { SettingsContent(SettingsUiState(dialog = SettingsDialog.Style(RedactionStyle.Solid(), Brush()))) })
 
     @Test
     fun settingsNotSaved() {
@@ -674,7 +681,7 @@ class ScreenshotTest(
         EditorFixtures.ready(
             EditorFixtures.idleHistory,
             sheet = EditorSheet.Style,
-            styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+            styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             recentColours = RecentColours,
         )
 

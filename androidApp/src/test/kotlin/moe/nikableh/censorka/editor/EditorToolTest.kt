@@ -144,8 +144,14 @@ class EditorToolTest {
     }
 
     @Test
+    @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     fun theSizePreviewBesideAPanelHidesWhileComparingAndDrawing() {
-        val state = EditorFixtures.ready(EditorFixtures.idleHistory, sheet = EditorSheet.Brush)
+        val state =
+            EditorFixtures.ready(
+                EditorFixtures.idleHistory,
+                sheet = EditorSheet.Style,
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
+            )
         var comparing by mutableStateOf(false)
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
@@ -213,7 +219,7 @@ class EditorToolTest {
             EditorFixtures.ready(
                 EditorFixtures.idleHistory,
                 sheet = EditorSheet.Style,
-                styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
                 pickingColour = true,
             ),
         )
@@ -248,7 +254,7 @@ class EditorToolTest {
         EditorFixtures.ready(
             EditorFixtures.idleHistory,
             sheet = EditorSheet.Style,
-            styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+            styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             pickingColour = true,
         )
 

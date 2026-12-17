@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import moe.nikableh.censorka.editor.BrushSheetActions
 import moe.nikableh.censorka.editor.StyleSheetActions
 import moe.nikableh.censorka.ui.settings.SettingsViewModel
 
@@ -29,20 +28,16 @@ fun SettingsRoute(
                 onThemeClick = viewModel::onThemeClicked,
                 onSnapStepClick = viewModel::onSnapStepClicked,
                 onDefaultFormatClick = viewModel::onDefaultFormatClicked,
-                onDefaultStyleClick = viewModel::onDefaultStyleClicked,
-                onDefaultBrushClick = viewModel::onDefaultBrushClicked,
+                onRedactionStyleClick = viewModel::onRedactionStyleClicked,
                 style =
                     StyleSheetActions(
                         onKindSelect = viewModel::onStyleKindSelected,
                         onStrengthChange = viewModel::onStyleStrengthChanged,
                         onColourSelect = viewModel::onStyleColourSelected,
+                        onBrushSizeChange = viewModel::onBrushSizeChanged,
+                        onBrushCapsSelect = viewModel::onBrushCapsSelected,
                         onCustomColourClick = viewModel::onCustomColourClicked,
                         onEyedropperClick = null,
-                    ),
-                brush =
-                    BrushSheetActions(
-                        onSizeChange = viewModel::onBrushSizeChanged,
-                        onCapsSelect = viewModel::onBrushCapsSelected,
                     ),
                 onCustomColourTextChange = viewModel::onCustomColourTextChanged,
                 onCustomColourConfirm = viewModel::onCustomColourConfirmed,

@@ -47,6 +47,7 @@ import moe.nikableh.censorka.editor.EyedropperReads
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.renderPreview
+import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
@@ -58,6 +59,7 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TemplateOffer
 import moe.nikableh.censorka.ui.editor.TemplateRow
 import moe.nikableh.censorka.ui.editor.TemplatesState
@@ -224,6 +226,12 @@ object EditorFixtures {
                 previewScale: Float,
             ): ImageBitmap? = null
         }
+
+    /** The Redaction style sheet on [style] and [brush], as the editor builds it. */
+    fun newLayersSheet(
+        style: RedactionStyle,
+        brush: Brush = Brush(),
+    ) = StyleSheetState(StyleTarget.NewLayers, style, brush = BrushControls(brush, imageSize))
 
     fun ready(
         history: History,

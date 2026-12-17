@@ -90,17 +90,17 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun theDefaultStyleIsWrittenOnceWhenItsSheetCloses() =
+    fun theStyleIsWrittenOnceWhenItsSheetCloses() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
             viewModel.uiState.test {
-                viewModel.onDefaultStyleClicked()
+                viewModel.onRedactionStyleClicked()
                 viewModel.onStyleColourSelected(0xFFFFFF)
                 viewModel.onStyleKindSelected(StyleKind.Blur)
                 viewModel.onStyleStrengthChanged(0.5f)
                 dispatcher.scheduler.advanceUntilIdle()
                 assertEquals(RedactionStyle.Solid(), repository.state.value.defaultStyle)
-                assertEquals(SettingsDialog.DefaultStyle(RedactionStyle.Blur(0.5f)), expectMostRecentItem().dialog)
+                assertEquals(SettingsDialog.Style(RedactionStyle.Blur(0.5f), Brush()), expectMostRecentItem().dialog)
                 viewModel.onStyleKindSelected(StyleKind.Solid)
                 viewModel.onDialogDismissed()
                 dispatcher.scheduler.advanceUntilIdle()
@@ -118,12 +118,12 @@ class SettingsViewModelTest {
             viewModel.uiState.test {
                 awaitItem()
                 dispatcher.scheduler.advanceUntilIdle()
-                viewModel.onDefaultStyleClicked()
+                viewModel.onRedactionStyleClicked()
                 val shown =
                     listOf(StyleKind.Blur, StyleKind.Pixelate, StyleKind.Solid).map {
                         viewModel.onStyleKindSelected(it)
                         dispatcher.scheduler.advanceUntilIdle()
-                        (viewModel.uiState.value.dialog as SettingsDialog.DefaultStyle).style
+                        (viewModel.uiState.value.dialog as SettingsDialog.Style).style
                     }
                 assertEquals(listOf(RedactionStyle.Blur(0.2f), RedactionStyle.Pixelate(0.8f), RedactionStyle.Solid(0x123456)), shown)
                 viewModel.onStyleKindSelected(StyleKind.Blur)
@@ -143,7 +143,7 @@ class SettingsViewModelTest {
     fun aCustomDefaultColourJoinsTheRecentOnes() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
-            viewModel.onDefaultStyleClicked()
+            viewModel.onRedactionStyleClicked()
             viewModel.onCustomColourClicked()
             viewModel.onCustomColourTextChanged("12")
             viewModel.onCustomColourConfirmed()
@@ -156,10 +156,10 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun theDefaultBrushIsWrittenWhenItsSheetCloses() =
+    fun theBrushIsWrittenWhenTheStyleSheetCloses() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
-            viewModel.onDefaultBrushClicked()
+            viewModel.onRedactionStyleClicked()
             viewModel.onBrushSizeChanged(40f)
             viewModel.onBrushCapsSelected(EndCaps.Flat)
             viewModel.onDialogDismissed()

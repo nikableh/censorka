@@ -93,12 +93,9 @@ class WideScreenshotTest(
             EditorFixtures.ready(
                 EditorFixtures.fourLayers,
                 sheet = EditorSheet.Style,
-                styleSheet = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid()),
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             ),
         )
-
-    @Test
-    fun editorBrush() = editor("editor_brush", EditorFixtures.ready(EditorFixtures.fourLayers, sheet = EditorSheet.Brush))
 
     @Test
     fun editorCrop() = editor("editor_crop", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop))

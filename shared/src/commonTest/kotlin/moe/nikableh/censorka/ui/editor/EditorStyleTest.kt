@@ -218,10 +218,10 @@ class EditorStyleTest {
         }
 
     @Test
-    fun theBrushGoesToSettingsWhenItsSheetCloses() =
+    fun theBrushGoesToSettingsWhenTheStyleSheetCloses() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onBrushOptionsClicked()
+            editor.viewModel.onStyleClicked()
             editor.viewModel.onBrushSizeChanged(30f)
             advanceUntilIdle()
             assertEquals(Brush(), editor.settings.state.value.defaultBrush)
@@ -264,7 +264,10 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             assertEquals(RedactionStyle.Blur(0.8f), ready.newLayerStyle)
-            assertEquals(StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Blur(0.8f)), ready.styleSheet)
+            assertEquals(
+                StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Blur(0.8f), brush = BrushControls(Brush(), ready.document.imageSize)),
+                ready.styleSheet,
+            )
             assertEquals(2, ready.history.current)
             assertTrue(editor.drafts.saved.isEmpty())
             assertEquals(RedactionStyle.Solid(), editor.settings.state.value.defaultStyle)

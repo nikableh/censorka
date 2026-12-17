@@ -12,10 +12,8 @@
     <string name="start_open_image">Відкрити зображення</string>
     <string name="settings_title">Налаштування</string>
     <string name="settings_section_redaction">Цензура</string>
-    <string name="settings_default_style">Стиль за замовчуванням</string>
-    <string name="settings_default_brush">Пензель за замовчуванням</string>
-    <string name="settings_default_brush_round">%1$s, круглі кінці</string>
-    <string name="settings_default_brush_flat">%1$s, пласкі кінці</string>
+    <string name="settings_brush_round_ends">%1$s, круглі кінці</string>
+    <string name="settings_brush_flat_ends">%1$s, пласкі кінці</string>
     <string name="settings_section_ruler">Лінійка та прив\'язка</string>
     <string name="settings_snap_step">Крок прив\'язки</string>
     <string name="settings_haptic_tick">Вібрація під час прив\'язки</string>
@@ -213,8 +211,8 @@
     <string name="colour_recent">Нещодавній колір, #%1$06X</string>
     <string name="colour_custom">Свій колір</string>
     <string name="colour_pick">Взяти колір із зображення</string>
-    <string name="brush_title">Пензель</string>
-    <string name="brush_size">Розмір</string>
+    <string name="brush_size">Розмір пензля</string>
+    <string name="brush_size_of_image">%1$d%% зображення</string>
     <string name="brush_caps">Кінці</string>
     <string name="brush_caps_round">Круглі</string>
     <string name="brush_caps_flat">Пласкі</string>

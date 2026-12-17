@@ -371,8 +371,8 @@ data class RulerOptions(
 
 /**
  * The options row above the toolbar for the brush: size and the Snap pair. With the ruler on, frame 5 adds the snap
- * step chip and Match angle. It scrolls sideways when a long language does not fit. Size opens brush settings,
- * frame 4, and the step chip opens frame 45's menu.
+ * step chip and Match angle. It scrolls sideways when a long language does not fit. Size opens the Redaction style
+ * sheet, which holds frame 4's brush rows, and the step chip opens frame 45's menu.
  */
 @Composable
 fun BrushOptionsRow(

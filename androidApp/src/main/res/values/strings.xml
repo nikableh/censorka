@@ -13,10 +13,8 @@
     <string name="start_open_image">Open image</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_redaction">Redaction</string>
-    <string name="settings_default_style">Default style</string>
-    <string name="settings_default_brush">Default brush</string>
-    <string name="settings_default_brush_round">%1$s, round ends</string>
-    <string name="settings_default_brush_flat">%1$s, flat ends</string>
+    <string name="settings_brush_round_ends">%1$s, round ends</string>
+    <string name="settings_brush_flat_ends">%1$s, flat ends</string>
     <string name="settings_section_ruler">Ruler and snapping</string>
     <string name="settings_snap_step">Snap step</string>
     <string name="settings_snap_step_value" translatable="false">%1$d°</string>
@@ -213,8 +211,8 @@
     <string name="colour_recent">Recent colour, #%1$06X</string>
     <string name="colour_custom">Custom colour</string>
     <string name="colour_pick">Pick a colour from the image</string>
-    <string name="brush_title">Brush</string>
-    <string name="brush_size">Size</string>
+    <string name="brush_size">Brush size</string>
+    <string name="brush_size_of_image">%1$d%% of the image</string>
     <string name="brush_caps">End caps</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>

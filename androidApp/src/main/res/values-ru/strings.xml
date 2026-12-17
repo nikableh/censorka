@@ -12,10 +12,8 @@
     <string name="start_open_image">Открыть изображение</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_redaction">Цензура</string>
-    <string name="settings_default_style">Стиль по умолчанию</string>
-    <string name="settings_default_brush">Кисть по умолчанию</string>
-    <string name="settings_default_brush_round">%1$s, круглые концы</string>
-    <string name="settings_default_brush_flat">%1$s, плоские концы</string>
+    <string name="settings_brush_round_ends">%1$s, круглые концы</string>
+    <string name="settings_brush_flat_ends">%1$s, плоские концы</string>
     <string name="settings_section_ruler">Линейка и привязка</string>
     <string name="settings_snap_step">Шаг привязки</string>
     <string name="settings_haptic_tick">Вибрация при привязке</string>
@@ -213,8 +211,8 @@
     <string name="colour_recent">Недавний цвет, #%1$06X</string>
     <string name="colour_custom">Свой цвет</string>
     <string name="colour_pick">Взять цвет с изображения</string>
-    <string name="brush_title">Кисть</string>
-    <string name="brush_size">Размер</string>
+    <string name="brush_size">Размер кисти</string>
+    <string name="brush_size_of_image">%1$d%% изображения</string>
     <string name="brush_caps">Концы</string>
     <string name="brush_caps_round">Круглые</string>
     <string name="brush_caps_flat">Плоские</string>

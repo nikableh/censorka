@@ -267,8 +267,6 @@ class EditorViewModel(
 
     fun onStyleClicked() = openSheet(EditorSheet.Style)
 
-    fun onBrushOptionsClicked() = openSheet(EditorSheet.Brush)
-
     fun onLayersClicked() = openSheet(EditorSheet.Layers)
 
     fun onTemplatesClicked() = openSheet(EditorSheet.Templates)
@@ -280,7 +278,8 @@ class EditorViewModel(
         controls.update { it.copy(snapToLayers = !shown) }
     }
 
-    // Brush, frame 4. Settings get the brush when its sheet closes, or at once for a change made outside it.
+    // Brush, frame 4, in the Redaction style sheet. Settings get the brush when that sheet closes, or at once for a
+    // change made outside it.
 
     /** Clamped to [Brush]'s limits. */
     fun onBrushSizeChanged(percent: Float) = editBrush { it.copy(sizePercent = Brush.coerceSize(percent)) }
@@ -1089,18 +1088,16 @@ class EditorViewModel(
         commitStyleSession()
         when (closing.sheet) {
             EditorSheet.Style, is EditorSheet.LayerStyle -> {
-                val style = closing.newLayerStyle.takeIf { closing.sheet == EditorSheet.Style }
+                val redactionStyle = closing.sheet == EditorSheet.Style
+                val style = closing.newLayerStyle.takeIf { redactionStyle }
+                val brush = closing.brush.takeIf { redactionStyle }
                 val memory = closing.styleMemory
-                if (style != null || memory != null) {
+                if (style != null || brush != null || memory != null) {
                     writeSettings { settings ->
                         val remembered = memory?.writeTo(settings) ?: settings
-                        if (style == null) remembered else remembered.copy(defaultStyle = style)
+                        remembered.copy(defaultStyle = style ?: remembered.defaultStyle, defaultBrush = brush ?: remembered.defaultBrush)
                     }
                 }
-            }
-
-            EditorSheet.Brush -> {
-                closing.brush?.let { brush -> writeSettings { it.copy(defaultBrush = brush) } }
             }
 
             else -> {
@@ -1134,7 +1131,7 @@ class EditorViewModel(
         val current = controls.value.brush ?: (uiState.value as? EditorUiState.Ready)?.brush ?: return
         val brush = change(current)
         controls.update { it.copy(brush = brush) }
-        if (controls.value.sheet != EditorSheet.Brush) writeSettings { it.copy(defaultBrush = brush) }
+        if (controls.value.sheet != EditorSheet.Style) writeSettings { it.copy(defaultBrush = brush) }
     }
 
     /** The open sheet's style, and the session it lives in for a layer. Null when nothing can change it now. */
@@ -1221,6 +1218,7 @@ class EditorViewModel(
         val document = controls.styleSession?.document ?: history.document
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
+        val brush = controls.brush ?: settings.defaultBrush
         // A Change style sheet whose layer went away with an undo has nothing left to show
         val sheet = controls.sheet.takeUnless { it is EditorSheet.LayerStyle && document.layer(it.layerId) == null }
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
@@ -1230,7 +1228,7 @@ class EditorViewModel(
             sourcePath = drafts.sourcePath,
             tool = controls.tool,
             newLayerStyle = newLayerStyle,
-            brush = controls.brush ?: settings.defaultBrush,
+            brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
             selection = controls.selection(document),
@@ -1260,7 +1258,7 @@ class EditorViewModel(
                 ),
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
-            styleSheet = styleSheetState(sheet, document, newLayerStyle),
+            styleSheet = styleSheetState(sheet, document, newLayerStyle, brush),
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
                 history.toHistoryState().let {
@@ -1297,10 +1295,11 @@ class EditorViewModel(
         sheet: EditorSheet?,
         document: Document,
         newLayerStyle: RedactionStyle,
+        brush: Brush,
     ): StyleSheetState? =
         when (sheet) {
             EditorSheet.Style -> {
-                StyleSheetState(StyleTarget.NewLayers, newLayerStyle)
+                StyleSheetState(StyleTarget.NewLayers, newLayerStyle, brush = BrushControls(brush, document.imageSize))
             }
 
             is EditorSheet.LayerStyle -> {
