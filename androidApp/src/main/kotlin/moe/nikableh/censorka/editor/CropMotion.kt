@@ -82,7 +82,7 @@ internal fun turnOrFlipMotion(
  * Animates quarter turns and flips of a crop session for [TURN_MILLIS]. Each new session state goes through [follow]
  * during composition, the canvas reads [current] while it draws and sets [area] there. A turn or flip in the middle of
  * another one starts from where the image is. Other changes keep a running motion, except a jump in turns or flips such
- * as Reset, which ends it.
+ * as Reset, which ends it. [progress] runs on [TurnEasing], so its value is already eased.
  */
 @Stable
 internal class CropMotion {
@@ -96,25 +96,29 @@ internal class CropMotion {
     var progress: Animatable<Float, AnimationVector1D> = Animatable(1f)
         private set
 
-    fun follow(edit: CropEdit) {
+    /** [animate] is false while the system's animator duration scale is 0, so a turn does not move at all. */
+    fun follow(
+        edit: CropEdit,
+        animate: Boolean,
+    ) {
         val before = shown
         shown = edit
         if (before == null || before == edit) return
         val now = Snapshot.withoutReadObservation { current() }
-        val next = area?.let { turnOrFlipMotion(now, before, edit, it) }
+        val next = area?.takeIf { animate }?.let { turnOrFlipMotion(now, before, edit, it) }
         if (next != null) {
             from = next
             progress = Animatable(0f)
-        } else if (!edit.sameTurnsAndFlips(before)) {
+        } else if (!animate || !edit.sameTurnsAndFlips(before)) {
             from = ImageMotion.Rest
             progress = Animatable(1f)
         }
     }
 
-    fun current(): ImageMotion = from.remaining(TurnEasing.transform(progress.value))
+    fun current(): ImageMotion = from.remaining(progress.value)
 
     /** The crop frame fades in while the image moves under it. */
-    fun frameAlpha(): Float = if (from == ImageMotion.Rest) 1f else TurnEasing.transform(progress.value)
+    fun frameAlpha(): Float = if (from == ImageMotion.Rest) 1f else progress.value
 }
 
 private fun CropEdit.sameTurnsAndFlips(other: CropEdit) =

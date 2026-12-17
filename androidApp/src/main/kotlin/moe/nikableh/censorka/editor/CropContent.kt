@@ -49,10 +49,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -535,7 +537,8 @@ private fun CropCanvas(
     // A new frame from the ViewModel ends any drawn drag, such as one that a turn arrived in the middle of
     LaunchedEffect(crop) { live = null }
     val motion = remember { CropMotion() }
-    motion.follow(crop.edit)
+    val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+    motion.follow(crop.edit, animate = motionScale > 0f)
     val progress = motion.progress
     LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = TurnEasing)) }
     val currentCrop by rememberUpdatedState(crop)

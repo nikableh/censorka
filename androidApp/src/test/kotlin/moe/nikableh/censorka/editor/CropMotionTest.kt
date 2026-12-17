@@ -70,14 +70,27 @@ class CropMotionTest {
     fun resetEndsARunningTurn() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start)
-        motion.follow(start.turnedRight())
+        motion.follow(start, animate = true)
+        motion.follow(start.turnedRight(), animate = true)
         assertEquals(0f, motion.progress.value)
         assertEquals(0f, motion.frameAlpha())
-        motion.follow(start.turnedRight().straightened(1f))
+        motion.follow(start.turnedRight().straightened(1f), animate = true)
         assertEquals(0f, motion.progress.value)
-        motion.follow(CropEdit(size))
+        motion.follow(CropEdit(size), animate = true)
         assertEquals(ImageMotion.Rest, motion.current())
         assertEquals(1f, motion.frameAlpha())
+    }
+
+    @Test
+    fun withAnimationsOffATurnDoesNotMoveAtAll() {
+        val motion = CropMotion()
+        motion.area = area
+        motion.follow(start, animate = false)
+        motion.follow(start.turnedRight(), animate = false)
+        assertEquals(ImageMotion.Rest, motion.current())
+        assertEquals(1f, motion.frameAlpha())
+        motion.follow(start.turnedRight().turnedRight(), animate = true)
+        motion.follow(start.turnedRight().turnedRight().flippedVertically(), animate = false)
+        assertEquals(ImageMotion.Rest, motion.current())
     }
 }
