@@ -46,7 +46,7 @@ Never build anything listed under "Not in scope", even as a stub.
 - `ProjectRulesTest` enforces several of these. When it fails, change the code, not the test
 - The design side owns docs/theme.md and docs/theme-tokens.json. Never edit them from app work. Use the nearest token first. When a screen really needs a value no token has, report it to the user, who passes it to the Designer session
 - No `INTERNET` permission, no Google Play libraries, no Firebase. A CI check fails on `INTERNET` in the merged manifest
-- `draft.json`, `templates.json` and the settings file are contracts. A format change bumps `formatVersion`, reads older versions with defaults and adds a fixture
+- `draft.json`, `templates.json` and the settings file are contracts. A format change bumps `formatVersion`. Before v1.0.0 it need not read older versions or add a fixture, since nobody has data to keep. From v1.0.0 on it reads older versions with defaults and adds a fixture
 - Export never copies a metadata block. It re-encodes pixels into a fresh file
 - No release candidate dependencies in a release build
 
