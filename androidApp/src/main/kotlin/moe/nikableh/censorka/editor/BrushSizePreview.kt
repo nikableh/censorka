@@ -63,17 +63,23 @@ private fun DrawScope.drawOutline(
 
 /**
  * Where the preview goes, on screen: the middle of the part of the [image] that shows inside [free], the space the
- * chrome and the sheet leave. Null when a mark [markSize] wide and [margin] more does not fit there, since a mark cut
- * off by the sheet would show a size the brush does not have.
+ * chrome and the sheet leave, or the middle of [free] when no part of the image shows there. A mark [markSize] wide and
+ * [margin] more then moves as little as it takes to stay whole inside [free], over the image's edge if need be, since a
+ * mark cut off by the sheet would show a size the brush does not have. A mark larger than [free] sits in its middle.
  */
 internal fun brushPreviewCentre(
     free: Rect,
     image: Rect,
     markSize: Float,
     margin: Float,
-): Offset? {
-    if (!free.overlaps(image)) return null
-    val room = free.intersect(image)
-    val needed = markSize + margin
-    return if (room.width > needed && room.height > needed) room.center else null
+): Offset {
+    val target = if (free.overlaps(image)) free.intersect(image).center else free.center
+    val reach = (markSize + margin) / 2
+
+    fun inside(
+        at: Float,
+        start: Float,
+        end: Float,
+    ) = if (end - start < reach * 2) (start + end) / 2 else at.coerceIn(start + reach, end - reach)
+    return Offset(inside(target.x, free.left, free.right), inside(target.y, free.top, free.bottom))
 }
