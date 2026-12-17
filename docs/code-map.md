@@ -7,7 +7,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 - `shared` holds everything that is not drawing or Android. `domain/` has plain values and pure functions, `data/` has files and repositories, `ui/<feature>/` has one ViewModel and its `UiState` per screen, and `di/AppGraph.kt` connects them
 - `shared/src/androidMain/` has the Android side of shared interfaces. `platform/` has decode, encode, save, import, region reads and exit records, and `render/` has the mask rasterizer and bitmap work. `CensorkaApplication` creates them and hands them to the graph
 - `androidApp` draws. Each screen has a Route and a Screen. The Route collects the ViewModel's state, owns Android work such as the photo picker and the share sheet, and passes state and callbacks down. The Screen gets plain values, so previews and tests can call it
-- `shell/CensorkaNavigation.kt` holds the back stack. `theme/` holds every token. `ui/` holds components that more than one screen uses
+- `shell/CensorkaNavigation.kt` holds the back stack, and `shell/ScreenTransitions.kt` how screens open and close, with the timings in `theme/ScreenMotion.kt`. `theme/` holds every token. `ui/` holds components that more than one screen uses
 - Some shared components still live in `editor/`. Settings opens the editor's `BrushSheet`, `StyleSheet` and `CustomColourDialog`, and Export uses `SegmentedRow`, `SheetSlider`, `ValueLabel` and `ReasonText`. A change to one of them shows on both screens
 
 ## One edit, from finger to file
