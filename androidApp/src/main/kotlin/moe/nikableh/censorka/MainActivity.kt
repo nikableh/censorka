@@ -1,5 +1,6 @@
 package moe.nikableh.censorka
 
+import android.animation.ValueAnimator
 import android.app.UiModeManager
 import android.content.ContentResolver
 import android.content.Intent
@@ -25,6 +26,8 @@ import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.CensorkaNavigation
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.shell.ShellViewModel
+import java.time.Duration
+import java.time.Instant
 
 class MainActivity : ComponentActivity() {
     private val viewModelFactory by lazy { (application as CensorkaApplication).graph.metroViewModelFactory }
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         holdFirstFrameUntilThemeLoads()
+        letSplashAnimationFinish()
         // A recreated activity still holds the launching intent, and importing it again would replace the draft
         if (savedInstanceState == null) takeSharedImage(intent)
         setContent {
@@ -102,6 +106,26 @@ class MainActivity : ComponentActivity() {
                 }
             },
         )
+    }
+
+    // The system drops the splash at the app's first frame, which here comes well before the 940 ms icon animation
+    // ends, so the bar would never land. The icon's own clock says how much is left.
+    private fun letSplashAnimationFinish() {
+        splashScreen.setOnExitAnimationListener { view ->
+            val start = view.iconAnimationStart
+            val left =
+                if (start == null || !ValueAnimator.areAnimatorsEnabled()) {
+                    0L
+                } else {
+                    Duration.between(Instant.now(), start.plus(view.iconAnimationDuration)).toMillis().coerceAtLeast(0L)
+                }
+            view
+                .animate()
+                .alpha(0f)
+                .setStartDelay(left)
+                .setDuration(resources.getInteger(android.R.integer.config_shortAnimTime).toLong())
+                .withEndAction { view.remove() }
+        }
     }
 
     // The system draws the next launch's splash before the app runs, so it reads the mode stored here.
