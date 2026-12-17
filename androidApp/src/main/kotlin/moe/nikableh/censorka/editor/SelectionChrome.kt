@@ -1,6 +1,9 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -56,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -94,26 +100,32 @@ fun OptionsRow(
     }
 }
 
-/** Frame 8: the four shapes the next drag draws. Only the chosen one shows its name. */
+/**
+ * Frame 8: the four shapes the next drag draws. Only the chosen one shows its name. Rectangle and Ellipse show which
+ * of their two forms they draw, the second being Square and Circle.
+ */
 @Composable
 fun SelectShapeRow(
     shape: SelectionShape,
+    squareForms: Set<SelectionShape>,
     onSelect: (SelectionShape) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OptionsRow(modifier) { ShapeSegments(shape, onSelect) }
+    OptionsRow(modifier) { ShapeSegments(shape, squareForms, onSelect) }
 }
 
 @Composable
 private fun ShapeSegments(
     shape: SelectionShape,
+    squareForms: Set<SelectionShape>,
     onSelect: (SelectionShape) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
         val shapes = SelectionShape.entries
         shapes.forEachIndexed { index, option ->
             val on = option == shape
-            val name = option.label()
+            val square = option in squareForms
+            val name = option.label(square)
             OptionSegment(
                 selected = on,
                 shape = segmentShape(index, shapes.lastIndex, on),
@@ -121,10 +133,29 @@ private fun ShapeSegments(
                 floating = true,
                 onClick = { onSelect(option) },
             ) {
-                Icon(painterResource(option.icon()), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+                Icon(painterResource(option.icon(square)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
                 if (on) Text(text = name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                if (option.hasSquareForm) FormDots(square)
             }
         }
+    }
+}
+
+/** Two dots stacked at the end of a Rectangle or Ellipse chip. The lit one slides down for Square or Circle. */
+@Composable
+private fun FormDots(second: Boolean) {
+    val lit =
+        animateDpAsState(
+            targetValue = if (second) Spacing.s4 + Spacing.s2 else Spacing.s0,
+            animationSpec = tween(FORM_SLIDE_MILLIS, easing = StandardEasing),
+            label = "form dot",
+        )
+    val colour = LocalContentColor.current
+    Box {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            repeat(2) { Box(Modifier.size(Spacing.s4).background(colour.copy(alpha = DIM_DOT_ALPHA), CircleShape)) }
+        }
+        Box(Modifier.offset { IntOffset(0, lit.value.roundToPx()) }.size(Spacing.s4).background(colour, CircleShape))
     }
 }
 
@@ -161,7 +192,7 @@ fun SelectEditRow(
             }
         }
         FillButton(newLayerStyle, selection.fill, onFillClick)
-        ShapeSegments(selection.shape, onShapeSelect)
+        ShapeSegments(selection.shape, selection.squareForms, onShapeSelect)
     }
 }
 
@@ -685,11 +716,12 @@ fun OpacitySlider(
     }
 }
 
+/** With [square], the icon of Square or Circle instead of Rectangle or Ellipse. */
 @DrawableRes
-fun SelectionShape.icon(): Int =
+fun SelectionShape.icon(square: Boolean = false): Int =
     when (this) {
-        SelectionShape.Rectangle -> R.drawable.ic_shape_rectangle
-        SelectionShape.Ellipse -> R.drawable.ic_shape_ellipse
+        SelectionShape.Rectangle -> if (square) R.drawable.ic_shape_square else R.drawable.ic_shape_rectangle
+        SelectionShape.Ellipse -> if (square) R.drawable.ic_shape_circle else R.drawable.ic_shape_ellipse
         SelectionShape.Lasso -> R.drawable.ic_shape_lasso
         SelectionShape.Polygon -> R.drawable.ic_shape_polygon
     }
@@ -714,3 +746,10 @@ private fun SelectionCombine.icon(): Int? =
 
 private const val OPAQUE = 0xFF000000.toInt()
 private const val PERCENT = 100
+
+/** The form dot slides for 200 ms on the standard curve. The theme has no motion tokens yet. */
+private const val FORM_SLIDE_MILLIS = 200
+private val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** The unlit form dot, as the design draws it. The theme has no token for it. */
+private const val DIM_DOT_ALPHA = 0.3f

@@ -23,6 +23,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -363,6 +364,7 @@ object EditorFixtures {
                         points = listOf(Point(w * 0.12f, y), Point(w * (0.55f + 0.08f * (i % 2)), y)),
                         width = size.shorterSide * 0.05f,
                         caps = EndCaps.Flat,
+                        ruler = true,
                     )
                 doc.addLayer(shape, RedactionStyle.Solid()).first
             }.template(id, name)
@@ -389,6 +391,22 @@ object EditorFixtures {
         history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
     }
 
+    /** Four bars and a circle drawn with Circle over the receipt's stamp, the circle last. */
+    val circleLayer: History by lazy {
+        val history = bars(17f)
+        val circle =
+            LayerShape.Region(
+                listOf(
+                    RegionPart(
+                        CombineOp.Add,
+                        RegionPrimitive.Ellipse(paperToImage(96f, 240f), 70f * SCALE, 70f * SCALE, -30f, square = true),
+                    ),
+                ),
+            )
+        val (next, layer) = history.document.addLayer(circle, RedactionStyle.Solid())
+        history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Ellipse, square = true), next)
+    }
+
     private fun bars(height: Float): History {
         var history = History.start(Document(imageSize))
         var doc = history.document
@@ -411,18 +429,20 @@ object EditorFixtures {
         points: List<Pair<Float, Float>>,
         width: Float,
         round: Boolean,
+        ruler: Boolean = false,
     ) = LayerShape.Stroke(
         points = points.map { (x, y) -> paperToImage(x, y) },
         width = width * SCALE,
         caps = if (round) EndCaps.Round else EndCaps.Flat,
+        ruler = ruler,
     )
 
-    /** A 12 high (24 image pixels) black bar on the receipt from x 16, as frames 31 and 36 draw them. */
+    /** A 12 high (24 image pixels) black bar the ruler drew on the receipt from x 16, as frames 31 and 36 draw them. */
     private fun bar(
         top: Float,
         width: Float,
         height: Float = 12f,
-    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = height, round = false)
+    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = height, round = false, ruler = true)
 
     private fun region(
         left: Float,

@@ -355,7 +355,7 @@ class FileTemplateRepositoryTest {
     @Test
     fun aNewerFormatVersionIsKeptAsideNotOverwritten() =
         runTest {
-            val newer = """{"formatVersion":3,"templates":[],"folders":[]}"""
+            val newer = """{"formatVersion":4,"templates":[],"folders":[]}"""
             writeFile(newer)
             val repository = repository()
             assertEquals(emptyList(), repository.templates.first())

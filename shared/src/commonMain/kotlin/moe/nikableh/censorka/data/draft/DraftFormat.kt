@@ -167,6 +167,7 @@ internal sealed interface LabelDto {
     data class AddRegion(
         @SerialName("layer") val layer: LayerRefDto,
         @SerialName("shape") val shape: SelectionShapeDto,
+        @SerialName("square") val square: Boolean = false,
     ) : LabelDto
 
     @Serializable

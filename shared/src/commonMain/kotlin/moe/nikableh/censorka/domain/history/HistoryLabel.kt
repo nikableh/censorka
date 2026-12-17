@@ -17,9 +17,11 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    /** [square] names a rectangle Square and an ellipse Circle. */
     data class AddRegion(
         val layer: LayerRef,
         val shape: SelectionShape,
+        val square: Boolean = false,
     ) : HistoryLabel
 
     data class DeleteLayers(

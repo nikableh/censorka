@@ -36,6 +36,18 @@ class EditOutlineTest {
         assertSame(Rect(100f, 80f, 250f, 160f), Rect.of(editOutline(stroke, Document(size), gap = 0f)!!.corners))
     }
 
+    @Test
+    fun onlyABarTheRulerDrewHasHandles() {
+        val level = listOf(Point(100f, 100f), Point(250f, 100f))
+        assertEquals(emptyList<EditHandle>(), editOutline(LayerShape.Stroke(level, 20f, EndCaps.Flat), Document(size), gap = 0f)!!.handles)
+        val handles = editOutline(LayerShape.Stroke(level, 20f, EndCaps.Flat, ruler = true), Document(size), gap = 2f)!!.handles
+        assertEquals(listOf(Point(98f, 100f), Point(252f, 100f)), handles.filterIsInstance<EditHandle.End>().map { it.knob })
+        val sides = handles.filterIsInstance<EditHandle.Side>()
+        // The bar runs right, so its right side is the lower one on screen
+        assertEquals(listOf(true to Point(175f, 112f), false to Point(175f, 88f)), sides.map { it.right to it.knob })
+        assertEquals(listOf(Point(175f, 110f), Point(175f, 90f)), sides.map { it.edge })
+    }
+
     private fun assertSame(
         expected: Rect,
         actual: Rect,

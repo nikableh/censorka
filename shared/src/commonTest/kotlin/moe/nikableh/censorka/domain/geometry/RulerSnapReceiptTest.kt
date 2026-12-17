@@ -38,7 +38,7 @@ class RulerSnapReceiptTest {
                 bars.mapIndexed { i, (y, end) ->
                     testLayer(
                         i + 1L,
-                        LayerShape.Stroke(listOf(paper(16f, y), paper(end, y)), 34f, EndCaps.Flat),
+                        LayerShape.Stroke(listOf(paper(16f, y), paper(end, y)), 34f, EndCaps.Flat, ruler = true),
                     )
                 },
         )

@@ -26,6 +26,7 @@ import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.SnapFrame
 import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.barFrame
+import moe.nikableh.censorka.domain.geometry.dragBarSide
 import moe.nikableh.censorka.domain.geometry.dragStrokeEnd
 import moe.nikableh.censorka.domain.geometry.drawnPrimitive
 import moe.nikableh.censorka.domain.geometry.hasArea
@@ -39,7 +40,6 @@ import moe.nikableh.censorka.domain.geometry.resizeRegion
 import moe.nikableh.censorka.domain.geometry.snapCorner
 import moe.nikableh.censorka.domain.geometry.snapTargetsIn
 import moe.nikableh.censorka.domain.geometry.strokeBox
-import moe.nikableh.censorka.domain.geometry.strokeWidthAt
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorTool
@@ -143,8 +143,12 @@ sealed interface EditHandle {
         override val knob: Point,
     ) : EditHandle
 
-    /** Frame 10's side handle, which changes the width. [edge] is the point on the stroke's edge it stands for. */
+    /**
+     * Frame 10's handle on one side of a bar, the [right] one looking from its start to its end or the left one. It
+     * moves that side alone. [edge] is the point on that side it stands for.
+     */
     data class Side(
+        val right: Boolean,
         val edge: Point,
         override val knob: Point,
     ) : EditHandle
@@ -162,8 +166,9 @@ data class EditOutline(
 
 /**
  * The outline and handles of [shape]. [gap] is frame 10's distance from the layer to its white line and [ring] the
- * further distance to its ink ring, both in source pixels. Regions get a handle at each corner and side of their box.
- * A bar gets its two ends and a side handle, and a freehand stroke only an outline, since moving one end would kink it.
+ * further distance to its ink ring, both in source pixels. Regions get the handles [regionHandles] gives. A bar, a
+ * stroke the ruler drew, gets a handle on each of its four sides, and a freehand stroke only an outline, since moving
+ * one end would kink it.
  */
 fun editOutline(
     shape: LayerShape,
@@ -216,7 +221,28 @@ private fun strokeOutline(
         listOf(
             EditHandle.End(atStart = true, end = stroke.points.first(), knob = bar.fromFrame(Point(start - gap, line))),
             EditHandle.End(atStart = false, end = stroke.points.last(), knob = bar.fromFrame(Point(end + gap, line))),
-            EditHandle.Side(edge = bar.fromFrame(Point(middle, line + half)), knob = bar.fromFrame(Point(middle, line + half + gap))),
+            EditHandle.Side(
+                right = true,
+                edge = bar.fromFrame(Point(middle, line + half)),
+                knob =
+                    bar.fromFrame(
+                        Point(
+                            middle,
+                            line + half + gap,
+                        ),
+                    ),
+            ),
+            EditHandle.Side(
+                right = false,
+                edge = bar.fromFrame(Point(middle, line - half)),
+                knob =
+                    bar.fromFrame(
+                        Point(
+                            middle,
+                            line - half - gap,
+                        ),
+                    ),
+            ),
         ),
     )
 }
@@ -313,7 +339,7 @@ class CanvasEdits(
                 is EditHandle.Side -> {
                     val stroke = shape as LayerShape.Stroke
                     val offset = handle.edge - source
-                    LayerDrag(layer.id, shape) { finger -> stroke.copy(width = strokeWidthAt(stroke, finger + offset)) to emptyList() }
+                    LayerDrag(layer.id, shape) { finger -> dragBarSide(stroke, handle.right, finger + offset) to emptyList() }
                 }
             }
         }
@@ -473,7 +499,7 @@ class CanvasEdits(
         private val targets = targetsIn(frame, exclude = null, extra = joining())
 
         override fun moveTo(source: Point) {
-            val snap = drawnPrimitive(state.selection.shape, anchor, source, frame, targets, tolerance)
+            val snap = drawnPrimitive(state.selection.shape, anchor, source, frame, targets, tolerance, state.selection.drawsSquare)
             editState.newPart = RegionPart(newOp(), snap.primitive)
             editState.guides = snap.guides
         }

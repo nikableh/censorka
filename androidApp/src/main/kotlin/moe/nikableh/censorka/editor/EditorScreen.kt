@@ -1078,7 +1078,7 @@ private fun ReadyChrome(
                         }
 
                         state.tool == EditorTool.Select -> {
-                            SelectShapeRow(selection.shape, actions.selection.onShapeSelect)
+                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect)
                         }
 
                         else -> {

@@ -60,12 +60,13 @@ private fun colourName(rgb: Int): String =
         else -> stringResource(R.string.colour_hex, rgb and 0xFFFFFF)
     }
 
+/** With [square], "square" or "circle" instead of "rectangle" or "ellipse". */
 @Composable
-fun SelectionShape.text(): String =
+fun SelectionShape.text(square: Boolean = false): String =
     stringResource(
         when (this) {
-            SelectionShape.Rectangle -> R.string.shape_rectangle
-            SelectionShape.Ellipse -> R.string.shape_ellipse
+            SelectionShape.Rectangle -> if (square) R.string.shape_square else R.string.shape_rectangle
+            SelectionShape.Ellipse -> if (square) R.string.shape_circle else R.string.shape_ellipse
             SelectionShape.Lasso -> R.string.shape_lasso
             SelectionShape.Polygon -> R.string.shape_polygon
         },
@@ -76,7 +77,7 @@ fun SelectionShape.text(): String =
 fun Layer.detail(): String =
     when (val shape = shape) {
         is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
-        is LayerShape.Region -> listOf(shape.firstShape.text(), style.kind.text())
+        is LayerShape.Region -> listOf(shape.firstShape.text(shape.firstSquare), style.kind.text())
     }.joinToString(", ").capitalized()
 
 /**
@@ -285,7 +286,7 @@ fun EditorLoadFailure.text(): String =
 
 /** A shape's name on its own, as frame 8's chosen shape button shows it. */
 @Composable
-fun SelectionShape.label(): String = text().capitalized()
+fun SelectionShape.label(square: Boolean = false): String = text(square).capitalized()
 
 private const val PERCENT = 100
 

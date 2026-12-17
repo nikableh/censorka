@@ -42,8 +42,24 @@ class TemplatesFormatTest {
     @Test
     fun writesWhatItReads() {
         val text = TemplatesFormat.encode(TemplatesFixture.templates)
-        assertTrue(""""formatVersion": 2""" in text, text)
+        assertTrue(""""formatVersion": 3""" in text, text)
         assertEquals(TemplatesFixture.templates, TemplatesFormat.decode(text))
+    }
+
+    @Test
+    fun rulerStrokesSquaresAndCirclesReadBack() {
+        val template = TemplatesFixture.templates.first()
+        val bar = LayerShape.Stroke(listOf(Point(0.1f, 0.5f), Point(0.9f, 0.5f)), 0.03f, EndCaps.Flat, ruler = true)
+        val square = RegionPrimitive.Rectangle(Point(0.5f, 0.25f), 0.25f, 0.125f, 30f, square = true)
+        val circle = RegionPrimitive.Ellipse(Point(0.5f, 0.5f), 0.125f, 0.0625f, square = true)
+        val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, square), RegionPart(CombineOp.Subtract, circle)))
+        val flagged =
+            listOf(
+                template.copy(
+                    layers = listOf(TemplateLayer(bar, RedactionStyle.SmartFill), TemplateLayer(region, RedactionStyle.SmartFill)),
+                ),
+            )
+        assertEquals(flagged, TemplatesFormat.decode(TemplatesFormat.encode(flagged)))
     }
 
     @Test
@@ -67,8 +83,8 @@ class TemplatesFormatTest {
 
     @Test
     fun aNewerFormatVersionCannotBeRead() {
-        assertNull(TemplatesFormat.decode("""{"formatVersion":3,"templates":[]}"""))
-        assertNull(TemplatesFormat.decode("""{"formatVersion":3,"somethingElse":true}"""))
+        assertNull(TemplatesFormat.decode("""{"formatVersion":4,"templates":[]}"""))
+        assertNull(TemplatesFormat.decode("""{"formatVersion":4,"somethingElse":true}"""))
     }
 
     @Test

@@ -33,7 +33,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * version reads with defaults for what it lacks.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 6
+    const val FORMAT_VERSION: Int = 7
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -277,7 +277,7 @@ internal object DraftCodec {
         when (this) {
             HistoryLabel.Opened -> LabelDto.Opened
             is HistoryLabel.AddStroke -> LabelDto.AddStroke(layer.toDto())
-            is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto())
+            is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto(), square)
             is HistoryLabel.DeleteLayers -> LabelDto.DeleteLayers(layers.map { it.toDto() })
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
             is HistoryLabel.ChangeStyle -> LabelDto.ChangeStyle(layer.toDto(), from.toDto(), to.toDto())
@@ -298,7 +298,7 @@ internal object DraftCodec {
         when (this) {
             LabelDto.Opened -> HistoryLabel.Opened
             is LabelDto.AddStroke -> HistoryLabel.AddStroke(layer.toDomain())
-            is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain())
+            is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain(), square)
             is LabelDto.DeleteLayers -> HistoryLabel.DeleteLayers(layers.map { it.toDomain() })
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
             is LabelDto.ChangeStyle -> HistoryLabel.ChangeStyle(layer.toDomain(), from.toDomain(), to.toDomain())

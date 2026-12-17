@@ -92,11 +92,4 @@ class LayerBoxTest {
         assertFalse(listOf(RegionPart(CombineOp.Subtract, square)).isValidRegion())
         assertFalse(emptyList<RegionPart>().isValidRegion())
     }
-
-    @Test
-    fun theSideHandleSetsTwiceTheDistanceAsWidth() {
-        val bar = stroke(Point(0f, 0f), Point(100f, 0f), width = 10f)
-        assertEquals(30f, strokeWidthAt(bar, Point(50f, 15f)))
-        assertEquals(MIN_LAYER_SIZE, strokeWidthAt(bar, Point(50f, 0f)))
-    }
 }

@@ -68,6 +68,7 @@ internal sealed interface ShapeDto {
         @SerialName("points") val points: List<PointDto>,
         @SerialName("width") val width: Float,
         @SerialName("caps") val caps: CapsDto,
+        @SerialName("ruler") val ruler: Boolean = false,
     ) : ShapeDto
 
     @Serializable
@@ -114,6 +115,7 @@ internal sealed interface PrimitiveDto {
         @SerialName("width") val width: Float,
         @SerialName("height") val height: Float,
         @SerialName("rotationDegrees") val rotationDegrees: Float = 0f,
+        @SerialName("square") val square: Boolean = false,
     ) : PrimitiveDto
 
     @Serializable
@@ -123,6 +125,7 @@ internal sealed interface PrimitiveDto {
         @SerialName("width") val width: Float,
         @SerialName("height") val height: Float,
         @SerialName("rotationDegrees") val rotationDegrees: Float = 0f,
+        @SerialName("square") val square: Boolean = false,
     ) : PrimitiveDto
 
     @Serializable
@@ -214,6 +217,7 @@ internal fun LayerShape.toDto(): ShapeDto =
                         EndCaps.Round -> CapsDto.Round
                         EndCaps.Flat -> CapsDto.Flat
                     },
+                ruler = ruler,
             )
         }
 
@@ -235,6 +239,7 @@ internal fun ShapeDto.toDomain(): LayerShape =
                         CapsDto.Round -> EndCaps.Round
                         CapsDto.Flat -> EndCaps.Flat
                     },
+                ruler = ruler,
             )
         }
 
@@ -254,11 +259,11 @@ private fun RegionPart.toDto() =
         primitive =
             when (val p = primitive) {
                 is RegionPrimitive.Rectangle -> {
-                    PrimitiveDto.Rectangle(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                    PrimitiveDto.Rectangle(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees), p.square)
                 }
 
                 is RegionPrimitive.Ellipse -> {
-                    PrimitiveDto.Ellipse(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                    PrimitiveDto.Ellipse(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees), p.square)
                 }
 
                 is RegionPrimitive.Lasso -> {
@@ -281,11 +286,11 @@ private fun RegionPartDto.toDomain() =
         primitive =
             when (val p = primitive) {
                 is PrimitiveDto.Rectangle -> {
-                    RegionPrimitive.Rectangle(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                    RegionPrimitive.Rectangle(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees), p.square)
                 }
 
                 is PrimitiveDto.Ellipse -> {
-                    RegionPrimitive.Ellipse(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees))
+                    RegionPrimitive.Ellipse(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees), p.square)
                 }
 
                 is PrimitiveDto.Lasso -> {

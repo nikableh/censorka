@@ -360,7 +360,7 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale, screenShortSide), brush.caps)
+        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale, screenShortSide), brush.caps, ruler = ruler.isOn)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)
@@ -369,8 +369,35 @@ class EditorViewModel(
         selectLayer(null)
     }
 
+    /**
+     * Picks the shape the next drag draws. A second tap on the picked Rectangle or Ellipse switches it to Square or
+     * Circle and a third back, and each of the two keeps its form while another shape is picked.
+     */
     fun onSelectionShapeSelected(shape: SelectionShape) {
-        controls.update { it.copy(selectionShape = shape) }
+        controls.update {
+            when {
+                it.selectionShape != shape -> {
+                    it.copy(selectionShape = shape)
+                }
+
+                shape.hasSquareForm -> {
+                    it.copy(
+                        squareForms =
+                            if (shape in
+                                it.squareForms
+                            ) {
+                                it.squareForms - shape
+                            } else {
+                                it.squareForms + shape
+                            },
+                    )
+                }
+
+                else -> {
+                    it
+                }
+            }
+        }
     }
 
     /** Subtract with nothing selected is refused, as [SelectionState.subtract] says. */
@@ -415,7 +442,8 @@ class EditorViewModel(
         val style = currentNewLayerStyle() ?: return
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(LayerShape.Region(parts), style)
-            history.record(HistoryLabel.AddRegion(layer.ref, parts.first().primitive.selectionShape), document)
+            val first = parts.first().primitive
+            history.record(HistoryLabel.AddRegion(layer.ref, first.selectionShape, first.square), document)
         }
         clearSelection()
     }
@@ -1316,6 +1344,7 @@ class EditorViewModel(
         val noSelection = if (parts.isEmpty()) unavailable(UnavailableReason.NoSelection) else Availability.Available
         return SelectionState(
             shape = selectionShape,
+            squareForms = squareForms,
             combine = effectiveCombine,
             parts = parts,
             fill = noSelection,
@@ -1373,6 +1402,7 @@ class EditorViewModel(
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
+        val squareForms: Set<SelectionShape> = emptySet(),
         val combine: SelectionCombine = SelectionCombine.New,
         val parts: List<RegionPart> = emptyList(),
         val selectedLayer: LayerId? = null,

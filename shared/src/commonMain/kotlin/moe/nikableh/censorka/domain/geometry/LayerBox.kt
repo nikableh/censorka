@@ -106,15 +106,6 @@ fun RegionPrimitive.hasArea(): Boolean =
 /** A region the editor can keep: some parts, the first one Add, and every part with area. */
 fun List<RegionPart>.isValidRegion(): Boolean = isNotEmpty() && first().op == CombineOp.Add && all { it.primitive.hasArea() }
 
-/** Frame 10's side handle sets the width to twice the finger's distance from the stroke, at least [MIN_LAYER_SIZE]. */
-fun strokeWidthAt(
-    stroke: LayerShape.Stroke,
-    finger: Point,
-): Float {
-    if (stroke.points.isEmpty() || !finger.isFinite) return stroke.width
-    return (2.0 * distanceToPolyline(finger, stroke.points, closed = false)).toFloat().coerceAtLeast(MIN_LAYER_SIZE)
-}
-
 const val TRANSLATION_SLACK: Float = 1e-2f
 
 private fun sameMoved(

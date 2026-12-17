@@ -95,6 +95,8 @@
     <string name="colour_white">bela</string>
     <string name="shape_rectangle">pravougaonik</string>
     <string name="shape_ellipse">elipsa</string>
+    <string name="shape_square">kvadrat</string>
+    <string name="shape_circle">krug</string>
     <string name="shape_lasso">laso</string>
     <string name="shape_polygon">mnogougao</string>
     <string name="layer_stroke">Potez %1$d</string>

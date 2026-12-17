@@ -109,6 +109,8 @@
     <string name="colour_white">white</string>
     <string name="shape_rectangle">rectangle</string>
     <string name="shape_ellipse">ellipse</string>
+    <string name="shape_square">square</string>
+    <string name="shape_circle">circle</string>
     <string name="shape_lasso">lasso</string>
     <string name="shape_polygon">polygon</string>
     <string name="layer_stroke">Stroke %1$d</string>
