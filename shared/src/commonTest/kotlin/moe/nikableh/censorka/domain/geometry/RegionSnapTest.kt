@@ -346,6 +346,10 @@ class RegionSnapTest {
         assertClose(5f, floor.width, 0.01f)
         assertClose(Point(350f, 200f), Point(regionBox(crossed.parts, frame)!!.right, regionBox(crossed.parts, frame)!!.bottom), 0.01f)
 
+        // Moved, it is still a square region and a ruler bar is still a bar
+        assertTrue(moveRegion(parts, Point(30f, -40f), frame).parts.keepsSquare())
+        assertTrue(moveStroke(bar(Point(0f, 0f), Point(100f, 0f)), Point(5f, 5f)).stroke.ruler)
+
         // A side alone changes nothing
         assertEquals(parts, resizeRegion(parts, frame, setOf(BoxEdge.Right), frame.fromFrame(Point(400f, 150f))).parts)
     }
