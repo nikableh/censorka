@@ -185,12 +185,12 @@ class RedactionRenderer(
                 }
 
                 is RedactionStyle.Blur -> {
-                    blur(pixels, mask, StrengthFloor.blurSigma(layer.shape, style.strength) * scale, opacity)
+                    blur(pixels, mask, RedactionStrength.blurSigma(layer.shape, style.strength) * scale, opacity)
                 }
 
                 is RedactionStyle.Pixelate -> {
                     val corner = shape.bounds() ?: continue
-                    val block = StrengthFloor.pixelateBlock(layer.shape, style.strength) * scale
+                    val block = RedactionStrength.pixelateBlock(layer.shape, style.strength) * scale
                     pixelate(pixels, mask, block, corner.left * scale, corner.top * scale, opacity)
                 }
             }

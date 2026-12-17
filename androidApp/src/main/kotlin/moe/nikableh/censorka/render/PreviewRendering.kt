@@ -14,9 +14,9 @@ import moe.nikableh.censorka.domain.render.Mask
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.SourceSamplers
-import moe.nikableh.censorka.domain.render.StrengthFloor
 import moe.nikableh.censorka.domain.render.blur
 import moe.nikableh.censorka.domain.render.pixelate
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
@@ -94,14 +94,14 @@ class PreviewRendering(
             val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })
             when (style) {
                 is RedactionStyle.Blur -> {
-                    blur(pixels, mask, StrengthFloor.blurSigma(shape, style.strength) * previewScale)
+                    blur(pixels, mask, RedactionStrength.blurSigma(shape, style.strength) * previewScale)
                 }
 
                 is RedactionStyle.Pixelate -> {
                     pixelate(
                         pixels,
                         mask,
-                        StrengthFloor.pixelateBlock(shape, style.strength) * previewScale,
+                        RedactionStrength.pixelateBlock(shape, style.strength) * previewScale,
                         0f,
                         0f,
                     )

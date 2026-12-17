@@ -27,7 +27,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A new editor action | `EditorViewModel`, in the section for its tool, with an `Availability` in `UiState` if it can be refused | The matching actions class in the app, `editorActions` in `EditorRoute`, and a history label with its text in `EditorText.kt` |
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
-| How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and the strength floor |
+| How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump with a fixture when a field is added or its meaning changes. A new default value needs neither |
 | A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
 | Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |
