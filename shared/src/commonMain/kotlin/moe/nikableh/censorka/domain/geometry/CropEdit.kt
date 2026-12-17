@@ -13,10 +13,11 @@ import kotlin.math.sin
  * One crop and straighten session in progress, frame 12. Every button acts on the image as shown, and the result is
  * written back in [ImageTransform]'s order (flips, turns, straighten, crop).
  *
- * [frame] is the frame a ratio is cut from, in oriented image pixels: the session's start or the last drag. Picking a
- * ratio leaves it, so switching ratios never shrinks the frame. [askedFrame] is that frame cut to the ratio, and [crop]
- * is the asked frame shrunk about its centre until it fits inside the straightened image, so the output never has empty
- * corners, and straightening back to 0 gives the asked frame again.
+ * [frame] is the frame a ratio is cut from, in oriented image pixels: the session's start, the last drag or the last
+ * turn of a ratio between landscape and portrait. Picking a ratio leaves it, so switching ratios never shrinks the
+ * frame. [askedFrame] is that frame cut to the ratio, and [crop] is the asked frame shrunk about its centre until it fits
+ * inside the straightened image, so the output never has empty corners, and straightening back to 0 gives the asked
+ * frame again.
  */
 data class CropEdit(
     val imageSize: ImageSize,
@@ -101,9 +102,32 @@ data class CropEdit(
         return copy(straightenDegrees = degrees.coerceIn(-max, max) + 0f)
     }
 
-    /** A ratio cuts the largest frame of it out of the middle of [frame], and Free keeps the frame as cut. */
+    /**
+     * A ratio cuts the largest frame of it out of the middle of [frame], and Free keeps the frame as cut. A second tap on
+     * the picked 4:3 or 16:9 turns the frame between landscape and portrait, as [turnedAspect] says.
+     */
     fun withAspect(preset: AspectPreset): CropEdit =
-        if (preset == AspectPreset.Free) copy(aspect = preset, frame = askedFrame) else copy(aspect = preset)
+        when {
+            preset == aspect && preset.turns -> turnedAspect()
+            preset == AspectPreset.Free -> copy(aspect = preset, frame = askedFrame)
+            else -> copy(aspect = preset)
+        }
+
+    /**
+     * The largest frame of the picked ratio lying the other way that fits in the image, about the frame's centre and
+     * moved inside where it would cross an edge, so repeated taps never shrink the frame.
+     */
+    private fun turnedAspect(): CropEdit {
+        val ratio = 1f / (aspectRatio ?: return this)
+        val width = orientedSize.width.toFloat()
+        val height = orientedSize.height.toFloat()
+        val w = min(width, height * ratio)
+        val h = min(height, width / ratio)
+        val centre = askedFrame.center
+        val left = max(min(centre.x - w / 2f, width - w), 0f)
+        val top = max(min(centre.y - h / 2f, height - h), 0f)
+        return copy(frame = Rect(left, top, left + w, top + h))
+    }
 
     /** A crop drag ended on [rect]. A rect that is not finite or keeps no image changes nothing. */
     fun withFrame(rect: Rect): CropEdit = constrainedFrame(rect)?.let { copy(frame = it) } ?: this
@@ -151,6 +175,9 @@ data class CropEdit(
         }
     }
 }
+
+/** 4:3 and 16:9, which a second tap turns between landscape and portrait. */
+private val AspectPreset.turns: Boolean get() = this == AspectPreset.FourThree || this == AspectPreset.SixteenNine
 
 /** A crop is at least this many pixels each way. */
 const val MIN_CROP_SIZE: Float = 1f

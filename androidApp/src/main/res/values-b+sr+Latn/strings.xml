@@ -315,6 +315,8 @@
     <string name="crop_straighten">Ispravljanje</string>
     <string name="crop_aspect_free">Slobodno</string>
     <string name="crop_aspect_original">Original</string>
+    <string name="crop_aspect_to_portrait">Okreni uspravno</string>
+    <string name="crop_aspect_to_landscape">Okreni vodoravno</string>
     <string name="crop_turn_left">Okreni ulevo za 90 stepeni</string>
     <string name="crop_turn_right">Okreni udesno za 90 stepeni</string>
     <string name="crop_flip_horizontal">Prevrni horizontalno</string>

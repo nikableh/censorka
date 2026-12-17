@@ -514,6 +514,10 @@ class ScreenshotTest(
     fun editorCrop() = shoot("editor_crop", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop)) })
 
     @Test
+    fun editorCropTurned() =
+        shoot("editor_crop_turned", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropTurned)) })
+
+    @Test
     fun editorRulerSnapMenu() =
         shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
             val label =

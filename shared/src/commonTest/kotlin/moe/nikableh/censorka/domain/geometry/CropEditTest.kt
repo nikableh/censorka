@@ -1,7 +1,10 @@
 package moe.nikableh.censorka.domain.geometry
 
+import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.label
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -191,6 +194,47 @@ class CropEditTest {
             val often = (1..5).fold(start) { edit, _ -> ratios.fold(edit) { next, ratio -> next.withAspect(ratio) } }
             assertEquals(once.crop, often.crop)
             for (ratio in ratios) assertEquals(start.withAspect(ratio).crop, often.withAspect(ratio).crop)
+        }
+    }
+
+    @Test
+    fun aSecondTapTurnsTheRatioAtTheLargestSizeThatFits() {
+        val portrait = CropEdit(size).withAspect(AspectPreset.FourThree)
+        assertEquals(AspectLabel.ThreeFour, portrait.aspect.label(portrait.crop))
+
+        val landscape = portrait.withAspect(AspectPreset.FourThree)
+        assertClose(Rect(0f, 315f, 1080f, 1125f), landscape.crop)
+        assertEquals(AspectLabel.FourThree, landscape.aspect.label(landscape.crop))
+        assertEquals(AspectPreset.FourThree, landscape.transform.aspect)
+
+        assertClose(Rect(0f, 0f, 1080f, 1440f), landscape.withAspect(AspectPreset.FourThree).crop)
+
+        val wide = CropEdit(size).withAspect(AspectPreset.SixteenNine).withAspect(AspectPreset.SixteenNine)
+        assertClose(Rect(0f, 416.25f, 1080f, 1023.75f), wide.crop)
+        assertEquals(AspectLabel.SixteenNine, wide.aspect.label(wide.crop))
+    }
+
+    @Test
+    fun repeatedTurnsKeepTheLargestFrameAndStayInside() {
+        for (ratio in listOf(AspectPreset.FourThree, AspectPreset.SixteenNine)) {
+            val corner = CropEdit(size).withFrame(Rect(10f, 1200f, 210f, 1400f)).straightened(-6f).withAspect(ratio)
+            val taps = (1..8).runningFold(corner) { edit, _ -> edit.withAspect(ratio) }
+            for (i in 1 until taps.size) {
+                val asked = taps[i].askedFrame
+                assertTrue(asked.left >= 0f && asked.top >= 0f && asked.right <= 1080f && asked.bottom <= 1440f, "$asked")
+                assertTrue(abs(asked.width - 1080f) < 1e-3f || abs(asked.height - 1440f) < 1e-3f, "$asked")
+                assertEquals(taps[i].crop, fitCropToImage(taps[i].crop, size, -6f))
+                if (i >= 3) assertClose(taps[i - 2].askedFrame.width * taps[i - 2].askedFrame.height, asked.width * asked.height, 1f)
+            }
+        }
+    }
+
+    @Test
+    fun otherPresetsKeepTheFrameOnASecondTap() {
+        for (preset in listOf(AspectPreset.Free, AspectPreset.Original, AspectPreset.Square)) {
+            val once = CropEdit(size).withFrame(Rect(100f, 200f, 900f, 800f)).withAspect(preset)
+            assertEquals(once, once.withAspect(preset))
+            assertEquals(preset.label(null), preset.label(once.crop))
         }
     }
 
