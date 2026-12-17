@@ -1,14 +1,20 @@
 package moe.nikableh.censorka.data.draft
 
 import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import kotlin.test.Test
@@ -36,14 +42,39 @@ class DraftCodecTest {
     // Version 6 drops the save target and the original's name, URI, folder and volume
     private val encodedV6Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v6-encoded.json".toPath()) { readUtf8() }
 
+    // Version 7 adds whether the ruler drew a stroke and whether a rectangle or ellipse is square
+    private val encodedV7Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v7-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV6Fixture, DraftCodec.encode(DraftFixtures.v3))
+        assertEquals(encodedV7Fixture, DraftCodec.encode(DraftFixtures.v3))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV7Fixture))
+    }
+
+    @Test
+    fun aVersion6DraftReadsWithNoRulerStrokesOrSquares() {
         assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV6Fixture))
+    }
+
+    @Test
+    fun rulerStrokesSquaresAndCirclesReadBack() {
+        val bar = LayerShape.Stroke(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, 15f, square = true)
+        val circle = RegionPrimitive.Ellipse(Point(200f, 100f), 40f, 40f, square = true)
+        val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, square), RegionPart(CombineOp.Add, circle)))
+        val (withBar, barLayer) = Document(ImageSize(400, 300)).addLayer(bar, RedactionStyle.Solid())
+        val (document, regionLayer) = withBar.addLayer(region, RedactionStyle.Solid())
+        val history =
+            History
+                .start(Document(ImageSize(400, 300)))
+                .record(HistoryLabel.AddStroke(barLayer.ref), withBar)
+                .record(HistoryLabel.AddRegion(regionLayer.ref, SelectionShape.Rectangle, square = true), document)
+        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
     }
 
     @Test

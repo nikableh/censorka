@@ -17,7 +17,7 @@ import moe.nikableh.censorka.domain.template.TemplateLayer
 
 /** templates.json. A file that does not fit this version exactly, or comes from a newer one, cannot be read. */
 internal object TemplatesFormat {
-    const val FORMAT_VERSION: Int = 2
+    const val FORMAT_VERSION: Int = 3
 
     private val json =
         Json {

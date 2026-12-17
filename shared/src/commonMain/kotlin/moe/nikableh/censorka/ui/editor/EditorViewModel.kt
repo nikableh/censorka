@@ -415,7 +415,8 @@ class EditorViewModel(
         val style = currentNewLayerStyle() ?: return
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(LayerShape.Region(parts), style)
-            history.record(HistoryLabel.AddRegion(layer.ref, parts.first().primitive.selectionShape), document)
+            val first = parts.first().primitive
+            history.record(HistoryLabel.AddRegion(layer.ref, first.selectionShape, first.square), document)
         }
         clearSelection()
     }

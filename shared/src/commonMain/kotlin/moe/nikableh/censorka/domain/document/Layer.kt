@@ -56,12 +56,14 @@ data class LayerRef(
 sealed interface LayerShape {
     /**
      * A brush or ruler stroke. A ruler stroke has two points. [width] is in image pixels.
-     * Corners are always round, and [caps] shapes the start and end.
+     * Corners are always round, and [caps] shapes the start and end. Only a stroke the [ruler] drew is a bar with resize
+     * handles, since a brush stroke can come out straight too.
      */
     data class Stroke(
         val points: List<Point>,
         val width: Float,
         val caps: EndCaps,
+        val ruler: Boolean = false,
     ) : LayerShape
 
     /** A region built from primitives in order. The first part is always [CombineOp.Add]. */
@@ -70,6 +72,9 @@ sealed interface LayerShape {
     ) : LayerShape {
         /** The shape the user started with, which names the region in history. */
         val firstShape: SelectionShape get() = parts.first().primitive.selectionShape
+
+        /** The first shape was drawn as Square or Circle, so the region is named that way. */
+        val firstSquare: Boolean get() = parts.first().primitive.square
     }
 }
 
@@ -102,11 +107,15 @@ data class RegionPart(
 sealed interface RegionPrimitive {
     val selectionShape: SelectionShape
 
+    /** Drawn as Square or Circle, so every resize keeps it 1:1. */
+    val square: Boolean
+
     data class Rectangle(
         val center: Point,
         val width: Float,
         val height: Float,
         val rotationDegrees: Float = 0f,
+        override val square: Boolean = false,
     ) : RegionPrimitive {
         override val selectionShape: SelectionShape get() = SelectionShape.Rectangle
     }
@@ -116,6 +125,7 @@ sealed interface RegionPrimitive {
         val width: Float,
         val height: Float,
         val rotationDegrees: Float = 0f,
+        override val square: Boolean = false,
     ) : RegionPrimitive {
         override val selectionShape: SelectionShape get() = SelectionShape.Ellipse
     }
@@ -125,6 +135,7 @@ sealed interface RegionPrimitive {
         val points: List<Point>,
     ) : RegionPrimitive {
         override val selectionShape: SelectionShape get() = SelectionShape.Lasso
+        override val square: Boolean get() = false
     }
 
     /** A closed outline through tapped corners. */
@@ -132,5 +143,6 @@ sealed interface RegionPrimitive {
         val points: List<Point>,
     ) : RegionPrimitive {
         override val selectionShape: SelectionShape get() = SelectionShape.Polygon
+        override val square: Boolean get() = false
     }
 }
