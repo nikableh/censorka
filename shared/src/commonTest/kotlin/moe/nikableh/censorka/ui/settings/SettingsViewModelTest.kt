@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.settings.DefaultFormat
+import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -89,17 +90,17 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun theDefaultStyleIsWrittenOnceWhenItsSheetCloses() =
+    fun theStyleIsWrittenOnceWhenItsSheetCloses() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
             viewModel.uiState.test {
-                viewModel.onDefaultStyleClicked()
+                viewModel.onRedactionStyleClicked()
                 viewModel.onStyleColourSelected(0xFFFFFF)
                 viewModel.onStyleKindSelected(StyleKind.Blur)
                 viewModel.onStyleStrengthChanged(0.5f)
                 dispatcher.scheduler.advanceUntilIdle()
                 assertEquals(RedactionStyle.Solid(), repository.state.value.defaultStyle)
-                assertEquals(SettingsDialog.DefaultStyle(RedactionStyle.Blur(0.5f)), expectMostRecentItem().dialog)
+                assertEquals(SettingsDialog.Style(RedactionStyle.Blur(0.5f), Brush()), expectMostRecentItem().dialog)
                 viewModel.onStyleKindSelected(StyleKind.Solid)
                 viewModel.onDialogDismissed()
                 dispatcher.scheduler.advanceUntilIdle()
@@ -109,10 +110,40 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun theSheetStartsFromWhatTheEditorKeptAndWritesItBack() =
+        runTest(dispatcher) {
+            repository.state.value =
+                Settings(defaultStyle = RedactionStyle.SmartFill, lastColour = 0x123456, blurStrength = 0.2f, pixelateStrength = 0.8f)
+            val viewModel = SettingsViewModel(repository)
+            viewModel.uiState.test {
+                awaitItem()
+                dispatcher.scheduler.advanceUntilIdle()
+                viewModel.onRedactionStyleClicked()
+                val shown =
+                    listOf(StyleKind.Blur, StyleKind.Pixelate, StyleKind.Solid).map {
+                        viewModel.onStyleKindSelected(it)
+                        dispatcher.scheduler.advanceUntilIdle()
+                        (viewModel.uiState.value.dialog as SettingsDialog.Style).style
+                    }
+                assertEquals(listOf(RedactionStyle.Blur(0.2f), RedactionStyle.Pixelate(0.8f), RedactionStyle.Solid(0x123456)), shown)
+                viewModel.onStyleKindSelected(StyleKind.Blur)
+                viewModel.onStyleStrengthChanged(0.5f)
+                viewModel.onDialogDismissed()
+                dispatcher.scheduler.advanceUntilIdle()
+                cancelAndIgnoreRemainingEvents()
+            }
+            val written = repository.state.value
+            assertEquals(RedactionStyle.Blur(0.5f), written.defaultStyle)
+            assertEquals(0x123456, written.lastColour)
+            assertEquals(0.5f, written.blurStrength)
+            assertEquals(0.8f, written.pixelateStrength)
+        }
+
+    @Test
     fun aCustomDefaultColourJoinsTheRecentOnes() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
-            viewModel.onDefaultStyleClicked()
+            viewModel.onRedactionStyleClicked()
             viewModel.onCustomColourClicked()
             viewModel.onCustomColourTextChanged("12")
             viewModel.onCustomColourConfirmed()
@@ -125,10 +156,10 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun theDefaultBrushIsWrittenWhenItsSheetCloses() =
+    fun theBrushIsWrittenWhenTheStyleSheetCloses() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)
-            viewModel.onDefaultBrushClicked()
+            viewModel.onRedactionStyleClicked()
             viewModel.onBrushSizeChanged(40f)
             viewModel.onBrushCapsSelected(EndCaps.Flat)
             viewModel.onDialogDismissed()

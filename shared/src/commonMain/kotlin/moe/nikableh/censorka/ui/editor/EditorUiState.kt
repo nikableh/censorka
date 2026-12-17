@@ -86,11 +86,8 @@ enum class EditorLoadFailure {
 
 /** Bottom sheets. One at a time. */
 sealed interface EditorSheet {
-    /** Frames 3 and 32, the style for new layers. */
+    /** Frames 3, 4 and 32, the Redaction style sheet: the style for new layers and the brush. */
     data object Style : EditorSheet
-
-    /** Frame 4. */
-    data object Brush : EditorSheet
 
     /** Frame 31, opened by a long press on Undo. */
     data object History : EditorSheet

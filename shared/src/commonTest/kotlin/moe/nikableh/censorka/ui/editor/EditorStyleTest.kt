@@ -25,6 +25,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
@@ -120,12 +121,12 @@ class EditorStyleTest {
             editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
-            editor.viewModel.onStrokeDrawn(line, viewScale = 3f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 3f)
             advanceUntilIdle()
 
             val ready = editor.ready()
             val layer = ready.document.layers.last()
-            assertEquals(LayerShape.Stroke(line, 40f, EndCaps.Flat), layer.shape)
+            assertEquals(LayerShape.Stroke(line, 324f, EndCaps.Flat), layer.shape)
             assertEquals(RedactionStyle.Pixelate(0.2f), layer.style)
             assertEquals(3, ready.history.current)
             assertIs<HistoryLabel.AddStroke>(
@@ -138,11 +139,11 @@ class EditorStyleTest {
         }
 
     @Test
-    fun theBrushTurnsIntoImagePixelsAtTheViewScaleOfTheGesture() =
+    fun aStrokeHasTheSameWidthInTheImageAtAnyZoom() =
         runTest(dispatcher) {
             val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 6f)))
             for (scale in listOf(4f, 0.5f, Float.NaN)) {
-                editor.viewModel.onStrokeDrawn(line, viewScale = scale, screenShortSide = 400f)
+                editor.viewModel.onStrokeDrawn(line, viewScale = scale)
                 advanceUntilIdle()
             }
 
@@ -152,7 +153,8 @@ class EditorStyleTest {
                     .document.layers
                     .drop(2)
                     .map { (it.shape as LayerShape.Stroke).width }
-            assertEquals(listOf(6f, 48f, 1f), widths)
+            // 6 percent of the image's shorter side, 1080 px
+            assertEquals(listOf(64.8f, 64.8f, 64.8f), widths)
             assertEquals(3, editor.drafts.saved.size)
         }
 
@@ -160,8 +162,8 @@ class EditorStyleTest {
     fun emptyOrBrokenStrokesCommitNothing() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(emptyList(), viewScale = 1f, screenShortSide = 400f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(emptyList(), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), viewScale = 1f)
             advanceUntilIdle()
 
             assertEquals(2, editor.ready().layerCount)
@@ -172,7 +174,7 @@ class EditorStyleTest {
     fun aTapLeavesAOnePointStroke() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), viewScale = 1f)
             advanceUntilIdle()
 
             assertEquals(
@@ -216,10 +218,10 @@ class EditorStyleTest {
         }
 
     @Test
-    fun theBrushGoesToSettingsWhenItsSheetCloses() =
+    fun theBrushGoesToSettingsWhenTheStyleSheetCloses() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onBrushOptionsClicked()
+            editor.viewModel.onStyleClicked()
             editor.viewModel.onBrushSizeChanged(30f)
             advanceUntilIdle()
             assertEquals(Brush(), editor.settings.state.value.defaultBrush)
@@ -262,7 +264,10 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             assertEquals(RedactionStyle.Blur(0.8f), ready.newLayerStyle)
-            assertEquals(StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Blur(0.8f)), ready.styleSheet)
+            assertEquals(
+                StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Blur(0.8f), brush = BrushControls(Brush(), ready.document.imageSize)),
+                ready.styleSheet,
+            )
             assertEquals(2, ready.history.current)
             assertTrue(editor.drafts.saved.isEmpty())
             assertEquals(RedactionStyle.Solid(), editor.settings.state.value.defaultStyle)
@@ -274,7 +279,7 @@ class EditorStyleTest {
         }
 
     @Test
-    fun switchingKindsKeepsTheColourAndTheStrength() =
+    fun switchingKindsKeepsTheColourAndEachStrength() =
         runTest(dispatcher) {
             val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Solid(0x123456)))
             editor.viewModel.onStyleClicked()
@@ -284,7 +289,12 @@ class EditorStyleTest {
             editor.viewModel.onStyleKindSelected(StyleKind.Solid)
             editor.viewModel.onStyleKindSelected(StyleKind.Blur)
             advanceUntilIdle()
-            assertEquals(RedactionStyle.Blur(0.9f), editor.ready().newLayerStyle)
+            assertEquals(RedactionStyle.Blur(Strength.DEFAULT), editor.ready().newLayerStyle)
+
+            editor.viewModel.onStyleStrengthChanged(0.3f)
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Pixelate(0.9f), editor.ready().newLayerStyle)
 
             editor.viewModel.onStyleKindSelected(StyleKind.Solid)
             advanceUntilIdle()
@@ -292,7 +302,7 @@ class EditorStyleTest {
         }
 
     @Test
-    fun theColourAndTheStrengthOutliveAClosedSheet() =
+    fun theColourAndTheStrengthsOutliveAClosedSheet() =
         runTest(dispatcher) {
             val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Solid(0x123456)))
             editor.viewModel.onStyleClicked()
@@ -309,9 +319,63 @@ class EditorStyleTest {
             editor.viewModel.onSheetDismissed()
 
             editor.viewModel.onStyleClicked()
-            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
             advanceUntilIdle()
-            assertEquals(RedactionStyle.Blur(0.9f), editor.ready().newLayerStyle)
+            assertEquals(RedactionStyle.Pixelate(0.9f), editor.ready().newLayerStyle)
+        }
+
+    @Test
+    fun theStyleSheetStartsFromWhatSettingsKept() =
+        runTest(dispatcher) {
+            val kept =
+                Settings(defaultStyle = RedactionStyle.SmartFill, lastColour = 0xABCDEF, blurStrength = 0.2f, pixelateStrength = 0.8f)
+            val editor = editor(settings = kept)
+            editor.viewModel.onStyleClicked()
+            val shown =
+                listOf(StyleKind.Solid, StyleKind.Blur, StyleKind.Pixelate).map {
+                    editor.viewModel.onStyleKindSelected(it)
+                    advanceUntilIdle()
+                    editor.ready().newLayerStyle
+                }
+            assertEquals(listOf(RedactionStyle.Solid(0xABCDEF), RedactionStyle.Blur(0.2f), RedactionStyle.Pixelate(0.8f)), shown)
+        }
+
+    @Test
+    fun closingTheStyleSheetWritesTheStyleTheColourAndBothStrengths() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleColourSelected(0x445566)
+            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            editor.viewModel.onStyleStrengthChanged(0.3f)
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            editor.viewModel.onStyleStrengthChanged(0.7f)
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+
+            val settings = editor.settings.state.value
+            assertEquals(RedactionStyle.Pixelate(0.7f), settings.defaultStyle)
+            assertEquals(0x445566, settings.lastColour)
+            assertEquals(0.3f, settings.blurStrength)
+            assertEquals(0.7f, settings.pixelateStrength)
+        }
+
+    @Test
+    fun aChangeStyleSheetsColourComesBackAfterARestart() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.4f), lastColour = 0x123456))
+            // Layer 1 is solid black
+            editor.viewModel.onLayerStyleClicked(strokeId)
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.BLACK, editor.settings.state.value.lastColour)
+            assertEquals(RedactionStyle.Pixelate(0.4f), editor.settings.state.value.defaultStyle)
+
+            val restarted = editor(settings = editor.settings.state.value)
+            restarted.viewModel.onStyleClicked()
+            restarted.viewModel.onStyleKindSelected(StyleKind.Solid)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(RedactionStyle.BLACK), restarted.ready().newLayerStyle)
         }
 
     @Test
@@ -479,7 +543,7 @@ class EditorStyleTest {
             val editor = editor()
             editor.viewModel.onLayerStyleClicked(regionId)
             editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
-            editor.viewModel.onStrokeDrawn(line, viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 1f)
             advanceUntilIdle()
 
             val labels =

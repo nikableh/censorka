@@ -19,14 +19,13 @@ sealed interface SettingsDialog {
 
     data object DefaultFormat : SettingsDialog
 
-    /** Frame 3's sheet on the style new layers start with. [customColour] is frame 33 over it. */
-    data class DefaultStyle(
+    /**
+     * The editor's Redaction style sheet, frames 3 and 4, on the style and brush it last used. [customColour] is frame
+     * 33 over it.
+     */
+    data class Style(
         val style: RedactionStyle,
-        val customColour: EditorDialog.CustomColour? = null,
-    ) : SettingsDialog
-
-    /** Frame 4's sheet on the brush the editor starts with. */
-    data class DefaultBrush(
         val brush: Brush,
+        val customColour: EditorDialog.CustomColour? = null,
     ) : SettingsDialog
 }

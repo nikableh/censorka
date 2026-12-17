@@ -12,10 +12,8 @@
     <string name="start_open_image">Otvori sliku</string>
     <string name="settings_title">Podešavanja</string>
     <string name="settings_section_redaction">Cenzura</string>
-    <string name="settings_default_style">Podrazumevani stil</string>
-    <string name="settings_default_brush">Podrazumevana četkica</string>
-    <string name="settings_default_brush_round">%1$s, okrugli krajevi</string>
-    <string name="settings_default_brush_flat">%1$s, ravni krajevi</string>
+    <string name="settings_brush_round_ends">%1$s, okrugli krajevi</string>
+    <string name="settings_brush_flat_ends">%1$s, ravni krajevi</string>
     <string name="settings_section_ruler">Lenjir i poravnanje</string>
     <string name="settings_snap_step">Korak poravnanja</string>
     <string name="settings_haptic_tick">Vibracija pri poravnanju</string>
@@ -159,7 +157,7 @@
     <string name="reason_layer_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_template_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_crop_open">Prvo primenite ili otkažite opsecanje</string>
-    <string name="editor_brush_size_description">Veličina četkice %1$d%%</string>
+    <string name="editor_brush_size_description">Veličina četkice %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Brisanje %d sloja</item>
         <item quantity="few">Brisanje %d sloja</item>
@@ -208,8 +206,8 @@
     <string name="colour_recent">Nedavna boja, #%1$06X</string>
     <string name="colour_custom">Prilagođena boja</string>
     <string name="colour_pick">Uzmi boju sa slike</string>
-    <string name="brush_title">Četkica</string>
-    <string name="brush_size">Veličina</string>
+    <string name="brush_size">Veličina četkice</string>
+    <string name="brush_size_of_image">%1$d%% slike</string>
     <string name="brush_caps">Krajevi</string>
     <string name="brush_caps_round">Okrugli</string>
     <string name="brush_caps_flat">Ravni</string>

@@ -1,5 +1,7 @@
 package moe.nikableh.censorka.domain.render
 
+import kotlin.math.ceil
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -127,8 +129,9 @@ fun pixelate(
 
 /**
  * A Gaussian blur of [sigma] pixels that samples only covered pixels: the blur of the masked image divided by the
- * blur of the mask. Three box passes each way stand in for the Gaussian, so the cost does not grow with [sigma].
- * Results are rounded to 8 bits per channel.
+ * blur of the mask. Three box passes each way stand in for the Gaussian, so the cost does not grow with [sigma]. A
+ * small [sigma] takes an exact kernel, since a preview scales sigma down and boxes would show it blurrier than the
+ * export. Results are rounded to 8 bits per channel.
  */
 fun blur(
     pixels: Pixels,
@@ -139,14 +142,18 @@ fun blur(
     val area = mask.clippedTo(pixels) ?: return
     val width = area.right - area.left
     val height = area.bottom - area.top
+    val kernel = if (sigma < EXACT_GAUSS_BELOW) gaussKernel(sigma) else null
     val boxes = boxesForGauss(sigma)
+    val smooth = { data: FloatArray ->
+        if (kernel != null) blurKernel(data, width, height, kernel) else blurBoxes(data, width, height, boxes)
+    }
     val weight = FloatArray(width * height)
     for (y in 0 until height) {
         for (x in 0 until width) {
             if (mask.at(area.left + x, area.top + y) > 0) weight[y * width + x] = 1f
         }
     }
-    blurBoxes(weight, width, height, boxes)
+    smooth(weight)
     val values = FloatArray(width * height)
     for (channel in 0 until CHANNELS) {
         for (y in 0 until height) {
@@ -155,7 +162,7 @@ fun blur(
                 values[y * width + x] = if (covered) pixels[area.left + x, area.top + y].channel(channel).toFloat() else 0f
             }
         }
-        blurBoxes(values, width, height, boxes)
+        smooth(values)
         for (y in 0 until height) {
             for (x in 0 until width) {
                 val coverage = mask.at(area.left + x, area.top + y)
@@ -182,7 +189,7 @@ internal fun boxesForGauss(sigma: Float): IntArray {
     val upper = lower + 2
     val lowerCount = ((variance - passes * lower * lower - 4.0 * passes * lower - 3.0 * passes) / (-4.0 * lower - 4.0)).roundToInt()
     val boxes = IntArray(passes) { if (it < lowerCount) lower else upper }
-    // Rounding can leave the passes a little short of the asked variance, which would dip under the strength floor
+    // Rounding can leave the passes a little short of the asked variance, which would blur less than asked
     var index = 0
     while (boxes.sumOf { (it * it - 1) / 12.0 } < sigma.toDouble() * sigma && index < passes) boxes[index++] = upper
     return boxes
@@ -199,6 +206,44 @@ private fun blurBoxes(
         val radius = box / 2
         for (y in 0 until height) boxLine(data, y * width, 1, width, radius, line)
         for (x in 0 until width) boxLine(data, x, width, height, radius, line)
+    }
+}
+
+/** A sampled, normalised Gaussian of [sigma] reaching 3 sigma each way. */
+internal fun gaussKernel(sigma: Float): FloatArray {
+    if (sigma <= 0f) return floatArrayOf(1f)
+    val radius = ceil(GAUSS_REACH * sigma).toInt()
+    val weights = FloatArray(2 * radius + 1) { exp(-((it - radius) * (it - radius)) / (2.0 * sigma * sigma)).toFloat() }
+    val total = weights.sum()
+    return FloatArray(weights.size) { weights[it] / total }
+}
+
+private fun blurKernel(
+    data: FloatArray,
+    width: Int,
+    height: Int,
+    kernel: FloatArray,
+) {
+    val line = FloatArray(max(width, height))
+    for (y in 0 until height) kernelLine(data, y * width, 1, width, kernel, line)
+    for (x in 0 until width) kernelLine(data, x, width, height, kernel, line)
+}
+
+/** One row or column through [kernel]. Outside the area counts as zero, as in [boxLine]. */
+private fun kernelLine(
+    data: FloatArray,
+    start: Int,
+    step: Int,
+    length: Int,
+    kernel: FloatArray,
+    line: FloatArray,
+) {
+    for (i in 0 until length) line[i] = data[start + i * step]
+    val radius = kernel.size / 2
+    for (i in 0 until length) {
+        var sum = 0f
+        for (k in max(0, radius - i) until min(kernel.size, length - i + radius)) sum += kernel[k] * line[i + k - radius]
+        data[start + i * step] = sum
     }
 }
 
@@ -285,5 +330,12 @@ private const val BITS = 8
 private const val LEVELS = 256
 private const val HALF_COVERED = 128
 private const val BOX_PASSES = 3
+
+/**
+ * Below this sigma whole pixel boxes overshoot the variance by more than 1.2 times, up to 2.7 times at 0.5 px, so an
+ * exact kernel blurs instead. Its radius stays at 11 pixels, so the cost stays small.
+ */
+internal const val EXACT_GAUSS_BELOW = 3.5f
+private const val GAUSS_REACH = 3f
 private const val OPAQUE = -0x1000000
 private const val RGB = 0xFFFFFF

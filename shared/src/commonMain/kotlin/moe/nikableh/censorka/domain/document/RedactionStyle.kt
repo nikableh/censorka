@@ -41,15 +41,16 @@ sealed interface RedactionStyle {
 }
 
 /**
- * Blur and pixelate strength as a slider position from 0 to 1. 0 is the strength floor and 1 is 4 times the floor,
- * so the value stays meaningful when a layer is resized and the floor moves with it.
+ * Blur and pixelate strength as a slider position from 0 to 1. 0 barely softens and 1 leaves nothing of the content,
+ * measured against the layer's own size, so the value stays meaningful when a layer is resized. The pixels it gives
+ * are in [moe.nikableh.censorka.domain.render.RedactionStrength].
  */
 object Strength {
     const val MIN: Float = 0f
     const val MAX: Float = 1f
 
-    /** 2 times the floor. */
-    const val DEFAULT: Float = 1f / 3f
+    /** What a fresh install starts blur and pixelate at, drawn as 60% in frame 3. */
+    const val DEFAULT: Float = 0.6f
 
     fun coerce(value: Float): Float = if (value.isNaN()) DEFAULT else value.coerceIn(MIN, MAX)
 }

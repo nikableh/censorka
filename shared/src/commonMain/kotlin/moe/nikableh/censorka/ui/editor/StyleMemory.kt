@@ -4,27 +4,41 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.settings.Settings
 
-/** What style sheets keep across kind switches: the last solid colour and the last blur or pixelate strength. */
+/**
+ * What style sheets keep across kind switches: the last solid colour, and the last blur and pixelate strength, each
+ * its own. Settings keep it too, so it outlives a restart.
+ */
 internal data class StyleMemory(
     val rgb: Int = RedactionStyle.BLACK,
-    val strength: Float = Strength.DEFAULT,
+    val blurStrength: Float = Strength.DEFAULT,
+    val pixelateStrength: Float = Strength.DEFAULT,
 ) {
     fun remember(style: RedactionStyle): StyleMemory =
         when (style) {
             is RedactionStyle.Solid -> copy(rgb = style.rgb)
-            is RedactionStyle.Blur -> copy(strength = style.strength)
-            is RedactionStyle.Pixelate -> copy(strength = style.strength)
+            is RedactionStyle.Blur -> copy(blurStrength = style.strength)
+            is RedactionStyle.Pixelate -> copy(pixelateStrength = style.strength)
             RedactionStyle.SmartFill -> this
         }
 
     fun styleOf(kind: StyleKind): RedactionStyle =
         when (kind) {
             StyleKind.Solid -> RedactionStyle.Solid(rgb)
-            StyleKind.Blur -> RedactionStyle.Blur(strength)
-            StyleKind.Pixelate -> RedactionStyle.Pixelate(strength)
+            StyleKind.Blur -> RedactionStyle.Blur(blurStrength)
+            StyleKind.Pixelate -> RedactionStyle.Pixelate(pixelateStrength)
             StyleKind.SmartFill -> RedactionStyle.SmartFill
         }
+
+    fun writeTo(settings: Settings): Settings =
+        settings.copy(lastColour = rgb, blurStrength = blurStrength, pixelateStrength = pixelateStrength)
+
+    companion object {
+        /** What [settings] kept. The style new layers get wins over the kept value of its own kind. */
+        fun of(settings: Settings): StyleMemory =
+            StyleMemory(settings.lastColour, settings.blurStrength, settings.pixelateStrength).remember(settings.defaultStyle)
+    }
 }
 
 internal fun RedactionStyle.withStrength(strength: Float): RedactionStyle =

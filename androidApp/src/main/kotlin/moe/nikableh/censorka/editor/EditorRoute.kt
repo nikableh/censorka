@@ -279,21 +279,17 @@ internal fun editorActions(
         onUserMessageAction = viewModel::onUserMessageActionClicked,
         onCompareChange = onCompareChange,
         onLeave = onLeave,
-        onBrushOptionsClick = viewModel::onBrushOptionsClicked,
         onBrushStep = viewModel::onBrushStepped,
         onStyleClick = viewModel::onStyleClicked,
         onStrokeDrawn = viewModel::onStrokeDrawn,
-        brush =
-            BrushSheetActions(
-                onSizeChange = viewModel::onBrushSizeChanged,
-                onCapsSelect = viewModel::onBrushCapsSelected,
-            ),
         style =
             StyleSheetActions(
                 onKindSelect = viewModel::onStyleKindSelected,
                 onStrengthChange = viewModel::onStyleStrengthChanged,
                 onColourSelect = viewModel::onStyleColourSelected,
                 onWidthChange = viewModel::onLayerWidthChanged,
+                onBrushSizeChange = viewModel::onBrushSizeChanged,
+                onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,
             ),

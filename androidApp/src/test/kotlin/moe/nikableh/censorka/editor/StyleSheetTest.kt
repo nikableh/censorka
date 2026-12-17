@@ -10,11 +10,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
@@ -36,7 +39,7 @@ class StyleSheetTest {
     val compose = createComposeRule()
 
     private val layer = EditorFixtures.fourLayers.document.layers[0]
-    private val newLayers = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid())
+    private val newLayers = EditorFixtures.newLayersSheet(RedactionStyle.Solid())
     private val stroke =
         StyleSheetState(
             StyleTarget.Layer(layer.id, layer.ref),
@@ -56,6 +59,45 @@ class StyleSheetTest {
     @Test
     @Config(qualifiers = "w844dp-h390dp-xxhdpi")
     fun stylesStayInPlaceInAShortWindow() = assertStylesStay(newLayers)
+
+    @Test
+    fun theBrushSizeReadsInImagePixelsInTheEditorAndAsAShareInSettings() {
+        var state by mutableStateOf(newLayers)
+        val caps = mutableListOf<EndCaps>()
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                StyleSheet(
+                    state = state,
+                    recentColours = emptyList(),
+                    showHint = false,
+                    actions = StyleSheetActions(onBrushCapsSelect = { caps += it }),
+                )
+            }
+        }
+        // 5% of the fixture's 716 px shorter side
+        compose.onNodeWithText(string(R.string.editor_pixels, 36)).assertExists()
+        compose.onNodeWithText(string(R.string.brush_caps_flat)).performClick()
+        assertEquals(listOf(EndCaps.Flat), caps)
+
+        state = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid(), brush = BrushControls(Brush()))
+        compose.onNodeWithText(string(R.string.brush_size_of_image, 5)).assertExists()
+        compose.onNodeWithText(string(R.string.editor_pixels, 36)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLayersSheetHasNoBrush() {
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                StyleSheet(state = stroke, recentColours = emptyList(), showHint = false, actions = StyleSheetActions())
+            }
+        }
+        compose.onNodeWithText(string(R.string.brush_size)).assertDoesNotExist()
+    }
+
+    private fun string(
+        id: Int,
+        vararg args: Any,
+    ): String = ApplicationProvider.getApplicationContext<Context>().getString(id, *args)
 
     private fun assertStylesStay(
         start: StyleSheetState,

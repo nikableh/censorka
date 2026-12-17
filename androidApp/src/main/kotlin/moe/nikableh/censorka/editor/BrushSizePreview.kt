@@ -22,7 +22,7 @@ import moe.nikableh.censorka.theme.Strokes
 internal const val BRUSH_SIZE_PREVIEW = "brushSizePreview"
 
 /**
- * The mark a tap would leave at [centre], in source pixels, shown on the image while the brush sheet is open. The
+ * The mark a tap would leave at [centre], in source pixels, shown on the image while the Redaction style sheet is open. The
  * outline keeps it visible on an image of its own colour, and lies outside the mark so it takes nothing off its size.
  */
 @Composable
@@ -63,9 +63,17 @@ private fun DrawScope.drawOutline(
 
 /**
  * Where the preview goes, on screen: the middle of the part of the [image] that shows inside [free], the space the
- * chrome and the sheet leave. An image wholly behind them leaves the middle of [free].
+ * chrome and the sheet leave. Null when a mark [markSize] wide and [margin] more does not fit there, since a mark cut
+ * off by the sheet would show a size the brush does not have.
  */
 internal fun brushPreviewCentre(
     free: Rect,
     image: Rect,
-): Offset = if (free.overlaps(image)) free.intersect(image).center else free.center
+    markSize: Float,
+    margin: Float,
+): Offset? {
+    if (!free.overlaps(image)) return null
+    val room = free.intersect(image)
+    val needed = markSize + margin
+    return if (room.width > needed && room.height > needed) room.center else null
+}

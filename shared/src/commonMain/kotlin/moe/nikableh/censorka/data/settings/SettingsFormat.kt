@@ -24,11 +24,10 @@ import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
 
 /*
- * settings.json. Version 2 added defaultStyle, defaultBrush and recentColors, written the way draft.json and
- * templates.json write styles and colours. Version 3 dropped the brush's tip, and version 4 dropped saveTarget. Version 5
- * replaced the brush's width in image pixels and its fixed size switch with sizePercent. An older width says nothing about
- * a share of the screen, so it is ignored and the size takes its default. The version 2 keys each read on their own and
- * fall back to their default, so one value this build cannot read never resets the rest of the file.
+ * settings.json, written the way draft.json and templates.json write styles and colours. Version 6 added lastColour,
+ * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Older versions are not
+ * read, see SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this
+ * build cannot read never resets the rest of the file.
  */
 
 @Serializable
@@ -43,6 +42,9 @@ internal data class SettingsDto(
     @SerialName("defaultStyle") val defaultStyle: JsonElement? = null,
     @SerialName("defaultBrush") val defaultBrush: JsonElement? = null,
     @SerialName("recentColors") val recentColors: JsonElement? = null,
+    @SerialName("lastColour") val lastColour: JsonElement? = null,
+    @SerialName("blurStrength") val blurStrength: JsonElement? = null,
+    @SerialName("pixelateStrength") val pixelateStrength: JsonElement? = null,
 )
 
 @Serializable
@@ -67,6 +69,9 @@ internal fun Settings.toDto(json: Json): SettingsDto =
                 ListSerializer(String.serializer()),
                 RecentColours.coerce(recentColours).map(::formatColor),
             ),
+        lastColour = json.encodeToJsonElement(String.serializer(), formatColor(lastColour and RGB)),
+        blurStrength = json.encodeToJsonElement(Float.serializer(), Strength.coerce(blurStrength)),
+        pixelateStrength = json.encodeToJsonElement(Float.serializer(), Strength.coerce(pixelateStrength)),
     )
 
 internal fun SettingsDto.toDomain(json: Json): Settings =
@@ -86,7 +91,17 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
                 defaultBrush,
             ) { coerceBrush(json.decodeFromJsonElement(BrushDto.serializer(), it).toDomain()) } ?: Brush(),
         recentColours = readOrNull(recentColors) { readColours(json, it) } ?: emptyList(),
+        lastColour =
+            readOrNull(lastColour) { parseColor(json.decodeFromJsonElement(String.serializer(), it)) and RGB }
+                ?: RedactionStyle.BLACK,
+        blurStrength = readOrNull(blurStrength) { readStrength(json, it) } ?: Strength.DEFAULT,
+        pixelateStrength = readOrNull(pixelateStrength) { readStrength(json, it) } ?: Strength.DEFAULT,
     )
+
+private fun readStrength(
+    json: Json,
+    element: JsonElement,
+): Float = Strength.coerce(json.decodeFromJsonElement(Float.serializer(), element))
 
 private fun <T> readOrNull(
     element: JsonElement?,
@@ -117,7 +132,7 @@ private fun readColours(
 
 private fun coerceStyle(style: RedactionStyle): RedactionStyle =
     when (style) {
-        is RedactionStyle.Solid -> RedactionStyle.Solid(style.rgb and 0xFFFFFF)
+        is RedactionStyle.Solid -> RedactionStyle.Solid(style.rgb and RGB)
         is RedactionStyle.Blur -> RedactionStyle.Blur(Strength.coerce(style.strength))
         is RedactionStyle.Pixelate -> RedactionStyle.Pixelate(Strength.coerce(style.strength))
         RedactionStyle.SmartFill -> style
@@ -144,3 +159,5 @@ private fun BrushDto.toDomain() =
                 CapsDto.Flat -> EndCaps.Flat
             },
     )
+
+private const val RGB = 0xFFFFFF

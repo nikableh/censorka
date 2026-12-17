@@ -37,7 +37,7 @@ class SettingsViewModel(
     private val dialog = MutableStateFlow<SettingsDialog?>(null)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
 
-    /** Keeps the colour and strength while kinds are switched, as the editor's sheet does. */
+    /** Keeps the colour and strengths while kinds are switched, as the editor's sheet does. Set when the sheet opens. */
     private var styleMemory = StyleMemory()
 
     val uiState: StateFlow<SettingsUiState> =
@@ -51,22 +51,18 @@ class SettingsViewModel(
 
     fun onDefaultFormatClicked() = open(SettingsDialog.DefaultFormat)
 
-    fun onDefaultStyleClicked() {
-        val style = uiState.value.settings.defaultStyle
-        styleMemory = styleMemory.remember(style)
-        open(SettingsDialog.DefaultStyle(style))
+    fun onRedactionStyleClicked() {
+        val settings = uiState.value.settings
+        styleMemory = StyleMemory.of(settings)
+        open(SettingsDialog.Style(settings.defaultStyle, settings.defaultBrush))
     }
 
-    fun onDefaultBrushClicked() = open(SettingsDialog.DefaultBrush(uiState.value.settings.defaultBrush))
-
-    /** The style and brush sheets write once when they close, as they do in the editor. */
+    /** The Redaction style sheet writes once when it closes, as it does in the editor. */
     fun onDialogDismissed() {
         val closing = dialog.value
         dialog.value = null
-        when (closing) {
-            is SettingsDialog.DefaultStyle -> write { it.copy(defaultStyle = closing.style) }
-            is SettingsDialog.DefaultBrush -> write { it.copy(defaultBrush = closing.brush) }
-            else -> Unit
+        if (closing is SettingsDialog.Style) {
+            write { styleMemory.writeTo(it).copy(defaultStyle = closing.style, defaultBrush = closing.brush) }
         }
     }
 
@@ -84,7 +80,7 @@ class SettingsViewModel(
     fun onCustomColourDismissed() = editStyleDialog { it.copy(customColour = null) }
 
     fun onCustomColourConfirmed() {
-        val custom = (dialog.value as? SettingsDialog.DefaultStyle)?.customColour ?: return
+        val custom = (dialog.value as? SettingsDialog.Style)?.customColour ?: return
         if (!custom.confirm.isAvailable) return
         val rgb = custom.typedRgb()
         onCustomColourDismissed()
@@ -112,16 +108,15 @@ class SettingsViewModel(
         userMessage.value = null
     }
 
-    private fun editStyleDialog(change: (SettingsDialog.DefaultStyle) -> SettingsDialog.DefaultStyle) =
-        dialog.update { if (it is SettingsDialog.DefaultStyle) change(it) else it }
+    private fun editStyleDialog(change: (SettingsDialog.Style) -> SettingsDialog.Style) =
+        dialog.update { if (it is SettingsDialog.Style) change(it) else it }
 
     private fun editStyle(change: (RedactionStyle) -> RedactionStyle) {
         editStyleDialog { it.copy(style = change(it.style)) }
-        (dialog.value as? SettingsDialog.DefaultStyle)?.let { styleMemory = styleMemory.remember(it.style) }
+        (dialog.value as? SettingsDialog.Style)?.let { styleMemory = styleMemory.remember(it.style) }
     }
 
-    private fun editBrush(change: (Brush) -> Brush) =
-        dialog.update { if (it is SettingsDialog.DefaultBrush) it.copy(brush = change(it.brush)) else it }
+    private fun editBrush(change: (Brush) -> Brush) = editStyleDialog { it.copy(brush = change(it.brush)) }
 
     private fun open(target: SettingsDialog) {
         dialog.value = target

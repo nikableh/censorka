@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.ThemeMode
@@ -25,9 +26,8 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
 
-    private val version5 =
+    private val version6 =
         Settings(
-            formatVersion = 5,
             themeMode = ThemeMode.Light,
             defaultFormat = DefaultFormat.Png,
             snapStepDegrees = 5,
@@ -37,75 +37,21 @@ class SettingsStoreTest {
             defaultStyle = RedactionStyle.Pixelate(0.5f),
             defaultBrush = Brush(sizePercent = 12f, caps = EndCaps.Flat),
             recentColours = listOf(0xEDEBE3, 0x1C2B3A),
+            lastColour = 0x1C2B3A,
+            blurStrength = 0.25f,
+            pixelateStrength = 0.5f,
         )
-
-    /** Widths before version 5 were in image pixels or dp, so only the caps carry over. */
-    private val olderBrush = Brush(caps = EndCaps.Flat)
 
     private suspend fun decode(text: String): Settings = SettingsSerializer.readFrom(Buffer().writeUtf8(text))
 
     @Test
-    fun readsTheVersion1Fixture() =
-        runTest {
-            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v1.json".toPath()) { readUtf8() }
-            assertEquals(
-                Settings(
-                    formatVersion = 1,
-                    themeMode = ThemeMode.Dark,
-                    defaultFormat = DefaultFormat.Webp,
-                    snapStepDegrees = 45,
-                    hapticTickOnSnap = false,
-                    snapToLayers = false,
-                    loupe = false,
-                ),
-                decode(fixture),
-            )
-        }
-
-    @Test
-    fun version1FilesGetTheVersion2Defaults() =
-        runTest {
-            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v1.json".toPath()) { readUtf8() }
-            val settings = decode(fixture)
-            assertEquals(RedactionStyle.Solid(), settings.defaultStyle)
-            assertEquals(Brush(), settings.defaultBrush)
-            assertEquals(emptyList(), settings.recentColours)
-        }
-
-    @Test
-    fun readsTheVersion2FixtureWithoutItsTip() =
-        runTest {
-            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v2.json".toPath()) { readUtf8() }
-            assertEquals(version5.copy(formatVersion = 2, defaultBrush = olderBrush), decode(fixture))
-        }
-
-    @Test
-    fun readsTheVersion3FixtureWithoutItsSaveTargetOrWidth() =
-        runTest {
-            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v3.json".toPath()) { readUtf8() }
-            assertEquals(version5.copy(formatVersion = 3, defaultBrush = olderBrush), decode(fixture))
-        }
-
-    @Test
-    fun readsTheVersion4FixtureWithoutItsWidth() =
-        runTest {
-            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v4.json".toPath()) { readUtf8() }
-            assertEquals(version5.copy(formatVersion = 4, defaultBrush = olderBrush), decode(fixture))
-        }
-
-    @Test
-    fun readsTheVersion5Fixture() =
-        runTest {
-            val fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-v5.json".toPath()) { readUtf8() }
-            assertEquals(version5, decode(fixture))
-        }
-
-    @Test
-    fun version5RoundTrips() =
+    fun version6RoundTrips() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(version5, buffer)
-            assertEquals(version5, decode(buffer.readUtf8()))
+            SettingsSerializer.writeTo(version6, buffer)
+            val text = buffer.readUtf8()
+            assertTrue(""""lastColour": "#1C2B3A"""" in text, text)
+            assertEquals(version6, decode(text))
             for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
                 val out = Buffer()
                 SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
@@ -114,15 +60,26 @@ class SettingsStoreTest {
         }
 
     @Test
+    fun olderVersionsAreNotRead() =
+        runTest {
+            assertFailsWith<CorruptionException> { decode("""{"formatVersion":5,"themeMode":"dark"}""") }
+            val fileSystem = FakeFileSystem()
+            fileSystem.createDirectories(path.parent!!)
+            fileSystem.write(path) { writeUtf8("""{"formatVersion":5,"themeMode":"dark"}""") }
+            assertEquals(Settings(), repository(fileSystem, this).settings.first())
+        }
+
+    @Test
     fun unreadableValuesFallBackAloneAndKeepTheRest() =
         runTest {
             val settings =
                 decode(
                     """
-                    {"formatVersion":5,"themeMode":"dark",
+                    {"formatVersion":6,"themeMode":"dark",
                      "defaultStyle":{"type":"hologram"},
                      "defaultBrush":{"sizePercent":"wide"},
-                     "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"]}
+                     "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"],
+                     "lastColour":"black","blurStrength":"strong","pixelateStrength":0.25}
                     """.trimIndent(),
                 )
             assertEquals(ThemeMode.Dark, settings.themeMode)
@@ -130,6 +87,9 @@ class SettingsStoreTest {
             assertEquals(Brush(), settings.defaultBrush)
             // Black is a fixed swatch, the repeat drops, and the row keeps two
             assertEquals(listOf(0xABCDEF, 0x111111), settings.recentColours)
+            assertEquals(RedactionStyle.BLACK, settings.lastColour)
+            assertEquals(Strength.DEFAULT, settings.blurStrength)
+            assertEquals(0.25f, settings.pixelateStrength)
         }
 
     @Test
@@ -137,16 +97,19 @@ class SettingsStoreTest {
         runTest {
             val settings =
                 decode(
-                    """{"formatVersion":5,"defaultStyle":{"type":"blur","strength":9},"defaultBrush":{"sizePercent":100000,"caps":"star"}}""",
+                    """{"formatVersion":6,"defaultStyle":{"type":"blur","strength":9},""" +
+                        """"defaultBrush":{"sizePercent":100000,"caps":"star"},"blurStrength":9,"pixelateStrength":-1}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
             assertEquals(Brush(sizePercent = Brush.sizeScale.max), settings.defaultBrush)
+            assertEquals(1f, settings.blurStrength)
+            assertEquals(0f, settings.pixelateStrength)
         }
 
     @Test
     fun missingFieldsTakeDefaults() =
         runTest {
-            assertEquals(Settings(formatVersion = 1, themeMode = ThemeMode.Light), decode("""{"formatVersion":1,"themeMode":"light"}"""))
+            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":6,"themeMode":"light"}"""))
         }
 
     @Test
@@ -169,7 +132,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 5""" in text, text)
+            assertTrue(""""formatVersion": 6""" in text, text)
             assertEquals(Settings(loupe = false), decode(text))
         }
 

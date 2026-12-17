@@ -32,8 +32,6 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
-import moe.nikableh.censorka.editor.BrushSheet
-import moe.nikableh.censorka.editor.BrushSheetActions
 import moe.nikableh.censorka.editor.CustomColourDialog
 import moe.nikableh.censorka.editor.StyleSheet
 import moe.nikableh.censorka.editor.StyleSheetActions
@@ -56,6 +54,7 @@ import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
 import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.pageWidth
@@ -69,8 +68,7 @@ data class SettingsActions(
     val onThemeClick: () -> Unit = {},
     val onSnapStepClick: () -> Unit = {},
     val onDefaultFormatClick: () -> Unit = {},
-    val onDefaultStyleClick: () -> Unit = {},
-    val onDefaultBrushClick: () -> Unit = {},
+    val onRedactionStyleClick: () -> Unit = {},
     val onLanguageClick: () -> Unit = {},
     val onThemeModeSelect: (ThemeMode) -> Unit = {},
     val onSnapStepSelect: (Int) -> Unit = {},
@@ -79,7 +77,6 @@ data class SettingsActions(
     val onSnapToLayersChange: (Boolean) -> Unit = {},
     val onLoupeChange: (Boolean) -> Unit = {},
     val style: StyleSheetActions = StyleSheetActions(onEyedropperClick = null),
-    val brush: BrushSheetActions = BrushSheetActions(),
     val onCustomColourTextChange: (String) -> Unit = {},
     val onCustomColourConfirm: () -> Unit = {},
     val onCustomColourDismiss: () -> Unit = {},
@@ -136,24 +133,19 @@ private fun SettingsContent(
 ) {
     val settings = state.settings
     ListSection(title = stringResource(R.string.settings_section_redaction)) {
+        val size = stringResource(R.string.editor_brush_size, settings.defaultBrush.sizePercent.roundToInt())
         ValueRow(
-            title = stringResource(R.string.settings_default_style),
-            value = settings.defaultStyle.text().capitalized(),
-            position = GroupPosition.First,
-            onClick = actions.onDefaultStyleClick,
-        )
-        ValueRow(
-            title = stringResource(R.string.settings_default_brush),
+            title = stringResource(R.string.style_title),
             value =
                 stringResource(
                     when (settings.defaultBrush.caps) {
-                        EndCaps.Round -> R.string.settings_default_brush_round
-                        EndCaps.Flat -> R.string.settings_default_brush_flat
+                        EndCaps.Round -> R.string.settings_brush_round_ends
+                        EndCaps.Flat -> R.string.settings_brush_flat_ends
                     },
-                    stringResource(R.string.editor_brush_size, settings.defaultBrush.sizePercent.roundToInt()),
+                    listOf(settings.defaultStyle.text().capitalized(), size).joinToString(", "),
                 ),
-            position = GroupPosition.Last,
-            onClick = actions.onDefaultBrushClick,
+            position = GroupPosition.Single,
+            onClick = actions.onRedactionStyleClick,
         )
     }
     ListSection(title = stringResource(R.string.settings_section_ruler)) {
@@ -261,9 +253,9 @@ private fun SettingsDialogs(
             )
         }
 
-        is SettingsDialog.DefaultStyle -> {
+        is SettingsDialog.Style -> {
             StyleSheet(
-                state = StyleSheetState(StyleTarget.NewLayers, dialog.style),
+                state = StyleSheetState(StyleTarget.NewLayers, dialog.style, brush = BrushControls(dialog.brush)),
                 recentColours = settings.recentColours,
                 showHint = !hintDismissed,
                 actions = actions.style.copy(onHintDismiss = { hintDismissed = true }, onDismiss = actions.onDialogDismiss),
@@ -271,10 +263,6 @@ private fun SettingsDialogs(
             dialog.customColour?.let {
                 CustomColourDialog(it, actions.onCustomColourTextChange, actions.onCustomColourConfirm, actions.onCustomColourDismiss)
             }
-        }
-
-        is SettingsDialog.DefaultBrush -> {
-            BrushSheet(dialog.brush, actions.brush.copy(onDismiss = actions.onDialogDismiss))
         }
 
         null -> {

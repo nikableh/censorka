@@ -92,7 +92,6 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.SelectionCombine
-import moe.nikableh.censorka.ui.screenShortSide
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -125,12 +124,10 @@ data class EditorActions(
     val onCompareChange: (Boolean) -> Unit = {},
     /** Back from the failed state, where there is no draft to close. */
     val onLeave: () -> Unit = {},
-    val onBrushOptionsClick: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
-    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel, the screen's shorter side in dp. */
-    val onStrokeDrawn: (points: List<Point>, viewScale: Float, screenShortSide: Float) -> Unit = { _, _, _ -> },
-    val brush: BrushSheetActions = BrushSheetActions(),
+    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
+    val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
     val onColourPickCancel: () -> Unit = {},
@@ -306,7 +303,7 @@ fun EditorScreen(
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? EditorUiState.Ready
     // The sheet is its own window, so the image under it learns its height from here
-    var brushSheetHeight by remember { mutableIntStateOf(0) }
+    var styleSheetHeight by remember { mutableIntStateOf(0) }
     var hintDismissed by rememberSaveable { mutableStateOf(false) }
     MessageEffect(
         message = ready?.userMessage,
@@ -357,7 +354,7 @@ fun EditorScreen(
                             editState = editState,
                             actions = actions,
                             wide = wide,
-                            brushSheetHeight = brushSheetHeight,
+                            styleSheetHeight = styleSheetHeight,
                         )
                         if (wide) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
                     }
@@ -369,7 +366,7 @@ fun EditorScreen(
                         actions = actions,
                         snackbar = snackbar,
                         wide = wide,
-                        onBrushSheetHeightChange = { brushSheetHeight = it },
+                        onStyleSheetHeightChange = { styleSheetHeight = it },
                     )
                 }
                 ReadyDialogs(state, actions)
@@ -393,7 +390,7 @@ private fun ReadyEditor(
     editState: CanvasEditState,
     actions: EditorActions,
     wide: Boolean,
-    brushSheetHeight: Int,
+    styleSheetHeight: Int,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -433,10 +430,10 @@ private fun ReadyEditor(
         // Null until the sheet has been measured. A panel covers none of the image
         val brushPreviewArea =
             when {
-                state.sheet != EditorSheet.Brush -> null
+                state.sheet != EditorSheet.Style -> null
                 wide -> area
-                brushSheetHeight == 0 -> null
-                else -> area.copy(bottom = minOf(area.bottom, height - brushSheetHeight).coerceAtLeast(area.top))
+                styleSheetHeight == 0 -> null
+                else -> area.copy(bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(area.top))
             }
         ReadyCanvas(
             state = state,
@@ -493,7 +490,6 @@ private fun ReadyCanvas(
     val outputSize = outputSize(document.imageSize, document.transform)
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
-    val screenShortSide = screenShortSide()
     // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
     val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
     val matching = rulerShown && state.ruler.matchingAngle
@@ -519,7 +515,7 @@ private fun ReadyCanvas(
             { points -> lockToRuler(points, state, targets, viewState.screenScale(fit) / density).points }
         }
     val screenScale = viewState.screenScale(fit)
-    val brushWidth = state.brush.imageWidth(screenScale / density, screenShortSide)
+    val brushWidth = state.brush.imageWidth(document.imageSize)
     val livePaint = rememberLivePaint(state, images, brushWidth, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
@@ -554,7 +550,6 @@ private fun ReadyCanvas(
         toolState = toolState,
         tool = tool,
         brush = state.brush,
-        screenShortSide = screenShortSide,
         livePaint = livePaint,
         onStrokeDraw = actions.onStrokeDrawn,
         onAimLift = { toolState.pendingPick = it },
@@ -582,10 +577,16 @@ private fun ReadyCanvas(
         GuideTicks(state.hapticTickOnSnap, editState.guides)
     }
     // The panel of a wide window leaves the canvas usable, and a mark left there would look like a layer
-    if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
-        val outputToScreen = viewState.outputToScreenMatrix(fit)
-        val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-        val centre = viewState.screenToSource(brushPreviewCentre(brushPreviewArea, shown), fit, document.imageSize, document.transform)
+    val outputToScreen = viewState.outputToScreenMatrix(fit)
+    val previewAt =
+        if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
+            val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
+            brushPreviewCentre(brushPreviewArea, shown, markSize = brushWidth * screenScale, margin = Spacing.s16.value * density)
+        } else {
+            null
+        }
+    if (previewAt != null) {
+        val centre = viewState.screenToSource(previewAt, fit, document.imageSize, document.transform)
         BrushSizePreview(
             centre = centre,
             look = StrokeLook(brushWidth, state.brush.caps, livePaint.resolve(listOf(centre), document.imageSize, document.transform)),
@@ -835,7 +836,7 @@ private fun ReadySheets(
     actions: EditorActions,
     snackbar: SnackbarHostState,
     wide: Boolean,
-    onBrushSheetHeightChange: (Int) -> Unit,
+    onStyleSheetHeightChange: (Int) -> Unit,
 ) {
     // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
@@ -843,15 +844,6 @@ private fun ReadySheets(
         when (state.sheet ?: EditorSheet.Layers.takeIf { wide }) {
             EditorSheet.History -> {
                 HistorySheet(state.history, actions.onHistoryStepClick, actions.onSheetDismiss, inPanel = wide)
-            }
-
-            EditorSheet.Brush -> {
-                BrushSheet(
-                    brush = state.brush,
-                    actions = actions.brush.copy(onDismiss = actions.onSheetDismiss),
-                    modifier = Modifier.onSizeChanged { onBrushSheetHeightChange(it.height) },
-                    inPanel = wide,
-                )
             }
 
             EditorSheet.Layers -> {
@@ -885,6 +877,7 @@ private fun ReadySheets(
                         recentColours = state.recentColours,
                         showHint = showHint,
                         actions = actions.style.copy(onHintDismiss = onHintDismiss, onDismiss = actions.onSheetDismiss),
+                        modifier = Modifier.onSizeChanged { onStyleSheetHeightChange(it.height) },
                         inPanel = wide,
                     )
                 }
@@ -1084,8 +1077,9 @@ private fun ReadyChrome(
                         else -> {
                             BrushOptionsRow(
                                 brush = state.brush,
+                                imageSize = state.document.imageSize,
                                 snapToLayers = state.snapToLayers,
-                                onBrushOptionsClick = actions.onBrushOptionsClick,
+                                onBrushOptionsClick = actions.onStyleClick,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
                                 modifier = Modifier.fillMaxWidth(),
                                 ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,

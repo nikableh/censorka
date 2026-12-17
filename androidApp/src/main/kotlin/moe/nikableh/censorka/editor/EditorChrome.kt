@@ -80,6 +80,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -370,12 +371,13 @@ data class RulerOptions(
 
 /**
  * The options row above the toolbar for the brush: size and the Snap pair. With the ruler on, frame 5 adds the snap
- * step chip and Match angle. It scrolls sideways when a long language does not fit. Size opens brush settings,
- * frame 4, and the step chip opens frame 45's menu.
+ * step chip and Match angle. It scrolls sideways when a long language does not fit. Size opens the Redaction style
+ * sheet, which holds frame 4's brush rows, and the step chip opens frame 45's menu.
  */
 @Composable
 fun BrushOptionsRow(
     brush: Brush,
+    imageSize: ImageSize,
     snapToLayers: Boolean,
     onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
@@ -388,20 +390,21 @@ fun BrushOptionsRow(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-        ) { BrushOptions(brush, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
+        ) { BrushOptions(brush, imageSize, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
     }
 }
 
 @Composable
 private fun RowScope.BrushOptions(
     brush: Brush,
+    imageSize: ImageSize,
     snapToLayers: Boolean,
     onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
     ruler: RulerOptions?,
     rulerActions: RulerActions,
 ) {
-    val size = brush.sizePercent.roundToInt()
+    val size = brush.imageWidth(imageSize).roundToInt()
     val dotShape: Shape = if (brush.caps == EndCaps.Round) CircleShape else CensorkaTheme.extras.glyph
     OptionChip(
         description =
@@ -410,7 +413,7 @@ private fun RowScope.BrushOptions(
         onClick = onBrushOptionsClick,
     ) {
         Box(Modifier.size(ComponentSizes.chipBrushMark).background(MaterialTheme.colorScheme.onSurface, dotShape))
-        Text(text = stringResource(R.string.editor_brush_size, size), style = MaterialTheme.typography.labelLarge)
+        Text(text = stringResource(R.string.editor_pixels, size), style = MaterialTheme.typography.labelLarge)
     }
     Text(
         text = stringResource(R.string.editor_snap),

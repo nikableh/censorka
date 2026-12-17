@@ -146,14 +146,14 @@ class RedactionRendererTest {
         }
 
     @Test
-    fun pixelateBlocksAreAtLeastTheFloorFromTheLayersCorner() =
+    fun pixelateBlocksStartAtTheLayersCorner() =
         runTest {
             val pixels = noise()
             val shape = rectangle(37f, 21f, 237f, 141f)
-            render(document(shape to RedactionStyle.Pixelate(0f)), pixels, RenderMode.Export)
+            render(document(shape to RedactionStyle.Pixelate(0.75f)), pixels, RenderMode.Export)
 
-            val block = StrengthFloor.pixelateBlock(shape, 0f)
-            assertEquals(64f, block)
+            val block = RedactionStrength.pixelateBlock(shape, 0.75f)
+            assertEquals(60f, block, 1e-3f)
             val cells = mutableMapOf<Pair<Int, Int>, MutableSet<Int>>()
             for (y in 21 until 141) {
                 for (x in 37 until 237) {
@@ -412,6 +412,27 @@ class RedactionRendererTest {
     }
 
     @Test
+    fun eachStepUpTheSliderLeavesLessDetail() =
+        runTest {
+            val source = noise()
+            val region = rectangle(64f, 64f, 192f, 192f)
+            val stroke = LayerShape.Stroke(listOf(Point(32f, 128f), Point(224f, 128f)), 96f, EndCaps.Flat)
+            val steps = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+            for ((shape, rows) in listOf(region to (64 until 192), stroke to (80 until 176))) {
+                for (style in listOf<(Float) -> RedactionStyle>({ RedactionStyle.Blur(it) }, { RedactionStyle.Pixelate(it) })) {
+                    val left =
+                        steps.map { step ->
+                            val pixels = source.copy()
+                            render(document(shape to style(step)), pixels, RenderMode.Export)
+                            detail(pixels, 64, rows.first, 192, rows.last)
+                        }
+                    assertTrue(left.first() < detail(source, 64, rows.first, 192, rows.last), "${style(0f)} on $shape")
+                    assertTrue(left.zipWithNext().all { (below, above) -> above < below }, "${style(0f)} on $shape: $left")
+                }
+            }
+        }
+
+    @Test
     fun theExportCoversEveryStyleAtLeastAsMuchAsThePreviewShows() =
         runTest {
             val source = noise()
@@ -446,11 +467,35 @@ class RedactionRendererTest {
                             exported <= shown + 0.5,
                             "$style on ${shape::class.simpleName} at $opacity keeps $exported levels of detail where the preview shows $shown",
                         )
-                        assertTrue(exported < sourceDetail / 4, "$style on ${shape::class.simpleName} leaves $exported of $sourceDetail")
+                        if (style.covers()) {
+                            assertTrue(
+                                exported < sourceDetail / 4,
+                                "$style on ${shape::class.simpleName} leaves $exported of $sourceDetail",
+                            )
+                        }
                     }
                 }
             }
         }
+
+    // At 0 blur and pixelate barely soften, so only full strength has to leave nothing of the content
+    private fun RedactionStyle.covers(): Boolean =
+        when (this) {
+            is RedactionStyle.Blur -> strength == 1f
+            is RedactionStyle.Pixelate -> strength == 1f
+            else -> true
+        }
+
+    @Test
+    fun smallSigmasTakeAnExactKernel() {
+        for (sigma in (5..34).map { it * 0.1f }) {
+            val kernel = gaussKernel(sigma)
+            val radius = kernel.size / 2
+            val variance = kernel.indices.sumOf { (it - radius) * (it - radius) * kernel[it].toDouble() }
+            assertEquals(1.0, kernel.sum().toDouble(), 1e-4, "Sum at $sigma")
+            assertTrue(variance > 0.85 * sigma * sigma && variance <= 1.0001 * sigma * sigma, "Variance $variance at $sigma")
+        }
+    }
 
     @Test
     fun boxesReachTheGaussiansVarianceAndStayClose() {

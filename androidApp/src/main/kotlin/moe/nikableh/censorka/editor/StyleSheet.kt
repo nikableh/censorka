@@ -37,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.theme.ArtColors
@@ -45,17 +47,21 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
-/** Callbacks of the style sheets, frames 3, 32 and 35. */
+/** Callbacks of the style sheets, frames 3, 4, 32 and 35. */
 data class StyleSheetActions(
     val onKindSelect: (StyleKind) -> Unit = {},
     val onStrengthChange: (Float) -> Unit = {},
     val onColourSelect: (Int) -> Unit = {},
     val onWidthChange: (Float) -> Unit = {},
+    /** The brush size in whole percent. */
+    val onBrushSizeChange: (Float) -> Unit = {},
+    val onBrushCapsSelect: (EndCaps) -> Unit = {},
     val onCustomColourClick: () -> Unit = {},
     /** Null leaves the eyedropper out. */
     val onEyedropperClick: (() -> Unit)? = {},
@@ -64,8 +70,9 @@ data class StyleSheetActions(
 )
 
 /**
- * Frames 3 and 32 for the new layer style, frame 35 for one layer. Solid shows the colour row, blur and pixelate the
- * strength slider and the hint, smart fill nothing more. A locked layer shows why and every control stays still.
+ * Frames 3, 4 and 32 for the new layer style and the brush, frame 35 for one layer. Solid shows the colour row, blur
+ * and pixelate the strength slider and the hint, smart fill nothing more. The brush size and end caps come under them.
+ * A locked layer shows why and every control stays still.
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
@@ -88,6 +95,7 @@ fun StyleSheet(
             WidthControl(state, actions.onWidthChange)
             StyleControls(state, recentColours, actions)
             if (hint) StyleHint(actions.onHintDismiss)
+            BrushRows(state.brush, actions)
         }
     } else {
         EditorBottomSheet(
@@ -102,6 +110,7 @@ fun StyleSheet(
             StyleHeading(state.target)
             if (hint) StyleHint(actions.onHintDismiss)
             StyleControls(state, recentColours, actions)
+            BrushRows(state.brush, actions)
         }
     }
 }
@@ -206,6 +215,45 @@ private fun ColumnScope.StyleControls(
         RedactionStyle.SmartFill -> {
             Unit
         }
+    }
+}
+
+/** Frame 4's rows. The size reads in image pixels in the editor and as a share of the image in Settings. */
+@Composable
+private fun ColumnScope.BrushRows(
+    controls: BrushControls?,
+    actions: StyleSheetActions,
+) {
+    val (brush, imageSize) = controls ?: return
+    val sizeLabel = stringResource(R.string.brush_size)
+    val percent = brush.sizePercent.roundToInt()
+    val size =
+        if (imageSize == null) {
+            stringResource(R.string.brush_size_of_image, percent)
+        } else {
+            stringResource(R.string.editor_pixels, brush.imageWidth(imageSize).roundToInt())
+        }
+    ValueLabel(sizeLabel, size, Modifier.padding(top = Spacing.s20))
+    SheetSlider(
+        value = Brush.sizeScale.position(brush.sizePercent),
+        onValueChange = {
+            actions.onBrushSizeChange(
+                Brush.sizeScale
+                    .valueAt(it)
+                    .roundToInt()
+                    .toFloat(),
+            )
+        },
+        label = sizeLabel,
+        modifier = Modifier.padding(top = Spacing.s6),
+    )
+    Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        ValueLabel(stringResource(R.string.brush_caps), null)
+        SegmentedRow(
+            options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
+            selected = EndCaps.entries.indexOf(brush.caps),
+            onSelect = { actions.onBrushCapsSelect(EndCaps.entries[it]) },
+        )
     }
 }
 

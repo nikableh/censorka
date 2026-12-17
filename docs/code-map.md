@@ -8,7 +8,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 - `shared/src/androidMain/` has the Android side of shared interfaces. `platform/` has decode, encode, save, import, region reads and exit records, and `render/` has the mask rasterizer and bitmap work. `CensorkaApplication` creates them and hands them to the graph
 - `androidApp` draws. Each screen has a Route and a Screen. The Route collects the ViewModel's state, owns Android work such as the photo picker and the share sheet, and passes state and callbacks down. The Screen gets plain values, so previews and tests can call it
 - `shell/CensorkaNavigation.kt` holds the back stack, and `shell/ScreenTransitions.kt` how screens open and close, with the timings in `theme/ScreenMotion.kt`. `theme/` holds every token. `ui/` holds components that more than one screen uses
-- Some shared components still live in `editor/`. Settings opens the editor's `BrushSheet`, `StyleSheet` and `CustomColourDialog`, and Export uses `SegmentedRow`, `SheetSlider`, `ValueLabel` and `ReasonText`. A change to one of them shows on both screens
+- Some shared components still live in `editor/`. Settings opens the editor's `StyleSheet` and `CustomColourDialog`, and Export uses `SegmentedRow`, `SheetSlider`, `ValueLabel` and `ReasonText`. A change to one of them shows on both screens
 
 ## One edit, from finger to file
 
@@ -27,8 +27,8 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A new editor action | `EditorViewModel`, in the section for its tool, with an `Availability` in `UiState` if it can be refused | The matching actions class in the app, `editorActions` in `EditorRoute`, and a history label with its text in `EditorText.kt` |
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
-| How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and the strength floor |
-| A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump with a fixture when a field is added or its meaning changes. A new default value needs neither |
+| How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
+| A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
 | A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
 | Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |
 | A colour, size or text style | The design side adds the token, see CLAUDE.md | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
@@ -42,7 +42,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 - `ThemeTokensTest` compares the Kotlin theme with `theme-tokens.json`
 - `AccessibilityTest` checks labels and touch targets on the main screens
 - `MetadataStripTest` parses exported files and fails on any metadata
-- The fixture tests read every older format of the draft, templates and settings
+- The fixture tests read every older format of the draft and templates that has a fixture. Settings keep none before v1.0.0
 - Lint, ktlint with compose-rules and the `INTERNET` check run in `./gradlew check`
 
 Nothing checks how a screen looks. Record the screenshots and look at the ones that changed.
