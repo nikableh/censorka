@@ -316,15 +316,14 @@ data class StrokeSnap(
 )
 
 /**
- * The frame along a straight bar, such as one drawn with the ruler, or null for a freehand stroke, which never snaps
- * because moving one end would kink it.
+ * The frame along a bar, a stroke the ruler drew, or null for a freehand stroke, which never snaps because moving one
+ * end would kink it, and for a ruler tap, which has no direction.
  */
 fun barFrame(stroke: LayerShape.Stroke): SnapFrame? {
-    if (stroke.points.size < 2) return null
+    if (!stroke.ruler || stroke.points.size < 2) return null
     val start = stroke.points.first()
     val end = stroke.points.last()
     if (start.distanceTo(end) < MIN_LAYER_SIZE) return null
-    if (stroke.points.any { distanceToSegment(it, start, end) > STRAIGHT_SLACK }) return null
     return SnapFrame((atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble()) * 180.0 / PI).toFloat())
 }
 
@@ -352,10 +351,9 @@ fun moveStroke(
 }
 
 /**
- * Drags the start or end of a stroke along its end direction to [finger], as [extendStrokeEnd] does. A bar becomes its
- * two ends first, so one drawn freehand, with many points along it, shortens past them. On a bar the
- * dragged end then slides along it to a feature within [tolerance] along it, the one nearest the bar's line across, so
- * it never bends off the line, as a ruler bar's end does while it is drawn. [targets] come from [snapTargetsIn] in [barFrame].
+ * Drags the start or end of a bar along it to [finger], as [extendStrokeEnd] does. The dragged end then slides along
+ * the bar to a feature within [tolerance] along it, the one nearest the bar's line across, so it never bends off the
+ * line, as a ruler bar's end does while it is drawn. [targets] come from [snapTargetsIn] in [barFrame].
  */
 fun dragStrokeEnd(
     stroke: LayerShape.Stroke,
@@ -365,8 +363,7 @@ fun dragStrokeEnd(
     tolerance: Float = 0f,
 ): StrokeSnap {
     val frame = barFrame(stroke)
-    val bar = if (frame == null) stroke else stroke.copy(points = listOf(stroke.points.first(), stroke.points.last()))
-    val dragged = extendStrokeEnd(bar, atStart, finger).value
+    val dragged = extendStrokeEnd(stroke, atStart, finger).value
     if (targets == null || frame == null) return StrokeSnap(dragged, emptyList(), false)
     val end = frame.toFrame(if (atStart) dragged.points.first() else dragged.points.last())
     // Frame 18's rule: of the features within reach along the bar, the one nearest its line across
@@ -375,9 +372,30 @@ fun dragStrokeEnd(
             .filter { abs(it.x - end.x) <= tolerance }
             .minWithOrNull(compareBy<Point> { abs(it.y - end.y) }.thenBy { abs(it.x - end.x) })
             ?: return StrokeSnap(dragged, emptyList(), false)
-    val slid = extendStrokeEnd(bar, atStart, frame.fromFrame(Point(feature.x, end.y))).value
+    val slid = extendStrokeEnd(stroke, atStart, frame.fromFrame(Point(feature.x, end.y))).value
     val guide = Segment(frame.fromFrame(Point(feature.x, end.y)), frame.fromFrame(feature))
     return StrokeSnap(slid, listOf(guide), true)
+}
+
+/**
+ * Frame 10's side handles on a bar. The side on the [right] of the bar, looking from its start to its end, or the one on
+ * its left, moves across the bar to [finger], and the other side stays put. So the width changes, and both ends shift
+ * across by half the change. The width stays at least [MIN_LAYER_SIZE]. A stroke that is not a bar comes back as it is.
+ */
+fun dragBarSide(
+    stroke: LayerShape.Stroke,
+    right: Boolean,
+    finger: Point,
+): LayerShape.Stroke {
+    val frame = barFrame(stroke)
+    if (frame == null || !finger.isFinite) return stroke
+    val half = stroke.width / 2f
+    val line = frame.toFrame(stroke.points.first()).y
+    val across = frame.toFrame(finger).y
+    // The frame's y runs to the bar's right
+    val width = (if (right) across - (line - half) else line + half - across).coerceAtLeast(MIN_LAYER_SIZE)
+    val shift = frame.fromFrame(Point(0f, if (right) width / 2f - half else half - width / 2f))
+    return stroke.copy(points = stroke.points.map { it + shift }, width = width)
 }
 
 fun List<RegionPart>.translated(delta: Point): List<RegionPart> = map { it.copy(primitive = it.primitive.translated(delta)) }
@@ -507,5 +525,4 @@ private fun Point.turned(degrees: Float): Point {
 }
 
 private const val ALIGNED_DEGREES: Double = 0.5
-private const val STRAIGHT_SLACK: Double = 0.5
 private const val REACH: Double = 1000.0

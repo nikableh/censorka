@@ -21,6 +21,13 @@ fun stroke(
     width: Float = 10f,
 ): LayerShape.Stroke = LayerShape.Stroke(points.toList(), width, EndCaps.Round)
 
+/** A stroke the ruler drew. */
+fun bar(
+    start: Point,
+    end: Point,
+    width: Float = 10f,
+): LayerShape.Stroke = LayerShape.Stroke(listOf(start, end), width, EndCaps.Round, ruler = true)
+
 fun region(vararg parts: Pair<CombineOp, RegionPrimitive>): LayerShape.Region =
     LayerShape.Region(parts.map { (op, primitive) -> RegionPart(op, primitive) })
 

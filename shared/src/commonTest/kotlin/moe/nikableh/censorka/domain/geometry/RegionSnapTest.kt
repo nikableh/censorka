@@ -99,7 +99,7 @@ class RegionSnapTest {
     /** A bar along tilted paper: its box edges sit where nothing on screen marks them. */
     @Test
     fun aTiltedBarOffersItsEndsAndNotItsBox() {
-        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(300f, 215f)), 34f, EndCaps.Flat)
+        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(300f, 215f)), 34f, EndCaps.Flat, ruler = true)
         val document = Document(size, layers = listOf(testLayer(1, bar)))
         val anchor = Point(400f, 400f)
         // The left edge lands 4 px from the bar's box at 317 and 21 px from its nearest end at 300
@@ -295,8 +295,8 @@ class RegionSnapTest {
 
     @Test
     fun aBarSnapsAlongAndAcrossItselfAndAFreehandStrokeDoesNot() {
-        val above = stroke(Point(100f, 100f), Point(300f, 100f), width = 10f)
-        val moving = stroke(Point(103f, 108f), Point(299f, 108f), width = 10f)
+        val above = bar(Point(100f, 100f), Point(300f, 100f), width = 10f)
+        val moving = bar(Point(103f, 108f), Point(299f, 108f), width = 10f)
         val document = Document(size, layers = listOf(testLayer(1, above)))
         val frame = barFrame(moving)!!
         assertDegrees(0f, frame.degrees)
@@ -312,23 +312,49 @@ class RegionSnapTest {
         assertClose(Point(300f, 108f), dragged.stroke.points.last())
         assertEquals(Point(103f, 108f), dragged.stroke.points.first())
 
-        val curve = stroke(Point(103f, 200f), Point(200f, 260f), Point(299f, 200f))
-        assertEquals(null, barFrame(curve))
-        assertFalse(moveStroke(curve, Point.Zero, targets, 8f).snapped)
+        // A freehand stroke never counts as a bar, however straight it came out
+        val straight = stroke(Point(103f, 208f), Point(299f, 208f), width = 10f)
+        assertEquals(null, barFrame(straight))
+        assertFalse(moveStroke(straight, Point.Zero, targets, 8f).snapped)
+        val offered = snapTargetsIn(Document(size, layers = listOf(testLayer(1, straight))), frame, exclude = null)
+        assertTrue(offered.x.all { it.from == it.to }, "A freehand stroke offers its ends, not a box")
     }
 
     @Test
-    fun aStraightFreehandBarShortensPastItsPoints() {
-        // 50 points along y = 100 with a finger's jitter, the last two a pixel apart
-        val points = (0 until 49).map { Point(100f + it * 4f, if (it % 2 == 0) 100f else 100.3f) } + Point(293f, 100f)
-        val bar = stroke(*points.toTypedArray(), width = 10f)
-        val shorter = dragStrokeEnd(bar, atStart = false, finger = Point(193f, 120f)).stroke
-        assertClose(Point(193f, 100f), shorter.points.last())
-        assertEquals(points.first(), shorter.points.first())
-        assertTrue(shorter.points.all { it.x <= 193f })
-        val longer = dragStrokeEnd(bar, atStart = true, finger = Point(40f, 90f)).stroke
-        assertClose(Point(40f, 100f), longer.points.first())
-        assertEquals(points.last(), longer.points.last())
+    fun aSideHandleMovesOnlyItsOwnSide() {
+        // The bar runs right, so its right side is the one below it on screen, at y 5
+        val level = bar(Point(0f, 0f), Point(100f, 0f), width = 10f)
+        val wider = dragBarSide(level, right = true, finger = Point(40f, 20f))
+        assertClose(25f, wider.width)
+        assertEquals(listOf(Point(0f, 7.5f), Point(100f, 7.5f)), wider.points)
+        val narrower = dragBarSide(level, right = false, finger = Point(60f, -1f))
+        assertClose(6f, narrower.width)
+        assertEquals(listOf(Point(0f, 2f), Point(100f, 2f)), narrower.points)
+        // Past the other side the width stops at 1 pixel against it
+        val thinnest = dragBarSide(level, right = true, finger = Point(50f, -30f))
+        assertClose(MIN_LAYER_SIZE, thinnest.width)
+        assertClose(Point(0f, -4.5f), thinnest.points.first())
+        assertEquals(level.caps, thinnest.caps)
+        assertTrue(thinnest.ruler)
+    }
+
+    @Test
+    fun aSideHandleOnATiltedBarMovesAcrossIt() {
+        val tilted = bar(Point(0f, 0f), Point(60f, 80f), width = 10f)
+        // The bar runs down and right, so its left side faces up and right. The finger is 15 px out from its line
+        val across = Point(0.8f, -0.6f)
+        val finger = Point(30f, 40f) + across * 15f
+        val wider = dragBarSide(tilted, right = false, finger = finger)
+        assertClose(20f, wider.width)
+        assertClose(across * 5f, wider.points.first())
+        assertClose(Point(60f, 80f) + across * 5f, wider.points.last())
+    }
+
+    @Test
+    fun aFreehandStrokeHasNoSideToDrag() {
+        val line = stroke(Point(0f, 0f), Point(100f, 0f), width = 10f)
+        assertEquals(line, dragBarSide(line, right = true, finger = Point(50f, 40f)))
+        assertEquals(bar(Point(0f, 0f), Point(100f, 0f)), dragBarSide(bar(Point(0f, 0f), Point(100f, 0f)), true, Point(Float.NaN, 0f)))
     }
 
     /** Frame 18: the finger is 7 from the end of the bar above and 5 from an end two rows up, and meets the bar above. */
@@ -339,11 +365,11 @@ class RegionSnapTest {
                 size,
                 layers =
                     listOf(
-                        testLayer(1, stroke(Point(16f, 0f), Point(140f, 0f))),
-                        testLayer(2, stroke(Point(16f, 20f), Point(128f, 20f))),
+                        testLayer(1, bar(Point(16f, 0f), Point(140f, 0f))),
+                        testLayer(2, bar(Point(16f, 20f), Point(128f, 20f))),
                     ),
             )
-        val moving = stroke(Point(16f, 40f), Point(100f, 40f))
+        val moving = bar(Point(16f, 40f), Point(100f, 40f))
         val targets = snapTargetsIn(document, barFrame(moving)!!, exclude = null)
         val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(135f, 40f), targets = targets, tolerance = 8f)
         assertClose(Point(128f, 40f), dragged.stroke.points.last())
@@ -357,7 +383,7 @@ class RegionSnapTest {
             (0 until 6).map { row ->
                 val start = Point(150f, 300f + row * 60f)
                 val end = start + Point(250f * 0.8660254f, -250f * 0.5f)
-                testLayer(row + 1L, LayerShape.Stroke(listOf(start, end), 34f, EndCaps.Flat))
+                testLayer(row + 1L, LayerShape.Stroke(listOf(start, end), 34f, EndCaps.Flat, ruler = true))
             }
         val document = Document(ImageSize(716, 956), layers = bars)
         val targets = snapTargetsIn(document, upright, exclude = null)

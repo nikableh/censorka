@@ -360,7 +360,7 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale, screenShortSide), brush.caps)
+        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale, screenShortSide), brush.caps, ruler = ruler.isOn)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)

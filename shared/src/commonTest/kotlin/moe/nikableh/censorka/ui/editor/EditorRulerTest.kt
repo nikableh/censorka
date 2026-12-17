@@ -334,12 +334,14 @@ class EditorRulerTest {
             advanceUntilIdle()
 
             val ready = editor.ready()
-            val points =
+            val stroke =
                 assertIs<LayerShape.Stroke>(
                     ready.document.layers
                         .single()
                         .shape,
-                ).points
+                )
+            val points = stroke.points
+            assertTrue(stroke.ruler, "A stroke the ruler drew is a bar")
             assertEquals(2, points.size)
             assertEquals(Point(500f, 600f), points[0])
             assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 300f) < 1e-2f, "${points[1]}")

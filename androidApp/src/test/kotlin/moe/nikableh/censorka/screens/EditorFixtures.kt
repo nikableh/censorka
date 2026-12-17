@@ -358,6 +358,7 @@ object EditorFixtures {
                         points = listOf(Point(w * 0.12f, y), Point(w * (0.55f + 0.08f * (i % 2)), y)),
                         width = size.shorterSide * 0.05f,
                         caps = EndCaps.Flat,
+                        ruler = true,
                     )
                 doc.addLayer(shape, RedactionStyle.Solid()).first
             }.template(id, name)
@@ -406,18 +407,20 @@ object EditorFixtures {
         points: List<Pair<Float, Float>>,
         width: Float,
         round: Boolean,
+        ruler: Boolean = false,
     ) = LayerShape.Stroke(
         points = points.map { (x, y) -> paperToImage(x, y) },
         width = width * SCALE,
         caps = if (round) EndCaps.Round else EndCaps.Flat,
+        ruler = ruler,
     )
 
-    /** A 12 high (24 image pixels) black bar on the receipt from x 16, as frames 31 and 36 draw them. */
+    /** A 12 high (24 image pixels) black bar the ruler drew on the receipt from x 16, as frames 31 and 36 draw them. */
     private fun bar(
         top: Float,
         width: Float,
         height: Float = 12f,
-    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = height, round = false)
+    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = height, round = false, ruler = true)
 
     private fun region(
         left: Float,
