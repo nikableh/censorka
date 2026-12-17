@@ -9,7 +9,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
 import moe.nikableh.censorka.editor.EditorScreen
@@ -20,6 +22,8 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorTool
+import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -75,8 +79,10 @@ class AccessibilityTest {
     private fun editor(
         sheet: EditorSheet? = null,
         layout: WindowLayout = WindowLayout.Phone,
+        tool: EditorTool = EditorTool.Brush,
+        selection: SelectionState = SelectionState(),
     ) = check {
-        val state = EditorFixtures.ready(EditorFixtures.fourLayers, sheet = sheet)
+        val state = EditorFixtures.ready(EditorFixtures.fourLayers, sheet = sheet, tool = tool, selection = selection)
         EditorScreen(
             state = state,
             images = remember { EditorFixtures.images(state.document) },
@@ -89,6 +95,14 @@ class AccessibilityTest {
 
     @Test
     fun editorOnAPhone() = editor()
+
+    @Test
+    fun selectShapesNameTheirSecondForm() {
+        editor(tool = EditorTool.Select, selection = SelectionState(squareForms = setOf(SelectionShape.Rectangle, SelectionShape.Ellipse)))
+        compose.onNodeWithContentDescription("Square").assertExists()
+        compose.onNodeWithContentDescription("Circle").assertExists()
+        compose.onNodeWithContentDescription("Lasso").assertExists()
+    }
 
     @Test
     fun layersSheet() = editor(sheet = EditorSheet.Layers)

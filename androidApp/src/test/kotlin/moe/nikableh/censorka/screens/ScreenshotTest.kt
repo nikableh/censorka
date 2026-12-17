@@ -350,6 +350,39 @@ class ScreenshotTest(
         }
 
     @Test
+    fun editorSelectSquare() =
+        shoot("editor_select_square", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fourBars,
+                    tool = EditorTool.Select,
+                    selection = SelectionState(shape = SelectionShape.Rectangle, squareForms = setOf(SelectionShape.Rectangle)),
+                    loupe = false,
+                ),
+            )
+        }) {
+            // Square picked: the finger reaches further across than down, so the square takes the across distance
+            compose.onRoot().performTouchInput {
+                down(0, dp(imageDp(SquareFrom)))
+                moveTo(0, dp(imageDp(SquareFrom.first + 60f to SquareFrom.second + 20f)))
+                moveTo(0, dp(imageDp(SquareFrom.first + 120f to SquareFrom.second + 40f)))
+            }
+        }
+
+    @Test
+    fun editorCircleLayerSelect() =
+        shoot("editor_circle_layer_select", {
+            val document = EditorFixtures.circleLayer.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.circleLayer,
+                    tool = EditorTool.Select,
+                    selection = EditorFixtures.layerSelection(document, document.layers.last().id),
+                ),
+            )
+        })
+
+    @Test
     fun editorSelectEdit() =
         shoot("editor_select_edit", {
             EditorContent(
@@ -716,6 +749,7 @@ class ScreenshotTest(
         /** Frame 8's three placed polygon corners and the finger, in the frames' 358 by 478 image. */
         private val PolygonCorners = listOf(122.1f to 321.4f, 236.4f to 255.4f, 273.4f to 319.5f)
         private val PolygonFinger = 170f to 388.4f
+        private val SquareFrom = 110f to 290f
 
         /**
          * Frame 9's view, 3.2 times and turned 30 degrees, panned so the image lands where the frame draws it. The pan

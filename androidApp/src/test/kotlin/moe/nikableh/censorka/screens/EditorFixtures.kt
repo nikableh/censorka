@@ -23,6 +23,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -383,6 +384,22 @@ object EditorFixtures {
                 .updateLayer(layers[1].id) { it.copy(hidden = true) }
                 .updateLayer(layers[0].id) { it.copy(locked = true) }
         history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
+    }
+
+    /** Four bars and a circle drawn with Circle over the receipt's stamp, the circle last. */
+    val circleLayer: History by lazy {
+        val history = bars(17f)
+        val circle =
+            LayerShape.Region(
+                listOf(
+                    RegionPart(
+                        CombineOp.Add,
+                        RegionPrimitive.Ellipse(paperToImage(96f, 240f), 70f * SCALE, 70f * SCALE, -30f, square = true),
+                    ),
+                ),
+            )
+        val (next, layer) = history.document.addLayer(circle, RedactionStyle.Solid())
+        history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Ellipse, square = true), next)
     }
 
     private fun bars(height: Float): History {

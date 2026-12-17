@@ -499,7 +499,7 @@ class CanvasEdits(
         private val targets = targetsIn(frame, exclude = null, extra = joining())
 
         override fun moveTo(source: Point) {
-            val snap = drawnPrimitive(state.selection.shape, anchor, source, frame, targets, tolerance)
+            val snap = drawnPrimitive(state.selection.shape, anchor, source, frame, targets, tolerance, state.selection.drawsSquare)
             editState.newPart = RegionPart(newOp(), snap.primitive)
             editState.guides = snap.guides
         }

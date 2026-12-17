@@ -93,6 +93,10 @@ enum class SelectionShape {
     Ellipse,
     Lasso,
     Polygon,
+    ;
+
+    /** Rectangle and Ellipse also draw as Square and Circle, picked by a second tap on their chip. */
+    val hasSquareForm: Boolean get() = this == Rectangle || this == Ellipse
 }
 
 data class RegionPart(

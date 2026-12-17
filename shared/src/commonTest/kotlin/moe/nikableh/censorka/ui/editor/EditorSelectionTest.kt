@@ -36,9 +36,11 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorSelectionTest {
@@ -194,6 +196,60 @@ class EditorSelectionTest {
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
             assertEquals(0, editor.ready().layerCount)
+        }
+
+    @Test
+    fun aSecondTapSwitchesRectangleAndEllipseToSquareAndCircleEachOnItsOwn() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Rectangle)
+            advanceUntilIdle()
+            assertEquals(SelectionShape.Rectangle, editor.selection().shape)
+            assertTrue(editor.selection().drawsSquare)
+
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Ellipse)
+            advanceUntilIdle()
+            assertFalse(editor.selection().drawsSquare, "Ellipse keeps its own form")
+            assertEquals(setOf(SelectionShape.Rectangle), editor.selection().squareForms)
+
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Ellipse)
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Rectangle)
+            advanceUntilIdle()
+            assertEquals(setOf(SelectionShape.Rectangle, SelectionShape.Ellipse), editor.selection().squareForms)
+            assertTrue(editor.selection().drawsSquare)
+
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Rectangle)
+            advanceUntilIdle()
+            assertEquals(setOf(SelectionShape.Ellipse), editor.selection().squareForms)
+
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Lasso)
+            editor.viewModel.onSelectionShapeSelected(SelectionShape.Lasso)
+            advanceUntilIdle()
+            assertEquals(SelectionShape.Lasso, editor.selection().shape)
+            assertEquals(setOf(SelectionShape.Ellipse), editor.selection().squareForms)
+        }
+
+    @Test
+    fun aFilledSquareIsNamedSquareInHistory() =
+        runTest(dispatcher) {
+            val editor = editor()
+            val square = RegionPrimitive.Rectangle(Point(150f, 150f), 80f, 80f, square = true)
+            editor.viewModel.onSelectionDrawn(square)
+            editor.viewModel.onSelectionFillClicked()
+            advanceUntilIdle()
+            val layer =
+                editor
+                    .ready()
+                    .document.layers
+                    .single()
+            assertEquals(
+                HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle, square = true),
+                editor
+                    .ready()
+                    .history.rows
+                    .single()
+                    .label,
+            )
         }
 
     @Test

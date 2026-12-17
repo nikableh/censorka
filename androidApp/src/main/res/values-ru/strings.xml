@@ -96,6 +96,8 @@
     <string name="colour_white">белый</string>
     <string name="shape_rectangle">прямоугольник</string>
     <string name="shape_ellipse">эллипс</string>
+    <string name="shape_square">квадрат</string>
+    <string name="shape_circle">круг</string>
     <string name="shape_lasso">лассо</string>
     <string name="shape_polygon">многоугольник</string>
     <string name="layer_stroke">Штрих %1$d</string>

@@ -369,8 +369,35 @@ class EditorViewModel(
         selectLayer(null)
     }
 
+    /**
+     * Picks the shape the next drag draws. A second tap on the picked Rectangle or Ellipse switches it to Square or
+     * Circle and a third back, and each of the two keeps its form while another shape is picked.
+     */
     fun onSelectionShapeSelected(shape: SelectionShape) {
-        controls.update { it.copy(selectionShape = shape) }
+        controls.update {
+            when {
+                it.selectionShape != shape -> {
+                    it.copy(selectionShape = shape)
+                }
+
+                shape.hasSquareForm -> {
+                    it.copy(
+                        squareForms =
+                            if (shape in
+                                it.squareForms
+                            ) {
+                                it.squareForms - shape
+                            } else {
+                                it.squareForms + shape
+                            },
+                    )
+                }
+
+                else -> {
+                    it
+                }
+            }
+        }
     }
 
     /** Subtract with nothing selected is refused, as [SelectionState.subtract] says. */
@@ -1317,6 +1344,7 @@ class EditorViewModel(
         val noSelection = if (parts.isEmpty()) unavailable(UnavailableReason.NoSelection) else Availability.Available
         return SelectionState(
             shape = selectionShape,
+            squareForms = squareForms,
             combine = effectiveCombine,
             parts = parts,
             fill = noSelection,
@@ -1374,6 +1402,7 @@ class EditorViewModel(
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
+        val squareForms: Set<SelectionShape> = emptySet(),
         val combine: SelectionCombine = SelectionCombine.New,
         val parts: List<RegionPart> = emptyList(),
         val selectedLayer: LayerId? = null,

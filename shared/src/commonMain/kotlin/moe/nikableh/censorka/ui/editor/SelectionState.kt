@@ -16,6 +16,8 @@ import moe.nikableh.censorka.domain.geometry.Rect
 data class SelectionState(
     /** The shape the next drag draws. */
     val shape: SelectionShape = SelectionShape.Rectangle,
+    /** The shapes switched to their second form, Square for Rectangle and Circle for Ellipse. Each keeps its own. */
+    val squareForms: Set<SelectionShape> = emptySet(),
     /** How the next shape joins. Always [SelectionCombine.New] while nothing is selected. */
     val combine: SelectionCombine = SelectionCombine.New,
     /** The live selection in source image pixels. Empty when none is drawn. */
@@ -24,7 +26,10 @@ data class SelectionState(
     /** Subtract needs something to cut from. */
     val subtract: Availability = Availability.Unavailable(UnavailableReason.NoSelection),
     val layer: LayerSelection? = null,
-)
+) {
+    /** The next drag draws a square or a circle. */
+    val drawsSquare: Boolean get() = shape in squareForms
+}
 
 /** How the next shape joins the live selection. New starts over. */
 enum class SelectionCombine {
