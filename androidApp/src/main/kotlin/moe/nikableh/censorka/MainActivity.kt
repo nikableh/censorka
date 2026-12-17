@@ -108,16 +108,17 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    // The system drops the splash at the app's first frame, which here comes well before the 940 ms icon animation
-    // ends, so the bar would never land. The icon's own clock says how much is left.
+    // The system drops the splash at the app's first frame, which can come before the 940 ms icon animation ends, and
+    // then the bar never lands. The icon's own clock says how much is left.
     private fun letSplashAnimationFinish() {
         splashScreen.setOnExitAnimationListener { view ->
-            val start = view.iconAnimationStart
+            val start: Instant? = view.iconAnimationStart
+            val length: Duration? = view.iconAnimationDuration
             val left =
-                if (start == null || !ValueAnimator.areAnimatorsEnabled()) {
+                if (start == null || length == null || !ValueAnimator.areAnimatorsEnabled()) {
                     0L
                 } else {
-                    Duration.between(Instant.now(), start.plus(view.iconAnimationDuration)).toMillis().coerceAtLeast(0L)
+                    Duration.between(Instant.now(), start.plus(length)).toMillis().coerceAtLeast(0L)
                 }
             view
                 .animate()
