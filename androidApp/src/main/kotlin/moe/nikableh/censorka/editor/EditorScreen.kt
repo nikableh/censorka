@@ -92,7 +92,6 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.SelectionCombine
-import moe.nikableh.censorka.ui.screenShortSide
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -128,8 +127,8 @@ data class EditorActions(
     val onBrushOptionsClick: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
-    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel, the screen's shorter side in dp. */
-    val onStrokeDrawn: (points: List<Point>, viewScale: Float, screenShortSide: Float) -> Unit = { _, _, _ -> },
+    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
+    val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     val brush: BrushSheetActions = BrushSheetActions(),
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
@@ -493,7 +492,6 @@ private fun ReadyCanvas(
     val outputSize = outputSize(document.imageSize, document.transform)
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
-    val screenShortSide = screenShortSide()
     // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
     val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
     val matching = rulerShown && state.ruler.matchingAngle
@@ -519,7 +517,7 @@ private fun ReadyCanvas(
             { points -> lockToRuler(points, state, targets, viewState.screenScale(fit) / density).points }
         }
     val screenScale = viewState.screenScale(fit)
-    val brushWidth = state.brush.imageWidth(screenScale / density, screenShortSide)
+    val brushWidth = state.brush.imageWidth(document.imageSize)
     val livePaint = rememberLivePaint(state, images, brushWidth, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
@@ -554,7 +552,6 @@ private fun ReadyCanvas(
         toolState = toolState,
         tool = tool,
         brush = state.brush,
-        screenShortSide = screenShortSide,
         livePaint = livePaint,
         onStrokeDraw = actions.onStrokeDrawn,
         onAimLift = { toolState.pendingPick = it },
@@ -1084,6 +1081,7 @@ private fun ReadyChrome(
                         else -> {
                             BrushOptionsRow(
                                 brush = state.brush,
+                                imageSize = state.document.imageSize,
                                 snapToLayers = state.snapToLayers,
                                 onBrushOptionsClick = actions.onBrushOptionsClick,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,

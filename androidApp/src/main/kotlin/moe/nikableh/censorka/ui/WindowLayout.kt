@@ -61,7 +61,3 @@ fun Modifier.pageWidth(insets: WindowInsets): Modifier =
         .wrapContentWidth(Alignment.CenterHorizontally)
         .widthIn(max = Layout.pageMaxWidth)
         .fillMaxWidth()
-
-/** The shorter side of the app's window in dp, which brush sizes are a share of. */
-@Composable
-fun screenShortSide(): Float = with(LocalWindowInfo.current.containerDpSize) { minOf(width, height).value }

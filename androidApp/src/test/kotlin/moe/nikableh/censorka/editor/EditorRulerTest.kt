@@ -73,7 +73,7 @@ class EditorRulerTest {
                         viewState = viewState,
                         actions =
                             EditorActions(
-                                onStrokeDrawn = { points, _, _ -> strokes += points },
+                                onStrokeDrawn = { points, _ -> strokes += points },
                                 ruler =
                                     RulerActions(
                                         onRotate = {

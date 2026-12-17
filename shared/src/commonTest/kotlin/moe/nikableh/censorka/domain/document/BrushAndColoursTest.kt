@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.domain.document
 
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -7,23 +8,17 @@ import kotlin.test.assertTrue
 
 class BrushAndColoursTest {
     @Test
-    fun aBrushCoversTheSameShareOfTheScreenOnEveryImage() {
+    fun aBrushIsAShareOfTheImagesShorterSide() {
         val brush = Brush(sizePercent = 10f)
-        // A 1080 px screenshot and an 8000 px photo, each fitted to a screen 400 dp wide
-        for (imageWidth in listOf(1080f, 8000f)) {
-            val viewScale = 400f / imageWidth
-            assertEquals(40f, brush.imageWidth(viewScale, screenShortSide = 400f) * viewScale, 0.001f, "$imageWidth")
-        }
+        assertEquals(108f, brush.imageWidth(ImageSize(1080, 1920)), 0.001f)
+        assertEquals(600f, brush.imageWidth(ImageSize(8000, 6000)), 0.001f)
     }
 
     @Test
-    fun zoomingInGivesAFinerStrokeAndNeverUnderOnePixel() {
-        val brush = Brush(sizePercent = 6f)
-        assertEquals(12f, brush.imageWidth(2f, screenShortSide = 400f), 0.001f)
-        assertEquals(6f, brush.imageWidth(4f, screenShortSide = 400f), 0.001f)
-        assertEquals(1f, brush.imageWidth(1000f, screenShortSide = 400f))
-        assertEquals(1f, brush.imageWidth(0f, screenShortSide = 400f))
-        assertEquals(1f, brush.imageWidth(Float.NaN, screenShortSide = 400f))
+    fun aStrokeIsNeverUnderOnePixel() {
+        assertEquals(1f, Brush(sizePercent = 1f).imageWidth(ImageSize(50, 50)))
+        assertEquals(1f, Brush(sizePercent = 5f).imageWidth(ImageSize(0, 0)))
+        assertEquals(1f, Brush(sizePercent = Float.NaN).imageWidth(ImageSize(100, 100)))
     }
 
     @Test

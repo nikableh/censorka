@@ -120,12 +120,12 @@ class EditorStyleTest {
             editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
-            editor.viewModel.onStrokeDrawn(line, viewScale = 3f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 3f)
             advanceUntilIdle()
 
             val ready = editor.ready()
             val layer = ready.document.layers.last()
-            assertEquals(LayerShape.Stroke(line, 40f, EndCaps.Flat), layer.shape)
+            assertEquals(LayerShape.Stroke(line, 324f, EndCaps.Flat), layer.shape)
             assertEquals(RedactionStyle.Pixelate(0.2f), layer.style)
             assertEquals(3, ready.history.current)
             assertIs<HistoryLabel.AddStroke>(
@@ -138,11 +138,11 @@ class EditorStyleTest {
         }
 
     @Test
-    fun theBrushTurnsIntoImagePixelsAtTheViewScaleOfTheGesture() =
+    fun aStrokeHasTheSameWidthInTheImageAtAnyZoom() =
         runTest(dispatcher) {
             val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 6f)))
             for (scale in listOf(4f, 0.5f, Float.NaN)) {
-                editor.viewModel.onStrokeDrawn(line, viewScale = scale, screenShortSide = 400f)
+                editor.viewModel.onStrokeDrawn(line, viewScale = scale)
                 advanceUntilIdle()
             }
 
@@ -152,7 +152,8 @@ class EditorStyleTest {
                     .document.layers
                     .drop(2)
                     .map { (it.shape as LayerShape.Stroke).width }
-            assertEquals(listOf(6f, 48f, 1f), widths)
+            // 6 percent of the image's shorter side, 1080 px
+            assertEquals(listOf(64.8f, 64.8f, 64.8f), widths)
             assertEquals(3, editor.drafts.saved.size)
         }
 
@@ -160,8 +161,8 @@ class EditorStyleTest {
     fun emptyOrBrokenStrokesCommitNothing() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(emptyList(), viewScale = 1f, screenShortSide = 400f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(emptyList(), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), viewScale = 1f)
             advanceUntilIdle()
 
             assertEquals(2, editor.ready().layerCount)
@@ -172,7 +173,7 @@ class EditorStyleTest {
     fun aTapLeavesAOnePointStroke() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), viewScale = 1f)
             advanceUntilIdle()
 
             assertEquals(
@@ -479,7 +480,7 @@ class EditorStyleTest {
             val editor = editor()
             editor.viewModel.onLayerStyleClicked(regionId)
             editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
-            editor.viewModel.onStrokeDrawn(line, viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(line, viewScale = 1f)
             advanceUntilIdle()
 
             val labels =

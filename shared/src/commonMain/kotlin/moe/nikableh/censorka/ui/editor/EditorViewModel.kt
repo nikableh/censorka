@@ -335,14 +335,13 @@ class EditorViewModel(
     /**
      * A brush or ruler stroke ended, and becomes one layer and one history step. Points are in source image pixels.
      * [viewScale] is how many dp one image pixel spans on screen at the end of the gesture, and sets the snap distance.
-     * With [screenShortSide], the screen's shorter side in dp, it turns the brush's size into image pixels. With the ruler on, the stroke is locked to it
+     * The brush's size turns into image pixels by the image's shorter side. With the ruler on, the stroke is locked to it
      * through [rulerStroke], and its ends snap to other layers while snap to layers is on. The app may pass the raw
      * finger points or what [rulerStroke] gave its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
         points: List<Point>,
         viewScale: Float,
-        screenShortSide: Float,
     ) {
         if (points.isEmpty() || points.any { !it.isFinite }) return
         val ready = uiState.value as? EditorUiState.Ready ?: return
@@ -360,7 +359,7 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke(drawn, brush.imageWidth(viewScale, screenShortSide), brush.caps)
+        val shape = LayerShape.Stroke(drawn, brush.imageWidth(ready.document.imageSize), brush.caps)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)

@@ -31,7 +31,6 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
-import moe.nikableh.censorka.ui.screenShortSide
 import kotlin.math.floor
 import kotlin.math.pow
 
@@ -78,9 +77,8 @@ fun EditorCanvas(
     modifier: Modifier = Modifier,
     tool: CanvasTool = CanvasTool.None,
     brush: Brush = Brush(),
-    screenShortSide: Float = screenShortSide(),
     livePaint: LivePaint = LivePaint.Fixed(StrokePaint.Solid(Color.Black)),
-    onStrokeDraw: (points: List<Point>, viewScale: Float, screenShortSide: Float) -> Unit = { _, _, _ -> },
+    onStrokeDraw: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     onAimLift: (IntOffset) -> Unit = {},
     rulerState: RulerViewState = RulerViewState(),
     ruler: RulerFrame? = null,
@@ -96,11 +94,9 @@ fun EditorCanvas(
     val currentImage by rememberUpdatedState(image)
     val currentImageSize by rememberUpdatedState(imageSize)
     val currentTransform by rememberUpdatedState(transform)
-    // viewScale is dp per image pixel, as Brush.imageWidth and onStrokeDraw take it
-    val currentLook by rememberUpdatedState { viewScale: Float, points: List<Point> ->
-        StrokeLook(brush.imageWidth(viewScale, screenShortSide), brush.caps, livePaint.resolve(points, imageSize, transform))
+    val currentLook by rememberUpdatedState { points: List<Point> ->
+        StrokeLook(brush.imageWidth(imageSize), brush.caps, livePaint.resolve(points, imageSize, transform))
     }
-    val currentShortSide by rememberUpdatedState(screenShortSide)
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)
     val currentRuler by rememberUpdatedState(ruler)
@@ -288,8 +284,8 @@ fun EditorCanvas(
                             val viewScale = viewState.screenScale(gestureFit) / density
                             val points = toolState.endStroke()
                             val shown = currentLock(points)
-                            toolState.committed = CommittedStroke(shown, currentLook(viewScale, shown), currentImage)
-                            currentOnStrokeDrawn(points, viewScale, currentShortSide)
+                            toolState.committed = CommittedStroke(shown, currentLook(shown), currentImage)
+                            currentOnStrokeDrawn(points, viewScale)
                         }
 
                         CanvasTool.Eyedropper -> {
@@ -317,7 +313,7 @@ fun EditorCanvas(
             fit = fit,
             viewState = viewState,
             toolState = toolState,
-            look = { points -> currentLook(viewState.screenScale(fit) / density, points) },
+            look = { points -> currentLook(points) },
             lock = lock,
         )
     }

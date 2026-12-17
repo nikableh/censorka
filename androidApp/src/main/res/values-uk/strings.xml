@@ -158,7 +158,7 @@
     <string name="reason_layer_name_too_long">Назва довша за 64 символи</string>
     <string name="reason_template_name_too_long">Назва довша за 64 символи</string>
     <string name="reason_crop_open">Спершу застосуйте або скасуйте обрізання</string>
-    <string name="editor_brush_size_description">Розмір пензля %1$d%%</string>
+    <string name="editor_brush_size_description">Розмір пензля %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Видалення %d шару</item>
         <item quantity="few">Видалення %d шарів</item>

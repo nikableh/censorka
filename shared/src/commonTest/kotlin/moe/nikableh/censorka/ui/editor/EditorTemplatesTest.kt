@@ -379,7 +379,7 @@ class EditorTemplatesTest {
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onTemplateApplyClicked("ship")
-            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(50f, 10f)), viewScale = 1f, screenShortSide = 400f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(50f, 10f)), viewScale = 1f)
             advanceUntilIdle()
             assertEquals(3, editor.ready().layerCount)
 
