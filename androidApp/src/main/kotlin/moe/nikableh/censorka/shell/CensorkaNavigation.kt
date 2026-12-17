@@ -1,13 +1,7 @@
 package moe.nikableh.censorka.shell
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,12 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import moe.nikableh.censorka.about.AboutRoute
 import moe.nikableh.censorka.editor.EditorRoute
 import moe.nikableh.censorka.export.ExportRoute
@@ -29,8 +25,6 @@ import moe.nikableh.censorka.settings.SettingsRoute
 import moe.nikableh.censorka.start.StartRoute
 import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
-
-private const val SLIDE_MILLIS = 300
 
 /**
  * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor leaves through
@@ -55,14 +49,15 @@ fun CensorkaNavigation(
             while (backStack.size > 1 && backStack.last() !is EditorKey) backStack.removeAt(backStack.lastIndex)
         }
     }
+    val density = LocalDensity.current
+    val covered: (NavKey) -> Boolean = { key -> backStack.indexOf(key) in 0 until backStack.lastIndex }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
         onBack = back,
-        transitionSpec = { slide(SlideDirection.Start) },
-        popTransitionSpec = { slide(SlideDirection.End) },
-        // Linear, so the screen keeps pace with the finger
-        predictivePopTransitionSpec = { slide(SlideDirection.End, LinearEasing) },
+        transitionSpec = { openScreen(density) },
+        popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing) },
+        predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing) },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
@@ -70,50 +65,48 @@ fun CensorkaNavigation(
             ),
         entryProvider =
             entryProvider {
-                entry<StartKey> {
-                    StartRoute(
-                        sharedImage = sharedImage.takeIf { backStack.size == 1 },
-                        onSharedImageTake = onSharedImageTake,
-                        previewRendering = previewRendering,
-                        onAboutClick = { backStack.add(AboutKey) },
-                        onSettingsClick = { backStack.add(SettingsKey) },
-                        onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
-                    )
+                entry<StartKey> { key ->
+                    ClosingCorners(covered(key)) {
+                        StartRoute(
+                            sharedImage = sharedImage.takeIf { backStack.size == 1 },
+                            onSharedImageTake = onSharedImageTake,
+                            previewRendering = previewRendering,
+                            onAboutClick = { backStack.add(AboutKey) },
+                            onSettingsClick = { backStack.add(SettingsKey) },
+                            onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
+                        )
+                    }
                 }
                 entry<EditorKey> { key ->
                     val onTop = backStack.lastOrNull() == key
-                    EditorRoute(
-                        previewRendering = previewRendering,
-                        leaveRequested = sharedImage != null && onTop,
-                        onLeave = back,
-                        onLeaveRequestDrop = onSharedImageTake,
-                        onOpenExport = { if (backStack.lastOrNull() == key) backStack.add(ExportKey(Random.nextLong())) },
-                        editorRequest = editorRequest.takeIf { onTop },
-                        onEditorRequestConsume = { editorRequest = null },
-                    )
+                    ClosingCorners(covered(key)) {
+                        EditorRoute(
+                            previewRendering = previewRendering,
+                            leaveRequested = sharedImage != null && onTop,
+                            onLeave = back,
+                            onLeaveRequestDrop = onSharedImageTake,
+                            onOpenExport = { if (backStack.lastOrNull() == key) backStack.add(ExportKey(Random.nextLong())) },
+                            editorRequest = editorRequest.takeIf { onTop },
+                            onEditorRequestConsume = { editorRequest = null },
+                        )
+                    }
                 }
                 entry<ExportKey> { key ->
-                    ExportRoute(
-                        previewRendering = previewRendering,
-                        onBack = back,
-                        onEditorRequest = { request ->
-                            if (backStack.lastOrNull() == key) {
-                                editorRequest = request
-                                back()
-                            }
-                        },
-                    )
+                    ClosingCorners(covered(key)) {
+                        ExportRoute(
+                            previewRendering = previewRendering,
+                            onBack = back,
+                            onEditorRequest = { request ->
+                                if (backStack.lastOrNull() == key) {
+                                    editorRequest = request
+                                    back()
+                                }
+                            },
+                        )
+                    }
                 }
-                entry<SettingsKey> { SettingsRoute(onBack = back) }
-                entry<AboutKey> { AboutRoute(onBack = back) }
+                entry<SettingsKey> { key -> ClosingCorners(covered(key)) { SettingsRoute(onBack = back) } }
+                entry<AboutKey> { key -> ClosingCorners(covered(key)) { AboutRoute(onBack = back) } }
             },
     )
-}
-
-private fun AnimatedContentTransitionScope<*>.slide(
-    towards: SlideDirection,
-    easing: Easing = FastOutSlowInEasing,
-): ContentTransform {
-    val spec = tween<IntOffset>(SLIDE_MILLIS, easing = easing)
-    return slideIntoContainer(towards, spec) togetherWith slideOutOfContainer(towards, spec)
 }
