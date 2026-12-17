@@ -345,8 +345,9 @@ fun EditorScreen(
 
             is EditorUiState.Ready -> {
                 // Derived, so a hold that never saw its release cannot leave the original on screen once a tool, sheet
-                // or dialog takes over
-                val comparing = comparing && state.tool == EditorTool.None && state.sheet == null && state.dialog == null
+                // or dialog takes over. A wide window keeps its sheet in the side panel beside a usable canvas
+                val comparing =
+                    comparing && state.tool == EditorTool.None && (wide || state.sheet == null) && state.dialog == null
                 Row {
                     // A zoomed image and the loupe stop at the panel
                     Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.clipToBounds() else Modifier)) {
@@ -741,16 +742,22 @@ private fun SnapTicks(
         lastGuides = guides
     }
     LaunchedEffect(rulerState) {
-        var previous: Int? = null
+        var previous: Float? = null
         snapshotFlow { rulerState.twist }.collect { twist ->
             val step = twist?.step
-            val notch = twist?.notch
-            if (step != null && notch != null && previous != null && notch != previous && currentEnabled) {
-                haptics.performHapticFeedback(
-                    if (step < FINE_STEP) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick,
-                )
+            if (twist == null || step == null) {
+                previous = null
+            } else if (!twist.turned) {
+                // Before the slop the ruler keeps its unsnapped angle, so small moves under it must not tick
+                previous = twist.from
+            } else {
+                if (previous != null && twist.shown != previous && currentEnabled) {
+                    haptics.performHapticFeedback(
+                        if (step < FINE_STEP) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick,
+                    )
+                }
+                previous = twist.shown
             }
-            previous = notch
         }
     }
 }

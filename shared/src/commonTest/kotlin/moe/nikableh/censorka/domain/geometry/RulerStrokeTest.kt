@@ -161,17 +161,17 @@ class RulerStrokeTest {
 
     @Test
     fun movingBackOverTheBarNeverShortensIt() {
-        // The finger lands at 0, goes back to -20, forward to +30 and back to +10, measured from x 100 on a level ruler
+        // The finger lands at 0, goes back to -2, forward to +3 and back to +1, measured from x 100 on a level ruler.
         // Every point after the landing wanders 7 px off the line, which the ruler drops
         fun bar(vararg xs: Float) = rulerStroke(xs.mapIndexed { i, x -> Point(100f + x, if (i == 0) 50f else 57f) }, 0f, size, identity)
-        assertEquals(listOf(Point(100f, 50f), Point(80f, 50f)), bar(0f, -20f).points)
-        val forward = bar(0f, -20f, 30f)
-        assertEquals(listOf(Point(80f, 50f), Point(130f, 50f)), forward.points)
-        assertEquals(Point(130f, 50f), forward.finger)
-        val back = bar(0f, -20f, 30f, 10f)
-        assertEquals(listOf(Point(80f, 50f), Point(130f, 50f)), back.points)
+        assertEquals(listOf(Point(100f, 50f), Point(98f, 50f)), bar(0f, -2f).points)
+        val forward = bar(0f, -2f, 3f)
+        assertEquals(listOf(Point(98f, 50f), Point(103f, 50f)), forward.points)
+        assertEquals(Point(103f, 50f), forward.finger)
+        val back = bar(0f, -2f, 3f, 1f)
+        assertEquals(listOf(Point(98f, 50f), Point(103f, 50f)), back.points)
         // The loupe looks at the finger's point on the bar, not at an end, once the finger is back inside
-        assertEquals(Point(110f, 50f), back.finger)
+        assertEquals(Point(101f, 50f), back.finger)
     }
 
     @Test

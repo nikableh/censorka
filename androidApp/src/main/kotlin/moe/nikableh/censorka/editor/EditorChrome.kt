@@ -359,12 +359,16 @@ fun BrushOptionsRow(
                 modifier =
                     Modifier
                         .horizontalScroll(rememberScrollState())
-                        .padding(start = Layout.screenMargin, end = if (menu) Spacing.s8 else Layout.screenMargin),
+                        .padding(start = Layout.screenMargin, end = if (menu) Spacing.s0 else Layout.screenMargin),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
             ) { BrushOptions(brush, imageSize, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
         }
-        if (menu) RulerMenuButton(rulerActions)
+        if (menu) {
+            // Outside the scroll, so a long row stops short of the button instead of running under it
+            Spacer(Modifier.width(Spacing.s8))
+            RulerMenuButton(rulerActions)
+        }
     }
 }
 

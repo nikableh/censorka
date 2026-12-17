@@ -12,7 +12,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** What a touch on the ruler lands on. A touch on the band itself still draws, and a twist starting there turns the ruler. */
@@ -42,7 +41,7 @@ class RulerFrame(
 /**
  * A twist or a handle drag in progress. [shown] is the angle the ruler draws at from 0 until 360, snapped while snap
  * is on once the gesture has [turned] past [TWIST_SLOP_DEGREES] from [from], the angle it started at. [raw] runs past
- * 360 and below 0. [notch] is the snap step the ruler sits on, which ticks when it changes, and null with snap off.
+ * 360 and below 0.
  */
 data class RulerTwist(
     val raw: Float,
@@ -51,7 +50,6 @@ data class RulerTwist(
     val fingers: List<Offset>,
     val from: Float = raw,
     val turned: Boolean = true,
-    val notch: Int? = null,
 )
 
 // A touch that never turns this far keeps a typed or matched angle exact instead of snapping it
@@ -243,9 +241,7 @@ class RulerViewState(
     ): RulerTwist {
         val hasTurned = turned || abs(raw - from) >= TWIST_SLOP_DEGREES
         val shown = if (step != null && hasTurned) snapRulerAngle(raw, step) else normalizeRulerAngle(raw)
-        // Before the slop the ruler keeps its unsnapped angle, which must not tick on every small move
-        val notch = step?.let { (snapRulerAngle(if (hasTurned) raw else from, it) / it).roundToInt() }
-        return RulerTwist(raw, shown, step, fingers, from, hasTurned, notch)
+        return RulerTwist(raw, shown, step, fingers, from, hasTurned)
     }
 }
 

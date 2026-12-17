@@ -51,12 +51,15 @@ data class SnapFrame(
             return of(outputToSource(Point(REACH.toFloat(), 0f), imageSize, transform) - origin)
         }
 
-        /** Along the ruler at [rulerDegrees], so a rectangle drawn with the ruler on lies along it, as frame 8's note asks. */
+        /**
+         * Along the ruler at [rulerDegrees], so a rectangle drawn with the ruler on lies along it, as frame 8's note
+         * asks. A ruler turned a half turn gives the same frame, so a shape does not store a rotation 180 off.
+         */
         fun ruler(
             rulerDegrees: Float,
             imageSize: ImageSize,
             transform: ImageTransform,
-        ): SnapFrame = of(rulerDirection(rulerDegrees, imageSize, transform))
+        ): SnapFrame = of(rulerDirection(rulerDegrees.mod(HALF_TURN_DEGREES), imageSize, transform))
 
         /** The frame a region's edges are measured in. */
         fun of(
@@ -665,3 +668,5 @@ private fun Point.turned(degrees: Float): Point {
 
 private const val ALIGNED_DEGREES: Double = 0.5
 private const val REACH: Double = 1000.0
+
+private const val HALF_TURN_DEGREES = 180f

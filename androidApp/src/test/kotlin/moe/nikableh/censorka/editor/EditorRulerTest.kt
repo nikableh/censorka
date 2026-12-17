@@ -204,6 +204,39 @@ class EditorRulerTest {
     }
 
     @Test
+    fun aTurnUpFromATypedAngleTicksWhenItSnaps() = turnFromTypedAngle(2.0, 45f)
+
+    @Test
+    fun aTurnDownFromATypedAngleTicksWhenItSnaps() = turnFromTypedAngle(-2.0, 30f)
+
+    /** Turns the handle [degrees] counterclockwise from 37, which snaps to [expected] at the 15 degree step. */
+    private fun turnFromTypedAngle(
+        degrees: Double,
+        expected: Float,
+    ) {
+        show(ready(RulerState(isOn = true, angleDegrees = 37f)))
+        val pivot = controlCentre(R.string.ruler_move)
+        val handle = controlCentre(R.string.ruler_rotate)
+        val reach = (handle - pivot).getDistance()
+        val start = Math.toDegrees(atan2((pivot.y - handle.y).toDouble(), (handle.x - pivot.x).toDouble()))
+        compose.onRoot().performTouchInput { down(0, handle) }
+        for (step in 1..4) {
+            val radians = Math.toRadians(start + degrees * step / 4)
+            compose.onRoot().performTouchInput {
+                moveTo(
+                    0,
+                    pivot + Offset(reach * cos(radians).toFloat(), -reach * sin(radians).toFloat()),
+                )
+            }
+            compose.waitForIdle()
+        }
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        assertEquals(listOf(expected), rotations)
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), ticks)
+    }
+
+    @Test
     fun turningPastZeroGoesOnTo359AndTicksOnTheWay() {
         var state by mutableStateOf(ready(RulerState(isOn = true)))
         show({ state }) { state = state.copy(ruler = state.ruler.copy(angleDegrees = it)) }

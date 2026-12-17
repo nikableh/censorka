@@ -51,6 +51,12 @@ class RegionSnapTest {
     fun theRulerFrameLiesAlongTheRuler() {
         // The ruler reads counterclockwise on screen, rotations clockwise
         assertDegrees(-30f, SnapFrame.ruler(30f, size, identity).degrees)
+        // The ruler turns the full way round, and a shape drawn along it at 210 is the one drawn at 30
+        assertEquals(SnapFrame.ruler(30f, size, identity), SnapFrame.ruler(210f, size, identity))
+        assertEquals(
+            SnapFrame.ruler(30f, size, ImageTransform(flipHorizontal = true)),
+            SnapFrame.ruler(210f, size, ImageTransform(flipHorizontal = true)),
+        )
         // A horizontal flip mirrors the ruler on the source
         assertDegrees(-150f, SnapFrame.ruler(30f, size, ImageTransform(flipHorizontal = true)).degrees)
     }
