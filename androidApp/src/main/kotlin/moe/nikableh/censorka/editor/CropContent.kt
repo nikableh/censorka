@@ -5,10 +5,13 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,14 +36,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +47,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
@@ -66,15 +67,24 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
@@ -246,7 +256,7 @@ private fun ColumnScope.CropControls(
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(Spacing.s2))
-    StraightenSlider(degrees, actions.onStraightenChange)
+    StraightenDial(degrees, actions.onStraightenChange)
     Spacer(Modifier.height(Spacing.s12))
     AspectRow(crop.edit.aspect, crop.rect, actions.onAspectSelect)
     Spacer(Modifier.height(Spacing.s14))
@@ -280,12 +290,12 @@ private fun degreesText(degrees: Float): String {
 
 /**
  * Frame 12's straighten ruler: a minor tick every 10 dp, a major one every 50 and a primary marker at the angle,
- * from -45 at the left to 45 at the right in half degree steps. It is Material's slider with that track and thumb, so
- * it keeps the slider's keyboard and accessibility actions.
+ * from -45 at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Only a drag
+ * turns it, by the distance the finger moves, so a tap anywhere changes nothing. It reports half degree steps, and
+ * keeps a slider's accessibility actions and arrow keys.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StraightenSlider(
+private fun StraightenDial(
     degrees: Float,
     onChange: (Float) -> Unit,
 ) {
@@ -293,42 +303,68 @@ private fun StraightenSlider(
     val minor = MaterialTheme.colorScheme.outline
     val major = MaterialTheme.colorScheme.onSurface
     val marker = MaterialTheme.colorScheme.primary
-    val state = remember { SliderState(degrees, STRAIGHTEN_STEPS, -MAX_STRAIGHTEN..MAX_STRAIGHTEN) }
-    state.value = degrees
-    Slider(
-        state = state,
-        onValueChange = { onChange((it * 2).roundToInt() / 2f) },
+    val currentDegrees by rememberUpdatedState(degrees)
+    val currentOnChange by rememberUpdatedState(onChange)
+    var dragged by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableFloatStateOf(1f) }
+
+    fun report(value: Float) {
+        val stepped = straightenStep(value)
+        if (stepped != currentDegrees) currentOnChange(stepped)
+    }
+    Canvas(
         modifier =
             Modifier
                 .size(width = ComponentSizes.straightenWidth, height = ComponentSizes.straightenHeight)
-                .semantics { contentDescription = label },
-        thumb = {
-            Box(
-                Modifier
-                    .size(width = ComponentSizes.sliderHandleWidth, height = ComponentSizes.straightenHeight)
-                    .background(marker, RoundedCornerShape(ComponentSizes.sliderHandleWidth / 2)),
+                .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+                .semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(degrees, -MAX_STRAIGHTEN..MAX_STRAIGHTEN, STRAIGHTEN_STEPS)
+                    setProgress { value ->
+                        report(value)
+                        true
+                    }
+                }.onKeyEvent { event ->
+                    val step =
+                        when (event.key) {
+                            Key.DirectionLeft, Key.DirectionDown -> -STRAIGHTEN_STEP
+                            Key.DirectionRight, Key.DirectionUp -> STRAIGHTEN_STEP
+                            else -> return@onKeyEvent false
+                        }
+                    if (event.type == KeyEventType.KeyDown) report(currentDegrees + step)
+                    true
+                }.focusable()
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    onDragStarted = { dragged = currentDegrees },
+                    state =
+                        rememberDraggableState { delta ->
+                            dragged = (dragged + delta * 2 * MAX_STRAIGHTEN / width).coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN)
+                            report(dragged)
+                        },
+                ),
+    ) {
+        val step = ComponentSizes.rulerMinorSpacing.toPx()
+        val every = (ComponentSizes.rulerMajorSpacing.toPx() / step).roundToInt()
+        val count = (size.width / step).roundToInt()
+        for (i in 0..count) {
+            val big = i % every == 0
+            val length = (if (big) ComponentSizes.straightenMajorTick else ComponentSizes.straightenMinorTick).toPx()
+            val tick = (if (big) Strokes.regular else Strokes.hairline).toPx()
+            drawRect(
+                color = if (big) major else minor,
+                topLeft = Offset(i * step - tick / 2f, (size.height - length) / 2f),
+                size = Size(tick, length),
             )
-        },
-        track = {
-            Canvas(Modifier.fillMaxWidth().height(ComponentSizes.straightenHeight)) {
-                val step = ComponentSizes.rulerMinorSpacing.toPx()
-                val every = (ComponentSizes.rulerMajorSpacing.toPx() / step).roundToInt()
-                val count = (size.width / step).toInt()
-                for (i in 0..count) {
-                    val x = i * step
-                    val big = i % every == 0
-                    val length = (if (big) ComponentSizes.straightenMajorTick else ComponentSizes.straightenMinorTick).toPx()
-                    val width = (if (big) Strokes.regular else Strokes.hairline).toPx()
-                    drawRect(
-                        color = if (big) major else minor,
-                        topLeft = Offset(x, (size.height - length) / 2f),
-                        size = Size(width, length),
-                    )
-                }
-            }
-        },
-    )
+        }
+        val handle = ComponentSizes.sliderHandleWidth.toPx()
+        val x = (degrees + MAX_STRAIGHTEN) / (2 * MAX_STRAIGHTEN) * size.width
+        drawRoundRect(marker, Offset(x - handle / 2f, 0f), Size(handle, size.height), CornerRadius(handle / 2f))
+    }
 }
+
+/** [degrees] clamped to the straighten range and rounded to the half degree steps the ruler reports. */
+private fun straightenStep(degrees: Float): Float = ((degrees.coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN) * 2).roundToInt() / 2f) + 0f
 
 /** The ratio chips. The picked one reads the way [frame] lies, so a second tap on 4:3 or 16:9 shows 3:4 or 9:16. */
 @Composable
@@ -683,9 +719,7 @@ private fun DrawScope.drawCropFrame(frame: ScreenRect) {
     val side = ComponentSizes.cropSideLength.toPx()
     val sideX = min(side, frame.width / THIRDS)
     val sideY = min(side, frame.height / THIRDS)
-    val radius =
-        androidx.compose.ui.geometry
-            .CornerRadius(thick / 2)
+    val radius = CornerRadius(thick / 2)
     val centre = frame.center
     listOf(
         rectFrom(Offset(centre.x - sideX / 2, t), Offset(centre.x + sideX / 2, frame.top)),
@@ -702,6 +736,8 @@ private fun rectFrom(
 
 private const val THIRDS = 3
 private const val MAX_STRAIGHTEN = 45f
+
+private const val STRAIGHTEN_STEP = 0.5f
 
 // Half degree steps from -45 to 45 are 181 values, so 179 between the ends
 private const val STRAIGHTEN_STEPS = 179
