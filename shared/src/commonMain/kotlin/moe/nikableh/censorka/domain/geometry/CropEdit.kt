@@ -61,14 +61,23 @@ data class CropEdit(
     /** Turns the shown image 90 degrees clockwise. The frame turns with it. */
     fun turnedRight(): CropEdit {
         val h = orientedSize.height.toFloat()
-        return copy(quarterTurns = (quarterTurns + 1).mod(4), frame = Rect(h - frame.bottom, frame.left, h - frame.top, frame.right))
+        val f = turningFrame
+        return copy(quarterTurns = (quarterTurns + 1).mod(4), frame = Rect(h - f.bottom, f.left, h - f.top, f.right))
     }
 
     /** Turns the shown image 90 degrees counterclockwise. */
     fun turnedLeft(): CropEdit {
         val w = orientedSize.width.toFloat()
-        return copy(quarterTurns = (quarterTurns + 3).mod(4), frame = Rect(frame.top, w - frame.right, frame.bottom, w - frame.left))
+        val f = turningFrame
+        return copy(quarterTurns = (quarterTurns + 3).mod(4), frame = Rect(f.top, w - f.right, f.bottom, w - f.left))
     }
+
+    /**
+     * The frame a quarter turn carries. A square frame on a square image has no way of its own for a ratio to follow,
+     * so it turns as cut, and a 4:3 cut lies portrait after the turn.
+     */
+    private val turningFrame: Rect
+        get() = if (frame.width == frame.height && orientedSize.width == orientedSize.height) askedFrame else frame
 
     /**
      * Mirrors the shown image left to right. After an odd number of turns that is a vertical flip of the source, and
@@ -294,7 +303,6 @@ private fun Rect.isWhole(size: ImageSize): Boolean =
 
 /** The largest rect of [ratio] centred in this one. A rect already of that ratio comes back unchanged. */
 private fun Rect.centredWithRatio(ratio: Float): Rect {
-    if (abs(width / height / ratio - 1f) < RATIO_TOLERANCE) return this
     val w: Float
     val h: Float
     if (width / height > ratio) {
@@ -304,14 +312,15 @@ private fun Rect.centredWithRatio(ratio: Float): Rect {
         w = width
         h = width / ratio
     }
+    if (abs(w - width) < CUT_TOLERANCE && abs(h - height) < CUT_TOLERANCE) return this
     val centre = center
     return Rect(centre.x - w / 2f, centre.y - h / 2f, centre.x + w / 2f, centre.y + h / 2f)
 }
 
 private const val EPSILON = 1e-9
 
-/** A stored crop cut to a ratio before reads back a few float steps off it, which is no new cut. */
-private const val RATIO_TOLERANCE = 1e-5f
+/** A stored crop cut to a ratio before reads back a few float steps off it, in pixels, which is no new cut. */
+private const val CUT_TOLERANCE = 1e-2f
 
 /** Float rounding of a stored crop that was fitted before can ask for a shrink this small, which is no shrink. */
 private const val FIT_TOLERANCE = 1e-4

@@ -150,10 +150,14 @@ class CropEditTest {
                 CropEdit(size).straightened(-2.5f),
                 CropEdit(size).turnedRight().flippedHorizontally().straightened(7.5f),
                 CropEdit(size).withAspect(AspectPreset.SixteenNine).flippedVertically().straightened(-31f),
+                CropEdit(ImageSize(4000, 3000))
+                    .withFrame(Rect(3870.37f, 2871.73f, 3903.41f, 2889.79f))
+                    .withAspect(AspectPreset.SixteenNine)
+                    .straightened(0.5f),
             )
         for (session in sessions) {
             val transform = session.transform
-            assertEquals(transform, CropEdit.from(size, transform).transform)
+            assertEquals(transform, CropEdit.from(session.imageSize, transform).transform)
         }
     }
 
@@ -227,6 +231,19 @@ class CropEditTest {
                 if (i >= 3) assertClose(taps[i - 2].askedFrame.width * taps[i - 2].askedFrame.height, asked.width * asked.height, 1f)
             }
         }
+    }
+
+    @Test
+    fun aRatioOnASquareImageTurnsWithIt() {
+        val square = ImageSize(1000, 1000)
+        val landscape = CropEdit(square).withAspect(AspectPreset.FourThree)
+        assertClose(Rect(0f, 125f, 1000f, 875f), landscape.crop)
+        assertClose(Rect(125f, 0f, 875f, 1000f), landscape.turnedRight().crop)
+        assertClose(Rect(125f, 0f, 875f, 1000f), landscape.turnedLeft().crop)
+        assertClose(Rect(0f, 125f, 1000f, 875f), landscape.flippedHorizontally().crop)
+        val portrait = landscape.turnedRight()
+        assertEquals(AspectLabel.ThreeFour, portrait.aspect.label(portrait.crop))
+        assertClose(Rect(0f, 218.75f, 1000f, 781.25f), landscape.withAspect(AspectPreset.SixteenNine).crop)
     }
 
     @Test
