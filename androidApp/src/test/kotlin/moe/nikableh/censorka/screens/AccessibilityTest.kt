@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.screens
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
@@ -10,7 +11,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -24,6 +28,7 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
+import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
@@ -82,6 +87,7 @@ class AccessibilityTest {
         layout: WindowLayout = WindowLayout.Phone,
         tool: EditorTool = EditorTool.Brush,
         selection: SelectionState = SelectionState(),
+        ruler: RulerState = RulerState(),
     ) = check {
         val styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()).takeIf { sheet == EditorSheet.Style }
         val state =
@@ -91,6 +97,7 @@ class AccessibilityTest {
                 tool = tool,
                 selection = selection,
                 styleSheet = styleSheet,
+                ruler = ruler,
             )
         EditorScreen(
             state = state,
@@ -111,6 +118,23 @@ class AccessibilityTest {
         compose.onNodeWithContentDescription("Square").assertExists()
         compose.onNodeWithContentDescription("Circle").assertExists()
         compose.onNodeWithContentDescription("Lasso").assertExists()
+    }
+
+    @Test
+    fun rulerControlsAndItsMenuButton() {
+        editor(ruler = RulerState(isOn = true))
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        compose.onNodeWithContentDescription(resources.getString(R.string.ruler_actions)).assertExists()
+        compose.onNodeWithContentDescription(resources.getString(R.string.ruler_move)).assertExists()
+        compose.onNodeWithContentDescription(resources.getString(R.string.ruler_rotate)).assertExists()
+    }
+
+    @Test
+    fun noToolShowsTheHintAndNoCompareButton() {
+        editor(tool = EditorTool.None)
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        compose.onNodeWithText(resources.getString(R.string.editor_view_hint)).assertExists()
+        compose.onNodeWithContentDescription(resources.getString(R.string.editor_undo)).assertExists()
     }
 
     @Test

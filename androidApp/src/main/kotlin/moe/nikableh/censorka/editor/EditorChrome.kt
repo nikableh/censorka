@@ -6,7 +6,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,11 +13,13 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -55,23 +57,25 @@ import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
@@ -99,7 +103,7 @@ import kotlin.math.roundToInt
 private fun level1(): Dp = if (CensorkaTheme.colors.isDark) Elevations.none else Elevations.level1
 
 /**
- * `components.editorTopBar`: back, the undo, redo and compare pill, layers and Export. In a wide window [layerCount] is
+ * `components.editorTopBar`: back, the undo and redo pill, layers and Export. In a wide window [layerCount] is
  * null, since the layers are always open there, and [zoom] joins the bar.
  */
 @Composable
@@ -107,12 +111,10 @@ fun EditorTopBar(
     undo: Availability,
     redo: Availability,
     layerCount: Int?,
-    comparing: Boolean,
     onCloseClick: () -> Unit,
     onUndoClick: () -> Unit,
     onUndoLongClick: (() -> Unit)?,
     onRedoClick: () -> Unit,
-    onCompareChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onLayersClick: () -> Unit = {},
     onExportClick: () -> Unit = {},
@@ -147,7 +149,6 @@ fun EditorTopBar(
                     availability = redo,
                     onClick = onRedoClick,
                 )
-                CompareButton(comparing = comparing, onCompareChange = onCompareChange)
             }
         }
         if (layerCount != null) {
@@ -277,45 +278,6 @@ internal fun Modifier.reasonOnHover(
     return hoverable(source)
 }
 
-/** Frame 17. The layers hide while a finger holds this button and come back on release. */
-@Composable
-private fun CompareButton(
-    comparing: Boolean,
-    onCompareChange: (Boolean) -> Unit,
-) {
-    val currentOnChange by rememberUpdatedState(onCompareChange)
-    val label = stringResource(R.string.editor_compare)
-    Box(
-        modifier =
-            Modifier
-                .size(Sizes.controlLarge)
-                .background(if (comparing) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = {
-                            currentOnChange(true)
-                            try {
-                                tryAwaitRelease()
-                            } finally {
-                                currentOnChange(false)
-                            }
-                        },
-                    )
-                }.semantics {
-                    contentDescription = label
-                    role = Role.Button
-                },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_compare),
-            contentDescription = null,
-            tint = if (comparing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(IconSizes.large),
-        )
-    }
-}
-
 /** `components.zoomChip`. A tap resets the view. */
 @Composable
 fun ZoomChip(
@@ -366,13 +328,15 @@ fun ComparePill(modifier: Modifier = Modifier) {
 data class RulerOptions(
     /** The active snap step, or null while angle snap is off. */
     val snapStep: Int?,
-    val matching: Boolean,
+    /** Match angle is measuring, and its strip has the way out, so the ruler button hides. */
+    val matching: Boolean = false,
 )
 
 /**
- * The options row above the toolbar for the brush: size and the Snap pair. With the ruler on, frame 5 adds the snap
- * step chip and Match angle. It scrolls sideways when a long language does not fit. Size opens the Redaction style
- * sheet, which holds frame 4's brush rows, and the step chip opens frame 45's menu.
+ * The options row above the toolbar for the brush: size and the Snap group. With the ruler on, frame 5 adds the snap
+ * step chip to the group and the ruler button at the end, outside the part that scrolls sideways when a long language
+ * does not fit. Size opens the Redaction style sheet, which holds frame 4's brush rows, the step chip opens frame 45's
+ * menu and the ruler button the menu with Type angle, Match angle and Reset ruler.
  */
 @Composable
 fun BrushOptionsRow(
@@ -385,12 +349,22 @@ fun BrushOptionsRow(
     ruler: RulerOptions? = null,
     rulerActions: RulerActions = RulerActions(),
 ) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-        ) { BrushOptions(brush, imageSize, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
+    val menu = ruler != null && !ruler.matching
+    Row(
+        modifier = modifier.padding(end = if (menu) Layout.screenMargin else Spacing.s0),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Row(
+                modifier =
+                    Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = Layout.screenMargin, end = if (menu) Spacing.s8 else Layout.screenMargin),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+            ) { BrushOptions(brush, imageSize, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
+        }
+        if (menu) RulerMenuButton(rulerActions)
     }
 }
 
@@ -415,27 +389,122 @@ private fun RowScope.BrushOptions(
         Box(Modifier.size(ComponentSizes.chipBrushMark).background(MaterialTheme.colorScheme.onSurface, dotShape))
         Text(text = stringResource(R.string.editor_pixels, size), style = MaterialTheme.typography.labelLarge)
     }
-    Text(
-        text = stringResource(R.string.editor_snap),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = Spacing.s4),
-    )
-    if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
-    OptionChip(
-        description = stringResource(R.string.editor_snap_layers_description),
-        onClick = onSnapToLayersClick,
-        selected = snapToLayers,
-    ) {
-        Text(text = stringResource(R.string.editor_snap_layers), style = MaterialTheme.typography.labelLarge)
-    }
-    if (ruler != null) {
+    SnapGroup {
+        if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
         OptionChip(
-            description = stringResource(R.string.match_angle),
-            onClick = if (ruler.matching) rulerActions.onMatchAngleCancel else rulerActions.onMatchAngleClick,
-            selected = ruler.matching,
+            description = stringResource(R.string.editor_snap_layers_description),
+            onClick = onSnapToLayersClick,
+            selected = snapToLayers,
+            grouped = true,
         ) {
-            Icon(painterResource(R.drawable.ic_match_angle), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+            Text(text = stringResource(R.string.editor_snap_layers), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** The Snap group: its label and its chips inside one outline, as a group for TalkBack. */
+@Composable
+private fun SnapGroup(content: @Composable RowScope.() -> Unit) {
+    val label = stringResource(R.string.editor_snap)
+    Row(
+        modifier =
+            Modifier
+                .height(Sizes.control)
+                .shadow(level1(), CensorkaTheme.extras.chip)
+                .background(CensorkaTheme.colors.floatingSurface, CensorkaTheme.extras.chip)
+                .border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, CensorkaTheme.extras.chip)
+                .padding(Spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = Spacing.s8, end = Spacing.s6),
+        )
+        content()
+    }
+}
+
+/** The ruler button at the end of the options row and its menu: Type angle, Match angle and Reset ruler. */
+@Composable
+private fun RulerMenuButton(actions: RulerActions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OptionChip(
+            description = stringResource(R.string.ruler_actions),
+            onClick = { open = true },
+            selected = open,
+            square = true,
+        ) {
+            Icon(painterResource(R.drawable.ic_ruler), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+        }
+        EditorMenu(expanded = open, onDismiss = { open = false }) {
+            listOf(
+                Triple(R.drawable.ic_keyboard, R.string.ruler_type_angle, actions.onAngleClick),
+                Triple(R.drawable.ic_match_angle, R.string.match_angle, actions.onMatchAngleClick),
+                Triple(R.drawable.ic_reset, R.string.ruler_reset, actions.onReset),
+            ).forEach { (icon, label, onClick) ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(label), style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
+                    onClick = {
+                        open = false
+                        onClick()
+                    },
+                    modifier = Modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
+                    leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small)) },
+                    colors =
+                        MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                            leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    contentPadding = PaddingValues(horizontal = Spacing.s12),
+                )
+            }
+        }
+    }
+}
+
+/** `components.menu`, the look of frame 45's menu, opening above its anchor. */
+@Composable
+private fun EditorMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        // A long item, such as Russian Reset ruler, widens the menu instead of wrapping
+        modifier = Modifier.widthIn(min = ComponentSizes.menuWidth).padding(horizontal = Spacing.s8),
+        // The menu opens above the chip, so a negative y widens the gap to frame 45's
+        offset = DpOffset(-Spacing.s16, -Spacing.s8),
+        shape = MaterialTheme.shapes.largeIncreased,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = Elevations.level4,
+        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
+        content = content,
+    )
+}
+
+/** What the options row's place holds while no tool is picked and no layer is selected. */
+@Composable
+fun ViewHint(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.height(Sizes.control).semantics { liveRegion = LiveRegionMode.Polite },
+        shape = CircleShape,
+        color = CensorkaTheme.colors.floatingSurface,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shadowElevation = level1(),
+    ) {
+        Box(Modifier.padding(horizontal = Spacing.s16), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.editor_view_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
         }
     }
 }
@@ -457,6 +526,7 @@ private fun SnapStepChip(
                 },
             onClick = { open = true },
             selected = step != null,
+            grouped = true,
         ) {
             Text(
                 text = if (step == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, step),
@@ -488,17 +558,7 @@ private fun SnapStepMenu(
     onSelect: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(ComponentSizes.menuWidth).padding(horizontal = Spacing.s8),
-        // The menu opens above the chip, so a negative y widens the gap to frame 45's
-        offset = DpOffset(-Spacing.s16, -Spacing.s8),
-        shape = MaterialTheme.shapes.largeIncreased,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = Elevations.level4,
-        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    EditorMenu(expanded = expanded, onDismiss = onDismiss) {
         SnapStepItem(stringResource(R.string.snap_off), checked = step == null) { onSelect(null) }
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s4),
@@ -542,13 +602,18 @@ private fun SnapStepItem(
     )
 }
 
-/** `components.chip`. */
+/**
+ * `components.chip`. A [grouped] chip sits inside a group's outline, so it draws no edge or shadow of its own until
+ * it is on. A [square] one holds a single icon.
+ */
 @Composable
 private fun OptionChip(
     description: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
+    grouped: Boolean = false,
+    square: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val on = selected == true
@@ -562,22 +627,27 @@ private fun OptionChip(
         onClick = onClick,
         modifier =
             modifier
-                .minimumInteractiveComponentSize()
-                .height(Sizes.control)
+                .then(if (grouped) Modifier.fillMaxHeight() else Modifier.minimumInteractiveComponentSize().height(Sizes.control))
+                .then(if (square) Modifier.width(Sizes.control) else Modifier)
                 .semantics {
                     if (description != null) contentDescription = description
                     if (selected != null) this.selected = selected
                 },
-        shape = CensorkaTheme.extras.chip,
-        color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,
+        shape = if (grouped) MaterialTheme.shapes.medium else CensorkaTheme.extras.chip,
+        color =
+            when {
+                on -> MaterialTheme.colorScheme.secondaryContainer
+                grouped -> Color.Transparent
+                else -> CensorkaTheme.colors.floatingSurface
+            },
         contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(Strokes.hairline, borderColor),
-        shadowElevation = level1(),
+        border = if (grouped && !on) null else BorderStroke(Strokes.hairline, borderColor),
+        shadowElevation = if (grouped) Elevations.none else level1(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.s14),
+            modifier = Modifier.padding(horizontal = if (square) Spacing.s0 else Spacing.s14),
+            horizontalArrangement = if (square) Arrangement.Center else Arrangement.spacedBy(Spacing.s8),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
         ) { content() }
     }
 }

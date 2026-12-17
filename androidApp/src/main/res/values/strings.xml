@@ -85,8 +85,8 @@
     <string name="editor_close_image">Close image</string>
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
-    <string name="editor_compare">Hold to compare with the original</string>
     <string name="editor_original">Original</string>
+    <string name="editor_view_hint">Drag to move, hold to see the original</string>
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
@@ -164,7 +164,7 @@
     <string name="reason_no_selection">Draw a selection first</string>
     <string name="reason_no_layers_checked">Check a layer first</string>
     <string name="reason_layer_locked">The layer is locked</string>
-    <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 179</string>
+    <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
@@ -231,10 +231,9 @@
     <string name="ruler_angle_suffix" translatable="false">°</string>
     <string name="ruler_move">Move ruler</string>
     <string name="ruler_rotate">Rotate ruler</string>
-    <plurals name="ruler_angle_description">
-        <item quantity="one">Ruler angle %d degree, tap to type a value</item>
-        <item quantity="other">Ruler angle %d degrees, tap to type a value</item>
-    </plurals>
+    <string name="ruler_actions">Ruler actions</string>
+    <string name="ruler_type_angle">Type angle</string>
+    <string name="ruler_reset">Reset ruler</string>
     <plurals name="snap_angle_description">
         <item quantity="one">Snap angle, %d degree, open snap options</item>
         <item quantity="other">Snap angle, %d degrees, open snap options</item>
@@ -246,7 +245,7 @@
     <string name="match_angle_lift">Lift to set the ruler to %1$d°</string>
     <string name="ruler_angle_title">Ruler angle</string>
     <string name="ruler_angle_field">Angle</string>
-    <string name="ruler_angle_supporting">Measured against the image, 0 to 179</string>
+    <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
     <string name="selection_new">New</string>
     <string name="selection_add">Add</string>

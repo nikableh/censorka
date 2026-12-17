@@ -257,16 +257,23 @@ class EditorViewModelTest {
             advanceUntilIdle()
             assertEquals(EditorDialog.RulerAngle("0", Availability.Available), editor.ready().dialog)
 
-            editor.viewModel.onDialogTextChanged("180")
+            editor.viewModel.onDialogTextChanged("360")
             advanceUntilIdle()
             assertEquals(
                 Availability.Unavailable(UnavailableReason.RulerAngleInvalid),
                 (editor.ready().dialog as EditorDialog.TextDialog).confirm,
             )
 
-            editor.viewModel.onDialogTextChanged("179")
+            // The ruler turns the full way round, so a typed angle past 180 keeps which way it lies
+            editor.viewModel.onDialogTextChanged("359")
             advanceUntilIdle()
-            assertEquals(EditorDialog.RulerAngle("179", Availability.Available), editor.ready().dialog)
+            assertEquals(EditorDialog.RulerAngle("359", Availability.Available), editor.ready().dialog)
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+            assertEquals(359f, editor.ready().ruler.angleDegrees)
+            editor.viewModel.onRulerAngleClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.RulerAngle("359", Availability.Available), editor.ready().dialog)
         }
 
     @Test

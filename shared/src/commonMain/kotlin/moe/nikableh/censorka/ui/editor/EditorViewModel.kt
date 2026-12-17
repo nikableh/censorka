@@ -235,10 +235,14 @@ class EditorViewModel(
 
     // Toolbar
 
-    /** Brush drops the live selection, which only Select draws. A selected layer stays selected. */
+    /**
+     * A tap on the picked tool puts it down and leaves [EditorTool.None]. Anything but Select drops the live
+     * selection, which only Select draws. A selected layer stays selected.
+     */
     fun onToolSelected(tool: EditorTool) {
-        controls.update { it.copy(tool = tool) }
-        if (tool == EditorTool.Brush) clearSelection()
+        val picked = if (tool == controls.value.tool) EditorTool.None else tool
+        controls.update { it.copy(tool = picked) }
+        if (picked != EditorTool.Select) clearSelection()
     }
 
     fun onRulerToggled() {
@@ -469,10 +473,15 @@ class EditorViewModel(
         controls.update { it.copy(ruler = it.ruler.copy(angleDegrees = angle)) }
     }
 
+    /** Reset ruler in the ruler menu lays the ruler level on the image. The app puts it back in the middle of the view. */
+    fun onRulerReset() {
+        controls.update { it.copy(ruler = it.ruler.copy(angleDegrees = 0f).leavingMatch()) }
+    }
+
     fun onRulerAngleClicked() {
         controls.update {
             it.copy(
-                dialog = EditorDialog.RulerAngle((it.ruler.angleDegrees.roundToInt() % 180).toString(), Availability.Available),
+                dialog = EditorDialog.RulerAngle((it.ruler.angleDegrees.roundToInt() % 360).toString(), Availability.Available),
             )
         }
     }
@@ -491,7 +500,7 @@ class EditorViewModel(
         writeSettings { it.copy(snapStepDegrees = degrees) }
     }
 
-    /** The last chip on the ruler opens frame 38. The ruler keeps its angle until a lift sets a new one. */
+    /** Match angle in the ruler menu opens frame 38. The ruler keeps its angle until a lift sets a new one. */
     fun onMatchAngleClicked() {
         if (!controls.value.ruler.isOn) return
         controls.update { it.copy(ruler = it.ruler.copy(matchingAngle = true, matchAngleLift = Availability.Available)) }
@@ -552,11 +561,15 @@ class EditorViewModel(
         }
     }
 
-    /** A long press with any tool selects the layer under the finger as [onImageTapped] does. A miss changes nothing. */
+    /**
+     * A long press with Brush or Select selects the layer under the finger as [onImageTapped] does. A miss changes
+     * nothing. With no tool a press holds to compare, so it selects nothing.
+     */
     fun onImageLongPressed(
         point: Point,
         viewScale: Float,
     ) {
+        if (controls.value.tool == EditorTool.None) return
         val document = tappableDocument(point) ?: return
         hitTest(document, point, hitSlop(viewScale))?.let(::selectLayer)
     }
@@ -1495,7 +1508,7 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
         }
 
         is EditorDialog.RulerAngle -> {
-            copy(text = text, confirm = availableIf(text.trim().toIntOrNull() in 0..179, UnavailableReason.RulerAngleInvalid))
+            copy(text = text, confirm = availableIf(text.trim().toIntOrNull() in 0..359, UnavailableReason.RulerAngleInvalid))
         }
 
         is EditorDialog.RenameLayer -> {

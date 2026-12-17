@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.EditorTool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,7 +34,7 @@ class ComparePillTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
-                    state = EditorFixtures.ready(EditorFixtures.idleHistory),
+                    state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = EditorTool.None),
                     images = null,
                     comparing = true,
                     viewState = view,

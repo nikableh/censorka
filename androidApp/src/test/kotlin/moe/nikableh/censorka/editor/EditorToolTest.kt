@@ -145,20 +145,19 @@ class EditorToolTest {
 
     @Test
     @Config(qualifiers = "w1280dp-h800dp-xhdpi")
-    fun theSizePreviewBesideAPanelHidesWhileComparingAndDrawing() {
+    fun theSizePreviewBesideAPanelHidesWhileDrawing() {
         val state =
             EditorFixtures.ready(
                 EditorFixtures.idleHistory,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             )
-        var comparing by mutableStateOf(false)
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
                     state = state,
                     images = null,
-                    comparing = comparing,
+                    comparing = false,
                     viewState = CanvasViewState(),
                     actions = EditorActions(),
                     toolState = toolState,
@@ -167,10 +166,6 @@ class EditorToolTest {
             }
         }
         val preview = compose.onNodeWithTag(BRUSH_SIZE_PREVIEW)
-        preview.assertExists()
-        comparing = true
-        preview.assertDoesNotExist()
-        comparing = false
         preview.assertExists()
         toolState.startStroke(Offset.Zero, Point.Zero)
         preview.assertDoesNotExist()

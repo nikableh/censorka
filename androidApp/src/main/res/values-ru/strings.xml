@@ -72,8 +72,8 @@
     <string name="editor_close_image">Закрыть изображение</string>
     <string name="editor_undo">Отменить</string>
     <string name="editor_redo">Повторить</string>
-    <string name="editor_compare">Удерживайте, чтобы сравнить с оригиналом</string>
     <string name="editor_original">Оригинал</string>
+    <string name="editor_view_hint">Перетащите, чтобы сдвинуть, удерживайте, чтобы увидеть оригинал</string>
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
@@ -151,7 +151,7 @@
     <string name="reason_no_selection">Сначала выделите область</string>
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
-    <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 179</string>
+    <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
@@ -227,12 +227,9 @@
     <string name="eyedropper_hint">Ведите, чтобы прицелиться, отпустите, чтобы выбрать</string>
     <string name="ruler_move">Переместить линейку</string>
     <string name="ruler_rotate">Повернуть линейку</string>
-    <plurals name="ruler_angle_description">
-        <item quantity="one">Угол линейки %d градус, нажмите, чтобы ввести значение</item>
-        <item quantity="few">Угол линейки %d градуса, нажмите, чтобы ввести значение</item>
-        <item quantity="many">Угол линейки %d градусов, нажмите, чтобы ввести значение</item>
-        <item quantity="other">Угол линейки %d градуса, нажмите, чтобы ввести значение</item>
-    </plurals>
+    <string name="ruler_actions">Действия с линейкой</string>
+    <string name="ruler_type_angle">Ввести угол</string>
+    <string name="ruler_reset">Сбросить линейку</string>
     <plurals name="snap_angle_description">
         <item quantity="one">Шаг угла %d градус, открыть настройки привязки</item>
         <item quantity="few">Шаг угла %d градуса, открыть настройки привязки</item>
@@ -246,7 +243,7 @@
     <string name="match_angle_lift">Отпустите, чтобы задать угол линейки %1$d°</string>
     <string name="ruler_angle_title">Угол линейки</string>
     <string name="ruler_angle_field">Угол</string>
-    <string name="ruler_angle_supporting">Относительно изображения, от 0 до 179</string>
+    <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
     <string name="selection_new">Новое</string>
     <string name="selection_add">Добавить</string>

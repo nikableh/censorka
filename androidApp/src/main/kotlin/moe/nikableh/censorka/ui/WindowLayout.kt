@@ -29,8 +29,8 @@ enum class WindowLayout { Phone, Wide }
 /** The editor's toolbar standing at the left of a wide window, with its margins. */
 val SideToolbarSpace = Layout.screenMargin + Sizes.bar + Layout.screenMargin
 
-/** Back, the undo, redo and compare pill and Export with the bar's gaps. */
-val WideTopBarWidth = Sizes.controlLarge * 4 + ComponentSizes.topBarButtonWidth + Spacing.s6 * 2
+/** Back, the undo and redo pill and Export with the bar's gaps. */
+val WideTopBarWidth = Sizes.controlLarge * 3 + ComponentSizes.topBarButtonWidth + Spacing.s6 * 2
 
 /**
  * Wide from the expanded width class up. A phone in landscape is wide too, since a bottom sheet would cover its whole

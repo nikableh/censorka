@@ -72,8 +72,8 @@
     <string name="editor_close_image">Закрити зображення</string>
     <string name="editor_undo">Скасувати</string>
     <string name="editor_redo">Повторити</string>
-    <string name="editor_compare">Утримуйте, щоб порівняти з оригіналом</string>
     <string name="editor_original">Оригінал</string>
+    <string name="editor_view_hint">Перетягніть, щоб зсунути, утримуйте, щоб побачити оригінал</string>
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
@@ -151,7 +151,7 @@
     <string name="reason_no_selection">Спершу виділіть область</string>
     <string name="reason_no_layers_checked">Спершу позначте шар</string>
     <string name="reason_layer_locked">Шар закріплено</string>
-    <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 179</string>
+    <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
@@ -227,12 +227,9 @@
     <string name="eyedropper_hint">Ведіть, щоб націлитися, відпустіть, щоб вибрати</string>
     <string name="ruler_move">Перемістити лінійку</string>
     <string name="ruler_rotate">Повернути лінійку</string>
-    <plurals name="ruler_angle_description">
-        <item quantity="one">Кут лінійки %d градус, натисніть, щоб ввести значення</item>
-        <item quantity="few">Кут лінійки %d градуси, натисніть, щоб ввести значення</item>
-        <item quantity="many">Кут лінійки %d градусів, натисніть, щоб ввести значення</item>
-        <item quantity="other">Кут лінійки %d градуса, натисніть, щоб ввести значення</item>
-    </plurals>
+    <string name="ruler_actions">Дії з лінійкою</string>
+    <string name="ruler_type_angle">Ввести кут</string>
+    <string name="ruler_reset">Скинути лінійку</string>
     <plurals name="snap_angle_description">
         <item quantity="one">Крок кута %d градус, відкрити налаштування прив\'язки</item>
         <item quantity="few">Крок кута %d градуси, відкрити налаштування прив\'язки</item>
@@ -246,7 +243,7 @@
     <string name="match_angle_lift">Відпустіть, щоб задати кут лінійки %1$d°</string>
     <string name="ruler_angle_title">Кут лінійки</string>
     <string name="ruler_angle_field">Кут</string>
-    <string name="ruler_angle_supporting">Відносно зображення, від 0 до 179</string>
+    <string name="ruler_angle_supporting">Відносно зображення, від 0 до 359</string>
     <string name="action_set">Задати</string>
     <string name="selection_new">Нове</string>
     <string name="selection_add">Додати</string>

@@ -7,8 +7,8 @@ import moe.nikableh.censorka.domain.settings.SnapSteps
  * The ruler toggle and its angle, frames 5 to 7, 37, 38 and 45. None of this goes in the draft. The ruler's position
  * and a twist in progress are Compose state in the app, which reports the angle once on gesture end.
  *
- * [angleDegrees] reads counterclockwise from 0 until 180, measured on the image after flips, quarter turns and
- * straighten, with the view rotation ignored.
+ * [angleDegrees] reads counterclockwise from 0 until 360, measured on the image after flips, quarter turns and
+ * straighten, with the view rotation ignored. Match angle sets 0 until 180, the way a line of text reads.
  */
 data class RulerState(
     val isOn: Boolean = false,
@@ -24,8 +24,7 @@ data class RulerState(
 ) {
     /**
      * The step a twist snaps to, or null while angle snap is off. The app snaps the live angle with
-     * [moe.nikableh.censorka.domain.geometry.snapRulerAngle] and ticks when
-     * [moe.nikableh.censorka.domain.geometry.crossedSnap] says a move crossed a step.
+     * [moe.nikableh.censorka.domain.geometry.snapRulerAngle] and ticks when the snapped angle moves to another step.
      */
     val activeSnapStep: Int? get() = snapStepDegrees.takeIf { angleSnap }
 }

@@ -38,7 +38,7 @@ enum class UnavailableReason {
     /** Move, resize, restyle or delete on a locked layer. */
     LayerLocked,
 
-    /** The ruler angle field does not hold a whole number from 0 to 179. */
+    /** The ruler angle field does not hold a whole number from 0 to 359. */
     RulerAngleInvalid,
 
     /** Match angle lifted too close to where it started to give a direction. */

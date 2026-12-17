@@ -23,6 +23,7 @@ import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorDialog
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,6 +56,7 @@ class EditorKeysTest {
                     actions =
                         EditorActions(
                             onUndoClick = { done += "undo" },
+                            onCompareChange = { done += "compare $it" },
                             onRedoClick = { done += "redo" },
                             onBrushStep = { larger -> done += if (larger) "wider" else "narrower" },
                             ruler = RulerActions(onToggle = { done += "ruler" }),
@@ -80,6 +82,25 @@ class EditorKeysTest {
             pressKey(Key.DirectionLeft)
         }
         assertEquals(listOf("undo", "redo", "ruler", "narrower", "wider"), done)
+    }
+
+    @Test
+    fun spaceDoesNothingWithATool() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers))
+        compose.onRoot().performKeyInput { pressKey(Key.Spacebar) }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), done)
+    }
+
+    @Test
+    fun spaceHoldsToCompareWithNoTool() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.None))
+        compose.onRoot().performKeyInput {
+            keyDown(Key.Spacebar)
+            keyUp(Key.Spacebar)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("compare true", "compare false"), done)
     }
 
     @Test

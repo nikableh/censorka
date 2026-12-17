@@ -169,7 +169,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aTapNeedsTheSelectToolAndALongPressWorksWithAnyTool() =
+    fun aTapNeedsTheSelectToolAndALongPressWorksWithTheBrush() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onToolSelected(EditorTool.Brush)
@@ -186,6 +186,19 @@ class EditorLayersTest {
 
             // A new stroke goes back to the brush's options row
             editor.viewModel.onStrokeDrawn(listOf(Point(600f, 600f), Point(700f, 600f)), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.selected())
+        }
+
+    @Test
+    fun withNoToolAPressHoldsToCompareAndSelectsNothing() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            advanceUntilIdle()
+            assertEquals(EditorTool.None, editor.ready().tool)
+            editor.viewModel.onImageLongPressed(Point(230f, 140f), viewScale = 1f)
+            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
             advanceUntilIdle()
             assertNull(editor.selected())
         }

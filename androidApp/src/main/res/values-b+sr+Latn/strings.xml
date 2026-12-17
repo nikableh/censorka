@@ -71,8 +71,8 @@
     <string name="editor_close_image">Zatvori sliku</string>
     <string name="editor_undo">Opozovi</string>
     <string name="editor_redo">Ponovi</string>
-    <string name="editor_compare">Držite da uporedite sa originalom</string>
     <string name="editor_original">Original</string>
+    <string name="editor_view_hint">Prevucite da pomerite, držite da vidite original</string>
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
@@ -150,7 +150,7 @@
     <string name="reason_no_selection">Prvo nacrtajte izbor</string>
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
-    <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 179</string>
+    <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
@@ -220,11 +220,9 @@
     <string name="eyedropper_hint">Prevucite da naciljate, pustite da izaberete</string>
     <string name="ruler_move">Pomeri lenjir</string>
     <string name="ruler_rotate">Rotiraj lenjir</string>
-    <plurals name="ruler_angle_description">
-        <item quantity="one">Ugao lenjira %d stepen, dodirnite da unesete vrednost</item>
-        <item quantity="few">Ugao lenjira %d stepena, dodirnite da unesete vrednost</item>
-        <item quantity="other">Ugao lenjira %d stepeni, dodirnite da unesete vrednost</item>
-    </plurals>
+    <string name="ruler_actions">Radnje lenjira</string>
+    <string name="ruler_type_angle">Unesi ugao</string>
+    <string name="ruler_reset">Vrati lenjir</string>
     <plurals name="snap_angle_description">
         <item quantity="one">Korak ugla %d stepen, otvori opcije privlačenja</item>
         <item quantity="few">Korak ugla %d stepena, otvori opcije privlačenja</item>
@@ -237,7 +235,7 @@
     <string name="match_angle_lift">Podignite prst da postavite lenjir na %1$d°</string>
     <string name="ruler_angle_title">Ugao lenjira</string>
     <string name="ruler_angle_field">Ugao</string>
-    <string name="ruler_angle_supporting">U odnosu na sliku, od 0 do 179</string>
+    <string name="ruler_angle_supporting">U odnosu na sliku, od 0 do 359</string>
     <string name="action_set">Postavi</string>
     <string name="selection_new">Nov</string>
     <string name="selection_add">Dodaj</string>

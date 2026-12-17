@@ -269,6 +269,21 @@ class EditorSelectionTest {
         }
 
     @Test
+    fun aSecondTapPutsTheToolDownAndDropsTheSelection() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onSelectionDrawn(box)
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            advanceUntilIdle()
+            assertEquals(EditorTool.None, editor.ready().tool)
+            assertEquals(emptyList(), editor.selection().parts)
+
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            advanceUntilIdle()
+            assertEquals(EditorTool.Select, editor.ready().tool)
+        }
+
+    @Test
     fun drawingASelectionDropsTheSelectedLayerAndSelectingALayerDropsTheSelection() =
         runTest(dispatcher) {
             val editor = editor(layers = listOf(LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(500f, 500f, 600f, 600f))))))

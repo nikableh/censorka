@@ -71,8 +71,8 @@
     <string name="editor_close_image">Затвори слику</string>
     <string name="editor_undo">Опозови</string>
     <string name="editor_redo">Понови</string>
-    <string name="editor_compare">Држите да упоредите са оригиналом</string>
     <string name="editor_original">Оригинал</string>
+    <string name="editor_view_hint">Превуците да померите, држите да видите оригинал</string>
     <string name="editor_layers">Слојеви: %1$d</string>
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
@@ -150,7 +150,7 @@
     <string name="reason_no_selection">Прво нацртајте избор</string>
     <string name="reason_no_layers_checked">Прво означите слој</string>
     <string name="reason_layer_locked">Слој је закључан</string>
-    <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 179</string>
+    <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
@@ -220,11 +220,9 @@
     <string name="eyedropper_hint">Превуците да нациљате, пустите да изаберете</string>
     <string name="ruler_move">Помери лењир</string>
     <string name="ruler_rotate">Ротирај лењир</string>
-    <plurals name="ruler_angle_description">
-        <item quantity="one">Угао лењира %d степен, додирните да унесете вредност</item>
-        <item quantity="few">Угао лењира %d степена, додирните да унесете вредност</item>
-        <item quantity="other">Угао лењира %d степени, додирните да унесете вредност</item>
-    </plurals>
+    <string name="ruler_actions">Радње лењира</string>
+    <string name="ruler_type_angle">Унеси угао</string>
+    <string name="ruler_reset">Врати лењир</string>
     <plurals name="snap_angle_description">
         <item quantity="one">Корак угла %d степен, отвори опције привлачења</item>
         <item quantity="few">Корак угла %d степена, отвори опције привлачења</item>
@@ -237,7 +235,7 @@
     <string name="match_angle_lift">Подигните прст да поставите лењир на %1$d°</string>
     <string name="ruler_angle_title">Угао лењира</string>
     <string name="ruler_angle_field">Угао</string>
-    <string name="ruler_angle_supporting">У односу на слику, од 0 до 179</string>
+    <string name="ruler_angle_supporting">У односу на слику, од 0 до 359</string>
     <string name="action_set">Постави</string>
     <string name="selection_new">Нов</string>
     <string name="selection_add">Додај</string>

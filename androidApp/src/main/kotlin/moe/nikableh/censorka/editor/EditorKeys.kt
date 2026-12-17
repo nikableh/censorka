@@ -24,13 +24,14 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerSelection
 
 /**
  * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush and the arrows for the selected layer. They do what
  * the buttons do, so they wait while a dialog, crop or the eyedropper has the editor. A focused control gets its keys
- * first, and the arrows move a layer only while no control has the focus.
+ * first, and the arrows move a layer and Space holds to compare with no tool only while no control has the focus.
  */
 @Composable
 internal fun Modifier.editorKeys(
@@ -41,7 +42,16 @@ internal fun Modifier.editorKeys(
     val focus = remember { FocusRequester() }
     var anyFocused by remember { mutableStateOf(false) }
     var selfFocused by remember { mutableStateOf(false) }
+    var spaceHeld by remember { mutableStateOf(false) }
     val current by rememberUpdatedState(state)
+    val currentActions by rememberUpdatedState(actions)
+    // A key up that goes to another window or control never arrives here
+    LaunchedEffect(selfFocused) {
+        if (!selfFocused && spaceHeld) {
+            spaceHeld = false
+            currentActions.onCompareChange(false)
+        }
+    }
     // A control that had the focus may go away, such as a closed panel's, and the keys would go with it
     LaunchedEffect(anyFocused) { if (!anyFocused) focus.requestFocus() }
     return this
@@ -49,7 +59,19 @@ internal fun Modifier.editorKeys(
             anyFocused = it.hasFocus
             selfFocused = it.isFocused
         }.onKeyEvent { event ->
+            if (event.key == Key.Spacebar && event.type == KeyEventType.KeyUp && spaceHeld) {
+                spaceHeld = false
+                actions.onCompareChange(false)
+                return@onKeyEvent true
+            }
             val ready = current?.takeIf { it.crop == null && it.dialog == null && !it.pickingColour } ?: return@onKeyEvent false
+            if (event.key == Key.Spacebar && selfFocused && ready.tool == EditorTool.None) {
+                if (event.type == KeyEventType.KeyDown && !spaceHeld) {
+                    spaceHeld = true
+                    actions.onCompareChange(true)
+                }
+                return@onKeyEvent true
+            }
             handleKey(event, ready, actions, arrows = selfFocused, onLockedNudge)
         }.focusRequester(focus)
         .focusable()

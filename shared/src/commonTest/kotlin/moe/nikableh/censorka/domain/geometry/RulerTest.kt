@@ -4,20 +4,19 @@ import moe.nikableh.censorka.domain.settings.SnapSteps
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RulerTest {
     @Test
-    fun normalizeWrapsInto0Until180() {
-        assertEquals(150f, normalizeRulerAngle(-30f))
-        assertEquals(0f, normalizeRulerAngle(180f))
+    fun normalizeWrapsInto0Until360() {
+        assertEquals(330f, normalizeRulerAngle(-30f))
+        assertEquals(180f, normalizeRulerAngle(180f))
+        assertEquals(0f, normalizeRulerAngle(360f))
         assertEquals(0.5f, normalizeRulerAngle(360.5f))
         assertEquals(0f, normalizeRulerAngle(-1e-7f))
         assertEquals(179f, normalizeRulerAngle(-181f))
@@ -27,11 +26,13 @@ class RulerTest {
     fun snapGoesToTheNearestMultipleAndWraps() {
         assertEquals(30f, snapRulerAngle(37f, 15))
         assertEquals(45f, snapRulerAngle(38f, 15))
-        assertEquals(0f, snapRulerAngle(178f, 15))
+        assertEquals(180f, snapRulerAngle(178f, 15))
+        assertEquals(0f, snapRulerAngle(358f, 15))
         assertEquals(90f, snapRulerAngle(100f, 90))
-        assertEquals(0f, snapRulerAngle(140f, 90))
+        assertEquals(180f, snapRulerAngle(140f, 90))
+        assertEquals(270f, snapRulerAngle(280f, 90))
         assertEquals(43f, snapRulerAngle(42.6f, 1))
-        assertEquals(135f, snapRulerAngle(-40f, 45))
+        assertEquals(315f, snapRulerAngle(-40f, 45))
     }
 
     @Test
@@ -40,44 +41,8 @@ class RulerTest {
         repeat(500) {
             val step = SnapSteps.all.random(random)
             val snapped = snapRulerAngle(random.nextFloat() * 1000 - 500, step)
-            assertTrue(snapped >= 0f && snapped < 180f)
+            assertTrue(snapped >= 0f && snapped < 360f)
             assertEquals(0f, snapped % step)
-        }
-    }
-
-    @Test
-    fun crossingOrLandingOnAMultipleTicks() {
-        assertTrue(crossedSnap(14f, 16f, 15))
-        assertTrue(crossedSnap(16f, 14f, 15))
-        assertTrue(crossedSnap(14f, 15f, 15))
-        assertTrue(crossedSnap(16f, 15f, 15))
-        assertFalse(crossedSnap(15f, 16f, 15))
-        assertFalse(crossedSnap(15f, 14f, 15))
-        assertFalse(crossedSnap(1f, 2f, 15))
-        assertFalse(crossedSnap(20f, 20f, 15))
-    }
-
-    @Test
-    fun crossingZeroTakesTheShortWayRound() {
-        assertTrue(crossedSnap(179f, 1f, 15))
-        assertTrue(crossedSnap(1f, 179f, 15))
-        assertTrue(crossedSnap(179f, 180f, 15))
-        assertFalse(crossedSnap(170f, 174f, 15))
-    }
-
-    @Test
-    fun crossedSnapMatchesSmallSteps() {
-        val random = Random(11)
-        repeat(400) { case ->
-            val step = SnapSteps.all.random(random)
-            val tenths = random.nextInt(0, 1800)
-            val previous = tenths / 10f
-            val next = (tenths + random.nextInt(-80, 81)) / 10f
-            assertEquals(
-                steppedCrossing(previous, next, step),
-                crossedSnap(previous, next, step),
-                "case $case, $previous to $next by $step",
-            )
         }
     }
 
@@ -120,18 +85,5 @@ class RulerTest {
             assertTrue(abs(sideways) < 1e-3, "case $case off the line by $sideways")
             assertTrue(abs(dropped) < 1e-3, "case $case kept $dropped along the line")
         }
-    }
-
-    /** Walks in 0.1 degree steps, which the reference inputs share, and looks for a multiple on the way. */
-    private fun steppedCrossing(
-        previous: Float,
-        next: Float,
-        step: Int,
-    ): Boolean {
-        val from = (previous * 10).roundToInt()
-        val to = (next * 10).roundToInt()
-        if (from == to) return false
-        val path = if (to > from) (from + 1)..to else (to until from)
-        return path.any { it.mod(step * 10) == 0 }
     }
 }

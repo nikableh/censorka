@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.EditorTool
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -20,7 +21,10 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Two fingers move the view, one finger leaves it alone, and a tap on the zoom chip resets it. */
+/**
+ * Two fingers move the view, one finger leaves it alone unless no tool is picked, when it holds to compare and pans,
+ * and a tap on the zoom chip resets it.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -29,17 +33,17 @@ class EditorGestureTest {
     val compose = createComposeRule()
 
     private val viewState = CanvasViewState()
-    private var comparing = false
+    private val holds = mutableListOf<Boolean>()
 
-    private fun show() {
+    private fun show(tool: EditorTool = EditorTool.Brush) {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
-                    state = EditorFixtures.ready(EditorFixtures.idleHistory),
+                    state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = tool),
                     images = null,
                     comparing = false,
                     viewState = viewState,
-                    actions = EditorActions(onCompareChange = { comparing = it }),
+                    actions = EditorActions(onCompareChange = { holds += it }),
                 )
             }
         }
@@ -119,6 +123,59 @@ class EditorGestureTest {
         }
         compose.waitForIdle()
         assertTrue(viewState.isReset)
+    }
+
+    @Test
+    fun withNoToolAPressHoldsToCompareUntilLift() {
+        show(EditorTool.None)
+        compose.onRoot().performTouchInput { down(0, center) }
+        compose.waitForIdle()
+        assertEquals(listOf(true), holds)
+        compose.onRoot().performTouchInput {
+            moveBy(0, Offset(5f, 0f))
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(true, false), holds)
+        assertTrue(viewState.isReset)
+    }
+
+    @Test
+    fun withNoToolAMoveOf8DpPansAndBringsTheLayersBack() {
+        show(EditorTool.None)
+        val slop = 8f * compose.density.density
+        compose.onRoot().performTouchInput {
+            down(0, center)
+            moveBy(0, Offset(slop - 2f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(true), holds)
+        compose.onRoot().performTouchInput {
+            moveBy(0, Offset(4f, 0f))
+            moveBy(0, Offset(0f, 60f))
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(true, false), holds)
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        assertEquals(listOf(true, false), holds)
+        assertEquals(slop + 2f, viewState.pan.x, 1f)
+        assertEquals(60f, viewState.pan.y, 1f)
+    }
+
+    @Test
+    fun aSecondFingerEndsTheHold() {
+        show(EditorTool.None)
+        compose.onRoot().performTouchInput {
+            down(0, center)
+            down(1, center + Offset(200f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(true, false), holds)
+        compose.onRoot().performTouchInput {
+            up(1)
+            up(0)
+        }
     }
 
     @Test

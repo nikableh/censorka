@@ -131,12 +131,31 @@ class EditorRulerTest {
             editor.viewModel.onRulerRotated(37f)
             advanceUntilIdle()
             assertEquals(30f, editor.ruler().angleDegrees)
+            // The ruler turns the full way round, so past 180 does not fold back
             editor.viewModel.onRulerRotated(-40f)
             advanceUntilIdle()
-            assertEquals(135f, editor.ruler().angleDegrees)
+            assertEquals(315f, editor.ruler().angleDegrees)
+            editor.viewModel.onRulerRotated(268f)
+            advanceUntilIdle()
+            assertEquals(270f, editor.ruler().angleDegrees)
             editor.viewModel.onRulerRotated(Float.NaN)
             advanceUntilIdle()
-            assertEquals(135f, editor.ruler().angleDegrees)
+            assertEquals(270f, editor.ruler().angleDegrees)
+        }
+
+    @Test
+    fun resetLaysTheRulerLevelAndEndsMatchAngle() =
+        runTest(dispatcher) {
+            val editor = editor()
+            rulerOn(editor)
+            editor.viewModel.onRulerRotated(200f)
+            editor.viewModel.onMatchAngleClicked()
+            advanceUntilIdle()
+            editor.viewModel.onRulerReset()
+            advanceUntilIdle()
+            assertEquals(0f, editor.ruler().angleDegrees)
+            assertFalse(editor.ruler().matchingAngle)
+            assertTrue(editor.ruler().isOn)
         }
 
     @Test
@@ -148,9 +167,9 @@ class EditorRulerTest {
             advanceUntilIdle()
             assertFalse(editor.ruler().angleSnap)
             assertNull(editor.ruler().activeSnapStep)
-            editor.viewModel.onRulerRotated(187.5f)
+            editor.viewModel.onRulerRotated(547.5f)
             advanceUntilIdle()
-            assertEquals(7.5f, editor.ruler().angleDegrees)
+            assertEquals(187.5f, editor.ruler().angleDegrees)
             // Off belongs to the open image, so Settings keep their step
             assertEquals(15, editor.settings.state.value.snapStepDegrees)
         }
@@ -202,7 +221,7 @@ class EditorRulerTest {
             val editor = editor()
             rulerOn(editor)
             editor.viewModel.onRulerAngleClicked()
-            editor.viewModel.onDialogTextChanged("200")
+            editor.viewModel.onDialogTextChanged("360")
             editor.viewModel.onDialogConfirmed()
             advanceUntilIdle()
             assertIs<EditorDialog.RulerAngle>(editor.ready().dialog)

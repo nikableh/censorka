@@ -119,7 +119,7 @@ class RulerStrokeTest {
                     straightenDegrees = random.nextFloat() * 90f - 45f,
                     crop = Rect(random.nextFloat() * 100f, random.nextFloat() * 100f, 500f, 400f).takeIf { random.nextBoolean() },
                 )
-            val degrees = if (random.nextBoolean()) random.nextInt(12) * 15f else random.nextFloat() * 180f
+            val degrees = if (random.nextBoolean()) random.nextInt(24) * 15f else random.nextFloat() * 360f
             val points = List(1 + random.nextInt(5)) { Point(random.nextFloat() * 800f, random.nextFloat() * 600f) }
             val start = points.first()
             val finger = start + Point(random.nextFloat() * 400f - 200f, random.nextFloat() * 400f - 200f)
@@ -140,6 +140,23 @@ class RulerStrokeTest {
             assertClose(result.points[0], again[0], tolerance = 1e-2f)
             assertClose(result.points[1], again[1], tolerance = 1e-2f)
         }
+    }
+
+    @Test
+    fun aHalfTurnReversesTheDirectionButDrawsTheSameBar() {
+        assertClose(rulerDirection(30f, size, identity) * -1f, rulerDirection(210f, size, identity))
+        val path = listOf(Point(300f, 300f), Point(250f, 330f), Point(420f, 200f))
+        // A bar end 150 along the 30 degree ruler from the landing point and 40 across, in reach of the far end
+        val box = snapTargets(Document(size, layers = listOf(testLayer(1, stroke(Point(449.9f, 259.6f))))), null)
+        val level = rulerStroke(path, 30f, size, identity, box, tolerance = 6f)
+        val turned = rulerStroke(path, 210f, size, identity, box, tolerance = 6f)
+        assertEquals(2, turned.points.size)
+        assertTrue(level.snapped)
+        level.points
+            .sortedBy { it.x }
+            .zip(turned.points.sortedBy { it.x })
+            .forEach { (a, b) -> assertClose(a, b, tolerance = 1e-2f) }
+        assertEquals(level.snapped, turned.snapped)
     }
 
     @Test
@@ -329,7 +346,7 @@ class RulerStrokeTest {
                     flipHorizontal = random.nextBoolean(),
                     straightenDegrees = random.nextFloat() * 40f - 20f,
                 )
-            val degrees = random.nextFloat() * 180f
+            val degrees = random.nextFloat() * 360f
             val start = Point(random.nextFloat() * 800f, random.nextFloat() * 600f)
             // Up to three finger points, so the path may go back past where it landed and forward again
             val path =

@@ -41,6 +41,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -79,6 +80,7 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.MessageEffect
@@ -199,6 +201,7 @@ data class RulerActions(
     /** A twist or handle drag ended at this angle. */
     val onRotate: (Float) -> Unit = {},
     val onAngleClick: () -> Unit = {},
+    val onReset: () -> Unit = {},
     /** Null is Off. */
     val onSnapStepSelect: (Int?) -> Unit = {},
     val onMatchAngleClick: () -> Unit = {},
@@ -278,8 +281,9 @@ private data class WideChrome(
 
 /**
  * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
- * selected layer, aims the eyedropper or measures match angle, two move the view or turn the ruler. A long press with
- * any tool selects the layer under the finger. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
+ * selected layer, aims the eyedropper or measures match angle, or with no tool pans and holds to compare. Two move the
+ * view or turn the ruler. A long press with the brush or Select selects the layer under the finger. [comparing] is the
+ * hold, which shows the original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
  * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
@@ -340,6 +344,9 @@ fun EditorScreen(
             }
 
             is EditorUiState.Ready -> {
+                // Derived, so a hold that never saw its release cannot leave the original on screen once a tool, sheet
+                // or dialog takes over
+                val comparing = comparing && state.tool == EditorTool.None && state.sheet == null && state.dialog == null
                 Row {
                     // A zoomed image and the loupe stop at the panel
                     Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.clipToBounds() else Modifier)) {
@@ -449,12 +456,18 @@ private fun ReadyEditor(
             editState = editState,
             actions = actions,
         )
-        val matchAngle =
-            liveMatchAngle(
-                state,
-                rulerState,
-                viewState,
-                CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform)),
+        val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
+        val matchAngle = liveMatchAngle(state, rulerState, viewState, fit)
+        val onRulerReset = actions.ruler.onReset
+        val chromeActions =
+            actions.copy(
+                ruler =
+                    actions.ruler.copy(
+                        onReset = {
+                            rulerState.centre = viewState.screenToOutput(area.center, fit)
+                            onRulerReset()
+                        },
+                    ),
             )
         ReadyChrome(
             state = state,
@@ -463,7 +476,7 @@ private fun ReadyEditor(
             rulerState = rulerState,
             editState = editState,
             matchAngle = matchAngle,
-            actions = actions,
+            actions = chromeActions,
             wide = chrome,
         )
     }
@@ -497,9 +510,10 @@ private fun ReadyCanvas(
         when {
             state.pickingColour -> CanvasTool.Eyedropper
             matching -> CanvasTool.MatchAngle
-            state.tool == EditorTool.Brush && state.crop == null && !comparing -> CanvasTool.Brush
-            state.tool == EditorTool.Select && state.crop == null && !comparing -> CanvasTool.Select
-            else -> CanvasTool.None
+            state.crop != null -> CanvasTool.None
+            state.tool == EditorTool.Brush -> CanvasTool.Brush
+            state.tool == EditorTool.Select -> CanvasTool.Select
+            else -> CanvasTool.View
         }
     LaunchedEffect(state.tool, state.selection.shape, state.selection.combine) {
         editState.polygon.clear()
@@ -552,6 +566,7 @@ private fun ReadyCanvas(
         brush = state.brush,
         livePaint = livePaint,
         onStrokeDraw = actions.onStrokeDrawn,
+        onHold = actions.onCompareChange,
         onAimLift = { toolState.pendingPick = it },
         rulerState = rulerState,
         ruler = rulerFrame,
@@ -597,9 +612,9 @@ private fun ReadyCanvas(
         )
     }
     val loupeShown = state.loupe && toolState.drawing && !state.pickingColour
+    val raw = toolState.livePoints.toList()
+    val locked = if (rulerFrame == null || raw.isEmpty()) null else lockToRuler(raw, state, targets, screenScale / density)
     if (rulerFrame != null) {
-        val raw = toolState.livePoints.toList()
-        val locked = if (raw.isEmpty()) null else lockToRuler(raw, state, targets, screenScale / density)
         RulerOverlay(
             rulerState = rulerState,
             frame = rulerFrame,
@@ -607,7 +622,6 @@ private fun ReadyCanvas(
             locked = locked,
             sourceToScreen = sourceToScreen,
             showTouch = !loupeShown,
-            onAngleClick = actions.ruler.onAngleClick,
         )
         SnapTicks(state.hapticTickOnSnap, rulerState, locked)
     }
@@ -630,6 +644,7 @@ private fun ReadyCanvas(
     } else if (loupeShown) {
         BrushLoupe(
             touch = touch,
+            focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch,
             top = loupeTop,
             brushScreenWidth = brushWidth * screenScale,
             drawScene = {
@@ -684,7 +699,7 @@ private fun rulerFrame(
             step = state.ruler.activeSnapStep,
             halfHeight = Sizes.bar.toPx() / 2,
             controlReach = Sizes.touchTarget.toPx() / 2,
-            controlGap = Spacing.s10.toPx(),
+            handleAlong = OneOffSizes.rulerHandleAlong.toPx(),
             onRotated = onRotate,
         )
     }
@@ -726,21 +741,16 @@ private fun SnapTicks(
         lastGuides = guides
     }
     LaunchedEffect(rulerState) {
-        var previous: Float? = null
+        var previous: Int? = null
         snapshotFlow { rulerState.twist }.collect { twist ->
             val step = twist?.step
-            if (twist != null && step != null && previous != null && twist.shown != previous && currentEnabled) {
+            val notch = twist?.notch
+            if (step != null && notch != null && previous != null && notch != previous && currentEnabled) {
                 haptics.performHapticFeedback(
-                    if (step <
-                        FINE_STEP
-                    ) {
-                        HapticFeedbackType.SegmentFrequentTick
-                    } else {
-                        HapticFeedbackType.SegmentTick
-                    },
+                    if (step < FINE_STEP) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick,
                 )
             }
-            previous = twist?.shown
+            previous = notch
         }
     }
 }
@@ -971,13 +981,11 @@ private fun ReadyChrome(
                 undo = state.history.undo,
                 redo = state.history.redo,
                 layerCount = if (wide == null) state.layerCount else null,
-                comparing = comparing,
                 onCloseClick = actions.onCloseClick,
                 onUndoClick = actions.onUndoClick,
                 // History opens whenever it has a row, even with nothing left to undo, so redo steps stay reachable
                 onUndoLongClick = if (state.history.rows.isNotEmpty()) actions.onHistoryClick else null,
                 onRedoClick = actions.onRedoClick,
-                onCompareChange = actions.onCompareChange,
                 onLayersClick = actions.onLayersClick,
                 onExportClick = actions.onExportClick,
                 zoom = zoomChip.takeIf { wide?.zoomInBar == true },
@@ -985,7 +993,13 @@ private fun ReadyChrome(
             Spacer(Modifier.height(ZoomChipTop - Sizes.controlLarge))
             ZoomRow(
                 zoom = { if (wide?.zoomInBar != true) zoomChip() },
-                pill = { if (comparing) ComparePill() },
+                pill = {
+                    val twist = rulerState.twist
+                    when {
+                        comparing -> ComparePill()
+                        twist != null -> SnapReadout(angle = twist.shown, snapped = twist.step != null && twist.turned)
+                    }
+                },
                 // The image is centred right of the toolbar, also where the bar runs above the toolbar
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
             )
@@ -1072,6 +1086,10 @@ private fun ReadyChrome(
 
                         state.tool == EditorTool.Select -> {
                             SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect)
+                        }
+
+                        state.tool == EditorTool.None -> {
+                            if (!comparing) ViewHint(Modifier.padding(horizontal = Layout.screenMargin))
                         }
 
                         else -> {

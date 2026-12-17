@@ -302,6 +302,7 @@ internal fun editorActions(
                 onToggle = viewModel::onRulerToggled,
                 onRotate = viewModel::onRulerRotated,
                 onAngleClick = viewModel::onRulerAngleClicked,
+                onReset = viewModel::onRulerReset,
                 onSnapStepSelect = viewModel::onSnapStepSelected,
                 onMatchAngleClick = viewModel::onMatchAngleClicked,
                 onMatchAngleFinish = viewModel::onMatchAngleFinished,

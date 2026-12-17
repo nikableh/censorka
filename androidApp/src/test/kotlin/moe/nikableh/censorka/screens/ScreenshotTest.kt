@@ -147,7 +147,7 @@ class ScreenshotTest(
     @Test
     fun editorCompare() =
         shoot("editor_compare", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush), comparing = true)
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.None), comparing = true)
         })
 
     @Test
@@ -571,6 +571,19 @@ class ScreenshotTest(
                 )
             compose.onNodeWithContentDescription(label).performClick()
         }
+
+    @Test
+    fun editorRulerMenu() =
+        shoot("editor_ruler_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
+            val label = ApplicationProvider.getApplicationContext<Context>().getString(R.string.ruler_actions)
+            compose.onNodeWithContentDescription(label).performClick()
+        }
+
+    @Test
+    fun editorNoTool() =
+        shoot("editor_no_tool", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.None))
+        })
 
     @Test
     fun startCrash() = shoot("start_crash", { StartContent(true, crash = true) })

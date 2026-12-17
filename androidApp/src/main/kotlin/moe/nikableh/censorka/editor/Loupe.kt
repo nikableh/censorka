@@ -81,7 +81,10 @@ fun loupeCentre(
 /** The loupe's radius with the white and ink rings [drawLoupeFrame] puts round it. */
 private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
-/** Frame 16. The view under the finger at 2.5 times, a lime crosshair and the brush outline at its size on screen. */
+/**
+ * Frame 16. The view at [focus] at 2.5 times, a lime crosshair and the brush outline at its size on screen. [focus] is
+ * the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above it. The ring marks [touch].
+ */
 @Composable
 fun BrushLoupe(
     touch: Offset,
@@ -89,17 +92,18 @@ fun BrushLoupe(
     brushScreenWidth: Float,
     drawScene: DrawScope.() -> Unit,
     modifier: Modifier = Modifier,
+    focus: Offset = touch,
 ) {
     val overlay = CensorkaTheme.colors.overlay
     Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
         drawTouchMarker(touch)
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
-        val centre = loupeCentre(touch, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
+        val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
         drawLoupeFrame(centre, radius) {
             withTransform({
                 translate(centre.x, centre.y)
                 scale(ComponentSizes.LOUPE_ZOOM, ComponentSizes.LOUPE_ZOOM, pivot = Offset.Zero)
-                translate(-touch.x, -touch.y)
+                translate(-focus.x, -focus.y)
             }) { drawScene() }
         }
         val outline = brushScreenWidth * ComponentSizes.LOUPE_ZOOM / 2

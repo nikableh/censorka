@@ -16,6 +16,7 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
@@ -82,7 +83,7 @@ class WideScreenshotTest(
     /** Zoomed and turned, so the zoom chip is near its widest beside the Original pill. */
     @Test
     fun editorCompare() =
-        editor("editor_compare", EditorFixtures.ready(EditorFixtures.fourLayers), comparing = true) {
+        editor("editor_compare", EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.None), comparing = true) {
             transformBy(Offset.Zero, Offset.Zero, zoomChange = 16f, rotationChange = -120f)
         }
 

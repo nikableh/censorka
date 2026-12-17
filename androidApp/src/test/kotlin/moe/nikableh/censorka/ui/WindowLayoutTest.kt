@@ -34,7 +34,7 @@ class WindowLayoutTest {
     fun aPhoneOnItsSideIsWide() = assertEquals(WindowLayout.Wide, layout())
 
     @Test
-    @Config(qualifiers = "w780dp-h360dp")
+    @Config(qualifiers = "w730dp-h360dp")
     fun aSidewaysPhoneTooNarrowForTheBarKeepsThePhoneLayout() = assertEquals(WindowLayout.Phone, layout())
 
     @Test

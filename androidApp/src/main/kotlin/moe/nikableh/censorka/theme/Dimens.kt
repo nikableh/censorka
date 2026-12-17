@@ -245,18 +245,11 @@ object ComponentSizes {
 
 /** Sizes drawn in one place only, from `oneOffSizes`. One that a second place needs becomes a token. */
 object OneOffSizes {
-    /** Frame 6's protractor: radius 118, ticks 10 long, the active tick 4 wide and 22 long, a 5 wide ink keyline. */
-    val protractorRadius = 118.dp
-    val protractorTickLength = 10.dp
-    val protractorActiveTickLength = 22.dp
-    val protractorActiveTickWidth = 4.dp
-    val protractorKeyline = 5.dp
-    val protractorDash = 2.dp
-    val protractorGap = 6.dp
-
-    /** Frame 6's snap readout, 88 wide, its centre 166 from the ruler centre along the angle. */
+    /** Frame 6's snap readout on the zoom chip line, 88 wide. */
     val snapReadoutWidth = 88.dp
-    val snapReadoutDistance = 166.dp
+
+    /** The rotate handle's centre, 76 along the ruler from the grip in its middle. */
+    val rulerHandleAlong = 76.dp
 
     /** Frame 18's diamonds at the snapped ends, 10 across. */
     val snapDiamond = 10.dp
@@ -264,9 +257,8 @@ object OneOffSizes {
     /** Frame 38's readout, 36 off the line's middle. */
     val matchReadoutOffset = 36.dp
 
-    /** Frame 7's connector dash, 3 and 3, and its trail dots every 7. */
+    /** Frame 7's connector from the finger to the bar, dashed 3 and 3. */
     val connectorDash = 3.dp
-    val trailDotGap = 7.dp
 
     /** Frame 8's ring on the first polygon corner, where the polygon closes: 28 across, a 2.5 lime line on a 5 ink line. */
     val closeRing = 28.dp

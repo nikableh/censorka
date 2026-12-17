@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,23 +21,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import moe.nikableh.censorka.R
@@ -51,17 +44,13 @@ import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
- * Frames 5 to 7 and 18: the ruler over the image, its snap guides and the locked stroke's trail. [locked] is the live
- * stroke locked to the ruler, or null when no stroke is in progress. [showTouch] draws the ring under the finger when
- * no loupe draws it.
+ * Frames 5 to 7 and 18: the ruler over the image, its snap guides and the dashed line from the finger to the bar.
+ * [locked] is the live stroke locked to the ruler, or null when no stroke is in progress. [showTouch] draws the ring
+ * under the finger when no loupe draws it.
  */
 @Composable
 fun RulerOverlay(
@@ -71,47 +60,23 @@ fun RulerOverlay(
     locked: RulerStroke?,
     sourceToScreen: Matrix,
     showTouch: Boolean,
-    onAngleClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(rulerState, frame.angle) { rulerState.onStateAngle(frame.angle) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val overlay = CensorkaTheme.colors.overlay
-        val raw = toolState.livePoints.toList()
+        val finger = toolState.livePoints.lastOrNull()
         val touch = toolState.touch
         Canvas(Modifier.fillMaxSize()) {
             locked?.guides?.forEach { guide ->
                 drawSnapGuide(sourceToScreen.map(guide.start.offset()), sourceToScreen.map(guide.end.offset()))
             }
-            if (locked != null && raw.size > 1) {
-                val trail =
-                    Path().apply {
-                        raw.forEachIndexed { i, p ->
-                            sourceToScreen.map(p.offset()).let {
-                                if (i ==
-                                    0
-                                ) {
-                                    moveTo(it.x, it.y)
-                                } else {
-                                    lineTo(it.x, it.y)
-                                }
-                            }
-                        }
-                    }
-                drawPath(
-                    trail,
-                    overlay.ink,
-                    style =
-                        Stroke(
-                            width = Strokes.regular.toPx(),
-                            cap = StrokeCap.Round,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOT, OneOffSizes.trailDotGap.toPx())),
-                        ),
-                )
+            val onBar = locked?.finger
+            if (finger != null && onBar != null) {
                 drawLine(
                     overlay.ink,
-                    sourceToScreen.map(raw.last().offset()),
-                    sourceToScreen.map(locked.points.last().offset()),
+                    sourceToScreen.map(finger.offset()),
+                    sourceToScreen.map(onBar.offset()),
                     strokeWidth = Strokes.overlayKeyline.toPx(),
                     pathEffect =
                         PathEffect.dashPathEffect(
@@ -124,28 +89,14 @@ fun RulerOverlay(
         val density = LocalDensity.current
         val length = with(density) { hypot(maxWidth.toPx(), maxHeight.toPx()) * 2 }
         val twist = rulerState.twist
-        val angle = rulerState.shownAngle(frame.angle)
-        val centre = rulerState.screenCentre(frame)
         RulerBand(
-            centre = centre,
+            centre = rulerState.screenCentre(frame),
             length = length,
-            degrees = screenDegrees(rulerState.drawnAngle(frame.angle), frame.view),
-            angle = angle,
+            degrees = screenDegrees(rulerState.shownAngle(frame.angle), frame.view),
             showControls = twist == null,
-            onChipWidth = { rulerState.chipWidth = it },
-            onAngleClick = onAngleClick,
         )
         if (twist != null) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawProtractor(centre, frame.view.rotationDegrees, twist.shown, twist.step)
-                twist.fingers.forEach { drawTouchMarker(it) }
-            }
-            val distance = with(density) { OneOffSizes.snapReadoutDistance.toPx() }
-            SnapReadout(
-                angle = twist.shown,
-                snapped = twist.step != null,
-                modifier = Modifier.centredAt(centre + direction(frame.view.rotationDegrees - twist.shown) * distance),
-            )
+            Canvas(Modifier.fillMaxSize()) { twist.fingers.forEach { drawTouchMarker(it) } }
         }
     }
 }
@@ -201,16 +152,13 @@ fun MatchAngleOverlay(
     }
 }
 
-/** The band of frame 5: translucent ink with ticks along its top edge, the grip, the angle chip and the rotate handle. */
+/** The band of frame 5: translucent ink with ticks along its top edge, the grip in its middle and the rotate handle. */
 @Composable
 private fun RulerBand(
     centre: Offset,
     length: Float,
     degrees: Float,
-    angle: Float,
     showControls: Boolean,
-    onChipWidth: (Float) -> Unit,
-    onAngleClick: () -> Unit,
 ) {
     val overlay = CensorkaTheme.colors.overlay
     val density = LocalDensity.current
@@ -228,55 +176,36 @@ private fun RulerBand(
     ) {
         Canvas(Modifier.fillMaxSize()) { drawBand() }
         if (showControls) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s10), verticalAlignment = Alignment.CenterVertically) {
-                val move = stringResource(R.string.ruler_move)
-                Box(
-                    modifier =
-                        Modifier
-                            .size(Sizes.control)
-                            .background(overlay.paperFaint, CircleShape)
-                            .semantics { contentDescription = move },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(R.drawable.ic_drag_grip), null, tint = overlay.paper, modifier = Modifier.size(IconSizes.large))
-                }
-                val whole = angle.roundToInt() % 180
-                val description = pluralStringResource(R.plurals.ruler_angle_description, whole, whole)
-                Surface(
-                    onClick = onAngleClick,
-                    modifier =
-                        Modifier
-                            .height(Sizes.control)
-                            .onSizeChanged { onChipWidth(it.width.toFloat()) }
-                            .graphicsLayer { rotationZ = -degrees }
-                            .semantics { contentDescription = description },
-                    shape = CensorkaTheme.extras.chip,
-                    color = overlay.accent,
-                    contentColor = overlay.onAccent,
-                ) {
-                    Box(Modifier.padding(horizontal = Spacing.s12), contentAlignment = Alignment.Center) {
-                        Text(text = stringResource(R.string.editor_angle, whole), style = CensorkaTheme.extras.monoLarge)
-                    }
-                }
-                val rotate = stringResource(R.string.ruler_rotate)
-                Box(
-                    modifier =
-                        Modifier
-                            .size(Sizes.control)
-                            .background(overlay.paper, CircleShape)
-                            .semantics { contentDescription = rotate },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(R.drawable.ic_rotate), null, tint = overlay.ink, modifier = Modifier.size(IconSizes.medium))
-                }
+            val move = stringResource(R.string.ruler_move)
+            Box(
+                modifier =
+                    Modifier
+                        .size(Sizes.control)
+                        .background(overlay.paperFaint, CircleShape)
+                        .semantics { contentDescription = move },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_drag_grip), null, tint = overlay.paper, modifier = Modifier.size(IconSizes.large))
+            }
+            val rotate = stringResource(R.string.ruler_rotate)
+            Box(
+                modifier =
+                    Modifier
+                        .offset(x = OneOffSizes.rulerHandleAlong)
+                        .size(Sizes.control)
+                        .background(overlay.paper, CircleShape)
+                        .semantics { contentDescription = rotate },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_rotate), null, tint = overlay.ink, modifier = Modifier.size(IconSizes.medium))
             }
         }
     }
 }
 
-/** Frame 6's readout while twisting: the angle, with a magnet while it snaps. */
+/** Frame 6's readout while turning the ruler, on the zoom chip line: the angle, with a magnet while it snaps. */
 @Composable
-private fun SnapReadout(
+fun SnapReadout(
     angle: Float,
     snapped: Boolean,
     modifier: Modifier = Modifier,
@@ -294,7 +223,7 @@ private fun SnapReadout(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (snapped) Icon(painterResource(R.drawable.ic_magnet), null, modifier = Modifier.size(IconSizes.small))
-            Text(text = stringResource(R.string.editor_angle, angle.roundToInt() % 180), style = CensorkaTheme.extras.monoDisplay)
+            Text(text = stringResource(R.string.editor_angle, angle.roundToInt() % 360), style = CensorkaTheme.extras.monoDisplay)
         }
     }
 }
@@ -318,53 +247,6 @@ private fun DrawScope.drawBand() {
     }
 }
 
-/**
- * Frame 6's protractor about the ruler centre. [base] is the screen direction of the image's 0 degrees, clockwise. It
- * draws the quarter or half that holds [angle], a tick per step and the wedge from 0 to the angle.
- */
-private fun DrawScope.drawProtractor(
-    centre: Offset,
-    base: Float,
-    angle: Float,
-    step: Int?,
-) {
-    val overlay = OverlayPaletteForRuler
-    val radius = OneOffSizes.protractorRadius.toPx()
-    val top = if (angle <= QUARTER) QUARTER else HALF
-    val topLeft = centre - Offset(radius, radius)
-    val box = Size(radius * 2, radius * 2)
-    drawArc(overlay.accentFill, base - angle, angle, useCenter = true, topLeft = topLeft, size = box)
-    val keyline = OneOffSizes.protractorKeyline.toPx()
-    val line = Strokes.regular.toPx()
-    drawArc(overlay.ink, base - top, top, useCenter = false, topLeft = topLeft, size = box, style = Stroke(keyline, cap = StrokeCap.Round))
-    drawArc(overlay.paper, base - top, top, useCenter = false, topLeft = topLeft, size = box, style = Stroke(line, cap = StrokeCap.Round))
-    drawLine(
-        overlay.paper,
-        centre,
-        centre + direction(base) * radius,
-        line,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(OneOffSizes.protractorDash.toPx(), OneOffSizes.protractorGap.toPx())),
-        cap = StrokeCap.Round,
-    )
-    val tick = OneOffSizes.protractorTickLength.toPx()
-    val every = max(step ?: UNSNAPPED_TICKS, MIN_TICK_STEP)
-    var degrees = 0
-    while (degrees <= top) {
-        val dir = direction(base - degrees)
-        drawLine(overlay.paper, centre + dir * (radius - tick * TICK_INSIDE), centre + dir * (radius + tick * (1 - TICK_INSIDE)), line)
-        degrees += every
-    }
-    val active = OneOffSizes.protractorActiveTickLength.toPx()
-    val dir = direction(base - angle)
-    drawLine(
-        overlay.accent,
-        centre + dir * (radius - active * ACTIVE_INSIDE),
-        centre + dir * (radius + active * (1 - ACTIVE_INSIDE)),
-        OneOffSizes.protractorActiveTickWidth.toPx(),
-        cap = StrokeCap.Round,
-    )
-}
-
 /** Places the content with its centre on [point], in the parent's pixels. */
 private fun Modifier.centredAt(point: Offset): Modifier =
     layout { measurable, constraints ->
@@ -374,22 +256,6 @@ private fun Modifier.centredAt(point: Offset): Modifier =
         }
     }
 
-/** A unit vector at [degrees] clockwise on screen. */
-private fun direction(degrees: Float): Offset {
-    val radians = degrees * PI / 180.0
-    return Offset(cos(radians).toFloat(), sin(radians).toFloat())
-}
-
 private fun Point.offset(): Offset = Offset(x, y)
 
 private val OverlayPaletteForRuler = moe.nikableh.censorka.theme.OverlayColors
-
-private const val QUARTER = 90f
-private const val HALF = 180f
-private const val DOT = 0.1f
-private const val UNSNAPPED_TICKS = 15
-private const val MIN_TICK_STEP = 5
-
-// Frame 6 runs plain ticks 8 inside the arc and 2 outside, and the active tick 14 inside and 8 outside
-private const val TICK_INSIDE = 0.8f
-private const val ACTIVE_INSIDE = 0.64f

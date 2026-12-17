@@ -2,7 +2,6 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -26,7 +25,8 @@ enum class RulerHit {
 
 /**
  * What the ruler gestures need from the current composition. [angle] is the ruler angle in `UiState`, [step] the active
- * snap step. Sizes are in canvas pixels.
+ * snap step. Sizes are in canvas pixels, and [handleAlong] is how far along the ruler the rotate handle sits from the
+ * grip in its middle.
  */
 class RulerFrame(
     val fit: CanvasFit,
@@ -35,23 +35,23 @@ class RulerFrame(
     val step: Int?,
     val halfHeight: Float,
     val controlReach: Float,
-    val controlGap: Float,
+    val handleAlong: Float,
     val onRotated: (Float) -> Unit,
 )
 
 /**
- * A twist or a handle drag in progress. [drawn] is the angle the ruler draws at, snapped while snap is on once the
- * gesture has [turned] past [TWIST_SLOP_DEGREES] from [from], the angle it started at. [raw] and [drawn] run past 180
- * and below 0, and [shown] is the same line read from 0 to 179.
+ * A twist or a handle drag in progress. [shown] is the angle the ruler draws at from 0 until 360, snapped while snap
+ * is on once the gesture has [turned] past [TWIST_SLOP_DEGREES] from [from], the angle it started at. [raw] runs past
+ * 360 and below 0. [notch] is the snap step the ruler sits on, which ticks when it changes, and null with snap off.
  */
 data class RulerTwist(
     val raw: Float,
-    val drawn: Float,
     val shown: Float,
     val step: Int?,
     val fingers: List<Offset>,
     val from: Float = raw,
     val turned: Boolean = true,
+    val notch: Int? = null,
 )
 
 // A touch that never turns this far keeps a typed or matched angle exact instead of snapping it
@@ -83,37 +83,21 @@ class RulerViewState(
     var match by mutableStateOf<MatchDrag?>(null)
         private set
 
-    /** The angle chip's width in canvas pixels, which places the grip and the handle either side of it. */
-    var chipWidth by mutableFloatStateOf(0f)
-
     // A finished twist keeps showing its angle until UiState catches up, so the ruler does not flick back for a frame
     private var settled by mutableStateOf<Pair<Float, Float>?>(null)
-
-    // A line reads the same after a half turn, so the angle alone cannot say which way round the ruler lies. This is the
-    // angle at which a twist left it turned over
-    private var turnedOverAt by mutableStateOf<Float?>(null)
     private var rotateFrom: Pair<Float, Float>? = null
     private var rotateCentre: Offset = Offset.Zero
 
-    /** The angle the ruler reads, from 0 to 179. */
+    /** The angle the ruler draws at, from 0 until 360. */
     fun shownAngle(stateAngle: Float): Float {
         twist?.let { return it.shown }
         settled?.let { (from, angle) -> if (from == stateAngle) return angle }
         return stateAngle
     }
 
-    /** The angle the ruler draws at: [shownAngle], or a half turn on when a twist left the ruler turned over. */
-    fun drawnAngle(stateAngle: Float): Float {
-        twist?.let { return it.drawn }
-        val shown = shownAngle(stateAngle)
-        return if (turnedOverAt == shown) shown + HALF_TURN_DEGREES else shown
-    }
-
     /** Drops a settled angle once `UiState` holds another one. */
     fun onStateAngle(stateAngle: Float) {
-        if (settled?.first == stateAngle) return
-        settled = null
-        if (turnedOverAt != stateAngle) turnedOverAt = null
+        if (settled?.first != stateAngle) settled = null
     }
 
     fun screenCentre(frame: RulerFrame): Offset = frame.view.outputToScreen(centre ?: frame.fit.outputCentre, frame.fit)
@@ -122,12 +106,11 @@ class RulerViewState(
         at: Offset,
         frame: RulerFrame,
     ): RulerHit {
-        val (along, across) = local(at - screenCentre(frame), screenDegrees(drawnAngle(frame.angle), frame.view))
+        val (along, across) = local(at - screenCentre(frame), screenDegrees(shownAngle(frame.angle), frame.view))
         if (abs(across) > frame.halfHeight) return RulerHit.None
-        val control = chipWidth / 2 + frame.controlGap + frame.controlReach
         return when {
-            Offset(along + control, across).getDistance() <= frame.controlReach -> RulerHit.Grip
-            Offset(along - control, across).getDistance() <= frame.controlReach -> RulerHit.Handle
+            Offset(along, across).getDistance() <= frame.controlReach -> RulerHit.Grip
+            Offset(along - frame.handleAlong, across).getDistance() <= frame.controlReach -> RulerHit.Handle
             else -> RulerHit.Band
         }
     }
@@ -145,7 +128,7 @@ class RulerViewState(
         frame: RulerFrame,
     ) {
         rotateCentre = screenCentre(frame)
-        val angle = drawnAngle(frame.angle)
+        val angle = shownAngle(frame.angle)
         rotateFrom = angle to screenAtan(at - rotateCentre)
         twist = startAt(angle, frame.step, listOf(at))
     }
@@ -170,7 +153,7 @@ class RulerViewState(
             ) {
                 twistAt(current.raw, frame.step, fingers, current)
             } else {
-                startAt(drawnAngle(frame.angle), frame.step, fingers)
+                startAt(shownAngle(frame.angle), frame.step, fingers)
             }
     }
 
@@ -195,7 +178,6 @@ class RulerViewState(
         twist = null
         rotateFrom = null
         settled = frame.angle to done.shown
-        turnedOverAt = done.shown.takeIf { done.drawn.mod(2 * HALF_TURN_DEGREES) >= HALF_TURN_DEGREES }
         frame.onRotated(done.shown)
     }
 
@@ -261,9 +243,9 @@ class RulerViewState(
     ): RulerTwist {
         val hasTurned = turned || abs(raw - from) >= TWIST_SLOP_DEGREES
         val shown = if (step != null && hasTurned) snapRulerAngle(raw, step) else normalizeRulerAngle(raw)
-        // The turn of [shown] nearest the fingers
-        val drawn = shown + ((raw - shown) / HALF_TURN_DEGREES).roundToInt() * HALF_TURN_DEGREES
-        return RulerTwist(raw, drawn, shown, step, fingers, from, hasTurned)
+        // Before the slop the ruler keeps its unsnapped angle, which must not tick on every small move
+        val notch = step?.let { (snapRulerAngle(if (hasTurned) raw else from, it) / it).roundToInt() }
+        return RulerTwist(raw, shown, step, fingers, from, hasTurned, notch)
     }
 }
 
@@ -283,8 +265,6 @@ fun local(
     val s = sin(radians).toFloat()
     return (offset.x * c + offset.y * s) to (-offset.x * s + offset.y * c)
 }
-
-private const val HALF_TURN_DEGREES = 180f
 
 private fun screenAtan(offset: Offset): Float = (atan2(offset.y.toDouble(), offset.x.toDouble()) * 180.0 / PI).toFloat()
 
