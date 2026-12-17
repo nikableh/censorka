@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -532,6 +534,10 @@ private fun CropCanvas(
     var live by remember { mutableStateOf<CropRect?>(null) }
     // A new frame from the ViewModel ends any drawn drag, such as one that a turn arrived in the middle of
     LaunchedEffect(crop) { live = null }
+    val motion = remember { CropMotion() }
+    motion.follow(crop.edit)
+    val progress = motion.progress
+    LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = TurnEasing)) }
     val currentCrop by rememberUpdatedState(crop)
     val currentOnRectChange by rememberUpdatedState(onRectChange)
     val density = LocalDensity.current
@@ -580,12 +586,21 @@ private fun CropCanvas(
             },
     ) {
         val area = ScreenRect(inset, inset, size.width - inset, size.height - inset)
+        motion.area = area
         val fit = CropFit.of(area, crop.orientedSize)
         if (source != null) {
-            drawOutputImage(source, imageSize, sourceToCropScreen(imageSize, crop, fit), FilterQuality.Medium)
+            val matrix = sourceToCropScreen(imageSize, crop, fit, motion.current(), area.center)
+            drawOutputImage(source, imageSize, matrix, FilterQuality.Medium)
         }
         val shown = live?.let { crop.edit.constrained(it) } ?: crop.rect
-        drawCropFrame(fit.toScreen(shown))
+        val alpha = motion.frameAlpha()
+        if (alpha < 1f) {
+            drawContext.canvas.saveLayer(ScreenRect(Offset.Zero, size), Paint().apply { this.alpha = alpha })
+            drawCropFrame(fit.toScreen(shown))
+            drawContext.canvas.restore()
+        } else {
+            drawCropFrame(fit.toScreen(shown))
+        }
     }
 }
 
@@ -593,11 +608,16 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.awa
     while (awaitPointerEvent().changes.any { it.pressed }) Unit
 }
 
-/** Source pixels to the crop canvas: flips, turns and straighten of the session, without its crop. */
+/**
+ * Source pixels to the crop canvas: flips, turns and straighten of the session, without its crop, then [motion] about
+ * [centre] while a turn or flip animates.
+ */
 private fun sourceToCropScreen(
     imageSize: ImageSize,
     crop: CropState,
     fit: CropFit,
+    motion: ImageMotion,
+    centre: Offset,
 ): Matrix {
     val transform = crop.transform.copy(crop = null)
 
@@ -606,7 +626,7 @@ private fun sourceToCropScreen(
         y: Float,
     ): Offset {
         val oriented = sourceToOutput(Point(x, y), imageSize, transform)
-        return fit.toScreen(Offset(oriented.x, oriented.y))
+        return motion.apply(fit.toScreen(Offset(oriented.x, oriented.y)), centre)
     }
     val origin = map(0f, 0f)
     val unitX = map(1f, 0f) - origin
