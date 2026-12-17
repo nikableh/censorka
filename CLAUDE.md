@@ -9,7 +9,7 @@ The six milestones in docs/architecture.md are done. Work from here is changes t
 - [docs/code-map.md](docs/code-map.md) says where things are, how an edit goes through the code and where each kind of change starts. Read it before any code change
 - [docs/architecture.md](docs/architecture.md) is the spec and the record of decisions. It is long, so list its headings and read the sections for the part you are changing. The "results" sections say why the code is the way it is. Always read "Not in scope" and "Ideas for later" before proposing or building a feature
 - [docs/theme.md](docs/theme.md) and [docs/theme-tokens.json](docs/theme-tokens.json) hold every colour, type style, shape, spacing and size. The JSON wins over the tables
-- The screens are on the design canvas linked in docs/architecture.md, under "Design and assets". Read it fresh with the claude-artifacts tools and never publish to it. If the tools are missing and the change depends on a frame, ask the user for an export of it
+- The screens are on the design canvas linked in docs/architecture.md, under "Design and assets". It is a clickable prototype of the app in the light theme. Read it fresh with the claude-artifacts tools, and change it only when the user asks for a change to the canvas. If the tools are missing and the change depends on a frame, ask the user for an export of it
 - [docs/releasing.md](docs/releasing.md) covers signing, releases and the Baseline Profile
 - [branding/](branding/) holds the finished launcher and store icons
 - [docs/research/](docs/research/) holds the evidence behind the decisions. Read it when a decision needs its reason, not by default
