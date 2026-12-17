@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -143,17 +144,18 @@ private fun ShapeSegments(
 /** Two dots stacked at the end of a Rectangle or Ellipse chip. The lit one slides down for Square or Circle. */
 @Composable
 private fun FormDots(second: Boolean) {
-    val lit by animateDpAsState(
-        targetValue = if (second) Spacing.s4 + Spacing.s2 else Spacing.s0,
-        animationSpec = tween(FORM_SLIDE_MILLIS, easing = StandardEasing),
-        label = "form dot",
-    )
+    val lit =
+        animateDpAsState(
+            targetValue = if (second) Spacing.s4 + Spacing.s2 else Spacing.s0,
+            animationSpec = tween(FORM_SLIDE_MILLIS, easing = StandardEasing),
+            label = "form dot",
+        )
     val colour = LocalContentColor.current
     Box {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             repeat(2) { Box(Modifier.size(Spacing.s4).background(colour.copy(alpha = DIM_DOT_ALPHA), CircleShape)) }
         }
-        Box(Modifier.offset(y = lit).size(Spacing.s4).background(colour, CircleShape))
+        Box(Modifier.offset { IntOffset(0, lit.value.roundToPx()) }.size(Spacing.s4).background(colour, CircleShape))
     }
 }
 
