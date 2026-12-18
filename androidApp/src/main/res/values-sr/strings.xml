@@ -159,6 +159,7 @@
     <string name="reason_no_layers_checked">Прво означите слој</string>
     <string name="reason_layer_locked">Слој је закључан</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
+    <string name="reason_grow_step_invalid">Унесите цео број од 1 до 999</string>
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
@@ -254,6 +255,9 @@
     <string name="adjust_down">Помери доле за 1 пиксел</string>
     <string name="adjust_right">Помери десно за 1 пиксел</string>
     <string name="adjust_grow_or_shrink">Повећај или смањи</string>
+    <string name="grow_step_title">Корак повећања или смањења</string>
+    <string name="grow_step_field">Корак</string>
+    <string name="grow_step_supporting">Пиксела по додиру, од 1 до 999</string>
     <string name="adjust_width">Ш</string>
     <string name="adjust_height">В</string>
     <string name="preview_opacity">Провидност у уређивачу</string>
@@ -286,6 +290,11 @@
         <item quantity="one">Смањи за %1$d пиксел</item>
         <item quantity="few">Смањи за %1$d пиксела</item>
         <item quantity="other">Смањи за %1$d пиксела</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Корак повећања или смањења: %1$d пиксел, измени</item>
+        <item quantity="few">Корак повећања или смањења: %1$d пиксела, измени</item>
+        <item quantity="other">Корак повећања или смањења: %1$d пиксела, измени</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Изабран %1$d</item>

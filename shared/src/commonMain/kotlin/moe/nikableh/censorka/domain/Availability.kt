@@ -41,6 +41,9 @@ enum class UnavailableReason {
     /** The ruler angle field does not hold a whole number from 0 to 359. */
     RulerAngleInvalid,
 
+    /** The grow step field does not hold a whole number in [moe.nikableh.censorka.ui.editor.LayerSelection.GROW_STEPS]. */
+    GrowStepInvalid,
+
     /** Match angle lifted too close to where it started to give a direction. */
     MatchAnglePointsTooClose,
 

@@ -176,6 +176,24 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorStyleNoTool() =
+        shoot("editor_style_no_tool", {
+            // A 100 px pixelate brush with no tool picked, as the user reported the mark missing
+            val brush = Brush(sizePercent = 100f * 100f / EditorFixtures.imageSize.width)
+            val style = RedactionStyle.Pixelate(0.2f)
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    tool = EditorTool.None,
+                    sheet = EditorSheet.Style,
+                    brush = brush,
+                    newLayerStyle = style,
+                    styleSheet = EditorFixtures.newLayersSheet(style, brush),
+                ),
+            )
+        })
+
+    @Test
     fun editorStyleColour() = shoot("editor_style_colour", { EditorContent(colourSheetState()) })
 
     @Test
@@ -438,6 +456,20 @@ class ScreenshotTest(
                         tool = EditorTool.Pointer,
                         selection = EditorFixtures.layerSelection(faded, faded.layers[2].id, adjustOpen = true),
                     ).copy(document = faded),
+            )
+        })
+
+    @Test
+    fun editorGrowStep() =
+        shoot("editor_grow_step", {
+            val document = EditorFixtures.fiveLayers.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true),
+                    dialog = EditorDialog.GrowStep(text = "12", confirm = Availability.Available),
+                ),
             )
         })
 

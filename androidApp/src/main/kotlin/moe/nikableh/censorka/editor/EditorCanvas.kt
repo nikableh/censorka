@@ -158,7 +158,6 @@ fun EditorCanvas(
                             currentOnHold(false)
                         }
                     }
-                    if (drag != null) editState.touch = down.position
                     when (gestureTool) {
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
                         CanvasTool.Eyedropper -> toolState.aim(down.position, toSource(down.position).pixel())
@@ -199,7 +198,7 @@ fun EditorCanvas(
                                     // A twist that starts on the ruler turns the ruler and leaves the view alone
                                     if (hit != RulerHit.None && frame != null) {
                                         twisting = true
-                                        rulerState.startTwist(pressed.map { it.position }, frame)
+                                        rulerState.startTwist(frame)
                                     } else {
                                         viewState.startTwist()
                                     }
@@ -210,7 +209,6 @@ fun EditorCanvas(
                                         centroid = event.calculateCentroid(useCurrent = false),
                                         pan = event.calculatePan(),
                                         rotation = event.calculateRotation(),
-                                        fingers = pressed.map { it.position },
                                         frame = frame,
                                     )
                                 } else {
@@ -242,7 +240,6 @@ fun EditorCanvas(
 
                                         drag != null -> {
                                             drag?.moveTo(toSource(at))
-                                            editState.touch = at
                                         }
 
                                         gestureTool == CanvasTool.Brush -> {

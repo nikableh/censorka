@@ -361,6 +361,7 @@ internal fun editorActions(
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
                 onGrowClick = viewModel::onLayerGrowClicked,
                 onShrinkClick = viewModel::onLayerShrinkClicked,
+                onGrowStepClick = viewModel::onGrowStepClicked,
                 onDuplicateClick = viewModel::onLayerDuplicateClicked,
                 onHiddenToggle = viewModel::onLayerHiddenToggled,
                 onLockedToggle = viewModel::onLayerLockedToggled,

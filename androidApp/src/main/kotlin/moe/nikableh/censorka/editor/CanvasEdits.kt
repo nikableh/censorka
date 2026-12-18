@@ -95,13 +95,11 @@ class CanvasEditState {
     val polygon = mutableStateListOf<Point>()
     var polygonFinger by mutableStateOf<Point?>(null)
 
-    /** The finger driving an edit, in canvas pixels. Shows the loupe or the touch ring. */
-    var touch by mutableStateOf<Offset?>(null)
-
     /** A drag on the selected layer was refused because it is locked, until the options row shows the reason. */
     var lockedDrag by mutableStateOf(false)
 
-    val editing: Boolean get() = touch != null
+    /** A selection or layer edit is drawn live, from the drag until the ViewModel takes it. */
+    val dragging: Boolean get() = selection != null || newPart != null || layer != null
 
     fun clearDrag() {
         selection = null
@@ -109,7 +107,6 @@ class CanvasEditState {
         layer = null
         guides = emptyList()
         polygonFinger = null
-        touch = null
     }
 
     fun settle() {
@@ -454,7 +451,6 @@ class CanvasEdits(
         override fun end() {
             val parts = editState.selection
             editState.guides = emptyList()
-            editState.touch = null
             if (parts == null || parts == start) {
                 editState.settle()
                 return
@@ -509,7 +505,6 @@ class CanvasEdits(
 
     private fun finish(primitive: RegionPrimitive?) {
         editState.guides = emptyList()
-        editState.touch = null
         if (primitive == null || !primitive.hasArea()) {
             editState.settle()
             return
@@ -548,7 +543,6 @@ class CanvasEdits(
             val corner = editState.polygonFinger
             editState.polygonFinger = null
             editState.guides = emptyList()
-            editState.touch = null
             if (corner == null) return
             val corners = editState.polygon
             val first = corners.firstOrNull()
@@ -571,7 +565,6 @@ class CanvasEdits(
         override fun cancel() {
             editState.polygonFinger = null
             editState.guides = emptyList()
-            editState.touch = null
         }
     }
 

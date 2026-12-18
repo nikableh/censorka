@@ -174,6 +174,7 @@ data class LayerActions(
     val onNudgeRepeat: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
+    val onGrowStepClick: () -> Unit = {},
     val onDuplicateClick: (LayerId) -> Unit = {},
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
@@ -199,6 +200,7 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
         onNudge = onNudge,
         onGrowClick = onGrowClick,
         onShrinkClick = onShrinkClick,
+        onGrowStepClick = onGrowStepClick,
         onOpacityChange = { onOpacityChange(id, it) },
     )
 
@@ -471,7 +473,7 @@ private fun ReadyEditor(
                 state.sheet != EditorSheet.Style -> null
                 wide -> area
                 styleSheetHeight == 0 -> null
-                else -> area.copy(bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(area.top))
+                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(top.toFloat()))
             }
         ReadyCanvas(
             state = state,
@@ -562,12 +564,17 @@ private fun ReadyCanvas(
         }
     val screenScale = viewState.screenScale(fit)
     val brushWidth = state.brush.imageWidth(document.imageSize)
-    // The panel of a wide window leaves the canvas usable, and a mark left there would look like a layer
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     val previewAt =
-        if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
+        if (brushPreviewArea != null && brushPreviewShows(tool, busy = toolState.drawing || editState.dragging || comparing)) {
             val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-            brushPreviewCentre(brushPreviewArea, shown, markSize = brushWidth * screenScale, margin = Spacing.s16.value * density)
+            brushPreviewCentre(
+                free = brushPreviewArea,
+                image = shown,
+                markSize = brushWidth * screenScale,
+                margin = Spacing.s16.value * density,
+                chrome = area.top,
+            )
         } else {
             null
         }
@@ -659,7 +666,6 @@ private fun ReadyCanvas(
             toolState = toolState,
             locked = locked,
             sourceToScreen = sourceToScreen,
-            showTouch = !loupeShown,
         )
         SnapTicks(state.hapticTickOnSnap, rulerState, locked)
     }
@@ -681,7 +687,6 @@ private fun ReadyCanvas(
         )
     } else if (loupeShown) {
         BrushLoupe(
-            touch = touch,
             focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch,
             top = loupeTop,
             brushScreenWidth = brushWidth * screenScale,
@@ -1113,6 +1118,10 @@ private fun ReadyDialogs(
 
         is EditorDialog.RulerAngle -> {
             RulerAngleDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        is EditorDialog.GrowStep -> {
+            GrowStepDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
         is EditorDialog.RenameLayer -> {
