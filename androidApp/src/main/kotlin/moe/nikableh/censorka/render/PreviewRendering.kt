@@ -85,8 +85,8 @@ class PreviewRendering(
     /**
      * [redacted] blurred or pixelated all over, as a layer in [style] with a reference size of [reference] source pixels
      * would be.
-     * [previewScale] is preview pixels per source pixel. The pixelate grid starts at the preview's corner rather than
-     * the stroke's, which only a stroke in progress shows.
+     * [previewScale] is preview pixels per source pixel. The pixelate grid starts at the preview's corner, which is the
+     * image's origin the renderer's grid starts at unless the image is cropped, turned or flipped.
      */
     suspend fun effect(
         redacted: Bitmap,

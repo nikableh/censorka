@@ -10,7 +10,8 @@ import kotlin.math.sqrt
 
 /*
  * The four redaction styles as pixel operations. Each works only inside a mask, blends by coverage times [opacity]
- * and samples only pixels the mask covers, so nothing outside a layer leaks into it.
+ * and samples only pixels the mask covers, so nothing outside a layer leaks into it. Blur and pixelate also take
+ * opacities, laid out like the mask's coverage, which replace [opacity] pixel by pixel where a group's members differ.
  */
 
 /** Paints opaque [rgb] (0xRRGGBB) over the mask. */
@@ -21,7 +22,7 @@ fun fillSolid(
     opacity: Float = 1f,
 ) {
     val colour = OPAQUE or (rgb and RGB)
-    forEachCovered(pixels, mask) { index, coverage ->
+    forEachCovered(pixels, mask) { index, _, coverage ->
         pixels.argb[index] = blend(pixels.argb[index], colour, coverage * opacity / 255f)
     }
 }
@@ -49,7 +50,7 @@ class MedianAccumulator {
         pixels: Pixels,
         mask: Mask,
     ) {
-        forEachCovered(pixels, mask) { index, coverage ->
+        forEachCovered(pixels, mask) { index, _, coverage ->
             val pixel = pixels.argb[index]
             if (coverage >= HALF_COVERED) {
                 for (channel in 0 until CHANNELS) halfCovered[channel][pixel.channel(channel)]++
@@ -89,8 +90,10 @@ class MedianAccumulator {
 
 /**
  * Averages covered pixels in square blocks of [block] pixels and paints each block its average. The grid starts at
- * ([originX], [originY]), the layer's own corner, so a moved layer keeps its blocks. [block] may be fractional, which
- * keeps a downsampled preview on the same grid as the full image.
+ * ([originX], [originY]), the image's origin, so blocks line up across layers and stay put when another layer moves.
+ * A block at the edge of what the mask covers that is half a block wide or less joins the one next to it, so an edge
+ * never shows a thin strip of nearly unchanged pixels. [block] may be fractional, which keeps a downsampled preview
+ * on the same grid as the full image.
  */
 fun pixelate(
     pixels: Pixels,
@@ -99,32 +102,74 @@ fun pixelate(
     originX: Float,
     originY: Float,
     opacity: Float = 1f,
+    opacities: ByteArray? = null,
 ) {
-    val area = mask.clippedTo(pixels) ?: return
     val size = max(block, 1f)
-    val firstColumn = cell(area.left, originX, size)
-    val firstRow = cell(area.top, originY, size)
-    val columns = cell(area.right - 1, originX, size) - firstColumn + 1
-    val rows = cell(area.bottom - 1, originY, size) - firstRow + 1
-    val sums = LongArray(columns * rows * CHANNELS)
-    val counts = IntArray(columns * rows)
-    val cellOf = { x: Int, y: Int -> (cell(y, originY, size) - firstRow) * columns + (cell(x, originX, size) - firstColumn) }
-    forEachCovered(pixels, mask) { index, _ ->
-        val target = cellOf(index % pixels.width, index / pixels.width)
+    var left = Int.MAX_VALUE
+    var top = Int.MAX_VALUE
+    var right = Int.MIN_VALUE
+    var bottom = Int.MIN_VALUE
+    forEachCovered(pixels, mask) { index, _, _ ->
+        val x = index % pixels.width
+        val y = index / pixels.width
+        left = min(left, x)
+        right = max(right, x + 1)
+        top = min(top, y)
+        bottom = max(bottom, y + 1)
+    }
+    if (left >= right) return
+    val columns = GridAxis(left, right, originX, size)
+    val rows = GridAxis(top, bottom, originY, size)
+    val sums = LongArray(columns.count * rows.count * CHANNELS)
+    val counts = IntArray(columns.count * rows.count)
+    val cellOf = { index: Int -> rows.of(index / pixels.width) * columns.count + columns.of(index % pixels.width) }
+    forEachCovered(pixels, mask) { index, _, _ ->
+        val target = cellOf(index)
         val pixel = pixels.argb[index]
         for (channel in 0 until CHANNELS) sums[target * CHANNELS + channel] += pixel.channel(channel).toLong()
         counts[target]++
     }
-    forEachCovered(pixels, mask) { index, coverage ->
-        val target = cellOf(index % pixels.width, index / pixels.width)
+    forEachCovered(pixels, mask) { index, maskIndex, coverage ->
+        val target = cellOf(index)
         val count = counts[target]
         var average = 0
         for (channel in 0 until CHANNELS) {
             val level = ((sums[target * CHANNELS + channel] + count / 2) / count).toInt()
             average = average or (level shl (channel * BITS))
         }
-        pixels.argb[index] = blend(pixels.argb[index], average, coverage * opacity / 255f)
+        pixels.argb[index] = blend(pixels.argb[index], average, amount(coverage, maskIndex, opacity, opacities))
     }
+}
+
+/**
+ * The cells of a block grid of [size] from [origin] along one axis, over pixels [start] until [end]. A first or last
+ * cell half a block wide or less counts as part of its neighbour.
+ */
+private class GridAxis(
+    start: Int,
+    end: Int,
+    private val origin: Float,
+    private val size: Float,
+) {
+    private val first: Int
+    private val last: Int
+
+    init {
+        var low = cell(start, origin, size)
+        var high = cell(end - 1, origin, size)
+        var firstWidth = 0
+        while (start + firstWidth < end && cell(start + firstWidth, origin, size) == low) firstWidth++
+        if (high > low && firstWidth * 2 <= size) low++
+        var lastWidth = 0
+        while (end - 1 - lastWidth >= start && cell(end - 1 - lastWidth, origin, size) == high) lastWidth++
+        if (high > low && lastWidth * 2 <= size) high--
+        first = low
+        last = high
+    }
+
+    val count: Int get() = last - first + 1
+
+    fun of(position: Int): Int = cell(position, origin, size).coerceIn(first, last) - first
 }
 
 /**
@@ -186,6 +231,7 @@ fun blur(
     mask: Mask,
     sigma: Float,
     opacity: Float = 1f,
+    opacities: ByteArray? = null,
 ) {
     val area = mask.clippedTo(pixels) ?: return
     val width = area.right - area.left
@@ -213,13 +259,18 @@ fun blur(
         smooth(values)
         for (y in 0 until height) {
             for (x in 0 until width) {
-                val coverage = mask.at(area.left + x, area.top + y)
+                val maskIndex = (area.top + y - mask.top) * mask.width + area.left + x - mask.left
+                val coverage = mask.coverage[maskIndex].toInt() and 0xFF
                 val total = weight[y * width + x]
                 if (coverage == 0 || total <= 0f) continue
                 val index = (area.top + y) * pixels.width + area.left + x
                 val source = pixels.argb[index].channel(channel)
                 val blurred = (values[y * width + x] / total).roundToInt().coerceIn(0, LEVELS - 1)
-                val level = (source + (blurred - source) * (coverage * opacity / 255f)).roundToInt().coerceIn(0, LEVELS - 1)
+                val level =
+                    (source + (blurred - source) * amount(coverage, maskIndex, opacity, opacities)).roundToInt().coerceIn(
+                        0,
+                        LEVELS - 1,
+                    )
                 pixels.argb[index] = pixels.argb[index].withChannel(channel, level)
             }
         }
@@ -329,19 +380,29 @@ private fun Mask.clippedTo(pixels: Pixels): Area? {
     return if (area.left < area.right && area.top < area.bottom) area else null
 }
 
+/** Calls [action] with the index in [pixels], the index in [mask] and the coverage of each covered pixel. */
 private inline fun forEachCovered(
     pixels: Pixels,
     mask: Mask,
-    action: (index: Int, coverage: Int) -> Unit,
+    action: (index: Int, maskIndex: Int, coverage: Int) -> Unit,
 ) {
     val area = mask.clippedTo(pixels) ?: return
     for (y in area.top until area.bottom) {
         for (x in area.left until area.right) {
-            val coverage = mask.at(x, y)
-            if (coverage > 0) action(y * pixels.width + x, coverage)
+            val maskIndex = (y - mask.top) * mask.width + x - mask.left
+            val coverage = mask.coverage[maskIndex].toInt() and 0xFF
+            if (coverage > 0) action(y * pixels.width + x, maskIndex, coverage)
         }
     }
 }
+
+/** How much of the effect a pixel takes, from 0 to 1. */
+private fun amount(
+    coverage: Int,
+    maskIndex: Int,
+    opacity: Float,
+    opacities: ByteArray?,
+): Float = coverage / 255f * if (opacities == null) opacity else (opacities[maskIndex].toInt() and 0xFF) / 255f
 
 /** The cell index of pixel [position] in a grid from [origin], measured at the pixel's centre. */
 private fun cell(

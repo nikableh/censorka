@@ -146,23 +146,165 @@ class RedactionRendererTest {
         }
 
     @Test
-    fun pixelateBlocksStartAtTheLayersCorner() =
+    fun pixelateBlocksFollowTheImageGridAndThinEdgeBlocksJoinTheirNeighbour() =
         runTest {
             val pixels = noise()
             val shape = rectangle(37f, 21f, 237f, 141f)
             render(document(shape to RedactionStyle.Pixelate(0.75f)), pixels, RenderMode.Export)
 
-            val block = RedactionStrength.pixelateBlock(shape, 0.75f)
-            assertEquals(60f, block, 1e-3f)
-            val cells = mutableMapOf<Pair<Int, Int>, MutableSet<Int>>()
-            for (y in 21 until 141) {
-                for (x in 37 until 237) {
-                    val cell = floor((x + 0.5f - 37f) / block).toInt() to floor((y + 0.5f - 21f) / block).toInt()
-                    cells.getOrPut(cell) { mutableSetOf() } += pixels[x, y]
+            assertEquals(60f, RedactionStrength.pixelateBlock(shape, 0.75f), 1e-3f)
+            // The grid lines at 60, 120 and 180 cut 23 and 39 pixels at the left and top, and 57 and 21 at the right
+            // and bottom, so the 23 and 21 pixel strips join the blocks next to them
+            assertBlocks(pixels, listOf(37, 120, 180, 237), listOf(21, 60, 141))
+        }
+
+    @Test
+    fun pixelateBlocksLineUpAcrossLayers() =
+        runTest {
+            val pixels = noise()
+            val left = rectangle(10f, 20f, 110f, 120f)
+            val right = rectangle(150f, 40f, 250f, 140f)
+            render(document(left to RedactionStyle.Pixelate(0.5f), right to RedactionStyle.Pixelate(0.5f)), pixels, RenderMode.Export)
+
+            assertEquals(25f, RedactionStrength.pixelateBlock(left, 0.5f), 1e-3f)
+            assertBlocks(pixels, listOf(10, 25, 50, 75, 110), listOf(20, 50, 75, 100, 120))
+            assertBlocks(pixels, listOf(150, 175, 200, 225, 250), listOf(40, 75, 100, 125, 140))
+        }
+
+    /** Every block between the given column and row edges is one colour, and each differs from the one beside it. */
+    private fun assertBlocks(
+        pixels: Pixels,
+        columns: List<Int>,
+        rows: List<Int>,
+    ) {
+        for ((top, bottom) in rows.zipWithNext()) {
+            for ((left, right) in columns.zipWithNext()) {
+                val colours = (top until bottom).flatMap { y -> (left until right).map { x -> pixels[x, y] } }.toSet()
+                assertEquals(1, colours.size, "Block $left, $top")
+                if (right != columns.last()) assertTrue(pixels[right, top] != pixels[left, top], "Block $left, $top ends at $right")
+            }
+        }
+    }
+
+    @Test
+    fun twoStrokesThatMeetOrOverlapRenderLikeOneStroke() =
+        runTest {
+            val source = noise()
+            val one = LayerShape.Stroke(listOf(Point(32f, 128f), Point(224f, 128f)), 40f, EndCaps.Round)
+            val meeting =
+                listOf(
+                    LayerShape.Stroke(listOf(Point(32f, 128f), Point(128f, 128f)), 40f, EndCaps.Round),
+                    LayerShape.Stroke(listOf(Point(128f, 128f), Point(224f, 128f)), 40f, EndCaps.Round),
+                )
+            val overlapping =
+                listOf(
+                    LayerShape.Stroke(listOf(Point(32f, 128f), Point(170f, 128f)), 40f, EndCaps.Round),
+                    LayerShape.Stroke(listOf(Point(90f, 128f), Point(224f, 128f)), 40f, EndCaps.Round),
+                )
+            for (style in listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f))) {
+                val alone = source.copy()
+                render(document(one to style), alone, RenderMode.Export, source)
+                for (pair in listOf(meeting, overlapping)) {
+                    val two = source.copy()
+                    render(document(pair[0] to style, pair[1] to style), two, RenderMode.Export, source)
+                    // A blur over a mask box of another size rounds differently, by one level at most
+                    val levels = (0 until alone.argb.size).maxOf { i -> channelDifference(alone.argb[i], two.argb[i]) }
+                    assertTrue(levels <= if (style is RedactionStyle.Blur) 1 else 0, "$style on $pair differs by $levels levels")
                 }
             }
-            assertEquals(8, cells.size)
-            assertTrue(cells.values.all { it.size == 1 }, "Every block is one colour")
+        }
+
+    private fun channelDifference(
+        a: Int,
+        b: Int,
+    ): Int = listOf(0, 8, 16, 24).maxOf { abs(((a shr it) and 0xFF) - ((b shr it) and 0xFF)) }
+
+    @Test
+    fun aWeakerLayerBesideAStrongerOneIsNeverLessCoveredThanAlone() =
+        runTest {
+            val source = noise()
+            val weak = rectangle(32f, 64f, 128f, 192f)
+            val strong = rectangle(128f, 64f, 224f, 192f)
+            val styles = listOf<(Float) -> RedactionStyle>({ RedactionStyle.Blur(it) }, { RedactionStyle.Pixelate(it) })
+            for (style in styles) {
+                val alone = source.copy()
+                render(document(weak to style(0.1f)), alone, RenderMode.Export, source)
+                val merged = source.copy()
+                render(document(weak to style(0.1f), strong to style(1f)), merged, RenderMode.Export, source)
+                val shown = detail(alone, 40, 72, 120, 184)
+                val left = detail(merged, 40, 72, 120, 184)
+                assertTrue(left <= shown, "${style(0.1f)} keeps $left levels of detail beside a stronger layer, $shown alone")
+            }
+        }
+
+    @Test
+    fun aSolidBetweenTwoBlursKeepsThemApart() =
+        runTest {
+            val source = noise()
+            val below = rectangle(32f, 32f, 128f, 224f)
+            val solid = rectangle(64f, 96f, 112f, 160f)
+            val above = rectangle(128f, 32f, 224f, 224f)
+            val layers =
+                listOf(
+                    below to RedactionStyle.Blur(0.8f),
+                    solid to RedactionStyle.Solid(0x123456),
+                    above to RedactionStyle.Blur(0.2f),
+                )
+
+            val together = source.copy()
+            render(document(*layers.toTypedArray()), together, RenderMode.Export, source)
+            val oneByOne = source.copy()
+            for (layer in layers) render(document(layer), oneByOne, RenderMode.Export, source)
+
+            assertEquals(OPAQUE or 0x123456, together[88, 128])
+            assertContentEquals(oneByOne.argb, together.argb)
+        }
+
+    @Test
+    fun aGroupInThePreviewTakesTheHighestOpacityOfItsMembersAtEachPixel() =
+        runTest {
+            val pixels = filled(WHITE)
+            for (y in 0 until size.height) {
+                for (x in 0 until size.width) {
+                    if ((x / 8 + y / 8) % 2 ==
+                        0
+                    ) {
+                        pixels.argb[y * size.width + x] = OPAQUE
+                    }
+                }
+            }
+            var document =
+                document(
+                    rectangle(0f, 0f, 128f, 128f) to RedactionStyle.Blur(1f),
+                    rectangle(64f, 0f, 192f, 128f) to RedactionStyle.Blur(1f),
+                )
+            val (first, second) = document.layers.map { it.id }
+            document = document.updateLayer(first) { it.copy(previewOpacity = 0f) }.updateLayer(second) { it.copy(previewOpacity = 1f) }
+            val source = pixels.copy()
+
+            render(document, pixels, RenderMode.Preview, source)
+
+            // Only the first layer covers x below 64, where it shows nothing, and the overlap takes the second's full strength
+            assertEquals(source[20, 60], pixels[20, 60])
+            for (x in listOf(100, 150)) assertTrue(pixels[x, 60] != OPAQUE && pixels[x, 60] != WHITE, "Pixel $x is blurred")
+        }
+
+    @Test
+    fun aGroupIsTheSameAtEveryScale() =
+        runTest {
+            // A gap of two image pixels is half a pixel at a quarter of the size, so the grouping must not come from it
+            val source = noise()
+            val weak = rectangle(64f, 64f, 126f, 192f)
+            val strong = rectangle(128f, 64f, 192f, 192f)
+            val document = document(weak to RedactionStyle.Blur(0f), strong to RedactionStyle.Blur(1f))
+            val full = source.copy()
+            val preview = shrink(source, 4)
+            render(document, full, RenderMode.Export, source)
+            render(document, preview, RenderMode.Preview, source)
+
+            val exported = detail(shrink(full, 4), 17, 18, 31, 46)
+            val shown = detail(preview, 17, 18, 31, 46)
+            assertTrue(exported <= shown + 0.5, "The export keeps $exported levels where the preview shows $shown")
         }
 
     @Test
