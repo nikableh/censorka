@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -90,6 +93,15 @@ class BrushEffectTest {
                 patches += area
                 return EffectPatch(flat(area.width, area.height, style), area)
             }
+
+            override suspend fun layerPatch(
+                without: ImageBitmap,
+                layer: Layer,
+                shape: LayerShape,
+                imageSize: ImageSize,
+                transform: ImageTransform,
+                screenStep: Float,
+            ): EffectPatch? = null
         }
 
     @Test

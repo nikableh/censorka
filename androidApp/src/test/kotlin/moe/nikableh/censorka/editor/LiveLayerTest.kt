@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.editor
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -12,11 +14,16 @@ import androidx.compose.ui.test.onRoot
 import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.bounds
+import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.screens.EditorFixtures
@@ -30,10 +37,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 
 /**
  * A selected blur layer dragged with the pointer, over a white render without it. The layer covers the whole image,
- * so the image shows only the live layer, and the fake effect is one flat colour.
+ * so the image shows only the live layer, and the fake patch is one flat colour.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,8 +52,14 @@ class LiveLayerTest {
 
     private val size = EditorFixtures.imageSize
 
-    /** While set, the effect waits for it, as that render takes hundreds of milliseconds. */
-    private var effectRunning: CompletableDeferred<Unit>? = null
+    /** While set, the patch waits for it, as a render does. */
+    private var patchRunning: CompletableDeferred<Unit>? = null
+
+    /** When set, a patch covers only the shape's box and is two colours, split down its middle. */
+    private var twoTone = false
+
+    /** Every shape a patch was asked for, in order. */
+    private val asked = mutableListOf<LayerShape>()
 
     private val pixels =
         object : EditorPixels {
@@ -56,10 +70,7 @@ class LiveLayerTest {
                 style: RedactionStyle,
                 reference: Float,
                 previewScale: Float,
-            ): ImageBitmap {
-                effectRunning?.await()
-                return flat(redacted.width, redacted.height, EFFECT)
-            }
+            ): ImageBitmap? = null
 
             override suspend fun brushPatch(
                 redacted: ImageBitmap,
@@ -69,34 +80,94 @@ class LiveLayerTest {
                 area: PixelRect,
                 screenStep: Float,
             ): EffectPatch? = null
+
+            override suspend fun layerPatch(
+                without: ImageBitmap,
+                layer: Layer,
+                shape: LayerShape,
+                imageSize: ImageSize,
+                transform: ImageTransform,
+                screenStep: Float,
+            ): EffectPatch {
+                asked += shape
+                patchRunning?.await()
+                return if (twoTone) {
+                    // Left half one colour, right half another, over the shape's box, so a misplaced patch shows
+                    val box = shape.bounds()!!
+                    val area = PixelRect(box.left.toInt(), box.top.toInt(), box.width.toInt(), box.height.toInt())
+                    val image =
+                        Bitmap.createBitmap(area.width, area.height, Bitmap.Config.ARGB_8888).apply {
+                            eraseColor(OTHER.toArgb())
+                            Canvas(this).drawRect(0f, 0f, area.width / 2f, area.height.toFloat(), Paint().apply { color = EFFECT.toArgb() })
+                        }
+                    EffectPatch(image.asImageBitmap(), area)
+                } else {
+                    EffectPatch(flat(without.width, without.height, EFFECT), PixelRect(0, 0, without.width, without.height))
+                }
+            }
         }
 
     @Test
-    fun aDraggedBlurLayerShowsItsOwnEffect() {
+    fun aDraggedBlurLayerShowsItsOwnPatch() {
         drag(RedactionStyle.Blur(0.5f))
         assertTrue("the layer showed no blur while it moved", count(EFFECT) > IMAGE_PIXELS)
         assertTrue("the layer covered the image", count(INK) < IMAGE_PIXELS)
     }
 
     @Test
-    fun aDraggedLayerWhoseEffectStillRendersIsNeverOpaque() {
-        effectRunning = CompletableDeferred()
+    fun aDraggedLayerWhosePatchStillRendersIsNeverOpaque() {
+        patchRunning = CompletableDeferred()
         drag(RedactionStyle.Pixelate(0.5f))
         assertEquals(0, count(EFFECT))
         assertTrue("the stand-in covered the image", count(INK) < IMAGE_PIXELS)
         assertTrue("the stand-in did not show", count(STAND_OVER_WHITE) > IMAGE_PIXELS)
     }
 
-    private fun drag(style: RedactionStyle) {
-        val shape =
+    @Test
+    fun aDragAsksForAPatchWhereTheLayerIsNow() {
+        val moved = whole.translated(Point(30f, 20f))
+        drag(RedactionStyle.Blur(0.5f), to = moved)
+        assertEquals(moved, asked.last())
+    }
+
+    @Test
+    fun aMoveCarriesTheLastPatchUntilTheNextLands() {
+        twoTone = true
+        val half =
             LayerShape.Region(
                 listOf(
                     RegionPart(
                         CombineOp.Add,
-                        RegionPrimitive.Rectangle(Point(size.width / 2f, size.height / 2f), size.width.toFloat(), size.height.toFloat()),
+                        RegionPrimitive.Rectangle(Point(size.width * 0.3f, size.height / 2f), size.width * 0.4f, size.height * 0.4f),
                     ),
                 ),
             )
+        // Past half the layer's width, so a patch left where it was made would show mostly its right half
+        drag(RedactionStyle.Blur(0.5f), from = half, to = half.translated(Point(size.width * 0.3f, 0f)), holdAfterFirst = true)
+        val left = count(EFFECT)
+        val right = count(OTHER)
+        // The layer covers 16% of the image
+        assertTrue("the patch did not show", left + right > IMAGE_PIXELS / 8)
+        assertTrue("the patch stayed behind: $left against $right", abs(left - right) < (left + right) / 5)
+    }
+
+    private val whole =
+        LayerShape.Region(
+            listOf(
+                RegionPart(
+                    CombineOp.Add,
+                    RegionPrimitive.Rectangle(Point(size.width / 2f, size.height / 2f), size.width.toFloat(), size.height.toFloat()),
+                ),
+            ),
+        )
+
+    private fun drag(
+        style: RedactionStyle,
+        from: LayerShape = whole,
+        to: LayerShape = from,
+        holdAfterFirst: Boolean = false,
+    ) {
+        val shape = from
         val (document, layer) = Document(size).addLayer(shape, style)
         val editState = CanvasEditState()
         val photo = EditorFixtures.photo().asImageBitmap()
@@ -119,7 +190,12 @@ class LiveLayerTest {
             }
         }
         compose.waitForIdle()
-        editState.layer = LiveLayer(layer.id, shape)
+        if (holdAfterFirst) {
+            compose.waitUntil { asked.isNotEmpty() }
+            compose.waitForIdle()
+            patchRunning = CompletableDeferred()
+        }
+        editState.layer = LiveLayer(layer.id, to)
         compose.waitForIdle()
     }
 
@@ -148,6 +224,8 @@ class LiveLayerTest {
 
     private companion object {
         val EFFECT = Color.Blue
+
+        val OTHER = Color.Red
 
         /** `overlay.ink`, which the stand-in turned into at a preview opacity of 1. */
         val INK = Color(0xFF131318)

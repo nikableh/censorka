@@ -16,6 +16,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -234,6 +235,15 @@ object EditorFixtures {
                 reference: Float,
                 previewScale: Float,
                 area: PixelRect,
+                screenStep: Float,
+            ): EffectPatch? = null
+
+            override suspend fun layerPatch(
+                without: ImageBitmap,
+                layer: Layer,
+                shape: LayerShape,
+                imageSize: ImageSize,
+                transform: ImageTransform,
                 screenStep: Float,
             ): EffectPatch? = null
         }

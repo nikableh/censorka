@@ -15,7 +15,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -264,6 +268,15 @@ class EditorToolTest {
                     area: PixelRect,
                     screenStep: Float,
                 ): EffectPatch? = null
+
+                override suspend fun layerPatch(
+                    without: ImageBitmap,
+                    layer: Layer,
+                    shape: LayerShape,
+                    imageSize: ImageSize,
+                    transform: ImageTransform,
+                    screenStep: Float,
+                ): EffectPatch? = null
             }
         show({ state }, pixels) { rgb ->
             picked += rgb
@@ -305,6 +318,15 @@ class EditorToolTest {
                 reference: Float,
                 previewScale: Float,
                 area: PixelRect,
+                screenStep: Float,
+            ): EffectPatch? = null
+
+            override suspend fun layerPatch(
+                without: ImageBitmap,
+                layer: Layer,
+                shape: LayerShape,
+                imageSize: ImageSize,
+                transform: ImageTransform,
                 screenStep: Float,
             ): EffectPatch? = null
         }

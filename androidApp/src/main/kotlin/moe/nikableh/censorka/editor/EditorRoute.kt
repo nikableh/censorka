@@ -26,8 +26,11 @@ import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RenderedArea
@@ -184,6 +187,18 @@ fun EditorRoute(
                 ): EffectPatch? =
                     previewRendering
                         .brushPatch(redacted.asAndroidBitmap(), style, reference, previewScale, area, screenStep)
+                        ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
+
+                override suspend fun layerPatch(
+                    without: ImageBitmap,
+                    layer: Layer,
+                    shape: LayerShape,
+                    imageSize: ImageSize,
+                    transform: ImageTransform,
+                    screenStep: Float,
+                ): EffectPatch? =
+                    previewRendering
+                        .layerPatch(without.asAndroidBitmap(), layer, shape, imageSize, transform, screenStep)
                         ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
             }
         }

@@ -34,6 +34,7 @@ class BrushPatchTest {
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
             SourceSamplers(AndroidSourceRegionReaders(dispatchers), AndroidMaskRasterizer(), dispatchers),
             AndroidPhotoDecoder(dispatchers),
+            AndroidMaskRasterizer(),
             Dispatchers.Unconfined,
         )
 
