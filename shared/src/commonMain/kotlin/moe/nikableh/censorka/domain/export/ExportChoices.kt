@@ -55,3 +55,12 @@ data class ExportChoices(
     val format: ExportFormat? = null,
     val quality: Int? = null,
 )
+
+/** The format Save copy writes, with [defaultFormat] from Settings when Export left it open. */
+fun ExportChoices.resolveFormat(
+    defaultFormat: DefaultFormat,
+    sourceMimeType: String?,
+): ExportFormat = format ?: defaultFormat.resolve(sourceMimeType)
+
+/** The quality Save copy writes in [format], or null for PNG, which has none. */
+fun ExportChoices.qualityFor(format: ExportFormat): Int? = if (format.hasQuality) quality ?: ExportQuality.DEFAULT else null

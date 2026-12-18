@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftCodec
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
@@ -115,8 +116,7 @@ class ExportViewModelTest {
                 drafts,
                 autosaver,
                 FakeSettingsRepository(settings),
-                flattener,
-                encoder,
+                ExportEncoding(drafts, flattener, encoder, cache),
                 saver,
                 cache,
                 appScope,

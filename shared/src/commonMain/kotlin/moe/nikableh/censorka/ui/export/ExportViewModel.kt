@@ -15,23 +15,21 @@ import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.export.ALBUM_FOLDER
-import moe.nikableh.censorka.data.export.EncodeResult
+import moe.nikableh.censorka.data.export.Encoded
 import moe.nikableh.censorka.data.export.ExportCache
+import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
-import moe.nikableh.censorka.data.export.ExportFlattener
-import moe.nikableh.censorka.data.export.FlattenResult
-import moe.nikableh.censorka.data.export.PhotoEncoder
 import moe.nikableh.censorka.data.export.PhotoSaver
 import moe.nikableh.censorka.data.export.SaveRequest
 import moe.nikableh.censorka.data.export.SaveResult
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
-import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
-import moe.nikableh.censorka.domain.export.resolve
+import moe.nikableh.censorka.domain.export.qualityFor
+import moe.nikableh.censorka.domain.export.resolveFormat
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.settings.Settings
@@ -50,8 +48,7 @@ class ExportViewModel(
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
-    private val flattener: ExportFlattener,
-    private val encoder: PhotoEncoder,
+    private val encoding: ExportEncoding,
     private val saver: PhotoSaver,
     private val cache: ExportCache,
     private val appScope: CoroutineScope,
@@ -103,7 +100,7 @@ class ExportViewModel(
         controls.update { it.copy(working = ExportWork.Saving, userMessage = null) }
         appScope.launch {
             runJob(ExportWork.Saving) {
-                when (val encoded = encode(draft.history.document, format, quality, name)) {
+                when (val encoded = encoding.encode(draft.history.document, format, quality, name)) {
                     is Encoded.Failed -> fail(MessageKey.SaveFailed, encoded.reason)
                     is Encoded.File -> finishSave(SaveRequest(encoded.path, format, name), draft.history)
                 }
@@ -217,7 +214,7 @@ class ExportViewModel(
         appScope.launch {
             runJob(work) {
                 // Never the source's own name, which could say what the image shows
-                when (val encoded = encode(draft.history.document, format, quality, neutralName(format))) {
+                when (val encoded = encoding.encode(draft.history.document, format, quality, neutralName(format))) {
                     is Encoded.Failed -> {
                         fail(if (kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed, encoded.reason)
                     }
@@ -260,35 +257,6 @@ class ExportViewModel(
         autosaver.update { if (it.history == exported) it.copy(hasUnexportedChanges = false) else it }
     }
 
-    private suspend fun encode(
-        document: Document,
-        format: ExportFormat,
-        quality: Int,
-        fileName: String,
-    ): Encoded {
-        val path = cache.newFile(fileName) ?: return Encoded.Failed(ExportFailure.WriteFailed)
-        return when (val flattened = flattener.flatten(document, drafts.sourcePath)) {
-            is FlattenResult.Failed -> {
-                cache.delete(path)
-                Encoded.Failed(flattened.reason)
-            }
-
-            is FlattenResult.Flattened -> {
-                val result = flattened.image.use { encoder.encode(it, format, quality, path) }
-                when (result) {
-                    EncodeResult.Encoded -> {
-                        Encoded.File(path)
-                    }
-
-                    is EncodeResult.Failed -> {
-                        cache.delete(path)
-                        Encoded.Failed(result.reason)
-                    }
-                }
-            }
-        }
-    }
-
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
 
     private fun readyState(
@@ -297,7 +265,7 @@ class ExportViewModel(
         controls: Controls,
     ): ExportUiState.Ready {
         val choices = draft.export
-        val format = choices.format ?: settings.defaultFormat.resolve(draft.source.mimeType)
+        val format = choices.resolveFormat(settings.defaultFormat, draft.source.mimeType)
         val running = controls.working != null || controls.handOff != null
         val action = if (running) Availability.Unavailable(UnavailableReason.ExportRunning) else Availability.Available
         val layers = draft.history.document.layers
@@ -307,7 +275,7 @@ class ExportViewModel(
             hiddenLayerCount = layers.count { it.hidden },
             reviewLayerCount = layers.count { it.inReview },
             format = format,
-            quality = if (format.hasQuality) choices.quality ?: ExportQuality.DEFAULT else null,
+            quality = choices.qualityFor(format),
             save = action,
             share = action,
             copy = action,
@@ -320,16 +288,6 @@ class ExportViewModel(
     }
 
     private enum class Load { NotLoaded, Missing, Loaded }
-
-    private sealed interface Encoded {
-        data class File(
-            val path: String,
-        ) : Encoded
-
-        data class Failed(
-            val reason: ExportFailure,
-        ) : Encoded
-    }
 
     /** [exported] is the history the file was rendered from, so the flag clears only if nothing changed since. */
     private data class PendingHandOff(
