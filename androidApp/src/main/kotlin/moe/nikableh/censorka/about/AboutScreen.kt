@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.about
 
+import android.animation.ValueAnimator
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.view.View
 import android.widget.ImageView
@@ -28,9 +29,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -38,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -151,10 +158,17 @@ fun AboutScreen(
 private fun AppIcon() {
     val resources = LocalResources.current
     val icon = remember(resources) { resources.getDrawable(R.drawable.about_icon, null) as AnimatedVectorDrawable }
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     Box(
         modifier =
-            Modifier.size(ComponentSizes.aboutIcon).pointerInput(icon) {
-                detectTapGestures { if (!icon.isRunning) icon.start() }
+            Modifier.size(ComponentSizes.aboutIcon).pointerInput(icon, haptics) {
+                detectTapGestures {
+                    if (!icon.isRunning) {
+                        icon.start()
+                        scope.launch { playIconBeats(haptics) }
+                    }
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -165,6 +179,22 @@ private fun AppIcon() {
             update = { it.setImageDrawable(icon) },
         )
     }
+}
+
+/** When about_icon.xml's page bounces back from its smallest pose, with the old scribble gone. */
+internal const val ICON_BOUNCE_MILLIS = 260L
+
+/** When about_icon.xml's new scribble is fully drawn. */
+internal const val ICON_DRAWN_MILLIS = 1120L
+
+// The drawable runs on the system's animator scale, so the beats follow it. At 0 it jumps to its end and there is no beat to feel.
+private suspend fun playIconBeats(haptics: HapticFeedback) {
+    val scale = ValueAnimator.getDurationScale()
+    if (scale == 0f) return
+    delay((ICON_BOUNCE_MILLIS * scale).toLong())
+    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    delay(((ICON_DRAWN_MILLIS - ICON_BOUNCE_MILLIS) * scale).toLong())
+    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
 }
 
 @Preview(widthDp = 390, heightDp = 844)
