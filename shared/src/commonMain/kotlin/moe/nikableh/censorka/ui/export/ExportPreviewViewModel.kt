@@ -62,8 +62,10 @@ class ExportPreviewViewModel(
                         target.isStale(request)
                     }
                 if (stale.isEmpty()) return@transformLatest
+                // A first encode or a retry starts at once, a changed choice waits for the drag to stop
+                val changed = stale.any { (target, _) -> target.value.let { it != null && it.image !is PreviewImage.Failed } }
                 stale.forEach { (target, request) -> target.clear(request) }
-                delay(SETTLE_MILLIS)
+                if (changed) delay(SETTLE_MILLIS)
                 stale.forEach { (target, request) -> target.encode(request) }
             }
 

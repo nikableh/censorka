@@ -373,7 +373,8 @@ internal fun OverlayBackFrame(
             val from = motion.releasedFrom ?: motion.lastPose.also { motion.releasedFrom = it }
             return leavingAfterRelease(from, release.value, size, shift)
         }
-        val progress = event?.progress ?: cancel.value
+        // Between the finger lifting and the cancel starting, it holds where the finger left it
+        val progress = event?.progress ?: if (cancel.isRunning) cancel.value else motion.lastProgress
         motion.lastProgress = progress
         return leavingPose(progress, motion.edge, motion.dragY, size, margin).also { motion.lastPose = it }
     }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
@@ -93,7 +94,8 @@ class ExportPreviewViewModelTest {
             val gate = CompletableDeferred<Unit>()
             val preview = preview()
             preview.encoder.gates += gate
-            advanceUntilIdle()
+            runCurrent()
+            assertEquals(1, preview.flattener.flattened.size, "The first encode does not wait")
             assertEquals(ExportPreviewUiState(), preview.state, "Closed while Result encodes")
 
             gate.complete(Unit)
