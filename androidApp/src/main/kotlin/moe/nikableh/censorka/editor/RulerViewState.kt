@@ -47,7 +47,6 @@ data class RulerTwist(
     val raw: Float,
     val shown: Float,
     val step: Int?,
-    val fingers: List<Offset>,
     val from: Float = raw,
     val turned: Boolean = true,
 )
@@ -128,31 +127,21 @@ class RulerViewState(
         rotateCentre = screenCentre(frame)
         val angle = shownAngle(frame.angle)
         rotateFrom = angle to screenAtan(at - rotateCentre)
-        twist = startAt(angle, frame.step, listOf(at))
+        twist = startAt(angle, frame.step)
     }
 
     fun rotateTo(at: Offset) {
         val (angle, finger) = rotateFrom ?: return
         val current = twist ?: return
         // Screen angles grow clockwise and ruler angles counterclockwise
-        twist = twistAt(angle - (screenAtan(at - rotateCentre) - finger), current.step, listOf(at), current)
+        twist = twistAt(angle - (screenAtan(at - rotateCentre) - finger), current.step, current)
     }
 
     /** A second finger landed on a gesture that started on the ruler. A handle drag in progress carries on as the twist. */
-    fun startTwist(
-        fingers: List<Offset>,
-        frame: RulerFrame,
-    ) {
+    fun startTwist(frame: RulerFrame) {
         rotateFrom = null
         val current = twist
-        twist =
-            if (current !=
-                null
-            ) {
-                twistAt(current.raw, frame.step, fingers, current)
-            } else {
-                startAt(shownAngle(frame.angle), frame.step, fingers)
-            }
+        twist = if (current != null) twistAt(current.raw, frame.step, current) else startAt(shownAngle(frame.angle), frame.step)
     }
 
     /** One step of a twist. [centroid] is in canvas pixels and the ruler turns and moves about it with the fingers. */
@@ -160,13 +149,12 @@ class RulerViewState(
         centroid: Offset,
         pan: Offset,
         rotation: Float,
-        fingers: List<Offset>,
         frame: RulerFrame,
     ) {
         val current = twist ?: return
         val moved = centroid + pan + rotate(screenCentre(frame) - centroid, rotation)
         centre = frame.view.screenToOutput(moved, frame.fit)
-        twist = twistAt(current.raw - rotation, current.step, fingers, current)
+        twist = twistAt(current.raw - rotation, current.step, current)
     }
 
     /** The twist or handle drag ended. Reports the angle it shows, or nothing when it never turned. */
@@ -204,16 +192,6 @@ class RulerViewState(
         match = null
     }
 
-    /** Puts a twist on screen without a gesture, for screenshot tests. [fingers] are in output pixels. */
-    fun showTwist(
-        angle: Float,
-        step: Int?,
-        fingers: List<Offset>,
-        frame: RulerFrame,
-    ) {
-        twist = twistAt(angle, step, fingers.map { frame.view.outputToScreen(it, frame.fit) })
-    }
-
     /** Puts a match angle drag on screen without a gesture, for screenshot tests. */
     fun showMatch(drag: MatchDrag) {
         match = drag
@@ -222,26 +200,23 @@ class RulerViewState(
     private fun startAt(
         angle: Float,
         step: Int?,
-        fingers: List<Offset>,
-    ) = twistAt(angle, step, fingers, from = angle, turned = false)
+    ) = twistAt(angle, step, from = angle, turned = false)
 
     private fun twistAt(
         raw: Float,
         step: Int?,
-        fingers: List<Offset>,
         previous: RulerTwist,
-    ) = twistAt(raw, step, fingers, previous.from, previous.turned)
+    ) = twistAt(raw, step, previous.from, previous.turned)
 
     private fun twistAt(
         raw: Float,
         step: Int?,
-        fingers: List<Offset>,
         from: Float = raw,
         turned: Boolean = true,
     ): RulerTwist {
         val hasTurned = turned || abs(raw - from) >= TWIST_SLOP_DEGREES
         val shown = if (step != null && hasTurned) snapRulerAngle(raw, step) else normalizeRulerAngle(raw)
-        return RulerTwist(raw, shown, step, fingers, from, hasTurned)
+        return RulerTwist(raw, shown, step, from, hasTurned)
     }
 }
 

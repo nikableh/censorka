@@ -243,7 +243,7 @@
     "inkSoft": {
       "value": "rgba(18,20,14,0.3)",
       "gen": "touchAt",
-      "use": "Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them"
+      "use": "The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them"
     },
     "mask": {
       "value": "rgba(18,20,14,0.62)",
@@ -258,7 +258,7 @@
     "paper": {
       "value": "#FFFFFF",
       "gen": "hard-coded",
-      "use": "Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches"
+      "use": "Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches"
     },
     "paperStrong": {
       "value": "rgba(255,255,255,0.9)",

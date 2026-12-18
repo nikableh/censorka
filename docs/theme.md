@@ -64,10 +64,10 @@ The same in both themes, because the photo under them does not change with the t
 | accentFill | rgba(189,234,95,0.25) | 0.22 selection, 0.3 protractor | Inside a live selection |
 | ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
+| inkSoft | rgba(18,20,14,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
 | mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
-| paper | #FFFFFF | hard-coded | Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
+| paper | #FFFFFF | hard-coded | Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |

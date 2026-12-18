@@ -49,8 +49,7 @@ import kotlin.math.roundToInt
 
 /**
  * Frames 5 to 7 and 18: the ruler over the image, its snap guides and the dashed line from the finger to the bar.
- * [locked] is the live stroke locked to the ruler, or null when no stroke is in progress. [showTouch] draws the ring
- * under the finger when no loupe draws it.
+ * [locked] is the live stroke locked to the ruler, or null when no stroke is in progress.
  */
 @Composable
 fun RulerOverlay(
@@ -59,14 +58,12 @@ fun RulerOverlay(
     toolState: CanvasToolState,
     locked: RulerStroke?,
     sourceToScreen: Matrix,
-    showTouch: Boolean,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(rulerState, frame.angle) { rulerState.onStateAngle(frame.angle) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val overlay = CensorkaTheme.colors.overlay
         val finger = toolState.livePoints.lastOrNull()
-        val touch = toolState.touch
         Canvas(Modifier.fillMaxSize()) {
             locked?.guides?.forEach { guide ->
                 drawSnapGuide(sourceToScreen.map(guide.start.offset()), sourceToScreen.map(guide.end.offset()))
@@ -84,7 +81,6 @@ fun RulerOverlay(
                         ),
                 )
             }
-            if (showTouch && touch != null && toolState.drawing) drawTouchMarker(touch)
         }
         val density = LocalDensity.current
         val length = with(density) { hypot(maxWidth.toPx(), maxHeight.toPx()) * 2 }
@@ -95,9 +91,6 @@ fun RulerOverlay(
             degrees = screenDegrees(rulerState.shownAngle(frame.angle), frame.view),
             showControls = twist == null,
         )
-        if (twist != null) {
-            Canvas(Modifier.fillMaxSize()) { twist.fingers.forEach { drawTouchMarker(it) } }
-        }
     }
 }
 
@@ -129,7 +122,6 @@ fun MatchAngleOverlay(
                 drawCircle(overlay.accent, radius, point)
                 drawCircle(overlay.ink, radius, point, style = Stroke(Strokes.regular.toPx()))
             }
-            drawTouchMarker(to)
         }
         if (angle != null) {
             val offset = with(LocalDensity.current) { OneOffSizes.matchReadoutOffset.toPx() }

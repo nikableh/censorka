@@ -659,7 +659,6 @@ private fun ReadyCanvas(
             toolState = toolState,
             locked = locked,
             sourceToScreen = sourceToScreen,
-            showTouch = !loupeShown,
         )
         SnapTicks(state.hapticTickOnSnap, rulerState, locked)
     }
@@ -681,7 +680,6 @@ private fun ReadyCanvas(
         )
     } else if (loupeShown) {
         BrushLoupe(
-            touch = touch,
             focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch,
             top = loupeTop,
             brushScreenWidth = brushWidth * screenScale,

@@ -114,7 +114,6 @@ fun EditOverlay(
 
         drawPolygonDraft(editState.polygon.map(sourceToScreen::map), editState.polygonFinger?.let(sourceToScreen::map))
         editState.guides.forEach { drawSnapGuide(sourceToScreen.map(it.start), sourceToScreen.map(it.end)) }
-        editState.touch?.let { drawTouchMarker(it) }
     }
 }
 
