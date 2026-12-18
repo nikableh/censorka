@@ -1,8 +1,6 @@
 package moe.nikableh.censorka.about
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,8 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -43,7 +39,6 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
@@ -149,15 +144,7 @@ fun AboutScreen(
 // The launcher foreground spans 108 units and the icon shows the middle 72, so it draws at 1.5 times the box.
 @Composable
 private fun AppIcon() {
-    Box(
-        modifier =
-            Modifier
-                .size(ComponentSizes.aboutIcon)
-                .clip(MaterialTheme.shapes.extraLarge)
-                .background(colorResource(R.color.ic_launcher_background))
-                .border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraLarge),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier = Modifier.size(ComponentSizes.aboutIcon), contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
