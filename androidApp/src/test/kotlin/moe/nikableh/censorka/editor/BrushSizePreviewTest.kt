@@ -67,4 +67,12 @@ class BrushSizePreviewTest {
     fun aMarkLargerThanTheImageSitsOnItsMiddleAlongThatSide() {
         assertEquals(Rect(-50f, 0f, 450f, 500f), brushSwatch(Rect(1000f, -800f, 1500f, -300f), Rect(0f, 0f, 400f, 1000f)))
     }
+
+    @Test
+    fun aMarkAsWideAsTheImageDoesNotTripOnRounding() {
+        // These widths pass a width check but put left + reach one float step past right - reach
+        val image = Rect(249.16f, 0f, 796.71f, 1000f)
+        val swatch = brushSwatch(Rect(2000f, 100f, 2547.55f, 647.55f), image)
+        assertEquals(image.center.x, swatch.center.x, 0.01f)
+    }
 }

@@ -131,4 +131,4 @@ private fun inside(
     start: Float,
     end: Float,
     reach: Float,
-) = if (end - start < reach * 2) (start + end) / 2 else at.coerceIn(start + reach, end - reach)
+) = if (start + reach > end - reach) (start + end) / 2 else at.coerceIn(start + reach, end - reach)
