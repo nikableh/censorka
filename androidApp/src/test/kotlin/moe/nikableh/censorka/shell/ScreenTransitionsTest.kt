@@ -136,6 +136,20 @@ class ScreenTransitionsTest {
     }
 
     @Test
+    fun aShortSwipeLetsGoOfTheScreenOnceItFades() {
+        show()
+        swipe(BackEventCompat.EDGE_LEFT, progress = 0.2f)
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(48)
+        compose.onAllNodes(hasTestTag("settings")).assertCountEquals(1)
+        assertTrue("under ${bounds("start")}", bounds("start").shrunk())
+        // The transition runs on for most of the seek timeline, so the faded screen must not keep the taps
+        compose.mainClock.advanceTimeBy(250)
+        compose.onAllNodes(hasTestTag("settings")).assertCountEquals(0)
+    }
+
+    @Test
     fun aCancelledSwipePutsTheScreenBack() {
         show()
         swipe(BackEventCompat.EDGE_LEFT)
@@ -147,10 +161,13 @@ class ScreenTransitionsTest {
         assertEquals(0f, screen.top.value, 0.5f)
     }
 
-    private fun swipe(edge: Int) {
+    private fun swipe(
+        edge: Int,
+        progress: Float = 0.6f,
+    ) {
         val dispatcher = compose.activity.onBackPressedDispatcher
         compose.runOnIdle { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, edge)) }
-        compose.runOnIdle { dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 400f, 0.6f, edge)) }
+        compose.runOnIdle { dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 400f, progress, edge)) }
         compose.waitForIdle()
     }
 

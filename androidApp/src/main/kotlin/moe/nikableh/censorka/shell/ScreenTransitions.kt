@@ -240,8 +240,12 @@ internal fun ScreenFrame(
                 motion.following = false
                 motion.releasedFrom = null
             }
+        } else {
+            motion.releasedFrom = null
         }
     }
+    // A release early in the swipe leaves most of the seek timeline to run, with this screen on top of the one under it
+    val fadedOut by remember { derivedStateOf { release.value >= ScreenMotion.BACK_RELEASE_FADE_SHARE } }
     LaunchedEffect(running, released) { if (!running && !released) motion.following = false }
 
     val density = LocalDensity.current
@@ -293,7 +297,7 @@ internal fun ScreenFrame(
                 clip = pose != null
                 shape = corners
             },
-        ) { content() }
+        ) { if (!(leaving && released && fadedOut)) content() }
     }
 }
 
