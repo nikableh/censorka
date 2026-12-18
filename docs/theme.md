@@ -1,6 +1,6 @@
 # Censorka theme
 
-Our own constants for colour, type, shape, spacing, sizes and elevation. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
+Our own constants for colour, type, shape, spacing, sizes, elevation and motion. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. Motion comes from the app's code and Android's own animations. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
 
 The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this spec is `docs/theme.md`. Both are originals, not copies. The design side edits them, the JSON first and then the matching table here. The scripts that once filled the tables no longer exist, so the two are kept in step by hand, and the JSON wins if they disagree. The app reads only the JSON.
 
@@ -312,6 +312,62 @@ Sizes drawn in one place only. They stay as named constants in the app and need 
 | loupeBrushMargin | 8 between the brush outline and the loupe's edge. A brush too wide for that at `components.loupe.zoom` makes the brush loupe zoom out | 16 |
 | menuShadowRoom | 24 of clear room on each side of a menu inside its popup, as far as the `elevation.level4` shadow reaches, so the shadow fades with the menu. Not drawn in a frame | none |
 
+## Motion
+
+Every duration and curve the app sets. Durations in ms, distances in dp. A cubic curve is its two control points x1 y1 x2 y2, as in CSS `cubic-bezier()`. Files are under `androidApp/src/main/kotlin/moe/nikableh/censorka` unless they say shared. The values in `theme/` are tokens the app reads. The others stay where they are used and the table names the file.
+
+### Curves
+
+| Token | Curve | Android name | File | Use |
+|---|---|---|---|---|
+| emphasized | two cubic segments: 0.05 0, 0.133333 0.06 to 0.166666 0.4, then 0.208333 0.82, 0.25 1 to 1 1 | fast_out_extra_slow_in | theme/ScreenMotion.kt | Screens moving on open and close, and both screens after a back gesture is released |
+| standard | 0.2 0 0 1 |  | editor/CropMotion.kt (TurnEasing), editor/SelectionChrome.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons |
+| flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
+| backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
+| splashIconFade | 0.15 0 1 1 | WM Shell ICON_INTERPOLATOR | theme/SplashMotion.kt | Splash icon fading out |
+| splashReveal | 0 0 0.8 1 | WM Shell Interpolators.ALPHA_OUT | theme/SplashMotion.kt | Splash background fading out |
+| linear | 0 0 1 1 |  |  | Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
+
+### Screens
+
+`theme/ScreenMotion.kt`, drawn by `shell/ScreenTransitions.kt`. The numbers are Android's own motion between activities.
+
+| Token | Value | Use |
+|---|---|---|
+| moveMillis | 450 | Both screens move on `emphasized` when a screen opens or the back button closes it, as Android's activity_open and activity_close animations do |
+| shift | 96 | How far both screens move, and where the screen under a back gesture starts |
+| openFadeDelayMillis, openFadeMillis | 50, 83 | The opening screen fades in, on `linear`, after the delay. The screen under it stays opaque |
+| closeFadeDelayMillis, closeFadeMillis | 35, 83 | The closing screen fades out, on `linear`, after the delay |
+| backScale | 0.9 | Both screens shrink to this during a back gesture, on `backGesture` |
+| backMargin | 8 | The least gap a back gesture leaves between the leaving screen and the display's edge |
+| backReleaseMillis | 450 | After release the leaving screen grows back, moves `shift` on and fades out, and the screen under fills the display, on `emphasized` |
+| backReleaseFadeShare | 0.2 | The leaving screen fades out in this share of the release, 90 ms |
+| backScrimAlpha | 0.2 light, 0.8 dark | Black over the screen under a back gesture, fading out with the release. Both screens take the display's corner radius, or `shape.extraLarge` when the display reports none |
+| backSeekMillis | 1000 | The timeline Navigation 3 seeks with the back progress. It draws nothing |
+
+### Splash
+
+`theme/SplashMotion.kt`, run by `MainActivity.kt`.
+
+| Token | Value | Use |
+|---|---|---|
+| iconFadeMillis | 133 | Once the icon animation has played, the icon fades out on `splashIconFade` |
+| revealMillis | 266 | Then the splash background fades out on `splashReveal`, so the icon never shows over the start screen's art |
+
+The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xml` and `res/interpolator`, not a token.
+
+### Editor
+
+| Token | Value | File | Use |
+|---|---|---|---|
+| cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
+| formSlide | 200, `standard` | editor/SelectionChrome.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
+| zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
+
+### Material defaults
+
+Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (`ui/PageTopBar.kt`).
+
 ## Compose mapping
 
 ```kotlin
@@ -474,7 +530,7 @@ Margin rule: full pages (editor, settings, About, Export, start screen) use `scr
 
 ## Files
 
-- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, one-off sizes, migration rows and the resolved home values
+- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, one-off sizes, motion, migration rows and the resolved home values
 - `docs/theme.md`: this spec
 - `ThemeColour.dc.html`, `ThemeType.dc.html`, `ThemeShape.dc.html`, `ThemeSpacing.dc.html`, `ThemeComponents.dc.html`: boards on the Theme page of the design canvas, not in the repo
 

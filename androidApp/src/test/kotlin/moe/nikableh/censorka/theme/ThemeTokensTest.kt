@@ -1,5 +1,7 @@
 package moe.nikableh.censorka.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
@@ -10,8 +12,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_CATCH_DEGREES
+import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_RELEASE_DEGREES
+import moe.nikableh.censorka.editor.FlipEasing
+import moe.nikableh.censorka.editor.TURN_MILLIS
+import moe.nikableh.censorka.editor.TurnEasing
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -153,6 +162,47 @@ class ThemeTokensTest {
         }
     }
 
+    @Test
+    fun motion() {
+        // Constants only. Reading shift, backMargin or a curve loads ScreenMotion, whose Path needs Robolectric
+        val screen = group("motion.screen")
+        assertEquals(screen.double("moveMillis"), ScreenMotion.MOVE_MILLIS.toDouble(), 0.0)
+        assertEquals(screen.double("openFadeDelayMillis"), ScreenMotion.OPEN_FADE_DELAY_MILLIS.toDouble(), 0.0)
+        assertEquals(screen.double("openFadeMillis"), ScreenMotion.OPEN_FADE_MILLIS.toDouble(), 0.0)
+        assertEquals(screen.double("closeFadeDelayMillis"), ScreenMotion.CLOSE_FADE_DELAY_MILLIS.toDouble(), 0.0)
+        assertEquals(screen.double("closeFadeMillis"), ScreenMotion.CLOSE_FADE_MILLIS.toDouble(), 0.0)
+        assertEquals(screen.double("backScale"), ScreenMotion.BACK_SCALE.toDouble(), 1e-6)
+        assertEquals(screen.double("backReleaseMillis"), ScreenMotion.BACK_RELEASE_MILLIS.toDouble(), 0.0)
+        assertEquals(screen.double("backReleaseFadeShare"), ScreenMotion.BACK_RELEASE_FADE_SHARE.toDouble(), 1e-6)
+        assertEquals(leaf("motion.screen.backScrimAlpha.light"), ScreenMotion.BACK_SCRIM_ALPHA_LIGHT.toDouble(), 1e-6)
+        assertEquals(leaf("motion.screen.backScrimAlpha.dark"), ScreenMotion.BACK_SCRIM_ALPHA_DARK.toDouble(), 1e-6)
+        assertEquals(screen.double("backSeekMillis"), ScreenMotion.BACK_SEEK_MILLIS.toDouble(), 0.0)
+
+        val splash = group("motion.splash")
+        assertEquals(splash.double("iconFadeMillis"), SplashMotion.ICON_FADE_MILLIS.toDouble(), 0.0)
+        assertEquals(splash.double("revealMillis"), SplashMotion.REVEAL_MILLIS.toDouble(), 0.0)
+        assertCurve("splashIconFade", SplashMotion.iconFade)
+        assertCurve("splashReveal", SplashMotion.reveal)
+
+        assertEquals(leaf("motion.cropTurn.millis"), TURN_MILLIS.toDouble(), 0.0)
+        assertCurve("standard", TurnEasing)
+        assertCurve("flip", FlipEasing)
+        assertEquals(leaf("motion.zeroDetent.catchDegrees"), ZERO_DETENT_CATCH_DEGREES.toDouble(), 0.0)
+        assertEquals(leaf("motion.zeroDetent.releaseDegrees"), ZERO_DETENT_RELEASE_DEGREES.toDouble(), 0.0)
+    }
+
+    private fun assertCurve(
+        name: String,
+        actual: Easing,
+    ) {
+        val (x1, y1, x2, y2) = group("motion.easing.$name").getValue("cubic").jsonArray.map { it.jsonPrimitive.float }
+        val expected = CubicBezierEasing(x1, y1, x2, y2)
+        for (step in 0..CURVE_SAMPLES) {
+            val fraction = step.toFloat() / CURVE_SAMPLES
+            assertEquals("motion.easing.$name at $fraction", expected.transform(fraction), actual.transform(fraction), 1e-4f)
+        }
+    }
+
     private fun leaf(path: String): Double {
         val parent = group(path.substringBeforeLast('.'))
         return number(parent.getValue(path.substringAfterLast('.')))
@@ -193,5 +243,9 @@ class ThemeTokensTest {
                 ((a * 255).roundToInt() shl 24) or (r.toInt() shl 16) or (g.toInt() shl 8) or b.toInt()
             }
         assertEquals(name, Integer.toHexString(expected), Integer.toHexString(actual.toArgb()))
+    }
+
+    private companion object {
+        const val CURVE_SAMPLES = 20
     }
 }

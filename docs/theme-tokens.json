@@ -1142,6 +1142,111 @@
       "frame": "none"
     }
   },
+  "motion": {
+    "_note": "Durations in ms, distances in dp. A cubic curve is its two control points x1 y1 x2 y2, as in CSS cubic-bezier(). file is under androidApp/src/main/kotlin/moe/nikableh/censorka unless it says shared. Material components the app does not restyle keep Material's own motion, see materialDefaults",
+    "easing": {
+      "emphasized": {
+        "path": [
+          [0.05, 0, 0.133333, 0.06, 0.166666, 0.4],
+          [0.208333, 0.82, 0.25, 1, 1, 1]
+        ],
+        "android": "fast_out_extra_slow_in",
+        "file": "theme/ScreenMotion.kt",
+        "use": "Screens moving on open and close, and both screens after a back gesture is released. Two cubic segments from 0,0 through 0.166666,0.4 to 1,1"
+      },
+      "standard": {
+        "cubic": [0.2, 0, 0, 1],
+        "file": "editor/CropMotion.kt (TurnEasing), editor/SelectionChrome.kt (StandardEasing)",
+        "use": "Crop quarter turns, the form slide on the Rectangle and Ellipse buttons"
+      },
+      "flip": {
+        "cubic": [0.4, 0, 0.6, 1],
+        "file": "editor/CropMotion.kt (FlipEasing)",
+        "use": "Crop flips. It is symmetric about the middle, where the image passes through zero width"
+      },
+      "backGesture": {
+        "cubic": [0.1, 0.1, 0, 1],
+        "android": "BackGestureInterpolator",
+        "file": "theme/ScreenMotion.kt",
+        "use": "Turns the back gesture's progress into how far both screens shrink and the leaving one moves"
+      },
+      "splashIconFade": {
+        "cubic": [0.15, 0, 1, 1],
+        "android": "WM Shell ICON_INTERPOLATOR",
+        "file": "theme/SplashMotion.kt",
+        "use": "Splash icon fading out"
+      },
+      "splashReveal": {
+        "cubic": [0, 0, 0.8, 1],
+        "android": "WM Shell Interpolators.ALPHA_OUT",
+        "file": "theme/SplashMotion.kt",
+        "use": "Splash background fading out"
+      },
+      "linear": {
+        "cubic": [0, 0, 1, 1],
+        "use": "Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
+      }
+    },
+    "screen": {
+      "file": "theme/ScreenMotion.kt, drawn by shell/ScreenTransitions.kt",
+      "moveMillis": 450,
+      "shift": 96,
+      "openFadeDelayMillis": 50,
+      "openFadeMillis": 83,
+      "closeFadeDelayMillis": 35,
+      "closeFadeMillis": 83,
+      "backScale": 0.9,
+      "backMargin": 8,
+      "backReleaseMillis": 450,
+      "backReleaseFadeShare": 0.2,
+      "backScrimAlpha": {
+        "light": 0.2,
+        "dark": 0.8
+      },
+      "backSeekMillis": 1000,
+      "use": {
+        "moveMillis": "Both screens move on {motion.easing.emphasized} when a screen opens or the back button closes it, as Android's activity_open and activity_close animations do",
+        "shift": "How far both screens move, and where the screen under a back gesture starts",
+        "openFadeDelayMillis": "The opening screen fades in, on {motion.easing.linear}, after this delay. The screen under it stays opaque",
+        "closeFadeDelayMillis": "The closing screen fades out, on {motion.easing.linear}, after this delay",
+        "backScale": "Both screens shrink to this during a back gesture, on {motion.easing.backGesture}",
+        "backMargin": "The least gap a back gesture leaves between the leaving screen and the display's edge",
+        "backReleaseMillis": "After release the leaving screen grows back, moves {motion.screen.shift} on and fades out, and the screen under fills the display, on {motion.easing.emphasized}",
+        "backReleaseFadeShare": "The leaving screen fades out in this share of the release, 90 ms",
+        "backScrimAlpha": "Black over the screen under a back gesture, fading out with the release. Both screens take the display's corner radius, or {shape.extraLarge} when the display reports none",
+        "backSeekMillis": "The timeline Navigation 3 seeks with the back progress. It draws nothing"
+      }
+    },
+    "splash": {
+      "file": "theme/SplashMotion.kt, run by MainActivity.kt",
+      "iconFadeMillis": 133,
+      "revealMillis": 266,
+      "use": {
+        "iconFadeMillis": "Once the icon animation has played, the icon fades out on {motion.easing.splashIconFade}",
+        "revealMillis": "Then the splash background fades out on {motion.easing.splashReveal}, so the icon never shows over the start screen's art"
+      },
+      "iconAnimation": "The icon's own 940 ms tilt and land is brand art in res/drawable/splash_icon.xml and res/interpolator, not a token"
+    },
+    "cropTurn": {
+      "millis": 240,
+      "file": "editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt",
+      "easing": "{motion.easing.standard} for a quarter turn, {motion.easing.flip} for a flip",
+      "use": "The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0"
+    },
+    "formSlide": {
+      "millis": 200,
+      "file": "editor/SelectionChrome.kt (FORM_SLIDE_MILLIS)",
+      "easing": "{motion.easing.standard}",
+      "use": "On the Rectangle and Ellipse buttons the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
+    },
+    "zeroDetent": {
+      "catchDegrees": 3,
+      "releaseDegrees": 5,
+      "file": "shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES)",
+      "use": "Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past"
+    },
+    "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt)"
+  },
   "excluded": {
     "_note": "Values that look like colours but are not theme tokens",
     "sampleArt": [
