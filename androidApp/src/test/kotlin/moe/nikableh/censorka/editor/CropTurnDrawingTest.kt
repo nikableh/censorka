@@ -74,9 +74,9 @@ class CropTurnDrawingTest {
         y: Int,
     ): Int = compose.onRoot().captureToImage().asAndroidBitmap()[x, y]
 
-    // Above the landscape image, in the canvas below the top bar
-    private val surroundX = 585
-    private val surroundY = 400
+    // Near the canvas's top left corner, where neither the turning image nor the frame ever reaches
+    private val surroundX = 10
+    private val surroundY = 180
 
     @Test
     fun theSurroundKeepsItsColourThroughATurn() {
@@ -85,7 +85,7 @@ class CropTurnDrawingTest {
         assertNotEquals(Color.Red.toArgb(), resting)
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription(context.getString(R.string.crop_turn_right)).performClick()
-        repeat(3) {
+        repeat(TURN_MILLIS / 16 + 2) {
             compose.mainClock.advanceTimeByFrame()
             assertEquals(resting, pixel(surroundX, surroundY))
         }

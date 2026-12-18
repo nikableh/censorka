@@ -120,7 +120,7 @@ data class CropActions(
     val onTurnRightClick: () -> Unit = {},
     val onFlipHorizontalClick: () -> Unit = {},
     val onFlipVerticalClick: () -> Unit = {},
-    /** Degrees clockwise. Called while the slider moves, since nothing is recorded until Apply. */
+    /** Degrees clockwise. Called while the straighten ruler moves, since nothing is recorded until Apply. */
     val onStraightenChange: (Float) -> Unit = {},
     val onAspectSelect: (AspectPreset) -> Unit = {},
     /** A frame drag ended on this rect in oriented image pixels. Called once per gesture. */
@@ -246,7 +246,7 @@ private fun CropTopBar(
     )
 }
 
-/** The angle, the straighten slider, the aspect chips and the turn and flip toolbar under the image. */
+/** The angle, the straighten ruler, the aspect chips and the turn and flip toolbar under the image. */
 @Composable
 private fun ColumnScope.CropControls(
     crop: CropState,
@@ -287,7 +287,7 @@ private fun CropToolButton(
     onClick: () -> Unit,
 ) = EditorIconButton(icon = icon, label = label, onClick = onClick)
 
-/** "-2.5°" as frame 12 writes it. Whole degrees keep the decimal, so the centred text does not jump as the slider moves. */
+/** "-2.5°" as frame 12 writes it. Whole degrees keep the decimal, so the centred text does not jump as the ruler moves. */
 @Composable
 private fun degreesText(degrees: Float): String {
     val locale = LocalConfiguration.current.locales[0]
