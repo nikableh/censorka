@@ -2,14 +2,13 @@ package moe.nikableh.censorka.shell
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,7 +18,6 @@ import androidx.compose.ui.unit.width
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -42,17 +40,20 @@ class ScreenTransitionsTest {
     private fun show() {
         compose.setContent {
             val density = LocalDensity.current
+            val gesture = rememberBackGesture()
             NavDisplay(
                 backStack = backStack,
                 onBack = { backStack.removeAt(backStack.lastIndex) },
                 transitionSpec = { openScreen(density) },
-                popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing, fades = true) },
-                predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing, fades = false) },
+                popTransitionSpec = { closeScreen(density) },
+                predictivePopTransitionSpec = { followBackGesture() },
                 entryProvider =
                     entryProvider {
-                        entry<StartKey> { Box(Modifier.fillMaxSize().testTag("start")) }
-                        entry<SettingsKey> { Box(Modifier.fillMaxSize().testTag("settings")) }
-                        entry<AboutKey> { Box(Modifier.fillMaxSize().testTag("about")) }
+                        entry<StartKey> { key -> ScreenFrame(gesture, backStack, key) { Box(Modifier.fillMaxSize().testTag("start")) } }
+                        entry<SettingsKey> { key ->
+                            ScreenFrame(gesture, backStack, key) { Box(Modifier.fillMaxSize().testTag("settings")) }
+                        }
+                        entry<AboutKey> { key -> ScreenFrame(gesture, backStack, key) { Box(Modifier.fillMaxSize().testTag("about")) } }
                     },
             )
         }
@@ -84,35 +85,66 @@ class ScreenTransitionsTest {
     }
 
     @Test
-    fun aSwipeFromTheRightEdgeShrinksTheScreenTowardTheFinger() {
-        show()
-        swipe(BackEventCompat.EDGE_RIGHT)
-        val screen = bounds("settings")
-        assertTrue("$screen", screen.shrunk() && screen.shift() < 0f)
-        assertEquals(0f, bounds("start").left.value, 0.5f)
-    }
-
-    @Test
-    fun aSwipeFromTheLeftEdgeShrinksTheScreenTowardTheFinger() {
-        show()
-        swipe(BackEventCompat.EDGE_LEFT)
-        val screen = bounds("settings")
-        assertTrue("$screen", screen.shrunk() && screen.shift() > 0f)
-        assertEquals(0f, bounds("start").left.value, 0.5f)
-    }
-
-    @Test
-    fun theBackButtonShrinksTheScreenInPlace() {
+    fun theBackButtonMovesTheScreenOut96dpToTheEnd() {
         show()
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeByFrame()
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(150)
+        assertTrue("leaving ${bounds("settings").left}", bounds("settings").left.value in 1f..96f)
+        assertTrue("under ${bounds("start").left}", bounds("start").left.value in -96f..-1f)
+        assertTrue(!bounds("settings").shrunk())
+    }
+
+    @Test
+    fun aSwipeFromTheRightEdgeShrinksTheScreenInPlace() {
+        show()
+        swipe(BackEventCompat.EDGE_RIGHT)
         val screen = bounds("settings")
         assertTrue("$screen", screen.shrunk())
         assertEquals(0f, screen.shift(), 0.5f)
-        assertEquals(0f, bounds("start").left.value, 0.5f)
+    }
+
+    @Test
+    fun aSwipeFromTheLeftEdgeShrinksTheScreenTowardTheRight() {
+        show()
+        swipe(BackEventCompat.EDGE_LEFT)
+        val screen = bounds("settings")
+        assertTrue("$screen", screen.shrunk() && screen.shift() > 0f)
+    }
+
+    @Test
+    fun theScreenUnderASwipeShowsShifted96dpAndShrinks() {
+        show()
+        swipe(BackEventCompat.EDGE_LEFT)
+        val under = bounds("start")
+        assertTrue("$under", under.shrunk())
+        assertEquals(-96f, under.shift(), 0.5f)
+    }
+
+    @Test
+    fun aReleasedSwipeEndsOnTheScreenUnder() {
+        show()
+        swipe(BackEventCompat.EDGE_LEFT)
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("settings")).assertCountEquals(0)
+        val screen = bounds("start")
+        assertEquals(0f, screen.left.value, 0.5f)
+        assertEquals(0f, screen.top.value, 0.5f)
+    }
+
+    @Test
+    fun aCancelledSwipePutsTheScreenBack() {
+        show()
+        swipe(BackEventCompat.EDGE_LEFT)
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.dispatchOnBackCancelled() }
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("start")).assertCountEquals(0)
+        val screen = bounds("settings")
+        assertEquals(0f, screen.left.value, 0.5f)
+        assertEquals(0f, screen.top.value, 0.5f)
     }
 
     private fun swipe(edge: Int) {

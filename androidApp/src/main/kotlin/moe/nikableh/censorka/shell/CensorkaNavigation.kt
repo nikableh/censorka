@@ -1,7 +1,5 @@
 package moe.nikableh.censorka.shell
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,12 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEvent
 import moe.nikableh.censorka.about.AboutRoute
 import moe.nikableh.censorka.editor.EditorRoute
 import moe.nikableh.censorka.export.ExportRoute
@@ -50,14 +46,14 @@ fun CensorkaNavigation(
         }
     }
     val density = LocalDensity.current
-    val covered: (NavKey) -> Boolean = { key -> backStack.indexOf(key) in 0 until backStack.lastIndex }
+    val gesture = rememberBackGesture()
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
         onBack = back,
         transitionSpec = { openScreen(density) },
-        popTransitionSpec = { closeScreen(density, NavigationEvent.EDGE_NONE, FastOutSlowInEasing, fades = true) },
-        predictivePopTransitionSpec = { swipeEdge -> closeScreen(density, swipeEdge, LinearEasing, fades = false) },
+        popTransitionSpec = { closeScreen(density) },
+        predictivePopTransitionSpec = { followBackGesture() },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
@@ -66,7 +62,7 @@ fun CensorkaNavigation(
         entryProvider =
             entryProvider {
                 entry<StartKey> { key ->
-                    ClosingCorners(covered(key)) {
+                    ScreenFrame(gesture, backStack, key) {
                         StartRoute(
                             sharedImage = sharedImage.takeIf { backStack.size == 1 },
                             onSharedImageTake = onSharedImageTake,
@@ -79,7 +75,7 @@ fun CensorkaNavigation(
                 }
                 entry<EditorKey> { key ->
                     val onTop = backStack.lastOrNull() == key
-                    ClosingCorners(covered(key)) {
+                    ScreenFrame(gesture, backStack, key) {
                         EditorRoute(
                             previewRendering = previewRendering,
                             leaveRequested = sharedImage != null && onTop,
@@ -92,7 +88,7 @@ fun CensorkaNavigation(
                     }
                 }
                 entry<ExportKey> { key ->
-                    ClosingCorners(covered(key)) {
+                    ScreenFrame(gesture, backStack, key) {
                         ExportRoute(
                             previewRendering = previewRendering,
                             onBack = back,
@@ -105,8 +101,8 @@ fun CensorkaNavigation(
                         )
                     }
                 }
-                entry<SettingsKey> { key -> ClosingCorners(covered(key)) { SettingsRoute(onBack = back) } }
-                entry<AboutKey> { key -> ClosingCorners(covered(key)) { AboutRoute(onBack = back) } }
+                entry<SettingsKey> { key -> ScreenFrame(gesture, backStack, key) { SettingsRoute(onBack = back) } }
+                entry<AboutKey> { key -> ScreenFrame(gesture, backStack, key) { AboutRoute(onBack = back) } }
             },
     )
 }
