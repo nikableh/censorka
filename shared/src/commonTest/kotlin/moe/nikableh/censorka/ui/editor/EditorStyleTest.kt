@@ -708,15 +708,20 @@ class EditorStyleTest {
         }
 
     @Test
-    fun closingAsksAboutAStyleChangeStillInItsSheet() =
+    fun backKeepsAStyleChangeStillInItsSheet() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onLayerStyleClicked(strokeId)
             editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
-            assertIs<EditorDialog.CloseConfirm>(editor.ready().dialog)
-            assertEquals(3, editor.ready().history.current)
+            assertTrue(editor.ready().closed)
+            assertEquals(
+                3,
+                editor.drafts
+                    .load()!!
+                    .history.current,
+            )
             assertNull(editor.ready().sheet)
         }
 

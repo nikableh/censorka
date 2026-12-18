@@ -25,6 +25,16 @@ import moe.nikableh.censorka.data.image.FakeSourceImporter
 import moe.nikableh.censorka.data.image.ImageOpener
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -56,9 +66,14 @@ class StartViewModelTest {
         cache: FakeExportCache = FakeExportCache(),
         exits: FakeProcessExits = FakeProcessExits(),
         importer: FakeSourceImporter = FakeSourceImporter(),
-    ): StartViewModel {
-        val autosaver = Autosaver(drafts, backgroundScope)
-        return StartViewModel(drafts, ImageOpener(importer, decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
+        autosaver: Autosaver = Autosaver(drafts, backgroundScope),
+    ): StartViewModel = StartViewModel(drafts, ImageOpener(importer, decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
+
+    private fun oneStroke(): History {
+        val start = History.start(Document(ImageSize(10, 10)))
+        val (document, layer) =
+            start.document.addLayer(LayerShape.Stroke(listOf(Point(1f, 1f), Point(5f, 1f)), 2f, EndCaps.Round), RedactionStyle.Solid())
+        return start.record(HistoryLabel.AddStroke(layer.ref), document)
     }
 
     @Test
@@ -168,6 +183,64 @@ class StartViewModelTest {
             val state = viewModel.uiState.value
             assertFalse(state.openEditor)
             assertEquals(UserMessage(MessageKey.ImageNotSupported, kind = MessageKind.Sticky), state.userMessage)
+        }
+
+    @Test
+    fun aShareNeverReplacesADraftTheCardOffers() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val kept = oneStroke()
+            drafts.save(Draft(SourceInfo("image/png"), kept, hasUnexportedChanges = true))
+            val importer = FakeSourceImporter()
+            val viewModel = startViewModel(drafts, importer = importer)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertEquals(
+                UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky),
+                viewModel.uiState.value.userMessage,
+            )
+            assertFalse(viewModel.uiState.value.openEditor)
+            assertTrue(importer.opened.isEmpty())
+            assertEquals(kept, drafts.load()?.history)
+        }
+
+    @Test
+    fun aShareWithNoDraftToRestoreOpens() =
+        runTest(dispatcher) {
+            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Damaged))
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.openEditor)
+        }
+
+    @Test
+    fun theRestoreCardFollowsAnEditThatKeepsTheLayerCount() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            val autosaver = Autosaver(drafts, backgroundScope)
+            val viewModel = startViewModel(drafts, autosaver = autosaver)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            // Restore, hide the layer, then back
+            val restored = autosaver.load()!!.history
+            val layer = restored.document.layers.single()
+            val hidden = restored.record(HistoryLabel.Crop, restored.document.updateLayer(layer.id) { it.copy(hidden = true) })
+            autosaver.update { it.copy(history = hidden) }
+            autosaver.flush()
+            advanceUntilIdle()
+
+            assertEquals(
+                DraftCard.Restore(layerCount = 1, preview = DraftPreview(hidden.document, drafts.sourcePath)),
+                viewModel.uiState.value.draftCard,
+            )
         }
 
     @Test

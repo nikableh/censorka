@@ -121,7 +121,6 @@ data class EditorActions(
     val onHistoryStepClick: (Int) -> Unit = {},
     val onSheetDismiss: () -> Unit = {},
     val onSnapToLayersClick: () -> Unit = {},
-    val onCloseConfirm: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
     val onUserMessageAction: () -> Unit = {},
@@ -929,10 +928,6 @@ private fun ReadyDialogs(
     actions: EditorActions,
 ) {
     when (val dialog = state.dialog) {
-        is EditorDialog.CloseConfirm -> {
-            CloseConfirmDialog(dialog.layerCount, actions.onCloseConfirm, actions.onDialogDismiss)
-        }
-
         is EditorDialog.CustomColour -> {
             CustomColourDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }

@@ -59,7 +59,7 @@
         <item quantity="one">%d redaction layer</item>
         <item quantity="other">%d redaction layers</item>
     </plurals>
-    <string name="start_restore_meta">Saved before the app closed</string>
+    <string name="start_restore_meta">Saved automatically</string>
     <string name="start_damaged_title">Your last edit could not be restored</string>
     <string name="start_damaged_body">The autosaved draft is damaged. The original image was not changed.</string>
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
@@ -67,6 +67,7 @@
     <string name="message_image_not_opened">The image could not be opened</string>
     <string name="message_image_not_supported">This image format is not supported</string>
     <string name="message_shared_image_not_opened">Another image was still opening, so the shared one was not opened</string>
+    <string name="message_shared_image_not_opened_over_draft">Restore or discard the saved copy first, then share the image again</string>
     <string name="message_template_not_saved">The template could not be saved</string>
     <string name="message_template_not_renamed">The template could not be renamed</string>
     <string name="message_template_not_deleted">The template could not be deleted</string>
@@ -143,9 +144,6 @@
     <string name="history_apply_template">Apply %1$s</string>
     <string name="history_review_template">Check template layers</string>
     <string name="history_show_hidden">Show hidden layers</string>
-    <string name="close_title">Close without exporting?</string>
-    <string name="close_body_empty">Your changes will be lost. The original image is not changed.</string>
-    <string name="close_keep">Keep editing</string>
     <string name="editor_failed_title">This image could not be opened</string>
     <string name="editor_failed_not_found">The saved copy is gone. Open the image again.</string>
     <string name="editor_failed_damaged">The saved copy is damaged. The original image was not changed.</string>
@@ -190,10 +188,6 @@
     <plurals name="history_layers_shown">
         <item quantity="one">%d layer shown</item>
         <item quantity="other">%d layers shown</item>
-    </plurals>
-    <plurals name="close_body">
-        <item quantity="one">The %d redaction layer will be lost. The original image is not changed.</item>
-        <item quantity="other">The %d redaction layers will be lost. The original image is not changed.</item>
     </plurals>
     <string name="style_strength_value" translatable="false">%1$d%%</string>
     <string name="style_title">Redaction style</string>

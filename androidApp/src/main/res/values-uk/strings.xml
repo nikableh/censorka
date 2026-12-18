@@ -55,7 +55,7 @@
         <item quantity="many">%d шарів цензури</item>
         <item quantity="other">%d шару цензури</item>
     </plurals>
-    <string name="start_restore_meta">Збережено до закриття застосунку</string>
+    <string name="start_restore_meta">Збережено автоматично</string>
     <string name="start_damaged_title">Не вдалося відновити останнє редагування</string>
     <string name="start_damaged_body">Автозбережена чернетка пошкоджена. Оригінальне зображення не змінено.</string>
     <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>
@@ -63,6 +63,7 @@
     <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
     <string name="message_image_not_supported">Цей формат зображень не підтримується</string>
     <string name="message_shared_image_not_opened">Інше зображення ще відкривалося, тому надіслане не відкрито</string>
+    <string name="message_shared_image_not_opened_over_draft">Спочатку відновіть або видаліть збережену копію, потім надішліть зображення знову</string>
     <string name="message_template_not_saved">Не вдалося зберегти шаблон</string>
     <string name="message_template_not_renamed">Не вдалося перейменувати шаблон</string>
     <string name="message_template_not_deleted">Не вдалося видалити шаблон</string>
@@ -130,9 +131,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Перевірка шарів шаблону</string>
     <string name="history_show_hidden">Показ прихованих шарів</string>
-    <string name="close_title">Закрити без експорту?</string>
-    <string name="close_body_empty">Зміни буде втрачено. Оригінальне зображення не зміниться.</string>
-    <string name="close_keep">Продовжити</string>
     <string name="editor_failed_title">Не вдалося відкрити зображення</string>
     <string name="editor_failed_not_found">Збереженої копії більше немає. Відкрийте зображення знову.</string>
     <string name="editor_failed_damaged">Збережена копія пошкоджена. Оригінальне зображення не змінено.</string>
@@ -187,12 +185,6 @@
         <item quantity="few">Показано %d шари</item>
         <item quantity="many">Показано %d шарів</item>
         <item quantity="other">Показано %d шару</item>
-    </plurals>
-    <plurals name="close_body">
-        <item quantity="one">%d шар цензури буде втрачено. Оригінальне зображення не зміниться.</item>
-        <item quantity="few">%d шари цензури буде втрачено. Оригінальне зображення не зміниться.</item>
-        <item quantity="many">%d шарів цензури буде втрачено. Оригінальне зображення не зміниться.</item>
-        <item quantity="other">%d шару цензури буде втрачено. Оригінальне зображення не зміниться.</item>
     </plurals>
     <string name="style_title">Стиль цензури</string>
     <string name="style_name_solid">Заливка</string>

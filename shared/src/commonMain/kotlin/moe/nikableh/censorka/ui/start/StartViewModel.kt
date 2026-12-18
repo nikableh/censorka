@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,7 @@ import moe.nikableh.censorka.data.image.OpenFailure
 import moe.nikableh.censorka.data.image.OpenResult
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -46,7 +48,7 @@ class StartViewModel(
 
     val uiState: StateFlow<StartUiState> =
         combine(
-            combine(clipboardHasImage, drafts.status.mapLatest { it.toCard() }, ::Pair),
+            combine(clipboardHasImage, draftCard(), ::Pair),
             userMessage,
             opening,
             crashReports.latest,
@@ -65,8 +67,8 @@ class StartViewModel(
         }.onStart { startChecks() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     /**
-     * Open image, Paste and a share intent all end here with a content URI. The image replaces any draft that was
-     * there, and the editor opens once its copy is saved.
+     * Open image and Paste end here with a content URI, and a share once [onImageShared] lets it through. The image
+     * replaces any draft that was there, and the editor opens once its copy is saved.
      */
     fun onImageChosen(uri: String) {
         // Open image and Paste are unavailable meanwhile, so only a share gets here
@@ -85,6 +87,20 @@ class StartViewModel(
                     opening.value = Opening.Idle
                     userMessage.value = UserMessage(result.reason.toMessageKey(), kind = MessageKind.Sticky)
                 }
+            }
+        }
+    }
+
+    /**
+     * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
+     * not in sight, so it never replaces a draft the card offers.
+     */
+    fun onImageShared(uri: String) {
+        viewModelScope.launch {
+            if (drafts.status.first() is DraftStatus.Restorable) {
+                userMessage.value = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
+            } else {
+                onImageChosen(uri)
             }
         }
     }
@@ -166,16 +182,26 @@ class StartViewModel(
             OpenFailure.DraftNotDeleted -> MessageKey.DraftNotDeleted
         }
 
-    private suspend fun DraftStatus.toCard(): DraftCard? =
+    // The status stays equal while a restored draft keeps its layer count, and the file can lag behind the draft in
+    // memory, so the card follows that draft whenever there is one. Back after such an edit then shows its last step
+    private fun draftCard(): Flow<DraftCard?> =
+        combine(drafts.status, autosaver.draft, ::Pair).mapLatest { (status, live) -> status.toCard(live) }
+
+    private suspend fun DraftStatus.toCard(live: Draft?): DraftCard? =
         when (this) {
             DraftStatus.None -> {
                 null
             }
 
             is DraftStatus.Restorable -> {
+                val draft = live ?: drafts.load()
                 DraftCard.Restore(
-                    layerCount,
-                    drafts.load()?.let { DraftPreview(it.history.document, drafts.sourcePath) },
+                    draft
+                        ?.history
+                        ?.document
+                        ?.layers
+                        ?.size ?: layerCount,
+                    draft?.let { DraftPreview(it.history.document, drafts.sourcePath) },
                 )
             }
 

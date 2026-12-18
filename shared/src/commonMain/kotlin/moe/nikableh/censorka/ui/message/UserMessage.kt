@@ -44,6 +44,9 @@ enum class MessageKey {
     /** A share arrived while another image was still opening, so it was not opened. */
     SharedImageNotOpened,
 
+    /** A share arrived while the start screen offered a draft to restore, so it was not opened over it. */
+    SharedImageNotOpenedOverDraft,
+
     /** Save as template failed to write `templates.json`. */
     TemplateNotSaved,
     TemplateNotRenamed,

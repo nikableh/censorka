@@ -37,7 +37,6 @@ import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.currentWindowLayout
-import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
@@ -45,8 +44,8 @@ import moe.nikableh.censorka.ui.export.EditorRequest
 import moe.nikableh.censorka.ui.message.MessageKey
 
 /**
- * [leaveRequested] is set while a share waits for the editor to close. The editor then runs its close step as back
- * does, and calls [onLeaveRequestDrop] when the user keeps the image or the draft cannot be deleted.
+ * [leaveRequested] is set while a share waits for the editor to leave. The editor then leaves as back does, and calls
+ * [onLeaveRequestDrop] when the draft cannot be deleted.
  *
  * [editorRequest] is Show or Review from Export. The editor applies it once it is ready and calls
  * [onEditorRequestConsume].
@@ -192,7 +191,7 @@ fun EditorRoute(
     val layout = currentWindowLayout()
     val currentLayout by rememberUpdatedState(layout)
 
-    // Closing always goes through the ViewModel, even with nothing to confirm, because it deletes the draft
+    // Leaving always goes through the ViewModel, which keeps or deletes the draft first
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = ready != null && !ready.closed,
@@ -277,7 +276,6 @@ fun EditorRoute(
                     viewModel = viewModel,
                     onCompareChange = { comparing = it },
                     onLeave = { currentOnLeave() },
-                    onLeaveRequestDrop = { currentOnLeaveRequestDrop() },
                 )
             },
     )
@@ -288,7 +286,6 @@ internal fun editorActions(
     viewModel: EditorViewModel,
     onCompareChange: (Boolean) -> Unit,
     onLeave: () -> Unit,
-    onLeaveRequestDrop: () -> Unit,
 ): EditorActions =
     EditorActions(
         onCloseClick = viewModel::onCloseClicked,
@@ -299,14 +296,7 @@ internal fun editorActions(
         onHistoryStepClick = viewModel::onHistoryStepClicked,
         onSheetDismiss = viewModel::onSheetDismissed,
         onSnapToLayersClick = viewModel::onSnapToLayersToggled,
-        onCloseConfirm = viewModel::onCloseConfirmed,
-        onDialogDismiss = {
-            // Keeping the image turns down a share that was waiting for it to close
-            if ((viewModel.uiState.value as? EditorUiState.Ready)?.dialog is EditorDialog.CloseConfirm) {
-                onLeaveRequestDrop()
-            }
-            viewModel.onDialogDismissed()
-        },
+        onDialogDismiss = viewModel::onDialogDismissed,
         onUserMessageShown = viewModel::onUserMessageShown,
         onUserMessageAction = viewModel::onUserMessageActionClicked,
         onCompareChange = onCompareChange,

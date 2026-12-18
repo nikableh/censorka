@@ -90,7 +90,7 @@ class EditorTemplateCropTest {
                 val state by viewModel.uiState.collectAsState()
                 val actions =
                     remember {
-                        editorActions(viewModel, {}, {}, {}).let { bound ->
+                        editorActions(viewModel, {}, {}).let { bound ->
                             bound.copy(
                                 crop =
                                     bound.crop.copy(onRectChange = {
