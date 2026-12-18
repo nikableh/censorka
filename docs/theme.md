@@ -66,7 +66,7 @@ The same in both themes, because the photo under them does not change with the t
 | inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
 | mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
-| paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
+| paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
@@ -427,7 +427,7 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | C9 | #690005 on the Show button (dark) | `color.errorContainer` (#93000A) | value | exportPage warning banner | Export | 1 |
 | C10 | rgba(0,0,0,0.62) outside the crop | `overlay.mask` | value | 12 Crop and straighten, crop frame box-shadow | Crop | 2 |
 | C11 | rgba(18,20,14,0.82) Original pill | `overlay.pill` | value | 17 Hold to compare | Compare | 2 |
-| C12 | rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge | `overlay.accentFill` | value | selection(), protractor() | RulerSnap, SelectEdit | 4 |
+| C12 | rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge | none, `overlay.accentFill` was removed on 2026-12-18 with the live selection | value | selection(), protractor() | RulerSnap, SelectEdit | 4 |
 | C13 | rgba(255,255,255,0.8) minor ruler ticks | `overlay.paperStrong` | value | ruler() | RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SnapLayers |  |
 | C14 | rgba(0,0,0,0.16) loupe pixel grid | `overlay.inkFaint` | value | 34 Eyedropper loupe | Eyedropper |  |
 | C15 | Other rgba overlays on the photo (0.3, 0.62, 0.86 ink; 0.16, 0.45, 0.9 white) | `overlay.inkSoft`, `overlay.mask`, `overlay.pill`, `overlay.paperFaint`, `overlay.paperSoft`, `overlay.paperStrong` | name only | touchAt, ruler(), Eyedropper readout, Crop thirds | see helpers |  |

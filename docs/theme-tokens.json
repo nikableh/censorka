@@ -253,7 +253,7 @@
     "paper": {
       "value": "#FFFFFF",
       "gen": "hard-coded",
-      "use": "Dashes round an area being drawn, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches"
+      "use": "Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches"
     },
     "paperStrong": {
       "value": "rgba(255,255,255,0.9)",
@@ -1552,7 +1552,7 @@
       "id": "C12",
       "area": "colour",
       "from": "rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge",
-      "to": "{overlay.accentFill}",
+      "to": "none, overlay.accentFill was removed on 2026-12-18 with the live selection",
       "change": "value",
       "where": "selection(), protractor()",
       "match": [
