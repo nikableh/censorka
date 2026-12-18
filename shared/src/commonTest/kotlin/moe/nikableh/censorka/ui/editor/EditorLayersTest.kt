@@ -112,7 +112,7 @@ class EditorLayersTest {
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
-        viewModel.onToolSelected(EditorTool.Select)
+        viewModel.onToolSelected(EditorTool.Pointer)
         advanceUntilIdle()
         return Editor(viewModel, drafts)
     }
@@ -169,38 +169,62 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aTapNeedsTheSelectToolAndALongPressWorksWithTheBrush() =
+    fun onlyThePointerSelectsLayers() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onToolSelected(EditorTool.Brush)
-            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
-            advanceUntilIdle()
-            assertNull(editor.selected())
-
-            editor.viewModel.onImageLongPressed(Point(230f, 140f), viewScale = 1f)
-            advanceUntilIdle()
-            assertEquals(three, editor.selected()?.id)
-            editor.viewModel.onImageLongPressed(Point(900f, 700f), viewScale = 1f)
-            advanceUntilIdle()
-            assertEquals(three, editor.selected()?.id, "A long press on nothing keeps the selection")
-
-            // A new stroke goes back to the brush's options row
-            editor.viewModel.onStrokeDrawn(listOf(Point(600f, 600f), Point(700f, 600f)), viewScale = 1f)
-            advanceUntilIdle()
-            assertNull(editor.selected())
-        }
-
-    @Test
-    fun withNoToolAPressHoldsToCompareAndSelectsNothing() =
-        runTest(dispatcher) {
-            val editor = editor()
+            for (tool in listOf(EditorTool.Brush, EditorTool.Select)) {
+                editor.viewModel.onToolSelected(tool)
+                editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+                advanceUntilIdle()
+                assertNull(editor.selected(), "$tool selected a layer")
+            }
             editor.viewModel.onToolSelected(EditorTool.Select)
             advanceUntilIdle()
             assertEquals(EditorTool.None, editor.ready().tool)
-            editor.viewModel.onImageLongPressed(Point(230f, 140f), viewScale = 1f)
             editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
             advanceUntilIdle()
-            assertNull(editor.selected())
+            assertNull(editor.selected(), "With no tool a press holds to compare")
+        }
+
+    @Test
+    fun leavingThePointerDropsTheSelectedLayerWithoutAStep() =
+        runTest(dispatcher) {
+            for (tool in listOf(EditorTool.Brush, EditorTool.Select, EditorTool.Pointer)) {
+                val editor = editor()
+                editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+                advanceUntilIdle()
+                assertEquals(three, editor.selected()?.id)
+                editor.viewModel.onToolSelected(tool)
+                advanceUntilIdle()
+                assertNull(editor.selected(), "Picking $tool kept the layer")
+                assertEquals(0, editor.drafts.saved.size)
+            }
+        }
+
+    @Test
+    fun aLayerPickedInTheSheetPicksThePointer() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onLayerSelected(two)
+            advanceUntilIdle()
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(two, editor.selected()?.id)
+        }
+
+    @Test
+    fun undoKeepsTheSelectedLayerWithThePointer() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+            editor.viewModel.onLayerChanged(three, small.translated(Point(30f, 40f)))
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id)
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id)
         }
 
     @Test

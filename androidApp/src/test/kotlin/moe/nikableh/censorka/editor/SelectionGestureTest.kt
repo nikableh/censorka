@@ -47,8 +47,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The Select tool and layer gestures against a stand-in for the ViewModel that keeps the state the way it does: a
- * drawn selection, Fill, a tap on a layer, a drag of the selected layer and a long press on a nudge arrow.
+ * The Select and Pointer tools against a stand-in for the ViewModel that keeps the state the way it does: a drawn
+ * selection, Fill, a tap on a layer, a drag of the selected layer, the brush and Select leaving layers alone and a long
+ * press on a nudge arrow.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,6 +62,7 @@ class SelectionGestureTest {
 
     private fun show(
         initial: EditorUiState.Ready,
+        viewState: CanvasViewState = CanvasViewState(),
         actions: (get: () -> EditorUiState.Ready, set: (EditorUiState.Ready) -> Unit) -> EditorActions,
     ) {
         var state by mutableStateOf(initial)
@@ -70,7 +72,7 @@ class SelectionGestureTest {
                 // The frames' status bar, so the image sits where the screenshot tests and frames put it
                 Column {
                     Spacer(Modifier.height(Sizes.statusBarInset))
-                    EditorScreen(state = state, images = null, comparing = false, viewState = CanvasViewState(), actions = editorActions)
+                    EditorScreen(state = state, images = null, comparing = false, viewState = viewState, actions = editorActions)
                 }
             }
         }
@@ -121,10 +123,46 @@ class SelectionGestureTest {
     }
 
     @Test
-    fun tapWithSelectReachesTheLayerUnderIt() {
+    fun aLiveSelectionHidesTheShapesUntilItIsDropped() {
+        val rectangle = context.getString(R.string.shape_rectangle).capitalized()
+        val deselect = context.getString(R.string.selection_deselect)
+        var deselects = 0
+        show(EditorFixtures.ready(EditorFixtures.empty, tool = EditorTool.Select)) { get, set ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onSelectionDraw = { primitive ->
+                            val parts = listOf(RegionPart(CombineOp.Add, primitive))
+                            set(get().copy(selection = get().selection.copy(parts = parts, fill = Availability.Available)))
+                        },
+                        onDeselectClick = {
+                            deselects++
+                            set(get().copy(selection = SelectionState()))
+                        },
+                    ),
+            )
+        }
+        compose.onNodeWithContentDescription(rectangle).assertExists()
+        compose.onNodeWithContentDescription(deselect).assertDoesNotExist()
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(60f to 200f)))
+            repeat(10) { moveBy(0, Offset(30f, 20f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(rectangle).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.selection_fill)).assertExists()
+        compose.onNodeWithContentDescription(deselect).performClick()
+        compose.waitForIdle()
+        assertEquals(1, deselects)
+        compose.onNodeWithContentDescription(rectangle).assertExists()
+    }
+
+    @Test
+    fun tapWithThePointerReachesTheLayerUnderIt() {
         val history = EditorFixtures.fiveLayers
         val taps = mutableListOf<Pair<Point, Float>>()
-        show(EditorFixtures.ready(history, tool = EditorTool.Select)) { _, _ ->
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer)) { _, _ ->
             EditorActions(selection = SelectionActions(onImageTap = { point, scale -> taps += point to scale }))
         }
         compose.onRoot().performTouchInput { click(dp(onBar(STROKE_3))) }
@@ -139,7 +177,7 @@ class SelectionGestureTest {
         val document = history.document
         val id = document.layers[2].id
         val changes = mutableListOf<Pair<LayerId, LayerShape>>()
-        show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
             EditorActions(selection = SelectionActions(onLayerChange = { layer, shape -> changes += layer to shape }))
         }
         compose.onRoot().performTouchInput {
@@ -158,19 +196,75 @@ class SelectionGestureTest {
     }
 
     @Test
-    fun draggingALockedLayerShowsWhyOnceWithSelect() = lockedDragShowsWhy(EditorTool.Select)
+    fun withThePointerADragOffTheSelectedLayerPans() {
+        val history = EditorFixtures.fiveLayers
+        val document = history.document
+        val edits = mutableListOf<String>()
+        val viewState = CanvasViewState()
+        val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection), viewState) { _, _ ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onLayerChange = { _, _ -> edits += "layer" },
+                        onImageTap = { _, _ -> edits += "tap" },
+                    ),
+            )
+        }
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(300f to 60f)))
+            repeat(10) { moveBy(0, Offset(0f, 15f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertTrue(edits.isEmpty())
+        assertTrue(viewState.pan.y > 100f)
+    }
 
     @Test
-    fun draggingALockedLayerShowsWhyOnceWithTheBrush() = lockedDragShowsWhy(EditorTool.Brush)
+    fun theBrushNeitherSelectsNorMovesALayer() = otherToolsLeaveLayersAlone(EditorTool.Brush)
 
-    private fun lockedDragShowsWhy(tool: EditorTool) {
+    @Test
+    fun selectNeitherSelectsNorMovesALayer() = otherToolsLeaveLayersAlone(EditorTool.Select)
+
+    /** Even with a layer selected, which the ViewModel never leaves under these tools, the canvas does not edit it. */
+    private fun otherToolsLeaveLayersAlone(tool: EditorTool) {
+        val history = EditorFixtures.fiveLayers
+        val document = history.document
+        val edits = mutableListOf<String>()
+        val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
+        show(EditorFixtures.ready(history, tool = tool, selection = selection)) { _, _ ->
+            EditorActions(
+                onStrokeDrawn = { _, _ -> edits += "stroke" },
+                selection =
+                    SelectionActions(
+                        onSelectionDraw = { edits += "selection" },
+                        onLayerChange = { _, _ -> edits += "layer" },
+                    ),
+            )
+        }
+        compose.onRoot().performTouchInput {
+            down(0, dp(onBar(STROKE_3)))
+            repeat(10) { moveBy(0, Offset(15f, 15f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "selection"), edits)
+        edits.clear()
+
+        holdThenDrag(onBar(STROKE_3), step = Offset(15f, 15f))
+        assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "selection"), edits)
+    }
+
+    @Test
+    fun draggingALockedLayerShowsWhyOnce() {
         val id =
             EditorFixtures.fiveLayers.document.layers[2]
                 .id
         val document = EditorFixtures.fiveLayers.document.updateLayer(id) { it.copy(locked = true) }
         val edits = mutableListOf<String>()
         val selection = EditorFixtures.layerSelection(document, id)
-        show(EditorFixtures.ready(History.start(document), tool = tool, selection = selection)) { _, _ ->
+        show(EditorFixtures.ready(History.start(document), tool = EditorTool.Pointer, selection = selection)) { _, _ ->
             EditorActions(
                 onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =
@@ -178,7 +272,6 @@ class SelectionGestureTest {
                         onSelectionDraw = { edits += "selection" },
                         onLayerChange = { _, _ -> edits += "layer" },
                         onImageTap = { _, _ -> edits += "tap" },
-                        onImageLongPress = { _, _ -> edits += "long press" },
                     ),
             )
         }
@@ -186,13 +279,7 @@ class SelectionGestureTest {
         compose.onRoot().performTouchInput { click(dp(onBar(STROKE_3))) }
         compose.waitForIdle()
         compose.onNodeWithText(text).assertDoesNotExist()
-        assertEquals(if (tool == EditorTool.Select) listOf("tap") else emptyList(), edits)
-        edits.clear()
-
-        compose.onRoot().performTouchInput { longClick(dp(onBar(STROKE_3))) }
-        compose.waitForIdle()
-        compose.onNodeWithText(text).assertDoesNotExist()
-        assertEquals(listOf("long press"), edits)
+        assertEquals(listOf("tap"), edits)
         edits.clear()
 
         repeat(2) {
@@ -213,18 +300,10 @@ class SelectionGestureTest {
         val document = history.document
         val id = document.layers[2].id
         val changes = mutableListOf<LayerId>()
-        var longPresses = 0
-        show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
-            EditorActions(
-                selection =
-                    SelectionActions(
-                        onLayerChange = { layer, _ -> changes += layer },
-                        onImageLongPress = { _, _ -> longPresses++ },
-                    ),
-            )
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { layer, _ -> changes += layer }))
         }
         holdThenDrag(onBar(STROKE_3))
-        assertEquals(0, longPresses)
         assertEquals(listOf(id), changes)
     }
 
@@ -234,27 +313,22 @@ class SelectionGestureTest {
         val centre = EditorFixtures.paper(STROKE_3.first, STROKE_3.second)
         val parts = listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(centre, 120f, 60f, 0f)))
         val changes = mutableListOf<List<RegionPart>>()
-        var longPresses = 0
         show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = SelectionState(parts = parts))) { _, _ ->
-            EditorActions(
-                selection =
-                    SelectionActions(
-                        onSelectionChange = { changes += it },
-                        onImageLongPress = { _, _ -> longPresses++ },
-                    ),
-            )
+            EditorActions(selection = SelectionActions(onSelectionChange = { changes += it }))
         }
         holdThenDrag(onBar(STROKE_3))
-        assertEquals(0, longPresses)
         assertEquals(1, changes.size)
     }
 
-    /** A finger held still past the long press timeout on [at], then dragged 50 dp down and lifted. */
-    private fun holdThenDrag(at: Pair<Float, Float>) {
+    /** A finger held still past the long press timeout on [at], then moved ten [step]s, 50 dp down by default, and lifted. */
+    private fun holdThenDrag(
+        at: Pair<Float, Float>,
+        step: Offset = Offset(0f, 15f),
+    ) {
         compose.onRoot().performTouchInput { down(0, dp(at)) }
         compose.mainClock.advanceTimeBy(HOLD_MILLIS)
         compose.onRoot().performTouchInput {
-            repeat(10) { moveBy(0, Offset(0f, 15f)) }
+            repeat(10) { moveBy(0, step) }
             up(0)
         }
         compose.waitForIdle()
@@ -266,7 +340,7 @@ class SelectionGestureTest {
         val document = history.document
         val nudges = mutableListOf<Point>()
         val selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true)
-        show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = selection)) { _, _ ->
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
             EditorActions(layers = LayerActions(onNudge = { nudges += it }))
         }
         val left = compose.onNodeWithContentDescription(context.getString(R.string.adjust_left))

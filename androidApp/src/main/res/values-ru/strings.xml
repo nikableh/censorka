@@ -74,14 +74,17 @@
     <string name="editor_redo">Повторить</string>
     <string name="editor_original">Оригинал</string>
     <string name="editor_view_hint">Перетащите, чтобы сдвинуть, удерживайте, чтобы увидеть оригинал</string>
+    <string name="editor_pointer_hint">Нажмите на слой, чтобы выбрать его</string>
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
     <string name="editor_snap">Привязка</string>
     <string name="editor_snap_layers">Слои</string>
-    <string name="editor_snap_layers_description">Привязка к слоям</string>
+    <string name="editor_snap_options">Настройки привязки</string>
+    <string name="editor_snap_step">Шаг</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>
+    <string name="editor_tool_pointer">Правка слоёв</string>
     <string name="editor_ruler">Линейка</string>
     <string name="editor_crop">Обрезка и выравнивание</string>
     <string name="editor_style_button">Стиль цензуры: %1$s</string>
@@ -234,13 +237,6 @@
     <string name="ruler_actions">Действия с линейкой</string>
     <string name="ruler_type_angle">Ввести угол</string>
     <string name="ruler_reset">Сбросить линейку</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Шаг угла %d градус, открыть настройки привязки</item>
-        <item quantity="few">Шаг угла %d градуса, открыть настройки привязки</item>
-        <item quantity="many">Шаг угла %d градусов, открыть настройки привязки</item>
-        <item quantity="other">Шаг угла %d градуса, открыть настройки привязки</item>
-    </plurals>
-    <string name="snap_angle_off_description">Привязка угла выключена, открыть настройки привязки</string>
     <string name="snap_off">Выкл.</string>
     <string name="match_angle">Угол по линии</string>
     <string name="match_angle_hint">Проведите вдоль строки текста</string>
@@ -249,9 +245,7 @@
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
-    <string name="selection_new">Новое</string>
-    <string name="selection_add">Добавить</string>
-    <string name="selection_subtract">Вычесть</string>
+    <string name="selection_deselect">Снять выделение</string>
     <string name="selection_fill">Залить</string>
     <string name="selection_fill_description">Залить: %1$s</string>
     <string name="layer_change_style">Изменить стиль</string>

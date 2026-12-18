@@ -73,14 +73,17 @@
     <string name="editor_redo">Ponovi</string>
     <string name="editor_original">Original</string>
     <string name="editor_view_hint">Prevucite da pomerite, držite da vidite original</string>
+    <string name="editor_pointer_hint">Dodirnite sloj da ga izaberete</string>
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
     <string name="editor_snap">Privlačenje</string>
     <string name="editor_snap_layers">Slojevi</string>
-    <string name="editor_snap_layers_description">Privlačenje uz slojeve</string>
+    <string name="editor_snap_options">Opcije privlačenja</string>
+    <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_brush">Četkica</string>
     <string name="editor_tool_select">Izbor</string>
+    <string name="editor_tool_pointer">Uređivanje slojeva</string>
     <string name="editor_ruler">Lenjir</string>
     <string name="editor_crop">Opsecanje i ispravljanje</string>
     <string name="editor_style_button">Stil cenzure: %1$s</string>
@@ -227,12 +230,6 @@
     <string name="ruler_actions">Radnje lenjira</string>
     <string name="ruler_type_angle">Unesi ugao</string>
     <string name="ruler_reset">Vrati lenjir</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Korak ugla %d stepen, otvori opcije privlačenja</item>
-        <item quantity="few">Korak ugla %d stepena, otvori opcije privlačenja</item>
-        <item quantity="other">Korak ugla %d stepeni, otvori opcije privlačenja</item>
-    </plurals>
-    <string name="snap_angle_off_description">Privlačenje ugla je isključeno, otvori opcije privlačenja</string>
     <string name="snap_off">Isključeno</string>
     <string name="match_angle">Ugao po liniji</string>
     <string name="match_angle_hint">Prevucite duž reda teksta</string>
@@ -241,9 +238,7 @@
     <string name="ruler_angle_field">Ugao</string>
     <string name="ruler_angle_supporting">U odnosu na sliku, od 0 do 359</string>
     <string name="action_set">Postavi</string>
-    <string name="selection_new">Nov</string>
-    <string name="selection_add">Dodaj</string>
-    <string name="selection_subtract">Oduzmi</string>
+    <string name="selection_deselect">Poništi izbor</string>
     <string name="selection_fill">Popuni</string>
     <string name="selection_fill_description">Popuni: %1$s</string>
     <string name="layer_change_style">Promeni stil</string>

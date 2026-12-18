@@ -73,7 +73,6 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.LayerSelection
-import moe.nikableh.censorka.ui.editor.SelectionCombine
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
@@ -137,39 +136,20 @@ private fun ShapeSegments(
 }
 
 /**
- * Frame 9: how the next shape joins and Fill. The shape picker of frame 8 follows Fill in the same row, since the row
- * cannot hold both and the next Add or Subtract part needs a shape.
+ * Frame 9 while a live selection exists: only its own controls, Fill and Deselect. The shape chips come back once it
+ * is gone, so a drag outside it draws a new selection in the shape picked before.
  */
 @Composable
 fun SelectEditRow(
     selection: SelectionState,
     newLayerStyle: RedactionStyle,
-    onCombineSelect: (SelectionCombine) -> Unit,
     onFillClick: () -> Unit,
-    onShapeSelect: (SelectionShape) -> Unit,
+    onDeselectClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OptionsRow(modifier) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-            val options = SelectionCombine.entries
-            options.forEachIndexed { index, option ->
-                val on = option == selection.combine
-                val label = option.label()
-                val availability = if (option == SelectionCombine.Subtract) selection.subtract else Availability.Available
-                OptionSegment(
-                    selected = on,
-                    shape = segmentShape(index, options.lastIndex, on),
-                    description = label,
-                    availability = availability,
-                    onClick = { onCombineSelect(option) },
-                ) {
-                    option.icon()?.let { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(IconSizes.xsmall)) }
-                    Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-            }
-        }
         FillButton(newLayerStyle, selection.fill, onFillClick)
-        ShapeSegments(selection.shape, selection.squareForms, onShapeSelect)
+        RowIconButton(R.drawable.ic_close, stringResource(R.string.selection_deselect), onDeselectClick)
     }
 }
 
@@ -701,24 +681,6 @@ fun SelectionShape.icon(square: Boolean = false): Int =
         SelectionShape.Ellipse -> if (square) R.drawable.ic_shape_circle else R.drawable.ic_shape_ellipse
         SelectionShape.Lasso -> R.drawable.ic_shape_lasso
         SelectionShape.Polygon -> R.drawable.ic_shape_polygon
-    }
-
-@Composable
-private fun SelectionCombine.label(): String =
-    stringResource(
-        when (this) {
-            SelectionCombine.New -> R.string.selection_new
-            SelectionCombine.Add -> R.string.selection_add
-            SelectionCombine.Subtract -> R.string.selection_subtract
-        },
-    )
-
-@DrawableRes
-private fun SelectionCombine.icon(): Int? =
-    when (this) {
-        SelectionCombine.New -> null
-        SelectionCombine.Add -> R.drawable.ic_add
-        SelectionCombine.Subtract -> R.drawable.ic_remove
     }
 
 private const val OPAQUE = 0xFF000000.toInt()

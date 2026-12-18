@@ -227,7 +227,7 @@ class ScreenshotTest(
                 EditorFixtures.ready(
                     history,
                     sheet = EditorSheet.LayerStyle(layer.id),
-                    tool = EditorTool.Select,
+                    tool = EditorTool.Pointer,
                     selection = EditorFixtures.layerSelection(history.document, layer.id),
                     brush = FlatBrush,
                     styleSheet =
@@ -386,7 +386,7 @@ class ScreenshotTest(
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.circleLayer,
-                    tool = EditorTool.Select,
+                    tool = EditorTool.Pointer,
                     selection = EditorFixtures.layerSelection(document, document.layers.last().id),
                 ),
             )
@@ -420,7 +420,7 @@ class ScreenshotTest(
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.fiveLayers,
-                    tool = EditorTool.Select,
+                    tool = EditorTool.Pointer,
                     selection = EditorFixtures.layerSelection(document, document.layers[2].id),
                 ),
             )
@@ -435,7 +435,7 @@ class ScreenshotTest(
                 EditorFixtures
                     .ready(
                         EditorFixtures.fiveLayers,
-                        tool = EditorTool.Select,
+                        tool = EditorTool.Pointer,
                         selection = EditorFixtures.layerSelection(faded, faded.layers[2].id, adjustOpen = true),
                     ).copy(document = faded),
             )
@@ -563,12 +563,7 @@ class ScreenshotTest(
     @Test
     fun editorRulerSnapMenu() =
         shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
-            val label =
-                ApplicationProvider.getApplicationContext<Context>().resources.getQuantityString(
-                    R.plurals.snap_angle_description,
-                    15,
-                    15,
-                )
+            val label = ApplicationProvider.getApplicationContext<Context>().getString(R.string.editor_snap_options)
             compose.onNodeWithContentDescription(label).performClick()
         }
 

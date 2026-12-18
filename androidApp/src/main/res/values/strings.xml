@@ -87,14 +87,17 @@
     <string name="editor_redo">Redo</string>
     <string name="editor_original">Original</string>
     <string name="editor_view_hint">Drag to move, hold to see the original</string>
+    <string name="editor_pointer_hint">Tap a layer to select it</string>
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
     <string name="editor_snap">Snap</string>
     <string name="editor_snap_layers">Layers</string>
-    <string name="editor_snap_layers_description">Snap to layers</string>
+    <string name="editor_snap_options">Snap options</string>
+    <string name="editor_snap_step">Step</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>
+    <string name="editor_tool_pointer">Edit layers</string>
     <string name="editor_ruler">Ruler</string>
     <string name="editor_crop">Crop and straighten</string>
     <string name="editor_style_button">Redaction style, %1$s</string>
@@ -238,11 +241,6 @@
     <string name="ruler_actions">Ruler actions</string>
     <string name="ruler_type_angle">Type angle</string>
     <string name="ruler_reset">Reset ruler</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Snap angle, %d degree, open snap options</item>
-        <item quantity="other">Snap angle, %d degrees, open snap options</item>
-    </plurals>
-    <string name="snap_angle_off_description">Snap angle off, open snap options</string>
     <string name="snap_off">Off</string>
     <string name="match_angle">Match angle</string>
     <string name="match_angle_hint">Drag along a line of text</string>
@@ -251,9 +249,7 @@
     <string name="ruler_angle_field">Angle</string>
     <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
-    <string name="selection_new">New</string>
-    <string name="selection_add">Add</string>
-    <string name="selection_subtract">Subtract</string>
+    <string name="selection_deselect">Deselect</string>
     <string name="selection_fill">Fill</string>
     <string name="selection_fill_description">Fill with %1$s</string>
     <string name="layer_change_style">Change style</string>

@@ -34,7 +34,7 @@ Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` s
 | onSurfaceMuted | #5F6257 | #9DA093 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #A9AC9F | #6F7267 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
-| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, snap step menu divider, light theme hairline |  |
+| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline |  |
 | primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
@@ -105,7 +105,7 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions | Own style between bodyMedium and bodySmall for dense sheet rows |
 | bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards | Tracking 0 instead of 0.4 |
 | labelLarge | 14 / 20 | 600 | 0.1 | labelLarge | Chips, segmented buttons, section headers, slider and value labels | 600 instead of 500, our chips are 44 dp and need the weight |
-| labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Snap group label, Original pill |  |
+| labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Original pill |  |
 | labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history | 12 sp at 650 instead of 11 sp at 500 |
 | monoSmall | 13 / 20, mono | 500 | 0 | ext.monoSmall | Zoom chip with the zoom and the view angle, eyedropper hex readout, X Y W H in the adjust panel |  |
 | monoMedium | 14 / 20, mono | 500 | 0 | ext.monoMedium | Values next to labels (60%, 5%, 90), adjust step, commit hash |  |
@@ -125,7 +125,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | extraSmall | 4 | extraSmall | Text field, tooltip, inner corners of settings groups |  |
 | small | 8 | small | Snackbar, inner corners of segmented groups, document thumbnails |  |
 | medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card |  |
-| chip | 14 | ext.chip | Chips, the Snap group outline, stepper and move keys, layer pill | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
+| chip | 14 | ext.chip | Chips, stepper and move keys, layer pill | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
 | large | 16 | large | Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool and pressed ruler button, lead tile in start cards |  |
 | largeIncreased | 20 | largeIncreased | Menus, banners, square export actions, ends of settings groups, redaction style button |  |
 | panel | 24 | ext.panel | Style cards, adjust panel, Export cards | Own token: large 16 plus 8 padding, so inner tiles stay concentric |
@@ -140,8 +140,8 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | Step | Use |
 |---|---|
 | 0 |  |
-| 2 | Gap between segments and between grouped list items |
-| 4 | Gap between toolbar items, between rows in a sheet and between crop ratio chips, gap before the form dots |
+| 2 | Gap between segments, between grouped list items and between toolbar items |
+| 4 | Gap between rows in a sheet and between crop ratio chips, gap before the form dots |
 | 6 | Editor top bar gap, options row gap for the layer row, slider gap, gap inside segments |
 | 8 | Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size |
 | 10 | Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips |
@@ -171,7 +171,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 |---|---|---|
 | xsmall | 18 | Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
 | small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards |
-| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the snap step menu |
+| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps |
 | large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
 
 Icon stroke 2, check marks 2.5.
@@ -210,7 +210,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 <!-- elevation:start -->
 | Token | Light | Dark | Compose | Use |
 |---|---|---|---|---|
-| level1 | 0 1px 3px rgba(0,0,0,0.3) | none | 1 dp | Round editor buttons, the zoom chip, option chips, the Snap group and the view hint in light theme |
+| level1 | 0 1px 3px rgba(0,0,0,0.3) | none | 1 dp | Round editor buttons, the zoom chip, option chips and the view hint in light theme |
 | level2 | 0 4px 12px rgba(0,0,0,0.3) | 0 4px 12px rgba(0,0,0,0.3) | 3 dp | Snap readout while turning the ruler |
 | level3 | 0 6px 16px rgba(0,0,0,0.4) | 0 6px 16px rgba(0,0,0,0.4) | 6 dp | Floating toolbar and the redaction style button. The snackbar gets the same 6 dp from Material's default |
 | level4 | 0 8px 24px rgba(0,0,0,0.25) | 0 8px 24px rgba(0,0,0,0.5) | 8 dp | Menus, adjust panel, strips, dialogs |
@@ -256,7 +256,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | squareAction | size: `size.row`; shape: `shape.largeIncreased`; container: `color.secondaryContainer`; icon: `icon.large`; use: Share and copy next to Save copy; hitArea: `size.touchTarget` |
 | topBarButton | height: `size.controlLarge`; width: 80; shape: `shape.full`; label: `typography.labelLargeEmphasized`; use: Export, Apply, Reset in 48 dp bars |
 | segmented | height: `size.controlLarge`; heightInOptionsRow: `size.control`; gap: `spacing.2`; paddingX: `spacing.14`; iconGap: `spacing.6`; outerShape: `shape.full`; innerShape: `shape.small`; selectedShape: `shape.full`; container: `color.surfaceContainerHighest`; selected: `color.primary` with `color.onPrimary`; label: `typography.labelLarge`; hitArea: `size.touchTarget` |
-| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.4`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: 64 by 48, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, margin 0 `spacing.6` |
+| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone |
 | styleButton | size: `size.bar`; shape: `shape.largeIncreased`; container: `color.tertiaryFixed`; elevation: `elevation.level3`; glyph: 28, corner a quarter of the glyph size |
 | editorTopBar | y: `layout.editor.topBarY`; height: `size.controlLarge`; gap: `spacing.6`; actionGroup: three 48 dp buttons in one `shape.full` `color.surfaceContainer` pill |
 | zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface` |
@@ -527,6 +527,8 @@ The 13 open questions are closed. Each line gives the decision, the migration ro
 <!-- decisions:end -->
 
 2026-12-18: the tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and the Motion section lists the app's durations and curves.
+
+2026-12-18: the toolbar holds five tools since Pointer joined Brush and Select. The selected tool is a 48 square like the others, and the dividers lose their 6 dp side margins and the gap between items goes from 4 to 2, so the bar and the style button take 346 dp, as wide as the four tools took before. At 64 for the selected tool, 6 dp margins and 4 dp gaps the bar would take 398 dp, wider than the 390 dp canvas. 346 dp fits the 358 dp content width and leaves 7 dp each side on a 360 dp phone, as before. Fitting a 360 dp phone's 328 dp content width would take items under 48 dp. A pressed ruler toggle was already a 48 square in `shape.large`.
 
 Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
 

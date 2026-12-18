@@ -237,12 +237,13 @@ class EditorViewModel(
 
     /**
      * A tap on the picked tool puts it down and leaves [EditorTool.None]. Anything but Select drops the live
-     * selection, which only Select draws. A selected layer stays selected.
+     * selection, which only Select draws, and anything but Pointer drops the selected layer, which only Pointer edits.
      */
     fun onToolSelected(tool: EditorTool) {
         val picked = if (tool == controls.value.tool) EditorTool.None else tool
         controls.update { it.copy(tool = picked) }
         if (picked != EditorTool.Select) clearSelection()
+        if (picked != EditorTool.Pointer) selectLayer(null)
     }
 
     fun onRulerToggled() {
@@ -372,8 +373,6 @@ class EditorViewModel(
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
-        // A long press may have selected a layer with the brush, and drawing goes back to the brush's options row
-        selectLayer(null)
     }
 
     /**
@@ -549,40 +548,26 @@ class EditorViewModel(
     // Layers on the image, frames 10 and 19
 
     /**
-     * A tap on the image with the Select tool, at [point] in source image pixels, with [viewScale] dp per image pixel.
-     * It selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and drops the live
-     * selection. A tap that hits nothing drops both. The app does not call this while the Polygon shape is placing
-     * corners, since those taps belong to the polygon.
+     * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it
+     * selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and a tap that hits
+     * nothing clears the layer selection. With Select it drops the live selection. The app does not call this while
+     * the Polygon shape is placing corners, since those taps belong to the polygon.
      */
     fun onImageTapped(
         point: Point,
         viewScale: Float,
     ) {
-        if (controls.value.tool != EditorTool.Select) return
+        val tool = controls.value.tool
+        if (tool != EditorTool.Select && tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
-        val hit = hitTest(document, point, hitSlop(viewScale))
-        if (hit == null) {
+        if (tool == EditorTool.Select) {
             clearSelection()
-            selectLayer(null)
         } else {
-            selectLayer(hit)
+            selectLayer(hitTest(document, point, hitSlop(viewScale)))
         }
     }
 
-    /**
-     * A long press with Brush or Select selects the layer under the finger as [onImageTapped] does. A miss changes
-     * nothing. With no tool a press holds to compare, so it selects nothing.
-     */
-    fun onImageLongPressed(
-        point: Point,
-        viewScale: Float,
-    ) {
-        if (controls.value.tool == EditorTool.None) return
-        val document = tappableDocument(point) ?: return
-        hitTest(document, point, hitSlop(viewScale))?.let(::selectLayer)
-    }
-
-    /** Selects a layer, for example from its row. Null clears the layer selection. */
+    /** Selects a layer, for example from its row, which picks Pointer. Null clears the layer selection. */
     fun onLayerSelected(id: LayerId?) {
         if (id != null && openDraft()?.history?.document?.layer(id) == null) return
         selectLayer(id)
@@ -963,7 +948,7 @@ class EditorViewModel(
 
     private fun canEdit(): Boolean = !controls.value.closing && openDraft() != null
 
-    /** Taps and long presses on the image do nothing while crop is open or match angle waits for its points. */
+    /** Taps on the image do nothing while crop is open or match angle waits for its points. */
     private fun tappableDocument(point: Point): Document? {
         val controls = controls.value
         if (!canEdit() || !point.isFinite || controls.crop != null || controls.ruler.matchingAngle) return null
@@ -972,7 +957,10 @@ class EditorViewModel(
 
     private fun hitSlop(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) HIT_SLOP_DP / viewScale else 0f
 
-    /** A layer selection and a live selection never exist at once, so selecting a layer drops the live selection. */
+    /**
+     * Only Pointer edits layers, so selecting one picks it. A layer selection and a live selection never exist at
+     * once, so selecting a layer drops the live selection.
+     */
     private fun selectLayer(id: LayerId?) {
         // Beside the image a Change style sheet stays open, and it must not go on changing the layer selected before
         val styled = (controls.value.sheet as? EditorSheet.LayerStyle)?.layerId
@@ -981,8 +969,8 @@ class EditorViewModel(
         controls.update {
             when {
                 id == null -> it.copy(selectedLayer = null, adjustOpen = false)
-                id == it.selectedLayer -> it
-                else -> it.copy(selectedLayer = id, adjustOpen = false)
+                id == it.selectedLayer -> it.copy(tool = EditorTool.Pointer)
+                else -> it.copy(tool = EditorTool.Pointer, selectedLayer = id, adjustOpen = false)
             }
         }
     }

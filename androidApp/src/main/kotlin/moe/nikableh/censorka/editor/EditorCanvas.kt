@@ -44,6 +44,12 @@ enum class CanvasTool {
     /** Draws, moves and resizes the live selection, through [CanvasEdits]. */
     Select,
 
+    /**
+     * Selects a layer on a tap and moves or resizes the selected one through [CanvasEdits]. A drag anywhere else pans
+     * the view once it passes the touch slop, and a held finger does nothing.
+     */
+    Pointer,
+
     /** Frame 38: the finger goes down on one point of a text line and lifts on another. */
     MatchAngle,
 
@@ -70,8 +76,8 @@ sealed interface LivePaint {
 /**
  * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
  * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
- * or handle, or with [CanvasTool.View] pans and, once held still for the long press timeout, holds to compare through
- * [onHold]. A second finger landing drops a stroke, aim, measure or hold. [area] is the rectangle,
+ * or handle, edits a selection or layer through [edits], or with [CanvasTool.View] pans and, once held still for the
+ * long press timeout, holds to compare through [onHold]. A second finger landing drops a stroke, aim, measure or hold. [area] is the rectangle,
  * in this composable's pixels, the image fits into when the view is reset.
  */
 @Composable
@@ -136,13 +142,11 @@ fun EditorCanvas(
                     // The grip and the handle take the finger, so it neither draws nor aims
                     val baseTool = if (hit == RulerHit.Grip || hit == RulerHit.Handle) CanvasTool.None else currentTool
                     val toSource = { at: Offset -> viewState.screenToSource(at, gestureFit, currentImageSize, currentTransform) }
-                    val edits = currentEdits.takeIf { baseTool == CanvasTool.Brush || baseTool == CanvasTool.Select }
+                    val edits = currentEdits.takeIf { baseTool == CanvasTool.Select || baseTool == CanvasTool.Pointer }
                     var drag = edits?.grab(down.position, toSource(down.position))
                     val gestureTool = if (drag != null || baseTool == CanvasTool.Select) CanvasTool.None else baseTool
                     var oneFinger = true
                     var twisting = false
-                    var longPressed = false
-                    var waitingForLongPress = edits != null && drag?.yieldsToLongPress != false
                     var wandered = false
                     var last = down.position
                     var lastChange = down
@@ -159,43 +163,29 @@ fun EditorCanvas(
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
                         CanvasTool.Eyedropper -> toolState.aim(down.position, toSource(down.position).pixel())
                         CanvasTool.MatchAngle -> rulerState.startMatch(toSource(down.position), down.position)
-                        CanvasTool.Select, CanvasTool.None, CanvasTool.View -> Unit
+                        CanvasTool.Select, CanvasTool.Pointer, CanvasTool.None, CanvasTool.View -> Unit
                     }
                     if (hit == RulerHit.Handle) currentRuler?.let { rulerState.startRotate(down.position, it) }
                     try {
                         while (true) {
-                            // A finger held still past the long press timeout selects the layer under it, with any tool, or
-                            // with no tool starts compare
+                            // With no tool, a finger held still past the long press timeout starts compare
                             val waited =
                                 down.uptimeMillis + viewConfiguration.longPressTimeoutMillis - currentEvent.changes.first().uptimeMillis
                             val event =
-                                if ((waitingForLongPress || waitingForHold) && oneFinger && !longPressed) {
+                                if (waitingForHold && oneFinger) {
                                     withTimeoutOrNull(waited.coerceAtLeast(0L)) { awaitPointerEvent() }
                                 } else {
                                     awaitPointerEvent()
                                 }
                             if (event == null) {
-                                if (waitingForHold) {
-                                    waitingForHold = false
-                                    holding = true
-                                    currentOnHold(true)
-                                    continue
-                                }
-                                waitingForLongPress = false
-                                if (edits?.longPress(toSource(down.position)) == true) {
-                                    longPressed = true
-                                    toolState.cancelStroke()
-                                    drag?.cancel()
-                                    drag = null
-                                    editState.clearDrag()
-                                }
+                                waitingForHold = false
+                                holding = true
+                                currentOnHold(true)
                                 continue
                             }
                             event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }
                             val pressed = event.changes.filter { it.pressed }
-                            if (longPressed) {
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
-                            } else if (pressed.size >= 2) {
+                            if (pressed.size >= 2) {
                                 if (oneFinger) {
                                     oneFinger = false
                                     waitingForHold = false
@@ -238,7 +228,6 @@ fun EditorCanvas(
                                     val at = change.position
                                     if ((at - down.position).getDistance() > viewConfiguration.touchSlop) {
                                         wandered = true
-                                        waitingForLongPress = false
                                         waitingForHold = false
                                     }
                                     when {
@@ -278,6 +267,13 @@ fun EditorCanvas(
                                                 last = at
                                             }
                                         }
+
+                                        gestureTool == CanvasTool.Pointer -> {
+                                            if (wandered) {
+                                                viewState.transformBy(Offset.Zero, at - last, 1f, 0f)
+                                                last = at
+                                            }
+                                        }
                                     }
                                     if (hit != RulerHit.None || gestureTool != CanvasTool.None || drag != null) change.consume()
                                 }
@@ -301,7 +297,7 @@ fun EditorCanvas(
                         if (frame != null && !cancelled) rulerState.finishTwist(frame) else rulerState.cancelTwist()
                         return@awaitEachGesture
                     }
-                    if (!oneFinger || longPressed) return@awaitEachGesture
+                    if (!oneFinger) return@awaitEachGesture
                     if (cancelled) {
                         toolState.cancelStroke()
                         toolState.cancelAim()
@@ -336,6 +332,10 @@ fun EditorCanvas(
                         CanvasTool.MatchAngle -> {
                             val measure = rulerState.endMatch()
                             if (measure != null) currentOnMatchFinish(measure.from, measure.to, viewState.screenScale(gestureFit) / density)
+                        }
+
+                        CanvasTool.Pointer -> {
+                            if (!moved) edits?.tap(toSource(down.position))
                         }
 
                         CanvasTool.Select, CanvasTool.None, CanvasTool.View -> {

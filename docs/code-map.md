@@ -12,9 +12,9 @@ Where things are and how a change goes through the code. The reasons are in [arc
 
 ## One edit, from finger to file
 
-1. A gesture runs in Compose state in the app (`CanvasEdits`, `CanvasToolState`, `RulerViewState`). It calls `domain/geometry` itself for snapping and limits, so the finger sees the result. Nothing reaches the ViewModel while it moves. Sliders are the exception and report every move
+1. A gesture runs in Compose state in the app (`CanvasEdits`, `CanvasToolState`, `RulerViewState`). `CanvasEdits` takes the live selection's gestures with Select and the layer gestures with Pointer, the only tool that selects and edits layers. It calls `domain/geometry` itself for snapping and limits, so the finger sees the result. Nothing reaches the ViewModel while it moves. Sliders are the exception and report every move
 2. When it ends, the screen calls one callback in `EditorActions`, and `EditorRoute` passes it to one `EditorViewModel.onXxx()` method
-3. The ViewModel checks the result, without snapping it again, or calls a pure function for a button such as Grow. It records the new `Document` in `History` with a typed `HistoryLabel`. One user action is one step. The Select tool's live selection lives in `History` too, beside each step's document, so drawing, moving, resizing and dropping it are steps as well. View and tool state, such as the selected layer, the tool, the ruler and the new layer style, stays in the ViewModel's `Controls` and never records
+3. The ViewModel checks the result, without snapping it again, or calls a pure function for a button such as Grow. It records the new `Document` in `History` with a typed `HistoryLabel`. One user action is one step. The Select tool's live selection lives in `History` too, beside each step's document, so drawing, moving, resizing and dropping it are steps as well. View and tool state, such as the selected layer, the tool, the ruler and the new layer style, stays in the ViewModel's `Controls` and never records. `selectLayer` and `onToolSelected` keep a selected layer only while Pointer is picked
 4. `Autosaver` holds the one live `Draft` and writes it. The editor and Export both read and change it there
 5. `uiState` is built again from the draft, the editor's controls, the templates and Settings. The Route renders the new document through `PreviewRendering`, one render at a time through `latestRenders`
 6. Export renders the same document at full size through the same `RedactionRenderer`, so the preview and the file cannot disagree
@@ -28,6 +28,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes, `AngleDetent.kt` for the view rotation and the straighten ruler | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
 | A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
+| The Snap chip and its menu, snap to layers and the ruler's step | `SnapChip` in `editor/EditorChrome.kt` | `SnapMenuTest` |
 | Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |
 | A chip with two forms | `FormSwitch` in `editor/FormSwitch.kt` draws the form dots and the slide for Rectangle, Ellipse, 4:3 and 16:9 | `ShapeChipTest`, `AspectChipTest` |
 | How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
