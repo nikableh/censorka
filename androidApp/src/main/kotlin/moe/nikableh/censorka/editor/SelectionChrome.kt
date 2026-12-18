@@ -1,16 +1,6 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -25,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -34,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -68,7 +56,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -140,53 +127,12 @@ private fun ShapeSegments(
                 floating = true,
                 onClick = { onSelect(option) },
             ) {
-                AnimatedContent(
-                    targetState = square,
-                    transitionSpec = { formChange(down = targetState) },
-                    contentAlignment = Alignment.CenterStart,
-                    label = "shape form",
-                ) { form ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s6)) {
-                        Icon(painterResource(option.icon(form)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
-                        if (on) Text(text = option.label(form), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                    }
+                FormSwitch(second = square, twoForms = option.hasSquareForm) { form ->
+                    Icon(painterResource(option.icon(form)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+                    if (on) Text(text = option.label(form), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
-                if (option.hasSquareForm) FormDots(square)
             }
         }
-    }
-}
-
-/**
- * The icon and name move with the lit dot: down and out, the new form in from above, for Square or Circle, and up for
- * the first form. The chip's width follows over the same 200 ms.
- */
-private fun formChange(down: Boolean): ContentTransform {
-    val spec = tween<IntOffset>(FORM_SLIDE_MILLIS, easing = StandardEasing)
-    val fade = tween<Float>(FORM_SLIDE_MILLIS, easing = StandardEasing)
-    val sign = if (down) 1 else -1
-    return ContentTransform(
-        targetContentEnter = slideInVertically(spec) { -sign * it / 2 } + fadeIn(fade),
-        initialContentExit = slideOutVertically(spec) { sign * it / 2 } + fadeOut(fade),
-        sizeTransform = SizeTransform(clip = false) { _, _ -> tween(FORM_SLIDE_MILLIS, easing = StandardEasing) },
-    )
-}
-
-/** Two dots stacked at the end of a Rectangle or Ellipse chip. The lit one slides down for Square or Circle. */
-@Composable
-private fun FormDots(second: Boolean) {
-    val lit =
-        animateDpAsState(
-            targetValue = if (second) Spacing.s4 + Spacing.s2 else Spacing.s0,
-            animationSpec = tween(FORM_SLIDE_MILLIS, easing = StandardEasing),
-            label = "form dot",
-        )
-    val colour = LocalContentColor.current
-    Box {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-            repeat(2) { Box(Modifier.size(Spacing.s4).background(colour.copy(alpha = DIM_DOT_ALPHA), CircleShape)) }
-        }
-        Box(Modifier.offset { IntOffset(0, lit.value.roundToPx()) }.size(Spacing.s4).background(colour, CircleShape))
     }
 }
 
@@ -777,10 +723,3 @@ private fun SelectionCombine.icon(): Int? =
 
 private const val OPAQUE = 0xFF000000.toInt()
 private const val PERCENT = 100
-
-/** Kept equal to motion.formSlide in docs/theme-tokens.json by hand, since the tests cannot read a private value. */
-private const val FORM_SLIDE_MILLIS = 200
-private val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-/** The unlit form dot, as the design draws it. The theme has no token for it. */
-private const val DIM_DOT_ALPHA = 0.3f

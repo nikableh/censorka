@@ -95,7 +95,7 @@ internal class CropMotion {
     private var shown: CropEdit? = null
     private var from = ImageMotion.Rest
     private var fromFrame: ScreenRect? = null
-    private var easing: Easing = TurnEasing
+    private var easing: Easing = StandardEasing
 
     /** 0 at the start of the motion and 1 at rest, linear in time. A new turn or flip gets a new one. */
     var progress: Animatable<Float, AnimationVector1D> = Animatable(1f)
@@ -118,7 +118,7 @@ internal class CropMotion {
         if (area != null && next != null) {
             fromFrame = Snapshot.withoutReadObservation { frame(cropFrameOnScreen(area, before)) }
             from = next
-            easing = if (edit.quarterTurns == before.quarterTurns) FlipEasing else TurnEasing
+            easing = if (edit.quarterTurns == before.quarterTurns) FlipEasing else StandardEasing
             progress = Animatable(0f)
         } else if (!animate || !edit.sameTurnsAndFlips(before)) {
             from = ImageMotion.Rest
@@ -150,12 +150,12 @@ private fun CropEdit.sameTurnsAndFlips(other: CropEdit) =
 
 internal const val TURN_MILLIS = 240
 
-/** Material's standard curve, as the prototype turns the image. */
-internal val TurnEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+/** Material's standard curve, as the prototype turns the image. The form slide of two form chips runs on it too. */
+internal val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /**
  * A flip squeezes the image through zero width halfway, so it needs a curve that is symmetric about the middle. On
- * [TurnEasing] the zero came after about 30 ms and the rest read as a small image growing back.
+ * [StandardEasing] the zero came after about 30 ms and the rest read as a small image growing back.
  */
 internal val FlipEasing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
 
