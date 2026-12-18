@@ -164,7 +164,7 @@ class ThemeTokensTest {
 
     @Test
     fun motion() {
-        // Constants only. Reading shift, backMargin or a curve loads ScreenMotion, whose Path needs Robolectric
+        // Constants only. The rest loads the Path in ScreenMotion, so ScreenMotionThemeTokensTest checks it under Robolectric
         val screen = group("motion.screen")
         assertEquals(screen.double("moveMillis"), ScreenMotion.MOVE_MILLIS.toDouble(), 0.0)
         assertEquals(screen.double("openFadeDelayMillis"), ScreenMotion.OPEN_FADE_DELAY_MILLIS.toDouble(), 0.0)

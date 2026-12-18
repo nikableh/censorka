@@ -671,7 +671,7 @@
     "topAppBar": {
       "height": 108,
       "padding": "44 16 0 4",
-      "note": "44 status bar plus 64 bar"
+      "note": "44 status bar plus 64 bar. The app does not read this value. Pages draw a {size.bar} bar under the real status bar inset, and the start screen works from {size.statusBarInset} and {size.bar}"
     },
     "snackbar": {
       "sideInset": 20,
@@ -681,7 +681,8 @@
       "screenMargin": "Editor chrome, settings and About lists, Export, start screen",
       "pageMargin": "Bottom sheets and snackbar sides only",
       "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush, history and template sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
-      "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window"
+      "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
+      "editor.bottomInset": "Below the toolbar. The app takes it from {size.bottomInset} or the navigation bar, whichever is taller, and does not read this value"
     },
     "start": {
       "headerY": 44,
@@ -868,7 +869,7 @@
       "elevation": "{elevation.level4} plus {elevation.edge}",
       "item": "{size.controlLarge}, {shape.medium}, padding 0 {spacing.12}, icon gap {spacing.14}, {typography.bodyLarge}",
       "room": "{oneOffSizes.menuShadowRoom} of clear room on each side inside its popup",
-      "note": "EditorMenu in editor/EditorMenu.kt draws every menu: the surface at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider and the template menu width, both fixed"
+      "note": "EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider and the template menu width, both fixed"
     },
     "dialog": {
       "width": 328,
@@ -1036,7 +1037,7 @@
       "shadowBlur": 24,
       "shadowColor": "rgba(0,0,0,0.5)",
       "elevation": "{elevation.overlay}",
-      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies: for a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt)"
+      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt)"
     },
     "ruler": {
       "height": "{size.bar}",
@@ -1060,7 +1061,7 @@
       "majorSpacing": "{components.ruler.majorSpacing}",
       "tickWidth": "{stroke.hairline} {color.outline} minor, {stroke.regular} {color.onSurface} major",
       "marker": "as wide as the slider handle, full height, {shape.full}, {color.primary}",
-      "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
+      "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in half degree steps, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
     },
     "cropHandle": {
       "cornerLength": 22,
@@ -2844,7 +2845,7 @@
       "row": "none",
       "date": "2026-12-18",
       "decision": "The tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and motion lists the app's durations and curves",
-      "why": "Code first, design second: the app had moved on from the 0.4.1 tokens"
+      "why": "Code first, design second. The app had moved on from the 0.4.1 tokens"
     }
   ]
 }
