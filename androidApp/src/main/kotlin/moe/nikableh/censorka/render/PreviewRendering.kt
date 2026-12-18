@@ -2,6 +2,7 @@ package moe.nikableh.censorka.render
 
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.scale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -30,8 +31,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Decodes the draft's source and renders it for the editor preview and the restore card. The activity builds it once
- * and hands it to the routes, so composables never reach into the graph.
+ * Decodes the draft's source and renders it for the editor preview and the restore card, and opens encoded exports
+ * for Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the
+ * graph.
  */
 class PreviewRendering(
     private val renderer: RedactionRenderer,
@@ -44,6 +46,12 @@ class PreviewRendering(
         path: String,
         maxSide: Int,
     ): Bitmap? = decoder.decode(path, maxSide)
+
+    /** An encoded export for the full screen preview, sampled to [screen] with sharper parts on demand. */
+    suspend fun openPicture(
+        path: String,
+        screen: IntSize,
+    ): ViewerPicture? = openViewerPicture(path, screen, compute)
 
     /**
      * Full resolution reads of the source for smart fill and the eyedropper, measured at [imageSize]. It opens on first

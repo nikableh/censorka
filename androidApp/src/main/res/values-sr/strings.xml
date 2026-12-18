@@ -383,4 +383,15 @@
     <string name="export_share">Дели</string>
     <string name="export_copy">Копирај у привремену меморију</string>
     <string name="export_clip_label">Прекривена слика</string>
+    <string name="export_preview_open">Отвори преглед преко целог екрана</string>
+    <string name="preview_result">Резултат</string>
+    <string name="preview_result_detail">%1$d × %2$d px, како га „Сачувај копију“ записује</string>
+    <string name="preview_result_pending">Како га „Сачувај копију“ записује</string>
+    <string name="preview_original_detail">Оригинал, не оно што се чува</string>
+    <string name="preview_encoding">Кодира се датотека</string>
+    <string name="preview_preparing_original">Припрема се оригинал</string>
+    <string name="preview_failed">Преглед није направљен.</string>
+    <string name="preview_unreadable">Преглед није отворен.</string>
+    <string name="preview_hide_controls">Сакриј контроле</string>
+    <string name="preview_show_controls">Прикажи контроле</string>
 </resources>

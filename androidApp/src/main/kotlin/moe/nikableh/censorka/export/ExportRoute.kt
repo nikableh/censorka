@@ -7,11 +7,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -23,6 +26,7 @@ import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.ui.export.EditorRequest
 import moe.nikableh.censorka.ui.export.ExportHandOff
+import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportViewModel
 import moe.nikableh.censorka.ui.export.HandOffKind
@@ -39,7 +43,9 @@ fun ExportRoute(
     previewRendering: PreviewRendering,
     onBack: () -> Unit,
     onEditorRequest: (EditorRequest) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: ExportViewModel = metroViewModel(),
+    previewViewModel: ExportPreviewViewModel = metroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ready = state as? ExportUiState.Ready
@@ -62,25 +68,29 @@ fun ExportRoute(
         currentOnEditorRequest(request)
     }
 
-    ExportScreen(
-        state = state,
-        thumbnail = thumbnail,
-        actions =
-            remember(viewModel, onBack) {
-                ExportActions(
-                    onBack = onBack,
-                    onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,
-                    onReviewTemplateLayersClick = viewModel::onReviewTemplateLayersClicked,
-                    onFormatSelect = viewModel::onFormatSelected,
-                    onQualityChange = viewModel::onQualityChanged,
-                    onSaveClick = viewModel::onSaveClicked,
-                    onShareClick = viewModel::onShareClicked,
-                    onCopyClick = viewModel::onCopyClicked,
-                    onUserMessageShown = viewModel::onUserMessageShown,
-                    onUserMessageAction = viewModel::onUserMessageActionClicked,
-                )
-            },
-    )
+    Box(modifier = modifier.fillMaxSize()) {
+        ExportScreen(
+            state = state,
+            thumbnail = thumbnail,
+            actions =
+                remember(viewModel, previewViewModel, onBack) {
+                    ExportActions(
+                        onBack = onBack,
+                        onPreviewClick = previewViewModel::onOpen,
+                        onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,
+                        onReviewTemplateLayersClick = viewModel::onReviewTemplateLayersClicked,
+                        onFormatSelect = viewModel::onFormatSelected,
+                        onQualityChange = viewModel::onQualityChanged,
+                        onSaveClick = viewModel::onSaveClicked,
+                        onShareClick = viewModel::onShareClicked,
+                        onCopyClick = viewModel::onCopyClicked,
+                        onUserMessageShown = viewModel::onUserMessageShown,
+                        onUserMessageAction = viewModel::onUserMessageActionClicked,
+                    )
+                },
+        )
+        ready?.let { ExportPreviewRoute(it.fileName, previewRendering) }
+    }
 }
 
 /** Hands the encoded file to the share sheet, which reports a picked app to [shareTarget], or to the clipboard. */

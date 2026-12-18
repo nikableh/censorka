@@ -3,6 +3,7 @@ package moe.nikableh.censorka.export
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +77,7 @@ import kotlin.math.roundToInt
 
 data class ExportActions(
     val onBack: () -> Unit = {},
+    val onPreviewClick: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
     val onReviewTemplateLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
@@ -197,7 +200,7 @@ private fun ExportContent(
                 onAction = actions.onReviewTemplateLayersClick,
             )
         }
-        FileCard(state, thumbnail)
+        FileCard(state, thumbnail, actions.onPreviewClick)
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
         AlwaysRemovedCard()
@@ -245,6 +248,7 @@ private fun WarningBanner(
 private fun FileCard(
     state: ExportUiState.Ready,
     thumbnail: ImageBitmap?,
+    onPreviewClick: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -261,7 +265,12 @@ private fun FileCard(
                     Modifier
                         .size(width = ComponentSizes.exportThumbnailWidth, height = ComponentSizes.exportThumbnailHeight)
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable(
+                            onClickLabel = stringResource(R.string.export_preview_open),
+                            role = Role.Button,
+                            onClick = onPreviewClick,
+                        ),
             ) {
                 if (thumbnail != null) {
                     Image(

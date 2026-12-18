@@ -147,6 +147,8 @@ object OverlayColors {
     val paperStrong = Color(red = 255, green = 255, blue = 255, alpha = 230)
     val paperSoft = Color(red = 255, green = 255, blue = 255, alpha = 115)
     val paperFaint = Color(red = 255, green = 255, blue = 255, alpha = 41)
+    val backdrop = Color(0xFF000000)
+    val shade = Color(red = 0, green = 0, blue = 0, alpha = 153)
 
     val byName: Map<String, Color>
         get() =
@@ -162,6 +164,8 @@ object OverlayColors {
                 "paperStrong" to paperStrong,
                 "paperSoft" to paperSoft,
                 "paperFaint" to paperFaint,
+                "backdrop" to backdrop,
+                "shade" to shade,
             )
 }
 

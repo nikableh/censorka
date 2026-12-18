@@ -399,4 +399,15 @@
     <string name="export_share">Поделиться</string>
     <string name="export_copy">Копировать в буфер обмена</string>
     <string name="export_clip_label">Изображение с цензурой</string>
+    <string name="export_preview_open">Открыть предпросмотр на весь экран</string>
+    <string name="preview_result">Результат</string>
+    <string name="preview_result_detail">%1$d × %2$d пикс., как запишет «Сохранить копию»</string>
+    <string name="preview_result_pending">Как запишет «Сохранить копию»</string>
+    <string name="preview_original_detail">Оригинал, сохранится не он</string>
+    <string name="preview_encoding">Кодирование файла</string>
+    <string name="preview_preparing_original">Подготовка оригинала</string>
+    <string name="preview_failed">Не удалось сделать предпросмотр.</string>
+    <string name="preview_unreadable">Не удалось открыть предпросмотр.</string>
+    <string name="preview_hide_controls">Скрыть элементы управления</string>
+    <string name="preview_show_controls">Показать элементы управления</string>
 </resources>

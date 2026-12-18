@@ -248,7 +248,7 @@
     "pill": {
       "value": "rgba(18,20,14,0.86)",
       "gen": "0.86 readout, 0.82 compare",
-      "use": "Original pill while comparing, eyedropper readout"
+      "use": "Original pill while comparing and in the export preview, eyedropper readout"
     },
     "paper": {
       "value": "#FFFFFF",
@@ -269,6 +269,16 @@
       "value": "rgba(255,255,255,0.16)",
       "gen": "ruler grip",
       "use": "Move ruler button fill"
+    },
+    "backdrop": {
+      "value": "#000000",
+      "gen": "DraftExportViewer",
+      "use": "Behind the image in the export preview"
+    },
+    "shade": {
+      "value": "rgba(0,0,0,0.6)",
+      "gen": "DraftExportViewer",
+      "use": "Top of the export preview's shade, fading to clear below its file name"
     }
   },
   "state": {
