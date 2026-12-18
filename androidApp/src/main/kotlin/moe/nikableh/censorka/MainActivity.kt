@@ -113,8 +113,8 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    // The system hands the splash over at the app's first frame, which can come before the 940 ms icon animation ends,
-    // and then the bar never lands. The icon's own clock says how much is left. The icon goes before the background, so
+    // The system hands the splash over at the app's first frame, which can come before the 860 ms icon animation ends,
+    // and then the scribble is never finished. The icon's own clock says how much is left. The icon goes before the background, so
     // it never shows over the start screen's art.
     private fun letSplashAnimationFinish() {
         splashScreen.setOnExitAnimationListener { view ->

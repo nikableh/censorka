@@ -65,18 +65,19 @@ class SplashIconTest {
             animation.steps(target.getAttributeNS(ANDROID, "name"), 0)
         }
 
+    // The white outline hides the line under the scribble only where both are drawn
     @Test
-    fun theBarLandsWhileItShows() {
+    fun theOutlineDrawsWithTheScribble() {
         val steps = timeline()
-        val shows = steps.single { it.target == "barFill" }.start
-        val lands = steps.filter { it.target == "bar" }.minOf { it.start }
-        assertEquals(480L, shows)
-        assertEquals(shows, lands)
+        val outline = steps.single { it.target == "outline" }
+        val scribble = steps.single { it.target == "scribble" }
+        assertEquals(480L, scribble.start)
+        assertEquals(scribble.start to scribble.end, outline.start to outline.end)
     }
 
     @Test
-    fun theAnimationTakesTheDesigned940Ms() {
-        assertEquals(940L, timeline().maxOf { it.end })
+    fun theAnimationTakesTheDesigned860Ms() {
+        assertEquals(860L, timeline().maxOf { it.end })
     }
 
     @Test
@@ -89,14 +90,11 @@ class SplashIconTest {
     // The system draws windowSplashScreenIconBackgroundColor apart from the icon surface, so the exit's icon fade would
     // leave it over the start screen
     @Test
-    fun theDiscIsPartOfTheIcon() {
+    fun noThemeSetsAnIconBackground() {
         for (folder in listOf("values", "values-night")) {
             val theme = File("src/main/res/$folder/themes.xml").readText()
             assertFalse("$folder sets an icon background", theme.contains("windowSplashScreenIconBackgroundColor"))
         }
-        val paths = document.getElementsByTagName("path")
-        val fills = (0 until paths.length).map { (paths.item(it) as Element).getAttributeNS(ANDROID, "fillColor") }
-        assertTrue("no disc drawn in the icon", "@color/ic_launcher_background" in fills)
     }
 
     private companion object {
