@@ -40,6 +40,7 @@ import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
+import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
@@ -78,12 +79,26 @@ fun loupeCentre(
     }
 }
 
+/**
+ * How much the brush loupe magnifies: [ComponentSizes.LOUPE_ZOOM], or less, so that a brush [brushScreenWidth] wide on
+ * screen keeps its outline [inset] inside a loupe of [radius] and the whole stroke stays in view.
+ */
+internal fun brushLoupeZoom(
+    brushScreenWidth: Float,
+    radius: Float,
+    inset: Float,
+): Float {
+    if (brushScreenWidth <= 0f) return ComponentSizes.LOUPE_ZOOM
+    return minOf(ComponentSizes.LOUPE_ZOOM, (radius - inset) * 2 / brushScreenWidth)
+}
+
 /** The loupe's radius with the white and ink rings [drawLoupeFrame] puts round it. */
 private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
 /**
- * Frame 16. The view at [focus] at 2.5 times, a lime crosshair and the brush outline at its size on screen. [focus] is
- * the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above it. The ring marks [touch].
+ * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, a lime crosshair and the
+ * brush outline. [focus] is the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above
+ * it. The ring marks [touch].
  */
 @Composable
 fun BrushLoupe(
@@ -99,14 +114,16 @@ fun BrushLoupe(
         drawTouchMarker(touch)
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
         val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
+        val inset = (Strokes.overlayKeyline + Strokes.hairline + OneOffSizes.loupeBrushMargin).toPx()
+        val zoom = brushLoupeZoom(brushScreenWidth, radius, inset)
         drawLoupeFrame(centre, radius) {
             withTransform({
                 translate(centre.x, centre.y)
-                scale(ComponentSizes.LOUPE_ZOOM, ComponentSizes.LOUPE_ZOOM, pivot = Offset.Zero)
+                scale(zoom, zoom, pivot = Offset.Zero)
                 translate(-focus.x, -focus.y)
             }) { drawScene() }
         }
-        val outline = brushScreenWidth * ComponentSizes.LOUPE_ZOOM / 2
+        val outline = brushScreenWidth * zoom / 2
         drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
         drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
         val arm = ComponentSizes.loupeCrosshair.toPx() / 2

@@ -31,6 +31,25 @@ class LoupeTest {
         }
     }
 
+    @Test
+    fun theBrushLoupeMagnifiesASmallBrushTwoAndAHalfTimes() {
+        assertEquals(2.5f, brushLoupeZoom(brushScreenWidth = 10f, radius = RADIUS, inset = INSET), 0f)
+        assertEquals(2.5f, brushLoupeZoom(brushScreenWidth = 0f, radius = RADIUS, inset = INSET), 0f)
+    }
+
+    @Test
+    fun theBrushLoupeZoomsOutBelowOneForAHugeBrush() {
+        assertEquals(104f / 600f, brushLoupeZoom(brushScreenWidth = 600f, radius = RADIUS, inset = INSET), 1e-6f)
+    }
+
+    @Test
+    fun theWholeBrushOutlineStaysInsideTheBrushLoupe() {
+        for (width in 1..3000) {
+            val zoom = brushLoupeZoom(width.toFloat(), RADIUS, INSET)
+            assertTrue("width $width at $zoom", zoom <= 2.5f && width * zoom / 2 + INSET <= RADIUS + 1e-3f)
+        }
+    }
+
     private fun assertWhole(
         touch: Offset,
         canvas: Size,
@@ -49,5 +68,7 @@ class LoupeTest {
         const val BRUSH = 104f
         const val EYEDROPPER = 120f
         const val TOP = 44f
+        const val RADIUS = 64f
+        const val INSET = 12f
     }
 }
