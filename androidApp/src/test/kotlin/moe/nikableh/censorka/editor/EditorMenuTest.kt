@@ -18,8 +18,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.document.Brush
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.Spacing
@@ -73,10 +71,7 @@ class EditorMenuTest {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     BrushOptionsRow(
-                        brush = Brush(),
-                        imageSize = ImageSize(1000, 1000),
                         snapToLayers = false,
-                        onBrushOptionsClick = {},
                         onSnapToLayersClick = {},
                         ruler = RulerOptions(snapStep = null),
                     )
