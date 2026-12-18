@@ -799,14 +799,20 @@ private fun rememberLivePaint(
     val effectStyle = style.takeIf { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
     val width = quarterOctave(brushWidth)
     val redacted = images?.redacted
-    val transform = state.document.transform
-    val outputWidth = outputSize(state.document.imageSize, transform).width
+    val outputWidth = outputSize(state.document.imageSize, state.document.transform).width
     // A new width or strength lets a started effect land, so the size preview follows a slider rather than waiting for
     // it to stop. A new preview or kind cancels it. Either way the last effect stays until the next one lands, since a
     // whole preview takes hundreds of milliseconds and the stand-in would blink in between
-    val wanted = if (redacted == null || effectStyle == null) null else EffectInput(redacted, effectStyle, width, outputWidth, transform)
+    val wanted =
+        if (redacted == null ||
+            effectStyle == null
+        ) {
+            null
+        } else {
+            EffectInput(redacted, effectStyle, width, outputWidth, state.document.transform)
+        }
     val currentWanted by rememberUpdatedState(wanted)
-    var made by remember { mutableStateOf<Pair<EffectInput, ImageBitmap?>?>(null) }
+    var made by remember { mutableStateOf<MadeEffect?>(null) }
     LaunchedEffect(pixels) {
         var previous: EffectInput? = null
         snapshotFlow { currentWanted }
@@ -815,19 +821,20 @@ private fun rememberLivePaint(
                 previous = next
                 same
             }) { input ->
-                input?.let { it to pixels.brushEffect(it.redacted, it.style, it.width, it.redacted.width / it.outputWidth.toFloat()) }
-            }.filterNotNull()
-            .collect { made = it }
+                input?.let {
+                    val image = pixels.brushEffect(it.redacted, it.style, it.width, it.redacted.width / it.outputWidth.toFloat())
+                    image?.let { made -> MadeEffect(made, it.style is RedactionStyle.Pixelate, it.frame) }
+                }
+            }.collect { made = it }
     }
-    val effect = made?.takeIf { (input) -> input.sameFrame(wanted) }
+    val effect = made?.takeIf { it.frame == wanted?.frame }
     return when (style) {
         is RedactionStyle.Solid -> {
             LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
         }
 
         is RedactionStyle.Blur, is RedactionStyle.Pixelate -> {
-            val paint = effect?.let { (input, image) -> image?.let { StrokePaint.Effect(it, input.style is RedactionStyle.Pixelate) } }
-            LivePaint.Fixed(paint ?: StrokePaint.Pending(stand))
+            LivePaint.Fixed(effect?.let { StrokePaint.Effect(it.image, it.pixelated) } ?: StrokePaint.Pending(stand))
         }
 
         RedactionStyle.SmartFill -> {
@@ -843,15 +850,24 @@ private data class EffectInput(
     val outputWidth: Int,
     val transform: ImageTransform,
 ) {
-    fun sameSource(other: EffectInput?): Boolean = other != null && redacted === other.redacted && style.kind == other.style.kind
+    /** What an effect made for this lines up with, though a later preview may hold newer edits. */
+    val frame: EffectFrame get() = EffectFrame(transform, redacted.width, redacted.height)
 
-    /** An effect made for this lines up with [other]'s preview, though it may show an older edit or another kind. */
-    fun sameFrame(other: EffectInput?): Boolean =
-        other != null &&
-            transform == other.transform &&
-            redacted.width == other.redacted.width &&
-            redacted.height == other.redacted.height
+    fun sameSource(other: EffectInput?): Boolean = other != null && redacted === other.redacted && style.kind == other.style.kind
 }
+
+private data class EffectFrame(
+    val transform: ImageTransform,
+    val width: Int,
+    val height: Int,
+)
+
+/** A landed effect, kept without its preview so the old preview can go once a new one arrives. */
+private class MadeEffect(
+    val image: ImageBitmap,
+    val pixelated: Boolean,
+    val frame: EffectFrame,
+)
 
 private fun quarterOctave(width: Float): Float = 2f.pow((log2(width.coerceAtLeast(1f)) * 4).roundToInt() / 4f)
 
