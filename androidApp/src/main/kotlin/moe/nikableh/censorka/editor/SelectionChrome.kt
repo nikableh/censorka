@@ -778,7 +778,7 @@ private fun SelectionCombine.icon(): Int? =
 private const val OPAQUE = 0xFF000000.toInt()
 private const val PERCENT = 100
 
-/** The form dot slides for 200 ms on the standard curve. The theme has no motion tokens yet. */
+/** Kept equal to motion.formSlide in docs/theme-tokens.json by hand, since the tests cannot read a private value. */
 private const val FORM_SLIDE_MILLIS = 200
 private val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
