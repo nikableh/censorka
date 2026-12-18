@@ -73,7 +73,7 @@
     <string name="editor_undo">Скасувати</string>
     <string name="editor_redo">Повторити</string>
     <string name="editor_original">Оригінал</string>
-    <string name="editor_view_hint">Перетягніть, щоб зсунути, утримуйте, щоб побачити оригінал</string>
+    <string name="editor_original_shown">Показано оригінал</string>
     <string name="editor_pointer_hint">Торкніться шару, щоб вибрати його</string>
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>

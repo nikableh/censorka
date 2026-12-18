@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -130,10 +131,10 @@ class AccessibilityTest {
     }
 
     @Test
-    fun noToolShowsTheHintAndNoCompareButton() {
+    fun noToolShowsTheOriginalButton() {
         editor(tool = EditorTool.None)
         val resources = ApplicationProvider.getApplicationContext<Context>().resources
-        compose.onNodeWithText(resources.getString(R.string.editor_view_hint)).assertExists()
+        compose.onNodeWithText(resources.getString(R.string.editor_original)).assertHasClickAction()
         compose.onNodeWithContentDescription(resources.getString(R.string.editor_undo)).assertExists()
     }
 

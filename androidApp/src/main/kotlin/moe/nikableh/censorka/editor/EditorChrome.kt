@@ -6,6 +6,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -46,18 +48,21 @@ import androidx.compose.material3.TooltipState
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +70,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -297,6 +303,52 @@ fun ZoomChip(
     }
 }
 
+/**
+ * The options row's Original button while no tool is picked (DraftCompareRowChip). A finger held on it shows the original
+ * until every finger lifts or the gesture is cancelled, and it takes the chip's selected look meanwhile. It is no toggle
+ * to touch. TalkBack cannot hold, so its double tap turns [comparing] on and off and the state says when the original
+ * shows. Leaving the screen, as picking a tool does, ends the compare.
+ */
+@Composable
+fun OriginalButton(
+    comparing: Boolean,
+    onCompareChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val current by rememberUpdatedState(onCompareChange)
+    DisposableEffect(Unit) { onDispose { current(false) } }
+    val shown = stringResource(R.string.editor_original_shown)
+    OptionChip(
+        onClick = null,
+        on = comparing,
+        modifier =
+            modifier
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        current(true)
+                        try {
+                            do {
+                                val event = awaitPointerEvent()
+                            } while (event.changes.any { it.pressed })
+                        } finally {
+                            current(false)
+                        }
+                    }
+                }.semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    if (comparing) stateDescription = shown
+                    onClick {
+                        current(!comparing)
+                        true
+                    }
+                },
+    ) {
+        Icon(painterResource(R.drawable.ic_visibility), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = stringResource(R.string.editor_original), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 /** The Original pill of frame 17, shown only while compare is held. */
 @Composable
 fun ComparePill(modifier: Modifier = Modifier) {
@@ -462,14 +514,9 @@ private fun MenuDivider() {
 // A menu over the options row opens above its chip, so a negative y widens the gap to frame 45's
 private val ChipMenuOffset = DpOffset(-Spacing.s16, -Spacing.s8)
 
-/**
- * What the options row's place holds while no tool is picked, or the [pointer] is picked and no layer is selected.
- */
+/** What the options row's place holds while the pointer is picked and no layer is selected. */
 @Composable
-fun ViewHint(
-    modifier: Modifier = Modifier,
-    pointer: Boolean = false,
-) {
+fun PointerHint(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.height(Sizes.control).semantics { liveRegion = LiveRegionMode.Polite },
         shape = CircleShape,
@@ -479,7 +526,7 @@ fun ViewHint(
     ) {
         Box(Modifier.padding(horizontal = Spacing.s16), contentAlignment = Alignment.Center) {
             Text(
-                text = stringResource(if (pointer) R.string.editor_pointer_hint else R.string.editor_view_hint),
+                text = stringResource(R.string.editor_pointer_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -521,11 +568,12 @@ private fun SnapStepItem(
 }
 
 /**
- * `components.chip`, in its selected look while [on]. A [square] one holds a single icon. Callers give the semantics.
+ * `components.chip`, in its selected look while [on]. A [square] one holds a single icon. Callers give the semantics,
+ * and with no [onClick] their own input.
  */
 @Composable
 private fun OptionChip(
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     on: Boolean = false,
     square: Boolean = false,
@@ -537,24 +585,28 @@ private fun OptionChip(
             CensorkaTheme.colors.isDark -> MaterialTheme.colorScheme.secondaryContainer
             else -> MaterialTheme.colorScheme.primary
         }
-    Surface(
-        onClick = onClick,
-        modifier =
-            modifier
-                .minimumInteractiveComponentSize()
-                .height(Sizes.control)
-                .then(if (square) Modifier.width(Sizes.control) else Modifier),
-        shape = CensorkaTheme.extras.chip,
-        color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,
-        contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(Strokes.hairline, borderColor),
-        shadowElevation = level1(),
-    ) {
+    val size =
+        modifier
+            .minimumInteractiveComponentSize()
+            .height(Sizes.control)
+            .then(if (square) Modifier.width(Sizes.control) else Modifier)
+    val shape = CensorkaTheme.extras.chip
+    val color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface
+    val contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    val border = BorderStroke(Strokes.hairline, borderColor)
+    val row: @Composable () -> Unit = {
         Row(
-            modifier = Modifier.padding(horizontal = if (square) Spacing.s0 else Spacing.s14),
+            modifier = if (square) Modifier else Modifier.padding(horizontal = Spacing.s14),
             horizontalArrangement = if (square) Arrangement.Center else Arrangement.spacedBy(Spacing.s8),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
+    }
+    if (onClick != null) {
+        Surface(onClick, size, shape = shape, color = color, contentColor = contentColor, border = border, shadowElevation = level1()) {
+            row()
+        }
+    } else {
+        Surface(size, shape = shape, color = color, contentColor = contentColor, border = border, shadowElevation = level1()) { row() }
     }
 }
 

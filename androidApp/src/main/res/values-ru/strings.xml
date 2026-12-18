@@ -73,7 +73,7 @@
     <string name="editor_undo">Отменить</string>
     <string name="editor_redo">Повторить</string>
     <string name="editor_original">Оригинал</string>
-    <string name="editor_view_hint">Перетащите, чтобы сдвинуть, удерживайте, чтобы увидеть оригинал</string>
+    <string name="editor_original_shown">Показан оригинал</string>
     <string name="editor_pointer_hint">Нажмите на слой, чтобы выбрать его</string>
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>

@@ -309,10 +309,10 @@ private data class WideChrome(
 }
 
 /**
- * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
- * selected layer, aims the eyedropper or measures match angle, or with no tool pans and holds to compare. Two move the
- * view or turn the ruler. A long press with the brush or Select selects the layer under the finger. [comparing] is the
- * hold, which shows the original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
+ * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves or
+ * selects a layer with the pointer, aims the eyedropper or measures match angle, or with no tool pans. Two move the
+ * view or turn the ruler. [comparing] is the Original button or Space held, which shows the original only while no
+ * tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
  * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
@@ -613,7 +613,6 @@ private fun ReadyCanvas(
         brush = state.brush,
         livePaint = paints.live,
         onStrokeDraw = actions.onStrokeDrawn,
-        onHold = actions.onCompareChange,
         onAimLift = { toolState.pendingPick = it },
         rulerState = rulerState,
         ruler = rulerFrame,
@@ -1292,12 +1291,13 @@ private fun ReadyChrome(
                             SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
                         }
 
-                        state.tool == EditorTool.None || state.tool == EditorTool.Pointer -> {
-                            if (!comparing) {
-                                OptionsPlace(end = rulerButton) { padding ->
-                                    ViewHint(Modifier.padding(padding), pointer = state.tool == EditorTool.Pointer)
-                                }
-                            }
+                        state.tool == EditorTool.Pointer -> {
+                            OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
+                        }
+
+                        // The row stays while compare is held, since the finger holding it is on its button
+                        state.tool == EditorTool.None -> {
+                            OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
                         }
 
                         else -> {

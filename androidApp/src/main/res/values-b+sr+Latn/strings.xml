@@ -72,7 +72,7 @@
     <string name="editor_undo">Opozovi</string>
     <string name="editor_redo">Ponovi</string>
     <string name="editor_original">Original</string>
-    <string name="editor_view_hint">Prevucite da pomerite, držite da vidite original</string>
+    <string name="editor_original_shown">Prikazan original</string>
     <string name="editor_pointer_hint">Dodirnite sloj da ga izaberete</string>
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>

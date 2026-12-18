@@ -86,7 +86,7 @@
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
     <string name="editor_original">Original</string>
-    <string name="editor_view_hint">Drag to move, hold to see the original</string>
+    <string name="editor_original_shown">Original shown</string>
     <string name="editor_pointer_hint">Tap a layer to select it</string>
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>

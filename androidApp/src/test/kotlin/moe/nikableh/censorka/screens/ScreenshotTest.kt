@@ -427,6 +427,21 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorLayerSelectRuler() =
+        shoot("editor_layer_select_ruler", {
+            val document = EditorFixtures.fiveLayers.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, document.layers[2].id),
+                    ruler = RulerState(isOn = true),
+                ),
+                ruler = rulerPlace(),
+            )
+        })
+
+    @Test
     fun editorLayerAdjust() =
         shoot("editor_layer_adjust", {
             val document = EditorFixtures.fiveLayers.document

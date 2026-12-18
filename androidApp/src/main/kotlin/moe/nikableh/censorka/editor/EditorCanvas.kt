@@ -31,7 +31,6 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
-import moe.nikableh.censorka.theme.Spacing
 import kotlin.math.floor
 import kotlin.math.pow
 
@@ -53,10 +52,7 @@ enum class CanvasTool {
     /** Frame 38: the finger goes down on one point of a text line and lifts on another. */
     MatchAngle,
 
-    /**
-     * No tool picked: a finger held still for the long press timeout holds to compare until it moves [HOLD_SLOP], and
-     * then it pans the view. A finger that moves past the touch slop first pans at once.
-     */
+    /** No tool picked: a finger pans the view once it passes the touch slop. */
     View,
 }
 
@@ -76,9 +72,9 @@ sealed interface LivePaint {
 /**
  * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
  * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
- * or handle, edits a selection or layer through [edits], or with [CanvasTool.View] pans and, once held still for the
- * long press timeout, holds to compare through [onHold]. A second finger landing drops a stroke, aim, measure or hold. [area] is the rectangle,
- * in this composable's pixels, the image fits into when the view is reset.
+ * or handle, edits a selection or layer through [edits], or with [CanvasTool.View] pans. A second finger landing drops a
+ * stroke, aim or measure. [area] is the rectangle, in this composable's pixels, the image fits into when the view is
+ * reset.
  */
 @Composable
 fun EditorCanvas(
@@ -94,7 +90,6 @@ fun EditorCanvas(
     livePaint: LivePaint = LivePaint.Fixed(StrokePaint.Solid(Color.Black)),
     onStrokeDraw: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     onAimLift: (IntOffset) -> Unit = {},
-    onHold: (Boolean) -> Unit = {},
     rulerState: RulerViewState = RulerViewState(),
     ruler: RulerFrame? = null,
     lock: (List<Point>) -> List<Point> = { it },
@@ -114,7 +109,6 @@ fun EditorCanvas(
     }
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)
-    val currentOnHold by rememberUpdatedState(onHold)
     val currentRuler by rememberUpdatedState(ruler)
     val currentLock by rememberUpdatedState(lock)
     val currentOnMatchFinish by rememberUpdatedState(onMatchFinish)
@@ -150,14 +144,6 @@ fun EditorCanvas(
                     var wandered = false
                     var last = down.position
                     var lastChange = down
-                    var waitingForHold = gestureTool == CanvasTool.View
-                    var holding = false
-                    val release = {
-                        if (holding) {
-                            holding = false
-                            currentOnHold(false)
-                        }
-                    }
                     if (drag != null) editState.touch = down.position
                     when (gestureTool) {
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
@@ -168,28 +154,12 @@ fun EditorCanvas(
                     if (hit == RulerHit.Handle) currentRuler?.let { rulerState.startRotate(down.position, it) }
                     try {
                         while (true) {
-                            // With no tool, a finger held still past the long press timeout starts compare
-                            val waited =
-                                down.uptimeMillis + viewConfiguration.longPressTimeoutMillis - currentEvent.changes.first().uptimeMillis
-                            val event =
-                                if (waitingForHold && oneFinger) {
-                                    withTimeoutOrNull(waited.coerceAtLeast(0L)) { awaitPointerEvent() }
-                                } else {
-                                    awaitPointerEvent()
-                                }
-                            if (event == null) {
-                                waitingForHold = false
-                                holding = true
-                                currentOnHold(true)
-                                continue
-                            }
+                            val event = awaitPointerEvent()
                             event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.size >= 2) {
                                 if (oneFinger) {
                                     oneFinger = false
-                                    waitingForHold = false
-                                    release()
                                     toolState.cancelStroke()
                                     toolState.cancelAim()
                                     rulerState.cancelMatch()
@@ -226,10 +196,7 @@ fun EditorCanvas(
                                 val change = event.changes.firstOrNull { it.id == down.id && it.pressed && it.positionChanged() }
                                 if (change != null) {
                                     val at = change.position
-                                    if ((at - down.position).getDistance() > viewConfiguration.touchSlop) {
-                                        wandered = true
-                                        waitingForHold = false
-                                    }
+                                    if ((at - down.position).getDistance() > viewConfiguration.touchSlop) wandered = true
                                     when {
                                         hit == RulerHit.Grip -> {
                                             currentRuler?.let { rulerState.moveBy(at - last, it) }
@@ -260,15 +227,7 @@ fun EditorCanvas(
                                             rulerState.matchTo(toSource(at), at)
                                         }
 
-                                        gestureTool == CanvasTool.View -> {
-                                            if (holding && (at - down.position).getDistance() >= HOLD_SLOP.toPx()) release()
-                                            if (!holding && !waitingForHold) {
-                                                viewState.transformBy(Offset.Zero, at - last, 1f, 0f)
-                                                last = at
-                                            }
-                                        }
-
-                                        gestureTool == CanvasTool.Pointer -> {
+                                        gestureTool == CanvasTool.View || gestureTool == CanvasTool.Pointer -> {
                                             if (wandered) {
                                                 viewState.transformBy(Offset.Zero, at - last, 1f, 0f)
                                                 last = at
@@ -287,8 +246,6 @@ fun EditorCanvas(
                         rulerState.cancelTwist()
                         drag?.cancel()
                         throw e
-                    } finally {
-                        release()
                     }
                     // A cancelled stream (system gesture, palm rejection) ends with a consumed up, which is no real lift
                     val cancelled = lastChange.isConsumed
@@ -447,8 +404,6 @@ private fun IntOffset.inside(size: ImageSize): Boolean = x in 0 until size.width
 /** Moves smaller than this do not add a point, so a still finger does not pile up points. */
 private const val MIN_STEP_PX = 1f
 
-// A press with no tool that moves this far is a pan, not a hold to compare
-private val HOLD_SLOP = Spacing.s8
 private const val MEDIAN_SAMPLES = 64
 private const val COMMITTED_TIMEOUT_MS = 5_000L
 

@@ -27,8 +27,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Two fingers move the view, one finger leaves it alone unless no tool or the pointer is picked, when it pans and,
- * with no tool, held still past the long press timeout, holds to compare, and a tap on the zoom chip resets it.
+ * Two fingers move the view, one finger leaves it alone unless no tool or the pointer is picked, when it pans, and a
+ * tap on the zoom chip resets it. A finger held on the image never compares.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -210,92 +210,17 @@ class EditorGestureTest {
     }
 
     @Test
-    fun withNoToolAPressWaitsForTheLongPressTimeoutBeforeComparing() {
+    fun withNoToolAHeldFingerComparesNothingAndADragPans() {
         show(EditorTool.None)
         compose.onRoot().performTouchInput { down(0, center) }
-        compose.mainClock.advanceTimeBy(BEFORE_TIMEOUT_MILLIS)
-        assertEquals(emptyList<Boolean>(), holds)
-        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
-        assertEquals(listOf(true), holds)
-        compose.onRoot().performTouchInput {
-            moveBy(0, Offset(5f, 0f))
-            up(0)
-        }
-        compose.waitForIdle()
-        assertEquals(listOf(true, false), holds)
-        assertTrue(viewState.isReset)
-    }
-
-    @Test
-    fun withNoToolAMovePastTheSlopBeforeTheTimeoutPansWithoutComparing() {
-        show(EditorTool.None)
-        val past = touchSlop + 2f
-        compose.onRoot().performTouchInput {
-            down(0, center)
-            advanceEventTime(BEFORE_TIMEOUT_MILLIS)
-            moveBy(0, Offset(past, 0f))
-        }
         compose.mainClock.advanceTimeBy(HOLD_MILLIS)
         compose.onRoot().performTouchInput {
-            moveBy(0, Offset(0f, 60f))
+            repeat(10) { moveBy(0, Offset(0f, 20f)) }
             up(0)
         }
         compose.waitForIdle()
         assertEquals(emptyList<Boolean>(), holds)
-        assertEquals(past, viewState.pan.x, 1f)
-        assertEquals(60f, viewState.pan.y, 1f)
-    }
-
-    @Test
-    fun withNoToolAMoveOf8DpEndsTheHoldAndPans() {
-        show(EditorTool.None)
-        val slop = 8f * compose.density.density
-        compose.onRoot().performTouchInput { down(0, center) }
-        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
-        compose.onRoot().performTouchInput { moveBy(0, Offset(slop - 2f, 0f)) }
-        compose.waitForIdle()
-        assertEquals(listOf(true), holds)
-        assertTrue(viewState.isReset)
-        compose.onRoot().performTouchInput { moveBy(0, Offset(4f, 0f)) }
-        compose.waitForIdle()
-        assertEquals(listOf(true, false), holds)
-        assertEquals(slop + 2f, viewState.pan.x, 1f)
-        compose.onRoot().performTouchInput { moveBy(0, Offset(0f, 60f)) }
-        compose.waitForIdle()
-        compose.onRoot().performTouchInput { up(0) }
-        compose.waitForIdle()
-        assertEquals(listOf(true, false), holds)
-        assertEquals(slop + 2f, viewState.pan.x, 1f)
-        assertEquals(60f, viewState.pan.y, 1f)
-    }
-
-    @Test
-    fun aSecondFingerBeforeTheTimeoutCancelsTheHold() {
-        show(EditorTool.None)
-        compose.onRoot().performTouchInput {
-            down(0, center)
-            down(1, center + Offset(200f, 0f))
-        }
-        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
-        assertEquals(emptyList<Boolean>(), holds)
-        compose.onRoot().performTouchInput {
-            up(1)
-            up(0)
-        }
-    }
-
-    @Test
-    fun aSecondFingerEndsTheHold() {
-        show(EditorTool.None)
-        compose.onRoot().performTouchInput { down(0, center) }
-        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
-        compose.onRoot().performTouchInput { down(1, center + Offset(200f, 0f)) }
-        compose.waitForIdle()
-        assertEquals(listOf(true, false), holds)
-        compose.onRoot().performTouchInput {
-            up(1)
-            up(0)
-        }
+        assertEquals(200f, viewState.pan.y, touchSlop + 1f)
     }
 
     @Test
@@ -310,8 +235,6 @@ class EditorGestureTest {
     }
 
     private companion object {
-        const val BEFORE_TIMEOUT_MILLIS = 100L
-
         // Past the long press timeout, 400 ms by default
         const val HOLD_MILLIS = 1000L
     }
