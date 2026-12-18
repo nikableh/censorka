@@ -305,11 +305,12 @@ Sizes drawn in one place only. They stay as named constants in the app and need 
 | polygonCloseRing | 28 across, a 2.5 accent line on a 5 ink line | 8 |
 | snapDiamond | 10 across | 18 |
 | strokeConnectorDash | 3 dash, 3 gap | 7 |
-| strokeTrailDots | one dot every 7 | 7 |
-| protractor | radius 118, ticks 10 long, active tick 22 long and 4 wide, 5 ink line under the arc, baseline 2 dash and 6 gap | 6 |
-| snapReadout | 88 wide, centre 166 from the ruler centre along the angle | 6 |
+| snapReadout | 88 wide and `size.control` high, on the zoom chip line, centred in the width after the zoom chip and at least `spacing.8` from it | 6 |
+| rulerHandleAlong | 76 along the ruler from the grip in its middle to the centre of the rotate handle | 5 |
 | matchReadoutOffset | 36 from the middle of the line | 38 |
 | layerPillMaxWidth | 160, not drawn in a frame. An app limit for long names | 10 |
+| loupeBrushMargin | 8 between the brush outline and the loupe's edge. A brush too wide for that at `components.loupe.zoom` makes the brush loupe zoom out | 16 |
+| menuShadowRoom | 24 of clear room on each side of a menu inside its popup, as far as the `elevation.level4` shadow reaches, so the shadow fades with the menu. Not drawn in a frame | none |
 
 ## Compose mapping
 

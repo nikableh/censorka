@@ -1110,17 +1110,13 @@
       "value": "3 dash, 3 gap",
       "frame": "7"
     },
-    "strokeTrailDots": {
-      "value": "one dot every 7",
-      "frame": "7"
-    },
-    "protractor": {
-      "value": "radius 118, ticks 10 long, active tick 22 long and 4 wide, 5 ink line under the arc, baseline 2 dash and 6 gap",
-      "frame": "6"
-    },
     "snapReadout": {
-      "value": "88 wide, centre 166 from the ruler centre along the angle",
+      "value": "88 wide and {size.control} high, on the zoom chip line, centred in the width after the zoom chip and at least {spacing.8} from it",
       "frame": "6"
+    },
+    "rulerHandleAlong": {
+      "value": "76 along the ruler from the grip in its middle to the centre of the rotate handle",
+      "frame": "5"
     },
     "matchReadoutOffset": {
       "value": "36 from the middle of the line",
@@ -1129,6 +1125,14 @@
     "layerPillMaxWidth": {
       "value": "160, not drawn in a frame. An app limit for long names",
       "frame": "10"
+    },
+    "loupeBrushMargin": {
+      "value": "8 between the brush outline and the loupe's edge. A brush too wide for that at {components.loupe.zoom} makes the brush loupe zoom out",
+      "frame": "16"
+    },
+    "menuShadowRoom": {
+      "value": "24 of clear room on each side of a menu inside its popup, as far as the {elevation.level4} shadow reaches, so the shadow fades with the menu. Not drawn in a frame",
+      "frame": "none"
     }
   },
   "excluded": {
