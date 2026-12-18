@@ -19,7 +19,7 @@ The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this
 
 Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` slot; `ext` is our `CensorkaColors` extension object.
 
-Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chroma 55.5. Each role keeps the HCT tone and chroma it had in the earlier lime theme, with the new hue, so every contrast pair stays as it was. Primary roles take the icon's chroma. Dark primary, inversePrimary and `overlay.accent` sit at tone 80, the M3 dark primary tone. Tertiary is hue 347, the primary hue plus 60 as in M3's tonal spot scheme. Error roles, scrims, white and black are not derived. `#8F8CF7` itself is 2.9 to 1 against white, too low for a fill under white labels, so it is not a role.
+Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chroma 55.5. Each role keeps the HCT tone and chroma it had in the earlier lime theme, with the new hue, so every contrast pair stays as it was. Primary roles take the icon's chroma. Light primary sits at tone 50 rather than 37.5, the user's pick on 2026-12-18 because tone 37.5 read blue. White on it is 4.5 to 1. Dark primary, inversePrimary and `overlay.accent` sit at tone 80, the M3 dark primary tone. Tertiary is hue 347, the primary hue plus 60 as in M3's tonal spot scheme. Error roles, scrims, white and black are not derived. `#8F8CF7` itself is 2.9 to 1 against white, too low for a fill under white labels, so it is not a role.
 
 <!-- colour:start -->
 | Role | Light | Dark | Compose | Was in gen.mjs | Use | Why it differs from M3 |
@@ -37,7 +37,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #77767F | #928F99 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
 | outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
-| primary | #4E4BB2 | #C3C0FF | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
+| primary | #6E6BD3 | #C3C0FF | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #241C88 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #DEDBFF | #45445D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
 | onSecondaryContainer | #181737 | #E2DFFD | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |

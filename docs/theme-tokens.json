@@ -10,7 +10,7 @@
   },
   "color": {
     "_note": "Roles the app switches by theme. compose names the MaterialTheme.colorScheme slot; ext means CensorkaColors, our extension object",
-    "_source": "Every role comes from the app icon's periwinkle #8F8CF7, HCT hue 287, chroma 55.5. Each role keeps the HCT tone and chroma it had in the earlier lime theme with the new hue, so every contrast pair stays as it was. Primary roles take the icon's chroma 55.5. Dark primary, inversePrimary and overlay.accent sit at tone 80, the M3 dark primary tone. Tertiary is hue 347, the primary hue plus 60 as in M3's tonal spot scheme. Error roles, scrims, white and black are not derived",
+    "_source": "Every role comes from the app icon's periwinkle #8F8CF7, HCT hue 287, chroma 55.5. Each role keeps the HCT tone and chroma it had in the earlier lime theme with the new hue, so every contrast pair stays as it was. Primary roles take the icon's chroma 55.5. Light primary sits at tone 50 rather than 37.5, the user's pick on 2026-12-18 because tone 37.5 read blue; white on it is 4.5 to 1. Dark primary, inversePrimary and overlay.accent sit at tone 80, the M3 dark primary tone. Tertiary is hue 347, the primary hue plus 60 as in M3's tonal spot scheme. Error roles, scrims, white and black are not derived",
     "background": {
       "light": "#FCF8FF",
       "dark": "#131318",
@@ -107,7 +107,7 @@
       "use": "Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline"
     },
     "primary": {
-      "light": "#4E4BB2",
+      "light": "#6E6BD3",
       "dark": "#C3C0FF",
       "compose": "primary",
       "gen": "S.pri",
