@@ -6,11 +6,14 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
@@ -18,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.setFrom
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -133,25 +137,39 @@ fun DrawScope.drawPainted(
         }
 
         is StrokePaint.Effect -> {
+            val image =
+                Paint().apply {
+                    shader = paint.shader(outputSize, outputToScreen)
+                    blendMode = BlendMode.SrcIn
+                    filterQuality = if (paint.pixelated) FilterQuality.None else FilterQuality.Low
+                }
             drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { this.alpha = alpha }) }
             withTransform({ transform(sourceToScreen) }) { drawPath(path, Color.Black, style = style) }
-            withTransform({
-                transform(outputToScreen)
-                scale(outputSize.width / paint.frame.width.toFloat(), outputSize.height / paint.frame.height.toFloat(), Offset.Zero)
-                clipRect(0f, 0f, paint.frame.width.toFloat(), paint.frame.height.toFloat())
-            }) {
-                drawImage(
-                    image = paint.image,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(paint.image.width, paint.image.height),
-                    dstOffset = paint.area.topLeft,
-                    dstSize = paint.area.size,
-                    filterQuality = if (paint.pixelated) FilterQuality.None else FilterQuality.Low,
-                    blendMode = BlendMode.SrcIn,
-                )
+            drawIntoCanvas {
+                it.drawRect(Rect(Offset.Zero, size), image)
+                it.restore()
             }
-            drawIntoCanvas { it.restore() }
         }
+    }
+}
+
+/**
+ * The effect image placed on screen. Past the image's edges it mirrors, so a path that reaches past them, as the brush
+ * size preview of a mark larger than the image does, shows the effect of the image there and never the black it is
+ * masked with.
+ */
+private fun StrokePaint.Effect.shader(
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+): Shader {
+    val imageToScreen =
+        Matrix(outputToScreen.values.copyOf()).apply {
+            scale(outputSize.width / frame.width.toFloat(), outputSize.height / frame.height.toFloat())
+            translate(area.left.toFloat(), area.top.toFloat())
+            scale(area.width / image.width.toFloat(), area.height / image.height.toFloat())
+        }
+    return ImageShader(image, TileMode.Mirror, TileMode.Mirror).apply {
+        setLocalMatrix(android.graphics.Matrix().apply { setFrom(imageToScreen) })
     }
 }
 

@@ -49,4 +49,22 @@ class BrushSizePreviewTest {
         // With room below the chrome it stays on the image there
         assertEquals(Offset(200f, 325f), brushPreviewCentre(strip.copy(bottom = 500f), image, markSize = 50f, margin = 16f, chrome = 150f))
     }
+
+    @Test
+    fun aMarkOnTheImageShowsWhatLiesUnderIt() {
+        val box = Rect(100f, 100f, 200f, 200f)
+        assertEquals(box, brushSwatch(box, Rect(0f, 0f, 400f, 300f)))
+    }
+
+    @Test
+    fun aMarkOffTheImageShowsTheNearestPartOfIt() {
+        val image = Rect(0f, 0f, 400f, 300f)
+        assertEquals(Rect(100f, 0f, 200f, 100f), brushSwatch(Rect(100f, -500f, 200f, -400f), image))
+        assertEquals(Rect(300f, 200f, 400f, 300f), brushSwatch(Rect(350f, 250f, 450f, 350f), image))
+    }
+
+    @Test
+    fun aMarkLargerThanTheImageSitsOnItsMiddleAlongThatSide() {
+        assertEquals(Rect(-50f, 0f, 450f, 500f), brushSwatch(Rect(1000f, -800f, 1500f, -300f), Rect(0f, 0f, 400f, 1000f)))
+    }
 }

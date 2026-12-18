@@ -4,17 +4,28 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -42,6 +53,10 @@ class BrushEffectTest {
     private var style by mutableStateOf<RedactionStyle>(RedactionStyle.Blur(0.75f))
     private var images by mutableStateOf(previewImages())
     private var brush by mutableStateOf(Brush())
+    private val viewState = CanvasViewState()
+
+    /** The areas the patches read, in the preview's pixels. */
+    private val patches = mutableListOf<PixelRect>()
 
     /** While set, the effect of the whole preview waits for it, as that render takes hundreds of milliseconds. */
     private var wholeRunning: CompletableDeferred<Unit>? = null
@@ -72,6 +87,7 @@ class BrushEffectTest {
                 screenStep: Float,
             ): EffectPatch {
                 patchRunning?.await()
+                patches += area
                 return EffectPatch(flat(area.width, area.height, style), area)
             }
         }
@@ -166,6 +182,52 @@ class BrushEffectTest {
         assertTrue(shown(BLUR) > 0)
     }
 
+    @Test
+    fun aMarkOffTheImageShowsThePatchOfTheImageNearest() {
+        wholeRunning = CompletableDeferred()
+        brush = brush.copy(sizePercent = 30f)
+        show()
+        val onImage = shown(BLUR)
+        assertTrue(onImage > 0)
+        for (step in 1..PAN_STEPS) {
+            viewState.transformBy(Offset.Zero, Offset(0f, PAN_STEP), 1f, 0f)
+            compose.waitForIdle()
+            assertEquals("pan $step", onImage.toFloat(), shown(BLUR).toFloat(), onImage * EDGE_SHARE)
+            assertEquals("pan $step", 0, shown(Color.Black))
+            val preview = images.redacted
+            assertTrue(
+                "pan $step read ${patches.last()}",
+                patches.last().let { it.left >= 0 && it.top >= 0 && it.bottom <= preview.height },
+            )
+        }
+    }
+
+    @Test
+    fun aMarkOffTheImageShowsTheWholeEffectOfTheImageNearest() {
+        brush = brush.copy(sizePercent = 30f)
+        show()
+        val onImage = shown(BLUR)
+        assertTrue(onImage > 0)
+        for (step in 1..PAN_STEPS) {
+            viewState.transformBy(Offset.Zero, Offset(0f, PAN_STEP), 1f, 0f)
+            compose.waitForIdle()
+            assertEquals("pan $step", onImage.toFloat(), shown(BLUR).toFloat(), onImage * EDGE_SHARE)
+            assertEquals("pan $step", 0, shown(Color.Black))
+        }
+    }
+
+    @Test
+    fun aPathPastTheImageShowsTheEffectAndNoBlack() {
+        val canvas = ImageBitmap(100, 100)
+        val effect = StrokePaint.Effect(flat(10, 10, RedactionStyle.Blur(0.75f)), pixelated = false)
+        val path = Path().apply { addRect(Rect(0f, 0f, 100f, 100f)) }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(canvas), Size(100f, 100f)) {
+            drawPainted(path, Fill, effect, Matrix(), ImageSize(50, 50), Matrix())
+        }
+        val all = IntArray(100 * 100).also { canvas.readPixels(it) }
+        assertEquals(all.size, all.count { it == BLUR.toArgb() })
+    }
+
     private fun show() {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
@@ -180,7 +242,7 @@ class BrushEffectTest {
                         ),
                     images = images,
                     comparing = false,
-                    viewState = CanvasViewState(),
+                    viewState = viewState,
                     actions = EditorActions(),
                     pixels = pixels,
                 )
@@ -211,5 +273,12 @@ class BrushEffectTest {
     private companion object {
         val BLUR = Color.Blue
         val PIXELATE = Color.Magenta
+
+        // Down in steps until the image has left the screen, through the mark half over its top edge
+        const val PAN_STEPS = 12
+        const val PAN_STEP = 300f
+
+        // The mark's edge falls on other pixels once it moves, which changes how many of them its colour fills alone
+        const val EDGE_SHARE = 0.02f
     }
 }

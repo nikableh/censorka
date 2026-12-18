@@ -562,12 +562,12 @@ private fun ReadyCanvas(
     val screenScale = viewState.screenScale(fit)
     val brushWidth = state.brush.imageWidth(document.imageSize)
     val outputToScreen = viewState.outputToScreenMatrix(fit)
+    val output = Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())
     val previewAt =
         if (brushPreviewArea != null && brushPreviewShows(tool, busy = toolState.drawing || editState.dragging || comparing)) {
-            val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
             brushPreviewCentre(
                 free = brushPreviewArea,
-                image = shown,
+                image = outputToScreen.map(output),
                 markSize = brushWidth * screenScale,
                 margin = Spacing.s16.value * density,
                 chrome = area.top,
@@ -575,10 +575,13 @@ private fun ReadyCanvas(
         } else {
             null
         }
+    // The part of the image the mark shows, in the output frame, which the patch reads
     val mark =
         previewAt?.let { at ->
             val reach = brushWidth * screenScale / 2 + (Strokes.overlayKeyline + Strokes.hairline).value * density
-            Matrix(outputToScreen.values.copyOf()).apply { invert() }.map(Rect(at - Offset(reach, reach), at + Offset(reach, reach)))
+            val onScreen = Rect(at - Offset(reach, reach), at + Offset(reach, reach))
+            val box = Matrix(outputToScreen.values.copyOf()).apply { invert() }.map(onScreen)
+            brushSwatch(box, output)
         }
     // Blur and pixelate measure an area by its shorter side, as the renderer does, so the live area matches it on lift
     val drawnArea = editState.shownArea ?: editState.committedArea?.area
@@ -651,10 +654,12 @@ private fun ReadyCanvas(
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
     }
-    if (previewAt != null) {
-        val centre = viewState.screenToSource(previewAt, fit, document.imageSize, document.transform)
+    if (previewAt != null && mark != null) {
+        val sampled = outputToScreen.map(mark.center)
+        val centre = viewState.screenToSource(sampled, fit, document.imageSize, document.transform)
         BrushSizePreview(
             centre = centre,
+            shift = previewAt - sampled,
             look = StrokeLook(brushWidth, state.brush.caps, paints.preview.resolve(listOf(centre), document.imageSize, document.transform)),
             sourceToScreen = sourceToScreen,
             screenScale = screenScale,
