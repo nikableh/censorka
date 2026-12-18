@@ -2,7 +2,9 @@ package moe.nikableh.censorka.data.draft
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import moe.nikableh.censorka.data.format.CombineOpDto
 import moe.nikableh.censorka.data.format.ImageSizeDto
+import moe.nikableh.censorka.data.format.RegionPartDto
 import moe.nikableh.censorka.data.format.ShapeDto
 import moe.nikableh.censorka.data.format.StyleDto
 
@@ -44,6 +46,8 @@ internal data class StepDto(
     @SerialName("nextStrokeNumber") val nextStrokeNumber: Int,
     @SerialName("nextRegionNumber") val nextRegionNumber: Int,
     @SerialName("layers") val layers: List<String>,
+    // Versions 1 to 7 have no such key and read with no live selection
+    @SerialName("selection") val selection: List<RegionPartDto> = emptyList(),
 )
 
 @Serializable
@@ -259,6 +263,26 @@ internal sealed interface LabelDto {
     data class ShowHiddenLayers(
         @SerialName("layerCount") val layerCount: Int,
     ) : LabelDto
+
+    @Serializable
+    @SerialName("select")
+    data class Select(
+        @SerialName("shape") val shape: SelectionShapeDto,
+        @SerialName("square") val square: Boolean = false,
+        @SerialName("op") val op: CombineOpDto? = null,
+    ) : LabelDto
+
+    @Serializable
+    @SerialName("moveSelection")
+    data object MoveSelection : LabelDto
+
+    @Serializable
+    @SerialName("resizeSelection")
+    data object ResizeSelection : LabelDto
+
+    @Serializable
+    @SerialName("deselect")
+    data object Deselect : LabelDto
 }
 
 /** Null follows Settings. Added in version 3. Version 6 dropped saveTarget. */

@@ -249,13 +249,32 @@ internal fun ShapeDto.toDomain(): LayerShape =
         }
     }
 
+/** A live selection is empty or a region. */
+internal fun List<RegionPart>.toSelectionDto(): List<RegionPartDto> {
+    if (isNotEmpty()) checkRegionStart(first().op == CombineOp.Add)
+    return map { it.toDto() }
+}
+
+internal fun List<RegionPartDto>.toSelection(): List<RegionPart> {
+    if (isNotEmpty()) checkRegionStart(first().op == CombineOpDto.Add)
+    return map { it.toDomain() }
+}
+
+internal fun CombineOp.toDto(): CombineOpDto =
+    when (this) {
+        CombineOp.Add -> CombineOpDto.Add
+        CombineOp.Subtract -> CombineOpDto.Subtract
+    }
+
+internal fun CombineOpDto.toDomain(): CombineOp =
+    when (this) {
+        CombineOpDto.Add -> CombineOp.Add
+        CombineOpDto.Subtract -> CombineOp.Subtract
+    }
+
 private fun RegionPart.toDto() =
     RegionPartDto(
-        op =
-            when (op) {
-                CombineOp.Add -> CombineOpDto.Add
-                CombineOp.Subtract -> CombineOpDto.Subtract
-            },
+        op = op.toDto(),
         primitive =
             when (val p = primitive) {
                 is RegionPrimitive.Rectangle -> {
@@ -278,11 +297,7 @@ private fun RegionPart.toDto() =
 
 private fun RegionPartDto.toDomain() =
     RegionPart(
-        op =
-            when (op) {
-                CombineOpDto.Add -> CombineOp.Add
-                CombineOpDto.Subtract -> CombineOp.Subtract
-            },
+        op = op.toDomain(),
         primitive =
             when (val p = primitive) {
                 is PrimitiveDto.Rectangle -> {

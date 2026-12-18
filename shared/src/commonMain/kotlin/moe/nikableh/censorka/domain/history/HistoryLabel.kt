@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.domain.history
 
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
@@ -91,4 +92,20 @@ sealed interface HistoryLabel {
     data class ShowHiddenLayers(
         val layerCount: Int,
     ) : HistoryLabel
+
+    /** A part drawn on the live selection. [op] is null when the part started a new selection. */
+    data class Select(
+        val shape: SelectionShape,
+        val square: Boolean = false,
+        val op: CombineOp? = null,
+    ) : HistoryLabel
+
+    /** A drag of the live selection. */
+    data object MoveSelection : HistoryLabel
+
+    /** A handle drag on the live selection. */
+    data object ResizeSelection : HistoryLabel
+
+    /** The live selection went away without becoming a layer. */
+    data object Deselect : HistoryLabel
 }

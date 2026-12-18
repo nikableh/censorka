@@ -45,14 +45,33 @@ class DraftCodecTest {
     // Version 7 adds whether the ruler drew a stroke and whether a rectangle or ellipse is square
     private val encodedV7Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v7-encoded.json".toPath()) { readUtf8() }
 
+    // Version 8 adds the live selection to each step and its labels
+    private val encodedV8Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v8-encoded.json".toPath()) { readUtf8() }
+
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV7Fixture, DraftCodec.encode(DraftFixtures.v3))
+        assertEquals(encodedV8Fixture, DraftCodec.encode(DraftFixtures.v8))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
+        assertEquals(DraftFixtures.v8, DraftCodec.decode(encodedV8Fixture))
+    }
+
+    @Test
+    fun aVersion7DraftReadsWithNoLiveSelection() {
         assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV7Fixture))
+    }
+
+    @Test
+    fun aSelectionThatStartsWithSubtractIsRefused() {
+        val text =
+            encodedV8Fixture.replace(
+                """"selection":[{"op":"add","primitive":{"type":"lasso"""",
+                """"selection":[{"op":"subtract","primitive":{"type":"lasso"""",
+            )
+        assertNotEquals(encodedV8Fixture, text)
+        assertNull(DraftCodec.decode(text))
     }
 
     @Test

@@ -143,6 +143,12 @@
     <string name="history_apply_template">Apply %1$s</string>
     <string name="history_review_template">Check template layers</string>
     <string name="history_show_hidden">Show hidden layers</string>
+    <string name="history_select">Select</string>
+    <string name="history_select_add">Add to selection</string>
+    <string name="history_select_subtract">Subtract from selection</string>
+    <string name="history_move_selection">Move selection</string>
+    <string name="history_resize_selection">Resize selection</string>
+    <string name="history_deselect">Deselect</string>
     <string name="close_title">Close without exporting?</string>
     <string name="close_body_empty">Your changes will be lost. The original image is not changed.</string>
     <string name="close_keep">Keep editing</string>

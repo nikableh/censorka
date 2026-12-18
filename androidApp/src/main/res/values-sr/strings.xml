@@ -129,6 +129,12 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Провера слојева шаблона</string>
     <string name="history_show_hidden">Приказ скривених слојева</string>
+    <string name="history_select">Избор</string>
+    <string name="history_select_add">Додавање избору</string>
+    <string name="history_select_subtract">Одузимање од избора</string>
+    <string name="history_move_selection">Померање избора</string>
+    <string name="history_resize_selection">Величина избора</string>
+    <string name="history_deselect">Поништавање избора</string>
     <string name="close_title">Затворити без извоза?</string>
     <string name="close_body_empty">Измене ће бити изгубљене. Оригинална слика се не мења.</string>
     <string name="close_keep">Настави уређивање</string>
