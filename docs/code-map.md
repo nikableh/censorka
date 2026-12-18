@@ -5,7 +5,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 ## How it fits together
 
 - `shared` holds everything that is not drawing or Android. `domain/` has plain values and pure functions, `data/` has files and repositories, `ui/<feature>/` has one ViewModel and its `UiState` per screen, and `di/AppGraph.kt` connects them
-- `shared/src/androidMain/` has the Android side of shared interfaces. `platform/` has decode, encode, save, import, region reads and exit records, and `render/` has the mask rasterizer and bitmap work. `CensorkaApplication` creates them and hands them to the graph
+- `shared/src/androidMain/` has the Android side of shared interfaces. `platform/` has decode, encode, save, import, region reads and exit records, and `render/` has the mask rasterizer, the stroke geometry it shares with the editor's live drawing, and bitmap work. `CensorkaApplication` creates them and hands them to the graph
 - `androidApp` draws. Each screen has a Route and a Screen. The Route collects the ViewModel's state, owns Android work such as the photo picker and the share sheet, and passes state and callbacks down. The Screen gets plain values, so previews and tests can call it
 - `shell/CensorkaNavigation.kt` holds the back stack, and `shell/ScreenTransitions.kt` how screens open and close, including `ScreenFrame`, which wraps every entry and draws the back gesture, with the timings in `theme/ScreenMotion.kt`. The splash exit timings are in `theme/SplashMotion.kt`. `theme/` holds every token. `ui/` holds components that more than one screen uses
 - Some shared components still live in `editor/`. Settings opens the editor's `StyleSheet` and `CustomColourDialog`, and Export uses `SegmentedRow`, `SheetSlider`, `ValueLabel` and `ReasonText`. A change to one of them shows on both screens
@@ -30,6 +30,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
 | Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |
 | How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
+| The shape of a stroke | `domain/geometry/SquareSweep.kt` for flat caps, and `render/StrokeGeometry.kt` in `shared/androidMain`, which the mask and the live drawing both draw | `SquareSweepTest`, `StrokeShapeTest`, and hit testing and `strokeBox` when the covered area changes |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
 | A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
 | Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |

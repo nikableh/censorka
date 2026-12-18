@@ -13,7 +13,7 @@ import kotlin.math.sin
 
 /**
  * The shape's box in the image as shown, in output pixels from the top left of the crop: frame 19's X, Y, W and H.
- * Flat caps end at the stroke's ends, unlike in [bounds], which only has to be large enough. Ellipses are measured on 64 points of their outline, close enough for whole pixel numbers.
+ * A bar's flat caps end at its ends, unlike in [bounds], which only has to be large enough. Ellipses are measured on 64 points of their outline, close enough for whole pixel numbers.
  */
 fun LayerShape.shownBounds(
     imageSize: ImageSize,
@@ -22,7 +22,7 @@ fun LayerShape.shownBounds(
     fun shown(point: Point): Point = sourceToOutput(point, imageSize, transform)
     return when (this) {
         is LayerShape.Stroke -> {
-            strokeBox(points.map(::shown))
+            strokeBox(::shown)
         }
 
         is LayerShape.Region -> {
@@ -33,12 +33,15 @@ fun LayerShape.shownBounds(
 }
 
 /**
- * The box of what a stroke covers with its points at [at], in the frame [at] is given in: each segment, with round joins
- * and the caps it has.
+ * The box of what a stroke covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
+ * caps it has, or the corners of the square that flat caps slide along a freehand stroke.
  */
-fun LayerShape.Stroke.strokeBox(at: List<Point>): Rect? {
-    if (at.isEmpty()) return null
+fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
+    if (points.isEmpty()) return null
     val half = width / 2f
+    // The square's sides follow the source, so a straightened frame tilts it
+    if (sweepsSquare()) return Rect.of(points.flatMap { squareCorners(it, half) }.map(toFrame))
+    val at = points.map(toFrame)
     // A stroke that goes nowhere draws a dot with either cap
     if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)
     val segments =

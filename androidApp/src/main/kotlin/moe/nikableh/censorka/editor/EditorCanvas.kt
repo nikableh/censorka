@@ -104,7 +104,7 @@ fun EditorCanvas(
     val currentImageSize by rememberUpdatedState(imageSize)
     val currentTransform by rememberUpdatedState(transform)
     val currentLook by rememberUpdatedState { points: List<Point> ->
-        StrokeLook(brush.imageWidth(imageSize), brush.caps, livePaint.resolve(points, imageSize, transform))
+        StrokeLook(brush.imageWidth(imageSize), brush.caps, livePaint.resolve(points, imageSize, transform), ruler = ruler != null)
     }
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)

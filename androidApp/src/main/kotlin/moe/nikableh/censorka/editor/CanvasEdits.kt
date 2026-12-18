@@ -204,7 +204,7 @@ private fun strokeOutline(
     val bar = barFrame(stroke)
     if (bar == null) {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
-        val box = stroke.strokeBox(stroke.points.map(frame::toFrame)) ?: return null
+        val box = stroke.strokeBox(frame::toFrame) ?: return null
         return EditOutline(box.inflate(gap).corners(frame), box.inflate(gap + ring).corners(frame), emptyList())
     }
     // The bar's frame runs from its first point to its last, so the first point has the smaller x

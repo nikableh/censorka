@@ -30,10 +30,12 @@ class EditOutlineTest {
     }
 
     @Test
-    fun flatCapsEndTheOutlineAtTheStrokesEnds() {
+    fun flatCapsEndTheOutlineWithWholeSquares() {
         val level = listOf(Point(100f, 100f), Point(150f, 100f), Point(200f, 140f), Point(250f, 140f))
         val stroke = LayerShape.Stroke(level, width = 40f, caps = EndCaps.Flat)
-        assertSame(Rect(100f, 80f, 250f, 160f), Rect.of(editOutline(stroke, Document(size), gap = 0f)!!.corners))
+        assertSame(Rect(80f, 80f, 270f, 160f), Rect.of(editOutline(stroke, Document(size), gap = 0f)!!.corners))
+        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(250f, 100f)), width = 40f, caps = EndCaps.Flat, ruler = true)
+        assertSame(Rect(100f, 80f, 250f, 120f), Rect.of(editOutline(bar, Document(size), gap = 0f)!!.corners))
     }
 
     @Test

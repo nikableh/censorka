@@ -663,7 +663,7 @@ private fun ReadyCanvas(
                     viewState = viewState,
                     toolState = toolState,
                     look = { points ->
-                        StrokeLook(brushWidth, state.brush.caps, livePaint.resolveForLoupe(points))
+                        StrokeLook(brushWidth, state.brush.caps, livePaint.resolveForLoupe(points), ruler = rulerFrame != null)
                     },
                     lock = lock,
                 )

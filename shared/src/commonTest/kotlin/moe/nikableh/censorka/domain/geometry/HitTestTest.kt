@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -44,6 +45,17 @@ class HitTestTest {
         assertFalse(line.isHit(Point(106.1f, 0f), 1f))
         assertTrue(stroke(Point(10f, 10f), width = 4f).isHit(Point(12f, 10f), 0f))
         assertFalse(stroke().isHit(Point.Zero, 100f))
+    }
+
+    @Test
+    fun aFlatFreehandStrokeIsHitOnItsSquaresCorners() {
+        val flat = stroke(Point(0f, 0f), Point(100f, 60f), width = 10f).copy(caps = EndCaps.Flat)
+        // Behind the start, where the round reach and a butt end both stop short
+        assertTrue(flat.isHit(Point(-4.9f, 4.9f), 0f))
+        assertFalse(flat.copy(caps = EndCaps.Round).isHit(Point(-4.9f, 4.9f), 0f))
+        assertTrue(flat.isHit(Point(-5.9f, 5.9f), 1f))
+        assertFalse(flat.isHit(Point(-6.1f, 0f), 1f))
+        assertFalse(flat.copy(ruler = true).isHit(Point(-4.9f, 4.9f), 0f))
     }
 
     @Test

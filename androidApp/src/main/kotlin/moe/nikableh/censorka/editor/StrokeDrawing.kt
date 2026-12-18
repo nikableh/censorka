@@ -8,24 +8,29 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.render.StrokeGeometry
+import moe.nikableh.censorka.render.geometry
 
-/** How a stroke in progress looks. [width] is in source pixels. */
+/** How a stroke in progress looks. [width] is in source pixels. [ruler] is true for a bar the ruler locks. */
 data class StrokeLook(
     val width: Float,
     val caps: EndCaps,
     val paint: StrokePaint,
+    val ruler: Boolean = false,
 )
 
 /** What fills a stroke in progress. Solid is exact. The others stand in for the renderer until the finger lifts. */
@@ -67,10 +72,7 @@ fun DrawScope.drawOutputImage(
     )
 }
 
-/**
- * Draws [points] as the renderer will: round joins, and a square cap on a single point so a tap
- * with flat caps still leaves a mark, matching the mask rasterizer.
- */
+/** Draws [points] as the mask rasterizer will, through the same [geometry]. */
 fun DrawScope.drawStroke(
     points: List<Point>,
     look: StrokeLook,
@@ -79,24 +81,22 @@ fun DrawScope.drawStroke(
     outputToScreen: Matrix,
 ) {
     if (points.isEmpty()) return
-    val single = points.size == 1
-    val path =
-        Path().apply {
-            moveTo(points[0].x, points[0].y)
-            if (single) lineTo(points[0].x, points[0].y)
-            for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
-        }
+    val geometry = LayerShape.Stroke(points, look.width, look.caps, look.ruler).geometry()
+    val path = geometry.path.asComposePath()
     val style =
-        Stroke(
-            width = look.width,
-            cap =
-                when {
-                    look.caps == EndCaps.Round -> StrokeCap.Round
-                    single -> StrokeCap.Square
-                    else -> StrokeCap.Butt
-                },
-            join = StrokeJoin.Round,
-        )
+        when (geometry) {
+            is StrokeGeometry.Fill -> {
+                Fill
+            }
+
+            is StrokeGeometry.Line -> {
+                Stroke(
+                    width = look.width,
+                    cap = if (geometry.cap == android.graphics.Paint.Cap.ROUND) StrokeCap.Round else StrokeCap.Butt,
+                    join = StrokeJoin.Round,
+                )
+            }
+        }
     when (val paint = look.paint) {
         is StrokePaint.Solid -> {
             withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, style = style) }
