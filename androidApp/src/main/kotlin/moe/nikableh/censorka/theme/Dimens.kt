@@ -177,7 +177,6 @@ object ComponentSizes {
     val cropSideLength = 28.dp
     val cropHandleThickness = 4.dp
     val editHandleCorner = 18.dp
-    val editHandleSide = 10.dp
     val editHandleLayer = 16.dp
     val editOutlineDash = 6.dp
     val editOutlineGap = 5.dp
@@ -225,7 +224,6 @@ object ComponentSizes {
                 "cropHandle.sideLength" to cropSideLength,
                 "cropHandle.thickness" to cropHandleThickness,
                 "editHandle.corner" to editHandleCorner,
-                "editHandle.side" to editHandleSide,
                 "editHandle.layer" to editHandleLayer,
                 "editOutline.dash" to editOutlineDash,
                 "editOutline.gap" to editOutlineGap,

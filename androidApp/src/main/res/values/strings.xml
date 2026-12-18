@@ -145,12 +145,6 @@
     <string name="history_apply_template">Apply %1$s</string>
     <string name="history_review_template">Check template layers</string>
     <string name="history_show_hidden">Show hidden layers</string>
-    <string name="history_select">Select</string>
-    <string name="history_select_add">Add to selection</string>
-    <string name="history_select_subtract">Subtract from selection</string>
-    <string name="history_move_selection">Move selection</string>
-    <string name="history_resize_selection">Resize selection</string>
-    <string name="history_deselect">Deselect</string>
     <string name="close_title">Close without exporting?</string>
     <string name="close_body_empty">Your changes will be lost. The original image is not changed.</string>
     <string name="close_keep">Keep editing</string>
@@ -169,7 +163,6 @@
     <string name="reason_layer_out_of_range">The layer would go out of range</string>
     <string name="reason_layer_is_not_a_stroke">Only strokes have a width</string>
     <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
-    <string name="reason_no_selection">Draw a selection first</string>
     <string name="reason_no_layers_checked">Check a layer first</string>
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
@@ -250,9 +243,6 @@
     <string name="ruler_angle_field">Angle</string>
     <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
-    <string name="selection_deselect">Deselect</string>
-    <string name="selection_fill">Fill</string>
-    <string name="selection_fill_description">Fill with %1$s</string>
     <string name="layer_change_style">Change style</string>
     <string name="layer_adjust">Adjust position, size and preview opacity</string>
     <string name="layer_duplicate">Duplicate</string>

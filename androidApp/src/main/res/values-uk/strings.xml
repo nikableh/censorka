@@ -132,12 +132,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Перевірка шарів шаблону</string>
     <string name="history_show_hidden">Показ прихованих шарів</string>
-    <string name="history_select">Виділення</string>
-    <string name="history_select_add">Додавання до виділення</string>
-    <string name="history_select_subtract">Віднімання з виділення</string>
-    <string name="history_move_selection">Переміщення виділення</string>
-    <string name="history_resize_selection">Розмір виділення</string>
-    <string name="history_deselect">Зняття виділення</string>
     <string name="close_title">Закрити без експорту?</string>
     <string name="close_body_empty">Зміни буде втрачено. Оригінальне зображення не зміниться.</string>
     <string name="close_keep">Продовжити</string>
@@ -156,7 +150,6 @@
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
     <string name="reason_layer_is_not_a_stroke">Ширину мають лише штрихи</string>
     <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
-    <string name="reason_no_selection">Спершу виділіть область</string>
     <string name="reason_no_layers_checked">Спершу позначте шар</string>
     <string name="reason_layer_locked">Шар закріплено</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
@@ -246,9 +239,6 @@
     <string name="ruler_angle_field">Кут</string>
     <string name="ruler_angle_supporting">Відносно зображення, від 0 до 359</string>
     <string name="action_set">Задати</string>
-    <string name="selection_deselect">Зняти виділення</string>
-    <string name="selection_fill">Залити</string>
-    <string name="selection_fill_description">Залити: %1$s</string>
     <string name="layer_change_style">Змінити стиль</string>
     <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
     <string name="layer_duplicate">Дублювати</string>

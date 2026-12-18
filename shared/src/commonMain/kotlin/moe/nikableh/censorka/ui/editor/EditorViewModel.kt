@@ -236,13 +236,12 @@ class EditorViewModel(
     // Toolbar
 
     /**
-     * A tap on the picked tool puts it down and leaves [EditorTool.None]. Anything but Select drops the live
-     * selection, which only Select draws, and anything but Pointer drops the selected layer, which only Pointer edits.
+     * A tap on the picked tool puts it down and leaves [EditorTool.None]. Anything but Pointer drops the selected
+     * layer, which only Pointer edits.
      */
     fun onToolSelected(tool: EditorTool) {
         val picked = if (tool == controls.value.tool) EditorTool.None else tool
         controls.update { it.copy(tool = picked) }
-        if (picked != EditorTool.Select) clearSelection()
         if (picked != EditorTool.Pointer) selectLayer(null)
     }
 
@@ -251,13 +250,12 @@ class EditorViewModel(
     }
 
     /**
-     * Opens frame 12 on the document's transform. The open sheet closes, and the live selection, the selected layer,
-     * match angle and the eyedropper end, since the crop has the canvas to itself.
+     * Opens frame 12 on the document's transform. The open sheet closes, and the selected layer, match angle and the
+     * eyedropper end, since the crop has the canvas to itself.
      */
     fun onCropClicked() {
         if (!canEdit() || controls.value.crop != null) return
         leaveSheet()
-        clearSelection()
         selectLayer(null)
         val document = openDraft()?.history?.document ?: return
         controls.update {
@@ -406,63 +404,21 @@ class EditorViewModel(
         }
     }
 
-    /** Subtract with nothing selected is refused, as [SelectionState.subtract] says. */
-    fun onSelectionCombineSelected(combine: SelectionCombine) {
-        if (combine == SelectionCombine.Subtract && liveSelection().isEmpty()) return
-        controls.update { it.copy(combine = combine) }
-    }
-
     /**
-     * A selection drag, or a closed polygon, ended. The primitive is in source image pixels and joins the live
-     * selection as [SelectionState.combine] says, as one step, and any selected layer is dropped. A primitive with no
-     * area, like a drag that never moved, leaves everything as it was.
-     * [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and [moe.nikableh.censorka.domain.geometry.snapCorner]
-     * build and snap it in the app.
+     * An area drag, or a closed polygon, ended. The primitive is in source image pixels and becomes one region layer
+     * in the new layer style, as one step. The new layer is not selected, since only Pointer selects. A primitive with
+     * no area, like a drag that never moved, adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
+     * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
      */
-    fun onSelectionDrawn(primitive: RegionPrimitive) {
+    fun onRegionDrawn(primitive: RegionPrimitive) {
         if (!canEdit() || !primitive.hasArea()) return
-        controls.update { it.copy(selectedLayer = null, adjustOpen = false) }
-        changeHistory { history ->
-            val (op, parts) =
-                when (controls.value.combineWith(history.selection)) {
-                    SelectionCombine.New -> null to listOf(RegionPart(CombineOp.Add, primitive))
-                    SelectionCombine.Add -> CombineOp.Add to history.selection + RegionPart(CombineOp.Add, primitive)
-                    SelectionCombine.Subtract -> CombineOp.Subtract to history.selection + RegionPart(CombineOp.Subtract, primitive)
-                }
-            history.record(HistoryLabel.Select(primitive.selectionShape, primitive.square, op), history.document, parts)
-        }
-    }
-
-    /**
-     * A move or handle drag on the live selection ended, with the whole selection in source image pixels, as
-     * [moe.nikableh.censorka.domain.geometry.moveRegion] or [moe.nikableh.censorka.domain.geometry.resizeRegion]
-     * gave it. One step, Move when the parts are the old ones shifted and Resize otherwise. Parts that would not make
-     * a region are ignored.
-     */
-    fun onSelectionChanged(parts: List<RegionPart>) {
-        if (!canEdit() || !parts.isValidRegion()) return
-        changeHistory { history ->
-            val old = history.selection
-            if (old.isEmpty()) return@changeHistory history
-            val moved = LayerShape.Region(old).translationTo(LayerShape.Region(parts)) != null
-            history.record(if (moved) HistoryLabel.MoveSelection else HistoryLabel.ResizeSelection, history.document, parts)
-        }
-    }
-
-    /** The live selection becomes one region layer in the new layer style and goes away, one history step. */
-    fun onSelectionFillClicked() {
-        if (!canEdit() || !liveSelection().isValidRegion()) return
+        if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
         changeHistory { history ->
-            val parts = history.selection
-            val (document, layer) = history.document.addLayer(LayerShape.Region(parts), style)
-            val first = parts.first().primitive
-            history.record(HistoryLabel.AddRegion(layer.ref, first.selectionShape, first.square), document, emptyList())
+            val (document, layer) = history.document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive))), style)
+            history.record(HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square), document)
         }
-        controls.update { it.copy(combine = SelectionCombine.New) }
     }
-
-    fun onSelectionCleared() = clearSelection()
 
     // Ruler, frames 5 to 7, 37, 38 and 45
 
@@ -550,21 +506,15 @@ class EditorViewModel(
     /**
      * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it
      * selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and a tap that hits
-     * nothing clears the layer selection. With Select it drops the live selection. The app does not call this while
-     * the Polygon shape is placing corners, since those taps belong to the polygon.
+     * nothing clears the layer selection. Other tools ignore taps.
      */
     fun onImageTapped(
         point: Point,
         viewScale: Float,
     ) {
-        val tool = controls.value.tool
-        if (tool != EditorTool.Select && tool != EditorTool.Pointer) return
+        if (controls.value.tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
-        if (tool == EditorTool.Select) {
-            clearSelection()
-        } else {
-            selectLayer(hitTest(document, point, hitSlop(viewScale)))
-        }
+        selectLayer(hitTest(document, point, hitSlop(viewScale)))
     }
 
     /** Selects a layer, for example from its row, which picks Pointer. Null clears the layer selection. */
@@ -748,8 +698,7 @@ class EditorViewModel(
         val applied = template.applyTo(document) as? TemplateApplied.Applied ?: return
         if (controls.value.sheet == EditorSheet.Templates) leaveSheet()
         selectLayer(null)
-        controls.update { it.copy(combine = SelectionCombine.New) }
-        changeHistory { it.record(HistoryLabel.ApplyTemplate(template.name, applied.layers.size), applied.document, emptyList()) }
+        changeHistory { it.record(HistoryLabel.ApplyTemplate(template.name, applied.layers.size), applied.document) }
     }
 
     fun onTemplateOfferDismissed() = setTemplateOfferClosed(true)
@@ -940,7 +889,6 @@ class EditorViewModel(
     private suspend fun load() {
         if (session.value != Session.NotLoaded) return
         val draft = autosaver.load()
-        if (draft != null && draft.history.selection.isNotEmpty()) showLiveSelection()
         session.value =
             when {
                 draft != null -> Session.Open(draft)
@@ -968,15 +916,11 @@ class EditorViewModel(
 
     private fun hitSlop(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) HIT_SLOP_DP / viewScale else 0f
 
-    /**
-     * Only Pointer edits layers, so selecting one picks it. A layer selection and a live selection never exist at
-     * once, so selecting a layer drops the live selection.
-     */
+    /** Only Pointer edits layers, so selecting one picks it. */
     private fun selectLayer(id: LayerId?) {
         // Beside the image a Change style sheet stays open, and it must not go on changing the layer selected before
         val styled = (controls.value.sheet as? EditorSheet.LayerStyle)?.layerId
         if (id != null && styled != null && id != styled) leaveSheet()
-        if (id != null) clearSelection()
         controls.update {
             when {
                 id == null -> it.copy(selectedLayer = null, adjustOpen = false)
@@ -985,16 +929,6 @@ class EditorViewModel(
             }
         }
     }
-
-    /** Drops the live selection as a Deselect step, so undo brings it back. */
-    private fun clearSelection() {
-        controls.update { it.copy(combine = SelectionCombine.New) }
-        // An empty selection records nothing, and must not record an open Change style sheet early either
-        if (liveSelection().isEmpty()) return
-        changeHistory { it.record(HistoryLabel.Deselect, it.document, emptyList()) }
-    }
-
-    private fun liveSelection(): List<RegionPart> = openDraft()?.history?.selection.orEmpty()
 
     /** The layer when a lock does not stop it from changing shape or going away. */
     private fun editableLayer(id: LayerId): Layer? =
@@ -1049,8 +983,7 @@ class EditorViewModel(
         val draft = openDraft() ?: return
         val history = change(draft.history)
         if (history == draft.history) return
-        // Undo back to the opened image still counts, since an export may have saved a later step. A step that only
-        // changed the live selection changes no export.
+        // Undo back to the opened image still counts, since an export may have saved a later step
         val changed = history.document != draft.history.document
         // Applied to the latest draft, so a choice or flag Export wrote meanwhile stays
         val updated =
@@ -1067,18 +1000,10 @@ class EditorViewModel(
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
     }
 
-    /**
-     * Undo, redo and history jumps, which wait while crop is open, as [HistoryState.undo] says then. A step with a live
-     * selection picks Select, the only tool that shows it, and drops the selected layer.
-     */
+    /** Undo, redo and history jumps, which wait while crop is open, as [HistoryState.undo] says then. */
     private fun moveInHistory(change: (History) -> History) {
         if (controls.value.crop != null) return
         changeHistory(change)
-        if (liveSelection().isNotEmpty()) showLiveSelection()
-    }
-
-    private fun showLiveSelection() {
-        controls.update { it.copy(tool = EditorTool.Select, selectedLayer = null, adjustOpen = false) }
     }
 
     private fun editCrop(change: (CropEdit) -> CropEdit) {
@@ -1298,7 +1223,7 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
-            selection = controls.selection(document, history.selection),
+            selection = controls.selection(document),
             layersPanel =
                 LayersPanelState(
                     rows = layers.asReversed().map { LayerRow(it, changeStyle = it.lockable(), delete = it.lockable()) },
@@ -1395,10 +1320,7 @@ class EditorViewModel(
             }
         }
 
-    private fun Controls.selection(
-        document: Document,
-        parts: List<RegionPart>,
-    ): SelectionState {
+    private fun Controls.selection(document: Document): SelectionState {
         val layer = selectedLayer?.let(document::layer)
         val lockable = layer?.lockable() ?: Availability.Available
         val adjust = adjustOpen && layer != null
@@ -1411,14 +1333,9 @@ class EditorViewModel(
                 else -> Availability.Available
             }
         }
-        val noSelection = if (parts.isEmpty()) unavailable(UnavailableReason.NoSelection) else Availability.Available
         return SelectionState(
             shape = selectionShape,
             squareForms = squareForms,
-            combine = combineWith(parts),
-            parts = parts,
-            fill = noSelection,
-            subtract = noSelection,
             layer =
                 layer?.let {
                     LayerSelection(
@@ -1477,7 +1394,6 @@ class EditorViewModel(
         val snapToLayers: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
         val squareForms: Set<SelectionShape> = emptySet(),
-        val combine: SelectionCombine = SelectionCombine.New,
         val selectedLayer: LayerId? = null,
         val adjustOpen: Boolean = false,
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
@@ -1497,10 +1413,7 @@ class EditorViewModel(
         /** The draft was deleted. Unlike [closed], never reset, so a leaving editor never shows the next image's draft. */
         val left: Boolean = false,
         val openExport: Boolean = false,
-    ) {
-        /** Add and Subtract with nothing selected start a new selection, so the row shows New. */
-        fun combineWith(parts: List<RegionPart>): SelectionCombine = if (parts.isEmpty()) SelectionCombine.New else combine
-    }
+    )
 }
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)

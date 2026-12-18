@@ -9,12 +9,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.BoxEdge
@@ -43,13 +41,12 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
-import moe.nikableh.censorka.ui.editor.SelectionCombine
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/** A one finger drag the canvas handed to a selection or layer edit. Points are in source pixels. */
+/** A one finger drag the canvas handed to an area or a layer edit. Points are in source pixels. */
 interface CanvasDrag {
     fun moveTo(source: Point)
 
@@ -73,23 +70,24 @@ class CommittedLayer(
     val over: ImageBitmap?,
 )
 
+/** A new area handed to the ViewModel, drawn until the preview stops being [over]. */
+class CommittedArea(
+    val area: RegionPrimitive,
+    val over: ImageBitmap?,
+)
+
 /**
- * Selection and layer edits in progress: Compose state only, so a drag is drawn at frame rate and reaches the
- * ViewModel once, on lift. Polygon corners stay here between taps until the polygon closes.
+ * Areas and layer edits in progress: Compose state only, so a drag is drawn at frame rate and reaches the ViewModel
+ * once, on lift. Polygon corners stay here between taps until the polygon closes.
  */
 @Stable
 class CanvasEditState {
-    /** The live selection while a move or handle drag runs on it. */
-    var selection by mutableStateOf<List<RegionPart>?>(null)
-
-    /** A new selection part being dragged out. */
-    var newPart by mutableStateOf<RegionPart?>(null)
+    /** A new area being dragged out. */
+    var area by mutableStateOf<RegionPrimitive?>(null)
+    var committedArea by mutableStateOf<CommittedArea?>(null)
 
     var layer by mutableStateOf<LiveLayer?>(null)
     var committedLayer by mutableStateOf<CommittedLayer?>(null)
-
-    /** The live selection the ViewModel had when a selection edit was handed over. The edit stays drawn until it changes. */
-    var settlingFrom by mutableStateOf<List<RegionPart>?>(null)
 
     var guides by mutableStateOf(emptyList<Segment>())
     val polygon = mutableStateListOf<Point>()
@@ -98,25 +96,22 @@ class CanvasEditState {
     /** A drag on the selected layer was refused because it is locked, until the options row shows the reason. */
     var lockedDrag by mutableStateOf(false)
 
-    /** A selection or layer edit is drawn live, from the drag until the ViewModel takes it. */
-    val dragging: Boolean get() = selection != null || newPart != null || layer != null
+    /** An area or a layer edit is drawn live, from the drag until the ViewModel takes it. */
+    val dragging: Boolean get() = area != null || layer != null
+
+    /** The area a drag draws, or the polygon once it has enough corners to fill. */
+    val shownArea: RegionPrimitive?
+        get() = area ?: polygon.takeIf { it.size >= MIN_CORNERS }?.let { RegionPrimitive.Polygon(it.toList()) }
 
     fun clearDrag() {
-        selection = null
-        newPart = null
+        area = null
         layer = null
         guides = emptyList()
         polygonFinger = null
     }
-
-    fun settle() {
-        settlingFrom = null
-        selection = null
-        newPart = null
-    }
 }
 
-/** A handle of the selected layer or the live selection, with what dragging it does. [knob] is where it is drawn and caught. */
+/** A handle of the selected layer, with what dragging it does. [knob] is where it is drawn and caught. */
 sealed interface EditHandle {
     val knob: Point
 
@@ -241,7 +236,7 @@ private fun Rect.corners(frame: SnapFrame): List<Point> =
     listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom)).map(frame::fromFrame)
 
 /**
- * What one finger does with the Select tool on the live selection and with the Pointer tool on layers, rebuilt on each
+ * What one finger does with the Select tool, which draws areas, and with the Pointer tool on layers, rebuilt on each
  * recomposition with the current state. [viewScale] is dp per source pixel and [sourceToScreen] maps source to canvas
  * pixels.
  */
@@ -270,7 +265,6 @@ class CanvasEdits(
         if (state.tool == EditorTool.Pointer) return layerDrag(screen, source)
         if (state.tool != EditorTool.Select) return null
         if (editState.polygon.isNotEmpty()) return PolygonDrag(source)
-        selectionDrag(screen, source)?.let { return it }
         return when (state.selection.shape) {
             SelectionShape.Rectangle, SelectionShape.Ellipse -> ShapeDrag(source)
             SelectionShape.Lasso -> LassoDrag(source)
@@ -278,15 +272,9 @@ class CanvasEdits(
         }
     }
 
-    /**
-     * A lift without movement that no drag took. With Pointer it picks the layer under the finger or clears, and with
-     * Select it drops the live selection, except while Polygon places corners.
-     */
+    /** A lift without movement that no drag took. With Pointer it picks the layer under the finger or clears. */
     fun tap(source: Point) {
-        val pointer = state.tool == EditorTool.Pointer
-        if (pointer || (state.tool == EditorTool.Select && state.selection.shape != SelectionShape.Polygon)) {
-            actions.selection.onImageTap(source, viewScale)
-        }
+        if (state.tool == EditorTool.Pointer) actions.selection.onImageTap(source, viewScale)
     }
 
     private fun layerDrag(
@@ -349,46 +337,10 @@ class CanvasEdits(
         }
     }
 
-    private fun selectionDrag(
-        screen: Offset,
-        source: Point,
-    ): CanvasDrag? {
-        val parts = state.selection.parts
-        if (parts.isEmpty()) return null
-        val frame = SnapFrame.of(parts, document.imageSize, document.transform)
-        val handle =
-            regionHandles(parts, frame)
-                .map { EditHandle.Edges(it.edges, it.position) }
-                .nearestTo(screen, inside = LayerShape.Region(parts).isHit(source, 0f)) as? EditHandle.Edges
-        val targets = targetsIn(frame, exclude = null)
-        if (handle != null) {
-            val offset = handle.knob - source
-            return SelectionDrag(parts) { finger ->
-                resizeRegion(parts, frame, handle.edges, finger + offset, targets, tolerance).let { it.parts to it.guides }
-            }
-        }
-        // With Add or Subtract chosen, a drag inside draws the next part instead of moving the selection
-        if (state.selection.combine != SelectionCombine.New || !LayerShape.Region(parts).isHit(source, 0f)) return null
-        return SelectionDrag(
-            parts,
-        ) { finger -> moveRegion(parts, finger - source, frame, targets, tolerance).let { it.parts to it.guides } }
-    }
-
     private fun targetsIn(
         frame: SnapFrame,
         exclude: LayerId?,
-        extra: List<LayerShape> = emptyList(),
-    ): SnapTargets? = if (state.snapToLayers) snapTargetsIn(document, frame, exclude, extra) else null
-
-    /** The live selection as a snap target for a new Add or Subtract part. */
-    private fun joining(): List<LayerShape> =
-        if (state.selection.combine != SelectionCombine.New && state.selection.parts.isNotEmpty()) {
-            listOf(LayerShape.Region(state.selection.parts))
-        } else {
-            emptyList()
-        }
-
-    private fun newOp(): CombineOp = if (state.selection.combine == SelectionCombine.Subtract) CombineOp.Subtract else CombineOp.Add
+    ): SnapTargets? = if (state.snapToLayers) snapTargetsIn(document, frame, exclude) else null
 
     /**
      * The handle a finger at [screen] takes. On the shape itself only a finger on a knob takes one, since a thin bar's
@@ -438,32 +390,6 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
-    private inner class SelectionDrag(
-        private val start: List<RegionPart>,
-        private val partsAt: (Point) -> Pair<List<RegionPart>, List<Segment>>,
-    ) : CanvasDrag {
-        override fun moveTo(source: Point) {
-            val (parts, guides) = partsAt(source)
-            editState.selection = parts
-            editState.guides = guides
-        }
-
-        override fun end() {
-            val parts = editState.selection
-            editState.guides = emptyList()
-            if (parts == null || parts == start) {
-                editState.settle()
-                return
-            }
-            editState.settlingFrom = start
-            actions.selection.onSelectionChange(parts)
-        }
-
-        override fun cancel() {
-            editState.clearDrag()
-        }
-    }
-
     /** A rectangle or ellipse dragged out upright on the image as shown, or along the ruler while it is on. */
     private inner class ShapeDrag(
         private val anchor: Point,
@@ -474,15 +400,15 @@ class CanvasEdits(
             } else {
                 SnapFrame.shown(document.imageSize, document.transform)
             }
-        private val targets = targetsIn(frame, exclude = null, extra = joining())
+        private val targets = targetsIn(frame, exclude = null)
 
         override fun moveTo(source: Point) {
             val snap = drawnPrimitive(state.selection.shape, anchor, source, frame, targets, tolerance, state.selection.drawsSquare)
-            editState.newPart = RegionPart(newOp(), snap.primitive)
+            editState.area = snap.primitive
             editState.guides = snap.guides
         }
 
-        override fun end() = finish(editState.newPart?.primitive)
+        override fun end() = finish(editState.area)
 
         override fun cancel() = editState.clearDrag()
     }
@@ -495,7 +421,7 @@ class CanvasEdits(
         override fun moveTo(source: Point) {
             if ((sourceToScreen.map(source) - sourceToScreen.map(points.last())).getDistance() < LASSO_STEP_DP * density) return
             points += source
-            editState.newPart = RegionPart(newOp(), RegionPrimitive.Lasso(points.toList()))
+            editState.area = RegionPrimitive.Lasso(points.toList())
         }
 
         override fun end() = finish(RegionPrimitive.Lasso(points.toList()))
@@ -503,15 +429,12 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
+    /** Hands an area with some area to the ViewModel, and keeps it drawn until the preview has the new layer. */
     private fun finish(primitive: RegionPrimitive?) {
-        editState.guides = emptyList()
-        if (primitive == null || !primitive.hasArea()) {
-            editState.settle()
-            return
-        }
-        editState.newPart = RegionPart(newOp(), primitive)
-        editState.settlingFrom = state.selection.parts
-        actions.selection.onSelectionDraw(primitive)
+        editState.clearDrag()
+        if (primitive == null || !primitive.hasArea()) return
+        editState.committedArea = CommittedArea(primitive, image)
+        actions.selection.onRegionDraw(primitive)
     }
 
     /**
@@ -521,13 +444,8 @@ class CanvasEdits(
     private inner class PolygonDrag(
         start: Point,
     ) : CanvasDrag {
-        private val frame =
-            if (state.selection.combine != SelectionCombine.New && state.selection.parts.isNotEmpty()) {
-                SnapFrame.of(state.selection.parts, document.imageSize, document.transform)
-            } else {
-                SnapFrame.shown(document.imageSize, document.transform)
-            }
-        private val targets = targetsIn(frame, exclude = null, extra = joining())
+        private val frame = SnapFrame.shown(document.imageSize, document.transform)
+        private val targets = targetsIn(frame, exclude = null)
 
         init {
             moveTo(start)
@@ -571,9 +489,11 @@ class CanvasEdits(
     private companion object {
         /** Lasso points closer than this on screen add nothing. */
         const val LASSO_STEP_DP = 2f
-        const val MIN_CORNERS = 3
     }
 }
+
+/** A polygon closes, and fills while it is drawn, from this many corners. */
+private const val MIN_CORNERS = 3
 
 /** The snapped line a guide lies on, so a box sliding along one edge keeps the same key and ticks only once. */
 fun Segment.lineKey(): Pair<Int, Int> {

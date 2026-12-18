@@ -29,12 +29,9 @@ import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
-import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.RegionPart
-import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.strokeWidthScale
@@ -411,27 +408,6 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorSelectEdit() =
-        shoot("editor_select_edit", {
-            EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.fourBars,
-                    tool = EditorTool.Select,
-                    selection =
-                        SelectionState(
-                            parts = listOf(RegionPart(CombineOp.Add, ZoomedSelection)),
-                            fill = Availability.Available,
-                            subtract = Availability.Available,
-                        ),
-                    loupe = false,
-                ),
-                view = { transformBy(Offset.Zero, ZoomedPan * DENSITY, ZOOMED, ZOOMED_TURN) },
-            )
-        }) {
-            compose.onRoot().performTouchInput { down(0, dp(ZoomedHandle)) }
-        }
-
-    @Test
     fun editorLayerSelect() =
         shoot("editor_layer_select", {
             val document = EditorFixtures.fiveLayers.document
@@ -802,17 +778,6 @@ class ScreenshotTest(
         private val PolygonFinger = 170f to 388.4f
         private val SquareFrom = 110f to 290f
 
-        /**
-         * Frame 9's view, 3.2 times and turned 30 degrees, panned so the image lands where the frame draws it. The pan
-         * is in dp from the fit centre at 195 and 420.
-         */
-        private const val ZOOMED = 3.2f
-        private const val ZOOMED_TURN = 30f
-        private val ZoomedPan = Offset(-112.84f, -283.76f)
-
-        /** Frame 9's selection, upright on screen in the turned view, and the corner handle the finger holds. */
-        private val ZoomedSelection = RegionPrimitive.Rectangle(Point(395.5f, 640.9f), 264f, 148f, -30f)
-        private val ZoomedHandle = 215f to 510.4f
         private const val FRAME_OPACITY = 0.4f
 
         @JvmStatic

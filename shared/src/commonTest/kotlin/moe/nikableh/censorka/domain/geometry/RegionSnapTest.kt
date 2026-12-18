@@ -181,7 +181,7 @@ class RegionSnapTest {
     }
 
     @Test
-    fun hiddenExcludedAndLassoLayersOfferNothingAndExtraShapesDo() {
+    fun hiddenExcludedAndLassoLayersOfferNothing() {
         val lasso = RegionPrimitive.Lasso(listOf(Point(0f, 0f), Point(50f, 0f), Point(50f, 50f)))
         val document =
             Document(
@@ -194,8 +194,6 @@ class RegionSnapTest {
                     ),
             )
         assertEquals(SnapTargets(emptyList(), emptyList()), snapTargetsIn(document, upright, exclude = LayerId(2)))
-        val extra = snapTargetsIn(document, upright, exclude = LayerId(2), extra = listOf(region(add(rectangle(60f, 0f, 70f, 10f)))))
-        assertEquals(listOf(60f, 70f), extra.x.map { it.position })
     }
 
     @Test

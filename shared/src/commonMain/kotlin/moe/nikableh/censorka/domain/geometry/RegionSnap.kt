@@ -101,14 +101,12 @@ data class RegionHandle(
  * What other layers offer a region in [frame], in that frame's coordinates. Only what the user can see lined up with
  * the frame counts: the box edges of strokes, rectangles and ellipses that lie along it, the corners of rectangles
  * and polygons, and stroke ends. A tilted stroke's or ellipse's box and a lasso's box are left out, because their
- * edges sit where nothing on screen marks them. [extra] adds shapes that are not layers, like the live selection a
- * new part joins. Hidden layers and [exclude] give nothing.
+ * edges sit where nothing on screen marks them. Hidden layers and [exclude] give nothing.
  */
 fun snapTargetsIn(
     document: Document,
     frame: SnapFrame,
     exclude: LayerId?,
-    extra: List<LayerShape> = emptyList(),
 ): SnapTargets {
     val x = mutableListOf<SnapLine>()
     val y = mutableListOf<SnapLine>()
@@ -128,7 +126,7 @@ fun snapTargetsIn(
         points += p
     }
 
-    val shapes = document.layers.filter { !it.hidden && it.id != exclude }.map { it.shape } + extra
+    val shapes = document.layers.filter { !it.hidden && it.id != exclude }.map { it.shape }
     for (shape in shapes) {
         when (shape) {
             is LayerShape.Stroke -> {

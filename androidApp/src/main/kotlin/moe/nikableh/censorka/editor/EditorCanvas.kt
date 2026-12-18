@@ -41,7 +41,7 @@ enum class CanvasTool {
     Brush,
     Eyedropper,
 
-    /** Draws, moves and resizes the live selection, through [CanvasEdits]. */
+    /** Draws an area, which becomes a region layer on lift, through [CanvasEdits]. */
     Select,
 
     /**
@@ -76,7 +76,7 @@ sealed interface LivePaint {
 /**
  * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
  * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
- * or handle, edits a selection or layer through [edits], or with [CanvasTool.View] pans and, once held still for the
+ * or handle, draws an area or edits a layer through [edits], or with [CanvasTool.View] pans and, once held still for the
  * long press timeout, holds to compare through [onHold]. A second finger landing drops a stroke, aim, measure or hold. [area] is the rectangle,
  * in this composable's pixels, the image fits into when the view is reset.
  */

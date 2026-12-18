@@ -132,12 +132,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Проверка слоёв шаблона</string>
     <string name="history_show_hidden">Показ скрытых слоёв</string>
-    <string name="history_select">Выделение</string>
-    <string name="history_select_add">Добавление к выделению</string>
-    <string name="history_select_subtract">Вычитание из выделения</string>
-    <string name="history_move_selection">Перемещение выделения</string>
-    <string name="history_resize_selection">Размер выделения</string>
-    <string name="history_deselect">Снятие выделения</string>
     <string name="close_title">Закрыть без экспорта?</string>
     <string name="close_body_empty">Изменения будут потеряны. Исходное изображение не изменится.</string>
     <string name="close_keep">Продолжить</string>
@@ -156,7 +150,6 @@
     <string name="reason_layer_out_of_range">Слой выйдет за допустимые пределы</string>
     <string name="reason_layer_is_not_a_stroke">Ширина есть только у штрихов</string>
     <string name="reason_stroke_has_no_direction">У штриха нет направления</string>
-    <string name="reason_no_selection">Сначала выделите область</string>
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
@@ -246,9 +239,6 @@
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
-    <string name="selection_deselect">Снять выделение</string>
-    <string name="selection_fill">Залить</string>
-    <string name="selection_fill_description">Залить: %1$s</string>
     <string name="layer_change_style">Изменить стиль</string>
     <string name="layer_adjust">Положение, размер и прозрачность в редакторе</string>
     <string name="layer_duplicate">Дублировать</string>

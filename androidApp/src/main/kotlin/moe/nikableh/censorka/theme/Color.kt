@@ -138,7 +138,6 @@ val DarkRoles =
 object OverlayColors {
     val accent = Color(0xFFBDEA5F)
     val onAccent = Color(0xFF1F3700)
-    val accentFill = Color(red = 189, green = 234, blue = 95, alpha = 64)
     val ink = Color(0xFF12140E)
     val inkFaint = Color(red = 18, green = 20, blue = 14, alpha = 41)
     val inkSoft = Color(red = 18, green = 20, blue = 14, alpha = 77)
@@ -154,7 +153,6 @@ object OverlayColors {
             mapOf(
                 "accent" to accent,
                 "onAccent" to onAccent,
-                "accentFill" to accentFill,
                 "ink" to ink,
                 "inkFaint" to inkFaint,
                 "inkSoft" to inkSoft,
