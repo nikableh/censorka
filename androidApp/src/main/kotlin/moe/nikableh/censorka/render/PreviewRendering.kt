@@ -11,6 +11,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.render.Coverage
 import moe.nikableh.censorka.domain.render.LazySourceSampler
 import moe.nikableh.censorka.domain.render.Mask
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -98,7 +99,7 @@ class PreviewRendering(
             val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val pixels = Pixels(redacted.width, redacted.height)
             redacted.getPixels(pixels.argb, 0, redacted.width, 0, 0, redacted.width, redacted.height)
-            val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })
+            val mask = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL }))
             when (style) {
                 is RedactionStyle.Blur -> {
                     blur(pixels, mask, RedactionStrength.blurSigma(shape, style.strength) * previewScale)
@@ -154,7 +155,7 @@ class PreviewRendering(
             }
             val (wanted, read) = cut
             val pixels = sample(redacted, read, step)
-            val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })
+            val mask = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL }))
             if (sigma != null) {
                 blur(pixels, mask, sigma / step)
             } else {

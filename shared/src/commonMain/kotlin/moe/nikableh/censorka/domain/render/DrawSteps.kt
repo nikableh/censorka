@@ -1,28 +1,54 @@
 package moe.nikableh.censorka.domain.render
 
 import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
+import kotlin.concurrent.Volatile
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * [layers], visible and bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
- * pixelate strength". A solid or smart fill layer is a step of its own. Blur layers that overlap or touch form one
- * step, a group, and so do pixelate layers, which draws at its top member's place. A layer of another style ends every
- * group it overlaps. Touching is decided on a grid over [imageSize] alone, so the preview, the export and a region read
- * group alike.
+ * Works out draw steps, keeping the grid masks of the shapes the last call used, so a render after a change to one
+ * layer rasterizes that layer's mask alone. Calls may run at once, and then one's masks may be made again.
  */
-internal fun drawSteps(
+internal class DrawSteps(
+    private val rasterizer: MaskRasterizer,
+) {
+    @Volatile private var kept: GridMasks? = null
+
+    /**
+     * [layers], visible and bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
+     * pixelate strength". A solid or smart fill layer is a step of its own. Blur layers that overlap or touch form one
+     * step, a group, and so do pixelate layers, which draws at its top member's place. A layer of another style ends
+     * every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the preview, the export and a
+     * region read group alike.
+     */
+    fun of(
+        layers: List<Layer>,
+        imageSize: ImageSize,
+    ): List<List<Layer>> {
+        if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
+        val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
+        val grid = TouchGrid(layers, imageSize, rasterizer, known)
+        val steps = drawSteps(layers, grid)
+        kept = GridMasks(imageSize, grid.used)
+        return steps
+    }
+}
+
+private class GridMasks(
+    val imageSize: ImageSize,
+    val masks: Map<LayerShape, Mask?>,
+)
+
+private fun drawSteps(
     layers: List<Layer>,
-    imageSize: ImageSize,
-    rasterizer: MaskRasterizer,
+    grid: TouchGrid,
 ): List<List<Layer>> {
-    if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
-    val grid = TouchGrid(layers, imageSize, rasterizer)
     val open = mutableListOf<Group>()
     val groupOf = arrayOfNulls<Group>(layers.size)
     layers.forEachIndexed { index, layer ->
@@ -62,12 +88,14 @@ private class TouchGrid(
     private val layers: List<Layer>,
     imageSize: ImageSize,
     private val rasterizer: MaskRasterizer,
+    private val known: Map<LayerShape, Mask?>,
 ) {
     private val scale = min(1f, GROUP_GRID / max(imageSize.width, imageSize.height).toFloat())
     private val width = ceil(imageSize.width * scale).toInt()
     private val height = ceil(imageSize.height * scale).toInt()
-    private val masks = arrayOfNulls<Mask>(layers.size)
-    private val made = BooleanArray(layers.size)
+
+    /** The masks this grid read or made, by shape. */
+    val used = HashMap<LayerShape, Mask?>()
 
     fun touch(
         a: Int,
@@ -89,11 +117,9 @@ private class TouchGrid(
     }
 
     private fun mask(index: Int): Mask? {
-        if (!made[index]) {
-            masks[index] = rasterizer.rasterize(layers[index].shape, scale, width, height)
-            made[index] = true
-        }
-        return masks[index]
+        val shape = layers[index].shape
+        if (shape !in used) used[shape] = if (shape in known) known[shape] else rasterizer.rasterize(shape, scale, width, height)
+        return used[shape]
     }
 
     private fun Mask.covers(

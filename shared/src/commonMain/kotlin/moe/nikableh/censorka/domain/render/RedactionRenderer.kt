@@ -12,11 +12,6 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.platform.AppDispatchers
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 /** Pixels held by the platform, such as a bitmap, read and written as 0xAARRGGBB rows. */
 interface PixelTarget {
@@ -50,6 +45,8 @@ class RedactionRenderer(
     private val rasterizer: MaskRasterizer,
     private val dispatchers: AppDispatchers,
 ) {
+    private val drawSteps = DrawSteps(rasterizer)
+
     /** Reads [target], draws every visible layer into it and writes it back, all on the compute dispatcher. */
     suspend fun render(
         document: Document,
@@ -71,7 +68,7 @@ class RedactionRenderer(
         smartFill: SmartFillColours,
     ) = withContext(dispatchers.compute) {
         if (document.imageSize.width <= 0) return@withContext
-        val steps = drawSteps(document.layers.filterNot { it.hidden }, document.imageSize, rasterizer)
+        val steps = drawSteps.of(document.layers.filterNot { it.hidden }, document.imageSize)
         renderAt(steps, pixels, 0, 0, pixels.width.toFloat() / document.imageSize.width, mode, smartFill)
     }
 
@@ -104,7 +101,7 @@ class RedactionRenderer(
             val image = PixelRect.of(sampler.imageSize)
             val wanted = rect.intersect(image)
             if (wanted.isEmpty || document.imageSize != sampler.imageSize) return@withContext null
-            val steps = drawSteps(document.layers.filterNot { it.hidden }, document.imageSize, rasterizer)
+            val steps = drawSteps.of(document.layers.filterNot { it.hidden }, document.imageSize)
             val needed = readArea(steps, wanted, image)
             val grown = needed != wanted
             // A grown read takes a margin, so a patch that pokes past the blur's edge still cuts from the kept area
@@ -200,55 +197,34 @@ class RedactionRenderer(
                 }
 
                 is RedactionStyle.Blur -> {
-                    val union = unionMask(step, shapeOf, scale, pixels, mode) ?: continue
                     val sigma = step.maxOf { RedactionStrength.blurSigma(it.shape, it.style.strengthOrZero()) } * scale
-                    blur(pixels, union.mask, sigma, union.opacity, union.opacities)
+                    blur(pixels, coverage(step, shapeOf, scale, pixels, mode) ?: continue, sigma)
                 }
 
                 is RedactionStyle.Pixelate -> {
-                    val union = unionMask(step, shapeOf, scale, pixels, mode) ?: continue
                     val block = step.maxOf { RedactionStrength.pixelateBlock(it.shape, it.style.strengthOrZero()) } * scale
-                    pixelate(pixels, union.mask, block, -originX * scale, -originY * scale, union.opacity, union.opacities)
+                    pixelate(pixels, coverage(step, shapeOf, scale, pixels, mode) ?: continue, block, -originX * scale, -originY * scale)
                 }
             }
         }
     }
 
-    /**
-     * The coverage of every member of [group] at once. Coverage adds up, so two antialiased edges that meet leave no
-     * seam. In the preview, members of different preview opacity give each pixel the highest among those covering it.
-     */
-    private fun unionMask(
+    /** The masks of [group]'s members, each over its own box, with their opacities in [mode]. */
+    private fun coverage(
         group: List<Layer>,
         shapeOf: (Layer) -> LayerShape,
         scale: Float,
         pixels: Pixels,
         mode: RenderMode,
-    ): UnionMask? {
-        val opacities = group.map { it.opacityIn(mode) }
-        val opacity = opacities.first()
-        if (group.size ==
-            1
-        ) {
-            return rasterizer.rasterize(shapeOf(group.single()), scale, pixels.width, pixels.height)?.let { UnionMask(it, opacity) }
-        }
-        // Sized from the bounds, so a group across a 50 MP photo holds one buffer however many members it has
-        val bounds = group.mapNotNull { shapeOf(it).bounds() }.reduceOrNull(Rect::union) ?: return null
-        val left = (floor(bounds.left * scale).toInt() - UNION_SLACK).coerceIn(0, pixels.width)
-        val top = (floor(bounds.top * scale).toInt() - UNION_SLACK).coerceIn(0, pixels.height)
-        val right = (ceil(bounds.right * scale).toInt() + UNION_SLACK).coerceIn(0, pixels.width)
-        val bottom = (ceil(bounds.bottom * scale).toInt() + UNION_SLACK).coerceIn(0, pixels.height)
-        if (right <= left || bottom <= top) return null
-        val size = (right - left) * (bottom - top)
-        val perPixel = opacities.any { it != opacity }
-        var union =
-            UnionMask(Mask(left, top, right - left, bottom - top, ByteArray(size)), opacity, if (perPixel) ByteArray(size) else null)
-        for ((member, memberOpacity) in group.zip(opacities)) {
-            val mask = rasterizer.rasterize(shapeOf(member), scale, pixels.width, pixels.height) ?: continue
-            union = union.growTo(mask)
-            union.add(mask, memberOpacity)
-        }
-        return union
+    ): Coverage? {
+        val members =
+            group.mapNotNull { layer ->
+                rasterizer.rasterize(shapeOf(layer), scale, pixels.width, pixels.height)?.let {
+                    it to
+                        layer.opacityIn(mode)
+                }
+            }
+        return if (members.isEmpty()) null else Coverage(members.map { it.first }, members.map { it.second })
     }
 
     companion object {
@@ -260,9 +236,6 @@ class RedactionRenderer(
 
         /** Wider than the eyedropper's 24 pixel patch. */
         private const val MARGIN = 32
-
-        /** Pixels round a group's bounds for antialiased edges, one more than the mask rasterizer takes. */
-        private const val UNION_SLACK = 2
     }
 }
 
@@ -274,50 +247,6 @@ private fun RedactionStyle.strengthOrZero(): Float =
         is RedactionStyle.Pixelate -> strength
         else -> 0f
     }
-
-/**
- * Coverage of a group of layers in [mask], with [opacities] laid out like it when the members' preview opacities
- * differ, or [opacity] for all of them.
- */
-private class UnionMask(
-    val mask: Mask,
-    val opacity: Float,
-    val opacities: ByteArray? = null,
-) {
-    fun add(
-        member: Mask,
-        memberOpacity: Float,
-    ) {
-        val level = (memberOpacity * 255f).roundToInt()
-        for (y in member.top until member.top + member.height) {
-            for (x in member.left until member.left + member.width) {
-                val coverage = member.at(x, y)
-                if (coverage == 0) continue
-                val index = (y - mask.top) * mask.width + x - mask.left
-                mask.coverage[index] = min(255, (mask.coverage[index].toInt() and 0xFF) + coverage).toByte()
-                if (opacities != null) opacities[index] = max(opacities[index].toInt() and 0xFF, level).toByte()
-            }
-        }
-    }
-
-    /** This, or a copy over a box that also holds [member], for a rasterizer that reaches past the bounds' slack. */
-    fun growTo(member: Mask): UnionMask {
-        val left = min(mask.left, member.left)
-        val top = min(mask.top, member.top)
-        val right = max(mask.left + mask.width, member.left + member.width)
-        val bottom = max(mask.top + mask.height, member.top + member.height)
-        if (left == mask.left && top == mask.top && right == mask.left + mask.width && bottom == mask.top + mask.height) return this
-        val grown = Mask(left, top, right - left, bottom - top, ByteArray((right - left) * (bottom - top)))
-        val grownOpacities = opacities?.let { ByteArray(grown.coverage.size) }
-        for (y in 0 until mask.height) {
-            val from = y * mask.width
-            val to = (mask.top - top + y) * grown.width + mask.left - left
-            mask.coverage.copyInto(grown.coverage, to, from, from + mask.width)
-            if (opacities != null && grownOpacities != null) opacities.copyInto(grownOpacities, to, from, from + mask.width)
-        }
-        return UnionMask(grown, opacity, grownOpacities)
-    }
-}
 
 /**
  * A rendered read area from [RedactionRenderer.renderArea]. [grown] says the read reached past the rectangle asked

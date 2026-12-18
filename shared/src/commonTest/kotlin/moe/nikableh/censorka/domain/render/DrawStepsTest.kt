@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Grouping on an image wider than the grid, where one grid cell is 4 image pixels. */
-class RedactionGroupsTest {
+class DrawStepsTest {
     private val size = ImageSize(2048, 256)
 
     @Test
@@ -52,6 +52,28 @@ class RedactionGroupsTest {
         assertEquals(listOf(listOf(1), listOf(0, 2)), steps)
     }
 
+    @Test
+    fun theNextCallRasterizesOnlyTheLayerThatChanged() {
+        var made = 0
+        val fake = FakeMaskRasterizer()
+        val steps = DrawSteps { shape, scale, width, height -> fake.rasterize(shape, scale, width, height).also { made++ } }
+        val layers =
+            listOf(
+                box(100f, 300f) to RedactionStyle.Blur(),
+                box(300f, 500f) to RedactionStyle.Blur(),
+                box(500f, 700f) to RedactionStyle.Blur(),
+            )
+        var document = layers.fold(Document(size)) { document, (shape, style) -> document.addLayer(shape, style).first }
+        steps.of(document.layers, size)
+        val first = made
+
+        steps.of(document.layers, size)
+        assertEquals(first, made)
+        document = document.updateLayer(document.layers.last().id) { it.copy(shape = box(500f, 710f)) }
+        steps.of(document.layers, size)
+        assertEquals(first + 1, made)
+    }
+
     private fun box(
         left: Float,
         right: Float,
@@ -61,6 +83,6 @@ class RedactionGroupsTest {
     private fun steps(vararg layers: Pair<LayerShape, RedactionStyle>): List<List<Int>> {
         val document = layers.fold(Document(size)) { document, (shape, style) -> document.addLayer(shape, style).first }
         val index = document.layers.withIndex().associate { (i, layer) -> layer.id to i }
-        return drawSteps(document.layers, size, FakeMaskRasterizer()).map { step -> step.map { index.getValue(it.id) } }
+        return DrawSteps(FakeMaskRasterizer()).of(document.layers, size).map { step -> step.map { index.getValue(it.id) } }
     }
 }
