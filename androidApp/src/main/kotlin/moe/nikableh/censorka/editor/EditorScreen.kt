@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -83,6 +84,7 @@ import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
+import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
@@ -155,10 +157,8 @@ data class EditorActions(
 /** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
 data class SelectionActions(
     val onShapeSelect: (SelectionShape) -> Unit = {},
-    val onSelectionDraw: (RegionPrimitive) -> Unit = {},
-    val onSelectionChange: (List<RegionPart>) -> Unit = {},
-    val onFillClick: () -> Unit = {},
-    val onDeselectClick: () -> Unit = {},
+    /** An area was drawn out or a polygon closed. It becomes a region layer. */
+    val onRegionDraw: (RegionPrimitive) -> Unit = {},
     val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     /** A move or resize ended. Called once per gesture. */
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
@@ -309,9 +309,9 @@ private data class WideChrome(
 }
 
 /**
- * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
+ * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws an area with Select, moves a
  * selected layer, aims the eyedropper or measures match angle, or with no tool pans and holds to compare. Two move the
- * view or turn the ruler. A long press with the brush or Select selects the layer under the finger. [comparing] is the
+ * view or turn the ruler. Only the pointer selects a layer, by a tap. [comparing] is the
  * hold, which shows the original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
  * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
@@ -547,7 +547,7 @@ private fun ReadyCanvas(
             state.tool == EditorTool.Pointer -> CanvasTool.Pointer
             else -> CanvasTool.View
         }
-    LaunchedEffect(state.tool, state.selection.shape, state.selection.combine) {
+    LaunchedEffect(tool, state.selection.shape) {
         editState.polygon.clear()
         editState.clearDrag()
     }
@@ -576,7 +576,14 @@ private fun ReadyCanvas(
             val reach = brushWidth * screenScale / 2 + (Strokes.overlayKeyline + Strokes.hairline).value * density
             Matrix(outputToScreen.values.copyOf()).apply { invert() }.map(Rect(at - Offset(reach, reach), at + Offset(reach, reach)))
         }
-    val paints = rememberBrushPaints(state, images, brushWidth, pixels, mark, screenScale)
+    // Blur and pixelate measure an area by its shorter side, as the renderer does, so the live area matches it on lift
+    val drawnArea = editState.shownArea ?: editState.committedArea?.area
+    val effectWidth =
+        drawnArea
+            ?.takeIf { tool == CanvasTool.Select }
+            ?.let { RedactionStrength.referenceSize(LayerShape.Region(listOf(RegionPart(CombineOp.Add, it)))) }
+            ?.takeIf { it > 0f } ?: brushWidth
+    val paints = rememberBrushPaints(state, images, effectWidth, pixels, mark, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =
@@ -629,12 +636,12 @@ private fun ReadyCanvas(
             selection = state.selection,
             editState = editState,
             images = images,
+            areaPaint = paints.live,
             sourceToScreen = sourceToScreen,
             outputToScreen = viewState.outputToScreenMatrix(fit),
             outputSize = outputSize,
             screenScale = screenScale,
             density = density,
-            showHandles = state.tool == EditorTool.Select,
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
     }
@@ -1268,15 +1275,6 @@ private fun ReadyChrome(
                                 actions = layerActions,
                                 lockedDrag = editState.lockedDrag,
                                 onLockedDragShow = { editState.lockedDrag = false },
-                            )
-                        }
-
-                        state.tool == EditorTool.Select && selection.parts.isNotEmpty() -> {
-                            SelectEditRow(
-                                selection = selection,
-                                newLayerStyle = state.newLayerStyle,
-                                onFillClick = actions.selection.onFillClick,
-                                onDeselectClick = actions.selection.onDeselectClick,
                             )
                         }
 

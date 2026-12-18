@@ -29,9 +29,6 @@ enum class UnavailableReason {
     LayerIsNotAStroke,
     StrokeHasNoDirection,
 
-    /** Fill with no live selection drawn. */
-    NoSelection,
-
     /** Delete in the layers panel with no row checked. */
     NoLayersChecked,
 

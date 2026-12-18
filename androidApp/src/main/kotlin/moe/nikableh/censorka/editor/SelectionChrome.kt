@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -33,6 +35,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,7 +62,6 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -73,7 +75,6 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.LayerSelection
-import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
@@ -123,7 +124,6 @@ private fun ShapeSegments(
                 selected = on,
                 shape = segmentShape(index, shapes.lastIndex, on),
                 description = name,
-                floating = true,
                 onClick = { onSelect(option) },
             ) {
                 FormSwitch(second = square, twoForms = option.hasSquareForm) { form ->
@@ -136,130 +136,52 @@ private fun ShapeSegments(
 }
 
 /**
- * Frame 9 while a live selection exists: only its own controls, Fill and Deselect. The shape chips come back once it
- * is gone, so a drag outside it draws a new selection in the shape picked before.
+ * `components.segmented` at the options row's height. Frame 8 draws the shape buttons floating over the photo with a
+ * hairline.
  */
-@Composable
-fun SelectEditRow(
-    selection: SelectionState,
-    newLayerStyle: RedactionStyle,
-    onFillClick: () -> Unit,
-    onDeselectClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OptionsRow(modifier) {
-        FillButton(newLayerStyle, selection.fill, onFillClick)
-        RowIconButton(R.drawable.ic_close, stringResource(R.string.selection_deselect), onDeselectClick)
-    }
-}
-
-/** `components.button` in the tertiary colour of the style button, with the style's swatch. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FillButton(
-    style: RedactionStyle,
-    availability: Availability,
-    onClick: () -> Unit,
-) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    ReasonTooltip(reason) { showReason ->
-        val description = stringResource(R.string.selection_fill_description, style.text())
-        Surface(
-            onClick = if (reason == null) onClick else showReason,
-            modifier =
-                Modifier.minimumInteractiveComponentSize().height(Sizes.control).semantics {
-                    contentDescription = description
-                    if (reason != null) stateDescription = reason
-                },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.tertiary,
-            contentColor = if (reason == null) MaterialTheme.colorScheme.onTertiary else CensorkaTheme.colors.onSurfaceDisabled,
-        ) {
-            Row(
-                modifier = Modifier.padding(start = Spacing.s14, end = Spacing.s20),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-            ) {
-                val glyph =
-                    when (style) {
-                        is RedactionStyle.Solid -> Color(OPAQUE or style.rgb)
-                        else -> MaterialTheme.colorScheme.onTertiary
-                    }
-                Box(Modifier.size(IconSizes.small).background(glyph, RoundedCornerShape(IconSizes.small / 4)))
-                Text(text = stringResource(R.string.selection_fill), style = MaterialTheme.typography.labelLargeEmphasized)
-            }
-        }
-    }
-}
-
-/**
- * `components.segmented` at the options row's height. Frame 8 draws the shape buttons [floating] over the photo with a
- * hairline, frame 9 the combine buttons on the plain container.
- */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OptionSegment(
     selected: Boolean,
     shape: Shape,
     description: String,
     onClick: () -> Unit,
-    floating: Boolean = false,
-    availability: Availability = Availability.Available,
     content: @Composable () -> Unit,
 ) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
     // The floating look is the light theme's edge. In dark the plain container stands off the photo by colour
-    val edge = floating && !CensorkaTheme.colors.isDark
-    ReasonTooltip(reason) { showReason ->
-        val container =
-            when {
-                selected -> MaterialTheme.colorScheme.primary
-                edge -> CensorkaTheme.colors.floatingSurface
-                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-            }
-        val contentColor =
-            when {
-                reason != null -> CensorkaTheme.colors.onSurfaceDisabled
-                selected -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.onSurface
-            }
-        Row(
-            modifier =
-                Modifier
-                    .minimumInteractiveComponentSize()
-                    .height(Sizes.control)
-                    .clip(shape)
-                    .background(container)
-                    .then(
-                        if (edge &&
-                            !selected
-                        ) {
-                            Modifier.border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, shape)
-                        } else {
-                            Modifier
-                        },
-                    ).combinedClickable(
-                        role = Role.RadioButton,
-                        onClick =
-                            if (reason ==
-                                null
-                            ) {
-                                onClick
-                            } else {
-                                showReason
-                            },
-                        onLongClick = reason?.let { showReason },
-                    ).semantics {
-                        contentDescription = description
-                        this.selected = selected
-                        if (reason != null) stateDescription = reason
-                    }.padding(horizontal = Spacing.s14),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+    val edge = !CensorkaTheme.colors.isDark
+    val container =
+        when {
+            selected -> MaterialTheme.colorScheme.primary
+            edge -> CensorkaTheme.colors.floatingSurface
+            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+    Row(
+        modifier =
+            Modifier
+                .minimumInteractiveComponentSize()
+                .height(Sizes.control)
+                .clip(shape)
+                .background(container)
+                .then(
+                    if (edge &&
+                        !selected
+                    ) {
+                        Modifier.border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, shape)
+                    } else {
+                        Modifier
+                    },
+                ).clickable(role = Role.RadioButton, onClick = onClick)
+                .semantics {
+                    contentDescription = description
+                    this.selected = selected
+                }.padding(horizontal = Spacing.s14),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides contentColor) {
-                content()
-            }
+            content()
         }
     }
 }
@@ -683,5 +605,4 @@ fun SelectionShape.icon(square: Boolean = false): Int =
         SelectionShape.Polygon -> R.drawable.ic_shape_polygon
     }
 
-private const val OPAQUE = 0xFF000000.toInt()
 private const val PERCENT = 100

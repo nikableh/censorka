@@ -334,36 +334,6 @@ class EditorTemplatesTest {
         }
 
     @Test
-    fun applyDropsTheLiveSelectionInTheSameStep() =
-        runTest(dispatcher) {
-            val editor = editor()
-            val selection = listOf(RegionPart(CombineOp.Add, rectangle(10f, 10f, 60f, 40f)))
-            editor.viewModel.onToolSelected(EditorTool.Select)
-            editor.viewModel.onSelectionDrawn(selection.single().primitive)
-            editor.viewModel.onTemplateApplyClicked("ship")
-            advanceUntilIdle()
-            assertEquals(emptyList(), editor.ready().selection.parts)
-            assertEquals(
-                HistoryLabel.ApplyTemplate("Shipping label", 2),
-                editor
-                    .ready()
-                    .history.rows
-                    .first()
-                    .label,
-            )
-
-            editor.viewModel.onUndoClicked()
-            advanceUntilIdle()
-            assertTrue(
-                editor
-                    .ready()
-                    .document.layers
-                    .isEmpty(),
-            )
-            assertEquals(selection, editor.ready().selection.parts)
-        }
-
-    @Test
     fun aTemplateFromAnotherSizeIsNotApplied() =
         runTest(dispatcher) {
             val editor = editor()
