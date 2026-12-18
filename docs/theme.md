@@ -174,7 +174,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps |
 | large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
 
-Icon stroke 2, check marks 2.5.
+Icons are Material Symbols Outlined at weight 400, grade 0, optical size 24 and fill 0, drawn on their 960 grid. Only the Snap magnet is still a traced 2 dp stroke, because Material Symbols has no magnet.
 
 | Stroke token | dp | Use |
 |---|---|---|
