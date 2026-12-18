@@ -59,8 +59,8 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.onEach
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -799,32 +799,35 @@ private fun rememberLivePaint(
     val effectStyle = style.takeIf { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
     val width = quarterOctave(brushWidth)
     val redacted = images?.redacted
-    val outputWidth = outputSize(state.document.imageSize, state.document.transform).width
-    // A new width or strength keeps the last effect until its own is ready, and lets a started effect land, so the size
-    // preview follows a slider rather than waiting for it to stop. A new preview or kind drops both
-    val wanted = if (redacted == null || effectStyle == null) null else EffectInput(redacted, effectStyle, width, outputWidth)
+    val transform = state.document.transform
+    val outputWidth = outputSize(state.document.imageSize, transform).width
+    // A new width or strength lets a started effect land, so the size preview follows a slider rather than waiting for
+    // it to stop. A new preview or kind cancels it. Either way the last effect stays until the next one lands, since a
+    // whole preview takes hundreds of milliseconds and the stand-in would blink in between
+    val wanted = if (redacted == null || effectStyle == null) null else EffectInput(redacted, effectStyle, width, outputWidth, transform)
     val currentWanted by rememberUpdatedState(wanted)
     var made by remember { mutableStateOf<Pair<EffectInput, ImageBitmap?>?>(null) }
     LaunchedEffect(pixels) {
         var previous: EffectInput? = null
         snapshotFlow { currentWanted }
-            .onEach { next -> if (made?.first?.sameSource(next) != true) made = null }
             .latestRenders({ next ->
                 val same = previous?.sameSource(next) == true
                 previous = next
                 same
             }) { input ->
                 input?.let { it to pixels.brushEffect(it.redacted, it.style, it.width, it.redacted.width / it.outputWidth.toFloat()) }
-            }.collect { made = it }
+            }.filterNotNull()
+            .collect { made = it }
     }
-    val effect = made?.takeIf { (input) -> input.sameSource(wanted) }?.second
+    val effect = made?.takeIf { (input) -> input.sameFrame(wanted) }
     return when (style) {
         is RedactionStyle.Solid -> {
             LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
         }
 
         is RedactionStyle.Blur, is RedactionStyle.Pixelate -> {
-            LivePaint.Fixed(effect?.let { StrokePaint.Effect(it, style is RedactionStyle.Pixelate) } ?: StrokePaint.Pending(stand))
+            val paint = effect?.let { (input, image) -> image?.let { StrokePaint.Effect(it, input.style is RedactionStyle.Pixelate) } }
+            LivePaint.Fixed(paint ?: StrokePaint.Pending(stand))
         }
 
         RedactionStyle.SmartFill -> {
@@ -838,8 +841,16 @@ private data class EffectInput(
     val style: RedactionStyle,
     val width: Float,
     val outputWidth: Int,
+    val transform: ImageTransform,
 ) {
     fun sameSource(other: EffectInput?): Boolean = other != null && redacted === other.redacted && style.kind == other.style.kind
+
+    /** An effect made for this lines up with [other]'s preview, though it may show an older edit or another kind. */
+    fun sameFrame(other: EffectInput?): Boolean =
+        other != null &&
+            transform == other.transform &&
+            redacted.width == other.redacted.width &&
+            redacted.height == other.redacted.height
 }
 
 private fun quarterOctave(width: Float): Float = 2f.pow((log2(width.coerceAtLeast(1f)) * 4).roundToInt() / 4f)
