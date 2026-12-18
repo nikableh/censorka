@@ -218,7 +218,7 @@
     "accent": {
       "value": "#BDEA5F",
       "gen": "LIME",
-      "use": "Corner knobs on selections, polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts, brush loupe crosshair"
+      "use": "Corner knobs on selections, polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts"
     },
     "onAccent": {
       "value": "#1F3700",
@@ -1029,8 +1029,6 @@
       "offset": 104,
       "offsetWithReadout": 120,
       "readoutGap": "{spacing.10}",
-      "crosshair": 28,
-      "crosshairWidth": "{stroke.regular}",
       "zoom": 2.5,
       "eyedropperZoom": 8,
       "shadowY": 10,

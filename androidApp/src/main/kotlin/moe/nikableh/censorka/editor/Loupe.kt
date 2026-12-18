@@ -100,8 +100,7 @@ internal val brushLoupeInset: Dp get() = Strokes.overlayKeyline + Strokes.hairli
 private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
 /**
- * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, a lime crosshair and the
- * brush outline. [focus] is the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above
+ * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, and the brush outline. [focus] is the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above
  * it. The ring marks [touch].
  */
 @Composable
@@ -129,10 +128,6 @@ fun BrushLoupe(
         val outline = brushScreenWidth * zoom / 2
         drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
         drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
-        val arm = ComponentSizes.loupeCrosshair.toPx() / 2
-        val stroke = Strokes.regular.toPx()
-        drawLine(overlay.accent, centre - Offset(arm, 0f), centre + Offset(arm, 0f), stroke)
-        drawLine(overlay.accent, centre - Offset(0f, arm), centre + Offset(0f, arm), stroke)
     }
 }
 
