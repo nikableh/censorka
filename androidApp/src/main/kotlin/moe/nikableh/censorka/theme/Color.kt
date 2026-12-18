@@ -171,12 +171,7 @@ object OverlayColors {
 
 /** Drawn art that is not a theme token, listed under `excluded` in docs/theme-tokens.json. */
 object ArtColors {
-    val page = Color(0xFFFFFFFF)
-    val heading = Color(0xFF2E2D2A)
-    val line = Color(0xFFB9B6AA)
     val bar = Color(0xFF000000)
-    val pageShadowLight = Color(red = 0, green = 0, blue = 0, alpha = 46)
-    val pageShadowDark = Color(red = 0, green = 0, blue = 0, alpha = 102)
 
     /** The paper and text lines in the style card tiles of frame 3. */
     val tilePaper = Color(0xFFEDEBE3)

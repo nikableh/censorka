@@ -45,6 +45,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -220,7 +221,7 @@ private fun EmptyState(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        StartArt(size = if (withCard) ComponentSizes.emptyStateArtWithCard else ComponentSizes.emptyStateArt)
+        AppIcon(size = if (withCard) ComponentSizes.emptyStateArtWithCard else ComponentSizes.emptyStateArt)
         Text(
             text = stringResource(R.string.start_title),
             style = MaterialTheme.typography.headlineMediumEmphasized,

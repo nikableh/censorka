@@ -999,7 +999,7 @@
       "thumbnailHeight": 70
     },
     "emptyState": {
-      "art": "200 dp, 140 when a start card is shown",
+      "art": "The app icon, as on About, in a 200 dp box, 140 when a start card is shown",
       "title": "{typography.headlineMediumEmphasized}",
       "titleGap": "{spacing.32}, {spacing.24} with a card",
       "body": "{typography.bodyLarge} {color.onSurfaceVariant}, {spacing.8} below the title",
@@ -1319,8 +1319,7 @@
       "fold": "#E4E3FD",
       "scribble": "#16171A",
       "_note": "Brand asset from branding/README.md. Its periwinkle #8F8CF7 is the source of every color role: see color._source"
-    },
-    "startArt": "Start screen illustration: blob in {color.secondaryContainer}, a white page at corner 6 with a 0 6px 14px shadow at 0.18 (light) or 0.4 (dark), grey lines and black bars. Drawn art, scaled as one picture"
+    }
   },
   "migration": [
     {
