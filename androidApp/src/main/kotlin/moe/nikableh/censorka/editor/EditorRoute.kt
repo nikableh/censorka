@@ -339,7 +339,6 @@ internal fun editorActions(
                 onFillClick = viewModel::onSelectionFillClicked,
                 onDeselectClick = viewModel::onSelectionCleared,
                 onImageTap = viewModel::onImageTapped,
-                onImageLongPress = viewModel::onImageLongPressed,
                 onLayerChange = viewModel::onLayerChanged,
             ),
         layers =

@@ -27,8 +27,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Two fingers move the view, one finger leaves it alone unless no tool is picked, when it pans and, held still past
- * the long press timeout, holds to compare, and a tap on the zoom chip resets it.
+ * Two fingers move the view, one finger leaves it alone unless no tool or the pointer is picked, when it pans and,
+ * with no tool, held still past the long press timeout, holds to compare, and a tap on the zoom chip resets it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -193,6 +193,20 @@ class EditorGestureTest {
         }
         compose.waitForIdle()
         assertTrue(viewState.isReset)
+    }
+
+    @Test
+    fun withThePointerOneFingerPansAndAHoldComparesNothing() {
+        show(EditorTool.Pointer)
+        compose.onRoot().performTouchInput { down(0, center) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput {
+            repeat(10) { moveBy(0, Offset(0f, 20f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<Boolean>(), holds)
+        assertEquals(200f, viewState.pan.y, touchSlop + 1f)
     }
 
     @Test

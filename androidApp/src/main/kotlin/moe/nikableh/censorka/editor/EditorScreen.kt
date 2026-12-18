@@ -154,7 +154,6 @@ data class SelectionActions(
     val onFillClick: () -> Unit = {},
     val onDeselectClick: () -> Unit = {},
     val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
-    val onImageLongPress: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     /** A move or resize ended. Called once per gesture. */
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
 )
@@ -517,6 +516,7 @@ private fun ReadyCanvas(
             state.crop != null -> CanvasTool.None
             state.tool == EditorTool.Brush -> CanvasTool.Brush
             state.tool == EditorTool.Select -> CanvasTool.Select
+            state.tool == EditorTool.Pointer -> CanvasTool.Pointer
             else -> CanvasTool.View
         }
     LaunchedEffect(state.tool, state.selection.shape, state.selection.combine) {
@@ -538,7 +538,7 @@ private fun ReadyCanvas(
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =
-        if (tool == CanvasTool.Brush || tool == CanvasTool.Select) {
+        if (tool == CanvasTool.Select || tool == CanvasTool.Pointer) {
             CanvasEdits(
                 state = state,
                 editState = editState,
@@ -1134,8 +1134,10 @@ private fun ReadyChrome(
                             SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect)
                         }
 
-                        state.tool == EditorTool.None -> {
-                            if (!comparing) ViewHint(Modifier.padding(horizontal = Layout.screenMargin))
+                        state.tool == EditorTool.None || state.tool == EditorTool.Pointer -> {
+                            if (!comparing) {
+                                ViewHint(Modifier.padding(horizontal = Layout.screenMargin), pointer = state.tool == EditorTool.Pointer)
+                            }
                         }
 
                         else -> {

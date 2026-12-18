@@ -140,8 +140,8 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | Step | Use |
 |---|---|
 | 0 |  |
-| 2 | Gap between segments and between grouped list items |
-| 4 | Gap between toolbar items and between rows in a sheet |
+| 2 | Gap between segments, between grouped list items and between toolbar items |
+| 4 | Gap between rows in a sheet |
 | 6 | Editor top bar gap, options row gap for the layer row and crop ratios, slider gap, gap inside segments |
 | 8 | Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size |
 | 10 | Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips |
@@ -256,7 +256,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | squareAction | size: `size.row`; shape: `shape.largeIncreased`; container: `color.secondaryContainer`; icon: `icon.large`; use: Share and copy next to Save copy; hitArea: `size.touchTarget` |
 | topBarButton | height: `size.controlLarge`; width: 80; shape: `shape.full`; label: `typography.labelLargeEmphasized`; use: Export, Apply, Reset in 48 dp bars |
 | segmented | height: `size.controlLarge`; heightInOptionsRow: `size.control`; gap: `spacing.2`; paddingX: `spacing.14`; iconGap: `spacing.6`; outerShape: `shape.full`; innerShape: `shape.small`; selectedShape: `shape.full`; container: `color.surfaceContainerHighest`; selected: `color.primary` with `color.onPrimary`; label: `typography.labelLarge`; hitArea: `size.touchTarget` |
-| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.4`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: 64 by 48, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, margin 0 `spacing.6` |
+| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone |
 | styleButton | size: `size.bar`; shape: `shape.largeIncreased`; container: `color.tertiaryFixed`; elevation: `elevation.level3`; glyph: 28, corner a quarter of the glyph size |
 | editorTopBar | y: `layout.editor.topBarY`; height: `size.controlLarge`; gap: `spacing.6`; actionGroup: three 48 dp buttons in one `shape.full` `color.surfaceContainer` pill |
 | zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface` |
@@ -527,6 +527,8 @@ The 13 open questions are closed. Each line gives the decision, the migration ro
 <!-- decisions:end -->
 
 2026-12-18: the tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and the Motion section lists the app's durations and curves.
+
+2026-12-18: the toolbar holds five tools since Pointer joined Brush and Select. The selected tool is a 48 square like the others, and the dividers lose their 6 dp side margins and the gap between items goes from 4 to 2, so the bar and the style button take 346 dp, as wide as the four tools took before. At 64 for the selected tool, 6 dp margins and 4 dp gaps the bar would take 398 dp, wider than the 390 dp canvas. 346 dp fits the 358 dp content width and leaves 7 dp each side on a 360 dp phone, as before. Fitting a 360 dp phone's 328 dp content width would take items under 48 dp. A pressed ruler toggle was already a 48 square in `shape.large`.
 
 Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
 

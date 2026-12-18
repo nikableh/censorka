@@ -448,9 +448,14 @@ private fun RulerMenuButton(actions: RulerActions) {
 // A menu over the options row opens above its chip, so a negative y widens the gap to frame 45's
 private val ChipMenuOffset = DpOffset(-Spacing.s16, -Spacing.s8)
 
-/** What the options row's place holds while no tool is picked and no layer is selected. */
+/**
+ * What the options row's place holds while no tool is picked, or the [pointer] is picked and no layer is selected.
+ */
 @Composable
-fun ViewHint(modifier: Modifier = Modifier) {
+fun ViewHint(
+    modifier: Modifier = Modifier,
+    pointer: Boolean = false,
+) {
     Surface(
         modifier = modifier.height(Sizes.control).semantics { liveRegion = LiveRegionMode.Polite },
         shape = CircleShape,
@@ -460,7 +465,7 @@ fun ViewHint(modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.padding(horizontal = Spacing.s16), contentAlignment = Alignment.Center) {
             Text(
-                text = stringResource(R.string.editor_view_hint),
+                text = stringResource(if (pointer) R.string.editor_pointer_hint else R.string.editor_view_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -614,8 +619,8 @@ private fun OptionChip(
 
 /**
  * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3 and Ruler toggles the
- * ruler, frame 5. Brush and Select pick the tool. Crop opens frame 12. [vertical] stands it at the side of a wide
- * window.
+ * ruler, frame 5. Brush, Select and Pointer pick the tool. Crop opens frame 12. [vertical] stands it at the side of a
+ * wide window.
  */
 @Composable
 fun EditorToolbar(
@@ -637,23 +642,21 @@ fun EditorToolbar(
         ) {
             Along(
                 vertical = vertical,
-                gap = Spacing.s4,
+                gap = Spacing.s2,
                 modifier = (if (vertical) Modifier.width(Sizes.bar) else Modifier.height(Sizes.bar)).padding(Spacing.s8),
             ) {
-                ToolItem(
-                    icon = R.drawable.ic_brush,
-                    label = stringResource(R.string.editor_tool_brush),
-                    selected = tool == EditorTool.Brush,
-                    vertical = vertical,
-                    onClick = { onToolSelect(EditorTool.Brush) },
-                )
-                ToolItem(
-                    icon = R.drawable.ic_select,
-                    label = stringResource(R.string.editor_tool_select),
-                    selected = tool == EditorTool.Select,
-                    vertical = vertical,
-                    onClick = { onToolSelect(EditorTool.Select) },
-                )
+                listOf(
+                    Triple(EditorTool.Brush, R.drawable.ic_brush, R.string.editor_tool_brush),
+                    Triple(EditorTool.Select, R.drawable.ic_select, R.string.editor_tool_select),
+                    Triple(EditorTool.Pointer, R.drawable.ic_pointer, R.string.editor_tool_pointer),
+                ).forEach { (option, icon, label) ->
+                    ToolItem(
+                        icon = icon,
+                        label = stringResource(label),
+                        selected = tool == option,
+                        onClick = { onToolSelect(option) },
+                    )
+                }
                 ToolbarDivider(vertical)
                 RulerToggle(on = rulerOn, onClick = onRulerClick)
                 ToolbarDivider(vertical)
@@ -661,7 +664,6 @@ fun EditorToolbar(
                     icon = R.drawable.ic_crop,
                     label = stringResource(R.string.editor_crop),
                     selected = false,
-                    vertical = vertical,
                     onClick = onCropClick,
                 )
             }
@@ -686,25 +688,22 @@ private fun Along(
     }
 }
 
-/** How tall the vertical toolbar is: the bar with one tool drawn longer, as the selected one is, and the style button. */
+/** How tall the vertical toolbar is: the bar with its five items and two dividers, and the style button. */
 internal val SideToolbarLength =
-    Spacing.s8 * 2 + Sizes.controlLarge * 3 + ComponentSizes.toolbarSelectedItemWidth + Spacing.s4 * 5 +
-        (Spacing.s6 * 2 + Strokes.hairline) * 2 + Spacing.s12 + Sizes.bar
+    Spacing.s8 * 2 + Sizes.controlLarge * 5 + Spacing.s2 * 6 + Strokes.hairline * 2 + Spacing.s12 + Sizes.bar
 
 @Composable
 private fun ToolItem(
     @DrawableRes icon: Int,
     label: String,
     selected: Boolean,
-    vertical: Boolean,
     onClick: () -> Unit,
 ) {
     val shape = if (selected) MaterialTheme.shapes.large else CircleShape
-    val length = if (selected) ComponentSizes.toolbarSelectedItemWidth else Sizes.controlLarge
     Box(
         modifier =
             Modifier
-                .size(width = if (vertical) Sizes.controlLarge else length, height = if (vertical) length else Sizes.controlLarge)
+                .size(Sizes.controlLarge)
                 .clip(shape)
                 .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
                 .combinedClickable(role = Role.Button, onClick = onClick)
@@ -762,9 +761,9 @@ private fun ToolbarDivider(vertical: Boolean) {
         Modifier
             .then(
                 if (vertical) {
-                    Modifier.padding(vertical = Spacing.s6).size(ComponentSizes.toolbarDividerHeight, Strokes.hairline)
+                    Modifier.size(ComponentSizes.toolbarDividerHeight, Strokes.hairline)
                 } else {
-                    Modifier.padding(horizontal = Spacing.s6).size(Strokes.hairline, ComponentSizes.toolbarDividerHeight)
+                    Modifier.size(Strokes.hairline, ComponentSizes.toolbarDividerHeight)
                 },
             ).background(MaterialTheme.colorScheme.outlineVariant),
     )

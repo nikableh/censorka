@@ -87,6 +87,7 @@
     <string name="editor_redo">Redo</string>
     <string name="editor_original">Original</string>
     <string name="editor_view_hint">Drag to move, hold to see the original</string>
+    <string name="editor_pointer_hint">Tap a layer to select it</string>
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
@@ -95,6 +96,7 @@
     <string name="editor_snap_layers_description">Snap to layers</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>
+    <string name="editor_tool_pointer">Edit layers</string>
     <string name="editor_ruler">Ruler</string>
     <string name="editor_crop">Crop and straighten</string>
     <string name="editor_style_button">Redaction style, %1$s</string>

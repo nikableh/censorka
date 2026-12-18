@@ -73,6 +73,7 @@
     <string name="editor_redo">Понови</string>
     <string name="editor_original">Оригинал</string>
     <string name="editor_view_hint">Превуците да померите, држите да видите оригинал</string>
+    <string name="editor_pointer_hint">Додирните слој да га изаберете</string>
     <string name="editor_layers">Слојеви: %1$d</string>
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
@@ -81,6 +82,7 @@
     <string name="editor_snap_layers_description">Привлачење уз слојеве</string>
     <string name="editor_tool_brush">Четкица</string>
     <string name="editor_tool_select">Избор</string>
+    <string name="editor_tool_pointer">Уређивање слојева</string>
     <string name="editor_ruler">Лењир</string>
     <string name="editor_crop">Опсецање и исправљање</string>
     <string name="editor_style_button">Стил цензуре: %1$s</string>

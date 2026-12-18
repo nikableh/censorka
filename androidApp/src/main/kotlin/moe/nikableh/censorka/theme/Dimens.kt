@@ -139,7 +139,6 @@ object ComponentSizes {
     val topBarButtonWidth = 80.dp
     val badgeMin = 20.dp
     val tooltipHeight = 24.dp
-    val toolbarSelectedItemWidth = 64.dp
     val toolbarDividerHeight = 24.dp
     val styleGlyph = 28.dp
     val sheetHandleWidth = 32.dp

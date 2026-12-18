@@ -74,6 +74,7 @@
     <string name="editor_redo">Повторити</string>
     <string name="editor_original">Оригінал</string>
     <string name="editor_view_hint">Перетягніть, щоб зсунути, утримуйте, щоб побачити оригінал</string>
+    <string name="editor_pointer_hint">Торкніться шару, щоб вибрати його</string>
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
@@ -82,6 +83,7 @@
     <string name="editor_snap_layers_description">Прив\'язка до шарів</string>
     <string name="editor_tool_brush">Пензель</string>
     <string name="editor_tool_select">Виділення</string>
+    <string name="editor_tool_pointer">Редагування шарів</string>
     <string name="editor_ruler">Лінійка</string>
     <string name="editor_crop">Обрізання й вирівнювання</string>
     <string name="editor_style_button">Стиль цензури: %1$s</string>

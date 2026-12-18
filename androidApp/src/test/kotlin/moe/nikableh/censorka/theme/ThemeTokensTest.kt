@@ -109,8 +109,6 @@ class ThemeTokensTest {
         assertDp("components.badge.minSize", leaf("components.badge.minSize"), ComponentSizes.badgeMin)
         assertDp("components.tooltip.height", leaf("components.tooltip.height"), ComponentSizes.tooltipHeight)
         assertDp("components.menu.width", leaf("components.menu.width"), ComponentSizes.menuWidth)
-        val selected = numbersIn(text("components.toolbar.selectedItem"))
-        assertDp("components.toolbar.selectedItem width", selected[0], ComponentSizes.toolbarSelectedItemWidth)
         val divider = numbersIn(text("components.toolbar.divider"))
         assertDp("components.toolbar.divider height", divider[1], ComponentSizes.toolbarDividerHeight)
         assertDp("components.styleButton.glyph", numbersIn(text("components.styleButton.glyph"))[0], ComponentSizes.styleGlyph)

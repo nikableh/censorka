@@ -356,14 +356,25 @@ class EditorSelectionTest {
         runTest(dispatcher) {
             val editor = editor(layers = listOf(LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(500f, 500f, 600f, 600f))))))
             editor.viewModel.onSelectionDrawn(box)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
             editor.viewModel.onImageTapped(Point(550f, 550f), viewScale = 1f)
             advanceUntilIdle()
             assertNotNull(editor.selection().layer)
+            assertEquals(
+                HistoryLabel.Deselect,
+                editor
+                    .ready()
+                    .history.rows
+                    .first()
+                    .label,
+                "Picking Pointer dropped the selection",
+            )
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
             assertEquals(listOf(RegionPart(CombineOp.Add, box)), editor.selection().parts)
             assertNull(editor.selection().layer)
+            assertEquals(EditorTool.Select, editor.ready().tool)
 
             editor.viewModel.onCropClicked()
             editor.viewModel.onCropCancelled()
@@ -414,21 +425,36 @@ class EditorSelectionTest {
         }
 
     @Test
-    fun drawingASelectionDropsTheSelectedLayerAndSelectingALayerDropsTheSelection() =
+    fun pickingSelectDropsTheSelectedLayerAndSelectingALayerDropsTheSelection() =
         runTest(dispatcher) {
             val editor = editor(layers = listOf(LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(500f, 500f, 600f, 600f))))))
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
             editor.viewModel.onImageTapped(Point(550f, 550f), viewScale = 1f)
             advanceUntilIdle()
-            assertNotNull(editor.selection().layer)
+            val layer = assertNotNull(editor.selection().layer).id
 
+            editor.viewModel.onToolSelected(EditorTool.Select)
             editor.viewModel.onSelectionDrawn(box)
             advanceUntilIdle()
             assertNull(editor.selection().layer)
             assertEquals(1, editor.selection().parts.size)
 
-            editor.viewModel.onImageLongPressed(Point(550f, 550f), viewScale = 1f)
+            editor.viewModel.onLayerSelected(layer)
             advanceUntilIdle()
-            assertNotNull(editor.selection().layer)
+            assertEquals(layer, editor.selection().layer?.id)
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
             assertEquals(emptyList(), editor.selection().parts)
+        }
+
+    @Test
+    fun aTapWithSelectDropsTheSelectionAndSelectsNoLayer() =
+        runTest(dispatcher) {
+            val editor = editor(layers = listOf(LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(500f, 500f, 600f, 600f))))))
+            editor.viewModel.onSelectionDrawn(box)
+            editor.viewModel.onImageTapped(Point(550f, 550f), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.selection().layer)
+            assertEquals(emptyList(), editor.selection().parts)
+            assertEquals(EditorTool.Select, editor.ready().tool)
         }
 }

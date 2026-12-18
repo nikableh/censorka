@@ -30,7 +30,6 @@ import moe.nikableh.censorka.domain.geometry.dragBarSide
 import moe.nikableh.censorka.domain.geometry.dragStrokeEnd
 import moe.nikableh.censorka.domain.geometry.drawnPrimitive
 import moe.nikableh.censorka.domain.geometry.hasArea
-import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.isHit
 import moe.nikableh.censorka.domain.geometry.moveRegion
 import moe.nikableh.censorka.domain.geometry.moveStroke
@@ -60,12 +59,6 @@ interface CanvasDrag {
 
     /** The finger lifted without moving. True when the drag uses that, as a polygon corner does. */
     fun tap(): Boolean = false
-
-    /**
-     * Whether a finger held still gives way to a long press. A drag that grabbed an existing shape or handle keeps the
-     * finger, since a pause to aim before moving is no request to select.
-     */
-    val yieldsToLongPress: Boolean get() = true
 }
 
 /** A layer's shape while a drag changes it. */
@@ -251,8 +244,9 @@ private fun Rect.corners(frame: SnapFrame): List<Point> =
     listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom)).map(frame::fromFrame)
 
 /**
- * What one finger does with the Select tool and on a selected layer, rebuilt on each recomposition with the current
- * state. [viewScale] is dp per source pixel and [sourceToScreen] maps source to canvas pixels.
+ * What one finger does with the Select tool on the live selection and with the Pointer tool on layers, rebuilt on each
+ * recomposition with the current state. [viewScale] is dp per source pixel and [sourceToScreen] maps source to canvas
+ * pixels.
  */
 class CanvasEdits(
     private val state: EditorUiState.Ready,
@@ -271,14 +265,14 @@ class CanvasEdits(
     private val reach = Sizes.touchTarget.value / 2 * density
     private val knobReach = ComponentSizes.editHandleCorner.value / 2 * density
 
-    /** The finger landed. Null leaves it to the tool, so the brush draws. */
+    /** The finger landed. Null leaves it to the tool, so the pointer pans. */
     fun grab(
         screen: Offset,
         source: Point,
     ): CanvasDrag? {
-        if (state.tool == EditorTool.Select && editState.polygon.isNotEmpty()) return PolygonDrag(source)
-        layerDrag(screen, source)?.let { return it }
+        if (state.tool == EditorTool.Pointer) return layerDrag(screen, source)
         if (state.tool != EditorTool.Select) return null
+        if (editState.polygon.isNotEmpty()) return PolygonDrag(source)
         selectionDrag(screen, source)?.let { return it }
         return when (state.selection.shape) {
             SelectionShape.Rectangle, SelectionShape.Ellipse -> ShapeDrag(source)
@@ -287,20 +281,15 @@ class CanvasEdits(
         }
     }
 
-    /** A lift without movement that no drag took. With Select it picks the layer under the finger or clears. */
+    /**
+     * A lift without movement that no drag took. With Pointer it picks the layer under the finger or clears, and with
+     * Select it drops the live selection, except while Polygon places corners.
+     */
     fun tap(source: Point) {
-        if (state.tool == EditorTool.Select &&
-            state.selection.shape != SelectionShape.Polygon
-        ) {
+        val pointer = state.tool == EditorTool.Pointer
+        if (pointer || (state.tool == EditorTool.Select && state.selection.shape != SelectionShape.Polygon)) {
             actions.selection.onImageTap(source, viewScale)
         }
-    }
-
-    /** A long press with any tool selects the layer under the finger. False when nothing is there, so a stroke goes on. */
-    fun longPress(source: Point): Boolean {
-        if (hitTest(document, source, slop) == null) return false
-        actions.selection.onImageLongPress(source, viewScale)
-        return true
     }
 
     private fun layerDrag(
@@ -423,8 +412,6 @@ class CanvasEdits(
         private val start: LayerShape,
         private val shapeAt: (Point) -> Pair<LayerShape, List<Segment>>,
     ) : CanvasDrag {
-        override val yieldsToLongPress: Boolean get() = false
-
         override fun moveTo(source: Point) {
             val (shape, guides) = shapeAt(source)
             editState.layer = LiveLayer(id, shape)
@@ -442,10 +429,7 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
-    /**
-     * Takes a drag on a locked layer, which would move it if it were unlocked, so it neither draws nor refuses silently.
-     * It yields to a long press, since there is no drag a pause to aim could lose.
-     */
+    /** Takes a drag on a locked layer, which would move it if it were unlocked, so it neither pans nor refuses silently. */
     private inner class LockedDrag : CanvasDrag {
         override fun moveTo(source: Point) = Unit
 
@@ -461,8 +445,6 @@ class CanvasEdits(
         private val start: List<RegionPart>,
         private val partsAt: (Point) -> Pair<List<RegionPart>, List<Segment>>,
     ) : CanvasDrag {
-        override val yieldsToLongPress: Boolean get() = false
-
         override fun moveTo(source: Point) {
             val (parts, guides) = partsAt(source)
             editState.selection = parts

@@ -74,6 +74,7 @@
     <string name="editor_redo">Повторить</string>
     <string name="editor_original">Оригинал</string>
     <string name="editor_view_hint">Перетащите, чтобы сдвинуть, удерживайте, чтобы увидеть оригинал</string>
+    <string name="editor_pointer_hint">Нажмите на слой, чтобы выбрать его</string>
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
@@ -82,6 +83,7 @@
     <string name="editor_snap_layers_description">Привязка к слоям</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>
+    <string name="editor_tool_pointer">Правка слоёв</string>
     <string name="editor_ruler">Линейка</string>
     <string name="editor_crop">Обрезка и выравнивание</string>
     <string name="editor_style_button">Стиль цензуры: %1$s</string>
