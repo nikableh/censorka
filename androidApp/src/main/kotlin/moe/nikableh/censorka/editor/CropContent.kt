@@ -298,8 +298,8 @@ private fun degreesText(degrees: Float): String {
  * Frame 12's straighten ruler: a minor tick every 10 dp, a major one every 50 and a primary marker at the angle,
  * from -45 at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Only a drag
  * turns it, by the distance the finger moves, so a tap anywhere changes nothing. A drag sticks at 0 as [DetentTurn]
- * says. It reports half degree steps, and keeps a slider's accessibility actions and arrow keys. With [hapticTick] on,
- * a drag ticks when it lands on 0 or reaches a major tick.
+ * says. It reports steps of a tenth of a degree, and keeps a slider's accessibility actions and arrow keys. With
+ * [hapticTick] on, a drag ticks when it lands on 0 or reaches a major tick.
  */
 @Composable
 private fun StraightenDial(
@@ -379,8 +379,9 @@ private fun StraightenDial(
     }
 }
 
-/** [degrees] clamped to the straighten range and rounded to the half degree steps the ruler reports. */
-private fun straightenStep(degrees: Float): Float = ((degrees.coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN) * 2).roundToInt() / 2f) + 0f
+/** [degrees] clamped to the straighten range and rounded to the tenth of a degree steps the ruler reports. */
+private fun straightenStep(degrees: Float): Float =
+    (degrees.coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN) * STEPS_PER_DEGREE).roundToInt() / STEPS_PER_DEGREE.toFloat() + 0f
 
 /** The ratio chips. The picked one reads the way [frame] lies, so a second tap on 4:3 or 16:9 shows 3:4 or 9:16. */
 @Composable
@@ -755,11 +756,12 @@ private fun rectFrom(
 private const val THIRDS = 3
 private const val MAX_STRAIGHTEN = 45f
 
-private const val STRAIGHTEN_STEP = 0.5f
+private const val STEPS_PER_DEGREE = 10
+private const val STRAIGHTEN_STEP = 1f / STEPS_PER_DEGREE
 
 // The degrees between two major ticks: 50 of the ruler's 300 dp over its 90 degrees
 private val STRAIGHTEN_MARK_DEGREES =
     2 * MAX_STRAIGHTEN * ComponentSizes.rulerMajorSpacing.value / ComponentSizes.straightenWidth.value
 
-// Half degree steps from -45 to 45 are 181 values, so 179 between the ends
-private const val STRAIGHTEN_STEPS = 179
+// ProgressBarRangeInfo counts only the steps between the ends, 899 for tenths from -45 to 45
+private val STRAIGHTEN_STEPS = (2 * MAX_STRAIGHTEN * STEPS_PER_DEGREE).roundToInt() - 1
