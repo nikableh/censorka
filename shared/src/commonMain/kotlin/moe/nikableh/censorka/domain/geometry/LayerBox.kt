@@ -34,13 +34,13 @@ fun LayerShape.shownBounds(
 
 /**
  * The box of what a stroke covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
- * caps it has, or the corners of the square that flat caps slide along a freehand stroke.
+ * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke.
  */
 fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
     if (points.isEmpty()) return null
     val half = width / 2f
     // The square's sides follow the source, so a straightened frame tilts it
-    if (sweepsSquare()) return Rect.of(points.flatMap { squareCorners(it, half) }.map(toFrame))
+    if (sweepsSquare()) return Rect.of(squareSweep(points, width).flatMap { it.corners() }.map(toFrame))
     val at = points.map(toFrame)
     // A stroke that goes nowhere draws a dot with either cap
     if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)

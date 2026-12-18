@@ -27,17 +27,36 @@ class LayerEditsTest {
     private val square = listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f), Point(0f, 10f))
 
     @Test
-    fun growKeepsWhatAFlatFreehandStrokeCoveredAndShrinkCoversNothingNew() {
-        val flat = LayerShape.Stroke(listOf(Point(40f, 40f), Point(70f, 60f), Point(90f, 58f), Point(110f, 80f)), 12f, EndCaps.Flat)
-        val grown = flat.grown(2f) as LayerShape.Stroke
-        val shrunk = flat.grown(-2f) as LayerShape.Stroke
+    fun growKeepsTheSquaresAFlatFreehandStrokeSlidAndShrinkSlidesNoNewOnes() {
+        val random = Random(3)
+        // Wobbling by up to 2 px either way, so steps back near the tolerance of each width turn up
+        val jittered =
+            (0 until 40).map { i ->
+                Point(
+                    20f + i * 3f + random.nextFloat() * 4f - 2f,
+                    60f + 25f * sin(i / 6.0).toFloat() + random.nextFloat() * 4f - 2f,
+                )
+            }
+        val strokes =
+            listOf(
+                LayerShape.Stroke(listOf(Point(40f, 40f), Point(70f, 60f), Point(90f, 58f), Point(110f, 80f)), 12f, EndCaps.Flat),
+                LayerShape.Stroke(jittered, 20f, EndCaps.Flat),
+                LayerShape.Stroke(jittered, 40f, EndCaps.Flat),
+            )
 
-        fun LayerShape.Stroke.covers(point: Point) = squareSweepCovers(points, width / 2f, point)
-        for (y in 0 until 130) {
-            for (x in 0 until 150) {
-                val at = Point(x + 0.37f, y + 0.61f)
-                if (flat.covers(at)) assertTrue(grown.covers(at), "$at")
-                if (shrunk.covers(at)) assertTrue(flat.covers(at), "$at")
+        // The jitter fill past the squares is worked out again for the new width and ends, so only the squares count
+        fun LayerShape.Stroke.covers(point: Point) = squareSweepCovers(points, width, point)
+
+        fun LayerShape.Stroke.slides(point: Point) = squareSweepReaches(points, width / 2f, point)
+        for (flat in strokes) {
+            val grown = flat.grown(2f) as LayerShape.Stroke
+            val shrunk = flat.grown(-2f) as LayerShape.Stroke
+            for (y in -10 until 140) {
+                for (x in -10 until 160) {
+                    val at = Point(x + 0.37f, y + 0.61f)
+                    if (flat.slides(at)) assertTrue(grown.covers(at), "${flat.width} $at")
+                    if (shrunk.slides(at)) assertTrue(flat.covers(at), "${flat.width} $at")
+                }
             }
         }
     }

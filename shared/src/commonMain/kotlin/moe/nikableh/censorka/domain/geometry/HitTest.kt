@@ -32,7 +32,7 @@ fun LayerShape.isHit(
         is LayerShape.Stroke -> {
             when {
                 points.isEmpty() -> false
-                sweepsSquare() -> squareSweepCovers(points, width / 2f + slop, point)
+                sweepsSquare() -> squareSweepCovers(points, width, point, grow = slop)
                 else -> distanceToPolyline(point, points, closed = false) <= width / 2.0 + slop
             }
         }
