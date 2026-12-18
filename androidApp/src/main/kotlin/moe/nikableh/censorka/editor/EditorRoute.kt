@@ -81,15 +81,15 @@ fun EditorRoute(
             if (sourcePath == null || imageSize == null) null else previewRendering.sampler(sourcePath, imageSize)
         }
     DisposableEffect(sampler) { onDispose { sampler?.close() } }
-    // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas. A restyle of
-    // the Change style sheet's layer lets the running render land, so the canvas follows the strength slider. Any other
-    // change cancels it, because a committed stroke stays drawn only until the next preview arrives
+    // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas. A slider
+    // moving one layer, in the Change style sheet or on preview opacity, lets the running render land, so the canvas
+    // follows it. Any other change cancels it, because a committed stroke stays drawn only until the next preview arrives
     val preview by produceState<PreviewImages?>(null, base, sampler) {
         val bitmap = base ?: return@produceState
         val source = sampler ?: return@produceState
         var previous: Document? = null
         snapshotFlow {
-            (state as? EditorUiState.Ready)?.let { it.document to (it.sheet as? EditorSheet.LayerStyle)?.layerId }
+            (state as? EditorUiState.Ready)?.let { it.document to it.slidingLayer }
         }.filterNotNull()
             .distinctUntilChangedBy { it.first }
             .latestRenders({ (document, restyled) ->
@@ -365,6 +365,7 @@ internal fun editorActions(
                 onLockedToggle = viewModel::onLayerLockedToggled,
                 onDeleteClick = viewModel::onLayerDeleteClicked,
                 onOpacityChange = viewModel::onLayerOpacityChanged,
+                onOpacityRelease = viewModel::onLayerOpacityReleased,
                 onRenameClick = viewModel::onLayerRenameClicked,
                 onCheck = viewModel::onLayerChecked,
                 onReorder = viewModel::onLayerReordered,

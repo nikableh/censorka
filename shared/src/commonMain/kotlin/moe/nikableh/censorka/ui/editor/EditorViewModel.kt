@@ -657,16 +657,23 @@ class EditorViewModel(
     }
 
     /**
-     * A preview opacity slider was released at [opacity] from 0 to 1. One step. Only the editor draws it, and export
-     * stays fully opaque. Works on locked layers.
+     * A preview opacity slider moved to [opacity] from 0 to 1. The canvas shows it at once, and
+     * [onLayerOpacityReleased] records it as one step. Only the editor draws it, and export stays fully opaque. Works
+     * on locked layers.
      */
     fun onLayerOpacityChanged(
         id: LayerId,
         opacity: Float,
     ) {
-        if (!opacity.isFinite()) return
-        val value = opacity.coerceIn(0f, 1f)
-        changeLayer(id) { layer -> HistoryLabel.PreviewOpacity(layer.ref, value) to layer.copy(previewOpacity = value) }
+        if (!canEdit() || !opacity.isFinite() || openDraft()?.history?.document?.layer(id) == null) return
+        controls.update { it.copy(opacityDrag = OpacityDrag(id, opacity.coerceIn(0f, 1f))) }
+    }
+
+    /** The preview opacity slider of the layer [id] was released. Records where it moved to as one step. */
+    fun onLayerOpacityReleased(id: LayerId) {
+        val drag = controls.value.opacityDrag?.takeIf { it.layerId == id } ?: return
+        changeLayer(id) { layer -> HistoryLabel.PreviewOpacity(layer.ref, drag.opacity) to layer.copy(previewOpacity = drag.opacity) }
+        controls.update { it.copy(opacityDrag = null) }
     }
 
     /** Opens frame 39 on the layer's own name, empty for a default name. */
@@ -1271,7 +1278,10 @@ class EditorViewModel(
         writeFailed: Boolean,
     ): EditorUiState.Ready {
         val history = draft.history
-        val document = controls.styleSession?.document ?: history.document
+        val document =
+            (controls.styleSession?.document ?: history.document).let { shown ->
+                controls.opacityDrag?.let { drag -> shown.updateLayer(drag.layerId) { it.copy(previewOpacity = drag.opacity) } } ?: shown
+            }
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
         val brush = controls.brush ?: settings.defaultBrush
@@ -1334,6 +1344,7 @@ class EditorViewModel(
                     }
                 },
             sheet = sheet,
+            slidingLayer = controls.opacityDrag?.layerId ?: (sheet as? EditorSheet.LayerStyle)?.layerId,
             // A rename whose layer or template went away has nothing left to rename
             dialog =
                 controls.dialog.takeUnless { dialog ->
@@ -1458,6 +1469,8 @@ class EditorViewModel(
         val styleMemory: StyleMemory? = null,
         /** Changes of the open Change style sheet since it opened or last recorded. */
         val styleSession: StyleSession? = null,
+        /** A preview opacity slider being dragged, shown on the canvas and recorded on release. */
+        val opacityDrag: OpacityDrag? = null,
         val ruler: RulerState = RulerState(),
         /** Null follows Settings until the snap step menu picks a step, which keeps it if the write fails. */
         val snapStepDegrees: Int? = null,
@@ -1489,6 +1502,11 @@ class EditorViewModel(
         fun combineWith(parts: List<RegionPart>): SelectionCombine = if (parts.isEmpty()) SelectionCombine.New else combine
     }
 }
+
+private data class OpacityDrag(
+    val layerId: LayerId,
+    val opacity: Float,
+)
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)
 

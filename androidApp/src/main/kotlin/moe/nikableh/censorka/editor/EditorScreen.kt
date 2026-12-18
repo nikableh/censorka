@@ -170,8 +170,10 @@ data class LayerActions(
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
     val onDeleteClick: (LayerId) -> Unit = {},
-    /** The slider was released, 0 to 1. */
+    /** A preview opacity slider moved, 0 to 1. */
     val onOpacityChange: (LayerId, Float) -> Unit = { _, _ -> },
+    /** The preview opacity slider was released, which makes its moves one step. */
+    val onOpacityRelease: (LayerId) -> Unit = {},
     val onRenameClick: (LayerId) -> Unit = {},
     val onCheck: (LayerId) -> Unit = {},
     /** [index] counts from the bottom layer. */
@@ -192,6 +194,7 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
         onGrowClick = onGrowClick,
         onShrinkClick = onShrinkClick,
         onOpacityChange = { onOpacityChange(id, it) },
+        onOpacityRelease = { onOpacityRelease(id) },
     )
 
 /** Callbacks of the ruler, frames 5 to 7, 37, 38 and 45. */

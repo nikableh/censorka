@@ -35,11 +35,8 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -317,8 +314,9 @@ data class LayerOptionsActions(
     val onNudge: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
-    /** The slider was released. */
+    /** The preview opacity slider moved. */
     val onOpacityChange: (Float) -> Unit = {},
+    val onOpacityRelease: () -> Unit = {},
 )
 
 /**
@@ -492,6 +490,7 @@ fun AdjustPanel(
                 opacity = layer.previewOpacity,
                 label = stringResource(R.string.preview_opacity),
                 onChange = actions.onOpacityChange,
+                onRelease = actions.onOpacityRelease,
                 modifier = Modifier.padding(top = Spacing.s10),
             )
         }
@@ -635,16 +634,16 @@ private fun BoxValue(
 
 /**
  * Frames 19 and 20: "Preview opacity" with the percentage, the slider and the note that export stays opaque. The slider
- * keeps its value while dragged and reports once, on release.
+ * reports every move, so the canvas follows it, and [onRelease] makes the moves one step.
  */
 @Composable
 fun OpacitySlider(
     opacity: Float,
     label: String,
     onChange: (Float) -> Unit,
+    onRelease: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var dragged by remember(opacity) { mutableFloatStateOf(opacity) }
     Column(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             Text(
@@ -654,15 +653,15 @@ fun OpacitySlider(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = stringResource(R.string.style_strength_value, (dragged * PERCENT).roundToInt()),
+                text = stringResource(R.string.style_strength_value, (opacity * PERCENT).roundToInt()),
                 style = CensorkaTheme.extras.monoMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
         androidx.compose.material3.Slider(
-            value = dragged,
-            onValueChange = { dragged = it },
-            onValueChangeFinished = { onChange(dragged) },
+            value = opacity,
+            onValueChange = onChange,
+            onValueChangeFinished = onRelease,
             modifier = Modifier.fillMaxWidth().height(Sizes.control).semantics { contentDescription = label },
         )
         Text(

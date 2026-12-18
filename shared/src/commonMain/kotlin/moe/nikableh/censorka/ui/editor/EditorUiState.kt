@@ -56,6 +56,11 @@ sealed interface EditorUiState {
         val recentColours: List<Int> = emptyList(),
         val history: HistoryState,
         val sheet: EditorSheet? = null,
+        /**
+         * The layer whose sliders change [document] on every move: the open Change style sheet's, or the one whose
+         * preview opacity slider is held. A preview render can land while only this layer changes.
+         */
+        val slidingLayer: LayerId? = null,
         /** A dialog can sit over a sheet, as frames 33, 39 and 40 draw. */
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,

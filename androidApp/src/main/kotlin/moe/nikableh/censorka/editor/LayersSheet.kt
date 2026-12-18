@@ -572,6 +572,7 @@ private fun LayerMenu(
             opacity = layer.previewOpacity,
             label = stringResource(R.string.preview_opacity_of, layer.ref.displayName()),
             onChange = { actions.onOpacityChange(layer.id, it) },
+            onRelease = { actions.onOpacityRelease(layer.id) },
             modifier = Modifier.padding(horizontal = Spacing.s12, vertical = Spacing.s8),
         )
         HorizontalDivider(

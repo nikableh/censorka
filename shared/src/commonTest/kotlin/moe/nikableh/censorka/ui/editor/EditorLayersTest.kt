@@ -350,6 +350,7 @@ class EditorLayersTest {
             editor.viewModel.onLayerOpacityChanged(two, 1.4f)
             editor.viewModel.onLayerOpacityChanged(two, 0.4f)
             editor.viewModel.onLayerOpacityChanged(two, Float.NaN)
+            editor.viewModel.onLayerOpacityReleased(two)
             advanceUntilIdle()
             val layer = editor.layer(two)
             assertTrue(layer.locked)
@@ -366,6 +367,43 @@ class EditorLayersTest {
                     .history.rows
                     .map { it.label },
             )
+        }
+
+    @Test
+    fun anOpacitySliderShowsEachMoveAndRecordsOneStepOnRelease() =
+        runTest(dispatcher) {
+            val editor = editor()
+            val steps =
+                editor
+                    .ready()
+                    .history.rows.size
+            editor.viewModel.onLayerOpacityChanged(two, 0.8f)
+            editor.viewModel.onLayerOpacityChanged(two, 0.3f)
+            advanceUntilIdle()
+            assertEquals(0.3f, editor.layer(two).previewOpacity)
+            assertEquals(two, editor.ready().slidingLayer)
+            assertEquals(
+                steps,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+
+            editor.viewModel.onLayerOpacityReleased(two)
+            advanceUntilIdle()
+            assertEquals(0.3f, editor.layer(two).previewOpacity)
+            assertEquals(null, editor.ready().slidingLayer)
+            assertEquals(
+                steps + 1,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+            assertEquals(HistoryLabel.PreviewOpacity(editor.layer(two).ref, 0.3f), editor.lastLabel())
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(1f, editor.layer(two).previewOpacity)
         }
 
     @Test
