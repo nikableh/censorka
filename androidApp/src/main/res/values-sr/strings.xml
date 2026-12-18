@@ -54,7 +54,7 @@
         <item quantity="few">%d слоја цензуре</item>
         <item quantity="other">%d слојева цензуре</item>
     </plurals>
-    <string name="start_restore_meta">Сачувано пре затварања апликације</string>
+    <string name="start_restore_meta">Аутоматски сачувано</string>
     <string name="start_damaged_title">Последња измена није могла да се врати</string>
     <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
@@ -62,6 +62,7 @@
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
     <string name="message_shared_image_not_opened">Друга слика се још отварала, па подељена слика није отворена</string>
+    <string name="message_shared_image_not_opened_over_draft">Прво вратите или обришите сачувану копију, па поново поделите слику</string>
     <string name="message_template_not_saved">Шаблон није могао да се сачува</string>
     <string name="message_template_not_renamed">Шаблон није могао да се преименује</string>
     <string name="message_template_not_deleted">Шаблон није могао да се обрише</string>
@@ -129,9 +130,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Провера слојева шаблона</string>
     <string name="history_show_hidden">Приказ скривених слојева</string>
-    <string name="close_title">Затворити без извоза?</string>
-    <string name="close_body_empty">Измене ће бити изгубљене. Оригинална слика се не мења.</string>
-    <string name="close_keep">Настави уређивање</string>
     <string name="editor_failed_title">Слика није могла да се отвори</string>
     <string name="editor_failed_not_found">Сачуване копије више нема. Поново отворите слику.</string>
     <string name="editor_failed_damaged">Сачувана копија је оштећена. Оригинална слика није промењена.</string>
@@ -181,11 +179,6 @@
         <item quantity="one">Приказан %d слој</item>
         <item quantity="few">Приказана %d слоја</item>
         <item quantity="other">Приказано %d слојева</item>
-    </plurals>
-    <plurals name="close_body">
-        <item quantity="one">%d слој цензуре ће бити изгубљен. Оригинална слика се не мења.</item>
-        <item quantity="few">%d слоја цензуре ће бити изгубљена. Оригинална слика се не мења.</item>
-        <item quantity="other">%d слојева цензуре ће бити изгубљено. Оригинална слика се не мења.</item>
     </plurals>
     <string name="style_title">Стил цензуре</string>
     <string name="style_name_solid">Пуна боја</string>

@@ -23,9 +23,9 @@ import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
 
 /**
- * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor leaves through
- * its close step, so unexported changes still ask first (frame 36). Start imports the image once it is the only
- * screen and calls [onSharedImageTake]. Keeping the image in frame 36 also calls it, which drops the share.
+ * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor leaves as back
+ * does, keeping a draft with unexported changes for the restore card. Start takes the image once it is the only screen
+ * and calls [onSharedImageTake]. An editor whose draft cannot be deleted also calls it, which drops the share.
  *
  * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
  * applies it once it is on top again.

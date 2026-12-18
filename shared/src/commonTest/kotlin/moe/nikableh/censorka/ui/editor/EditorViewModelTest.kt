@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.ui.editor
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -9,6 +10,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
@@ -40,6 +42,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -162,31 +165,71 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun closeAsksFirstWithUnexportedChangesThenDiscards() =
+    fun backWithUnexportedChangesKeepsTheDraftOnceItsLastWriteIsThrough() =
         runTest(dispatcher) {
             val editor = editor()
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            editor.drafts.gates += gate
+            editor.viewModel.onUndoClicked()
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
-            assertEquals(EditorDialog.CloseConfirm(layerCount = 2), editor.ready().dialog)
+            assertNull(editor.ready().dialog, "Back never asks")
+            assertFalse(editor.ready().closed, "The undo is still being written")
 
-            editor.viewModel.onCloseConfirmed()
+            gate.complete(Unit)
+            runCurrent()
             advanceUntilIdle()
-            assertNull(editor.ready().dialog)
             assertTrue(editor.ready().closed)
-            assertEquals(DraftStatus.None, editor.drafts.status.first())
+            assertEquals(DraftStatus.Restorable(layerCount = 1), editor.drafts.status.first())
+            assertEquals(
+                1,
+                editor.drafts
+                    .load()!!
+                    .history.current,
+            )
         }
 
     @Test
-    fun undoWhileTheCloseStepRunsWritesNothing() =
+    fun aLeftEditorChangesNothingInTheDraftItKept() =
         runTest(dispatcher) {
             val editor = editor()
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
+            editor.viewModel.onUndoClicked()
             advanceUntilIdle()
-            editor.viewModel.onCloseConfirmed()
+            assertTrue(editor.ready().closed)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+
+            assertTrue(editor.drafts.saved.isEmpty())
+            assertEquals(2, editor.ready().history.current)
+        }
+
+    @Test
+    fun backWithALastWriteThatFailedStillLeaves() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+            editor.drafts.results += false
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            assertTrue(editor.ready().closed)
+        }
+
+    @Test
+    fun undoWhileTheCloseStepDeletesWritesNothing() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
 
@@ -305,23 +348,24 @@ class EditorViewModelTest {
                     .hasUnexportedChanges,
             )
 
-            // Back at the opened image it still asks, since only an export clears the flag
+            // Back at the opened image it still keeps the draft, since only an export clears the flag
             editor.viewModel.onUndoClicked()
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
-            assertEquals(EditorDialog.CloseConfirm(layerCount = 0), editor.ready().dialog)
+            assertTrue(editor.ready().closed)
+            assertEquals(DraftStatus.Restorable(layerCount = 0), editor.drafts.status.first())
         }
 
     @Test
-    fun closingAnImageWithNothingToExportAsksNothing() =
+    fun backWithNothingToExportDeletesTheDraft() =
         runTest(dispatcher) {
             val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = false))
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
-            assertNull(editor.ready().dialog)
             assertTrue(editor.ready().closed)
+            assertEquals(DraftStatus.None, editor.drafts.status.first())
         }
 
     @Test

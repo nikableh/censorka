@@ -64,13 +64,13 @@ sealed interface EditorUiState {
         /** A dialog can sit over a sheet, as frames 33, 39 and 40 draw. */
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
-        /** Back asks first only while this is set. Drives the predictive back handler. */
+        /** Back keeps the draft for the restore card only while this is set. */
         val hasUnexportedChanges: Boolean = false,
         /** From Settings. */
         val loupe: Boolean = true,
         /** From Settings. */
         val hapticTickOnSnap: Boolean = true,
-        /** The image was closed. The app leaves the editor and calls [EditorViewModel.onClosedHandled]. */
+        /** The image was left, its draft kept or deleted. The app leaves the editor and calls [EditorViewModel.onClosedHandled]. */
         val closed: Boolean = false,
         /** Export was clicked. The app opens frame 13 and calls [EditorViewModel.onExportOpened]. */
         val openExport: Boolean = false,
@@ -118,11 +118,6 @@ sealed interface EditorDialog {
         val text: String
         val confirm: Availability
     }
-
-    /** Frame 36. */
-    data class CloseConfirm(
-        val layerCount: Int,
-    ) : EditorDialog
 
     /** Frame 37. */
     data class RulerAngle(

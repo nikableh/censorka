@@ -55,7 +55,7 @@
         <item quantity="many">%d слоёв цензуры</item>
         <item quantity="other">%d слоя цензуры</item>
     </plurals>
-    <string name="start_restore_meta">Сохранено до закрытия приложения</string>
+    <string name="start_restore_meta">Сохранено автоматически</string>
     <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
     <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
@@ -63,6 +63,7 @@
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_image_not_supported">Этот формат изображений не поддерживается</string>
     <string name="message_shared_image_not_opened">Другое изображение ещё открывалось, поэтому присланное не открыто</string>
+    <string name="message_shared_image_not_opened_over_draft">Сначала восстановите или удалите сохранённую копию, затем отправьте изображение снова</string>
     <string name="message_template_not_saved">Не удалось сохранить шаблон</string>
     <string name="message_template_not_renamed">Не удалось переименовать шаблон</string>
     <string name="message_template_not_deleted">Не удалось удалить шаблон</string>
@@ -130,9 +131,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Проверка слоёв шаблона</string>
     <string name="history_show_hidden">Показ скрытых слоёв</string>
-    <string name="close_title">Закрыть без экспорта?</string>
-    <string name="close_body_empty">Изменения будут потеряны. Исходное изображение не изменится.</string>
-    <string name="close_keep">Продолжить</string>
     <string name="editor_failed_title">Не удалось открыть изображение</string>
     <string name="editor_failed_not_found">Сохранённой копии больше нет. Откройте изображение снова.</string>
     <string name="editor_failed_damaged">Сохранённая копия повреждена. Исходное изображение не изменено.</string>
@@ -187,12 +185,6 @@
         <item quantity="few">Показано %d слоя</item>
         <item quantity="many">Показано %d слоёв</item>
         <item quantity="other">Показано %d слоя</item>
-    </plurals>
-    <plurals name="close_body">
-        <item quantity="one">%d слой цензуры будет потерян. Исходное изображение не изменится.</item>
-        <item quantity="few">%d слоя цензуры будут потеряны. Исходное изображение не изменится.</item>
-        <item quantity="many">%d слоёв цензуры будут потеряны. Исходное изображение не изменится.</item>
-        <item quantity="other">%d слоя цензуры будут потеряны. Исходное изображение не изменится.</item>
     </plurals>
     <string name="style_title">Стиль цензуры</string>
     <string name="style_name_solid">Заливка</string>

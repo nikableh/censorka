@@ -121,11 +121,12 @@ class EditorViewModel(
                     EditorUiState.Failed(session.reason)
                 }
 
-                // Once closing, the draft in memory goes away or becomes the next image's, so the last one shown stays
+                // Once leaving, the draft in memory goes away, waits on the start screen or becomes the next image's, so
+                // the last one shown stays
                 is Session.Open -> {
                     readyState(
                         live.takeUnless {
-                            controls.closing || controls.left
+                            controls.leaving
                         } ?: session.draft,
                         controls,
                         templates,
@@ -139,25 +140,35 @@ class EditorViewModel(
     // Closing and leaving
 
     /**
-     * The back arrow, system back and a share that arrives. While crop is open, system back should call
-     * [onCropCancelled] instead, and this still closes the image, so a share waiting for the close is not stuck.
+     * The back arrow, system back and a share that arrives. It never asks. With unexported changes the draft stays for
+     * the start screen's restore card, once its last write is through, so a kill right after still restores the last
+     * step. Without them the draft goes. While crop is open, system back should call [onCropCancelled] instead, and
+     * this still leaves the image, so a share waiting for it is not stuck.
      */
     fun onCloseClicked() {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         // A style sheet can stay open beside the image, and its changes count as unexported too
         leaveSheet()
-        val draft = openDraft() ?: return
-        if (draft.hasUnexportedChanges) {
-            controls.update { it.copy(dialog = EditorDialog.CloseConfirm(draft.history.document.layers.size)) }
-        } else {
-            close()
+        val keep = openDraft()?.hasUnexportedChanges ?: return
+        controls.update { it.copy(closing = true) }
+        viewModelScope.launch {
+            // A failed last write is already on screen, and the draft in memory still restores in this process
+            val left =
+                if (keep) {
+                    autosaver.flush()
+                    true
+                } else {
+                    autosaver.discard()
+                }
+            if (left) {
+                exportCache.clear()
+                controls.update { it.copy(closing = false, closed = true, left = true) }
+            } else {
+                controls.update {
+                    it.copy(closing = false, userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky))
+                }
+            }
         }
-    }
-
-    /** Discard in frame 36. */
-    fun onCloseConfirmed() {
-        controls.update { it.copy(dialog = null) }
-        close()
     }
 
     fun onClosedHandled() {
@@ -540,7 +551,7 @@ class EditorViewModel(
 
     /** Change style on a layer opens frame 35. A locked layer refuses, as its [LayerRow.changeStyle] says. */
     fun onLayerStyleClicked(id: LayerId) {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         val layer = openDraft()?.history?.document?.layer(id) ?: return
         if (layer.locked) return
         openSheet(EditorSheet.LayerStyle(id))
@@ -737,7 +748,7 @@ class EditorViewModel(
 
     /** Rename in frame 41's row menu opens a name dialog on the template's name. */
     fun onTemplateRenameClicked(id: String) {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         val template = templateList.value.firstOrNull { it.id == id } ?: return
         controls.update {
             it.copy(dialog = EditorDialog.RenameTemplate(id, template.name, Availability.Available).withText(template.name))
@@ -749,7 +760,7 @@ class EditorViewModel(
      * [onUserMessageActionClicked] handles.
      */
     fun onTemplateDeleteClicked(id: String) {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         val list = templateList.value
         val index = list.indexOfFirst { it.id == id }
         if (index < 0) return
@@ -863,7 +874,7 @@ class EditorViewModel(
                 }
             }
 
-            is EditorDialog.CloseConfirm, null -> {
+            null -> {
                 Unit
             }
         }
@@ -902,15 +913,15 @@ class EditorViewModel(
             }
     }
 
-    /** The draft in memory, which Export also changes, or the editor's last one once the image is closing. */
+    /** The draft in memory, which Export also changes, or the editor's last one once it is leaving the image. */
     private fun openDraft(): Draft? =
         (session.value as? Session.Open)?.let { open ->
-            if (controls.value.closing || controls.value.left) open.draft else autosaver.draft.value ?: open.draft
+            if (controls.value.leaving) open.draft else autosaver.draft.value ?: open.draft
         }
 
     private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
 
-    private fun canEdit(): Boolean = !controls.value.closing && openDraft() != null
+    private fun canEdit(): Boolean = !controls.value.leaving && openDraft() != null
 
     /** Taps on the image do nothing while crop is open or match angle waits for its points. */
     private fun tappableDocument(point: Point): Document? {
@@ -971,7 +982,7 @@ class EditorViewModel(
 
     /** Records an open Change style sheet and a moving opacity slider first, so they land below the step [change] makes. */
     private fun changeHistory(change: (History) -> History) {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         commitOpenChanges()
         recordHistory(change)
     }
@@ -993,7 +1004,7 @@ class EditorViewModel(
 
     private fun recordHistory(change: (History) -> History) {
         // A write submitted now could land after the delete and leave a draft.json with no source
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         val draft = openDraft() ?: return
         val history = change(draft.history)
         if (history == draft.history) return
@@ -1021,7 +1032,7 @@ class EditorViewModel(
     }
 
     private fun editCrop(change: (CropEdit) -> CropEdit) {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         controls.update { state -> state.crop?.let { state.copy(crop = CropState(change(it.edit))) } ?: state }
     }
 
@@ -1049,7 +1060,7 @@ class EditorViewModel(
      * flag stay as they are.
      */
     private fun setTemplateOfferClosed(closed: Boolean) {
-        if (controls.value.closing) return
+        if (controls.value.leaving) return
         val draft = openDraft() ?: return
         if (draft.templateOfferClosed == closed) return
         val updated = autosaver.update { it.copy(templateOfferClosed = closed) } ?: return
@@ -1177,7 +1188,7 @@ class EditorViewModel(
 
     /** The session of the open Change style sheet, started on its first change. */
     private fun styleSession(layerId: LayerId): StyleSession? {
-        if (controls.value.closing) return null
+        if (controls.value.leaving) return null
         controls.value.styleSession
             ?.takeIf { it.layerId == layerId }
             ?.let { return it }
@@ -1196,21 +1207,6 @@ class EditorViewModel(
         if (recents == current) return
         controls.update { it.copy(recentColours = recents) }
         writeSettings { it.copy(recentColours = recents) }
-    }
-
-    private fun close() {
-        if (controls.value.closing) return
-        controls.update { it.copy(closing = true) }
-        viewModelScope.launch {
-            if (autosaver.discard()) {
-                exportCache.clear()
-                controls.update { it.copy(closing = false, closed = true, left = true) }
-            } else {
-                controls.update {
-                    it.copy(closing = false, userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky))
-                }
-            }
-        }
     }
 
     private fun readyState(
@@ -1427,13 +1423,18 @@ class EditorViewModel(
         val deletedTemplate: DeletedTemplate? = null,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
-        /** The close step is deleting the draft. History changes wait it out, since the image is going away. */
+        /** The close step is deleting the draft or waiting for its last write. History changes wait it out. */
         val closing: Boolean = false,
         val closed: Boolean = false,
-        /** The draft was deleted. Unlike [closed], never reset, so a leaving editor never shows the next image's draft. */
+        /**
+         * The image was left, with its draft deleted or kept for the restore card. Unlike [closed], never reset, so a
+         * leaving editor never shows or changes the draft that is there now.
+         */
         val left: Boolean = false,
         val openExport: Boolean = false,
-    )
+    ) {
+        val leaving: Boolean get() = closing || left
+    }
 }
 
 private data class OpacityDrag(
@@ -1478,10 +1479,6 @@ private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 /** Checks the text the way Confirm will read it, so the dialog can say why Confirm is unavailable. */
 internal fun EditorDialog.withText(text: String): EditorDialog =
     when (this) {
-        is EditorDialog.CloseConfirm -> {
-            this
-        }
-
         is EditorDialog.RulerAngle -> {
             copy(text = text, confirm = availableIf(text.trim().toIntOrNull() in 0..359, UnavailableReason.RulerAngleInvalid))
         }

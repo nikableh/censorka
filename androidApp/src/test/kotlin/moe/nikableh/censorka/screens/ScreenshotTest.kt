@@ -152,14 +152,6 @@ class ScreenshotTest(
         shoot("editor_history", { EditorContent(EditorFixtures.ready(EditorFixtures.history31, sheet = EditorSheet.History)) })
 
     @Test
-    fun editorCloseConfirm() =
-        shoot("editor_close_confirm", {
-            EditorContent(
-                EditorFixtures.ready(EditorFixtures.fourLayers, dialog = EditorDialog.CloseConfirm(layerCount = 4), brush = FlatBrush),
-            )
-        })
-
-    @Test
     fun editorStyle() =
         shoot("editor_style", {
             EditorContent(
@@ -626,6 +618,15 @@ class ScreenshotTest(
         compose.mainClock.autoAdvance = false
         val message = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
         shoot("start_draft_not_deleted", { StartContent(true, DraftCard.Restore(layerCount = 1), message) }) {
+            compose.mainClock.advanceTimeBy(1_000)
+        }
+    }
+
+    @Test
+    fun startShareOverDraft() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
+        shoot("start_share_over_draft", { StartContent(true, DraftCard.Restore(layerCount = 3), message) }) {
             compose.mainClock.advanceTimeBy(1_000)
         }
     }

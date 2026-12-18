@@ -22,7 +22,10 @@ data class StartUiState(
     val shareCrashReport: String? = null,
 )
 
-/** The card at the top of the start screen after the app was killed with an image open. */
+/**
+ * The card at the top of the start screen while a draft is kept, after the app was killed with an image open or after
+ * back left an image with unexported changes.
+ */
 sealed interface DraftCard {
     /** Frame 15. */
     data class Restore(

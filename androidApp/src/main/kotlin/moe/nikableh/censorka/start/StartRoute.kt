@@ -48,7 +48,7 @@ fun StartRoute(
     val currentOnSharedImageTaken by rememberUpdatedState(onSharedImageTake)
     LaunchedEffect(sharedImage) {
         if (sharedImage != null) {
-            viewModel.onImageChosen(sharedImage)
+            viewModel.onImageShared(sharedImage)
             currentOnSharedImageTaken()
         }
     }
