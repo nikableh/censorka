@@ -526,6 +526,8 @@ The 13 open questions are closed. Each line gives the decision, the migration ro
 13. Each layer adjust key is 48 wide, and the panel puts Move and Grow or shrink on separate rows (Z5). Hit areas no longer overlap, and the wider keys no longer fit on one row.
 <!-- decisions:end -->
 
+2026-12-18: the tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and the Motion section lists the app's durations and curves.
+
 Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
 
 ## Files

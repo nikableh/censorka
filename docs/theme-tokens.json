@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Censorka theme",
-    "version": "0.4.1",
-    "date": "2026-12-17",
+    "version": "0.5.0",
+    "date": "2026-12-18",
     "unit": "dp for sizes, sp for type; values in px on the 390 by 844 canvas are 1:1 with dp",
     "baseline": "gen.mjs and its out/ frames after the round 6 migration. The start screens are layout H. The rejected home options A to I are not part of the theme",
     "files": "This file and docs/theme.md are the originals. The design side edits them, and the app side reports a missing value instead of adding one. The scripts that drew the mockup frames and filled the tables (gen.mjs, gen-theme.mjs, inventory.mjs, shoot-theme.ps1) lived in a temporary folder and no longer exist. The app reads only this JSON",
@@ -2839,6 +2839,12 @@
       "row": "Z5",
       "decision": "Each layer adjust key is 48 wide, and the panel puts Move and Grow or shrink on separate rows",
       "why": "Hit areas no longer overlap, and the wider keys no longer fit on one row"
+    },
+    {
+      "row": "none",
+      "date": "2026-12-18",
+      "decision": "The tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and motion lists the app's durations and curves",
+      "why": "Code first, design second: the app had moved on from the 0.4.1 tokens"
     }
   ]
 }
