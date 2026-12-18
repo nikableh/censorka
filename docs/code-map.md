@@ -28,6 +28,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes, `AngleDetent.kt` for the view rotation and the straighten ruler | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
 | A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
+| Which options row a tool shows, and the ruler button pinned at its end | The `when` in `ReadyChrome` in `editor/EditorScreen.kt`, and `OptionsRow` in `editor/SelectionChrome.kt` | `OptionsRowFitTest` |
 | The Snap button and the ruler menu with its Step row | `SnapButton` and `RulerMenuButton` in `editor/EditorChrome.kt` | `SnapMenuTest`, `EditorMenuTest` |
 | Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |
 | A chip with two forms | `FormSwitch` in `editor/FormSwitch.kt` draws the form dots and the slide for Rectangle, Ellipse, 4:3 and 16:9 | `ShapeChipTest`, `AspectChipTest` |

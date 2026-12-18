@@ -133,8 +133,9 @@ fun SelectShapeRow(
     squareForms: Set<SelectionShape>,
     onSelect: (SelectionShape) -> Unit,
     modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
 ) {
-    OptionsRow(modifier) { ShapeSegments(shape, squareForms, onSelect) }
+    OptionsRow(modifier, end = end) { ShapeSegments(shape, squareForms, onSelect) }
 }
 
 @Composable
@@ -362,9 +363,10 @@ fun LayerOptionsRow(
     modifier: Modifier = Modifier,
     lockedDrag: Boolean = false,
     onLockedDragShow: () -> Unit = {},
+    end: (@Composable () -> Unit)? = null,
 ) {
     val layer = selection.layer ?: return
-    OptionsRow(modifier, gap = Spacing.s2) {
+    OptionsRow(modifier, gap = Spacing.s2, end = end) {
         ReasonTooltip((selection.edit as? Availability.Unavailable)?.reason?.text()) { showReason ->
             val currentOnShown by rememberUpdatedState(onLockedDragShow)
             LaunchedEffect(lockedDrag) {

@@ -1261,6 +1261,13 @@ private fun ReadyChrome(
                         review != null -> TemplateReviewStrip(review, actions.templates, strip)
                         offer != null -> TemplateOfferStrip(offer, actions.templates, strip)
                     }
+                    // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
+                    val rulerButton: (@Composable () -> Unit)? =
+                        if (ruler.isOn && !ruler.matchingAngle) {
+                            { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+                        } else {
+                            null
+                        }
                     when {
                         layer != null && layerActions != null -> {
                             LayerOptionsRow(
@@ -1268,6 +1275,7 @@ private fun ReadyChrome(
                                 actions = layerActions,
                                 lockedDrag = editState.lockedDrag,
                                 onLockedDragShow = { editState.lockedDrag = false },
+                                end = rulerButton,
                             )
                         }
 
@@ -1281,12 +1289,14 @@ private fun ReadyChrome(
                         }
 
                         state.tool == EditorTool.Select -> {
-                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect)
+                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
                         }
 
                         state.tool == EditorTool.None || state.tool == EditorTool.Pointer -> {
                             if (!comparing) {
-                                ViewHint(Modifier.padding(horizontal = Layout.screenMargin), pointer = state.tool == EditorTool.Pointer)
+                                OptionsPlace(end = rulerButton) { padding ->
+                                    ViewHint(Modifier.padding(padding), pointer = state.tool == EditorTool.Pointer)
+                                }
                             }
                         }
 
@@ -1294,12 +1304,7 @@ private fun ReadyChrome(
                             BrushOptionsRow(
                                 snapToLayers = state.snapToLayers,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
-                                end =
-                                    if (ruler.isOn && !ruler.matchingAngle) {
-                                        { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
-                                    } else {
-                                        null
-                                    },
+                                end = rulerButton,
                             )
                         }
                     }
