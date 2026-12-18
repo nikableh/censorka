@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -20,6 +21,9 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Strokes
 
 internal const val BRUSH_SIZE_PREVIEW = "brushSizePreview"
+
+// Over the editor's chrome, since above a tall sheet the mark rises over the top bar
+private const val PREVIEW_Z = 1f
 
 /**
  * The mark a tap would leave at [centre], in source pixels, shown on the image while the Redaction style sheet is open. The
@@ -36,7 +40,7 @@ fun BrushSizePreview(
     modifier: Modifier = Modifier,
 ) {
     val overlay = CensorkaTheme.colors.overlay
-    Canvas(modifier.fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
+    Canvas(modifier.zIndex(PREVIEW_Z).fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
         drawStroke(listOf(centre), look, sourceToScreen, outputSize, outputToScreen)
         val paper = Strokes.overlayKeyline.toPx() / screenScale
         val ink = Strokes.hairline.toPx() / screenScale
@@ -77,18 +81,21 @@ internal fun brushPreviewShows(
         }
 
 /**
- * Where the preview goes, on screen: the middle of the part of the [image] that shows inside [free], the space the
- * chrome and the sheet leave, or the middle of [free] when no part of the image shows there. A mark [markSize] wide and
- * [margin] more then moves as little as it takes to stay whole inside [free], over the image's edge if need be, since a
- * mark cut off by the sheet would show a size the brush does not have. A mark larger than [free] sits in its middle.
+ * Where the preview goes, on screen: the middle of the part of the [image] that shows below [chrome] in [free], the
+ * space above the sheet, or the middle of that space when no part of the image shows there. A mark [markSize] wide and
+ * [margin] more then moves as little as it takes to stay whole, over the image's edge if need be, since a mark cut off
+ * by the sheet would show a size the brush does not have. When the sheet leaves less than that below [chrome], the mark
+ * rises over the top bar as far as it needs, up to the top of [free]. A mark larger than [free] sits in its middle.
  */
 internal fun brushPreviewCentre(
     free: Rect,
     image: Rect,
     markSize: Float,
     margin: Float,
+    chrome: Float = free.top,
 ): Offset {
-    val target = if (free.overlaps(image)) free.intersect(image).center else free.center
+    val below = free.copy(top = minOf(chrome, free.bottom - markSize - margin).coerceIn(free.top, free.bottom))
+    val target = if (below.overlaps(image)) below.intersect(image).center else below.center
     val reach = (markSize + margin) / 2
 
     fun inside(
@@ -96,5 +103,5 @@ internal fun brushPreviewCentre(
         start: Float,
         end: Float,
     ) = if (end - start < reach * 2) (start + end) / 2 else at.coerceIn(start + reach, end - reach)
-    return Offset(inside(target.x, free.left, free.right), inside(target.y, free.top, free.bottom))
+    return Offset(inside(target.x, below.left, below.right), inside(target.y, below.top, below.bottom))
 }

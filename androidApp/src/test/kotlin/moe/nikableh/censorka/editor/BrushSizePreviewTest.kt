@@ -37,4 +37,16 @@ class BrushSizePreviewTest {
     fun anImageBehindTheSheetHasThePreviewInTheFreeSpace() {
         assertEquals(Offset(200f, 300f), brushPreviewCentre(free, Rect(0f, 600f, 400f, 800f), markSize = 1f, margin = 16f))
     }
+
+    @Test
+    fun aSheetOverTheWholeImageAreaRaisesTheMarkOverTheTopBar() {
+        // The status bar ends at 50, the top bar and zoom chip at 150, and the sheet starts at 130
+        val strip = Rect(0f, 50f, 400f, 130f)
+        val image = Rect(0f, 150f, 400f, 700f)
+        // The mark and margin take 66 px, so the space starts at 64 and the mark ends 8 px above the sheet
+        assertEquals(Offset(200f, 97f), brushPreviewCentre(strip, image, markSize = 50f, margin = 16f, chrome = 150f))
+        assertEquals(Offset(200f, 90f), brushPreviewCentre(strip, image, markSize = 200f, margin = 16f, chrome = 150f))
+        // With room below the chrome it stays on the image there
+        assertEquals(Offset(200f, 325f), brushPreviewCentre(strip.copy(bottom = 500f), image, markSize = 50f, margin = 16f, chrome = 150f))
+    }
 }

@@ -473,7 +473,7 @@ private fun ReadyEditor(
                 state.sheet != EditorSheet.Style -> null
                 wide -> area
                 styleSheetHeight == 0 -> null
-                else -> area.copy(bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(area.top))
+                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(top.toFloat()))
             }
         ReadyCanvas(
             state = state,
@@ -568,7 +568,13 @@ private fun ReadyCanvas(
     val previewAt =
         if (brushPreviewArea != null && brushPreviewShows(tool, busy = toolState.drawing || editState.dragging || comparing)) {
             val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-            brushPreviewCentre(brushPreviewArea, shown, markSize = brushWidth * screenScale, margin = Spacing.s16.value * density)
+            brushPreviewCentre(
+                free = brushPreviewArea,
+                image = shown,
+                markSize = brushWidth * screenScale,
+                margin = Spacing.s16.value * density,
+                chrome = area.top,
+            )
         } else {
             null
         }

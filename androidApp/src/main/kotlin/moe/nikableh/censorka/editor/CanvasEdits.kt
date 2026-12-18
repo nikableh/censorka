@@ -98,8 +98,8 @@ class CanvasEditState {
     /** A drag on the selected layer was refused because it is locked, until the options row shows the reason. */
     var lockedDrag by mutableStateOf(false)
 
-    /** A finger moves the live selection, a new part or a layer, or a polygon is open. */
-    val dragging: Boolean get() = selection != null || newPart != null || layer != null || polygon.isNotEmpty()
+    /** A selection or layer edit is drawn live, from the drag until the ViewModel takes it. */
+    val dragging: Boolean get() = selection != null || newPart != null || layer != null
 
     fun clearDrag() {
         selection = null
