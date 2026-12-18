@@ -707,8 +707,7 @@
       "icon": "{icon.small}",
       "selected": "container {color.secondaryContainer}, content {color.onSecondaryContainer}, border {color.primary} in light and {color.secondaryContainer} in dark",
       "elevation": "{elevation.level1}",
-      "hitArea": "{size.touchTarget}",
-      "brushMark": 14
+      "hitArea": "{size.touchTarget}"
     },
     "iconButtonRound": {
       "size": "{size.controlLarge}",
