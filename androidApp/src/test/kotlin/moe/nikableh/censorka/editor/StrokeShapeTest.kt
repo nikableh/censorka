@@ -99,7 +99,7 @@ class StrokeShapeTest {
         assertTrue(android.graphics.Color.red(bitmap[58, 40]) < 15)
     }
 
-    /** Pixels whose centres lie a pixel inside the swept square are covered, and those a pixel outside are not. */
+    /** Pixels whose centres lie a pixel inside the outline `squareSweep` gives are covered, and those a pixel outside are not. */
     private fun assertSwept(
         points: List<Point>,
         half: Float,
@@ -109,8 +109,8 @@ class StrokeShapeTest {
             for (x in 0 until imageSize.width) {
                 val centre = Point(x + 0.5f, y + 0.5f)
                 val value = coverage(x, y)
-                if (squareSweepCovers(points, half - 1f, centre)) assertTrue("($x, $y) has $value", value > 240)
-                if (!squareSweepCovers(points, half + 1f, centre)) assertEquals("($x, $y)", 0, value)
+                if (squareSweepCovers(points, half * 2, centre, grow = -1f)) assertTrue("($x, $y) has $value", value > 240)
+                if (!squareSweepCovers(points, half * 2, centre, grow = 1f)) assertEquals("($x, $y)", 0, value)
             }
         }
     }
