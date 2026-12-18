@@ -187,6 +187,9 @@ internal const val ICON_BOUNCE_MILLIS = 260L
 /** When about_icon.xml's new scribble starts to draw. */
 internal const val ICON_DRAW_START_MILLIS = 740L
 
+/** When about_icon.xml's new scribble is fully drawn. */
+internal const val ICON_DRAW_END_MILLIS = 1120L
+
 // The drawable runs on the system's animator scale, so the beats follow it. At 0 it jumps to its end and there is no beat to feel.
 private suspend fun playIconBeats(haptics: HapticFeedback) {
     val scale = ValueAnimator.getDurationScale()
@@ -194,6 +197,8 @@ private suspend fun playIconBeats(haptics: HapticFeedback) {
     delay((ICON_BOUNCE_MILLIS * scale).toLong())
     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     delay(((ICON_DRAW_START_MILLIS - ICON_BOUNCE_MILLIS) * scale).toLong())
+    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+    delay(((ICON_DRAW_END_MILLIS - ICON_DRAW_START_MILLIS) * scale).toLong())
     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
 }
 
