@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.LayerId
@@ -337,6 +338,7 @@ fun EditorScreen(
                         imageSize = state.document.imageSize,
                         source = images?.cropSource,
                         actions = actions.crop,
+                        hapticTick = state.hapticTickOnSnap,
                         wide = wide,
                     )
                 }
@@ -556,6 +558,7 @@ private fun ReadyCanvas(
             listOf(imageExclusion(viewState.outputToScreenMatrix(fit).map(output), area, reach, maxExcluded))
         }
     }
+    ViewTurnTicks(state.hapticTickOnSnap, viewState)
     EditorCanvas(
         image = image,
         imageSize = document.imageSize,
@@ -721,6 +724,21 @@ private fun lockToRuler(
         targets = targets,
         tolerance = if (viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f,
     )
+
+/** A haptic tick when two fingers turn the view onto 0, read from [CanvasViewState.detentLandings]. */
+@Composable
+private fun ViewTurnTicks(
+    enabled: Boolean,
+    viewState: CanvasViewState,
+) {
+    val haptics = LocalHapticFeedback.current
+    val currentEnabled by rememberUpdatedState(enabled)
+    LaunchedEffect(viewState) {
+        snapshotFlow { viewState.detentLandings }.drop(1).collect {
+            if (currentEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+}
 
 /**
  * The haptic tick of frames 6 and 18, driven from state: the twist's shown angle moving onto another step, or a

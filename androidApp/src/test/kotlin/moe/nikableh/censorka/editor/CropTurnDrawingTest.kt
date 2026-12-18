@@ -57,6 +57,7 @@ class CropTurnDrawingTest {
                     crop = crop,
                     imageSize = size,
                     source = source,
+                    hapticTick = true,
                     actions =
                         CropActions(
                             onTurnRightClick = { crop = CropState(crop.edit.turnedRight()) },

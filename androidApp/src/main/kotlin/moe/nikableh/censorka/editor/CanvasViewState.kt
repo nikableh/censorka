@@ -3,6 +3,7 @@ package moe.nikableh.censorka.editor
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -95,6 +96,13 @@ class CanvasViewState {
     /** How far the fingers turned while the rotation sat on 0, for [DetentTurn]. One gesture's worth. */
     private var twistPull = 0f
 
+    /**
+     * How many times a two-finger gesture has brought the rotation onto 0 or a whole turn, which the app turns into a
+     * haptic tick. [reset] and [transformBy] do not count.
+     */
+    var detentLandings by mutableIntStateOf(0)
+        private set
+
     /** Starts a two-finger gesture, so a pull left over from the last one does not count. */
     fun startTwist() {
         twistPull = 0f
@@ -109,6 +117,7 @@ class CanvasViewState {
     ) {
         val turn = DetentTurn(rotationDegrees, twistPull).turnedBy(rotationChange)
         twistPull = turn.pull
+        if (turn.onDetent && turn.shown != rotationDegrees) detentLandings++
         transformBy(centroid, panChange, zoomChange, turn.shown - rotationDegrees)
         // Adding the applied change back can leave a rounding error, and the detent has to read as exactly 0
         rotationDegrees = turn.shown

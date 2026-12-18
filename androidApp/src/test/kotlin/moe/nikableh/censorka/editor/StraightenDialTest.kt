@@ -1,9 +1,13 @@
 package moe.nikableh.censorka.editor
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -39,22 +43,34 @@ class StraightenDialTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private var crop by mutableStateOf(CropState(CropEdit(ImageSize(400, 300)).straightened(20f)))
     private val reported = mutableListOf<Float>()
+    private val ticks = mutableListOf<HapticFeedbackType>()
+    private var hapticTick = true
+
+    private val haptics =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                ticks += hapticFeedbackType
+            }
+        }
 
     private fun show() {
         compose.setContent {
-            CensorkaTheme(darkTheme = false) {
-                CropContent(
-                    crop = crop,
-                    imageSize = crop.edit.imageSize,
-                    source = null,
-                    actions =
-                        CropActions(
-                            onStraightenChange = {
-                                reported += it
-                                crop = CropState(crop.edit.straightened(it))
-                            },
-                        ),
-                )
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CensorkaTheme(darkTheme = false) {
+                    CropContent(
+                        crop = crop,
+                        imageSize = crop.edit.imageSize,
+                        source = null,
+                        hapticTick = hapticTick,
+                        actions =
+                            CropActions(
+                                onStraightenChange = {
+                                    reported += it
+                                    crop = CropState(crop.edit.straightened(it))
+                                },
+                            ),
+                    )
+                }
             }
         }
     }
@@ -100,6 +116,7 @@ class StraightenDialTest {
         dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 15f) }
         compose.waitForIdle()
         assertEquals(0f, angle)
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), ticks)
     }
 
     @Test
@@ -112,5 +129,28 @@ class StraightenDialTest {
         dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 75f) }
         compose.waitForIdle()
         assertTrue("Turned to $angle", angle in 2f..3f)
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
+    }
+
+    @Test
+    fun aDragTicksAtEachMajorTickItReaches() {
+        crop = CropState(crop.edit.straightened(10f))
+        show()
+        // About 22 degrees, past the ticks at 15 and 30
+        dial().performTouchInput { swipeRight(startX = width * 0.2f, endX = width * 0.2f + viewConfiguration.touchSlop + 220f) }
+        compose.waitForIdle()
+        assertTrue("Turned to $angle", angle in 31f..33f)
+        assertEquals(List(2) { HapticFeedbackType.SegmentTick }, ticks)
+    }
+
+    @Test
+    fun withHapticsOffADragTicksNothing() {
+        hapticTick = false
+        crop = CropState(crop.edit.straightened(-3f))
+        show()
+        dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 15f) }
+        compose.waitForIdle()
+        assertEquals(0f, angle)
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
     }
 }

@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -76,6 +77,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -93,6 +95,7 @@ import moe.nikableh.censorka.domain.document.label
 import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.crossesMark
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -130,7 +133,7 @@ data class CropActions(
 /**
  * Frame 12. The image turns, flips and straightens under a crop frame that stays upright, with handles on its corners
  * and sides. [source] is the image with its layers before any transform, so the buttons need no new render. In a [wide]
- * window the controls fill the side panel.
+ * window the controls fill the side panel. [hapticTick] is the Haptic tick on snap setting, for the straighten ruler.
  */
 @Composable
 fun CropContent(
@@ -138,6 +141,7 @@ fun CropContent(
     imageSize: ImageSize,
     source: ImageBitmap?,
     actions: CropActions,
+    hapticTick: Boolean,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
 ) {
@@ -156,7 +160,7 @@ fun CropContent(
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Sizes.bottomInset),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                ) { CropControls(crop, actions) }
+                ) { CropControls(crop, actions, hapticTick) }
             }
         }
         return
@@ -180,7 +184,7 @@ fun CropContent(
             CropCanvas(crop, imageSize, source, actions.onRectChange)
         }
         Spacer(Modifier.height(Spacing.s8))
-        CropControls(crop, actions)
+        CropControls(crop, actions, hapticTick)
     }
 }
 
@@ -247,6 +251,7 @@ private fun CropTopBar(
 private fun ColumnScope.CropControls(
     crop: CropState,
     actions: CropActions,
+    hapticTick: Boolean,
 ) {
     val degrees = crop.edit.straightenDegrees
     Text(
@@ -257,7 +262,7 @@ private fun ColumnScope.CropControls(
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(Spacing.s2))
-    StraightenDial(degrees, actions.onStraightenChange)
+    StraightenDial(degrees, hapticTick, actions.onStraightenChange)
     Spacer(Modifier.height(Spacing.s12))
     AspectRow(crop.edit.aspect, crop.rect, actions.onAspectSelect)
     Spacer(Modifier.height(Spacing.s14))
@@ -293,11 +298,13 @@ private fun degreesText(degrees: Float): String {
  * Frame 12's straighten ruler: a minor tick every 10 dp, a major one every 50 and a primary marker at the angle,
  * from -45 at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Only a drag
  * turns it, by the distance the finger moves, so a tap anywhere changes nothing. A drag sticks at 0 as [DetentTurn]
- * says. It reports half degree steps, and keeps a slider's accessibility actions and arrow keys.
+ * says. It reports half degree steps, and keeps a slider's accessibility actions and arrow keys. With [hapticTick] on,
+ * a drag ticks when it lands on 0 or reaches a major tick.
  */
 @Composable
 private fun StraightenDial(
     degrees: Float,
+    hapticTick: Boolean,
     onChange: (Float) -> Unit,
 ) {
     val label = stringResource(R.string.crop_straighten)
@@ -306,6 +313,8 @@ private fun StraightenDial(
     val marker = MaterialTheme.colorScheme.primary
     val currentDegrees by rememberUpdatedState(degrees)
     val currentOnChange by rememberUpdatedState(onChange)
+    val currentHapticTick by rememberUpdatedState(hapticTick)
+    val haptics = LocalHapticFeedback.current
     var turn by remember { mutableStateOf(DetentTurn(degrees)) }
     var width by remember { mutableFloatStateOf(1f) }
 
@@ -340,8 +349,13 @@ private fun StraightenDial(
                     onDragStarted = { turn = DetentTurn(currentDegrees) },
                     state =
                         rememberDraggableState { delta ->
+                            val before = straightenStep(turn.shown)
                             val next = turn.turnedBy(delta * 2 * MAX_STRAIGHTEN / width)
                             turn = next.copy(shown = next.shown.coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN))
+                            val after = straightenStep(turn.shown)
+                            if (currentHapticTick && crossesMark(before, after, STRAIGHTEN_MARK_DEGREES)) {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            }
                             report(turn.shown)
                         },
                 ),
@@ -740,6 +754,10 @@ private const val THIRDS = 3
 private const val MAX_STRAIGHTEN = 45f
 
 private const val STRAIGHTEN_STEP = 0.5f
+
+// The degrees between two major ticks: 50 of the ruler's 300 dp over its 90 degrees
+private val STRAIGHTEN_MARK_DEGREES =
+    2 * MAX_STRAIGHTEN * ComponentSizes.rulerMajorSpacing.value / ComponentSizes.straightenWidth.value
 
 // Half degree steps from -45 to 45 are 181 values, so 179 between the ends
 private const val STRAIGHTEN_STEPS = 179

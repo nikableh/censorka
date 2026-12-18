@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.domain.geometry
 
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.round
 import kotlin.math.sign
 
@@ -36,6 +38,18 @@ data class DetentTurn(
         val caught = abs(next) < abs(off) && abs(next) <= ZERO_DETENT_CATCH_DEGREES
         return if (crossed || caught) DetentTurn(detent) else DetentTurn(detent + next)
     }
+}
+
+/** True when a multiple of [step] lies after [from] and up to [to], so the angle moved onto or across a mark. */
+fun crossesMark(
+    from: Float,
+    to: Float,
+    step: Float,
+): Boolean {
+    if (from == to || step <= 0f) return false
+    val a = from / step
+    val b = to / step
+    return if (b > a) floor(b) > a else ceil(b) < a
 }
 
 private fun detent(degrees: Float): Float = FULL_TURN_DEGREES * round(degrees / FULL_TURN_DEGREES) + 0f

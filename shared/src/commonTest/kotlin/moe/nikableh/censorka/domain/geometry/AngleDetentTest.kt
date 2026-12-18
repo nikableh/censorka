@@ -68,4 +68,22 @@ class AngleDetentTest {
         assertEquals(0f, turn.shown)
         assertEquals(0f.toBits(), turn.shown.toBits())
     }
+
+    @Test
+    fun aMarkCountsWhenTheAngleLandsOnItOrPassesIt() {
+        assertTrue(crossesMark(-3f, 0f, 15f))
+        assertTrue(crossesMark(14.5f, 15f, 15f))
+        assertTrue(crossesMark(10f, 32f, 15f))
+        assertTrue(crossesMark(-14f, -16f, 15f))
+        assertTrue(crossesMark(3f, -1f, 15f))
+    }
+
+    @Test
+    fun leavingAMarkOrMovingBetweenMarksDoesNotCount() {
+        assertFalse(crossesMark(0f, 0.5f, 15f))
+        assertFalse(crossesMark(15f, 14.5f, 15f))
+        assertFalse(crossesMark(1f, 14f, 15f))
+        assertFalse(crossesMark(-1f, -14f, 15f))
+        assertFalse(crossesMark(0f, 0f, 15f))
+    }
 }
