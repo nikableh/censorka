@@ -10,154 +10,155 @@
   },
   "color": {
     "_note": "Roles the app switches by theme. compose names the MaterialTheme.colorScheme slot; ext means CensorkaColors, our extension object",
+    "_source": "Every role comes from the app icon's periwinkle #8F8CF7, HCT hue 287, chroma 55.5. Each role keeps the HCT tone and chroma it had in the earlier lime theme with the new hue, so every contrast pair stays as it was. Primary roles take the icon's chroma 55.5. Light primary sits at tone 50 rather than 37.5, the user's pick on 2026-12-18 because tone 37.5 read blue; white on it is 4.5 to 1. Dark primary, inversePrimary and overlay.accent sit at tone 80, the M3 dark primary tone. Tertiary is hue 347, the primary hue plus 60 as in M3's tonal spot scheme. Error roles, scrims, white and black are not derived",
     "background": {
-      "light": "#FAFAEE",
-      "dark": "#12140E",
+      "light": "#FCF8FF",
+      "dark": "#131318",
       "compose": "background, surface",
       "gen": "S.bg",
       "use": "Page background on Export, Settings, About, start screen"
     },
     "canvas": {
-      "light": "#DDDED1",
-      "dark": "#0B0D08",
+      "light": "#DFDCE5",
+      "dark": "#0C0C10",
       "compose": "ext.canvas",
       "gen": "S.well",
       "use": "Editor well around the photo",
       "override": "Own role: the editor needs a darker field than any surface so the photo edge reads"
     },
     "surfaceContainerLow": {
-      "light": "#F4F5E8",
-      "dark": "#1A1C16",
+      "light": "#F6F2FB",
+      "dark": "#1B1B20",
       "compose": "surfaceContainerLow",
       "gen": "S.low",
       "use": "Bottom sheets"
     },
     "surfaceContainer": {
-      "light": "#EEEFE3",
-      "dark": "#1E211A",
+      "light": "#F0EDF5",
+      "dark": "#201F25",
       "compose": "surfaceContainer",
       "gen": "S.cont",
       "use": "Round editor buttons, settings rows, cards, icon button fill"
     },
     "surfaceContainerHigh": {
-      "light": "#E8E9DD",
-      "dark": "#292B24",
+      "light": "#EAE7EF",
+      "dark": "#2A292F",
       "compose": "surfaceContainerHigh",
       "gen": "S.high",
       "use": "Toolbar, rows inside sheets, dialogs, panels, strips"
     },
     "surfaceContainerHighest": {
-      "light": "#DDDED2",
-      "dark": "#33362E",
+      "light": "#DFDCE4",
+      "dark": "#35343B",
       "compose": "surfaceContainerHighest",
       "gen": "S.highest",
       "use": "Unselected segments, stepper keys, menus, swatch buttons"
     },
     "floatingSurface": {
-      "light": "rgba(250,250,238,0.96)",
-      "dark": "rgba(30,33,26,0.94)",
+      "light": "rgba(252,248,255,0.96)",
+      "dark": "rgba(32,31,37,0.94)",
       "compose": "ext.floatingSurface",
       "gen": "S.chip",
       "use": "Chips and the zoom chip that float over the photo",
       "override": "Own role: near opaque so labels stay legible over any photo"
     },
     "onSurface": {
-      "light": "#1A1C16",
-      "dark": "#E3E3D8",
+      "light": "#1B1B20",
+      "dark": "#E5E1E8",
       "compose": "onSurface",
       "gen": "S.on",
       "use": "Main text and icons"
     },
     "onSurfaceVariant": {
-      "light": "#44483D",
-      "dark": "#C5C8B9",
+      "light": "#47454F",
+      "dark": "#C8C5D0",
       "compose": "onSurfaceVariant",
       "gen": "S.onVar",
       "use": "Supporting text, labels, trailing icons"
     },
     "onSurfaceMuted": {
-      "light": "#5F6257",
-      "dark": "#9DA093",
+      "light": "#616068",
+      "dark": "#A09DA7",
       "compose": "ext.onSurfaceMuted",
       "gen": "S.dim",
       "use": "Hidden layers, undone history steps, templates that do not fit",
       "override": "Own role: still readable, unlike disabled"
     },
     "onSurfaceDisabled": {
-      "light": "#A9AC9F",
-      "dark": "#6F7267",
+      "light": "#ACA9B3",
+      "dark": "#717078",
       "compose": "ext.onSurfaceDisabled",
       "gen": "S.disabled",
       "use": "Disabled icons and labels (redo with nothing to redo, Delete with no layer selected)",
       "override": "Solid colour instead of onSurface at 38% so it does not tint over the photo"
     },
     "outline": {
-      "light": "#75786C",
-      "dark": "#8F9285",
+      "light": "#77767F",
+      "dark": "#928F99",
       "compose": "outline",
       "gen": "S.outline",
       "use": "Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler"
     },
     "outlineVariant": {
-      "light": "#C5C8B9",
-      "dark": "#45483D",
+      "light": "#C8C5D0",
+      "dark": "#47464E",
       "compose": "outlineVariant",
       "gen": "S.outVar",
       "use": "Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline"
     },
     "primary": {
-      "light": "#3F6200",
-      "dark": "#BDEA5F",
+      "light": "#6E6BD3",
+      "dark": "#C3C0FF",
       "compose": "primary",
       "gen": "S.pri",
       "use": "Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker"
     },
     "onPrimary": {
       "light": "#FFFFFF",
-      "dark": "#1F3700",
+      "dark": "#241C88",
       "compose": "onPrimary",
       "gen": "S.onPri",
       "use": "Content on primary"
     },
     "secondaryContainer": {
-      "light": "#D5E5B5",
-      "dark": "#3F4A2D",
+      "light": "#DEDBFF",
+      "dark": "#45445D",
       "compose": "secondaryContainer",
       "gen": "S.secC",
       "use": "Selected chips, selected rows, tonal buttons, square export actions, slider inactive track"
     },
     "onSecondaryContainer": {
-      "light": "#141E00",
-      "dark": "#DBE7C2",
+      "light": "#181737",
+      "dark": "#E2DFFD",
       "compose": "onSecondaryContainer",
       "gen": "S.onSecC",
       "use": "Content on secondaryContainer"
     },
     "tertiaryFixed": {
-      "light": "#BBECE6",
-      "dark": "#9FD0CB",
+      "light": "#FFD8EA",
+      "dark": "#EBB9D2",
       "compose": "tertiaryFixed (light), tertiaryFixedDim (dark)",
       "gen": "S.ter",
       "use": "Redaction style button next to the toolbar",
       "override": "Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary"
     },
     "onTertiaryFixed": {
-      "light": "#00201E",
-      "dark": "#00201E",
+      "light": "#2A1421",
+      "dark": "#2A1421",
       "compose": "onTertiaryFixed",
       "gen": "hard-coded #00201E",
       "use": "Content on tertiaryFixed"
     },
     "tertiaryContainer": {
-      "light": "#CDEEEA",
-      "dark": "#1E4E4A",
+      "light": "#FFDFED",
+      "dark": "#603B50",
       "compose": "tertiaryContainer",
       "gen": "S.terC",
       "use": "Info banner in the style sheet"
     },
     "onTertiaryContainer": {
-      "light": "#00201E",
-      "dark": "#BBECE6",
+      "light": "#2A1421",
+      "dark": "#FFD8EA",
       "compose": "onTertiaryContainer",
       "gen": "S.onTerC",
       "use": "Content on tertiaryContainer"
@@ -184,22 +185,22 @@
       "use": "Content on errorContainer, and the fill of the banner action"
     },
     "inverseSurface": {
-      "light": "#2F312A",
-      "dark": "#E3E3D8",
+      "light": "#302F35",
+      "dark": "#E5E1E8",
       "compose": "inverseSurface",
       "gen": "INV.bg, tooltip",
       "use": "Snackbar, tooltip"
     },
     "inverseOnSurface": {
-      "light": "#F1F2E6",
-      "dark": "#2F312A",
+      "light": "#F3EFF8",
+      "dark": "#302F35",
       "compose": "inverseOnSurface",
       "gen": "INV.on, tooltip",
       "use": "Text on inverseSurface"
     },
     "inversePrimary": {
-      "light": "#A3D554",
-      "dark": "#3F6200",
+      "light": "#C3C0FF",
+      "dark": "#4E4BB2",
       "compose": "inversePrimary",
       "gen": "INV.pri",
       "use": "Snackbar action"
@@ -216,37 +217,37 @@
   "overlay": {
     "_note": "Fixed colours drawn on top of the photo. Same in both themes because the photo does not change with the theme. compose: ext.overlay",
     "accent": {
-      "value": "#BDEA5F",
+      "value": "#C3C0FF",
       "gen": "LIME",
       "use": "Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts"
     },
     "onAccent": {
-      "value": "#1F3700",
+      "value": "#241C88",
       "gen": "hard-coded",
       "use": "Text on the snap and match angle readouts, and the snap readout's magnet"
     },
     "ink": {
-      "value": "#12140E",
+      "value": "#131318",
       "gen": "hard-coded",
-      "use": "Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches"
+      "use": "Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches"
     },
     "inkFaint": {
-      "value": "rgba(18,20,14,0.16)",
+      "value": "rgba(19,19,24,0.16)",
       "gen": "rgba(0,0,0,0.16)",
       "use": "Pixel grid in the eyedropper loupe"
     },
     "inkSoft": {
-      "value": "rgba(18,20,14,0.3)",
+      "value": "rgba(19,19,24,0.3)",
       "gen": "touchAt",
       "use": "The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them"
     },
     "mask": {
-      "value": "rgba(18,20,14,0.62)",
+      "value": "rgba(19,19,24,0.62)",
       "gen": "ruler body, crop mask rgba(0,0,0,0.62)",
       "use": "Ruler body, area outside the crop and under a turning crop image"
     },
     "pill": {
-      "value": "rgba(18,20,14,0.86)",
+      "value": "rgba(19,19,24,0.86)",
       "gen": "0.86 readout, 0.82 compare",
       "use": "Original pill while comparing and in the export preview, eyedropper readout"
     },
@@ -291,8 +292,8 @@
     "blend": {
       "_note": "Pre-blended state layers where a solid colour is needed",
       "moreOpen": {
-        "light": "#C2D1A3",
-        "dark": "#4F5A3C",
+        "light": "#CAC7EB",
+        "dark": "#55546D",
         "use": "Open More button in a layer row: onSecondaryContainer at pressed over secondaryContainer"
       }
     }
@@ -998,7 +999,7 @@
       "thumbnailHeight": 70
     },
     "emptyState": {
-      "art": "200 dp, 140 when a start card is shown",
+      "art": "The app icon, as on About, in a 200 dp box, 140 when a start card is shown",
       "title": "{typography.headlineMediumEmphasized}",
       "titleGap": "{spacing.32}, {spacing.24} with a card",
       "body": "{typography.bodyLarge} {color.onSurfaceVariant}, {spacing.8} below the title",
@@ -1312,13 +1313,13 @@
       "customNavy": "#1C2B3A"
     },
     "appIcon": {
-      "background": "#BDEA5F",
-      "card": "#FFFFFF",
-      "lines": "#75796C",
-      "bar": "#000000",
-      "_note": "Brand asset; #75796C is one step from outline #75786C and stays as drawn"
-    },
-    "startArt": "Start screen illustration: blob in {color.secondaryContainer}, a white page at corner 6 with a 0 6px 14px shadow at 0.18 (light) or 0.4 (dark), grey lines and black bars. Drawn art, scaled as one picture"
+      "background": "#FFFFFF",
+      "page": "#FFFFFF",
+      "outlineAndLines": "#8F8CF7",
+      "fold": "#E4E3FD",
+      "scribble": "#16171A",
+      "_note": "Brand asset from branding/README.md. Its periwinkle #8F8CF7 is the source of every color role: see color._source"
+    }
   },
   "migration": [
     {
@@ -1484,7 +1485,7 @@
       "id": "C8",
       "area": "colour",
       "from": "#BFD39A (light), #55633F (dark) behind the open More button",
-      "to": "{color.onSecondaryContainer} at {state.pressed} over {color.secondaryContainer}, about #C2D1A3 and #4F5A3C",
+      "to": "{color.onSecondaryContainer} at {state.pressed} over {color.secondaryContainer}, about #CAC7EB and #55546D",
       "change": "value",
       "where": "Layers block, row() more button with menu open",
       "match": [

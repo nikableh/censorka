@@ -1,13 +1,7 @@
 package moe.nikableh.censorka.about
 
-import android.animation.ValueAnimator
-import android.graphics.drawable.AnimatedVectorDrawable
-import android.view.View
-import android.widget.ImageView
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -15,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -29,28 +22,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.viewinterop.AndroidView
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
@@ -99,7 +84,7 @@ fun AboutScreen(
                     .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s24),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AppIcon()
+            AppIcon(size = ComponentSizes.aboutIcon)
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
@@ -151,55 +136,6 @@ fun AboutScreen(
             )
         }
     }
-}
-
-// The launcher foreground spans 108 units and the icon shows the middle 72, so it draws at 1.5 times the box.
-@Composable
-private fun AppIcon() {
-    val resources = LocalResources.current
-    val icon = remember(resources) { resources.getDrawable(R.drawable.about_icon, null) as AnimatedVectorDrawable }
-    val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    Box(
-        modifier =
-            Modifier.size(ComponentSizes.aboutIcon).pointerInput(icon, haptics) {
-                detectTapGestures {
-                    if (!icon.isRunning) {
-                        icon.start()
-                        scope.launch { playIconBeats(haptics) }
-                    }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        // The platform player, as for the splash, so the motion they share plays the same and needs no new library
-        AndroidView(
-            factory = { ImageView(it).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
-            modifier = Modifier.requiredSize(ComponentSizes.aboutIcon * 1.5f),
-            update = { it.setImageDrawable(icon) },
-        )
-    }
-}
-
-/** When about_icon.xml's page bounces back from its smallest pose, with the old scribble gone. */
-internal const val ICON_BOUNCE_MILLIS = 260L
-
-/** When about_icon.xml's new scribble starts to draw. */
-internal const val ICON_DRAW_START_MILLIS = 740L
-
-/** When about_icon.xml's new scribble is fully drawn. */
-internal const val ICON_DRAW_END_MILLIS = 1120L
-
-// The drawable runs on the system's animator scale, so the beats follow it. At 0 it jumps to its end and there is no beat to feel.
-private suspend fun playIconBeats(haptics: HapticFeedback) {
-    val scale = ValueAnimator.getDurationScale()
-    if (scale == 0f) return
-    delay((ICON_BOUNCE_MILLIS * scale).toLong())
-    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-    delay(((ICON_DRAW_START_MILLIS - ICON_BOUNCE_MILLIS) * scale).toLong())
-    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-    delay(((ICON_DRAW_END_MILLIS - ICON_DRAW_START_MILLIS) * scale).toLong())
-    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
 }
 
 @Preview(widthDp = 390, heightDp = 844)

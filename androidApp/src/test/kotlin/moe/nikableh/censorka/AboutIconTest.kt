@@ -1,9 +1,9 @@
 package moe.nikableh.censorka
 
 import moe.nikableh.censorka.AnimatedVectorTimeline.Companion.ANDROID
-import moe.nikableh.censorka.about.ICON_BOUNCE_MILLIS
-import moe.nikableh.censorka.about.ICON_DRAW_END_MILLIS
-import moe.nikableh.censorka.about.ICON_DRAW_START_MILLIS
+import moe.nikableh.censorka.ui.ICON_BOUNCE_MILLIS
+import moe.nikableh.censorka.ui.ICON_DRAW_END_MILLIS
+import moe.nikableh.censorka.ui.ICON_DRAW_START_MILLIS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The About icon's tap animation. The scribble wipes off from its start, the page tips back to the splash's first pose, then the splash's swing and scribble play. A second outline and scribble draw on, so the first frame and the last both match the launcher icon -->
+<!-- The app icon's tap animation on About and the start screen. The scribble wipes off from its start, the page tips back to the splash's first pose, then the splash's swing and scribble play. A second outline and scribble draw on, so the first frame and the last both match the launcher icon -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
