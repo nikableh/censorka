@@ -1330,12 +1330,19 @@ class EditorViewModel(
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
                 history.toHistoryState().let {
-                    if (controls.crop ==
-                        null
-                    ) {
-                        it
-                    } else {
-                        it.copy(undo = unavailable(UnavailableReason.CropOpen), redo = unavailable(UnavailableReason.CropOpen))
+                    when {
+                        controls.crop != null -> {
+                            it.copy(undo = unavailable(UnavailableReason.CropOpen), redo = unavailable(UnavailableReason.CropOpen))
+                        }
+
+                        // The sheet records first, and its step drops the steps redo could reach
+                        controls.styleSession?.let { session -> session.document != session.start } == true -> {
+                            it.copy(redo = unavailable(UnavailableReason.NothingToRedo))
+                        }
+
+                        else -> {
+                            it
+                        }
                     }
                 },
             sheet = sheet,

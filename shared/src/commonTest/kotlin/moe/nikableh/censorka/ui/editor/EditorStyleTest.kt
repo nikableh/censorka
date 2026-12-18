@@ -564,6 +564,19 @@ class EditorStyleTest {
         }
 
     @Test
+    fun redoIsUnavailableOnceTheOpenSheetHasChangesItWillRecord() =
+        runTest(dispatcher) {
+            val editor = editor(history = history().undo())
+            editor.viewModel.onLayerStyleClicked(strokeId)
+            advanceUntilIdle()
+            assertEquals(Availability.Available, editor.ready().history.redo, "An unchanged sheet records nothing")
+
+            editor.viewModel.onStyleColourSelected(0xFFFFFF)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.NothingToRedo), editor.ready().history.redo)
+        }
+
+    @Test
     fun undoWithTheSheetOpenRecordsTheSheetAndUndoesIt() =
         runTest(dispatcher) {
             val editor = editor()
