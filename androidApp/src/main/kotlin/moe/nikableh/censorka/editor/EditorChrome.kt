@@ -381,7 +381,7 @@ fun BrushOptionsRow(
     OptionsRow(modifier, end = end) { SnapButton(snapToLayers, onSnapToLayersClick) }
 }
 
-/** Snap to layers for the open image, a toggle that takes the chip's selected look while on. */
+/** Snap to layers for the open image, the magnet and its label, a toggle that takes the chip's selected look while on. */
 @Composable
 private fun SnapButton(
     on: Boolean,
@@ -396,6 +396,7 @@ private fun SnapButton(
                 toggleableState = ToggleableState(on)
             },
     ) {
+        Icon(painterResource(R.drawable.ic_magnet), contentDescription = null, modifier = Modifier.size(IconSizes.small))
         Text(text = stringResource(R.string.editor_snap), style = MaterialTheme.typography.labelLarge)
     }
 }
