@@ -1135,7 +1135,7 @@
       "frame": "10"
     },
     "loupeBrushMargin": {
-      "value": "8 between the brush outline and the loupe's edge. A brush too wide for that at {components.loupe.zoom} makes the brush loupe zoom out",
+      "value": "32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at {components.loupe.zoom} makes the brush loupe zoom out",
       "frame": "16"
     },
     "menuShadowRoom": {

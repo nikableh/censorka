@@ -309,7 +309,7 @@ Sizes drawn in one place only. They stay as named constants in the app and need 
 | rulerHandleAlong | 76 along the ruler from the grip in its middle to the centre of the rotate handle | 5 |
 | matchReadoutOffset | 36 from the middle of the line | 38 |
 | layerPillMaxWidth | 160, not drawn in a frame. An app limit for long names | 10 |
-| loupeBrushMargin | 8 between the brush outline and the loupe's edge. A brush too wide for that at `components.loupe.zoom` makes the brush loupe zoom out | 16 |
+| loupeBrushMargin | 32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at `components.loupe.zoom` makes the brush loupe zoom out | 16 |
 | menuShadowRoom | 24 of clear room on each side of a menu inside its popup, as far as the `elevation.level4` shadow reaches, so the shadow fades with the menu. Not drawn in a frame | none |
 
 ## Motion

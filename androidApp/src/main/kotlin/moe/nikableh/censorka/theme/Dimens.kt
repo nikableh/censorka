@@ -266,8 +266,11 @@ object OneOffSizes {
     /** The name pill of frame 10 has no width. The row scrolls, so this only limits how far a long name pushes the buttons. */
     val layerPillMaxWidth = 160.dp
 
-    /** The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it zoom out. */
-    val loupeBrushMargin = 8.dp
+    /**
+     * The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it zoom out, so the
+     * outline takes at most half the loupe and the area round the stroke stays in view.
+     */
+    val loupeBrushMargin = 32.dp
 
     /** Clear room round a menu inside its popup, as far as the level 4 shadow reaches, so the shadow fades with the menu. */
     val menuShadowRoom = 24.dp

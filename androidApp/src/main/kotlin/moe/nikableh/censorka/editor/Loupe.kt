@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
@@ -92,6 +93,9 @@ internal fun brushLoupeZoom(
     return minOf(ComponentSizes.LOUPE_ZOOM, (radius - inset) * 2 / brushScreenWidth)
 }
 
+/** How far inside the brush loupe's edge the brush's edge stays: its paper and ink outline and the margin beyond them. */
+internal val brushLoupeInset: Dp get() = Strokes.overlayKeyline + Strokes.hairline + OneOffSizes.loupeBrushMargin
+
 /** The loupe's radius with the white and ink rings [drawLoupeFrame] puts round it. */
 private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
@@ -114,8 +118,7 @@ fun BrushLoupe(
         drawTouchMarker(touch)
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
         val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
-        val inset = (Strokes.overlayKeyline + Strokes.hairline + OneOffSizes.loupeBrushMargin).toPx()
-        val zoom = brushLoupeZoom(brushScreenWidth, radius, inset)
+        val zoom = brushLoupeZoom(brushScreenWidth, radius, brushLoupeInset.toPx())
         drawLoupeFrame(centre, radius) {
             withTransform({
                 translate(centre.x, centre.y)
