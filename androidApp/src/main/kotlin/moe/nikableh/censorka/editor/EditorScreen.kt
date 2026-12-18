@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -80,6 +81,7 @@ import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
+import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.OneOffSizes
@@ -147,10 +149,8 @@ data class EditorActions(
 /** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
 data class SelectionActions(
     val onShapeSelect: (SelectionShape) -> Unit = {},
-    val onSelectionDraw: (RegionPrimitive) -> Unit = {},
-    val onSelectionChange: (List<RegionPart>) -> Unit = {},
-    val onFillClick: () -> Unit = {},
-    val onDeselectClick: () -> Unit = {},
+    /** An area was drawn out or a polygon closed. It becomes a region layer. */
+    val onRegionDraw: (RegionPrimitive) -> Unit = {},
     val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     /** A move or resize ended. Called once per gesture. */
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
@@ -166,6 +166,7 @@ data class LayerActions(
     val onNudgeRepeat: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
+    val onGrowStepClick: () -> Unit = {},
     val onDuplicateClick: (LayerId) -> Unit = {},
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
@@ -193,6 +194,7 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
         onNudge = onNudge,
         onGrowClick = onGrowClick,
         onShrinkClick = onShrinkClick,
+        onGrowStepClick = onGrowStepClick,
         onOpacityChange = { onOpacityChange(id, it) },
         onOpacityRelease = { onOpacityRelease(id) },
     )
@@ -305,10 +307,11 @@ private data class WideChrome(
 }
 
 /**
- * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws or edits the selection, moves a
- * selected layer, aims the eyedropper or measures match angle, or with no tool pans and holds to compare. Two move the
- * view or turn the ruler. A long press with the brush or Select selects the layer under the finger. [comparing] is the
- * hold, which shows the original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
+ * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws an area with Select, moves a
+ * selected layer, aims the eyedropper or measures match angle, or with no tool pans. Two move the view or turn the
+ * ruler. Only the pointer selects a layer, by a tap. [comparing] is the Original button or Space held, which shows the
+ * original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply
+ * or Cancel.
  * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
@@ -467,7 +470,7 @@ private fun ReadyEditor(
                 state.sheet != EditorSheet.Style -> null
                 wide -> area
                 styleSheetHeight == 0 -> null
-                else -> area.copy(bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(area.top))
+                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(top.toFloat()))
             }
         ReadyCanvas(
             state = state,
@@ -543,7 +546,7 @@ private fun ReadyCanvas(
             state.tool == EditorTool.Pointer -> CanvasTool.Pointer
             else -> CanvasTool.View
         }
-    LaunchedEffect(state.tool, state.selection.shape, state.selection.combine) {
+    LaunchedEffect(state.tool, state.selection.shape) {
         editState.polygon.clear()
         editState.clearDrag()
     }
@@ -558,12 +561,17 @@ private fun ReadyCanvas(
         }
     val screenScale = viewState.screenScale(fit)
     val brushWidth = state.brush.imageWidth(document.imageSize)
-    // The panel of a wide window leaves the canvas usable, and a mark left there would look like a layer
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     val previewAt =
-        if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
+        if (brushPreviewArea != null && brushPreviewShows(tool, busy = toolState.drawing || editState.dragging || comparing)) {
             val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-            brushPreviewCentre(brushPreviewArea, shown, markSize = brushWidth * screenScale, margin = Spacing.s16.value * density)
+            brushPreviewCentre(
+                free = brushPreviewArea,
+                image = shown,
+                markSize = brushWidth * screenScale,
+                margin = Spacing.s16.value * density,
+                chrome = area.top,
+            )
         } else {
             null
         }
@@ -572,8 +580,15 @@ private fun ReadyCanvas(
             val reach = brushWidth * screenScale / 2 + (Strokes.overlayKeyline + Strokes.hairline).value * density
             Matrix(outputToScreen.values.copyOf()).apply { invert() }.map(Rect(at - Offset(reach, reach), at + Offset(reach, reach)))
         }
+    // Blur and pixelate measure an area by its shorter side, as the renderer does, so the live area matches it on lift
+    val drawnArea = editState.shownArea ?: editState.committedArea?.area
+    val effectWidth =
+        drawnArea
+            ?.takeIf { tool == CanvasTool.Select }
+            ?.let { RedactionStrength.referenceSize(LayerShape.Region(listOf(RegionPart(CombineOp.Add, it)))) }
+            ?.takeIf { it > 0f } ?: brushWidth
     val dragged = images.draggedLayer(document, state.selection.layer?.id)
-    val paints = rememberBrushPaints(state, images, brushWidth, pixels, mark, screenScale, dragged)
+    val paints = rememberBrushPaints(state, images, effectWidth, pixels, mark, screenScale, dragged)
     val layerPaint = rememberLayerPaint(images, dragged, document, editState, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
@@ -611,7 +626,6 @@ private fun ReadyCanvas(
         brush = state.brush,
         livePaint = paints.live,
         onStrokeDraw = actions.onStrokeDrawn,
-        onHold = actions.onCompareChange,
         onAimLift = { toolState.pendingPick = it },
         rulerState = rulerState,
         ruler = rulerFrame,
@@ -628,12 +642,12 @@ private fun ReadyCanvas(
             editState = editState,
             images = images,
             layerPaint = layerPaint,
+            areaPaint = paints.live,
             sourceToScreen = sourceToScreen,
             outputToScreen = viewState.outputToScreenMatrix(fit),
             outputSize = outputSize,
             screenScale = screenScale,
             density = density,
-            showHandles = state.tool == EditorTool.Select,
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
     }
@@ -658,7 +672,6 @@ private fun ReadyCanvas(
             toolState = toolState,
             locked = locked,
             sourceToScreen = sourceToScreen,
-            showTouch = !loupeShown,
         )
         SnapTicks(state.hapticTickOnSnap, rulerState, locked)
     }
@@ -680,7 +693,6 @@ private fun ReadyCanvas(
         )
     } else if (loupeShown) {
         BrushLoupe(
-            touch = touch,
             focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch,
             top = loupeTop,
             brushScreenWidth = brushWidth * screenScale,
@@ -929,6 +941,10 @@ private fun ReadyDialogs(
             RulerAngleDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
+        is EditorDialog.GrowStep -> {
+            GrowStepDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
         is EditorDialog.RenameLayer -> {
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
@@ -1075,6 +1091,13 @@ private fun ReadyChrome(
                         review != null -> TemplateReviewStrip(review, actions.templates, strip)
                         offer != null -> TemplateOfferStrip(offer, actions.templates, strip)
                     }
+                    // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
+                    val rulerButton: (@Composable () -> Unit)? =
+                        if (ruler.isOn && !ruler.matchingAngle) {
+                            { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+                        } else {
+                            null
+                        }
                     when {
                         layer != null && layerActions != null -> {
                             LayerOptionsRow(
@@ -1082,35 +1105,28 @@ private fun ReadyChrome(
                                 actions = layerActions,
                                 lockedDrag = editState.lockedDrag,
                                 onLockedDragShow = { editState.lockedDrag = false },
-                            )
-                        }
-
-                        state.tool == EditorTool.Select && selection.parts.isNotEmpty() -> {
-                            SelectEditRow(
-                                selection = selection,
-                                newLayerStyle = state.newLayerStyle,
-                                onFillClick = actions.selection.onFillClick,
-                                onDeselectClick = actions.selection.onDeselectClick,
+                                end = rulerButton,
                             )
                         }
 
                         state.tool == EditorTool.Select -> {
-                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect)
+                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
                         }
 
-                        state.tool == EditorTool.None || state.tool == EditorTool.Pointer -> {
-                            if (!comparing) {
-                                ViewHint(Modifier.padding(horizontal = Layout.screenMargin), pointer = state.tool == EditorTool.Pointer)
-                            }
+                        state.tool == EditorTool.Pointer -> {
+                            OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
+                        }
+
+                        // The row stays while compare is held, since the finger holding it is on its button
+                        state.tool == EditorTool.None -> {
+                            OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
                         }
 
                         else -> {
                             BrushOptionsRow(
                                 snapToLayers = state.snapToLayers,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
-                                modifier = Modifier.fillMaxWidth(),
-                                ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
-                                rulerActions = actions.ruler,
+                                end = rulerButton,
                             )
                         }
                     }

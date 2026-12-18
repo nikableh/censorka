@@ -112,7 +112,7 @@ fun DrawScope.drawStroke(
 
 /**
  * Draws [path], in source pixels, in [style] with [paint] at [alpha], which scales the paint's own alpha. An effect
- * shows its image only inside the path. The live stroke and a layer being dragged both draw through here.
+ * shows its image only inside the path. The live stroke, the live area and a layer being dragged all draw through here.
  */
 fun DrawScope.drawPainted(
     path: Path,

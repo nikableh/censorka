@@ -249,24 +249,13 @@ internal fun ShapeDto.toDomain(): LayerShape =
         }
     }
 
-/** A live selection is empty or a region. */
-internal fun List<RegionPart>.toSelectionDto(): List<RegionPartDto> {
-    if (isNotEmpty()) checkRegionStart(first().op == CombineOp.Add)
-    return map { it.toDto() }
-}
-
-internal fun List<RegionPartDto>.toSelection(): List<RegionPart> {
-    if (isNotEmpty()) checkRegionStart(first().op == CombineOpDto.Add)
-    return map { it.toDomain() }
-}
-
-internal fun CombineOp.toDto(): CombineOpDto =
+private fun CombineOp.toDto(): CombineOpDto =
     when (this) {
         CombineOp.Add -> CombineOpDto.Add
         CombineOp.Subtract -> CombineOpDto.Subtract
     }
 
-internal fun CombineOpDto.toDomain(): CombineOp =
+private fun CombineOpDto.toDomain(): CombineOp =
     when (this) {
         CombineOpDto.Add -> CombineOp.Add
         CombineOpDto.Subtract -> CombineOp.Subtract

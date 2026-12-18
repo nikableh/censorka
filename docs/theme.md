@@ -34,12 +34,12 @@ Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` s
 | onSurfaceMuted | #5F6257 | #9DA093 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #A9AC9F | #6F7267 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
-| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline |  |
+| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
 | primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
 | onSecondaryContainer | #141E00 | #DBE7C2 | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
-| tertiaryFixed | #BBECE6 | #9FD0CB | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar, Fill button | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
+| tertiaryFixed | #BBECE6 | #9FD0CB | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
 | onTertiaryFixed | #00201E | #00201E | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
 | tertiaryContainer | #CDEEEA | #1E4E4A | tertiaryContainer | S.terC | Info banner in the style sheet |  |
 | onTertiaryContainer | #00201E | #BBECE6 | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
@@ -59,15 +59,14 @@ The same in both themes, because the photo under them does not change with the t
 <!-- overlay:start -->
 | Token | Value | Was | Use |
 |---|---|---|---|
-| accent | #BDEA5F | LIME | Corner knobs on selections, polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts, brush loupe crosshair |
+| accent | #BDEA5F | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts |
 | onAccent | #1F3700 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
-| accentFill | rgba(189,234,95,0.25) | 0.22 selection, 0.3 protractor | Inside a live selection |
 | ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
+| inkSoft | rgba(18,20,14,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
 | mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
-| paper | #FFFFFF | hard-coded | Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
+| paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
@@ -169,12 +168,12 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 
 | Icon token | dp | Use |
 |---|---|---|
-| xsmall | 18 | Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
+| xsmall | 18 | Chevron on the ruler menu's Step row, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
 | small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards |
-| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps |
+| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the ruler menu's steps |
 | large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
 
-Icon stroke 2, check marks 2.5.
+Icons are Material Symbols Outlined at weight 400, grade 0, optical size 24 and fill 0, drawn on their 960 grid. Only the Snap magnet is still a traced 2 dp stroke, because Material Symbols has no magnet.
 
 | Stroke token | dp | Use |
 |---|---|---|
@@ -285,12 +284,12 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
 | colourPicker | squareHeight: 160; squareShape: `shape.large`; knob: 24; knobRing: `stroke.thick` `overlay.paper` with a `stroke.hairline` `overlay.ink` keyline; hueTrack: `components.slider.track`; pairWidth: 72; pairHeight: `size.controlLarge`; pairShape: `shape.medium` |
 | readoutPill | height: `size.pill`; shape: `shape.full`; container: `overlay.pill`; comparePadding: `spacing.10` start, `spacing.14` end; eyedropperPadding: `spacing.6` start, `spacing.12` end; gap: `spacing.8`; swatch: 20 |
-| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; crosshair: 28; crosshairWidth: `stroke.regular`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline `oneOffSizes.loupeBrushMargin` inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt) |
+| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline `oneOffSizes.loupeBrushMargin` inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt) |
 | ruler | height: `size.bar`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong`; edges: `stroke.overlayKeyline` `overlay.paperStrong` along both long sides; grip: `size.control` circle of `overlay.paperFaint` in the middle, with an `icon.large` `overlay.paper` grip icon; rotateHandle: `size.control` circle of `overlay.paper` with an `icon.medium` `overlay.ink` rotate icon, `oneOffSizes.rulerHandleAlong` from the grip |
 | straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `shape.full`, `color.primary`; note: StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as `motion.zeroDetent` says |
 | cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame; sideShape: `shape.glyph` |
-| editHandle | corner: 18; side: 10; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`, `overlay.paper` on side handles; use: corner on selection corners, polygon corners and match angle ends, side on the middle of a selection side, layer on a selected layer |
-| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on live selections, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
+| editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer |
+| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
 | templateThumbnail | width: 40; height: 52; shape: `shape.small` |
 | exportThumbnail | width: 64; height: 86; shape: `shape.small` |
 | bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Always removed list on Export |
@@ -428,7 +427,7 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | C9 | #690005 on the Show button (dark) | `color.errorContainer` (#93000A) | value | exportPage warning banner | Export | 1 |
 | C10 | rgba(0,0,0,0.62) outside the crop | `overlay.mask` | value | 12 Crop and straighten, crop frame box-shadow | Crop | 2 |
 | C11 | rgba(18,20,14,0.82) Original pill | `overlay.pill` | value | 17 Hold to compare | Compare | 2 |
-| C12 | rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge | `overlay.accentFill` | value | selection(), protractor() | RulerSnap, SelectEdit | 4 |
+| C12 | rgba(189,234,95,0.22) selection fill, rgba(189,234,95,0.3) protractor wedge | none, `overlay.accentFill` was removed on 2026-12-18 with the live selection | value | selection(), protractor() | RulerSnap, SelectEdit | 4 |
 | C13 | rgba(255,255,255,0.8) minor ruler ticks | `overlay.paperStrong` | value | ruler() | RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SnapLayers |  |
 | C14 | rgba(0,0,0,0.16) loupe pixel grid | `overlay.inkFaint` | value | 34 Eyedropper loupe | Eyedropper |  |
 | C15 | Other rgba overlays on the photo (0.3, 0.62, 0.86 ink; 0.16, 0.45, 0.9 white) | `overlay.inkSoft`, `overlay.mask`, `overlay.pill`, `overlay.paperFaint`, `overlay.paperSoft`, `overlay.paperStrong` | name only | touchAt, ruler(), Eyedropper readout, Crop thirds | see helpers |  |

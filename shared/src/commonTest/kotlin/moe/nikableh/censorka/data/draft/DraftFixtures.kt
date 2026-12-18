@@ -128,11 +128,9 @@ object DraftFixtures {
         layers: List<Layer>,
         counters: Triple<Long, Int, Int>,
         transform: ImageTransform = ImageTransform(),
-        selection: List<RegionPart> = emptyList(),
     ) = HistoryStep(
         label,
         Document(size, transform, layers, counters.first, counters.second, counters.third),
-        selection,
     )
 
     val v1: Draft =
@@ -251,44 +249,5 @@ object DraftFixtures {
                     current = 16,
                 ),
             export = ExportChoices(ExportFormat.Webp, 75),
-        )
-
-    private val selectedBox = RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(400f, 300f), 160f, 90f, 10f))
-    private val selectedHole = RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(420f, 300f), 40f, 40f, 10f, square = true))
-    private val movedBox = RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(430f, 320f), 160f, 90f, 10f))
-    private val movedHole = RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(450f, 320f), 40f, 40f, 10f, square = true))
-    private val grownBox = RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(440f, 320f), 180f, 90f, 10f))
-    private val lasso =
-        RegionPart(CombineOp.Add, RegionPrimitive.Lasso(listOf(Point(700f, 100f), Point(780f, 140f), Point(720f, 220f))))
-
-    /**
-     * The Draft that fixtures/draft-v8-encoded.json holds: [v3] with a live selection drawn, cut into, moved, resized
-     * and dropped, then a new one drawn, which is the current step.
-     */
-    val v8: Draft =
-        v3.copy(
-            history =
-                v3.history.copy(
-                    steps =
-                        v3.history.steps +
-                            listOf(
-                                HistoryLabel.Select(SelectionShape.Rectangle) to listOf(selectedBox),
-                                HistoryLabel.Select(SelectionShape.Ellipse, square = true, op = CombineOp.Subtract) to
-                                    listOf(selectedBox, selectedHole),
-                                HistoryLabel.MoveSelection to listOf(movedBox, movedHole),
-                                HistoryLabel.ResizeSelection to listOf(grownBox, movedHole),
-                                HistoryLabel.Deselect to emptyList(),
-                                HistoryLabel.Select(SelectionShape.Lasso) to listOf(lasso),
-                            ).map { (label, selection) ->
-                                step(
-                                    label,
-                                    listOf(region2, stroke2Moved, region1Faded, region3Resized),
-                                    Triple(7, 3, 5),
-                                    cropped,
-                                    selection,
-                                )
-                            },
-                    current = 24,
-                ),
         )
 }

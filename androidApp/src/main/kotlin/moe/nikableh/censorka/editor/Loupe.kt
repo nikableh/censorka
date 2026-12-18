@@ -100,22 +100,19 @@ internal val brushLoupeInset: Dp get() = Strokes.overlayKeyline + Strokes.hairli
 private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
 /**
- * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, a lime crosshair and the
- * brush outline. [focus] is the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above
- * it. The ring marks [touch].
+ * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, and the brush outline.
+ * [focus] is the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above it.
  */
 @Composable
 fun BrushLoupe(
-    touch: Offset,
+    focus: Offset,
     top: Float,
     brushScreenWidth: Float,
     drawScene: DrawScope.() -> Unit,
     modifier: Modifier = Modifier,
-    focus: Offset = touch,
 ) {
     val overlay = CensorkaTheme.colors.overlay
     Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
-        drawTouchMarker(touch)
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
         val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
         val zoom = brushLoupeZoom(brushScreenWidth, radius, brushLoupeInset.toPx())
@@ -129,10 +126,6 @@ fun BrushLoupe(
         val outline = brushScreenWidth * zoom / 2
         drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
         drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
-        val arm = ComponentSizes.loupeCrosshair.toPx() / 2
-        val stroke = Strokes.regular.toPx()
-        drawLine(overlay.accent, centre - Offset(arm, 0f), centre + Offset(arm, 0f), stroke)
-        drawLine(overlay.accent, centre - Offset(0f, arm), centre + Offset(0f, arm), stroke)
     }
 }
 
@@ -161,7 +154,6 @@ fun EyedropperLoupe(
                 loupeCentre(touch, ComponentSizes.loupeOffsetWithReadout.toPx(), loupeReach(), top, canvas, readout)
             }
         Canvas(Modifier.fillMaxSize()) {
-            drawTouchMarker(touch)
             drawLoupeFrame(centre, radius) {
                 if (patch == null || pixel == null) return@drawLoupeFrame
                 val cell = ComponentSizes.eyedropperCell.toPx()
@@ -257,16 +249,6 @@ private fun Readout(
         )
         Text(text = hex, style = CensorkaTheme.extras.monoSmall, color = overlay.paper)
     }
-}
-
-/** The 44 dp ring under the finger in frames 16 and 34. */
-internal fun DrawScope.drawTouchMarker(touch: Offset) {
-    val overlay = OverlayPalette
-    val radius = Sizes.control.toPx() / 2
-    val border = Strokes.regular.toPx()
-    drawCircle(overlay.inkSoft, radius, touch)
-    drawCircle(overlay.paper, radius - border / 2, touch, style = Stroke(border))
-    drawCircle(overlay.ink, radius + Strokes.overlayKeyline.toPx() / 2, touch, style = Stroke(Strokes.overlayKeyline.toPx()))
 }
 
 /** The `elevation.overlay` ring and shadow around a loupe, with [content] clipped to it. */

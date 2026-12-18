@@ -20,12 +20,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.hitTest
@@ -47,9 +45,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The Select and Pointer tools against a stand-in for the ViewModel that keeps the state the way it does: a drawn
- * selection, Fill, a tap on a layer, a drag of the selected layer, the brush and Select leaving layers alone and a long
- * press on a nudge arrow.
+ * The Select and Pointer tools against a stand-in for the ViewModel that keeps the state the way it does: a drawn area,
+ * a polygon, a tap on a layer, a drag of the selected layer, the brush and Select leaving layers alone and a long press
+ * on a nudge arrow.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -79,84 +77,69 @@ class SelectionGestureTest {
     }
 
     @Test
-    fun drawnSelectionFillsOneLayer() {
+    fun aDrawnAreaIsHandedOverOnceOnLiftAndTheShapesStay() {
+        val rectangleChip = context.getString(R.string.shape_rectangle).capitalized()
         val drawn = mutableListOf<RegionPrimitive>()
-        var fills = 0
-        show(EditorFixtures.ready(EditorFixtures.empty, tool = EditorTool.Select)) { get, set ->
-            EditorActions(
-                selection =
-                    SelectionActions(
-                        onSelectionDraw = { primitive ->
-                            drawn += primitive
-                            val selection = get().selection
-                            set(
-                                get().copy(
-                                    selection =
-                                        selection.copy(
-                                            parts = listOf(RegionPart(CombineOp.Add, primitive)),
-                                            fill = Availability.Available,
-                                        ),
-                                ),
-                            )
-                        },
-                        onFillClick = {
-                            fills++
-                            set(get().copy(selection = SelectionState()))
-                        },
-                    ),
-            )
+        val taps = mutableListOf<Point>()
+        show(EditorFixtures.ready(EditorFixtures.empty, tool = EditorTool.Select)) { _, _ ->
+            EditorActions(selection = SelectionActions(onRegionDraw = { drawn += it }, onImageTap = { point, _ -> taps += point }))
         }
         compose.onRoot().performTouchInput {
             down(0, dp(image(60f to 200f)))
             repeat(10) { moveBy(0, Offset(30f, 20f)) }
+            assertTrue(drawn.isEmpty())
             up(0)
         }
         compose.waitForIdle()
-        assertEquals(1, drawn.size)
         val rectangle = drawn.single() as RegionPrimitive.Rectangle
         // 300 by 200 px at xxhdpi is 100 by 67 dp, 200 by 133 source pixels at the fit's half dp per pixel
         assertEquals(200f, rectangle.width, 2f)
         assertEquals(133f, rectangle.height, 2f)
-        compose.onNodeWithText(context.getString(R.string.selection_fill)).performClick()
+        compose.onNodeWithContentDescription(rectangleChip).assertExists()
+
+        compose.onRoot().performTouchInput { click(dp(image(200f to 300f))) }
         compose.waitForIdle()
-        assertEquals(1, fills)
+        assertEquals(1, drawn.size)
+        assertTrue("A tap with Select selects nothing", taps.isEmpty())
     }
 
     @Test
-    fun aLiveSelectionHidesTheShapesUntilItIsDropped() {
-        val rectangle = context.getString(R.string.shape_rectangle).capitalized()
-        val deselect = context.getString(R.string.selection_deselect)
-        var deselects = 0
-        show(EditorFixtures.ready(EditorFixtures.empty, tool = EditorTool.Select)) { get, set ->
-            EditorActions(
-                selection =
-                    SelectionActions(
-                        onSelectionDraw = { primitive ->
-                            val parts = listOf(RegionPart(CombineOp.Add, primitive))
-                            set(get().copy(selection = get().selection.copy(parts = parts, fill = Availability.Available)))
-                        },
-                        onDeselectClick = {
-                            deselects++
-                            set(get().copy(selection = SelectionState()))
-                        },
-                    ),
+    fun pickingAnotherToolDropsAnOpenPolygon() = interruptedPolygonStartsAgain { it.copy(tool = EditorTool.Brush) }
+
+    @Test
+    fun openingCropDropsAnOpenPolygon() = interruptedPolygonStartsAgain { it.copy(crop = EditorFixtures.crop) }
+
+    /** Two corners, then [interrupt] and back, so the next three corners and a tap on the first close a triangle. */
+    private fun interruptedPolygonStartsAgain(interrupt: (EditorUiState.Ready) -> EditorUiState.Ready) {
+        val drawn = mutableListOf<RegionPrimitive>()
+        val select =
+            EditorFixtures.ready(
+                EditorFixtures.empty,
+                tool = EditorTool.Select,
+                selection = SelectionState(shape = SelectionShape.Polygon),
             )
+        var setState: (EditorUiState.Ready) -> Unit = {}
+        show(select) { _, set ->
+            setState = set
+            EditorActions(selection = SelectionActions(onRegionDraw = { drawn += it }))
         }
-        compose.onNodeWithContentDescription(rectangle).assertExists()
-        compose.onNodeWithContentDescription(deselect).assertDoesNotExist()
-        compose.onRoot().performTouchInput {
-            down(0, dp(image(60f to 200f)))
-            repeat(10) { moveBy(0, Offset(30f, 20f)) }
-            up(0)
-        }
+        val corners = listOf(image(80f to 100f), image(240f to 120f), image(160f to 260f))
+        tapAt(corners.take(2))
+        setState(interrupt(select))
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(rectangle).assertDoesNotExist()
-        compose.onNodeWithText(context.getString(R.string.selection_fill)).assertExists()
-        compose.onNodeWithContentDescription(deselect).performClick()
+        setState(select)
         compose.waitForIdle()
-        assertEquals(1, deselects)
-        compose.onNodeWithContentDescription(rectangle).assertExists()
+
+        tapAt(corners + image(84f to 104f))
+        val polygon = drawn.single() as RegionPrimitive.Polygon
+        assertEquals(3, polygon.points.size)
     }
+
+    private fun tapAt(points: List<Pair<Float, Float>>) =
+        points.forEach { point ->
+            compose.onRoot().performTouchInput { click(dp(point)) }
+            compose.waitForIdle()
+        }
 
     @Test
     fun tapWithThePointerReachesTheLayerUnderIt() {
@@ -238,7 +221,7 @@ class SelectionGestureTest {
                 onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =
                     SelectionActions(
-                        onSelectionDraw = { edits += "selection" },
+                        onRegionDraw = { edits += "area" },
                         onLayerChange = { _, _ -> edits += "layer" },
                     ),
             )
@@ -249,11 +232,11 @@ class SelectionGestureTest {
             up(0)
         }
         compose.waitForIdle()
-        assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "selection"), edits)
+        assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "area"), edits)
         edits.clear()
 
         holdThenDrag(onBar(STROKE_3), step = Offset(15f, 15f))
-        assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "selection"), edits)
+        assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "area"), edits)
     }
 
     @Test
@@ -269,7 +252,7 @@ class SelectionGestureTest {
                 onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =
                     SelectionActions(
-                        onSelectionDraw = { edits += "selection" },
+                        onRegionDraw = { edits += "area" },
                         onLayerChange = { _, _ -> edits += "layer" },
                         onImageTap = { _, _ -> edits += "tap" },
                     ),
@@ -305,19 +288,6 @@ class SelectionGestureTest {
         }
         holdThenDrag(onBar(STROKE_3))
         assertEquals(listOf(id), changes)
-    }
-
-    @Test
-    fun holdingBeforeDraggingTheLiveSelectionStillMovesIt() {
-        val history = EditorFixtures.fiveLayers
-        val centre = EditorFixtures.paper(STROKE_3.first, STROKE_3.second)
-        val parts = listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(centre, 120f, 60f, 0f)))
-        val changes = mutableListOf<List<RegionPart>>()
-        show(EditorFixtures.ready(history, tool = EditorTool.Select, selection = SelectionState(parts = parts))) { _, _ ->
-            EditorActions(selection = SelectionActions(onSelectionChange = { changes += it }))
-        }
-        holdThenDrag(onBar(STROKE_3))
-        assertEquals(1, changes.size)
     }
 
     /** A finger held still past the long press timeout on [at], then moved ten [step]s, 50 dp down by default, and lifted. */

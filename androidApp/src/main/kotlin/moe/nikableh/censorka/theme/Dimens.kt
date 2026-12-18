@@ -162,7 +162,6 @@ object ComponentSizes {
     val loupeDiameter = 128.dp
     val loupeOffset = 104.dp
     val loupeOffsetWithReadout = 120.dp
-    val loupeCrosshair = 28.dp
     val eyedropperCell = 8.dp
     val loupeShadowY = 10.dp
     val loupeShadowBlur = 24.dp
@@ -178,7 +177,6 @@ object ComponentSizes {
     val cropSideLength = 28.dp
     val cropHandleThickness = 4.dp
     val editHandleCorner = 18.dp
-    val editHandleSide = 10.dp
     val editHandleLayer = 16.dp
     val editOutlineDash = 6.dp
     val editOutlineGap = 5.dp
@@ -211,7 +209,6 @@ object ComponentSizes {
                 "loupe.diameter" to loupeDiameter,
                 "loupe.offset" to loupeOffset,
                 "loupe.offsetWithReadout" to loupeOffsetWithReadout,
-                "loupe.crosshair" to loupeCrosshair,
                 "loupe.eyedropperZoom" to eyedropperCell,
                 "loupe.shadowY" to loupeShadowY,
                 "loupe.shadowBlur" to loupeShadowBlur,
@@ -227,7 +224,6 @@ object ComponentSizes {
                 "cropHandle.sideLength" to cropSideLength,
                 "cropHandle.thickness" to cropHandleThickness,
                 "editHandle.corner" to editHandleCorner,
-                "editHandle.side" to editHandleSide,
                 "editHandle.layer" to editHandleLayer,
                 "editOutline.dash" to editOutlineDash,
                 "editOutline.gap" to editOutlineGap,

@@ -345,10 +345,7 @@ internal fun editorActions(
         selection =
             SelectionActions(
                 onShapeSelect = viewModel::onSelectionShapeSelected,
-                onSelectionDraw = viewModel::onSelectionDrawn,
-                onSelectionChange = viewModel::onSelectionChanged,
-                onFillClick = viewModel::onSelectionFillClicked,
-                onDeselectClick = viewModel::onSelectionCleared,
+                onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
             ),
@@ -360,6 +357,7 @@ internal fun editorActions(
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
                 onGrowClick = viewModel::onLayerGrowClicked,
                 onShrinkClick = viewModel::onLayerShrinkClicked,
+                onGrowStepClick = viewModel::onGrowStepClicked,
                 onDuplicateClick = viewModel::onLayerDuplicateClicked,
                 onHiddenToggle = viewModel::onLayerHiddenToggled,
                 onLockedToggle = viewModel::onLayerLockedToggled,

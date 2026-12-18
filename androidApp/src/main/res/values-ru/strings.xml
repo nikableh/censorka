@@ -73,14 +73,12 @@
     <string name="editor_undo">Отменить</string>
     <string name="editor_redo">Повторить</string>
     <string name="editor_original">Оригинал</string>
-    <string name="editor_view_hint">Перетащите, чтобы сдвинуть, удерживайте, чтобы увидеть оригинал</string>
+    <string name="editor_original_shown">Показан оригинал</string>
     <string name="editor_pointer_hint">Нажмите на слой, чтобы выбрать его</string>
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
     <string name="editor_snap">Привязка</string>
-    <string name="editor_snap_layers">Слои</string>
-    <string name="editor_snap_options">Настройки привязки</string>
     <string name="editor_snap_step">Шаг</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>
@@ -132,12 +130,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Проверка слоёв шаблона</string>
     <string name="history_show_hidden">Показ скрытых слоёв</string>
-    <string name="history_select">Выделение</string>
-    <string name="history_select_add">Добавление к выделению</string>
-    <string name="history_select_subtract">Вычитание из выделения</string>
-    <string name="history_move_selection">Перемещение выделения</string>
-    <string name="history_resize_selection">Размер выделения</string>
-    <string name="history_deselect">Снятие выделения</string>
     <string name="close_title">Закрыть без экспорта?</string>
     <string name="close_body_empty">Изменения будут потеряны. Исходное изображение не изменится.</string>
     <string name="close_keep">Продолжить</string>
@@ -156,10 +148,10 @@
     <string name="reason_layer_out_of_range">Слой выйдет за допустимые пределы</string>
     <string name="reason_layer_is_not_a_stroke">Ширина есть только у штрихов</string>
     <string name="reason_stroke_has_no_direction">У штриха нет направления</string>
-    <string name="reason_no_selection">Сначала выделите область</string>
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
+    <string name="reason_grow_step_invalid">Введите целое число от 1 до 999</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
@@ -245,9 +237,6 @@
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
-    <string name="selection_deselect">Снять выделение</string>
-    <string name="selection_fill">Залить</string>
-    <string name="selection_fill_description">Залить: %1$s</string>
     <string name="layer_change_style">Изменить стиль</string>
     <string name="layer_adjust">Положение, размер и прозрачность в редакторе</string>
     <string name="layer_duplicate">Дублировать</string>
@@ -261,6 +250,9 @@
     <string name="adjust_down">Сдвинуть вниз на 1 пиксель</string>
     <string name="adjust_right">Сдвинуть вправо на 1 пиксель</string>
     <string name="adjust_grow_or_shrink">Увеличить или уменьшить</string>
+    <string name="grow_step_title">Шаг увеличения или уменьшения</string>
+    <string name="grow_step_field">Шаг</string>
+    <string name="grow_step_supporting">Пикселей за нажатие, от 1 до 999</string>
     <string name="adjust_width">Ш</string>
     <string name="adjust_height">В</string>
     <string name="preview_opacity">Прозрачность в редакторе</string>
@@ -295,6 +287,12 @@
         <item quantity="few">Уменьшить на %1$d пикселя</item>
         <item quantity="many">Уменьшить на %1$d пикселей</item>
         <item quantity="other">Уменьшить на %1$d пикселя</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Шаг увеличения или уменьшения: %1$d пиксель, изменить</item>
+        <item quantity="few">Шаг увеличения или уменьшения: %1$d пикселя, изменить</item>
+        <item quantity="many">Шаг увеличения или уменьшения: %1$d пикселей, изменить</item>
+        <item quantity="other">Шаг увеличения или уменьшения: %1$d пикселя, изменить</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Выбран %1$d</item>

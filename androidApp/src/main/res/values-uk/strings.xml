@@ -73,14 +73,12 @@
     <string name="editor_undo">Скасувати</string>
     <string name="editor_redo">Повторити</string>
     <string name="editor_original">Оригінал</string>
-    <string name="editor_view_hint">Перетягніть, щоб зсунути, утримуйте, щоб побачити оригінал</string>
+    <string name="editor_original_shown">Показано оригінал</string>
     <string name="editor_pointer_hint">Торкніться шару, щоб вибрати його</string>
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
     <string name="editor_snap">Прив\'язка</string>
-    <string name="editor_snap_layers">Шари</string>
-    <string name="editor_snap_options">Налаштування прив\'язки</string>
     <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_brush">Пензель</string>
     <string name="editor_tool_select">Виділення</string>
@@ -132,12 +130,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Перевірка шарів шаблону</string>
     <string name="history_show_hidden">Показ прихованих шарів</string>
-    <string name="history_select">Виділення</string>
-    <string name="history_select_add">Додавання до виділення</string>
-    <string name="history_select_subtract">Віднімання з виділення</string>
-    <string name="history_move_selection">Переміщення виділення</string>
-    <string name="history_resize_selection">Розмір виділення</string>
-    <string name="history_deselect">Зняття виділення</string>
     <string name="close_title">Закрити без експорту?</string>
     <string name="close_body_empty">Зміни буде втрачено. Оригінальне зображення не зміниться.</string>
     <string name="close_keep">Продовжити</string>
@@ -156,10 +148,10 @@
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
     <string name="reason_layer_is_not_a_stroke">Ширину мають лише штрихи</string>
     <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
-    <string name="reason_no_selection">Спершу виділіть область</string>
     <string name="reason_no_layers_checked">Спершу позначте шар</string>
     <string name="reason_layer_locked">Шар закріплено</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
+    <string name="reason_grow_step_invalid">Введіть ціле число від 1 до 999</string>
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
@@ -245,9 +237,6 @@
     <string name="ruler_angle_field">Кут</string>
     <string name="ruler_angle_supporting">Відносно зображення, від 0 до 359</string>
     <string name="action_set">Задати</string>
-    <string name="selection_deselect">Зняти виділення</string>
-    <string name="selection_fill">Залити</string>
-    <string name="selection_fill_description">Залити: %1$s</string>
     <string name="layer_change_style">Змінити стиль</string>
     <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
     <string name="layer_duplicate">Дублювати</string>
@@ -261,6 +250,9 @@
     <string name="adjust_down">Зсунути вниз на 1 піксель</string>
     <string name="adjust_right">Зсунути праворуч на 1 піксель</string>
     <string name="adjust_grow_or_shrink">Збільшити або зменшити</string>
+    <string name="grow_step_title">Крок збільшення або зменшення</string>
+    <string name="grow_step_field">Крок</string>
+    <string name="grow_step_supporting">Пікселів за натискання, від 1 до 999</string>
     <string name="adjust_width">Ш</string>
     <string name="adjust_height">В</string>
     <string name="preview_opacity">Прозорість у редакторі</string>
@@ -295,6 +287,12 @@
         <item quantity="few">Зменшити на %1$d пікселі</item>
         <item quantity="many">Зменшити на %1$d пікселів</item>
         <item quantity="other">Зменшити на %1$d пікселя</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Крок збільшення або зменшення: %1$d піксель, змінити</item>
+        <item quantity="few">Крок збільшення або зменшення: %1$d пікселі, змінити</item>
+        <item quantity="many">Крок збільшення або зменшення: %1$d пікселів, змінити</item>
+        <item quantity="other">Крок збільшення або зменшення: %1$d пікселя, змінити</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Вибрано %1$d</item>

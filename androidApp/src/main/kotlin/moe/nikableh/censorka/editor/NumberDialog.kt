@@ -46,11 +46,7 @@ import moe.nikableh.censorka.ui.DialogScrim
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.text
 
-/**
- * Frame 37, opened from the ruler's angle chip with the number keyboard up. The ViewModel checks the text and says why
- * Set is unavailable, and the reason takes the supporting line's place.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Frame 37, opened from Type angle in the ruler menu. */
 @Composable
 fun RulerAngleDialog(
     dialog: EditorDialog.RulerAngle,
@@ -59,10 +55,65 @@ fun RulerAngleDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val field = rememberTextFieldState(dialog.text)
+    NumberDialog(
+        dialog = dialog,
+        title = stringResource(R.string.ruler_angle_title),
+        field = stringResource(R.string.ruler_angle_field),
+        suffix = stringResource(R.string.ruler_angle_suffix),
+        supporting = stringResource(R.string.ruler_angle_supporting),
+        digits = ANGLE_DIGITS,
+        onTextChange = onTextChange,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+/** Typed from the step between Shrink and Grow in frame 19's adjust panel, for the open image only. */
+@Composable
+fun GrowStepDialog(
+    dialog: EditorDialog.GrowStep,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NumberDialog(
+        dialog = dialog,
+        title = stringResource(R.string.grow_step_title),
+        field = stringResource(R.string.grow_step_field),
+        suffix = stringResource(R.string.grow_step_suffix),
+        supporting = stringResource(R.string.grow_step_supporting),
+        digits = GROW_STEP_DIGITS,
+        onTextChange = onTextChange,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+/**
+ * One whole number field with the number keyboard up, as frame 37 draws it. The ViewModel checks the text and says
+ * why Set is unavailable, and the reason takes the [supporting] line's place.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NumberDialog(
+    dialog: EditorDialog.TextDialog,
+    title: String,
+    field: String,
+    suffix: String,
+    supporting: String,
+    digits: Int,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state = rememberTextFieldState(dialog.text)
     val focus = remember { FocusRequester() }
     val currentOnTextChange by rememberUpdatedState(onTextChange)
-    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnTextChange(it) } }
+    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnTextChange(it) } }
     LaunchedEffect(focus) { focus.requestFocus() }
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
         DialogScrim()
@@ -73,20 +124,20 @@ fun RulerAngleDialog(
             shadowElevation = Elevations.level4,
         ) {
             Column(modifier = Modifier.padding(start = Spacing.s24, top = Spacing.s24, end = Spacing.s24, bottom = Spacing.s20)) {
-                SheetTitle(stringResource(R.string.ruler_angle_title))
+                SheetTitle(title)
                 val reason = (dialog.confirm as? Availability.Unavailable)?.reason
                 val container = MaterialTheme.colorScheme.surfaceContainerHigh
                 // The floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
                 OutlinedTextField(
-                    state = field,
+                    state = state,
                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(focus),
                     textStyle = MaterialTheme.typography.bodyLarge,
-                    label = { Text(stringResource(R.string.ruler_angle_field)) },
-                    suffix = { Text(stringResource(R.string.ruler_angle_suffix)) },
-                    supportingText = { Text(reason?.text() ?: stringResource(R.string.ruler_angle_supporting)) },
+                    label = { Text(field) },
+                    suffix = { Text(suffix) },
+                    supportingText = { Text(reason?.text() ?: supporting) },
                     isError = reason != null,
                     inputTransformation =
-                        InputTransformation.maxLength(ANGLE_DIGITS).then {
+                        InputTransformation.maxLength(digits).then {
                             if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
                         },
                     lineLimits = TextFieldLineLimits.SingleLine,
@@ -133,3 +184,4 @@ internal fun DialogTextButton(
 }
 
 private const val ANGLE_DIGITS = 3
+private const val GROW_STEP_DIGITS = 3

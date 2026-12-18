@@ -86,14 +86,12 @@
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
     <string name="editor_original">Original</string>
-    <string name="editor_view_hint">Drag to move, hold to see the original</string>
+    <string name="editor_original_shown">Original shown</string>
     <string name="editor_pointer_hint">Tap a layer to select it</string>
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
     <string name="editor_snap">Snap</string>
-    <string name="editor_snap_layers">Layers</string>
-    <string name="editor_snap_options">Snap options</string>
     <string name="editor_snap_step">Step</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>
@@ -145,12 +143,6 @@
     <string name="history_apply_template">Apply %1$s</string>
     <string name="history_review_template">Check template layers</string>
     <string name="history_show_hidden">Show hidden layers</string>
-    <string name="history_select">Select</string>
-    <string name="history_select_add">Add to selection</string>
-    <string name="history_select_subtract">Subtract from selection</string>
-    <string name="history_move_selection">Move selection</string>
-    <string name="history_resize_selection">Resize selection</string>
-    <string name="history_deselect">Deselect</string>
     <string name="close_title">Close without exporting?</string>
     <string name="close_body_empty">Your changes will be lost. The original image is not changed.</string>
     <string name="close_keep">Keep editing</string>
@@ -169,10 +161,10 @@
     <string name="reason_layer_out_of_range">The layer would go out of range</string>
     <string name="reason_layer_is_not_a_stroke">Only strokes have a width</string>
     <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
-    <string name="reason_no_selection">Draw a selection first</string>
     <string name="reason_no_layers_checked">Check a layer first</string>
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
+    <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
@@ -249,9 +241,6 @@
     <string name="ruler_angle_field">Angle</string>
     <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
-    <string name="selection_deselect">Deselect</string>
-    <string name="selection_fill">Fill</string>
-    <string name="selection_fill_description">Fill with %1$s</string>
     <string name="layer_change_style">Change style</string>
     <string name="layer_adjust">Adjust position, size and preview opacity</string>
     <string name="layer_duplicate">Duplicate</string>
@@ -265,6 +254,10 @@
     <string name="adjust_down">Move down 1 pixel</string>
     <string name="adjust_right">Move right 1 pixel</string>
     <string name="adjust_grow_or_shrink">Grow or shrink</string>
+    <string name="grow_step_title">Grow or shrink step</string>
+    <string name="grow_step_field">Step</string>
+    <string name="grow_step_suffix" translatable="false">px</string>
+    <string name="grow_step_supporting">Pixels per tap, 1 to 999</string>
     <string name="adjust_x" translatable="false">X</string>
     <string name="adjust_y" translatable="false">Y</string>
     <string name="adjust_width">W</string>
@@ -297,6 +290,10 @@
     <plurals name="adjust_shrink">
         <item quantity="one">Shrink by %1$d pixel</item>
         <item quantity="other">Shrink by %1$d pixels</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Grow or shrink step, %1$d pixel, edit</item>
+        <item quantity="other">Grow or shrink step, %1$d pixels, edit</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">%1$d selected</item>

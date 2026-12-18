@@ -23,6 +23,7 @@ import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
@@ -171,6 +172,30 @@ class EditorToolTest {
         preview.assertDoesNotExist()
         toolState.cancelStroke()
         preview.assertExists()
+    }
+
+    @Test
+    fun theSizePreviewShowsWithNoToolPicked() {
+        val state =
+            EditorFixtures.ready(
+                EditorFixtures.idleHistory,
+                tool = EditorTool.None,
+                sheet = EditorSheet.Style,
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
+            )
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                EditorScreen(
+                    state = state,
+                    images = null,
+                    comparing = false,
+                    viewState = CanvasViewState(),
+                    actions = EditorActions(),
+                    toolState = toolState,
+                )
+            }
+        }
+        compose.onNodeWithTag(BRUSH_SIZE_PREVIEW).assertExists()
     }
 
     @Test

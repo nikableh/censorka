@@ -11,7 +11,7 @@ import moe.nikableh.censorka.ui.message.UserMessage
 
 /**
  * The editor screen. It always loads from the autosaved draft, so opening an image and restoring after a kill are
- * the same path. The view (pan, zoom, view rotation), the loupe, hold to compare, the ruler position and any gesture
+ * the same path. The view (pan, zoom, view rotation), the loupe, compare, the ruler position and any gesture
  * in progress are Compose state in the app and are not here.
  */
 sealed interface EditorUiState {
@@ -126,6 +126,12 @@ sealed interface EditorDialog {
 
     /** Frame 37. */
     data class RulerAngle(
+        override val text: String,
+        override val confirm: Availability,
+    ) : TextDialog
+
+    /** Opened from the step between Shrink and Grow in frame 19's adjust panel. */
+    data class GrowStep(
         override val text: String,
         override val confirm: Availability,
     ) : TextDialog

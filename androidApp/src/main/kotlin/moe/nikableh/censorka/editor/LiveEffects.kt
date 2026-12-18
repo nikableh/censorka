@@ -317,4 +317,6 @@ internal fun LivePaint.resolveForLoupe(points: List<Point>): StrokePaint =
     }
 
 private const val OPAQUE = 0xFF000000.toInt()
+
+// 64 points, as many as a stroke's median takes
 private const val SAMPLE_GRID = 8

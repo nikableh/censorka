@@ -72,14 +72,12 @@
     <string name="editor_undo">Опозови</string>
     <string name="editor_redo">Понови</string>
     <string name="editor_original">Оригинал</string>
-    <string name="editor_view_hint">Превуците да померите, држите да видите оригинал</string>
+    <string name="editor_original_shown">Приказан оригинал</string>
     <string name="editor_pointer_hint">Додирните слој да га изаберете</string>
     <string name="editor_layers">Слојеви: %1$d</string>
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
     <string name="editor_snap">Привлачење</string>
-    <string name="editor_snap_layers">Слојеви</string>
-    <string name="editor_snap_options">Опције привлачења</string>
     <string name="editor_snap_step">Корак</string>
     <string name="editor_tool_brush">Четкица</string>
     <string name="editor_tool_select">Избор</string>
@@ -131,12 +129,6 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Провера слојева шаблона</string>
     <string name="history_show_hidden">Приказ скривених слојева</string>
-    <string name="history_select">Избор</string>
-    <string name="history_select_add">Додавање избору</string>
-    <string name="history_select_subtract">Одузимање од избора</string>
-    <string name="history_move_selection">Померање избора</string>
-    <string name="history_resize_selection">Величина избора</string>
-    <string name="history_deselect">Поништавање избора</string>
     <string name="close_title">Затворити без извоза?</string>
     <string name="close_body_empty">Измене ће бити изгубљене. Оригинална слика се не мења.</string>
     <string name="close_keep">Настави уређивање</string>
@@ -155,10 +147,10 @@
     <string name="reason_layer_out_of_range">Слој би изашао из дозвољеног опсега</string>
     <string name="reason_layer_is_not_a_stroke">Само потези имају ширину</string>
     <string name="reason_stroke_has_no_direction">Потез нема смер</string>
-    <string name="reason_no_selection">Прво нацртајте избор</string>
     <string name="reason_no_layers_checked">Прво означите слој</string>
     <string name="reason_layer_locked">Слој је закључан</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
+    <string name="reason_grow_step_invalid">Унесите цео број од 1 до 999</string>
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
@@ -238,9 +230,6 @@
     <string name="ruler_angle_field">Угао</string>
     <string name="ruler_angle_supporting">У односу на слику, од 0 до 359</string>
     <string name="action_set">Постави</string>
-    <string name="selection_deselect">Поништи избор</string>
-    <string name="selection_fill">Попуни</string>
-    <string name="selection_fill_description">Попуни: %1$s</string>
     <string name="layer_change_style">Промени стил</string>
     <string name="layer_adjust">Положај, величина и провидност у уређивачу</string>
     <string name="layer_duplicate">Дуплирај</string>
@@ -254,6 +243,9 @@
     <string name="adjust_down">Помери доле за 1 пиксел</string>
     <string name="adjust_right">Помери десно за 1 пиксел</string>
     <string name="adjust_grow_or_shrink">Повећај или смањи</string>
+    <string name="grow_step_title">Корак повећања или смањења</string>
+    <string name="grow_step_field">Корак</string>
+    <string name="grow_step_supporting">Пиксела по додиру, од 1 до 999</string>
     <string name="adjust_width">Ш</string>
     <string name="adjust_height">В</string>
     <string name="preview_opacity">Провидност у уређивачу</string>
@@ -286,6 +278,11 @@
         <item quantity="one">Смањи за %1$d пиксел</item>
         <item quantity="few">Смањи за %1$d пиксела</item>
         <item quantity="other">Смањи за %1$d пиксела</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Корак повећања или смањења: %1$d пиксел, измени</item>
+        <item quantity="few">Корак повећања или смањења: %1$d пиксела, измени</item>
+        <item quantity="other">Корак повећања или смањења: %1$d пиксела, измени</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Изабран %1$d</item>

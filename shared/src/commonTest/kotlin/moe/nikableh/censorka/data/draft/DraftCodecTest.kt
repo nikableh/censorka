@@ -45,32 +45,29 @@ class DraftCodecTest {
     // Version 7 adds whether the ruler drew a stroke and whether a rectangle or ellipse is square
     private val encodedV7Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v7-encoded.json".toPath()) { readUtf8() }
 
-    // Version 8 adds the live selection to each step and its labels
-    private val encodedV8Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v8-encoded.json".toPath()) { readUtf8() }
+    // Version 9 drops the live selection version 8 kept in each step and its labels, so it is the version 7 bytes
+    private val encodedV9Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v9-encoded.json".toPath()) { readUtf8() }
 
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV8Fixture, DraftCodec.encode(DraftFixtures.v8))
+        assertEquals(encodedV9Fixture, DraftCodec.encode(DraftFixtures.v3))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
-        assertEquals(DraftFixtures.v8, DraftCodec.decode(encodedV8Fixture))
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV9Fixture))
     }
 
     @Test
-    fun aVersion7DraftReadsWithNoLiveSelection() {
+    fun aVersion7DraftReads() {
         assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV7Fixture))
     }
 
     @Test
-    fun aSelectionThatStartsWithSubtractIsRefused() {
-        val text =
-            encodedV8Fixture.replace(
-                """"selection":[{"op":"add","primitive":{"type":"lasso"""",
-                """"selection":[{"op":"subtract","primitive":{"type":"lasso"""",
-            )
-        assertNotEquals(encodedV8Fixture, text)
+    fun aLiveSelectionStepOfVersion8IsDamaged() {
+        val version8 = encodedV7Fixture.replace(""""formatVersion":7""", """"formatVersion":8""")
+        val text = version8.replace(""""label":{"type":"crop"}""", """"label":{"type":"deselect"}""")
+        assertNotEquals(version8, text)
         assertNull(DraftCodec.decode(text))
     }
 

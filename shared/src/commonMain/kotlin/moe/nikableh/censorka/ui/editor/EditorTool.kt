@@ -1,8 +1,8 @@
 package moe.nikableh.censorka.ui.editor
 
 /**
- * The exclusive tools of frame 2's toolbar. One finger uses the current tool, and with [None] it pans the view and
- * holds to compare. The ruler is a toggle that works beside any tool ([RulerState.isOn]), and crop and straighten is a
+ * The exclusive tools of frame 2's toolbar. One finger uses the current tool, and with [None] it pans the view while
+ * the options row offers the Original button. The ruler is a toggle that works beside any tool ([RulerState.isOn]), and crop and straighten is a
  * session of its own ([CropState]), so neither is here.
  */
 enum class EditorTool {

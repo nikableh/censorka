@@ -306,6 +306,53 @@ class EditorLayersTest {
         }
 
     @Test
+    fun aTypedGrowStepIsCheckedAndGrowsAndShrinksTheOpenImage() =
+        runTest(dispatcher) {
+            val editor = editor(transform = ImageTransform(crop = Rect(100f, 100f, 900f, 700f)))
+            select(editor, three)
+            editor.viewModel.onLayerAdjustClicked()
+            advanceUntilIdle()
+            assertEquals(LayerSelection.DEFAULT_GROW_STEP, editor.selected()!!.growStep)
+
+            editor.viewModel.onGrowStepClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.GrowStep("2", Availability.Available), editor.ready().dialog)
+            listOf("", " ", "0", "1000", "abc", "2.5").forEach { text ->
+                editor.viewModel.onDialogTextChanged(text)
+                editor.viewModel.onDialogConfirmed()
+                advanceUntilIdle()
+                val dialog = assertIs<EditorDialog.GrowStep>(editor.ready().dialog, text)
+                assertEquals(Availability.Unavailable(UnavailableReason.GrowStepInvalid), dialog.confirm, text)
+            }
+            listOf("1", "999", " 12 ").forEach { text ->
+                editor.viewModel.onDialogTextChanged(text)
+                advanceUntilIdle()
+                assertEquals(EditorDialog.GrowStep(text, Availability.Available), editor.ready().dialog)
+            }
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+            assertNull(editor.ready().dialog)
+            assertEquals(12, editor.selected()!!.growStep)
+            // The step is view state, so setting it records no step and writes no draft
+            assertEquals(0, editor.drafts.saved.size)
+
+            editor.viewModel.onLayerGrowClicked()
+            advanceUntilIdle()
+            assertClose(Rect(88f, 8f, 172f, 72f), editor.selected()!!.box!!)
+            assertEquals(HistoryLabel.Resize(editor.layer(three).ref), editor.lastLabel())
+            editor.viewModel.onLayerShrinkClicked()
+            advanceUntilIdle()
+            assertClose(Rect(100f, 20f, 160f, 60f), editor.selected()!!.box!!)
+
+            // Another layer keeps the typed step, and the dialog opens on it
+            select(editor, two)
+            assertEquals(12, editor.selected()!!.growStep)
+            editor.viewModel.onGrowStepClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.GrowStep("12", Availability.Available), editor.ready().dialog)
+        }
+
+    @Test
     fun shrinkStopsAtTheFloorWithItsReason() =
         runTest(dispatcher) {
             val tiny = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(10f, 10f, 11f, 11f))))

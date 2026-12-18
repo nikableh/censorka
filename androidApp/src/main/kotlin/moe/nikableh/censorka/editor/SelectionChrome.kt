@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,17 +13,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
@@ -30,9 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipState
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -57,7 +64,6 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -71,23 +77,50 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.LayerSelection
-import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
-/** A row of options above the toolbar that scrolls sideways when a long language does not fit. */
+/**
+ * A row of options above the toolbar that scrolls sideways when a long language does not fit. An [end] control stays
+ * at the right end outside the scroll, so a long row stops short of it instead of running under it.
+ */
 @Composable
 fun OptionsRow(
     modifier: Modifier = Modifier,
     gap: Dp = Spacing.s8,
+    end: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    OptionsPlace(modifier, end) { padding ->
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) { content() }
+    }
+}
+
+/**
+ * The options row's place: [content] centred in the room left of [end], given the screen margins as its padding so a
+ * scrolling row can run to the edge.
+ */
+@Composable
+fun OptionsPlace(
+    modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = if (end != null) Layout.screenMargin else Spacing.s0),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            content(PaddingValues(start = Layout.screenMargin, end = if (end != null) Spacing.s0 else Layout.screenMargin))
+        }
+        if (end != null) {
+            Spacer(Modifier.width(Spacing.s8))
+            end()
+        }
     }
 }
 
@@ -101,8 +134,9 @@ fun SelectShapeRow(
     squareForms: Set<SelectionShape>,
     onSelect: (SelectionShape) -> Unit,
     modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
 ) {
-    OptionsRow(modifier) { ShapeSegments(shape, squareForms, onSelect) }
+    OptionsRow(modifier, end = end) { ShapeSegments(shape, squareForms, onSelect) }
 }
 
 @Composable
@@ -121,7 +155,6 @@ private fun ShapeSegments(
                 selected = on,
                 shape = segmentShape(index, shapes.lastIndex, on),
                 description = name,
-                floating = true,
                 onClick = { onSelect(option) },
             ) {
                 FormSwitch(second = square, twoForms = option.hasSquareForm) { form ->
@@ -134,130 +167,52 @@ private fun ShapeSegments(
 }
 
 /**
- * Frame 9 while a live selection exists: only its own controls, Fill and Deselect. The shape chips come back once it
- * is gone, so a drag outside it draws a new selection in the shape picked before.
+ * `components.segmented` at the options row's height. Frame 8 draws the shape buttons floating over the photo with a
+ * hairline.
  */
-@Composable
-fun SelectEditRow(
-    selection: SelectionState,
-    newLayerStyle: RedactionStyle,
-    onFillClick: () -> Unit,
-    onDeselectClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OptionsRow(modifier) {
-        FillButton(newLayerStyle, selection.fill, onFillClick)
-        RowIconButton(R.drawable.ic_close, stringResource(R.string.selection_deselect), onDeselectClick)
-    }
-}
-
-/** `components.button` in the tertiary colour of the style button, with the style's swatch. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FillButton(
-    style: RedactionStyle,
-    availability: Availability,
-    onClick: () -> Unit,
-) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    ReasonTooltip(reason) { showReason ->
-        val description = stringResource(R.string.selection_fill_description, style.text())
-        Surface(
-            onClick = if (reason == null) onClick else showReason,
-            modifier =
-                Modifier.minimumInteractiveComponentSize().height(Sizes.control).semantics {
-                    contentDescription = description
-                    if (reason != null) stateDescription = reason
-                },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.tertiary,
-            contentColor = if (reason == null) MaterialTheme.colorScheme.onTertiary else CensorkaTheme.colors.onSurfaceDisabled,
-        ) {
-            Row(
-                modifier = Modifier.padding(start = Spacing.s14, end = Spacing.s20),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-            ) {
-                val glyph =
-                    when (style) {
-                        is RedactionStyle.Solid -> Color(OPAQUE or style.rgb)
-                        else -> MaterialTheme.colorScheme.onTertiary
-                    }
-                Box(Modifier.size(IconSizes.small).background(glyph, RoundedCornerShape(IconSizes.small / 4)))
-                Text(text = stringResource(R.string.selection_fill), style = MaterialTheme.typography.labelLargeEmphasized)
-            }
-        }
-    }
-}
-
-/**
- * `components.segmented` at the options row's height. Frame 8 draws the shape buttons [floating] over the photo with a
- * hairline, frame 9 the combine buttons on the plain container.
- */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OptionSegment(
     selected: Boolean,
     shape: Shape,
     description: String,
     onClick: () -> Unit,
-    floating: Boolean = false,
-    availability: Availability = Availability.Available,
     content: @Composable () -> Unit,
 ) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
     // The floating look is the light theme's edge. In dark the plain container stands off the photo by colour
-    val edge = floating && !CensorkaTheme.colors.isDark
-    ReasonTooltip(reason) { showReason ->
-        val container =
-            when {
-                selected -> MaterialTheme.colorScheme.primary
-                edge -> CensorkaTheme.colors.floatingSurface
-                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-            }
-        val contentColor =
-            when {
-                reason != null -> CensorkaTheme.colors.onSurfaceDisabled
-                selected -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.onSurface
-            }
-        Row(
-            modifier =
-                Modifier
-                    .minimumInteractiveComponentSize()
-                    .height(Sizes.control)
-                    .clip(shape)
-                    .background(container)
-                    .then(
-                        if (edge &&
-                            !selected
-                        ) {
-                            Modifier.border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, shape)
-                        } else {
-                            Modifier
-                        },
-                    ).combinedClickable(
-                        role = Role.RadioButton,
-                        onClick =
-                            if (reason ==
-                                null
-                            ) {
-                                onClick
-                            } else {
-                                showReason
-                            },
-                        onLongClick = reason?.let { showReason },
-                    ).semantics {
-                        contentDescription = description
-                        this.selected = selected
-                        if (reason != null) stateDescription = reason
-                    }.padding(horizontal = Spacing.s14),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+    val edge = !CensorkaTheme.colors.isDark
+    val container =
+        when {
+            selected -> MaterialTheme.colorScheme.primary
+            edge -> CensorkaTheme.colors.floatingSurface
+            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+    Row(
+        modifier =
+            Modifier
+                .minimumInteractiveComponentSize()
+                .height(Sizes.control)
+                .clip(shape)
+                .background(container)
+                .then(
+                    if (edge &&
+                        !selected
+                    ) {
+                        Modifier.border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, shape)
+                    } else {
+                        Modifier
+                    },
+                ).clickable(role = Role.RadioButton, onClick = onClick)
+                .semantics {
+                    contentDescription = description
+                    this.selected = selected
+                }.padding(horizontal = Spacing.s14),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides contentColor) {
-                content()
-            }
+            content()
         }
     }
 }
@@ -277,7 +232,7 @@ private fun segmentShape(
     }
 }
 
-/** A plain tooltip below its anchor that shows an unavailable control's reason, as frame 2 draws on Redo. */
+/** A plain tooltip above its anchor that shows an unavailable control's reason, as frame 2 draws on Redo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReasonTooltip(
@@ -287,6 +242,20 @@ fun ReasonTooltip(
 ) {
     val tooltip = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
+    ReasonTooltipBox(reason, tooltip, modifier) {
+        Box(Modifier.reasonOnHover(tooltip, reason != null)) { content { scope.launch { tooltip.show() } } }
+    }
+}
+
+/** The tooltip of [ReasonTooltip], centred above [content] and shown through [state]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReasonTooltipBox(
+    reason: String?,
+    state: TooltipState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above, Spacing.s6),
         tooltip = {
@@ -298,10 +267,11 @@ fun ReasonTooltip(
                 ) { Text(text = reason, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        state = tooltip,
+        state = state,
         modifier = modifier,
         enableUserInput = false,
-    ) { Box(Modifier.reasonOnHover(tooltip, reason != null)) { content { scope.launch { tooltip.show() } } } }
+        content = content,
+    )
 }
 
 /** What the layer row and the adjust panel call. */
@@ -315,6 +285,8 @@ data class LayerOptionsActions(
     val onNudge: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
+    /** The step between Shrink and Grow opens the grow step dialog. */
+    val onGrowStepClick: () -> Unit = {},
     /** The preview opacity slider moved. */
     val onOpacityChange: (Float) -> Unit = {},
     val onOpacityRelease: () -> Unit = {},
@@ -322,8 +294,10 @@ data class LayerOptionsActions(
 
 /**
  * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, duplicate, hide and delete.
- * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it over the name.
+ * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it centred over
+ * the row.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LayerOptionsRow(
     selection: LayerSelection,
@@ -331,17 +305,23 @@ fun LayerOptionsRow(
     modifier: Modifier = Modifier,
     lockedDrag: Boolean = false,
     onLockedDragShow: () -> Unit = {},
+    end: (@Composable () -> Unit)? = null,
 ) {
     val layer = selection.layer ?: return
-    OptionsRow(modifier, gap = Spacing.s2) {
-        ReasonTooltip((selection.edit as? Availability.Unavailable)?.reason?.text()) { showReason ->
-            val currentOnShown by rememberUpdatedState(onLockedDragShow)
-            LaunchedEffect(lockedDrag) {
-                if (lockedDrag) {
-                    showReason()
-                    currentOnShown()
-                }
-            }
+    val lockReason = (selection.edit as? Availability.Unavailable)?.reason?.text()
+    val tooltip = rememberTooltipState(isPersistent = false)
+    val scope = rememberCoroutineScope()
+    val currentOnShown by rememberUpdatedState(onLockedDragShow)
+    LaunchedEffect(lockedDrag) {
+        if (lockedDrag) {
+            // Outside this effect, which restarts once the drag is marked shown
+            scope.launch { tooltip.show() }
+            currentOnShown()
+        }
+    }
+    // Anchored to the whole row, so the reason sits over its middle and not clamped to the screen edge over the pill
+    ReasonTooltipBox(lockReason, tooltip, modifier) {
+        OptionsRow(gap = Spacing.s2, end = end) {
             Column(
                 modifier =
                     Modifier
@@ -349,6 +329,7 @@ fun LayerOptionsRow(
                         .widthIn(max = OneOffSizes.layerPillMaxWidth)
                         .heightIn(min = Sizes.control)
                         .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
+                        .reasonOnHover(tooltip, lockReason != null)
                         .padding(horizontal = Spacing.s14),
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -368,21 +349,31 @@ fun LayerOptionsRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            RowIconButton(
+                R.drawable.ic_drop,
+                stringResource(R.string.layer_change_style),
+                actions.onStyleClick,
+                availability = selection.edit,
+            )
+            RowIconButton(
+                R.drawable.ic_adjust,
+                stringResource(R.string.layer_adjust),
+                actions.onAdjustClick,
+                pressed = selection.adjustOpen,
+            )
+            RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
+            if (layer.hidden) {
+                RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)
+            } else {
+                RowIconButton(R.drawable.ic_visibility, stringResource(R.string.layer_hide), actions.onHiddenToggle)
+            }
+            RowIconButton(
+                R.drawable.ic_delete,
+                stringResource(R.string.layer_delete),
+                actions.onDeleteClick,
+                availability = selection.delete,
+            )
         }
-        RowIconButton(R.drawable.ic_drop, stringResource(R.string.layer_change_style), actions.onStyleClick, availability = selection.edit)
-        RowIconButton(
-            R.drawable.ic_adjust,
-            stringResource(R.string.layer_adjust),
-            actions.onAdjustClick,
-            pressed = selection.adjustOpen,
-        )
-        RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
-        if (layer.hidden) {
-            RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)
-        } else {
-            RowIconButton(R.drawable.ic_visibility, stringResource(R.string.layer_hide), actions.onHiddenToggle)
-        }
-        RowIconButton(R.drawable.ic_delete, stringResource(R.string.layer_delete), actions.onDeleteClick, availability = selection.delete)
     }
 }
 
@@ -564,18 +555,30 @@ private fun GrowStepper(
     selection: LayerSelection,
     actions: LayerOptionsActions,
 ) {
-    val step = LayerSelection.GROW_STEP.roundToInt()
+    val step = selection.growStep
+    val stepLabel = pluralStringResource(R.plurals.adjust_grow_step, step, step)
     Row(
         modifier = Modifier.height(Sizes.control).background(MaterialTheme.colorScheme.surfaceContainerHighest, CensorkaTheme.extras.chip),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepperKey(R.drawable.ic_remove, pluralStringResource(R.plurals.adjust_shrink, step, step), selection.shrink, actions.onShrinkClick)
-        Text(
-            text = stringResource(R.string.editor_pixels, step),
-            style = CensorkaTheme.extras.monoMedium,
-            modifier = Modifier.widthIn(min = Sizes.controlLarge),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        Box(
+            modifier =
+                Modifier
+                    .height(Sizes.control)
+                    .widthIn(min = Sizes.controlLarge)
+                    .clip(CensorkaTheme.extras.chip)
+                    .clickable(role = Role.Button, onClick = actions.onGrowStepClick)
+                    .semantics { contentDescription = stepLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.editor_pixels, step),
+                style = CensorkaTheme.extras.monoMedium,
+                modifier = Modifier.padding(horizontal = Spacing.s6).clearAndSetSemantics {},
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
         StepperKey(R.drawable.ic_add, pluralStringResource(R.plurals.adjust_grow, step, step), selection.grow, actions.onGrowClick)
     }
 }
@@ -686,5 +689,4 @@ fun SelectionShape.icon(square: Boolean = false): Int =
         SelectionShape.Polygon -> R.drawable.ic_shape_polygon
     }
 
-private const val OPAQUE = 0xFF000000.toInt()
 private const val PERCENT = 100

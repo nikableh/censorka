@@ -83,10 +83,10 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerOutOfRange -> R.string.reason_layer_out_of_range
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
             UnavailableReason.StrokeHasNoDirection -> R.string.reason_stroke_has_no_direction
-            UnavailableReason.NoSelection -> R.string.reason_no_selection
             UnavailableReason.NoLayersChecked -> R.string.reason_no_layers_checked
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
             UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid
+            UnavailableReason.GrowStepInvalid -> R.string.reason_grow_step_invalid
             UnavailableReason.MatchAnglePointsTooClose -> R.string.reason_match_angle_too_close
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
             UnavailableReason.ImageOpening -> R.string.reason_image_opening

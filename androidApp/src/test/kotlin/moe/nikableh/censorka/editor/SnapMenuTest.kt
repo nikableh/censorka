@@ -8,10 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Snap chip opens one menu with the Layers switch, and with the ruler on a Step row that leads to the steps. */
+/** The Snap button toggles snap to layers, and the ruler menu's Step row leads to the angle steps. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -38,56 +36,43 @@ class SnapMenuTest {
     private var snapToLayers by mutableStateOf(false)
     private val steps = mutableListOf<Int?>()
 
-    private fun show(ruler: RulerOptions?) {
+    private fun show(snapStep: Int?) {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     BrushOptionsRow(
                         snapToLayers = snapToLayers,
                         onSnapToLayersClick = { snapToLayers = !snapToLayers },
-                        ruler = ruler,
-                        rulerActions = RulerActions(onSnapStepSelect = { steps += it }),
+                        end = { RulerMenuButton(snapStep, RulerActions(onSnapStepSelect = { steps += it })) },
                     )
                 }
             }
         }
     }
 
-    private fun openMenu() {
-        compose.onNodeWithContentDescription(text(R.string.editor_snap_options)).performClick()
+    @Test
+    fun theSnapButtonTogglesSnapToLayers() {
+        show(snapStep = 15)
+        val snap = compose.onNodeWithText(text(R.string.editor_snap))
+        // A ruler step does not light the button, which is about layers alone
+        snap.assertIsOff()
+        snap.performClick()
         compose.waitForIdle()
-    }
-
-    @Test
-    fun theSwitchTogglesSnapToLayersAndTheMenuStaysOpen() {
-        show(ruler = null)
-        compose.onNodeWithContentDescription(text(R.string.editor_snap_options)).assertIsNotSelected()
-        openMenu()
-        val layers = compose.onNodeWithText(text(R.string.editor_snap_layers))
-        layers.assertIsOff()
-        layers.performClick()
+        snap.assertIsOn()
+        snap.performClick()
         compose.waitForIdle()
-        layers.assertIsOn()
-        compose.onNodeWithContentDescription(text(R.string.editor_snap_options)).assertIsSelected()
+        snap.assertIsOff()
     }
 
     @Test
-    fun withTheRulerOffTheMenuHasNoStepRow() {
-        show(ruler = null)
-        openMenu()
-        compose.onNodeWithText(text(R.string.editor_snap_layers)).assertExists()
-        compose.onNodeWithText(text(R.string.editor_snap_step)).assertDoesNotExist()
-    }
-
-    @Test
-    fun withTheRulerOnTheStepRowLeadsToTheSteps() {
-        show(ruler = RulerOptions(snapStep = 15))
-        compose.onNodeWithContentDescription(text(R.string.editor_snap_options)).assertIsSelected()
-        openMenu()
+    fun theRulerMenuStepRowLeadsToTheSteps() {
+        show(snapStep = 15)
+        compose.onNodeWithContentDescription(text(R.string.ruler_actions)).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("15°").assertExists()
         compose.onNodeWithText(text(R.string.editor_snap_step)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.editor_snap_layers)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.ruler_type_angle)).assertDoesNotExist()
         compose.onNodeWithText("45°").performClick()
         compose.waitForIdle()
         assertEquals(listOf<Int?>(45), steps)
@@ -95,9 +80,19 @@ class SnapMenuTest {
     }
 
     @Test
-    fun withTheRulerOnAndBothOffTheChipIsNotSelected() {
-        show(ruler = RulerOptions(snapStep = null))
-        compose.onNodeWithContentDescription(text(R.string.editor_snap_options)).assertIsNotSelected()
+    fun theRulerMenuOpensOnItsActionsAgain() {
+        show(snapStep = null)
+        val button = compose.onNodeWithContentDescription(text(R.string.ruler_actions))
+        button.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.editor_snap_step)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.snap_off)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<Int?>(null), steps)
+        button.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.ruler_type_angle)).assertExists()
     }
 
     private fun text(id: Int): String = ApplicationProvider.getApplicationContext<Context>().getString(id)

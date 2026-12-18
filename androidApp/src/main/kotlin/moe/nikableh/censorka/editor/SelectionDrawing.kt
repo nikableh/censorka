@@ -97,40 +97,21 @@ private fun polygonPath(points: List<Point>): Path =
 fun Matrix.map(point: Point): Offset = map(Offset(point.x, point.y))
 
 /**
- * Frame 9's live selection: lime at a quarter inside, then a white dashed line on an ink keyline. [path] is in source
- * pixels and [sourceToScreen] maps it, so the lines keep their width at any zoom.
+ * Frame 8's edge of an area being drawn: a white dashed line on an ink keyline. [path] is in source pixels and
+ * [sourceToScreen] maps it, so the lines keep their width at any zoom.
  */
-fun DrawScope.drawSelectionOutline(
+fun DrawScope.drawAreaOutline(
     path: Path,
     sourceToScreen: Matrix,
-    filled: Boolean = true,
 ) {
     val overlay = OverlayColors
-    // addPath copies the outlines but not the fill type, and a region with a hole may need even-odd
-    val screen =
-        Path().apply {
-            addPath(path)
-            fillType = path.fillType
-            transform(sourceToScreen)
-        }
-    if (filled) drawPath(screen, overlay.accentFill)
+    val screen = Path().apply { addPath(path) }.also { it.transform(sourceToScreen) }
     drawPath(screen, overlay.ink, style = Stroke(Strokes.thick.toPx() + Strokes.hairline.toPx()))
     drawPath(
         screen,
         overlay.paper,
         style = Stroke(Strokes.overlayKeyline.toPx(), pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap)),
     )
-}
-
-/** Frame 9's handles: a lime knob at each corner and a small white one in the middle of each side. */
-fun DrawScope.drawSelectionHandles(
-    corners: List<Offset>,
-    sides: List<Offset>,
-) {
-    val overlay = OverlayColors
-    val keyline = Strokes.regular.toPx()
-    sides.forEach { knob(it, ComponentSizes.editHandleSide.toPx() / 2, overlay.paper, keyline) }
-    corners.forEach { knob(it, ComponentSizes.editHandleCorner.toPx() / 2, overlay.accent, keyline) }
 }
 
 /**
@@ -249,12 +230,7 @@ fun DrawScope.drawLiveLayer(
     outputSize: ImageSize,
     outputToScreen: Matrix,
 ) {
-    val image =
-        Path()
-            .apply {
-                addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-            }.also { it.transform(outputToScreen) }
-    clipPath(image) {
+    clipPath(imageOutline(outputSize, outputToScreen)) {
         when (shape) {
             is LayerShape.Stroke -> {
                 drawStroke(
@@ -273,6 +249,30 @@ fun DrawScope.drawLiveLayer(
         }
     }
 }
+
+/**
+ * A new area at [area] in source pixels, in [paint] as a stroke in progress shows it, inside the image, since the
+ * renderer draws nothing outside it.
+ */
+fun DrawScope.drawLiveArea(
+    area: RegionPrimitive,
+    paint: StrokePaint,
+    sourceToScreen: Matrix,
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+) = clipPath(imageOutline(outputSize, outputToScreen)) {
+    drawPainted(area.path(), Fill, paint, sourceToScreen, outputSize, outputToScreen)
+}
+
+/** The image's edge on screen. */
+private fun imageOutline(
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+): Path =
+    Path()
+        .apply {
+            addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
+        }.also { it.transform(outputToScreen) }
 
 private fun DrawScope.knob(
     centre: Offset,

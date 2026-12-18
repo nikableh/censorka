@@ -18,7 +18,7 @@ class PreviewImages(
 
 /**
  * Renders [document]'s visible layers over a copy of [base], the decoded source, and puts both through the image
- * transform. [base] is never written, so hold to compare can draw it as it came from the decoder.
+ * transform. [base] is never written, so compare can draw it as it came from the decoder.
  */
 suspend fun RedactionRenderer.renderPreview(
     document: Document,
