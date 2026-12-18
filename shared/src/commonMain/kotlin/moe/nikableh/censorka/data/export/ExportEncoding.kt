@@ -30,7 +30,8 @@ sealed interface Encoded {
  * the export preview all come here, so the preview shows exactly the file a save writes.
  *
  * One encode runs at a time. A flatten holds the whole image at full size, and two at once would run out of memory
- * where one alone fits.
+ * where one alone fits. A request for a document, format and quality that a file in the cache already holds gets a
+ * copy of that file without the wait, so Save copy after the preview has encoded the same choices is a file copy.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -42,20 +43,48 @@ class ExportEncoding(
 ) {
     private val lock = Mutex()
 
+    /** The latest files encoded, newest first. A file deleted since fails its copy and drops out. */
+    private val made = mutableListOf<Made>()
+    private val madeLock = Mutex()
+
     suspend fun encode(
         document: Document,
         format: ExportFormat,
         quality: Int,
         fileName: String,
-    ): Encoded =
-        lock.withLock {
+    ): Encoded {
+        val key = Key(document, format, quality)
+        copyOf(key, fileName)?.let { return it }
+        return lock.withLock {
+            copyOf(key, fileName)?.let { return@withLock it }
             val path = cache.newFile(fileName) ?: return@withLock Encoded.Failed(ExportFailure.WriteFailed)
             try {
-                encodeTo(path, document, format, quality).also { if (it is Encoded.Failed) cache.delete(path) }
+                encodeTo(path, document, format, quality).also { encoded ->
+                    if (encoded is Encoded.File) remember(Made(key, encoded)) else cache.delete(path)
+                }
             } catch (e: CancellationException) {
                 withContext(NonCancellable) { cache.delete(path) }
                 throw e
             }
+        }
+    }
+
+    private suspend fun copyOf(
+        key: Key,
+        fileName: String,
+    ): Encoded.File? {
+        val source = madeLock.withLock { made.firstOrNull { it.key == key } } ?: return null
+        val path = cache.newFile(fileName) ?: return null
+        if (cache.copy(source.file.path, path)) return source.file.copy(path = path)
+        cache.delete(path)
+        madeLock.withLock { made.remove(source) }
+        return null
+    }
+
+    private suspend fun remember(file: Made) =
+        madeLock.withLock {
+            made.add(0, file)
+            while (made.size > KEPT) made.removeAt(made.lastIndex)
         }
 
     private suspend fun encodeTo(
@@ -78,4 +107,20 @@ class ExportEncoding(
                 }
             }
         }
+
+    private data class Key(
+        val document: Document,
+        val format: ExportFormat,
+        val quality: Int,
+    )
+
+    private data class Made(
+        val key: Key,
+        val file: Encoded.File,
+    )
+
+    private companion object {
+        /** The preview's two files and a save's, with room for one more. */
+        const val KEPT = 4
+    }
 }

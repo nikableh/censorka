@@ -19,6 +19,12 @@ interface ExportCache {
     /** A path for a new file of [fileName] in an empty folder of its own. Null when the folder could not be made. */
     suspend fun newFile(fileName: String): String?
 
+    /** Copies [from] to [to], a path from [newFile]. False when [from] is gone or the copy failed. */
+    suspend fun copy(
+        from: String,
+        to: String,
+    ): Boolean
+
     /** Deletes a file from [newFile] and its folder. Does nothing for a path that is already gone. */
     suspend fun delete(path: String)
 
@@ -43,6 +49,19 @@ class FileExportCache(
                 (folder / fileName).toString()
             } catch (e: IOException) {
                 null
+            }
+        }
+
+    override suspend fun copy(
+        from: String,
+        to: String,
+    ): Boolean =
+        withContext(dispatchers.io) {
+            try {
+                fileSystem.copy(from.toPath(), to.toPath())
+                true
+            } catch (e: IOException) {
+                false
             }
         }
 

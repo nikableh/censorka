@@ -64,7 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.editor.ReasonText
+import moe.nikableh.censorka.editor.ReasonTooltip
 import moe.nikableh.censorka.editor.SegmentedRow
 import moe.nikableh.censorka.editor.SheetSlider
 import moe.nikableh.censorka.editor.ValueLabel
@@ -481,7 +481,10 @@ private fun RemovedItem(
     }
 }
 
-/** Save copy, then Share and Copy. A reason shows under them whenever they cannot run. */
+/**
+ * Save copy, then Share and Copy. One that cannot run draws greyed and shows its reason in a tooltip on tap, so the row
+ * keeps its height while an export runs.
+ */
 @Composable
 private fun ExportActionRow(
     state: ExportUiState.Ready,
@@ -494,12 +497,11 @@ private fun ExportActionRow(
                 .windowInsetsPadding(
                     WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
                 ).padding(horizontal = Layout.screenMargin),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s8),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             SaveButton(
                 text = stringResource(R.string.export_save_copy),
-                enabled = state.save.isAvailable,
+                availability = state.save,
                 working = state.working == ExportWork.Saving,
                 onClick = actions.onSaveClick,
                 modifier = Modifier.weight(1f),
@@ -507,25 +509,18 @@ private fun ExportActionRow(
             SquareAction(
                 icon = R.drawable.ic_share,
                 label = stringResource(R.string.export_share),
-                enabled = state.share.isAvailable,
+                availability = state.share,
                 working = state.working == ExportWork.Sharing,
                 onClick = actions.onShareClick,
             )
             SquareAction(
                 icon = R.drawable.ic_content_copy,
                 label = stringResource(R.string.export_copy),
-                enabled = state.copy.isAvailable,
+                availability = state.copy,
                 working = state.working == ExportWork.Copying,
                 onClick = actions.onCopyClick,
             )
         }
-        val refused =
-            listOf(
-                state.save,
-                state.share,
-                state.copy,
-            ).firstOrNull { it is Availability.Unavailable } as? Availability.Unavailable
-        if (refused != null) ReasonText(text = refused.reason.text())
     }
 }
 
@@ -533,29 +528,40 @@ private fun ExportActionRow(
 @Composable
 private fun SaveButton(
     text: String,
-    enabled: Boolean,
+    availability: Availability,
     working: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = Sizes.row),
-        enabled = enabled,
-        shape = CircleShape,
-        contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
-    ) {
-        if (working) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(IconSizes.large),
-                color = LocalContentColor.current,
-                strokeWidth = Strokes.regular,
-            )
-        } else {
-            Icon(painterResource(R.drawable.ic_download), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+    val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    // Enabled to the touch either way, so a tap on a refused one can say why
+    val colors =
+        ButtonDefaults.buttonColors().let {
+            if (reason == null) it else it.copy(containerColor = it.disabledContainerColor, contentColor = it.disabledContentColor)
         }
-        Spacer(Modifier.width(Spacing.s8))
-        Text(text = text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // The tooltip's box takes no width from the row, so the weight sits on a box of its own
+    Box(modifier) {
+        ReasonTooltip(reason, Modifier.fillMaxWidth()) { showReason ->
+            Button(
+                onClick = if (reason == null) onClick else showReason,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.row).refusedBy(reason),
+                colors = colors,
+                shape = CircleShape,
+                contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
+            ) {
+                if (working) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(IconSizes.large),
+                        color = LocalContentColor.current,
+                        strokeWidth = Strokes.regular,
+                    )
+                } else {
+                    Icon(painterResource(R.drawable.ic_download), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+                }
+                Spacer(Modifier.width(Spacing.s8))
+                Text(text = text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -564,30 +570,39 @@ private fun SaveButton(
 private fun SquareAction(
     @DrawableRes icon: Int,
     label: String,
-    enabled: Boolean,
+    availability: Availability,
     working: Boolean,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(Sizes.row).semantics { contentDescription = label },
-        shape = MaterialTheme.shapes.largeIncreased,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer else CensorkaTheme.colors.onSurfaceDisabled,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (working) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(IconSizes.large),
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    strokeWidth = Strokes.regular,
-                )
-            } else {
-                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+    val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    ReasonTooltip(reason) { showReason ->
+        Surface(
+            onClick = if (reason == null) onClick else showReason,
+            modifier =
+                Modifier
+                    .size(Sizes.row)
+                    .semantics { contentDescription = label }
+                    .refusedBy(reason),
+            shape = MaterialTheme.shapes.largeIncreased,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = if (reason == null) MaterialTheme.colorScheme.onSecondaryContainer else CensorkaTheme.colors.onSurfaceDisabled,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (working) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(IconSizes.large),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        strokeWidth = Strokes.regular,
+                    )
+                } else {
+                    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large))
+                }
             }
         }
     }
 }
+
+/** A refused action reads as such to TalkBack, with its reason, while it still takes the tap that shows the reason. */
+private fun Modifier.refusedBy(reason: String?): Modifier = if (reason == null) this else semantics { stateDescription = reason }
 
 private const val MAX_QUALITY = 100f

@@ -19,8 +19,6 @@ import moe.nikableh.censorka.render.ViewerPicture
 import moe.nikableh.censorka.render.screenSample
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportPreviewUiState
-import moe.nikableh.censorka.ui.export.PreviewImage
-import moe.nikableh.censorka.ui.export.PreviewSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -175,8 +173,9 @@ class ViewerGestureTest {
                 Box {
                     Box(Modifier.fillMaxSize().clickable { underneath++ })
                     ExportPreviewScreen(
-                        state = ExportPreviewUiState.Open(PreviewSide.Result, PreviewImage.Encoding, PreviewImage.Encoding),
+                        state = ExportPreviewUiState(open = true),
                         fileName = "image-7f3a.jpg",
+                        comparing = false,
                         result = PreviewPicture.Loading,
                         original = PreviewPicture.Loading,
                         actions = ExportPreviewActions(),

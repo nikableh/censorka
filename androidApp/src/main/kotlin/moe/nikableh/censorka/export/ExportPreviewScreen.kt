@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -38,15 +37,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.editor.ComparePill
-import moe.nikableh.censorka.editor.SegmentedRow
+import moe.nikableh.censorka.editor.OriginalButton
 import moe.nikableh.censorka.render.ViewerPicture
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.IconSizes
@@ -56,7 +53,6 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.export.ExportPreviewUiState
 import moe.nikableh.censorka.ui.export.PreviewImage
-import moe.nikableh.censorka.ui.export.PreviewSide
 import moe.nikableh.censorka.ui.text
 
 /** What the route made of one side's encoded file. */
@@ -72,20 +68,21 @@ sealed interface PreviewPicture {
 }
 
 data class ExportPreviewActions(
-    val onSideSelect: (PreviewSide) -> Unit = {},
+    val onCompareChange: (Boolean) -> Unit = {},
     val onClose: () -> Unit = {},
 )
 
 /**
- * Export's full screen preview (DraftExportViewer): the image fitted on black under a shade with Close, the Result and
- * Original switch, the file name and what the side shows. A tap on the image hides the controls. With Original picked
- * the editor's Original pill stays at the bottom, so the side still shows with the controls hidden. Black in both
- * themes, so it takes the dark roles.
+ * Export's full screen preview (DraftExportViewer): the image fitted on black under a shade with Close, the editor's
+ * Original button, the file name and what the side shows. The Result shows unless [comparing], which is the Original
+ * button held, and the editor's Original pill marks the original meanwhile. A tap on the image hides the controls.
+ * Black in both themes, so it takes the dark roles.
  */
 @Composable
 fun ExportPreviewScreen(
-    state: ExportPreviewUiState.Open,
+    state: ExportPreviewUiState,
     fileName: String,
+    comparing: Boolean,
     result: PreviewPicture,
     original: PreviewPicture,
     actions: ExportPreviewActions,
@@ -95,7 +92,7 @@ fun ExportPreviewScreen(
     CensorkaTheme(darkTheme = true) {
         var controls by rememberSaveable { mutableStateOf(true) }
         val overlay = CensorkaTheme.colors.overlay
-        val onResult = state.side == PreviewSide.Result
+        val onResult = !comparing
         val image = if (onResult) state.result else state.original
         val picture = if (onResult) result else original
         val detail =
@@ -127,7 +124,7 @@ fun ExportPreviewScreen(
                 PreviewStatus(image, picture, onResult, Modifier.align(Alignment.Center))
             }
             AnimatedVisibility(visible = controls, modifier = Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-                PreviewTopBar(fileName, detail, state.side, actions)
+                PreviewTopBar(fileName, detail, comparing, actions)
             }
             if (!onResult) {
                 ComparePill(
@@ -141,12 +138,12 @@ fun ExportPreviewScreen(
     }
 }
 
-/** Close and the switch, then the name and its line, over a shade that keeps them readable on any picture. */
+/** Close and Original, then the name and its line, over a shade that keeps them readable on any picture. */
 @Composable
 private fun PreviewTopBar(
     fileName: String,
     detail: String,
-    side: PreviewSide,
+    comparing: Boolean,
     actions: ExportPreviewActions,
 ) {
     val overlay = CensorkaTheme.colors.overlay
@@ -179,7 +176,7 @@ private fun PreviewTopBar(
                 )
             }
             Spacer(Modifier.weight(1f))
-            SideSwitch(side, actions.onSideSelect)
+            OriginalButton(comparing, actions.onCompareChange)
         }
         Column(
             modifier = Modifier.padding(horizontal = Layout.screenMargin),
@@ -195,29 +192,6 @@ private fun PreviewTopBar(
             Text(text = detail, style = CensorkaTheme.extras.bodyCompact, color = overlay.paperStrong)
         }
     }
-}
-
-/** Result and Original. A tap picks a side and it stays until the other is tapped, so nothing has to be held. */
-@Composable
-private fun SideSwitch(
-    side: PreviewSide,
-    onSelect: (PreviewSide) -> Unit,
-) {
-    val labels = listOf(stringResource(R.string.preview_result), stringResource(R.string.editor_original))
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    // As wide as two of the widest label, so the segments stay equal and fit on one row in every language
-    val width =
-        with(LocalDensity.current) {
-            val segment = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width } + (Spacing.s14 * 2).roundToPx()
-            (segment * 2 + Spacing.s2.roundToPx()).toDp()
-        }
-    SegmentedRow(
-        options = labels,
-        selected = PreviewSide.entries.indexOf(side),
-        onSelect = { onSelect(PreviewSide.entries[it]) },
-        modifier = Modifier.width(width),
-    )
 }
 
 /** Progress while the side encodes or decodes, and the reason when it cannot show. */

@@ -87,6 +87,11 @@ class FakeExportCache : ExportCache {
         return "/cache/exports/${next++}/$fileName".also { files += it }
     }
 
+    override suspend fun copy(
+        from: String,
+        to: String,
+    ): Boolean = from in files
+
     override suspend fun delete(path: String) {
         files -= path
     }
