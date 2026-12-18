@@ -49,7 +49,8 @@ sealed interface StrokePaint {
 
     /**
      * Blur or pixelate of the preview, which is [frame] pixels over the output frame, shown only inside the stroke.
-     * [image] is stretched over [area] of it, which is the whole preview or a patch round the brush size preview.
+     * [image] is stretched over [area] of it, which is the whole preview or a patch round the brush size preview or a
+     * dragged layer.
      */
     class Effect(
         val image: ImageBitmap,
@@ -173,7 +174,7 @@ private fun StrokePaint.Effect.shader(
     }
 }
 
-/** A patch of a brush effect, [image] stretched over [area] of the preview, in its pixels. */
+/** A patch of an effect, [image] stretched over [area] of the preview, in its pixels. */
 class EffectPatch(
     val image: ImageBitmap,
     val area: PixelRect,

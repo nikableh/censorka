@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import moe.nikableh.censorka.domain.settings.ThemeMode
+import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.CensorkaNavigation
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -39,7 +40,13 @@ class MainActivity : ComponentActivity() {
     private val shell: ShellViewModel by viewModels { viewModelFactory }
     private val previewRendering by lazy {
         val app = application as CensorkaApplication
-        PreviewRendering(app.graph.redactionRenderer, app.graph.sourceSamplers, app.photoDecoder, app.dispatchers.compute)
+        PreviewRendering(
+            app.graph.redactionRenderer,
+            app.graph.sourceSamplers,
+            app.photoDecoder,
+            AndroidMaskRasterizer(),
+            app.dispatchers.compute,
+        )
     }
 
     /** A shared image waiting for the start screen to import it. Cleared once taken, so it imports only once. */

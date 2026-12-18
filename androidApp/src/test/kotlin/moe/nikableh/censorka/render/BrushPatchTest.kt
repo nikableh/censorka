@@ -34,6 +34,7 @@ class BrushPatchTest {
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
             SourceSamplers(AndroidSourceRegionReaders(dispatchers), AndroidMaskRasterizer(), dispatchers),
             AndroidPhotoDecoder(dispatchers),
+            AndroidMaskRasterizer(),
             Dispatchers.Unconfined,
         )
 
@@ -87,7 +88,7 @@ class BrushPatchTest {
 
     private fun largestDifference(
         whole: Bitmap,
-        patch: BrushPatch,
+        patch: RenderedPatch,
     ): Int {
         var largest = 0
         compare(whole, patch) { a, b -> largest = max(largest, channelDifference(a, b)) }
@@ -96,7 +97,7 @@ class BrushPatchTest {
 
     private fun meanDifference(
         whole: Bitmap,
-        patch: BrushPatch,
+        patch: RenderedPatch,
     ): Float {
         var sum = 0L
         var count = 0
@@ -109,7 +110,7 @@ class BrushPatchTest {
 
     private fun compare(
         whole: Bitmap,
-        patch: BrushPatch,
+        patch: RenderedPatch,
         each: (Int, Int) -> Unit,
     ) {
         val stepX = patch.area.width / patch.bitmap.width

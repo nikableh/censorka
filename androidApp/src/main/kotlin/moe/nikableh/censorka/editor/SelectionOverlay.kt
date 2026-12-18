@@ -40,7 +40,7 @@ fun EditOverlay(
     selection: SelectionState,
     editState: CanvasEditState,
     images: EditorImages?,
-    layerPaint: LivePaint?,
+    layerPaint: LayerPaint?,
     areaPaint: LivePaint,
     sourceToScreen: Matrix,
     outputToScreen: Matrix,
@@ -78,8 +78,7 @@ fun EditOverlay(
         if (live != null && without != null && layer != null) {
             drawOutputImage(without, outputSize, outputToScreen, if (screenScale < 1f) FilterQuality.Medium else FilterQuality.Low)
             if (!layer.hidden) {
-                val paint =
-                    layerPaint?.resolve(live.shape.samplePoints(), document.imageSize, document.transform) ?: StrokePaint.Pending(stand)
+                val paint = layerPaint?.at(live.shape) ?: StrokePaint.Pending(stand)
                 drawLiveLayer(live.shape, paint, layer.previewOpacity, sourceToScreen, outputSize, outputToScreen)
             }
         }

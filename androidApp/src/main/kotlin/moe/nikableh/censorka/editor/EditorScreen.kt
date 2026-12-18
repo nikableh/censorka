@@ -62,6 +62,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -228,8 +230,8 @@ interface EditorPixels {
 
     /**
      * [redacted] under the blur or pixelate of [style] for a layer whose reference size, a stroke's width or a region's
-     * shorter side, is [reference] source pixels. A stroke in progress and a layer being dragged show it inside their
-     * path. [previewScale] is preview pixels per source pixel.
+     * shorter side, is [reference] source pixels. A stroke in progress and a new area show it inside their path.
+     * [previewScale] is preview pixels per source pixel.
      */
     suspend fun effect(
         redacted: ImageBitmap,
@@ -251,6 +253,20 @@ interface EditorPixels {
         screenStep: Float,
     ): EffectPatch?
 
+    /**
+     * [layer] at [shape] over [without], the preview rendered without it, as the renderer draws it, made for the
+     * shape's box alone so it follows a drag. [screenStep] is preview pixels per screen pixel. Null for solid and smart
+     * fill.
+     */
+    suspend fun layerPatch(
+        without: ImageBitmap,
+        layer: Layer,
+        shape: LayerShape,
+        imageSize: ImageSize,
+        transform: ImageTransform,
+        screenStep: Float,
+    ): EffectPatch?
+
     /** Reads nothing, for previews. */
     object None : EditorPixels {
         override fun eyedropperReads(): EyedropperReads = EyedropperReads { null }
@@ -268,6 +284,15 @@ interface EditorPixels {
             reference: Float,
             previewScale: Float,
             area: PixelRect,
+            screenStep: Float,
+        ): EffectPatch? = null
+
+        override suspend fun layerPatch(
+            without: ImageBitmap,
+            layer: Layer,
+            shape: LayerShape,
+            imageSize: ImageSize,
+            transform: ImageTransform,
             screenStep: Float,
         ): EffectPatch? = null
     }
@@ -590,8 +615,8 @@ private fun ReadyCanvas(
             ?.let { RedactionStrength.referenceSize(LayerShape.Region(listOf(RegionPart(CombineOp.Add, it)))) }
             ?.takeIf { it > 0f } ?: brushWidth
     val dragged = images.draggedLayer(document, state.selection.layer?.id)
-    val paints = rememberBrushPaints(state, images, effectWidth, pixels, mark, screenScale, dragged)
-    val layerPaint = rememberLayerPaint(images, dragged, document, editState, pixels)
+    val paints = rememberBrushPaints(state, images, effectWidth, pixels, mark, screenScale)
+    val layerPaint = rememberLayerPaint(images, dragged, document, editState, pixels, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =

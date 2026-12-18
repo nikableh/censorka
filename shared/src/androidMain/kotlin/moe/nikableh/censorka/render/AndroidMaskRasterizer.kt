@@ -2,10 +2,12 @@ package moe.nikableh.censorka.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -24,13 +26,22 @@ class AndroidMaskRasterizer : MaskRasterizer {
         scale: Float,
         width: Int,
         height: Int,
+    ): Mask? = rasterize(shape, Matrix().apply { setScale(scale, scale) }, width, height)
+
+    /** Rasterises [shape] onto [width] by [height] pixels, with [sourceToPixels] taking image pixels there. */
+    fun rasterize(
+        shape: LayerShape,
+        sourceToPixels: Matrix,
+        width: Int,
+        height: Int,
     ): Mask? {
         val bounds = shape.bounds() ?: return null
+        val box = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom).also(sourceToPixels::mapRect)
         // One pixel of slack for antialiased edges
-        val left = (floor(bounds.left * scale).toInt() - 1).coerceIn(0, width)
-        val top = (floor(bounds.top * scale).toInt() - 1).coerceIn(0, height)
-        val right = (ceil(bounds.right * scale).toInt() + 1).coerceIn(0, width)
-        val bottom = (ceil(bounds.bottom * scale).toInt() + 1).coerceIn(0, height)
+        val left = (floor(box.left).toInt() - 1).coerceIn(0, width)
+        val top = (floor(box.top).toInt() - 1).coerceIn(0, height)
+        val right = (ceil(box.right).toInt() + 1).coerceIn(0, width)
+        val bottom = (ceil(box.bottom).toInt() + 1).coerceIn(0, height)
         val maskWidth = right - left
         val maskHeight = bottom - top
         if (maskWidth <= 0 || maskHeight <= 0) return null
@@ -38,7 +49,7 @@ class AndroidMaskRasterizer : MaskRasterizer {
         try {
             val canvas = Canvas(bitmap)
             canvas.translate(-left.toFloat(), -top.toFloat())
-            canvas.scale(scale, scale)
+            canvas.concat(sourceToPixels)
             when (shape) {
                 is LayerShape.Stroke -> drawStroke(canvas, shape)
                 is LayerShape.Region -> drawRegion(canvas, shape)

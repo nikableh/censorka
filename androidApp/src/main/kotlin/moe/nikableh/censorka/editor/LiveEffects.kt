@@ -2,7 +2,6 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,12 +19,13 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.isHit
 import moe.nikableh.censorka.domain.geometry.outputSize
+import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.render.PixelRect
-import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -62,12 +62,10 @@ internal fun rememberBrushPaints(
     pixels: EditorPixels,
     mark: Rect?,
     screenScale: Float,
-    dragged: Layer?,
 ): BrushPaints {
     val style = state.newLayerStyle
     val stand = CensorkaTheme.colors.overlay.inkSoft
-    // A whole effect of the preview is large enough not to keep two, and a selected blur or pixelate layer needs its own
-    val wanted = if (dragged?.style?.drawsAnEffect != true) effectInput(images?.redacted, style, brushWidth, state.document) else null
+    val wanted = effectInput(images?.redacted, style, brushWidth, state.document)
     val request = rememberEffectRequest(wanted)
     val generation = request?.generation
     val whole = rememberWholeEffect(request, pixels)
@@ -123,11 +121,17 @@ internal fun EditorImages?.draggedLayer(
     selected: LayerId?,
 ): Layer? = this?.withoutLayerId?.takeIf { it == selected }?.let(document::layer)
 
+/** How a layer being dragged fills at the shape the drag has taken it to. */
+fun interface LayerPaint {
+    fun at(shape: LayerShape): StrokePaint
+}
+
 /**
- * How [layer], the [draggedLayer], shows while a drag moves or resizes it: in its own style, with blur and pixelate
- * made from the render without it for the layer's reference size, so the canvas shows what the preview will. The
- * effect is asked for as soon as the render without the layer lands, before any drag. Until an effect of the layer's
- * kind lands, the stand-in shows.
+ * How [layer], the [draggedLayer], shows while a drag moves or resizes it: in its own style, with blur and pixelate as
+ * patches of the render without it, made as the renderer makes them, so the canvas shows what the preview will. A
+ * patch is asked for as soon as that render lands, before any drag, and again for each new shape, one at a time. Until
+ * the next lands, a move carries the last one along. Until the first lands, the stand-in shows. [screenScale] is screen
+ * pixels per source pixel.
  */
 @Composable
 internal fun rememberLayerPaint(
@@ -136,26 +140,110 @@ internal fun rememberLayerPaint(
     document: Document,
     editState: CanvasEditState,
     pixels: EditorPixels,
-): LivePaint? {
+    screenScale: Float,
+): LayerPaint? {
     val stand = CensorkaTheme.colors.overlay.inkSoft
-    // A resize changes the reference size of a region on every frame, so only a new quarter octave recomposes
-    val reference by remember(layer) {
-        derivedStateOf {
-            val shape = editState.layer?.takeIf { it.id == layer?.id }?.shape ?: layer?.shape
-            shape?.let { quarterOctave(RedactionStrength.referenceSize(it)) }
+    val without = images?.withoutLayer
+    val style = layer?.style
+    val ask =
+        if (without != null && layer != null && style?.drawsAnEffect == true) {
+            val previewScale = without.width / outputSize(document.imageSize, document.transform).width.toFloat()
+            LayerPatchAsk(without, layer, document.imageSize, document.transform, previewScale / screenScale)
+        } else {
+            null
+        }
+    val currentAsk by rememberUpdatedState(ask)
+    var patch by remember { mutableStateOf<LayerPatch?>(null) }
+    LaunchedEffect(pixels) {
+        var previous: LayerPatchRequest? = null
+        snapshotFlow {
+            currentAsk?.let { asked ->
+                val id = asked.layer.id
+                val live = editState.layer?.takeIf { it.id == id } ?: editState.committedLayer?.layer?.takeIf { it.id == id }
+                LayerPatchRequest(asked, live?.shape ?: asked.layer.shape)
+            }
+        }.latestRenders({ next -> (previous?.sameSource(next) == true).also { previous = next } }) { asked ->
+            asked?.let { (ask, shape) ->
+                pixels
+                    .layerPatch(ask.without, ask.layer, shape, ask.imageSize, ask.transform, ask.screenStep)
+                    ?.let { LayerPatch(it, shape, ask) }
+            }
+        }.collect { patch = it }
+    }
+    val shown = patch?.takeIf { it.ask.without === without && it.ask.layer.id == layer?.id && it.ask.layer.style.kind == style?.kind }
+    return when (style) {
+        null -> {
+            null
+        }
+
+        is RedactionStyle.Solid -> {
+            val solid = StrokePaint.Solid(Color(OPAQUE or style.rgb))
+            LayerPaint { solid }
+        }
+
+        is RedactionStyle.Blur, is RedactionStyle.Pixelate -> {
+            val pending = StrokePaint.Pending(stand)
+            LayerPaint { shape -> shown?.paintAt(shape) ?: pending }
+        }
+
+        RedactionStyle.SmartFill -> {
+            val fill = LivePaint.SmartFill(images?.original, stand)
+            LayerPaint { shape -> fill.resolve(shape.samplePoints(), document.imageSize, document.transform) }
         }
     }
-    val style = layer?.style
-    val wanted = style?.let { reference?.let { size -> effectInput(images?.withoutLayer, it, size, document) } }
-    val whole =
-        rememberWholeEffect(rememberEffectRequest(wanted), pixels)?.takeIf {
-            it.frame == wanted?.frame && it.pixelated == style is RedactionStyle.Pixelate
-        }
-    return when (style) {
-        null -> null
-        is RedactionStyle.Solid -> LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
-        is RedactionStyle.Blur, is RedactionStyle.Pixelate -> LivePaint.Fixed(whole?.paint() ?: StrokePaint.Pending(stand))
-        RedactionStyle.SmartFill -> LivePaint.SmartFill(images?.original, stand)
+}
+
+/** What a [LayerPatch] is made for, but the layer's shape, which follows the drag. */
+private data class LayerPatchAsk(
+    val without: ImageBitmap,
+    val layer: Layer,
+    val imageSize: ImageSize,
+    val transform: ImageTransform,
+    val screenStep: Float,
+)
+
+private data class LayerPatchRequest(
+    val ask: LayerPatchAsk,
+    val shape: LayerShape,
+) {
+    /** A new shape, zoom or strength lets the running patch land. Another layer, preview or kind cancels it. */
+    fun sameSource(other: LayerPatchRequest?): Boolean =
+        other != null &&
+            ask.without === other.ask.without &&
+            ask.layer.id == other.ask.layer.id &&
+            ask.layer.style.kind == other.ask.layer.style.kind &&
+            ask.transform == other.ask.transform
+}
+
+/** A landed patch of the dragged layer at [shape]. */
+private class LayerPatch(
+    val made: EffectPatch,
+    val shape: LayerShape,
+    val ask: LayerPatchAsk,
+) {
+    /**
+     * The patch inside [live]. Until the patch for [live] lands, the last one moves and stretches from its shape's box
+     * to [live]'s.
+     */
+    fun paintAt(live: LayerShape): StrokePaint.Effect {
+        val frame = IntSize(ask.without.width, ask.without.height)
+        val area = made.area
+        val from = shape.shownBounds(ask.imageSize, ask.transform)
+        val to = live.shownBounds(ask.imageSize, ask.transform)
+        val placed =
+            if (from == null || to == null || from.width <= 0f || from.height <= 0f) {
+                IntRect(area.left, area.top, area.right, area.bottom)
+            } else {
+                val scale = ask.without.width / outputSize(ask.imageSize, ask.transform).width.toFloat()
+                val sx = to.width / from.width
+                val sy = to.height / from.height
+
+                fun x(at: Int): Int = ((to.left + (at / scale - from.left) * sx) * scale).roundToInt()
+
+                fun y(at: Int): Int = ((to.top + (at / scale - from.top) * sy) * scale).roundToInt()
+                IntRect(x(area.left), y(area.top), x(area.right), y(area.bottom))
+            }
+        return StrokePaint.Effect(made.image, ask.layer.style is RedactionStyle.Pixelate, frame, placed)
     }
 }
 
