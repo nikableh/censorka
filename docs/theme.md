@@ -1,6 +1,6 @@
 # Censorka theme
 
-Our own constants for colour, type, shape, spacing, sizes, elevation and motion. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. Motion comes from the app's code and Android's own animations. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
+Our own constants for colour, type, shape, spacing, sizes, elevation and motion. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. Colour is the exception: every role comes from the app icon's periwinkle, as Colour below explains. Motion comes from the app's code and Android's own animations. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
 
 The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this spec is `docs/theme.md`. Both are originals, not copies. The design side edits them, the JSON first and then the matching table here. The scripts that once filled the tables no longer exist, so the two are kept in step by hand, and the JSON wins if they disagree. The app reads only the JSON.
 
