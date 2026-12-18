@@ -263,7 +263,7 @@ fun DrawScope.drawLiveLayer(
             is LayerShape.Stroke -> {
                 drawStroke(
                     shape.points,
-                    StrokeLook(shape.width, shape.caps, StrokePaint.Solid(colour)),
+                    StrokeLook(shape.width, shape.caps, StrokePaint.Solid(colour), shape.ruler),
                     sourceToScreen,
                     outputSize,
                     outputToScreen,

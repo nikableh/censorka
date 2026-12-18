@@ -55,9 +55,9 @@ data class LayerRef(
 
 sealed interface LayerShape {
     /**
-     * A brush or ruler stroke. A ruler stroke has two points. [width] is in image pixels.
-     * Corners are always round, and [caps] shapes the start and end. Only a stroke the [ruler] drew is a bar with resize
-     * handles, since a brush stroke can come out straight too.
+     * A brush or ruler stroke. A ruler stroke has two points. [width] is in image pixels. [caps] shapes the start and
+     * end, and flat caps on anything but a bar slide a square along the points, see `sweepsSquare`. Only a stroke the
+     * [ruler] drew is a bar with resize handles, since a brush stroke can come out straight too.
      */
     data class Stroke(
         val points: List<Point>,

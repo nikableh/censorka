@@ -7,7 +7,6 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import moe.nikableh.censorka.domain.document.CombineOp
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.Point
@@ -59,29 +58,21 @@ class AndroidMaskRasterizer : MaskRasterizer {
         canvas: Canvas,
         stroke: LayerShape.Stroke,
     ) {
-        val single = stroke.points.size == 1
-        val paint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = stroke.width
-                // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
-                strokeJoin = Paint.Join.ROUND
-                strokeCap =
-                    when {
-                        stroke.caps == EndCaps.Round -> Paint.Cap.ROUND
-
-                        // A flat cap on a single point would draw nothing at all
-                        single -> Paint.Cap.SQUARE
-
-                        else -> Paint.Cap.BUTT
-                    }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        when (val geometry = stroke.geometry()) {
+            is StrokeGeometry.Fill -> {
+                canvas.drawPath(geometry.path, paint)
             }
-        val path = Path()
-        val first = stroke.points.first()
-        path.moveTo(first.x, first.y)
-        if (single) path.lineTo(first.x, first.y)
-        for (point in stroke.points.drop(1)) path.lineTo(point.x, point.y)
-        canvas.drawPath(path, paint)
+
+            is StrokeGeometry.Line -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = stroke.width
+                // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
+                paint.strokeJoin = Paint.Join.ROUND
+                paint.strokeCap = geometry.cap
+                canvas.drawPath(geometry.path, paint)
+            }
+        }
     }
 
     private fun drawRegion(

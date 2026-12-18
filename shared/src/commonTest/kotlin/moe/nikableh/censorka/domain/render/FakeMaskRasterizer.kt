@@ -5,17 +5,13 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
+import moe.nikableh.censorka.domain.geometry.isHit
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 
-/**
- * Hard edged coverage from pixel centres, with no antialiasing. Strokes cover pixels within half their width of the
- * path whatever their caps, which is enough for the renderer's tests.
- */
+/** Hard edged coverage from pixel centres, with no antialiasing. Strokes cover what hit testing with no slop hits. */
 class FakeMaskRasterizer : MaskRasterizer {
     override fun rasterize(
         shape: LayerShape,
@@ -45,8 +41,7 @@ class FakeMaskRasterizer : MaskRasterizer {
     ): Boolean =
         when (shape) {
             is LayerShape.Stroke -> {
-                (shape.points.size == 1 && shape.points[0].distanceTo(point) <= shape.width / 2f) ||
-                    shape.points.zipWithNext().any { (a, b) -> distanceToSegment(point, a, b) <= shape.width / 2f }
+                shape.isHit(point, 0f)
             }
 
             is LayerShape.Region -> {
@@ -103,18 +98,6 @@ class FakeMaskRasterizer : MaskRasterizer {
             if (a.y > point.y && b.y <= point.y && cross < 0) winding--
         }
         return winding
-    }
-
-    private fun distanceToSegment(
-        point: Point,
-        a: Point,
-        b: Point,
-    ): Float {
-        val ab = b - a
-        val lengthSquared = ab.x * ab.x + ab.y * ab.y
-        if (lengthSquared == 0f) return point.distanceTo(a)
-        val t = max(0f, min(1f, ((point.x - a.x) * ab.x + (point.y - a.y) * ab.y) / lengthSquared))
-        return point.distanceTo(a + ab * t)
     }
 
     private companion object {

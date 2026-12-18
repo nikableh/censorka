@@ -25,8 +25,8 @@ class LayerBoxTest {
     }
 
     @Test
-    fun flatCapsEndTheShownBoxAtTheStrokesEnds() {
-        val bar = stroke(Point(100f, 100f), Point(300f, 100f), width = 20f).copy(caps = EndCaps.Flat)
+    fun aBarsFlatCapsEndTheShownBoxAtItsEnds() {
+        val bar = bar(Point(100f, 100f), Point(300f, 100f), width = 20f).copy(caps = EndCaps.Flat)
         assertClose(Rect(100f, 90f, 300f, 110f), bar.shownBounds(size, ImageTransform())!!)
         assertClose(Rect(690f, 100f, 710f, 300f), bar.shownBounds(size, ImageTransform(quarterTurns = 1))!!)
         // One 2 px Grow adds 2 at each end and each side
@@ -39,6 +39,19 @@ class LayerBoxTest {
         // A round join reaches past the corner it turns, a flat end does not
         val bent = bar.copy(points = listOf(Point(100f, 100f), Point(200f, 200f), Point(100f, 300f)))
         assertClose(Rect(92.929f, 92.929f, 210f, 307.071f), bent.shownBounds(size, ImageTransform())!!)
+    }
+
+    @Test
+    fun aFreehandStrokesFlatCapsEndTheShownBoxWithWholeSquares() {
+        val tilted = stroke(Point(100f, 100f), Point(400f, 500f), width = 20f).copy(caps = EndCaps.Flat)
+        assertClose(Rect(90f, 90f, 410f, 510f), tilted.shownBounds(size, ImageTransform())!!)
+        // A quarter turn keeps the square upright, and source y = 90 lands at output x = 800 - 90
+        assertClose(Rect(290f, 90f, 710f, 410f), tilted.shownBounds(size, ImageTransform(quarterTurns = 1))!!)
+        // Straighten tilts the square with the image, so its corners reach further out than its side
+        val straight = stroke(Point(100f, 100f), Point(300f, 100f), width = 20f).copy(caps = EndCaps.Flat)
+        val box = straight.shownBounds(size, ImageTransform(straightenDegrees = 10f))!!
+        val corners = listOf(Point(90f, 90f), Point(310f, 90f), Point(310f, 110f), Point(90f, 110f))
+        assertClose(Rect.of(corners.map { sourceToOutput(it, size, ImageTransform(straightenDegrees = 10f)) }), box)
     }
 
     @Test
