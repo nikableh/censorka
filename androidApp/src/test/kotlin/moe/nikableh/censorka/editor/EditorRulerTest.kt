@@ -20,6 +20,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import org.junit.Assert.assertEquals
@@ -351,8 +352,20 @@ class EditorRulerTest {
     }
 
     @Test
-    fun matchAngleDragMeasuresTheLineAndDrawsNothing() {
-        show(ready(RulerState(isOn = true, matchingAngle = true)))
+    fun matchAngleDragMeasuresTheLineAndDrawsNothing() = measureWith(EditorTool.Brush)
+
+    // The ruler menu is in every tool's row, so match angle can start with any tool picked
+    @Test
+    fun matchAngleMeasuresWithSelectPicked() = measureWith(EditorTool.Select)
+
+    @Test
+    fun matchAngleMeasuresWithThePointerPicked() = measureWith(EditorTool.Pointer)
+
+    @Test
+    fun matchAngleMeasuresWithNoToolPicked() = measureWith(EditorTool.None)
+
+    private fun measureWith(tool: EditorTool) {
+        show(ready(RulerState(isOn = true, matchingAngle = true)).copy(tool = tool))
         compose.onRoot().performTouchInput {
             val start = center - Offset(200f, 0f)
             val radians = Math.toRadians(30.0)
