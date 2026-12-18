@@ -168,24 +168,23 @@ fun EditorRoute(
                     }
                 }
 
-                override suspend fun brushEffect(
+                override suspend fun effect(
                     redacted: ImageBitmap,
                     style: RedactionStyle,
-                    strokeWidth: Float,
+                    reference: Float,
                     previewScale: Float,
-                ): ImageBitmap? =
-                    previewRendering.brushEffect(redacted.asAndroidBitmap(), style, strokeWidth, previewScale)?.asImageBitmap()
+                ): ImageBitmap? = previewRendering.effect(redacted.asAndroidBitmap(), style, reference, previewScale)?.asImageBitmap()
 
                 override suspend fun brushPatch(
                     redacted: ImageBitmap,
                     style: RedactionStyle,
-                    strokeWidth: Float,
+                    reference: Float,
                     previewScale: Float,
                     area: PixelRect,
                     screenStep: Float,
                 ): EffectPatch? =
                     previewRendering
-                        .brushPatch(redacted.asAndroidBitmap(), style, strokeWidth, previewScale, area, screenStep)
+                        .brushPatch(redacted.asAndroidBitmap(), style, reference, previewScale, area, screenStep)
                         ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
             }
         }

@@ -224,17 +224,17 @@ class EditorToolTest {
                 override fun eyedropperReads(): EyedropperReads =
                     EyedropperReads { rect -> Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED }) }
 
-                override suspend fun brushEffect(
+                override suspend fun effect(
                     redacted: ImageBitmap,
                     style: RedactionStyle,
-                    strokeWidth: Float,
+                    reference: Float,
                     previewScale: Float,
                 ): ImageBitmap? = null
 
                 override suspend fun brushPatch(
                     redacted: ImageBitmap,
                     style: RedactionStyle,
-                    strokeWidth: Float,
+                    reference: Float,
                     previewScale: Float,
                     area: PixelRect,
                     screenStep: Float,
@@ -267,17 +267,17 @@ class EditorToolTest {
             override fun eyedropperReads(): EyedropperReads =
                 EyedropperReads { rect -> Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED }) }
 
-            override suspend fun brushEffect(
+            override suspend fun effect(
                 redacted: ImageBitmap,
                 style: RedactionStyle,
-                strokeWidth: Float,
+                reference: Float,
                 previewScale: Float,
             ): ImageBitmap? = null
 
             override suspend fun brushPatch(
                 redacted: ImageBitmap,
                 style: RedactionStyle,
-                strokeWidth: Float,
+                reference: Float,
                 previewScale: Float,
                 area: PixelRect,
                 screenStep: Float,

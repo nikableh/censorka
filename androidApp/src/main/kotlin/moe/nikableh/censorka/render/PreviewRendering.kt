@@ -83,18 +83,19 @@ class PreviewRendering(
         }
 
     /**
-     * [redacted] blurred or pixelated all over, as a stroke [strokeWidth] source pixels wide in [style] would be.
+     * [redacted] blurred or pixelated all over, as a layer in [style] with a reference size of [reference] source pixels
+     * would be.
      * [previewScale] is preview pixels per source pixel. The pixelate grid starts at the preview's corner rather than
      * the stroke's, which only a stroke in progress shows.
      */
-    suspend fun brushEffect(
+    suspend fun effect(
         redacted: Bitmap,
         style: RedactionStyle,
-        strokeWidth: Float,
+        reference: Float,
         previewScale: Float,
     ): Bitmap? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), strokeWidth, EndCaps.Round)
+            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val pixels = Pixels(redacted.width, redacted.height)
             redacted.getPixels(pixels.argb, 0, redacted.width, 0, 0, redacted.width, redacted.height)
             val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })
@@ -121,7 +122,7 @@ class PreviewRendering(
         }
 
     /**
-     * [area] of what [brushEffect] makes, in the preview's pixels, made from [area] and what the effect reads around it
+     * [area] of what [effect] makes, in the preview's pixels, made from [area] and what the effect reads around it
      * alone, so it takes milliseconds where the whole preview takes hundreds. It works at
      * [screenStep] preview pixels to one pixel, about what the screen shows, and a wide blur coarser still, as a blur
      * of [BLUR_STEP_SIGMAS] pixels or more shows no finer detail. The patch may reach past the preview's right and
@@ -130,13 +131,13 @@ class PreviewRendering(
     suspend fun brushPatch(
         redacted: Bitmap,
         style: RedactionStyle,
-        strokeWidth: Float,
+        reference: Float,
         previewScale: Float,
         area: PixelRect,
         screenStep: Float,
     ): BrushPatch? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), strokeWidth, EndCaps.Round)
+            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val sigma = (style as? RedactionStyle.Blur)?.let { RedactionStrength.blurSigma(shape, it.strength) * previewScale }
             val block = (style as? RedactionStyle.Pixelate)?.let { RedactionStrength.pixelateBlock(shape, it.strength) * previewScale }
             var step =

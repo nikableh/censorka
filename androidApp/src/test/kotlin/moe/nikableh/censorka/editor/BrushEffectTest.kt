@@ -53,10 +53,10 @@ class BrushEffectTest {
         object : EditorPixels {
             override fun eyedropperReads(): EyedropperReads = EyedropperReads { null }
 
-            override suspend fun brushEffect(
+            override suspend fun effect(
                 redacted: ImageBitmap,
                 style: RedactionStyle,
-                strokeWidth: Float,
+                reference: Float,
                 previewScale: Float,
             ): ImageBitmap {
                 wholeRunning?.await()
@@ -66,7 +66,7 @@ class BrushEffectTest {
             override suspend fun brushPatch(
                 redacted: ImageBitmap,
                 style: RedactionStyle,
-                strokeWidth: Float,
+                reference: Float,
                 previewScale: Float,
                 area: PixelRect,
                 screenStep: Float,

@@ -41,7 +41,7 @@ class BrushPatchTest {
     fun aPatchAtFullResolutionMatchesTheWholeEffect() {
         val preview = noise(400, 300)
         for (style in listOf(RedactionStyle.Blur(0.3f), RedactionStyle.Pixelate(0.3f))) {
-            val whole = runBlocking { rendering.brushEffect(preview, style, 40f, 1f) }!!
+            val whole = runBlocking { rendering.effect(preview, style, 40f, 1f) }!!
             for (area in listOf(PixelRect(150, 100, 70, 60), PixelRect(0, 0, 50, 45), PixelRect(360, 250, 70, 70))) {
                 val patch = runBlocking { rendering.brushPatch(preview, style, 40f, 1f, area, screenStep = 1f) }
                 assertNotNull(patch)
@@ -63,7 +63,7 @@ class BrushPatchTest {
             RedactionStyle.Pixelate(0f),
             RedactionStyle.Pixelate(0.75f),
         )) {
-            val whole = runBlocking { rendering.brushEffect(preview, style, 300f, 1.5f) }!!
+            val whole = runBlocking { rendering.effect(preview, style, 300f, 1.5f) }!!
             val patch = runBlocking { rendering.brushPatch(preview, style, 300f, 1.5f, area, screenStep = 2.5f) }!!
             if (style is RedactionStyle.Blur) {
                 assertTrue("$style", largestDifference(whole, patch) <= 4)

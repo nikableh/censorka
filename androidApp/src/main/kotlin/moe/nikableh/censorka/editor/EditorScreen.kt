@@ -57,13 +57,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -83,7 +80,6 @@ import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
-import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.OneOffSizes
@@ -100,10 +96,6 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log2
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The editor's two bitmaps in the output frame. [original] has no layers and shows while compare is held. */
@@ -231,24 +223,25 @@ interface EditorPixels {
     fun eyedropperReads(): EyedropperReads
 
     /**
-     * [redacted] under the blur or pixelate of [style] for a stroke [strokeWidth] source pixels wide, which a stroke in
-     * progress shows inside its path. [previewScale] is preview pixels per source pixel.
+     * [redacted] under the blur or pixelate of [style] for a layer whose reference size, a stroke's width or a region's
+     * shorter side, is [reference] source pixels. A stroke in progress and a layer being dragged show it inside their
+     * path. [previewScale] is preview pixels per source pixel.
      */
-    suspend fun brushEffect(
+    suspend fun effect(
         redacted: ImageBitmap,
         style: RedactionStyle,
-        strokeWidth: Float,
+        reference: Float,
         previewScale: Float,
     ): ImageBitmap?
 
     /**
-     * [area] of what [brushEffect] makes, in [redacted]'s pixels, rendered on its own so it takes milliseconds.
+     * [area] of what [effect] makes, in [redacted]'s pixels, rendered on its own so it takes milliseconds.
      * [screenStep] is preview pixels per screen pixel, so the patch need not be finer than the screen.
      */
     suspend fun brushPatch(
         redacted: ImageBitmap,
         style: RedactionStyle,
-        strokeWidth: Float,
+        reference: Float,
         previewScale: Float,
         area: PixelRect,
         screenStep: Float,
@@ -258,17 +251,17 @@ interface EditorPixels {
     object None : EditorPixels {
         override fun eyedropperReads(): EyedropperReads = EyedropperReads { null }
 
-        override suspend fun brushEffect(
+        override suspend fun effect(
             redacted: ImageBitmap,
             style: RedactionStyle,
-            strokeWidth: Float,
+            reference: Float,
             previewScale: Float,
         ): ImageBitmap? = null
 
         override suspend fun brushPatch(
             redacted: ImageBitmap,
             style: RedactionStyle,
-            strokeWidth: Float,
+            reference: Float,
             previewScale: Float,
             area: PixelRect,
             screenStep: Float,
@@ -815,191 +808,6 @@ private fun SnapTicks(
 }
 
 /**
- * A patch reaches past the mark's box by its width over this on each side. So the mark can grow by a quarter octave
- * while the size slider moves, and the patch keeps showing until the next one lands.
- */
-private const val PATCH_REACH = 8f
-
-/** The paint a stroke in progress shows, and the one the brush size preview shows. */
-private class BrushPaints(
-    val live: LivePaint,
-    val preview: LivePaint,
-)
-
-/**
- * The paints of a new stroke and of the brush size preview. Blur and pixelate need an effect image of the whole
- * preview, made off the main thread for the style and for the stroke width rounded to quarter octaves, so zooming does
- * not remake it on every frame. That takes hundreds of milliseconds, so the size preview also gets a patch round
- * [mark], its box in the output frame, which takes milliseconds. [screenScale] is screen pixels per source
- * pixel.
- */
-@Composable
-private fun rememberBrushPaints(
-    state: EditorUiState.Ready,
-    images: EditorImages?,
-    brushWidth: Float,
-    pixels: EditorPixels,
-    mark: Rect?,
-    screenScale: Float,
-): BrushPaints {
-    val style = state.newLayerStyle
-    val stand = CensorkaTheme.colors.overlay.inkSoft
-    val effectStyle = style.takeIf { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
-    val redacted = images?.redacted
-    val outputWidth = outputSize(state.document.imageSize, state.document.transform).width
-    val wanted =
-        effectStyle?.let { kind ->
-            redacted?.let { EffectInput(it, kind, quarterOctave(brushWidth), outputWidth, state.document.transform) }
-        }
-    // Whichever of the whole effect and the patch was asked for later is the one to show
-    val generations = remember { intArrayOf(0) }
-    val generation = remember(wanted) { ++generations[0] }
-    val request = wanted?.let { EffectRequest(it, generation) }
-    val currentRequest by rememberUpdatedState(request)
-    var whole by remember { mutableStateOf<MadeEffect?>(null) }
-    var patch by remember { mutableStateOf<MadeEffect?>(null) }
-    // A new width or strength lets a started effect land, so the size preview follows a slider rather than waiting for
-    // it to stop. A new preview or kind cancels it. Either way the last effect stays until the next one lands
-    LaunchedEffect(pixels) {
-        val finishes = sameSourceAsBefore()
-        snapshotFlow { currentRequest }
-            .latestRenders({ finishes(it?.input) }) { asked ->
-                asked?.let { (input) ->
-                    pixels
-                        .brushEffect(
-                            input.redacted,
-                            input.style,
-                            input.width,
-                            input.previewScale,
-                        )?.let { MadeEffect(it, input, asked.generation) }
-                }
-            }.collect { whole = it }
-    }
-    val frame = wanted?.frame
-    val needed = mark?.let { wanted?.previewArea(it) }
-    val reach = mark?.let { wanted?.previewArea(it.inflate(it.width / PATCH_REACH)) }
-    val covered = patch?.takeIf { it.frame == frame && needed != null && it.area?.contains(needed) == true }
-    val patchRequest =
-        if (request == null || reach == null || whole?.generation == generation || covered?.generation == generation) {
-            null
-        } else {
-            PatchRequest(request, reach, request.input.previewScale / screenScale)
-        }
-    val currentPatchRequest by rememberUpdatedState(patchRequest)
-    LaunchedEffect(pixels) {
-        val finishes = sameSourceAsBefore()
-        snapshotFlow { currentPatchRequest }
-            .latestRenders({ finishes(it?.request?.input) }) { asked ->
-                asked?.let { (request, area, screenStep) ->
-                    val input = request.input
-                    pixels
-                        .brushPatch(input.redacted, input.style, input.width, input.previewScale, area, screenStep)
-                        ?.let { MadeEffect(it.image, input, request.generation, it.area) }
-                }
-            }.collect { made -> if (made != null) patch = made }
-    }
-    LaunchedEffect(wanted == null) { if (wanted == null) patch = null }
-    val shownWhole = whole?.takeIf { it.frame == frame }
-    // On a tie the whole effect wins, since it is exact and also covers strokes
-    val shownPreview = listOfNotNull(shownWhole, covered).maxByOrNull { it.generation * 2 + if (it.area == null) 1 else 0 }
-    return when (style) {
-        is RedactionStyle.Solid -> {
-            LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb))).let { BrushPaints(it, it) }
-        }
-
-        is RedactionStyle.Blur, is RedactionStyle.Pixelate -> {
-            BrushPaints(
-                LivePaint.Fixed(shownWhole?.paint() ?: StrokePaint.Pending(stand)),
-                LivePaint.Fixed(shownPreview?.paint() ?: StrokePaint.Pending(stand)),
-            )
-        }
-
-        RedactionStyle.SmartFill -> {
-            LivePaint.SmartFill(images?.original, stand).let { BrushPaints(it, it) }
-        }
-    }
-}
-
-private data class EffectInput(
-    val redacted: ImageBitmap,
-    val style: RedactionStyle,
-    val width: Float,
-    val outputWidth: Int,
-    val transform: ImageTransform,
-) {
-    /** What an effect made for this lines up with, though a later preview may hold newer edits. */
-    val frame: EffectFrame get() = EffectFrame(transform, redacted.width, redacted.height)
-
-    /** Preview pixels per output pixel. */
-    val previewScale: Float get() = redacted.width / outputWidth.toFloat()
-
-    fun sameSource(other: EffectInput?): Boolean = other != null && redacted === other.redacted && style.kind == other.style.kind
-
-    /** The preview's pixels under [rect] in the output frame, or null when none are. */
-    fun previewArea(rect: Rect): PixelRect? {
-        val left = floor(rect.left * previewScale).toInt()
-        val top = floor(rect.top * previewScale).toInt()
-        val area =
-            PixelRect(left, top, ceil(rect.right * previewScale).toInt() - left, ceil(rect.bottom * previewScale).toInt() - top)
-                .intersect(PixelRect(0, 0, redacted.width, redacted.height))
-        return area.takeUnless { it.isEmpty }
-    }
-}
-
-private data class EffectRequest(
-    val input: EffectInput,
-    val generation: Int,
-)
-
-private data class PatchRequest(
-    val request: EffectRequest,
-    val area: PixelRect,
-    val screenStep: Float,
-)
-
-/** Lets a running effect land when the next one differs only in width or strength, as [latestRenders] asks. */
-private fun sameSourceAsBefore(): (EffectInput?) -> Boolean {
-    var previous: EffectInput? = null
-    return { next -> (previous?.sameSource(next) == true).also { previous = next } }
-}
-
-private data class EffectFrame(
-    val transform: ImageTransform,
-    val width: Int,
-    val height: Int,
-)
-
-/**
- * A landed effect, kept without its preview so the old preview can go once a new one arrives. [area] is the patch it
- * covers in the preview's pixels, or null for the whole preview.
- */
-private class MadeEffect(
-    val image: ImageBitmap,
-    val pixelated: Boolean,
-    val frame: EffectFrame,
-    val generation: Int,
-    val area: PixelRect? = null,
-) {
-    constructor(image: ImageBitmap, input: EffectInput, generation: Int, area: PixelRect? = null) :
-        this(image, input.style is RedactionStyle.Pixelate, input.frame, generation, area)
-
-    fun paint(): StrokePaint.Effect =
-        if (area == null) {
-            StrokePaint.Effect(image, pixelated)
-        } else {
-            StrokePaint.Effect(image, pixelated, IntSize(frame.width, frame.height), IntRect(area.left, area.top, area.right, area.bottom))
-        }
-}
-
-private fun quarterOctave(width: Float): Float = 2f.pow((log2(width.coerceAtLeast(1f)) * 4).roundToInt() / 4f)
-
-private fun LivePaint.resolveForLoupe(points: List<Point>): StrokePaint =
-    when (this) {
-        is LivePaint.Fixed -> paint
-        is LivePaint.SmartFill -> StrokePaint.Pending(fallback)
-    }
-
-/**
  * Reads the pixels around the eyedropper's aim, the latest aim winning, and picks once the finger has lifted and the
  * read for that pixel is in.
  */
@@ -1334,8 +1142,6 @@ private fun FailedContent(
         }
     }
 }
-
-private const val OPAQUE = 0xFF000000.toInt()
 
 // Steps below this tick many times per turn, which Android's frequent tick is made for
 private const val FINE_STEP = 5

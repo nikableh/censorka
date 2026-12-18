@@ -8,10 +8,12 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -104,7 +106,22 @@ fun DrawScope.drawStroke(
                 )
             }
         }
-    when (val paint = look.paint) {
+    drawPainted(path, style, look.paint, sourceToScreen, outputSize, outputToScreen)
+}
+
+/**
+ * Draws [path], in source pixels, in [style] with [paint]. An effect shows its image only inside the path. The live
+ * stroke and a layer being dragged both draw through here.
+ */
+fun DrawScope.drawPainted(
+    path: Path,
+    style: DrawStyle,
+    paint: StrokePaint,
+    sourceToScreen: Matrix,
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+) {
+    when (paint) {
         is StrokePaint.Solid -> {
             withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, style = style) }
         }
