@@ -96,11 +96,12 @@
     </target>
     <target android:name="bar">
         <aapt:attr name="android:animation">
-            <set android:ordering="sequentially" android:startOffset="480">
+            <!-- The delay sits on the animators, because the inflater drops startOffset on a set -->
+            <set android:ordering="sequentially">
                 <set>
-                    <objectAnimator android:duration="220" android:propertyName="rotation" android:valueFrom="-8" android:valueTo="1" android:interpolator="@interpolator/emphasized_accelerate" />
-                    <objectAnimator android:duration="220" android:propertyName="scaleX" android:valueFrom="1.6" android:valueTo="0.94" android:interpolator="@interpolator/emphasized_accelerate" />
-                    <objectAnimator android:duration="220" android:propertyName="scaleY" android:valueFrom="1.6" android:valueTo="0.94" android:interpolator="@interpolator/emphasized_accelerate" />
+                    <objectAnimator android:startOffset="480" android:duration="220" android:propertyName="rotation" android:valueFrom="-8" android:valueTo="1" android:interpolator="@interpolator/emphasized_accelerate" />
+                    <objectAnimator android:startOffset="480" android:duration="220" android:propertyName="scaleX" android:valueFrom="1.6" android:valueTo="0.94" android:interpolator="@interpolator/emphasized_accelerate" />
+                    <objectAnimator android:startOffset="480" android:duration="220" android:propertyName="scaleY" android:valueFrom="1.6" android:valueTo="0.94" android:interpolator="@interpolator/emphasized_accelerate" />
                 </set>
                 <set>
                     <objectAnimator android:duration="120" android:propertyName="rotation" android:valueFrom="1" android:valueTo="0" android:interpolator="@interpolator/emphasized_decelerate" />
