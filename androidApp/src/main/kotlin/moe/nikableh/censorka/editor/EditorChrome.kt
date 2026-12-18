@@ -63,7 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -81,10 +80,7 @@ import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.Brush
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -96,7 +92,6 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.text
-import kotlin.math.roundToInt
 
 /** `elevation.level1`, which the dark theme leaves out. */
 @Composable
@@ -333,17 +328,14 @@ data class RulerOptions(
 )
 
 /**
- * The options row above the toolbar for the brush: size and the Snap group. With the ruler on, frame 5 adds the snap
- * step chip to the group and the ruler button at the end, outside the part that scrolls sideways when a long language
- * does not fit. Size opens the Redaction style sheet, which holds frame 4's brush rows, the step chip opens frame 45's
- * menu and the ruler button the menu with Type angle, Match angle and Reset ruler.
+ * The options row above the toolbar for the brush: the Snap group. With the ruler on, frame 5 adds the snap step chip
+ * to the group and the ruler button at the end, outside the part that scrolls sideways when a long language does not
+ * fit. The step chip opens frame 45's menu and the ruler button the menu with Type angle, Match angle and Reset ruler.
+ * The brush size lives in the Redaction style sheet, which the style button opens.
  */
 @Composable
 fun BrushOptionsRow(
-    brush: Brush,
-    imageSize: ImageSize,
     snapToLayers: Boolean,
-    onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
     modifier: Modifier = Modifier,
     ruler: RulerOptions? = null,
@@ -362,7 +354,7 @@ fun BrushOptionsRow(
                         .padding(start = Layout.screenMargin, end = if (menu) Spacing.s0 else Layout.screenMargin),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-            ) { BrushOptions(brush, imageSize, snapToLayers, onBrushOptionsClick, onSnapToLayersClick, ruler, rulerActions) }
+            ) { BrushOptions(snapToLayers, onSnapToLayersClick, ruler, rulerActions) }
         }
         if (menu) {
             // Outside the scroll, so a long row stops short of the button instead of running under it
@@ -373,26 +365,12 @@ fun BrushOptionsRow(
 }
 
 @Composable
-private fun RowScope.BrushOptions(
-    brush: Brush,
-    imageSize: ImageSize,
+private fun BrushOptions(
     snapToLayers: Boolean,
-    onBrushOptionsClick: () -> Unit,
     onSnapToLayersClick: () -> Unit,
     ruler: RulerOptions?,
     rulerActions: RulerActions,
 ) {
-    val size = brush.imageWidth(imageSize).roundToInt()
-    val dotShape: Shape = if (brush.caps == EndCaps.Round) CircleShape else CensorkaTheme.extras.glyph
-    OptionChip(
-        description =
-            stringResource(R.string.editor_brush_size_description, size) + ", " +
-                stringResource(R.string.editor_brush_options),
-        onClick = onBrushOptionsClick,
-    ) {
-        Box(Modifier.size(ComponentSizes.chipBrushMark).background(MaterialTheme.colorScheme.onSurface, dotShape))
-        Text(text = stringResource(R.string.editor_pixels, size), style = MaterialTheme.typography.labelLarge)
-    }
     SnapGroup {
         if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
         OptionChip(

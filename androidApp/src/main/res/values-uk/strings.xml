@@ -77,7 +77,6 @@
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
-    <string name="editor_brush_options">Відкрити налаштування пензля</string>
     <string name="editor_snap">Прив\'язка</string>
     <string name="editor_snap_layers">Шари</string>
     <string name="editor_snap_layers_description">Прив\'язка до шарів</string>
@@ -164,7 +163,6 @@
     <string name="reason_layer_name_too_long">Назва довша за 64 символи</string>
     <string name="reason_template_name_too_long">Назва довша за 64 символи</string>
     <string name="reason_crop_open">Спершу застосуйте або скасуйте обрізання</string>
-    <string name="editor_brush_size_description">Розмір пензля %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Видалення %d шару</item>
         <item quantity="few">Видалення %d шарів</item>

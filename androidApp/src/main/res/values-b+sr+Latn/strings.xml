@@ -76,7 +76,6 @@
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
-    <string name="editor_brush_options">Otvori podešavanja četkice</string>
     <string name="editor_snap">Privlačenje</string>
     <string name="editor_snap_layers">Slojevi</string>
     <string name="editor_snap_layers_description">Privlačenje uz slojeve</string>
@@ -163,7 +162,6 @@
     <string name="reason_layer_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_template_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_crop_open">Prvo primenite ili otkažite opsecanje</string>
-    <string name="editor_brush_size_description">Veličina četkice %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Brisanje %d sloja</item>
         <item quantity="few">Brisanje %d sloja</item>

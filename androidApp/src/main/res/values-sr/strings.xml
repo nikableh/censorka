@@ -76,7 +76,6 @@
     <string name="editor_layers">Слојеви: %1$d</string>
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
-    <string name="editor_brush_options">Отвори подешавања четкице</string>
     <string name="editor_snap">Привлачење</string>
     <string name="editor_snap_layers">Слојеви</string>
     <string name="editor_snap_layers_description">Привлачење уз слојеве</string>
@@ -163,7 +162,6 @@
     <string name="reason_layer_name_too_long">Назив је дужи од 64 знака</string>
     <string name="reason_template_name_too_long">Назив је дужи од 64 знака</string>
     <string name="reason_crop_open">Прво примените или откажите опсецање</string>
-    <string name="editor_brush_size_description">Величина четкице %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Брисање %d слоја</item>
         <item quantity="few">Брисање %d слоја</item>

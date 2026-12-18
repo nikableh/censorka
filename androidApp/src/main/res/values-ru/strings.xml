@@ -77,7 +77,6 @@
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
-    <string name="editor_brush_options">Открыть настройки кисти</string>
     <string name="editor_snap">Привязка</string>
     <string name="editor_snap_layers">Слои</string>
     <string name="editor_snap_layers_description">Привязка к слоям</string>
@@ -164,7 +163,6 @@
     <string name="reason_layer_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_template_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_crop_open">Сначала примените или отмените обрезку</string>
-    <string name="editor_brush_size_description">Размер кисти %1$d px</string>
     <plurals name="history_delete_many">
         <item quantity="one">Удаление %d слоя</item>
         <item quantity="few">Удаление %d слоёв</item>
