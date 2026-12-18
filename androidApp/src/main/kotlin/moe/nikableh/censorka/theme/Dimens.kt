@@ -270,4 +270,7 @@ object OneOffSizes {
 
     /** The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it zoom out. */
     val loupeBrushMargin = 8.dp
+
+    /** Clear room round a menu inside its popup, as far as the level 4 shadow reaches, so the shadow fades with the menu. */
+    val menuShadowRoom = 24.dp
 }

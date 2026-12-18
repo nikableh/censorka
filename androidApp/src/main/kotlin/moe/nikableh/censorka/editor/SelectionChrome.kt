@@ -1,9 +1,16 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -133,12 +140,36 @@ private fun ShapeSegments(
                 floating = true,
                 onClick = { onSelect(option) },
             ) {
-                Icon(painterResource(option.icon(square)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
-                if (on) Text(text = name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                AnimatedContent(
+                    targetState = square,
+                    transitionSpec = { formChange(down = targetState) },
+                    contentAlignment = Alignment.CenterStart,
+                    label = "shape form",
+                ) { form ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s6)) {
+                        Icon(painterResource(option.icon(form)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+                        if (on) Text(text = option.label(form), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
                 if (option.hasSquareForm) FormDots(square)
             }
         }
     }
+}
+
+/**
+ * The icon and name move with the lit dot: down and out, the new form in from above, for Square or Circle, and up for
+ * the first form. The chip's width follows over the same 200 ms.
+ */
+private fun formChange(down: Boolean): ContentTransform {
+    val spec = tween<IntOffset>(FORM_SLIDE_MILLIS, easing = StandardEasing)
+    val fade = tween<Float>(FORM_SLIDE_MILLIS, easing = StandardEasing)
+    val sign = if (down) 1 else -1
+    return ContentTransform(
+        targetContentEnter = slideInVertically(spec) { -sign * it / 2 } + fadeIn(fade),
+        initialContentExit = slideOutVertically(spec) { sign * it / 2 } + fadeOut(fade),
+        sizeTransform = SizeTransform(clip = false) { _, _ -> tween(FORM_SLIDE_MILLIS, easing = StandardEasing) },
+    )
 }
 
 /** Two dots stacked at the end of a Rectangle or Ellipse chip. The lit one slides down for Square or Circle. */

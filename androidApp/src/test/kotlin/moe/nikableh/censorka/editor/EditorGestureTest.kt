@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,8 +27,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Two fingers move the view, one finger leaves it alone unless no tool is picked, when it holds to compare and pans,
- * and a tap on the zoom chip resets it.
+ * Two fingers move the view, one finger leaves it alone unless no tool is picked, when it pans and, held still past
+ * the long press timeout, holds to compare, and a tap on the zoom chip resets it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -38,6 +39,7 @@ class EditorGestureTest {
 
     private val viewState = CanvasViewState()
     private val holds = mutableListOf<Boolean>()
+    private var touchSlop = 0f
     private val ticks = mutableListOf<HapticFeedbackType>()
 
     private val haptics =
@@ -52,6 +54,7 @@ class EditorGestureTest {
         hapticTick: Boolean = true,
     ) {
         compose.setContent {
+            touchSlop = LocalViewConfiguration.current.touchSlop
             CompositionLocalProvider(LocalHapticFeedback provides haptics) {
                 CensorkaTheme(darkTheme = false) {
                     EditorScreen(
@@ -193,10 +196,12 @@ class EditorGestureTest {
     }
 
     @Test
-    fun withNoToolAPressHoldsToCompareUntilLift() {
+    fun withNoToolAPressWaitsForTheLongPressTimeoutBeforeComparing() {
         show(EditorTool.None)
         compose.onRoot().performTouchInput { down(0, center) }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(BEFORE_TIMEOUT_MILLIS)
+        assertEquals(emptyList<Boolean>(), holds)
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
         assertEquals(listOf(true), holds)
         compose.onRoot().performTouchInput {
             moveBy(0, Offset(5f, 0f))
@@ -208,21 +213,41 @@ class EditorGestureTest {
     }
 
     @Test
-    fun withNoToolAMoveOf8DpPansAndBringsTheLayersBack() {
+    fun withNoToolAMovePastTheSlopBeforeTheTimeoutPansWithoutComparing() {
         show(EditorTool.None)
-        val slop = 8f * compose.density.density
+        val past = touchSlop + 2f
         compose.onRoot().performTouchInput {
             down(0, center)
-            moveBy(0, Offset(slop - 2f, 0f))
+            advanceEventTime(BEFORE_TIMEOUT_MILLIS)
+            moveBy(0, Offset(past, 0f))
         }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput {
+            moveBy(0, Offset(0f, 60f))
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<Boolean>(), holds)
+        assertEquals(past, viewState.pan.x, 1f)
+        assertEquals(60f, viewState.pan.y, 1f)
+    }
+
+    @Test
+    fun withNoToolAMoveOf8DpEndsTheHoldAndPans() {
+        show(EditorTool.None)
+        val slop = 8f * compose.density.density
+        compose.onRoot().performTouchInput { down(0, center) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput { moveBy(0, Offset(slop - 2f, 0f)) }
         compose.waitForIdle()
         assertEquals(listOf(true), holds)
-        compose.onRoot().performTouchInput {
-            moveBy(0, Offset(4f, 0f))
-            moveBy(0, Offset(0f, 60f))
-        }
+        assertTrue(viewState.isReset)
+        compose.onRoot().performTouchInput { moveBy(0, Offset(4f, 0f)) }
         compose.waitForIdle()
         assertEquals(listOf(true, false), holds)
+        assertEquals(slop + 2f, viewState.pan.x, 1f)
+        compose.onRoot().performTouchInput { moveBy(0, Offset(0f, 60f)) }
+        compose.waitForIdle()
         compose.onRoot().performTouchInput { up(0) }
         compose.waitForIdle()
         assertEquals(listOf(true, false), holds)
@@ -231,12 +256,26 @@ class EditorGestureTest {
     }
 
     @Test
-    fun aSecondFingerEndsTheHold() {
+    fun aSecondFingerBeforeTheTimeoutCancelsTheHold() {
         show(EditorTool.None)
         compose.onRoot().performTouchInput {
             down(0, center)
             down(1, center + Offset(200f, 0f))
         }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        assertEquals(emptyList<Boolean>(), holds)
+        compose.onRoot().performTouchInput {
+            up(1)
+            up(0)
+        }
+    }
+
+    @Test
+    fun aSecondFingerEndsTheHold() {
+        show(EditorTool.None)
+        compose.onRoot().performTouchInput { down(0, center) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput { down(1, center + Offset(200f, 0f)) }
         compose.waitForIdle()
         assertEquals(listOf(true, false), holds)
         compose.onRoot().performTouchInput {
@@ -254,5 +293,12 @@ class EditorGestureTest {
         compose.waitForIdle()
         assertTrue(viewState.isReset)
         assertEquals(emptyList<HapticFeedbackType>(), ticks)
+    }
+
+    private companion object {
+        const val BEFORE_TIMEOUT_MILLIS = 100L
+
+        // Past the long press timeout, 400 ms by default
+        const val HOLD_MILLIS = 1000L
     }
 }

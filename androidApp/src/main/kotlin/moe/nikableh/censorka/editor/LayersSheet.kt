@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -78,7 +77,6 @@ import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
@@ -569,15 +567,7 @@ private fun LayerMenu(
     onDismiss: () -> Unit,
 ) {
     val layer = row.layer
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(ComponentSizes.menuWidthWithSlider).padding(horizontal = Spacing.s8),
-        shape = MaterialTheme.shapes.largeIncreased,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = Elevations.level4,
-        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    EditorMenu(expanded = expanded, onDismiss = onDismiss, width = ComponentSizes.menuWidthWithSlider) {
         OpacitySlider(
             opacity = layer.previewOpacity,
             label = stringResource(R.string.preview_opacity_of, layer.ref.displayName()),

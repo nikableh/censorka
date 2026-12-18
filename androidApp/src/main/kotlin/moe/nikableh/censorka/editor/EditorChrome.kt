@@ -13,7 +13,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -27,13 +26,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -422,7 +419,7 @@ private fun RulerMenuButton(actions: RulerActions) {
         ) {
             Icon(painterResource(R.drawable.ic_ruler), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
         }
-        EditorMenu(expanded = open, onDismiss = { open = false }) {
+        EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
             listOf(
                 Triple(R.drawable.ic_keyboard, R.string.ruler_type_angle, actions.onAngleClick),
                 Triple(R.drawable.ic_match_angle, R.string.match_angle, actions.onMatchAngleClick),
@@ -448,27 +445,8 @@ private fun RulerMenuButton(actions: RulerActions) {
     }
 }
 
-/** `components.menu`, the look of frame 45's menu, opening above its anchor. */
-@Composable
-private fun EditorMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        // A long item, such as Russian Reset ruler, widens the menu instead of wrapping
-        modifier = Modifier.widthIn(min = ComponentSizes.menuWidth).padding(horizontal = Spacing.s8),
-        // The menu opens above the chip, so a negative y widens the gap to frame 45's
-        offset = DpOffset(-Spacing.s16, -Spacing.s8),
-        shape = MaterialTheme.shapes.largeIncreased,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = Elevations.level4,
-        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
-        content = content,
-    )
-}
+// A menu over the options row opens above its chip, so a negative y widens the gap to frame 45's
+private val ChipMenuOffset = DpOffset(-Spacing.s16, -Spacing.s8)
 
 /** What the options row's place holds while no tool is picked and no layer is selected. */
 @Composable
@@ -540,7 +518,7 @@ private fun SnapStepMenu(
     onSelect: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    EditorMenu(expanded = expanded, onDismiss = onDismiss) {
+    EditorMenu(expanded = expanded, onDismiss = onDismiss, offset = ChipMenuOffset) {
         SnapStepItem(stringResource(R.string.snap_off), checked = step == null) { onSelect(null) }
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s4),

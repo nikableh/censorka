@@ -1,7 +1,6 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +56,6 @@ import moe.nikableh.censorka.domain.template.shapeIn
 import moe.nikableh.censorka.theme.ArtColors
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
@@ -247,15 +244,7 @@ private fun TemplateMenu(
     onRenameClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(ComponentSizes.menuWidth).padding(horizontal = Spacing.s8),
-        shape = MaterialTheme.shapes.largeIncreased,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = Elevations.level4,
-        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    EditorMenu(expanded = expanded, onDismiss = onDismiss, width = ComponentSizes.menuWidth) {
         TemplateMenuItem(R.drawable.ic_edit, stringResource(R.string.layer_rename), MaterialTheme.colorScheme.onSurface) {
             onDismiss()
             onRenameClick()
