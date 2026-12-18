@@ -47,7 +47,10 @@ enum class CanvasTool {
     /** Frame 38: the finger goes down on one point of a text line and lifts on another. */
     MatchAngle,
 
-    /** No tool picked: a press holds to compare until the finger moves [HOLD_SLOP], and then it pans the view. */
+    /**
+     * No tool picked: a finger held still for the long press timeout holds to compare until it moves [HOLD_SLOP], and
+     * then it pans the view. A finger that moves past the touch slop first pans at once.
+     */
     View,
 }
 
@@ -67,8 +70,8 @@ sealed interface LivePaint {
 /**
  * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
  * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
- * or handle, or with [CanvasTool.View] holds to compare through [onHold] and pans. A second finger landing drops a
- * stroke, aim, measure or hold. [area] is the rectangle,
+ * or handle, or with [CanvasTool.View] pans and, once held still for the long press timeout, holds to compare through
+ * [onHold]. A second finger landing drops a stroke, aim, measure or hold. [area] is the rectangle,
  * in this composable's pixels, the image fits into when the view is reset.
  */
 @Composable
@@ -143,14 +146,14 @@ fun EditorCanvas(
                     var wandered = false
                     var last = down.position
                     var lastChange = down
-                    var holding = gestureTool == CanvasTool.View
+                    var waitingForHold = gestureTool == CanvasTool.View
+                    var holding = false
                     val release = {
                         if (holding) {
                             holding = false
                             currentOnHold(false)
                         }
                     }
-                    if (holding) currentOnHold(true)
                     if (drag != null) editState.touch = down.position
                     when (gestureTool) {
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
@@ -161,16 +164,23 @@ fun EditorCanvas(
                     if (hit == RulerHit.Handle) currentRuler?.let { rulerState.startRotate(down.position, it) }
                     try {
                         while (true) {
-                            // A finger held still past the long press timeout selects the layer under it, with any tool
+                            // A finger held still past the long press timeout selects the layer under it, with any tool, or
+                            // with no tool starts compare
                             val waited =
                                 down.uptimeMillis + viewConfiguration.longPressTimeoutMillis - currentEvent.changes.first().uptimeMillis
                             val event =
-                                if (waitingForLongPress && oneFinger && !longPressed) {
+                                if ((waitingForLongPress || waitingForHold) && oneFinger && !longPressed) {
                                     withTimeoutOrNull(waited.coerceAtLeast(0L)) { awaitPointerEvent() }
                                 } else {
                                     awaitPointerEvent()
                                 }
                             if (event == null) {
+                                if (waitingForHold) {
+                                    waitingForHold = false
+                                    holding = true
+                                    currentOnHold(true)
+                                    continue
+                                }
                                 waitingForLongPress = false
                                 if (edits?.longPress(toSource(down.position)) == true) {
                                     longPressed = true
@@ -188,6 +198,7 @@ fun EditorCanvas(
                             } else if (pressed.size >= 2) {
                                 if (oneFinger) {
                                     oneFinger = false
+                                    waitingForHold = false
                                     release()
                                     toolState.cancelStroke()
                                     toolState.cancelAim()
@@ -226,6 +237,7 @@ fun EditorCanvas(
                                     if ((at - down.position).getDistance() > viewConfiguration.touchSlop) {
                                         wandered = true
                                         waitingForLongPress = false
+                                        waitingForHold = false
                                     }
                                     when {
                                         hit == RulerHit.Grip -> {
@@ -259,7 +271,7 @@ fun EditorCanvas(
 
                                         gestureTool == CanvasTool.View -> {
                                             if (holding && (at - down.position).getDistance() >= HOLD_SLOP.toPx()) release()
-                                            if (!holding) {
+                                            if (!holding && wandered) {
                                                 viewState.transformBy(Offset.Zero, at - last, 1f, 0f)
                                                 last = at
                                             }
