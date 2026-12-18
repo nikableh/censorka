@@ -150,10 +150,10 @@ class LiveLayerTest {
         val EFFECT = Color.Blue
 
         /** `overlay.ink`, which the stand-in turned into at a preview opacity of 1. */
-        val INK = Color(0xFF12140E)
+        val INK = Color(0xFF131318)
 
         /** `overlay.inkSoft` over white. */
-        val STAND_OVER_WHITE = Color(0xFFB8B9B6)
+        val STAND_OVER_WHITE = Color(0xFFB8B8B9)
 
         /** Far fewer than the image covers on screen, far more than the icons and text drawn in ink. */
         const val IMAGE_PIXELS = 20_000

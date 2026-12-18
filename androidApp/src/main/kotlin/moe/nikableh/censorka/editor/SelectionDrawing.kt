@@ -116,7 +116,7 @@ fun DrawScope.drawAreaOutline(
 
 /**
  * Frame 8's polygon in progress: the placed corners joined by a dashed line, a dotted line from the last corner to the
- * finger, a ring on the first corner where the polygon closes and lime knobs on the rest.
+ * finger, a ring on the first corner where the polygon closes and accent knobs on the rest.
  */
 fun DrawScope.drawPolygonDraft(
     corners: List<Offset>,
@@ -157,7 +157,7 @@ fun DrawScope.drawPolygonDraft(
 
 /**
  * Frame 10's outline around a selected layer: a white line at [corners] with an ink line at [keyline] just outside
- * it, and lime knobs on the handles. Both outlines are four corners on screen.
+ * it, and accent knobs on the handles. Both outlines are four corners on screen.
  */
 fun DrawScope.drawLayerOutline(
     corners: List<Offset>,
@@ -171,7 +171,7 @@ fun DrawScope.drawLayerOutline(
     handles.forEach { knob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
 }
 
-/** Frame 23's outline on a layer a template added: a dashed lime line with an ink keyline outside it. */
+/** Frame 23's outline on a layer a template added: a dashed accent line with an ink keyline outside it. */
 fun DrawScope.drawReviewOutline(
     corners: List<Offset>,
     keyline: List<Offset>,
@@ -195,7 +195,7 @@ private fun closedPath(corners: List<Offset>): Path? {
     }
 }
 
-/** Frame 18's guide through both snapped features, lime on an ink keyline, with a diamond at each end. */
+/** Frame 18's guide through both snapped features, accent on an ink keyline, with a diamond at each end. */
 fun DrawScope.drawSnapGuide(
     start: Offset,
     end: Offset,

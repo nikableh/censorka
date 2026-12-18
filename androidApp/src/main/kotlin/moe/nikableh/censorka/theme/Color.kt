@@ -71,78 +71,78 @@ data class ColorRoles(
 
 val LightRoles =
     ColorRoles(
-        background = Color(0xFFFAFAEE),
-        canvas = Color(0xFFDDDED1),
-        surfaceContainerLow = Color(0xFFF4F5E8),
-        surfaceContainer = Color(0xFFEEEFE3),
-        surfaceContainerHigh = Color(0xFFE8E9DD),
-        surfaceContainerHighest = Color(0xFFDDDED2),
-        floatingSurface = Color(red = 250, green = 250, blue = 238, alpha = 245),
-        onSurface = Color(0xFF1A1C16),
-        onSurfaceVariant = Color(0xFF44483D),
-        onSurfaceMuted = Color(0xFF5F6257),
-        onSurfaceDisabled = Color(0xFFA9AC9F),
-        outline = Color(0xFF75786C),
-        outlineVariant = Color(0xFFC5C8B9),
-        primary = Color(0xFF3F6200),
+        background = Color(0xFFFCF8FF),
+        canvas = Color(0xFFDFDCE5),
+        surfaceContainerLow = Color(0xFFF6F2FB),
+        surfaceContainer = Color(0xFFF0EDF5),
+        surfaceContainerHigh = Color(0xFFEAE7EF),
+        surfaceContainerHighest = Color(0xFFDFDCE4),
+        floatingSurface = Color(red = 252, green = 248, blue = 255, alpha = 245),
+        onSurface = Color(0xFF1B1B20),
+        onSurfaceVariant = Color(0xFF47454F),
+        onSurfaceMuted = Color(0xFF616068),
+        onSurfaceDisabled = Color(0xFFACA9B3),
+        outline = Color(0xFF77767F),
+        outlineVariant = Color(0xFFC8C5D0),
+        primary = Color(0xFF4E4BB2),
         onPrimary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFD5E5B5),
-        onSecondaryContainer = Color(0xFF141E00),
-        tertiaryFixed = Color(0xFFBBECE6),
-        onTertiaryFixed = Color(0xFF00201E),
-        tertiaryContainer = Color(0xFFCDEEEA),
-        onTertiaryContainer = Color(0xFF00201E),
+        secondaryContainer = Color(0xFFDEDBFF),
+        onSecondaryContainer = Color(0xFF181737),
+        tertiaryFixed = Color(0xFFFFD8EA),
+        onTertiaryFixed = Color(0xFF2A1421),
+        tertiaryContainer = Color(0xFFFFDFED),
+        onTertiaryContainer = Color(0xFF2A1421),
         error = Color(0xFFBA1A1A),
         errorContainer = Color(0xFFFFDAD6),
         onErrorContainer = Color(0xFF410002),
-        inverseSurface = Color(0xFF2F312A),
-        inverseOnSurface = Color(0xFFF1F2E6),
-        inversePrimary = Color(0xFFA3D554),
+        inverseSurface = Color(0xFF302F35),
+        inverseOnSurface = Color(0xFFF3EFF8),
+        inversePrimary = Color(0xFFC3C0FF),
         scrim = Color(red = 0, green = 0, blue = 0, alpha = 82),
     )
 
 val DarkRoles =
     ColorRoles(
-        background = Color(0xFF12140E),
-        canvas = Color(0xFF0B0D08),
-        surfaceContainerLow = Color(0xFF1A1C16),
-        surfaceContainer = Color(0xFF1E211A),
-        surfaceContainerHigh = Color(0xFF292B24),
-        surfaceContainerHighest = Color(0xFF33362E),
-        floatingSurface = Color(red = 30, green = 33, blue = 26, alpha = 240),
-        onSurface = Color(0xFFE3E3D8),
-        onSurfaceVariant = Color(0xFFC5C8B9),
-        onSurfaceMuted = Color(0xFF9DA093),
-        onSurfaceDisabled = Color(0xFF6F7267),
-        outline = Color(0xFF8F9285),
-        outlineVariant = Color(0xFF45483D),
-        primary = Color(0xFFBDEA5F),
-        onPrimary = Color(0xFF1F3700),
-        secondaryContainer = Color(0xFF3F4A2D),
-        onSecondaryContainer = Color(0xFFDBE7C2),
-        tertiaryFixed = Color(0xFF9FD0CB),
-        onTertiaryFixed = Color(0xFF00201E),
-        tertiaryContainer = Color(0xFF1E4E4A),
-        onTertiaryContainer = Color(0xFFBBECE6),
+        background = Color(0xFF131318),
+        canvas = Color(0xFF0C0C10),
+        surfaceContainerLow = Color(0xFF1B1B20),
+        surfaceContainer = Color(0xFF201F25),
+        surfaceContainerHigh = Color(0xFF2A292F),
+        surfaceContainerHighest = Color(0xFF35343B),
+        floatingSurface = Color(red = 32, green = 31, blue = 37, alpha = 240),
+        onSurface = Color(0xFFE5E1E8),
+        onSurfaceVariant = Color(0xFFC8C5D0),
+        onSurfaceMuted = Color(0xFFA09DA7),
+        onSurfaceDisabled = Color(0xFF717078),
+        outline = Color(0xFF928F99),
+        outlineVariant = Color(0xFF47464E),
+        primary = Color(0xFFC3C0FF),
+        onPrimary = Color(0xFF241C88),
+        secondaryContainer = Color(0xFF45445D),
+        onSecondaryContainer = Color(0xFFE2DFFD),
+        tertiaryFixed = Color(0xFFEBB9D2),
+        onTertiaryFixed = Color(0xFF2A1421),
+        tertiaryContainer = Color(0xFF603B50),
+        onTertiaryContainer = Color(0xFFFFD8EA),
         error = Color(0xFFFFB4AB),
         errorContainer = Color(0xFF93000A),
         onErrorContainer = Color(0xFFFFDAD6),
-        inverseSurface = Color(0xFFE3E3D8),
-        inverseOnSurface = Color(0xFF2F312A),
-        inversePrimary = Color(0xFF3F6200),
+        inverseSurface = Color(0xFFE5E1E8),
+        inverseOnSurface = Color(0xFF302F35),
+        inversePrimary = Color(0xFF4E4BB2),
         scrim = Color(red = 0, green = 0, blue = 0, alpha = 128),
     )
 
 /** Colours on the photo, the same in both themes, from `overlay`. */
 @Immutable
 object OverlayColors {
-    val accent = Color(0xFFBDEA5F)
-    val onAccent = Color(0xFF1F3700)
-    val ink = Color(0xFF12140E)
-    val inkFaint = Color(red = 18, green = 20, blue = 14, alpha = 41)
-    val inkSoft = Color(red = 18, green = 20, blue = 14, alpha = 77)
-    val mask = Color(red = 18, green = 20, blue = 14, alpha = 158)
-    val pill = Color(red = 18, green = 20, blue = 14, alpha = 219)
+    val accent = Color(0xFFC3C0FF)
+    val onAccent = Color(0xFF241C88)
+    val ink = Color(0xFF131318)
+    val inkFaint = Color(red = 19, green = 19, blue = 24, alpha = 41)
+    val inkSoft = Color(red = 19, green = 19, blue = 24, alpha = 77)
+    val mask = Color(red = 19, green = 19, blue = 24, alpha = 158)
+    val pill = Color(red = 19, green = 19, blue = 24, alpha = 219)
     val paper = Color(0xFFFFFFFF)
     val paperStrong = Color(red = 255, green = 255, blue = 255, alpha = 230)
     val paperSoft = Color(red = 255, green = 255, blue = 255, alpha = 115)

@@ -19,36 +19,38 @@ The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this
 
 Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` slot; `ext` is our `CensorkaColors` extension object.
 
+Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chroma 55.5. Each role keeps the HCT tone and chroma it had in the earlier lime theme, with the new hue, so every contrast pair stays as it was. Primary roles take the icon's chroma. Dark primary, inversePrimary and `overlay.accent` sit at tone 80, the M3 dark primary tone. Tertiary is hue 347, the primary hue plus 60 as in M3's tonal spot scheme. Error roles, scrims, white and black are not derived. `#8F8CF7` itself is 2.9 to 1 against white, too low for a fill under white labels, so it is not a role.
+
 <!-- colour:start -->
 | Role | Light | Dark | Compose | Was in gen.mjs | Use | Why it differs from M3 |
 |---|---|---|---|---|---|---|
-| background | #FAFAEE | #12140E | background, surface | S.bg | Page background on Export, Settings, About, start screen |  |
-| canvas | #DDDED1 | #0B0D08 | ext.canvas | S.well | Editor well around the photo | Own role: the editor needs a darker field than any surface so the photo edge reads |
-| surfaceContainerLow | #F4F5E8 | #1A1C16 | surfaceContainerLow | S.low | Bottom sheets |  |
-| surfaceContainer | #EEEFE3 | #1E211A | surfaceContainer | S.cont | Round editor buttons, settings rows, cards, icon button fill |  |
-| surfaceContainerHigh | #E8E9DD | #292B24 | surfaceContainerHigh | S.high | Toolbar, rows inside sheets, dialogs, panels, strips |  |
-| surfaceContainerHighest | #DDDED2 | #33362E | surfaceContainerHighest | S.highest | Unselected segments, stepper keys, menus, swatch buttons |  |
-| floatingSurface | rgba(250,250,238,0.96) | rgba(30,33,26,0.94) | ext.floatingSurface | S.chip | Chips and the zoom chip that float over the photo | Own role: near opaque so labels stay legible over any photo |
-| onSurface | #1A1C16 | #E3E3D8 | onSurface | S.on | Main text and icons |  |
-| onSurfaceVariant | #44483D | #C5C8B9 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
-| onSurfaceMuted | #5F6257 | #9DA093 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
-| onSurfaceDisabled | #A9AC9F | #6F7267 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
-| outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
-| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
-| primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
-| onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
-| secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
-| onSecondaryContainer | #141E00 | #DBE7C2 | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
-| tertiaryFixed | #BBECE6 | #9FD0CB | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
-| onTertiaryFixed | #00201E | #00201E | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
-| tertiaryContainer | #CDEEEA | #1E4E4A | tertiaryContainer | S.terC | Info banner in the style sheet |  |
-| onTertiaryContainer | #00201E | #BBECE6 | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
+| background | #FCF8FF | #131318 | background, surface | S.bg | Page background on Export, Settings, About, start screen |  |
+| canvas | #DFDCE5 | #0C0C10 | ext.canvas | S.well | Editor well around the photo | Own role: the editor needs a darker field than any surface so the photo edge reads |
+| surfaceContainerLow | #F6F2FB | #1B1B20 | surfaceContainerLow | S.low | Bottom sheets |  |
+| surfaceContainer | #F0EDF5 | #201F25 | surfaceContainer | S.cont | Round editor buttons, settings rows, cards, icon button fill |  |
+| surfaceContainerHigh | #EAE7EF | #2A292F | surfaceContainerHigh | S.high | Toolbar, rows inside sheets, dialogs, panels, strips |  |
+| surfaceContainerHighest | #DFDCE4 | #35343B | surfaceContainerHighest | S.highest | Unselected segments, stepper keys, menus, swatch buttons |  |
+| floatingSurface | rgba(252,248,255,0.96) | rgba(32,31,37,0.94) | ext.floatingSurface | S.chip | Chips and the zoom chip that float over the photo | Own role: near opaque so labels stay legible over any photo |
+| onSurface | #1B1B20 | #E5E1E8 | onSurface | S.on | Main text and icons |  |
+| onSurfaceVariant | #47454F | #C8C5D0 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
+| onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
+| onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
+| outline | #77767F | #928F99 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
+| outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
+| primary | #4E4BB2 | #C3C0FF | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
+| onPrimary | #FFFFFF | #241C88 | onPrimary | S.onPri | Content on primary |  |
+| secondaryContainer | #DEDBFF | #45445D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
+| onSecondaryContainer | #181737 | #E2DFFD | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
+| tertiaryFixed | #FFD8EA | #EBB9D2 | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
+| onTertiaryFixed | #2A1421 | #2A1421 | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
+| tertiaryContainer | #FFDFED | #603B50 | tertiaryContainer | S.terC | Info banner in the style sheet |  |
+| onTertiaryContainer | #2A1421 | #FFD8EA | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
 | error | #BA1A1A | #FFB4AB | error | S.err | Delete actions, warning icons |  |
 | errorContainer | #FFDAD6 | #93000A | errorContainer | S.errC | Warning banner on Export |  |
 | onErrorContainer | #410002 | #FFDAD6 | onErrorContainer | S.onErrC | Content on errorContainer, and the fill of the banner action |  |
-| inverseSurface | #2F312A | #E3E3D8 | inverseSurface | INV.bg, tooltip | Snackbar, tooltip |  |
-| inverseOnSurface | #F1F2E6 | #2F312A | inverseOnSurface | INV.on, tooltip | Text on inverseSurface |  |
-| inversePrimary | #A3D554 | #3F6200 | inversePrimary | INV.pri | Snackbar action |  |
+| inverseSurface | #302F35 | #E5E1E8 | inverseSurface | INV.bg, tooltip | Snackbar, tooltip |  |
+| inverseOnSurface | #F3EFF8 | #302F35 | inverseOnSurface | INV.on, tooltip | Text on inverseSurface |  |
+| inversePrimary | #C3C0FF | #4E4BB2 | inversePrimary | INV.pri | Snackbar action |  |
 | scrim | rgba(0,0,0,0.32) | rgba(0,0,0,0.5) | ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000 | SCRIM | Behind dialogs | Dark uses 50% so the dialog separates from a busy photo |
 <!-- colour:end -->
 
@@ -59,13 +61,13 @@ The same in both themes, because the photo under them does not change with the t
 <!-- overlay:start -->
 | Token | Value | Was | Use |
 |---|---|---|---|
-| accent | #BDEA5F | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts |
-| onAccent | #1F3700 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
-| ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
-| inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(18,20,14,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
-| mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
-| pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing and in the export preview, eyedropper readout |
+| accent | #C3C0FF | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts |
+| onAccent | #241C88 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
+| ink | #131318 | hard-coded | Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
+| inkFaint | rgba(19,19,24,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
+| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
+| mask | rgba(19,19,24,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
+| pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing and in the export preview, eyedropper readout |
 | paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
@@ -76,7 +78,7 @@ The same in both themes, because the photo under them does not change with the t
 
 ### State layers
 
-A layer of the content colour over the container: hover 8%, focus 10%, pressed 10%, dragged 16%. Disabled containers use the content colour at 12%. This replaces the two hand-picked colours behind the open More button (C8). The canvas draws that button with the pre-blended result, `state.blend.moreOpen`: #C2D1A3 light, #4F5A3C dark.
+A layer of the content colour over the container: hover 8%, focus 10%, pressed 10%, dragged 16%. Disabled containers use the content colour at 12%. This replaces the two hand-picked colours behind the open More button (C8). The canvas draws that button with the pre-blended result, `state.blend.moreOpen`: #CAC7EB light, #55546D dark.
 
 ### Excluded
 
@@ -84,7 +86,7 @@ These are in the frames but are not theme tokens:
 
 - Sample photo and thumbnail art: the scene, the paper, the mosaic, the style tile previews, the recent image drawings, the hue gradient. 49 values, listed in `docs/theme-tokens.json` under `excluded.sampleArt`.
 - Redaction palette, which is product data the user picks from: black `#000000`, white `#FFFFFF`, grey `#6E6B62`, a colour picked from the image, a custom colour.
-- App icon colours. The grey `#75796C` is one step from outline `#75786C` and stays as drawn.
+- App icon colours. The icon's periwinkle `#8F8CF7` is the source of the roles above, but the icon keeps its own values as drawn.
 - A layer at 40% preview opacity is user data, not a colour.
 
 ## Type
@@ -425,7 +427,7 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | C5 | LIME #BDEA5F | `overlay.accent` | name only | knob, protractor, selection, ruler angle chip, RulerSnap, SnapLayers guide, fresh, loupe crosshair, MatchAngle | MatchAngle, RulerSnap, SelectDraw, SelectEdit | 22 |
 | C6 | Tooltip #2F312A on #F1F2E6 (light), #E3E3D8 on #2F312A (dark) | `color.inverseSurface`, `color.inverseOnSurface` | name only | topBar redoTip | Editor |  |
 | C7 | INV object in the snackbar | `color.inverseSurface`, `color.inverseOnSurface`, `color.inversePrimary` | name only | snack() | AboutCopied, ExportFallback, ExportSaveFailed, ExportSaved |  |
-| C8 | #BFD39A (light), #55633F (dark) behind the open More button | `color.onSecondaryContainer` at `state.pressed` over `color.secondaryContainer`, about #C2D1A3 and #4F5A3C | value | Layers block, row() more button with menu open | LayerMenu | 2 |
+| C8 | #BFD39A (light), #55633F (dark) behind the open More button | `color.onSecondaryContainer` at `state.pressed` over `color.secondaryContainer`, about #CAC7EB and #55546D | value | Layers block, row() more button with menu open | LayerMenu | 2 |
 | C9 | #690005 on the Show button (dark) | `color.errorContainer` (#93000A) | value | exportPage warning banner | Export | 1 |
 | C10 | rgba(0,0,0,0.62) outside the crop | `overlay.mask` | value | 12 Crop and straighten, crop frame box-shadow | Crop | 2 |
 | C11 | rgba(18,20,14,0.82) Original pill | `overlay.pill` | value | 17 Hold to compare | Compare | 2 |

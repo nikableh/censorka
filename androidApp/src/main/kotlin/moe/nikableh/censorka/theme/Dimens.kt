@@ -253,7 +253,7 @@ object OneOffSizes {
     /** Frame 7's connector from the finger to the bar, dashed 3 and 3. */
     val connectorDash = 3.dp
 
-    /** Frame 8's ring on the first polygon corner, where the polygon closes: 28 across, a 2.5 lime line on a 5 ink line. */
+    /** Frame 8's ring on the first polygon corner, where the polygon closes: 28 across, a 2.5 accent line on a 5 ink line. */
     val closeRing = 28.dp
     val closeRingLine = 2.5.dp
     val closeRingKeyline = 5.dp
