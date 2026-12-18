@@ -62,7 +62,11 @@ class ShapeChipTest {
 
     private fun names(name: String): Int = compose.onAllNodesWithText(name, useUnmergedTree = true).fetchSemanticsNodes().size
 
-    private fun chipWidth(name: String): Float = compose.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot.width
+    private fun chipWidth(name: String): Float =
+        compose
+            .onNodeWithContentDescription(name)
+            .fetchSemanticsNode()
+            .boundsInRoot.width
 
     private fun text(id: Int): String = ApplicationProvider.getApplicationContext<Context>().getString(id)
 
