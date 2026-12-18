@@ -669,11 +669,9 @@ class EditorViewModel(
         controls.update { it.copy(opacityDrag = OpacityDrag(id, opacity.coerceIn(0f, 1f))) }
     }
 
-    /** The preview opacity slider of the layer [id] was released. Records where it moved to as one step. */
+    /** The preview opacity slider of the layer [id] was released or left. Records where it moved to as one step. */
     fun onLayerOpacityReleased(id: LayerId) {
-        val drag = controls.value.opacityDrag?.takeIf { it.layerId == id } ?: return
-        changeLayer(id) { layer -> HistoryLabel.PreviewOpacity(layer.ref, drag.opacity) to layer.copy(previewOpacity = drag.opacity) }
-        controls.update { it.copy(opacityDrag = null) }
+        if (controls.value.opacityDrag?.layerId == id) changeHistory { it }
     }
 
     /** Opens frame 39 on the layer's own name, empty for a default name. */
@@ -1026,17 +1024,26 @@ class EditorViewModel(
         }
     }
 
-    /** Records an open Change style sheet first, so its changes land below the step [change] makes. */
+    /** Records an open Change style sheet and a moving opacity slider first, so they land below the step [change] makes. */
     private fun changeHistory(change: (History) -> History) {
         if (controls.value.closing) return
-        commitStyleSession()
+        commitOpenChanges()
         recordHistory(change)
     }
 
-    private fun commitStyleSession() {
-        val session = controls.value.styleSession ?: return
-        controls.update { it.copy(styleSession = null) }
-        recordHistory(session::commit)
+    private fun commitOpenChanges() {
+        val session = controls.value.styleSession
+        val drag = controls.value.opacityDrag
+        if (session == null && drag == null) return
+        controls.update { it.copy(styleSession = null, opacityDrag = null) }
+        session?.let { recordHistory(it::commit) }
+        if (drag != null) {
+            recordHistory { history ->
+                val layer = history.document.layer(drag.layerId) ?: return@recordHistory history
+                val moved = layer.copy(previewOpacity = drag.opacity)
+                history.record(HistoryLabel.PreviewOpacity(layer.ref, drag.opacity), history.document.updateLayer(layer.id) { moved })
+            }
+        }
     }
 
     private fun recordHistory(change: (History) -> History) {
@@ -1148,7 +1155,7 @@ class EditorViewModel(
      */
     private fun leaveSheet() {
         val closing = controls.value
-        commitStyleSession()
+        commitOpenChanges()
         when (closing.sheet) {
             EditorSheet.Style, is EditorSheet.LayerStyle -> {
                 val redactionStyle = closing.sheet == EditorSheet.Style

@@ -407,6 +407,23 @@ class EditorLayersTest {
         }
 
     @Test
+    fun anUndoDuringAnOpacityMoveTakesBackTheMoveAndLeavesNoneShowing() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerOpacityChanged(two, 0.3f)
+            advanceUntilIdle()
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(1f, editor.layer(two).previewOpacity)
+            assertEquals(null, editor.ready().slidingLayer)
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(0.3f, editor.layer(two).previewOpacity)
+            assertEquals(HistoryLabel.PreviewOpacity(editor.layer(two).ref, 0.3f), editor.lastLabel())
+        }
+
+    @Test
     fun deleteRemovesTheLayerAndItsSelection() =
         runTest(dispatcher) {
             val editor = editor()

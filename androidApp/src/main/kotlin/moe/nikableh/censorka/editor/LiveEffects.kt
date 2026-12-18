@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.Point
@@ -26,7 +28,6 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.theme.CensorkaTheme
-import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -61,11 +62,12 @@ internal fun rememberBrushPaints(
     pixels: EditorPixels,
     mark: Rect?,
     screenScale: Float,
+    dragged: Layer?,
 ): BrushPaints {
     val style = state.newLayerStyle
     val stand = CensorkaTheme.colors.overlay.inkSoft
-    // Only the brush draws with it, and a whole effect of the preview is large enough not to keep two
-    val wanted = if (state.tool == EditorTool.Brush) effectInput(images?.redacted, style, brushWidth, state.document) else null
+    // A whole effect of the preview is large enough not to keep two, and a selected blur or pixelate layer needs its own
+    val wanted = if (dragged?.style?.drawsAnEffect != true) effectInput(images?.redacted, style, brushWidth, state.document) else null
     val request = rememberEffectRequest(wanted)
     val generation = request?.generation
     val whole = rememberWholeEffect(request, pixels)
@@ -115,20 +117,26 @@ internal fun rememberBrushPaints(
     }
 }
 
+/** The selected layer when [images] hold a render without it, the one a drag of it draws over. */
+internal fun EditorImages?.draggedLayer(
+    document: Document,
+    selected: LayerId?,
+): Layer? = this?.withoutLayerId?.takeIf { it == selected }?.let(document::layer)
+
 /**
- * How the layer [images] were rendered without shows while a drag moves or resizes it: in its own style, with blur and
- * pixelate made from that render for the layer's reference size, so the canvas shows what the preview will. The
- * effect is asked for as soon as the render without the layer lands, before any drag. Until it lands, the stand-in
- * shows. Null when no layer has a render without it.
+ * How [layer], the [draggedLayer], shows while a drag moves or resizes it: in its own style, with blur and pixelate
+ * made from the render without it for the layer's reference size, so the canvas shows what the preview will. The
+ * effect is asked for as soon as the render without the layer lands, before any drag. Until an effect of the layer's
+ * kind lands, the stand-in shows.
  */
 @Composable
 internal fun rememberLayerPaint(
     images: EditorImages?,
+    layer: Layer?,
     document: Document,
     editState: CanvasEditState,
     pixels: EditorPixels,
 ): LivePaint? {
-    val layer = images?.withoutLayerId?.let(document::layer)
     val stand = CensorkaTheme.colors.overlay.inkSoft
     // A resize changes the reference size of a region on every frame, so only a new quarter octave recomposes
     val reference by remember(layer) {
@@ -138,15 +146,20 @@ internal fun rememberLayerPaint(
         }
     }
     val style = layer?.style
-    val wanted = style?.let { reference?.let { size -> effectInput(images.withoutLayer, it, size, document) } }
-    val whole = rememberWholeEffect(rememberEffectRequest(wanted), pixels)?.takeIf { it.frame == wanted?.frame }
+    val wanted = style?.let { reference?.let { size -> effectInput(images?.withoutLayer, it, size, document) } }
+    val whole =
+        rememberWholeEffect(rememberEffectRequest(wanted), pixels)?.takeIf {
+            it.frame == wanted?.frame && it.pixelated == style is RedactionStyle.Pixelate
+        }
     return when (style) {
         null -> null
         is RedactionStyle.Solid -> LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
         is RedactionStyle.Blur, is RedactionStyle.Pixelate -> LivePaint.Fixed(whole?.paint() ?: StrokePaint.Pending(stand))
-        RedactionStyle.SmartFill -> LivePaint.SmartFill(images.original, stand)
+        RedactionStyle.SmartFill -> LivePaint.SmartFill(images?.original, stand)
     }
 }
+
+private val RedactionStyle.drawsAnEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
 
 /**
  * Points of the source that [LivePaint.resolve] samples for smart fill: a stroke's own points, or a grid of up to

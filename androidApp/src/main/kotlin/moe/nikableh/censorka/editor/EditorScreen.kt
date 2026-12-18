@@ -572,8 +572,9 @@ private fun ReadyCanvas(
             val reach = brushWidth * screenScale / 2 + (Strokes.overlayKeyline + Strokes.hairline).value * density
             Matrix(outputToScreen.values.copyOf()).apply { invert() }.map(Rect(at - Offset(reach, reach), at + Offset(reach, reach)))
         }
-    val paints = rememberBrushPaints(state, images, brushWidth, pixels, mark, screenScale)
-    val layerPaint = rememberLayerPaint(images, document, editState, pixels)
+    val dragged = images.draggedLayer(document, state.selection.layer?.id)
+    val paints = rememberBrushPaints(state, images, brushWidth, pixels, mark, screenScale, dragged)
+    val layerPaint = rememberLayerPaint(images, dragged, document, editState, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =

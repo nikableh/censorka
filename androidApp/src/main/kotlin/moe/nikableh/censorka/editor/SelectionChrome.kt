@@ -33,6 +33,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -644,6 +645,9 @@ fun OpacitySlider(
     onRelease: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // A slider that leaves mid-move, with its menu or panel, still makes its moves a step
+    val release by rememberUpdatedState(onRelease)
+    DisposableEffect(Unit) { onDispose { release() } }
     Column(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             Text(
