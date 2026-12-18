@@ -70,15 +70,17 @@ class EditorGestureTest {
         compose.onNodeWithText("200%").assertExists()
     }
 
-    @Test
-    fun twoFingerTwistTurnsTheView() {
-        show()
+    /** Two fingers turned clockwise by [degrees] in [steps] equal moves. */
+    private fun twist(
+        degrees: Double,
+        steps: Int,
+    ) {
         compose.onRoot().performTouchInput {
             val c = center
             down(0, c - Offset(150f, 0f))
             down(1, c + Offset(150f, 0f))
-            repeat(9) { step ->
-                val radians = Math.toRadians((step + 1) * 5.0)
+            repeat(steps) { step ->
+                val radians = Math.toRadians((step + 1) * degrees / steps)
                 val offset = Offset((150 * cos(radians)).toFloat(), (150 * sin(radians)).toFloat())
                 moveTo(0, c - offset)
                 moveTo(1, c + offset)
@@ -87,9 +89,34 @@ class EditorGestureTest {
             up(1)
         }
         compose.waitForIdle()
-        assertEquals(45, viewState.rotationShown)
+    }
+
+    @Test
+    fun twoFingerTwistTurnsTheView() {
+        show()
+        twist(45.0, steps = 9)
+        // The first 5 degrees only pull the view off 0
+        assertEquals(40, viewState.rotationShown)
         assertEquals(100, viewState.zoomPercent)
-        compose.onNodeWithText("45°").assertExists()
+        compose.onNodeWithText("40°").assertExists()
+    }
+
+    @Test
+    fun aSmallTwistTowardsZeroLandsOnIt() {
+        show()
+        compose.runOnIdle { viewState.transformBy(Offset.Zero, Offset.Zero, 1.2f, -3f) }
+        twist(1.0, steps = 2)
+        assertEquals(0f, viewState.rotationDegrees)
+        compose.onNodeWithText("120%").assertExists()
+    }
+
+    @Test
+    fun aSmallTwistOffZeroStaysOnIt() {
+        show()
+        twist(4.0, steps = 4)
+        assertEquals(0f, viewState.rotationDegrees)
+        twist(-4.0, steps = 4)
+        assertEquals(0f, viewState.rotationDegrees)
     }
 
     @Test

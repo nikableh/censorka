@@ -90,6 +90,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.label
+import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
@@ -291,8 +292,8 @@ private fun degreesText(degrees: Float): String {
 /**
  * Frame 12's straighten ruler: a minor tick every 10 dp, a major one every 50 and a primary marker at the angle,
  * from -45 at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Only a drag
- * turns it, by the distance the finger moves, so a tap anywhere changes nothing. It reports half degree steps, and
- * keeps a slider's accessibility actions and arrow keys.
+ * turns it, by the distance the finger moves, so a tap anywhere changes nothing. A drag sticks at 0 as [DetentTurn]
+ * says. It reports half degree steps, and keeps a slider's accessibility actions and arrow keys.
  */
 @Composable
 private fun StraightenDial(
@@ -305,7 +306,7 @@ private fun StraightenDial(
     val marker = MaterialTheme.colorScheme.primary
     val currentDegrees by rememberUpdatedState(degrees)
     val currentOnChange by rememberUpdatedState(onChange)
-    var dragged by remember { mutableFloatStateOf(0f) }
+    var turn by remember { mutableStateOf(DetentTurn(degrees)) }
     var width by remember { mutableFloatStateOf(1f) }
 
     fun report(value: Float) {
@@ -336,11 +337,12 @@ private fun StraightenDial(
                 }.focusable()
                 .draggable(
                     orientation = Orientation.Horizontal,
-                    onDragStarted = { dragged = currentDegrees },
+                    onDragStarted = { turn = DetentTurn(currentDegrees) },
                     state =
                         rememberDraggableState { delta ->
-                            dragged = (dragged + delta * 2 * MAX_STRAIGHTEN / width).coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN)
-                            report(dragged)
+                            val next = turn.turnedBy(delta * 2 * MAX_STRAIGHTEN / width)
+                            turn = next.copy(shown = next.shown.coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN))
+                            report(turn.shown)
                         },
                 ),
     ) {

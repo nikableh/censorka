@@ -91,4 +91,26 @@ class StraightenDialTest {
         compose.waitForIdle()
         assertEquals(-2.5f, angle)
     }
+
+    @Test
+    fun aShortDragTowardsZeroFromAFewDegreesLandsOnIt() {
+        crop = CropState(crop.edit.straightened(-3f))
+        show()
+        // Past the touch slop by about 1.5 degrees
+        dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 15f) }
+        compose.waitForIdle()
+        assertEquals(0f, angle)
+    }
+
+    @Test
+    fun leavingZeroTakesAClearDragAndThenSmallAnglesAreReachable() {
+        crop = CropState(crop.edit.straightened(0f))
+        show()
+        dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 40f) }
+        compose.waitForIdle()
+        assertEquals(0f, angle)
+        dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 75f) }
+        compose.waitForIdle()
+        assertTrue("Turned to $angle", angle in 2f..3f)
+    }
 }

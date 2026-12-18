@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputToSource
@@ -89,6 +90,28 @@ class CanvasViewState {
         pan = centroid + panChange + (pan - centroid).rotate(rotationChange) * appliedZoom
         zoom = newZoom
         rotationDegrees += rotationChange
+    }
+
+    /** How far the fingers turned while the rotation sat on 0, for [DetentTurn]. One gesture's worth. */
+    private var twistPull = 0f
+
+    /** Starts a two-finger gesture, so a pull left over from the last one does not count. */
+    fun startTwist() {
+        twistPull = 0f
+    }
+
+    /** [transformBy] for a two-finger gesture, with 0 and whole turns as sticky detents for the rotation. */
+    fun twistBy(
+        centroid: Offset,
+        panChange: Offset,
+        zoomChange: Float,
+        rotationChange: Float,
+    ) {
+        val turn = DetentTurn(rotationDegrees, twistPull).turnedBy(rotationChange)
+        twistPull = turn.pull
+        transformBy(centroid, panChange, zoomChange, turn.shown - rotationDegrees)
+        // Adding the applied change back can leave a rounding error, and the detent has to read as exactly 0
+        rotationDegrees = turn.shown
     }
 
     fun outputToScreen(

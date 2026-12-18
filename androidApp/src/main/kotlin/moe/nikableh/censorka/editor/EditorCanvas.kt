@@ -199,6 +199,8 @@ fun EditorCanvas(
                                     if (hit != RulerHit.None && frame != null) {
                                         twisting = true
                                         rulerState.startTwist(pressed.map { it.position }, frame)
+                                    } else {
+                                        viewState.startTwist()
                                     }
                                 }
                                 val frame = currentRuler
@@ -211,7 +213,7 @@ fun EditorCanvas(
                                         frame = frame,
                                     )
                                 } else {
-                                    viewState.transformBy(
+                                    viewState.twistBy(
                                         centroid = event.calculateCentroid(useCurrent = false) - currentFit.centre,
                                         panChange = event.calculatePan(),
                                         zoomChange = event.calculateZoom(),
