@@ -271,7 +271,7 @@ fun EditorCanvas(
 
                                         gestureTool == CanvasTool.View -> {
                                             if (holding && (at - down.position).getDistance() >= HOLD_SLOP.toPx()) release()
-                                            if (!holding && wandered) {
+                                            if (!holding && !waitingForHold) {
                                                 viewState.transformBy(Offset.Zero, at - last, 1f, 0f)
                                                 last = at
                                             }

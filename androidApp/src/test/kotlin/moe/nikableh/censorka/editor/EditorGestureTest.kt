@@ -175,12 +175,12 @@ class EditorGestureTest {
         compose.waitForIdle()
         assertEquals(listOf(true), holds)
         assertTrue(viewState.isReset)
-        compose.onRoot().performTouchInput {
-            moveBy(0, Offset(4f, 0f))
-            moveBy(0, Offset(0f, 60f))
-        }
+        compose.onRoot().performTouchInput { moveBy(0, Offset(4f, 0f)) }
         compose.waitForIdle()
         assertEquals(listOf(true, false), holds)
+        assertEquals(slop + 2f, viewState.pan.x, 1f)
+        compose.onRoot().performTouchInput { moveBy(0, Offset(0f, 60f)) }
+        compose.waitForIdle()
         compose.onRoot().performTouchInput { up(0) }
         compose.waitForIdle()
         assertEquals(listOf(true, false), holds)
