@@ -78,6 +78,25 @@ class StrokeShapeTest {
         // The square's corner past the start is left out, the bar's side next to the start is in
         assertEquals(0, mask.at(37, 40))
         assertTrue(mask.at(58, 40) > 240)
+        val image = ImageBitmap(imageSize.width, imageSize.height)
+        CanvasDrawScope().draw(
+            Density(1f),
+            LayoutDirection.Ltr,
+            Canvas(image),
+            Size(imageSize.width.toFloat(), imageSize.height.toFloat()),
+        ) {
+            drawRect(Color.White)
+            drawStroke(
+                bar.points,
+                StrokeLook(30f, EndCaps.Flat, StrokePaint.Solid(Color.Black), ruler = true),
+                Matrix(),
+                imageSize,
+                Matrix(),
+            )
+        }
+        val bitmap = image.asAndroidBitmap()
+        assertEquals(255, android.graphics.Color.red(bitmap[37, 40]))
+        assertTrue(android.graphics.Color.red(bitmap[58, 40]) < 15)
     }
 
     /** Pixels whose centres lie a pixel inside the swept square are covered, and those a pixel outside are not. */

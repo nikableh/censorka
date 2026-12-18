@@ -27,6 +27,22 @@ class LayerEditsTest {
     private val square = listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f), Point(0f, 10f))
 
     @Test
+    fun growKeepsWhatAFlatFreehandStrokeCoveredAndShrinkCoversNothingNew() {
+        val flat = LayerShape.Stroke(listOf(Point(40f, 40f), Point(70f, 60f), Point(90f, 58f), Point(110f, 80f)), 12f, EndCaps.Flat)
+        val grown = flat.grown(2f) as LayerShape.Stroke
+        val shrunk = flat.grown(-2f) as LayerShape.Stroke
+
+        fun LayerShape.Stroke.covers(point: Point) = squareSweepCovers(points, width / 2f, point)
+        for (y in 0 until 130) {
+            for (x in 0 until 150) {
+                val at = Point(x + 0.37f, y + 0.61f)
+                if (flat.covers(at)) assertTrue(grown.covers(at), "$at")
+                if (shrunk.covers(at)) assertTrue(flat.covers(at), "$at")
+            }
+        }
+    }
+
+    @Test
     fun nudgeMovesEveryShape() {
         val shape =
             region(
