@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About icon loop</title>
+<style>
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #e8e8df; color: #1a1c16; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 4px 0 12px; max-width: 760px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 12px 0 20px; }
+  button { font: inherit; padding: 6px 14px; border-radius: 18px; border: 1px solid #77796b; background: #fff; cursor: pointer; }
+  label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 16px; }
+  .cell { border-radius: 20px; padding: 16px; text-align: center; }
+  .cell.light { background: #FAFAEE; color: #1A1C16; }
+  .cell.dark { background: #12140E; color: #E3E3D8; }
+  .cell h2 { font-size: 15px; margin: 0 0 4px; }
+  .cell small { opacity: .7; display: block; min-height: 3em; }
+  .icon { width: 96px; height: 96px; margin: 16px auto 8px; position: relative; cursor: pointer; }
+  .icon svg { position: absolute; left: -24px; top: -24px; width: 144px; height: 144px; }
+  .time { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .6; }
+  table { border-collapse: collapse; margin-top: 24px; font-size: 13px; }
+  td, th { padding: 4px 10px; border-bottom: 1px solid #c7c8b8; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+  <h1>About icon, looped splash</h1>
+  <p>Tap an icon. Each cycle starts and ends on the About icon as it stands, so taps can repeat. The first part takes the icon back to the splash's first pose (page upright, 86%, no scribble). From there the splash plays with its own numbers: swing 360 ms, settle 160 ms, scribble 480 to 860 ms. The page never fades, since it is already on screen.</p>
+  <div class="controls">
+    <button id="playAll">Play all</button>
+    <label><input type="checkbox" id="loop"> Repeat</label>
+    <label><input type="checkbox" id="slow"> Slow, 4×</label>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <table>
+    <tr><th>Part</th><th>A. Rewind</th><th>B. Wipe</th></tr>
+    <tr><td>Wind-up, 0 to 260 ms</td>
+      <td>Scribble and outline draw back from their end to their start (trim end 1 to 0) in 200 ms on standard accelerate. The page tips upright and shrinks to 86% over 260 ms on emphasized accelerate. Reads like undo</td>
+      <td>Scribble and outline wipe off from their start (trim start 0 to 1) in 200 ms on standard accelerate. Same page motion. Reads like an eraser pass, then the pen draws it again</td></tr>
+    <tr><td>Swing, 260 to 620 ms</td><td colspan="2">As the splash: 8° to -3°, 86% to 102%, emphasized decelerate</td></tr>
+    <tr><td>Settle, 620 to 780 ms</td><td colspan="2">As the splash: -3° to 0°, 102% to 100%, standard</td></tr>
+    <tr><td>Scribble, 740 to 1120 ms</td><td colspan="2">As the splash: trim end 0 to 1 over 380 ms, standard, outline with it</td></tr>
+  </table>
+</main>
+
+<script>
+// Android's PathInterpolator curves
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax * t + bx) * t + cx) * t;
+  const Y = t => ((ay * t + by) * t + cy) * t;
+  return x => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 30; i++) { t = (lo + hi) / 2; if (X(t) < x) lo = t; else hi = t; }
+    return Y(t);
+  };
+}
+const standard = bezier(0.4, 0, 0.6, 1);           // res/interpolator/standard.xml
+const emphasizedDecel = bezier(0.2, 0, 0, 1);      // res/interpolator/emphasized_decelerate.xml
+const emphasizedAccel = bezier(0.3, 0, 0.8, 0.15); // M3 emphasized accelerate
+const standardAccel = bezier(0.3, 0, 1, 1);        // M3 standard accelerate
+
+const WIND = 260;
+const TOTAL = WIND + 860;
+
+function seg(t, start, dur, from, to, ease) {
+  const f = Math.min(1, Math.max(0, (t - start) / dur));
+  return from + (to - from) * ease(f);
+}
+
+// Returns the drawable's animated properties at time t
+function frame(t, variant) {
+  let rotation, scale;
+  if (t < WIND) {
+    rotation = seg(t, 0, WIND, 0, 8, emphasizedAccel);
+    scale = seg(t, 0, WIND, 1, 0.86, emphasizedAccel);
+  } else if (t < WIND + 360) {
+    rotation = seg(t, WIND, 360, 8, -3, emphasizedDecel);
+    scale = seg(t, WIND, 360, 0.86, 1.02, emphasizedDecel);
+  } else {
+    rotation = seg(t, WIND + 360, 160, -3, 0, standard);
+    scale = seg(t, WIND + 360, 160, 1.02, 1, standard);
+  }
+  let trimStart = 0, trimEnd;
+  if (t < WIND + 480) {
+    const off = seg(t, 0, 200, 0, 1, standardAccel);
+    if (variant === "rewind") trimEnd = 1 - off;
+    else { trimStart = off; trimEnd = 1; }
+  } else {
+    trimEnd = seg(t, WIND + 480, 380, 0, 1, standard);
+  }
+  return { rotation, scale, trimStart, trimEnd };
+}
+
+const SHEET = "M41,28H61L75,42V73Q75,80 68,80H41Q34,80 34,73V35Q34,28 41,28Z";
+const CORNER = "M61,28V37Q61,42 66,42H75Z";
+const LINES = "M43.25,38h13.5a2.25,2.25 0 0 1 0,4.5h-13.5a2.25,2.25 0 0 1 0,-4.5zM43.25,47h21.5a2.25,2.25 0 0 1 0,4.5h-21.5a2.25,2.25 0 0 1 0,-4.5zM43.25,58.25h19.5a2.25,2.25 0 0 1 0,4.5h-19.5a2.25,2.25 0 0 1 0,-4.5zM43.25,70h10.5a2.25,2.25 0 0 1 0,4.5h-10.5a2.25,2.25 0 0 1 0,-4.5z";
+const SCRIBBLE = "M39.5,56.26L43.21,64.92L45.97,56.44L49.19,64.36L52.66,56.87L56.27,64.04L59.36,56.07L62.01,64.06L65.44,56.02L69.07,64.13";
+
+function iconSvg() {
+  return `<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(-8 54 54)"><g class="page">
+      <path d="${SHEET}" fill="#FFFFFF" stroke="#8F8CF7" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="${CORNER}" fill="#E4E3FD" stroke="#8F8CF7" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="${LINES}" fill="#8F8CF7"/>
+      <path class="trim" d="${SCRIBBLE}" pathLength="1" fill="none" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="trim" d="${SCRIBBLE}" pathLength="1" fill="none" stroke="#16171A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g></g></svg>`;
+}
+
+function apply(cell, f) {
+  cell.page.setAttribute("transform", `translate(54 54) rotate(${f.rotation}) scale(${f.scale}) translate(-54 -54)`);
+  const len = f.trimEnd - f.trimStart;
+  for (const p of cell.trims) {
+    // Android draws nothing for an empty trim, SVG would draw a round cap dot
+    p.style.visibility = len < 0.001 ? "hidden" : "visible";
+    p.setAttribute("stroke-dasharray", `${Math.max(len, 0)} 2`);
+    p.setAttribute("stroke-dashoffset", `${-f.trimStart}`);
+  }
+}
+
+const variants = [
+  ["rewind", "A. Rewind", "The scribble runs back the way it was drawn"],
+  ["wipe", "B. Wipe", "The scribble is wiped off from where it starts"],
+];
+const cells = [];
+const grid = document.getElementById("grid");
+for (const [variant, title, note] of variants) {
+  for (const theme of ["light", "dark"]) {
+    const div = document.createElement("div");
+    div.className = `cell ${theme}`;
+    div.innerHTML = `<h2>${title}, ${theme}</h2><small>${note}</small><div class="icon">${iconSvg()}</div><div class="time">0 ms</div>`;
+    grid.appendChild(div);
+    const cell = { variant, start: null, page: div.querySelector(".page"), trims: [...div.querySelectorAll(".trim")], time: div.querySelector(".time") };
+    div.querySelector(".icon").addEventListener("click", () => play(cell));
+    apply(cell, frame(TOTAL, variant));
+    cells.push(cell);
+  }
+}
+
+const slow = document.getElementById("slow");
+const loop = document.getElementById("loop");
+// A tap mid-cycle is ignored, as an AVD that is already running would be
+function play(cell) { if (cell.start === null) cell.start = performance.now(); }
+document.getElementById("playAll").onclick = () => { const now = performance.now(); cells.forEach(c => c.start = now); };
+
+function tick(now) {
+  const speed = slow.checked ? 4 : 1;
+  for (const cell of cells) {
+    if (cell.start === null) continue;
+    let t = (now - cell.start) / speed;
+    if (t >= TOTAL) {
+      if (loop.checked && t >= TOTAL + 600) { cell.start = now; t = 0; }
+      else if (!loop.checked) { cell.start = null; t = TOTAL; }
+      else t = TOTAL;
+    }
+    apply(cell, frame(t, cell.variant));
+    cell.time.textContent = `${Math.round(Math.min(t, TOTAL))} ms`;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
