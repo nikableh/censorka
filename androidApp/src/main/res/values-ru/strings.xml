@@ -410,6 +410,7 @@
     <string name="export_copy">Копировать в буфер обмена</string>
     <string name="export_clip_label">Изображение с цензурой</string>
     <string name="export_preview_row">Предпросмотр на весь экран</string>
+    <string name="export_thumbnail_label">Предпросмотр экспортируемого изображения</string>
     <string name="preview_result">Результат</string>
     <string name="preview_result_detail">%1$d × %2$d пикс., как запишет «Сохранить копию»</string>
     <string name="preview_result_pending">Как запишет «Сохранить копию»</string>

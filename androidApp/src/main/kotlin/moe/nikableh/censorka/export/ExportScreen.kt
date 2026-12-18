@@ -266,6 +266,7 @@ private fun FileCard(
     thumbnail: ImageBitmap?,
     onPreviewClick: () -> Unit,
 ) {
+    val thumbnailLabel = stringResource(R.string.export_thumbnail_label)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
         Row(
             modifier =
@@ -287,7 +288,7 @@ private fun FileCard(
                             onClickLabel = stringResource(R.string.export_preview_row),
                             role = Role.Button,
                             onClick = onPreviewClick,
-                        ),
+                        ).semantics { contentDescription = thumbnailLabel },
             ) {
                 if (thumbnail != null) {
                     Image(

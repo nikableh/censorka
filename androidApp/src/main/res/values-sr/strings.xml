@@ -393,6 +393,7 @@
     <string name="export_copy">Копирај у привремену меморију</string>
     <string name="export_clip_label">Прекривена слика</string>
     <string name="export_preview_row">Преглед преко целог екрана</string>
+    <string name="export_thumbnail_label">Преглед извезене слике</string>
     <string name="preview_result">Резултат</string>
     <string name="preview_result_detail">%1$d × %2$d px, како га „Сачувај копију“ записује</string>
     <string name="preview_result_pending">Како га „Сачувај копију“ записује</string>

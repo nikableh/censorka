@@ -399,6 +399,7 @@
     <string name="export_copy">Copy to clipboard</string>
     <string name="export_clip_label">Redacted image</string>
     <string name="export_preview_row">Preview full screen</string>
+    <string name="export_thumbnail_label">Preview of the exported image</string>
     <string name="preview_result">Result</string>
     <string name="preview_result_detail">%1$d × %2$d px, as Save copy writes it</string>
     <string name="preview_result_pending">As Save copy writes it</string>

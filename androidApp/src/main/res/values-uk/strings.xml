@@ -410,6 +410,7 @@
     <string name="export_copy">Копіювати в буфер обміну</string>
     <string name="export_clip_label">Зображення з цензурою</string>
     <string name="export_preview_row">Попередній перегляд на весь екран</string>
+    <string name="export_thumbnail_label">Попередній перегляд експортованого зображення</string>
     <string name="preview_result">Результат</string>
     <string name="preview_result_detail">%1$d × %2$d пікс., як запише «Зберегти копію»</string>
     <string name="preview_result_pending">Як запише «Зберегти копію»</string>
