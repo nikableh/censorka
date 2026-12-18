@@ -354,6 +354,11 @@ class EditorTemplateCropTest {
 private object NoExportCache : ExportCache {
     override suspend fun newFile(fileName: String): String? = null
 
+    override suspend fun copy(
+        from: String,
+        to: String,
+    ): Boolean = false
+
     override suspend fun delete(path: String) = Unit
 
     override suspend fun clear(): Boolean = true

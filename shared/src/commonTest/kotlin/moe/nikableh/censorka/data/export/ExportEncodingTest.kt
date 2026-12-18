@@ -12,6 +12,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExportEncodingTest {
@@ -34,5 +35,40 @@ class ExportEncodingTest {
             assertEquals(Encoded.File("/cache/exports/1/image.jpg", 40, 30), save.await())
             assertIs<Encoded.File>(preview.await())
             assertEquals(listOf(true, true), flattener.flattened.map { it.closed })
+        }
+
+    @Test
+    fun theFileThePreviewMadeIsCopiedWithoutWaitingForAnotherEncode() =
+        runTest {
+            val flattener = FakeExportFlattener()
+            val encoder = FakePhotoEncoder()
+            val cache = FakeExportCache()
+            val encoding = ExportEncoding(FakeDraftRepository(), flattener, encoder, cache)
+            val document = Document(ImageSize(40, 30))
+            val preview = assertIs<Encoded.File>(encoding.encode(document, ExportFormat.Jpeg, 90, "preview.jpg"))
+            encoder.gates += CompletableDeferred()
+            val original = async { encoding.encode(document, ExportFormat.Png, 100, "original.png") }
+            advanceUntilIdle()
+
+            val save = encoding.encode(document, ExportFormat.Jpeg, 90, "image.jpg")
+            assertEquals(Encoded.File("/cache/exports/3/image.jpg", 40, 30), save)
+            assertEquals(2, flattener.flattened.size, "No flatten for the copy")
+            assertTrue(preview.path in cache.files, "The preview keeps its own file")
+            original.cancel()
+        }
+
+    @Test
+    fun aFileDeletedSinceIsEncodedAgain() =
+        runTest {
+            val flattener = FakeExportFlattener()
+            val cache = FakeExportCache()
+            val encoding = ExportEncoding(FakeDraftRepository(), flattener, FakePhotoEncoder(), cache)
+            val document = Document(ImageSize(40, 30))
+            val first = assertIs<Encoded.File>(encoding.encode(document, ExportFormat.Jpeg, 90, "preview.jpg"))
+            cache.delete(first.path)
+
+            assertIs<Encoded.File>(encoding.encode(document, ExportFormat.Jpeg, 90, "image.jpg"))
+            assertEquals(2, flattener.flattened.size)
+            assertEquals(1, cache.files.size, "The failed copy leaves no file")
         }
 }

@@ -21,7 +21,6 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.export.ExportPreviewUiState
 import moe.nikableh.censorka.ui.export.PreviewImage
-import moe.nikableh.censorka.ui.export.PreviewSide
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Export's full screen preview, frame DraftExportViewer, on both sides, while the file encodes and when it fails. The
+ * Export's full screen preview, frame DraftExportViewer, with the Result and with Original held, while the file encodes and when it fails. The
  * status bar is a black strip, since Robolectric has no insets. Recorded like ScreenshotTest.
  */
 @OptIn(ExperimentalRoborazziApi::class)
@@ -51,7 +50,8 @@ class ExportPreviewScreenshotTest(
 
     private fun shoot(
         name: String,
-        state: ExportPreviewUiState.Open,
+        state: ExportPreviewUiState,
+        comparing: Boolean = false,
     ) {
         variant.qualifiers?.let(RuntimeEnvironment::setQualifiers)
         val result = picture(EditorFixtures.thumbnail(EditorFixtures.restoreDocument))
@@ -65,6 +65,7 @@ class ExportPreviewScreenshotTest(
                     ExportPreviewScreen(
                         state = state,
                         fileName = "image-7f3a.jpg",
+                        comparing = comparing,
                         result = result,
                         original = original,
                         actions = ExportPreviewActions(),
@@ -77,20 +78,19 @@ class ExportPreviewScreenshotTest(
     }
 
     @Test
-    fun result() = shoot("export_preview_result", ExportPreviewUiState.Open(PreviewSide.Result, ready, ready))
+    fun result() = shoot("export_preview_result", ExportPreviewUiState(open = true, result = ready, original = ready))
 
     @Test
-    fun original() = shoot("export_preview_original", ExportPreviewUiState.Open(PreviewSide.Original, ready, ready))
+    fun original() = shoot("export_preview_original", ExportPreviewUiState(open = true, result = ready, original = ready), comparing = true)
 
     @Test
-    fun encoding() =
-        shoot("export_preview_encoding", ExportPreviewUiState.Open(PreviewSide.Result, PreviewImage.Encoding, PreviewImage.Encoding))
+    fun encoding() = shoot("export_preview_encoding", ExportPreviewUiState(open = true))
 
     @Test
     fun failed() =
         shoot(
             "export_preview_failed",
-            ExportPreviewUiState.Open(PreviewSide.Result, PreviewImage.Failed(ExportFailure.NotEnoughMemory), ready),
+            ExportPreviewUiState(open = true, result = PreviewImage.Failed(ExportFailure.NotEnoughMemory), original = ready),
         )
 
     companion object {
