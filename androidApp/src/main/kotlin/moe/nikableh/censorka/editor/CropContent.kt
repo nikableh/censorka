@@ -397,7 +397,7 @@ private fun AspectRow(
                     .horizontalScroll(rememberScrollState())
                     .widthIn(min = maxWidth)
                     .padding(horizontal = Layout.screenMargin),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s6, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s4, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AspectPreset.entries.forEach { preset ->
@@ -468,7 +468,7 @@ private fun AspectChip(
         FormSwitch(
             second = portrait == true,
             twoForms = portrait != null,
-            modifier = Modifier.padding(horizontal = Spacing.s14),
+            modifier = Modifier.padding(horizontal = Spacing.s12),
         ) { form ->
             if (portrait != null) {
                 Icon(

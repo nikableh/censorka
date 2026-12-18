@@ -37,7 +37,7 @@ fun FormSwitch(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.(second: Boolean) -> Unit,
 ) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s6)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s4)) {
         AnimatedContent(
             targetState = second,
             transitionSpec = { formChange(down = targetState) },
