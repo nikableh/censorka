@@ -80,7 +80,8 @@
     <string name="editor_reset_view">Сбросить вид</string>
     <string name="editor_snap">Привязка</string>
     <string name="editor_snap_layers">Слои</string>
-    <string name="editor_snap_layers_description">Привязка к слоям</string>
+    <string name="editor_snap_options">Настройки привязки</string>
+    <string name="editor_snap_step">Шаг</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>
     <string name="editor_tool_pointer">Правка слоёв</string>
@@ -236,13 +237,6 @@
     <string name="ruler_actions">Действия с линейкой</string>
     <string name="ruler_type_angle">Ввести угол</string>
     <string name="ruler_reset">Сбросить линейку</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Шаг угла %d градус, открыть настройки привязки</item>
-        <item quantity="few">Шаг угла %d градуса, открыть настройки привязки</item>
-        <item quantity="many">Шаг угла %d градусов, открыть настройки привязки</item>
-        <item quantity="other">Шаг угла %d градуса, открыть настройки привязки</item>
-    </plurals>
-    <string name="snap_angle_off_description">Привязка угла выключена, открыть настройки привязки</string>
     <string name="snap_off">Выкл.</string>
     <string name="match_angle">Угол по линии</string>
     <string name="match_angle_hint">Проведите вдоль строки текста</string>

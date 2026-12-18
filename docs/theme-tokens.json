@@ -103,7 +103,7 @@
       "dark": "#45483D",
       "compose": "outlineVariant",
       "gen": "S.outVar",
-      "use": "Chip and icon button borders, toolbar dividers, snap step menu divider, light theme hairline"
+      "use": "Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline"
     },
     "primary": {
       "light": "#3F6200",
@@ -417,7 +417,7 @@
         "weight": 650,
         "tracking": 0.1,
         "compose": "labelLargeEmphasized",
-        "use": "Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Snap group label, Original pill"
+        "use": "Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Original pill"
       },
       "labelSmall": {
         "size": 12,
@@ -497,7 +497,7 @@
     "chip": {
       "value": 14,
       "compose": "ext.chip",
-      "use": "Chips, the Snap group outline, stepper and move keys, layer pill",
+      "use": "Chips, stepper and move keys, layer pill",
       "override": "Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp"
     },
     "large": {
@@ -593,7 +593,7 @@
     "use": {
       "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
       "small": "Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards",
-      "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the snap step menu",
+      "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps",
       "large": "Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler"
     }
   },
@@ -615,7 +615,7 @@
       "light": "0 1px 3px rgba(0,0,0,0.3)",
       "dark": "none",
       "compose": "1 dp",
-      "use": "Round editor buttons, the zoom chip, option chips, the Snap group and the view hint in light theme"
+      "use": "Round editor buttons, the zoom chip, option chips and the view hint in light theme"
     },
     "level2": {
       "light": "0 4px 12px rgba(0,0,0,0.3)",

@@ -79,7 +79,8 @@
     <string name="editor_reset_view">Врати приказ</string>
     <string name="editor_snap">Привлачење</string>
     <string name="editor_snap_layers">Слојеви</string>
-    <string name="editor_snap_layers_description">Привлачење уз слојеве</string>
+    <string name="editor_snap_options">Опције привлачења</string>
+    <string name="editor_snap_step">Корак</string>
     <string name="editor_tool_brush">Четкица</string>
     <string name="editor_tool_select">Избор</string>
     <string name="editor_tool_pointer">Уређивање слојева</string>
@@ -229,12 +230,6 @@
     <string name="ruler_actions">Радње лењира</string>
     <string name="ruler_type_angle">Унеси угао</string>
     <string name="ruler_reset">Врати лењир</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Корак угла %d степен, отвори опције привлачења</item>
-        <item quantity="few">Корак угла %d степена, отвори опције привлачења</item>
-        <item quantity="other">Корак угла %d степени, отвори опције привлачења</item>
-    </plurals>
-    <string name="snap_angle_off_description">Привлачење угла је искључено, отвори опције привлачења</string>
     <string name="snap_off">Искључено</string>
     <string name="match_angle">Угао по линији</string>
     <string name="match_angle_hint">Превуците дуж реда текста</string>

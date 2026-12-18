@@ -80,7 +80,8 @@
     <string name="editor_reset_view">Скинути вигляд</string>
     <string name="editor_snap">Прив\'язка</string>
     <string name="editor_snap_layers">Шари</string>
-    <string name="editor_snap_layers_description">Прив\'язка до шарів</string>
+    <string name="editor_snap_options">Налаштування прив\'язки</string>
+    <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_brush">Пензель</string>
     <string name="editor_tool_select">Виділення</string>
     <string name="editor_tool_pointer">Редагування шарів</string>
@@ -236,13 +237,6 @@
     <string name="ruler_actions">Дії з лінійкою</string>
     <string name="ruler_type_angle">Ввести кут</string>
     <string name="ruler_reset">Скинути лінійку</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Крок кута %d градус, відкрити налаштування прив\'язки</item>
-        <item quantity="few">Крок кута %d градуси, відкрити налаштування прив\'язки</item>
-        <item quantity="many">Крок кута %d градусів, відкрити налаштування прив\'язки</item>
-        <item quantity="other">Крок кута %d градуса, відкрити налаштування прив\'язки</item>
-    </plurals>
-    <string name="snap_angle_off_description">Прив\'язку кута вимкнено, відкрити налаштування прив\'язки</string>
     <string name="snap_off">Вимк.</string>
     <string name="match_angle">Кут за лінією</string>
     <string name="match_angle_hint">Проведіть уздовж рядка тексту</string>

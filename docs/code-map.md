@@ -28,6 +28,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes, `AngleDetent.kt` for the view rotation and the straighten ruler | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
 | A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
+| The Snap chip and its menu, snap to layers and the ruler's step | `SnapChip` in `editor/EditorChrome.kt` | `SnapMenuTest` |
 | Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |
 | How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |

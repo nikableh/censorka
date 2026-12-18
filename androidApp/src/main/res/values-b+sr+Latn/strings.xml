@@ -79,7 +79,8 @@
     <string name="editor_reset_view">Vrati prikaz</string>
     <string name="editor_snap">Privlačenje</string>
     <string name="editor_snap_layers">Slojevi</string>
-    <string name="editor_snap_layers_description">Privlačenje uz slojeve</string>
+    <string name="editor_snap_options">Opcije privlačenja</string>
+    <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_brush">Četkica</string>
     <string name="editor_tool_select">Izbor</string>
     <string name="editor_tool_pointer">Uređivanje slojeva</string>
@@ -229,12 +230,6 @@
     <string name="ruler_actions">Radnje lenjira</string>
     <string name="ruler_type_angle">Unesi ugao</string>
     <string name="ruler_reset">Vrati lenjir</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Korak ugla %d stepen, otvori opcije privlačenja</item>
-        <item quantity="few">Korak ugla %d stepena, otvori opcije privlačenja</item>
-        <item quantity="other">Korak ugla %d stepeni, otvori opcije privlačenja</item>
-    </plurals>
-    <string name="snap_angle_off_description">Privlačenje ugla je isključeno, otvori opcije privlačenja</string>
     <string name="snap_off">Isključeno</string>
     <string name="match_angle">Ugao po liniji</string>
     <string name="match_angle_hint">Prevucite duž reda teksta</string>

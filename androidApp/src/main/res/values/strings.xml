@@ -93,7 +93,8 @@
     <string name="editor_reset_view">Reset view</string>
     <string name="editor_snap">Snap</string>
     <string name="editor_snap_layers">Layers</string>
-    <string name="editor_snap_layers_description">Snap to layers</string>
+    <string name="editor_snap_options">Snap options</string>
+    <string name="editor_snap_step">Step</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>
     <string name="editor_tool_pointer">Edit layers</string>
@@ -240,11 +241,6 @@
     <string name="ruler_actions">Ruler actions</string>
     <string name="ruler_type_angle">Type angle</string>
     <string name="ruler_reset">Reset ruler</string>
-    <plurals name="snap_angle_description">
-        <item quantity="one">Snap angle, %d degree, open snap options</item>
-        <item quantity="other">Snap angle, %d degrees, open snap options</item>
-    </plurals>
-    <string name="snap_angle_off_description">Snap angle off, open snap options</string>
     <string name="snap_off">Off</string>
     <string name="match_angle">Match angle</string>
     <string name="match_angle_hint">Drag along a line of text</string>

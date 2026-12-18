@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
@@ -65,12 +66,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -325,10 +329,9 @@ data class RulerOptions(
 )
 
 /**
- * The options row above the toolbar for the brush: the Snap group. With the ruler on, the snap step chip follows Layers
- * in the group and the ruler button sits at the end, outside the part that scrolls sideways when a long language does not
- * fit. The step chip opens frame 45's menu and the ruler button the menu with Type angle, Match angle and Reset ruler.
- * The brush size lives in the Redaction style sheet, which the style button opens.
+ * The options row above the toolbar for the brush: the Snap chip. With the ruler on, the ruler button sits at the end,
+ * outside the part that scrolls sideways when a long language does not fit, and opens the menu with Type angle, Match
+ * angle and Reset ruler. The brush size lives in the Redaction style sheet, which the style button opens.
  */
 @Composable
 fun BrushOptionsRow(
@@ -351,7 +354,7 @@ fun BrushOptionsRow(
                         .padding(start = Layout.screenMargin, end = if (menu) Spacing.s0 else Layout.screenMargin),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-            ) { BrushOptions(snapToLayers, onSnapToLayersClick, ruler, rulerActions) }
+            ) { SnapChip(snapToLayers, onSnapToLayersClick, ruler, rulerActions.onSnapStepSelect) }
         }
         if (menu) {
             // Outside the scroll, so a long row stops short of the button instead of running under it
@@ -361,49 +364,120 @@ fun BrushOptionsRow(
     }
 }
 
+/**
+ * The Snap chip and its menu. The chip looks selected while anything snaps: layers, or the ruler's angle step while
+ * the ruler is on. The menu holds the Layers switch, and with the ruler on a Step row that swaps the menu's rows for
+ * frame 45's step choices, so the step needs no chip of its own.
+ */
 @Composable
-private fun BrushOptions(
+private fun SnapChip(
     snapToLayers: Boolean,
     onSnapToLayersClick: () -> Unit,
     ruler: RulerOptions?,
-    rulerActions: RulerActions,
+    onSnapStepSelect: (Int?) -> Unit,
 ) {
-    SnapGroup {
+    var open by remember { mutableStateOf(false) }
+    var steps by remember { mutableStateOf(false) }
+    val close = {
+        open = false
+        steps = false
+    }
+    Box {
         OptionChip(
-            description = stringResource(R.string.editor_snap_layers_description),
-            onClick = onSnapToLayersClick,
-            selected = snapToLayers,
-            grouped = true,
+            description = stringResource(R.string.editor_snap_options),
+            onClick = { open = true },
+            selected = snapToLayers || ruler?.snapStep != null,
         ) {
-            Text(text = stringResource(R.string.editor_snap_layers), style = MaterialTheme.typography.labelLarge)
+            Icon(painterResource(R.drawable.ic_magnet), contentDescription = null, modifier = Modifier.size(IconSizes.xsmall))
+            Text(text = stringResource(R.string.editor_snap), style = MaterialTheme.typography.labelLarge)
+            Icon(
+                painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+                contentDescription = null,
+                modifier = Modifier.size(IconSizes.xsmall),
+            )
         }
-        if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
+        EditorMenu(expanded = open, onDismiss = close, offset = ChipMenuOffset) {
+            if (steps && ruler != null) {
+                // Frame 45's choices: Off, a divider, then every step with a check on the current one
+                val pick = { value: Int? ->
+                    close()
+                    onSnapStepSelect(value)
+                }
+                SnapStepItem(stringResource(R.string.snap_off), checked = ruler.snapStep == null) { pick(null) }
+                MenuDivider()
+                SnapSteps.all.forEach { value ->
+                    SnapStepItem(stringResource(R.string.editor_angle, value), checked = ruler.snapStep == value) { pick(value) }
+                }
+            } else {
+                SnapMenuItem(
+                    icon = R.drawable.ic_layers,
+                    label = stringResource(R.string.editor_snap_layers),
+                    onClick = onSnapToLayersClick,
+                    modifier =
+                        Modifier.semantics {
+                            role = Role.Switch
+                            toggleableState = ToggleableState(snapToLayers)
+                        },
+                ) {
+                    Switch(checked = snapToLayers, onCheckedChange = null, modifier = Modifier.clearAndSetSemantics {})
+                }
+                if (ruler != null) {
+                    MenuDivider()
+                    val step = ruler.snapStep
+                    SnapMenuItem(
+                        icon = R.drawable.ic_match_angle,
+                        label = stringResource(R.string.editor_snap_step),
+                        onClick = { steps = true },
+                    ) {
+                        Text(
+                            text = if (step == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, step),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            modifier = Modifier.size(IconSizes.xsmall),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
-/** The Snap group: its label and its chips inside one outline, as a group for TalkBack. */
 @Composable
-private fun SnapGroup(content: @Composable RowScope.() -> Unit) {
-    val label = stringResource(R.string.editor_snap)
-    Row(
-        modifier =
-            Modifier
-                .height(Sizes.control)
-                .shadow(level1(), CensorkaTheme.extras.chip)
-                .background(CensorkaTheme.colors.floatingSurface, CensorkaTheme.extras.chip)
-                .border(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant, CensorkaTheme.extras.chip)
-                .padding(Spacing.s2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Spacing.s8, end = Spacing.s6),
-        )
-        content()
-    }
+private fun SnapMenuItem(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(text = label, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
+        onClick = onClick,
+        modifier = modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small)) },
+        trailingIcon = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8), verticalAlignment = Alignment.CenterVertically) { trailing() }
+        },
+        colors =
+            MenuDefaults.itemColors(
+                textColor = MaterialTheme.colorScheme.onSurface,
+                leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                trailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        contentPadding = PaddingValues(horizontal = Spacing.s12),
+    )
+}
+
+@Composable
+private fun MenuDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s4),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
 }
 
 /** The ruler button at the end of the options row and its menu: Type angle, Match angle and Reset ruler. */
@@ -474,67 +548,6 @@ fun ViewHint(
     }
 }
 
-/** The angle half of the Snap pair, frame 45. Its menu turns angle snap off or picks a step, which Settings keeps. */
-@Composable
-private fun SnapStepChip(
-    step: Int?,
-    onSelect: (Int?) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OptionChip(
-            description =
-                if (step == null) {
-                    stringResource(R.string.snap_angle_off_description)
-                } else {
-                    pluralStringResource(R.plurals.snap_angle_description, step, step)
-                },
-            onClick = { open = true },
-            selected = step != null,
-            grouped = true,
-        ) {
-            Text(
-                text = if (step == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, step),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Icon(
-                painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
-                contentDescription = null,
-                modifier = Modifier.size(IconSizes.xsmall),
-            )
-        }
-        SnapStepMenu(
-            expanded = open,
-            step = step,
-            onSelect = {
-                open = false
-                onSelect(it)
-            },
-            onDismiss = { open = false },
-        )
-    }
-}
-
-/** `components.menu`, frame 45: Off, a divider, then every step with a check on the current one. */
-@Composable
-private fun SnapStepMenu(
-    expanded: Boolean,
-    step: Int?,
-    onSelect: (Int?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    EditorMenu(expanded = expanded, onDismiss = onDismiss, offset = ChipMenuOffset) {
-        SnapStepItem(stringResource(R.string.snap_off), checked = step == null) { onSelect(null) }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s4),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-        SnapSteps.all.forEach { value ->
-            SnapStepItem(stringResource(R.string.editor_angle, value), checked = step == value) { onSelect(value) }
-        }
-    }
-}
-
 @Composable
 private fun SnapStepItem(
     text: String,
@@ -568,8 +581,7 @@ private fun SnapStepItem(
 }
 
 /**
- * `components.chip`. A [grouped] chip sits inside a group's outline, so it draws no edge or shadow of its own until
- * it is on. A [square] one holds a single icon.
+ * `components.chip`. A [square] one holds a single icon.
  */
 @Composable
 private fun OptionChip(
@@ -577,7 +589,6 @@ private fun OptionChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
-    grouped: Boolean = false,
     square: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -592,22 +603,22 @@ private fun OptionChip(
         onClick = onClick,
         modifier =
             modifier
-                .then(if (grouped) Modifier.fillMaxHeight() else Modifier.minimumInteractiveComponentSize().height(Sizes.control))
+                .minimumInteractiveComponentSize()
+                .height(Sizes.control)
                 .then(if (square) Modifier.width(Sizes.control) else Modifier)
                 .semantics {
                     if (description != null) contentDescription = description
                     if (selected != null) this.selected = selected
                 },
-        shape = if (grouped) MaterialTheme.shapes.medium else CensorkaTheme.extras.chip,
+        shape = CensorkaTheme.extras.chip,
         color =
             when {
                 on -> MaterialTheme.colorScheme.secondaryContainer
-                grouped -> Color.Transparent
                 else -> CensorkaTheme.colors.floatingSurface
             },
         contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = if (grouped && !on) null else BorderStroke(Strokes.hairline, borderColor),
-        shadowElevation = if (grouped) Elevations.none else level1(),
+        border = BorderStroke(Strokes.hairline, borderColor),
+        shadowElevation = level1(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = if (square) Spacing.s0 else Spacing.s14),
