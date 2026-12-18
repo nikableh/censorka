@@ -1,6 +1,7 @@
 package moe.nikableh.censorka
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -83,6 +84,19 @@ class SplashIconTest {
         val sets = document.getElementsByTagName("set")
         val delayed = (0 until sets.length).map { sets.item(it) as Element }.filter { it.hasAttributeNS(ANDROID, "startOffset") }
         assertTrue("a <set> with startOffset plays at once", delayed.isEmpty())
+    }
+
+    // The system draws windowSplashScreenIconBackgroundColor apart from the icon surface, so the exit's icon fade would
+    // leave it over the start screen
+    @Test
+    fun theDiscIsPartOfTheIcon() {
+        for (folder in listOf("values", "values-night")) {
+            val theme = File("src/main/res/$folder/themes.xml").readText()
+            assertFalse("$folder sets an icon background", theme.contains("windowSplashScreenIconBackgroundColor"))
+        }
+        val paths = document.getElementsByTagName("path")
+        val fills = (0 until paths.length).map { (paths.item(it) as Element).getAttributeNS(ANDROID, "fillColor") }
+        assertTrue("no disc drawn in the icon", "@color/ic_launcher_background" in fills)
     }
 
     private companion object {
