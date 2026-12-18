@@ -547,7 +547,7 @@ private fun ReadyCanvas(
             state.tool == EditorTool.Pointer -> CanvasTool.Pointer
             else -> CanvasTool.View
         }
-    LaunchedEffect(tool, state.selection.shape) {
+    LaunchedEffect(state.tool, state.selection.shape) {
         editState.polygon.clear()
         editState.clearDrag()
     }

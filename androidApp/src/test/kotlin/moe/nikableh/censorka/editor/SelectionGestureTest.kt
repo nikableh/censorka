@@ -104,7 +104,13 @@ class SelectionGestureTest {
     }
 
     @Test
-    fun aPolygonClosesOnItsFirstCornerAndPickingAnotherToolDropsAnOpenOne() {
+    fun pickingAnotherToolDropsAnOpenPolygon() = interruptedPolygonStartsAgain { it.copy(tool = EditorTool.Brush) }
+
+    @Test
+    fun openingCropDropsAnOpenPolygon() = interruptedPolygonStartsAgain { it.copy(crop = EditorFixtures.crop) }
+
+    /** Two corners, then [interrupt] and back, so the next three corners and a tap on the first close a triangle. */
+    private fun interruptedPolygonStartsAgain(interrupt: (EditorUiState.Ready) -> EditorUiState.Ready) {
         val drawn = mutableListOf<RegionPrimitive>()
         val select =
             EditorFixtures.ready(
@@ -119,7 +125,7 @@ class SelectionGestureTest {
         }
         val corners = listOf(image(80f to 100f), image(240f to 120f), image(160f to 260f))
         tapAt(corners.take(2))
-        setState(select.copy(tool = EditorTool.Brush))
+        setState(interrupt(select))
         compose.waitForIdle()
         setState(select)
         compose.waitForIdle()
