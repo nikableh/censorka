@@ -1,6 +1,6 @@
 # Censorka theme
 
-Our own constants for colour, type, shape, spacing, sizes and elevation. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
+Our own constants for colour, type, shape, spacing, sizes, elevation and motion. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. Motion comes from the app's code and Android's own animations. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
 
 The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this spec is `docs/theme.md`. Both are originals, not copies. The design side edits them, the JSON first and then the matching table here. The scripts that once filled the tables no longer exist, so the two are kept in step by hand, and the JSON wins if they disagree. The app reads only the JSON.
 
@@ -33,9 +33,9 @@ Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` s
 | onSurfaceVariant | #44483D | #C5C8B9 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
 | onSurfaceMuted | #5F6257 | #9DA093 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #A9AC9F | #6F7267 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
-| outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, menu divider |  |
-| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, light theme hairline |  |
-| primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers |  |
+| outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
+| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, snap step menu divider, light theme hairline |  |
+| primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
 | onSecondaryContainer | #141E00 | #DBE7C2 | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
@@ -49,7 +49,7 @@ Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` s
 | inverseSurface | #2F312A | #E3E3D8 | inverseSurface | INV.bg, tooltip | Snackbar, tooltip |  |
 | inverseOnSurface | #F1F2E6 | #2F312A | inverseOnSurface | INV.on, tooltip | Text on inverseSurface |  |
 | inversePrimary | #A3D554 | #3F6200 | inversePrimary | INV.pri | Snackbar action |  |
-| scrim | rgba(0,0,0,0.32) | rgba(0,0,0,0.5) | scrim (#000000) with the alpha applied by the dialog | SCRIM | Behind dialogs | Dark uses 50% so the dialog separates from a busy photo |
+| scrim | rgba(0,0,0,0.32) | rgba(0,0,0,0.5) | ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000 | SCRIM | Behind dialogs | Dark uses 50% so the dialog separates from a busy photo |
 <!-- colour:end -->
 
 ### Fixed colours on the photo
@@ -59,15 +59,15 @@ The same in both themes, because the photo under them does not change with the t
 <!-- overlay:start -->
 | Token | Value | Was | Use |
 |---|---|---|---|
-| accent | #BDEA5F | LIME | Selection knobs, close target, protractor tick, snap guide, angle chips, fresh layer outline, loupe crosshair |
-| onAccent | #1F3700 | hard-coded | Text on accent chips (ruler angle, snap and match angle readouts) |
-| accentFill | rgba(189,234,95,0.25) | 0.22 selection, 0.3 protractor | Inside a closed selection and the protractor wedge |
-| ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, check mark on light swatches |
+| accent | #BDEA5F | LIME | Corner knobs on selections, polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts, brush loupe crosshair |
+| onAccent | #1F3700 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
+| accentFill | rgba(189,234,95,0.25) | 0.22 selection, 0.3 protractor | Inside a live selection |
+| ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill |
-| mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop |
+| inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
+| mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
-| paper | #FFFFFF | hard-coded | Selection dashes, crop frame and handles, ruler edges, loupe ring, check on dark swatches |
+| paper | #FFFFFF | hard-coded | Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
@@ -105,12 +105,12 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions | Own style between bodyMedium and bodySmall for dense sheet rows |
 | bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards | Tracking 0 instead of 0.4 |
 | labelLarge | 14 / 20 | 600 | 0.1 | labelLarge | Chips, segmented buttons, section headers, slider and value labels | 600 instead of 500, our chips are 44 dp and need the weight |
-| labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title |  |
+| labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Snap group label, Original pill |  |
 | labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history | 12 sp at 650 instead of 11 sp at 500 |
-| monoSmall | 13 / 20, mono | 500 | 0 | ext.monoSmall | Zoom and angle chip, eyedropper hex readout, X Y W H in the adjust panel |  |
+| monoSmall | 13 / 20, mono | 500 | 0 | ext.monoSmall | Zoom chip with the zoom and the view angle, eyedropper hex readout, X Y W H in the adjust panel |  |
 | monoMedium | 14 / 20, mono | 500 | 0 | ext.monoMedium | Values next to labels (60%, 5%, 90), adjust step, commit hash |  |
-| monoLarge | 16 / 24, mono | 500 | 0 | ext.monoLarge | File name on Export, ruler angle chip, crop angle, hex input, match angle readout |  |
-| monoDisplay | 18 / 24, mono | 500 | 0 | ext.monoDisplay | Snap readout while rotating the ruler | Own style: the only readout read mid gesture, over the photo |
+| monoLarge | 16 / 24, mono | 500 | 0 | ext.monoLarge | File name on Export, crop angle, hex input, match angle readout |  |
+| monoDisplay | 18 / 24, mono | 500 | 0 | ext.monoDisplay | Snap readout on the zoom chip line while turning the ruler | Own style: the only readout read mid gesture, over the photo |
 <!-- type:end -->
 
 ## Shape
@@ -121,12 +121,12 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | Token | Radius | Compose | Use | Why it differs from M3 |
 |---|---|---|---|---|
 | none | 0 | RectangleShape |  |  |
-| glyph | 2 | ext.glyph | Marks at icon scale: ticks, bullets, flat brush end, slider inner corners | Own token for tiny marks |
+| glyph | 2 | ext.glyph | Small marks: Always removed bullets, crop side handle ends, slider inner corners | Own token for tiny marks |
 | extraSmall | 4 | extraSmall | Text field, tooltip, inner corners of settings groups |  |
 | small | 8 | small | Snackbar, inner corners of segmented groups, document thumbnails |  |
 | medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card |  |
-| chip | 14 | ext.chip | Chips, stepper keys, layer pill, ruler angle chip | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
-| large | 16 | large | Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool, lead tile in start cards |  |
+| chip | 14 | ext.chip | Chips, the Snap group outline, stepper and move keys, layer pill | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
+| large | 16 | large | Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool and pressed ruler button, lead tile in start cards |  |
 | largeIncreased | 20 | largeIncreased | Menus, banners, square export actions, ends of settings groups, redaction style button |  |
 | panel | 24 | ext.panel | Style cards, adjust panel, Export cards | Own token: large 16 plus 8 padding, so inner tiles stay concentric |
 | extraLarge | 28 | extraLarge | Dialogs, start screen cards, About icon |  |
@@ -144,7 +144,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | 4 | Gap between toolbar items and between rows in a sheet |
 | 6 | Editor top bar gap, options row gap for the layer row and crop ratios, slider gap, gap inside segments |
 | 8 | Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size |
-| 10 | Gap in the zoom chip and ruler controls, inside Export cards |
+| 10 | Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips |
 | 12 | Gap between a leading icon and text in banners and strips, between style cards |
 | 14 | Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon |
 | 16 | Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding |
@@ -159,7 +159,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 <!-- size:start -->
 | Size token | dp | Use |
 |---|---|---|
-| pill | 32 | Compare and eyedropper readouts, switch track |
+| pill | 32 | Original pill while comparing, eyedropper and match angle readouts, switch track |
 | control | 44 | Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget |
 | controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet |
 | row | 56 | One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows |
@@ -169,10 +169,10 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 
 | Icon token | dp | Use |
 |---|---|---|
-| xsmall | 18 | Trailing dropdown arrow in chips, Add and Subtract segments, compare pill |
-| small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links |
-| medium | 22 | Icons in 44 dp row buttons, list rows, menus, stepper keys |
-| large | 24 | Round editor buttons, toolbar tools, list leading icons, banners |
+| xsmall | 18 | Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
+| small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards |
+| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the snap step menu |
+| large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
 
 Icon stroke 2, check marks 2.5.
 
@@ -210,9 +210,9 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 <!-- elevation:start -->
 | Token | Light | Dark | Compose | Use |
 |---|---|---|---|---|
-| level1 | 0 1px 3px rgba(0,0,0,0.3) | none | 1 dp | Round editor buttons and the zoom chip in light theme |
-| level2 | 0 4px 12px rgba(0,0,0,0.3) | 0 4px 12px rgba(0,0,0,0.3) | 3 dp | Snackbar, snap readout while rotating the ruler |
-| level3 | 0 6px 16px rgba(0,0,0,0.4) | 0 6px 16px rgba(0,0,0,0.4) | 6 dp | Floating toolbar and the redaction style button |
+| level1 | 0 1px 3px rgba(0,0,0,0.3) | none | 1 dp | Round editor buttons, the zoom chip, option chips, the Snap group and the view hint in light theme |
+| level2 | 0 4px 12px rgba(0,0,0,0.3) | 0 4px 12px rgba(0,0,0,0.3) | 3 dp | Snap readout while turning the ruler |
+| level3 | 0 6px 16px rgba(0,0,0,0.4) | 0 6px 16px rgba(0,0,0,0.4) | 6 dp | Floating toolbar and the redaction style button. The snackbar gets the same 6 dp from Material's default |
 | level4 | 0 8px 24px rgba(0,0,0,0.25) | 0 8px 24px rgba(0,0,0,0.5) | 8 dp | Menus, adjust panel, strips, dialogs |
 | sheet | 0 -8px 24px rgba(0,0,0,0.45) | 0 -8px 24px rgba(0,0,0,0.45) | 8 dp, cast upward | Bottom sheets |
 | edge | inset 0 0 0 1px `color.outlineVariant` | none |  | Light theme hairline on menus, panels, strips and unselected segments over the photo |
@@ -231,10 +231,10 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | statusBarInset | 44 | Top of every screen |
 | bottomInset | 28 | Bottom padding on pages, sheets and the start screen, and below the toolbar |
 | editor.topBarY | 44 | Top bar, 48 high |
-| editor.zoomChipY | 100 | Zoom and angle chip, 44 high |
+| editor.zoomChipY | 100 | Zoom chip with the zoom and the view angle, 44 high |
 | editor.optionsY | 696 | Options row, 44 high, 358 wide |
-| editor.toolbarY | 752 | Toolbar, 64 high, ends 28 above the bottom |
-| topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4 |
+| editor.toolbarY | 752 | Toolbar, 64 high, ends 28 above the bottom (`editor.bottomInset`, which the app takes from `size.bottomInset` or the navigation bar, whichever is taller) |
+| topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4. The app does not read this value. Pages draw a `size.bar` bar under the real status bar inset, and the start screen works from `size.statusBarInset` and `size.bar` |
 | snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
@@ -247,7 +247,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 <!-- components:start -->
 | Component | Tokens |
 |---|---|
-| chip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.8`; shape: `shape.chip`; border: `stroke.hairline` `color.outlineVariant`; container: `color.floatingSurface`; label: `typography.labelLarge` `color.onSurface`; icon: `icon.small`; selected: container `color.secondaryContainer`, content `color.onSecondaryContainer`, border `color.primary` in light and `color.secondaryContainer` in dark; elevation: `elevation.level1`; hitArea: `size.touchTarget`; brushMark: 14 |
+| chip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.8`; shape: `shape.chip`; border: `stroke.hairline` `color.outlineVariant`; container: `color.floatingSurface`; label: `typography.labelLarge` `color.onSurface`; icon: `icon.small`; selected: container `color.secondaryContainer`, content `color.onSecondaryContainer`, border `color.primary` in light and `color.secondaryContainer` in dark; elevation: `elevation.level1`; hitArea: `size.touchTarget` |
 | iconButtonRound | size: `size.controlLarge`; shape: `shape.full`; container: `color.surfaceContainer`; icon: `icon.large`; elevation: `elevation.level1`; use: Editor top bar, crop bar, page back buttons have no container |
 | iconButtonRow | size: `size.control`; shape: `shape.full`; container: `color.surfaceContainer`; border: `stroke.hairline` `color.outlineVariant`; icon: `icon.medium`; pressed: container `color.secondaryContainer`, border as chip; hitArea: `size.touchTarget` |
 | button | height: `size.control`; shape: `shape.full`; paddingX: `spacing.20`; paddingWithIcon: `spacing.14` start, `spacing.20` end; iconGap: `spacing.8`; icon: `icon.small`; label: `typography.labelLargeEmphasized`; variants: filled `color.primary`, tonal `color.secondaryContainer`, outlined `stroke.hairline` `color.outline`, danger outlined `color.error`; hitArea: `size.touchTarget` |
@@ -261,13 +261,13 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | editorTopBar | y: `layout.editor.topBarY`; height: `size.controlLarge`; gap: `spacing.6`; actionGroup: three 48 dp buttons in one `shape.full` `color.surfaceContainer` pill |
 | zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface` |
 | badge | minSize: 20; paddingX: `spacing.6`; shape: `shape.full`; container: `color.primary`; label: `typography.labelSmall` `color.onPrimary` |
-| tooltip | height: 24; paddingX: `spacing.8`; shape: `shape.extraSmall`; container: `color.inverseSurface`; label: `typography.bodySmall` `color.inverseOnSurface` |
+| tooltip | height: 24; paddingX: `spacing.8`; shape: `shape.extraSmall`; container: `color.inverseSurface`; label: `typography.bodySmall` `color.inverseOnSurface`; note: Material's PlainTooltip, whose own minimum height is the 24 |
 | sheet | shape: `shape.extraLargeIncreased` top corners; padding: 0 `spacing.20` `spacing.28`; container: `color.surfaceContainerLow`; elevation: `elevation.sheet`; handle: 32 by 4, `shape.full`, `color.outline`, margin `spacing.12` 0; title: `typography.headlineSmallEmphasized`; sectionGap: `spacing.20` |
 | sheetRow | height: `size.row`; shape: `shape.large`; container: `color.surfaceContainerHigh`; gap: `spacing.4` between rows; title: `typography.titleSmall`; supporting: `typography.bodyCompact` `color.onSurfaceVariant`; thumbnail: 40, `shape.medium`; selected: `color.secondaryContainer`; history uses a `stroke.regular` `color.primary` ring |
 | listItem | height: `size.row` one line, `size.rowTwoLine` two lines; paddingX: `spacing.16`; gap: `spacing.16`; groupGap: `spacing.2`; shape: `shape.largeIncreased` at group ends, `shape.extraSmall` inside; container: `color.surfaceContainer`; title: `typography.bodyLarge`; supporting: `typography.bodyMedium` `color.onSurfaceVariant`; sectionHeader: `typography.labelLarge` `color.primary`, margin 0 `spacing.16` `spacing.6`; sectionGap: `spacing.24` |
-| menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge` |
+| menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge`; room: `oneOffSizes.menuShadowRoom` of clear room on each side inside its popup; note: EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider and the template menu width, both fixed |
 | dialog | width: 328; padding: `spacing.24` `spacing.24` `spacing.20`; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4`; title: `typography.headlineSmallEmphasized`; body: `typography.bodyMedium` `color.onSurfaceVariant`; actionsGap: `spacing.24` after text, `spacing.12` after a radio list because each radio row carries its own 16; actions: text buttons, gap `spacing.8`, end aligned |
-| snackbar | shape: `shape.small`; padding: 6 4 6 16; container: `color.inverseSurface`; text: `typography.bodyMedium` `color.inverseOnSurface`; action: `typography.labelLargeEmphasized` `color.inversePrimary`; elevation: `elevation.level2` |
+| snackbar | shape: `shape.small`; padding: 6 4 6 16; container: `color.inverseSurface`; text: `typography.bodyMedium` `color.inverseOnSurface`; action: `typography.labelLargeEmphasized` `color.inversePrimary`; elevation: 6 dp, Material's default, the Compose value of `elevation.level3` |
 | banner | shape: `shape.largeIncreased`; padding: 14 8 14 16; gap: `spacing.12`; variants: info `color.tertiaryContainer`, warning `color.errorContainer`; text: `typography.bodyMedium` |
 | panel | shape: `shape.panel`; padding: 12 14; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
 | strip | height: `size.bar` with text and a button, `size.row` for the template offer; shape: `shape.full`; padding: 0 `spacing.8` 0 `spacing.20`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
@@ -285,9 +285,9 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
 | colourPicker | squareHeight: 160; squareShape: `shape.large`; knob: 24; knobRing: `stroke.thick` `overlay.paper` with a `stroke.hairline` `overlay.ink` keyline; hueTrack: `components.slider.track`; pairWidth: 72; pairHeight: `size.controlLarge`; pairShape: `shape.medium` |
 | readoutPill | height: `size.pill`; shape: `shape.full`; container: `overlay.pill`; comparePadding: `spacing.10` start, `spacing.14` end; eyedropperPadding: `spacing.6` start, `spacing.12` end; gap: `spacing.8`; swatch: 20 |
-| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; crosshair: 28; crosshairWidth: `stroke.regular`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper |
-| ruler | height: `size.bar`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong` |
-| straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `color.primary` |
+| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; crosshair: 28; crosshairWidth: `stroke.regular`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline `oneOffSizes.loupeBrushMargin` inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt) |
+| ruler | height: `size.bar`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong`; edges: `stroke.overlayKeyline` `overlay.paperStrong` along both long sides; grip: `size.control` circle of `overlay.paperFaint` in the middle, with an `icon.large` `overlay.paper` grip icon; rotateHandle: `size.control` circle of `overlay.paper` with an `icon.medium` `overlay.ink` rotate icon, `oneOffSizes.rulerHandleAlong` from the grip |
+| straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `shape.full`, `color.primary`; note: StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in half degree steps, and a tap changes nothing. It sticks at 0 as `motion.zeroDetent` says |
 | cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame; sideShape: `shape.glyph` |
 | editHandle | corner: 18; side: 10; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`, `overlay.paper` on side handles; use: corner on selection corners, polygon corners and match angle ends, side on the middle of a selection side, layer on a selected layer |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on live selections, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
@@ -305,11 +305,68 @@ Sizes drawn in one place only. They stay as named constants in the app and need 
 | polygonCloseRing | 28 across, a 2.5 accent line on a 5 ink line | 8 |
 | snapDiamond | 10 across | 18 |
 | strokeConnectorDash | 3 dash, 3 gap | 7 |
-| strokeTrailDots | one dot every 7 | 7 |
-| protractor | radius 118, ticks 10 long, active tick 22 long and 4 wide, 5 ink line under the arc, baseline 2 dash and 6 gap | 6 |
-| snapReadout | 88 wide, centre 166 from the ruler centre along the angle | 6 |
+| snapReadout | 88 wide and `size.control` high, on the zoom chip line, centred in the width after the zoom chip and at least `spacing.8` from it | 6 |
+| rulerHandleAlong | 76 along the ruler from the grip in its middle to the centre of the rotate handle | 5 |
 | matchReadoutOffset | 36 from the middle of the line | 38 |
 | layerPillMaxWidth | 160, not drawn in a frame. An app limit for long names | 10 |
+| loupeBrushMargin | 8 between the brush outline and the loupe's edge. A brush too wide for that at `components.loupe.zoom` makes the brush loupe zoom out | 16 |
+| menuShadowRoom | 24 of clear room on each side of a menu inside its popup, as far as the `elevation.level4` shadow reaches, so the shadow fades with the menu. Not drawn in a frame | none |
+
+## Motion
+
+Every duration and curve the app sets. Durations in ms, distances in dp. A cubic curve is its two control points x1 y1 x2 y2, as in CSS `cubic-bezier()`. Files are under `androidApp/src/main/kotlin/moe/nikableh/censorka` unless they say shared. The values in `theme/` are tokens the app reads. The others stay where they are used and the table names the file.
+
+### Curves
+
+| Token | Curve | Android name | File | Use |
+|---|---|---|---|---|
+| emphasized | two cubic segments: 0.05 0, 0.133333 0.06 to 0.166666 0.4, then 0.208333 0.82, 0.25 1 to 1 1 | fast_out_extra_slow_in | theme/ScreenMotion.kt | Screens moving on open and close, and both screens after a back gesture is released |
+| standard | 0.2 0 0 1 |  | editor/CropMotion.kt (TurnEasing), editor/SelectionChrome.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons |
+| flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
+| backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
+| splashIconFade | 0.15 0 1 1 | WM Shell ICON_INTERPOLATOR | theme/SplashMotion.kt | Splash icon fading out |
+| splashReveal | 0 0 0.8 1 | WM Shell Interpolators.ALPHA_OUT | theme/SplashMotion.kt | Splash background fading out |
+| linear | 0 0 1 1 |  |  | Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
+
+### Screens
+
+`theme/ScreenMotion.kt`, drawn by `shell/ScreenTransitions.kt`. The numbers are Android's own motion between activities.
+
+| Token | Value | Use |
+|---|---|---|
+| moveMillis | 450 | Both screens move on `emphasized` when a screen opens or the back button closes it, as Android's activity_open and activity_close animations do |
+| shift | 96 | How far both screens move, and where the screen under a back gesture starts |
+| openFadeDelayMillis, openFadeMillis | 50, 83 | The opening screen fades in, on `linear`, after the delay. The screen under it stays opaque |
+| closeFadeDelayMillis, closeFadeMillis | 35, 83 | The closing screen fades out, on `linear`, after the delay |
+| backScale | 0.9 | Both screens shrink to this during a back gesture, on `backGesture` |
+| backMargin | 8 | The least gap a back gesture leaves between the leaving screen and the display's edge |
+| backReleaseMillis | 450 | After release the leaving screen grows back, moves `shift` on and fades out, and the screen under fills the display, on `emphasized` |
+| backReleaseFadeShare | 0.2 | The leaving screen fades out in this share of the release, 90 ms |
+| backScrimAlpha | 0.2 light, 0.8 dark | Black over the screen under a back gesture, fading out with the release. Both screens take the display's corner radius, or `shape.extraLarge` when the display reports none |
+| backSeekMillis | 1000 | The timeline Navigation 3 seeks with the back progress. It draws nothing |
+
+### Splash
+
+`theme/SplashMotion.kt`, run by `MainActivity.kt`.
+
+| Token | Value | Use |
+|---|---|---|
+| iconFadeMillis | 133 | Once the icon animation has played, the icon fades out on `splashIconFade` |
+| revealMillis | 266 | Then the splash background fades out on `splashReveal`, so the icon never shows over the start screen's art |
+
+The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xml` and `res/interpolator`, not a token.
+
+### Editor
+
+| Token | Value | File | Use |
+|---|---|---|---|
+| cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
+| formSlide | 200, `standard` | editor/SelectionChrome.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
+| zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
+
+### Material defaults
+
+Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (`ui/PageTopBar.kt`).
 
 ## Compose mapping
 
@@ -331,7 +388,9 @@ data class CensorkaColors(
     val floatingSurface: Color,
     val onSurfaceMuted: Color,
     val onSurfaceDisabled: Color,
+    val scrim: Color,
     val overlay: OverlayColors, // same instance in light and dark
+    val isDark: Boolean, // dark drops the level 1 shadow and the edge hairline
 )
 
 @Immutable
@@ -467,11 +526,13 @@ The 13 open questions are closed. Each line gives the decision, the migration ro
 13. Each layer adjust key is 48 wide, and the panel puts Move and Grow or shrink on separate rows (Z5). Hit areas no longer overlap, and the wider keys no longer fit on one row.
 <!-- decisions:end -->
 
+2026-12-18: the tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and the Motion section lists the app's durations and curves.
+
 Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
 
 ## Files
 
-- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, one-off sizes, migration rows and the resolved home values
+- `docs/theme-tokens.json`: the tokens, both themes, the touch target rule, one-off sizes, motion, migration rows and the resolved home values
 - `docs/theme.md`: this spec
 - `ThemeColour.dc.html`, `ThemeType.dc.html`, `ThemeShape.dc.html`, `ThemeSpacing.dc.html`, `ThemeComponents.dc.html`: boards on the Theme page of the design canvas, not in the repo
 
