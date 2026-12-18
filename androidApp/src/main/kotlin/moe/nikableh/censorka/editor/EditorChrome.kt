@@ -6,7 +6,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,7 +85,6 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
-import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
@@ -341,27 +338,8 @@ fun BrushOptionsRow(
     ruler: RulerOptions? = null,
     rulerActions: RulerActions = RulerActions(),
 ) {
-    val menu = ruler != null && !ruler.matching
-    Row(
-        modifier = modifier.padding(end = if (menu) Layout.screenMargin else Spacing.s0),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Row(
-                modifier =
-                    Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = Layout.screenMargin, end = if (menu) Spacing.s0 else Layout.screenMargin),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-            ) { SnapChip(snapToLayers, onSnapToLayersClick, ruler, rulerActions.onSnapStepSelect) }
-        }
-        if (menu) {
-            // Outside the scroll, so a long row stops short of the button instead of running under it
-            Spacer(Modifier.width(Spacing.s8))
-            RulerMenuButton(rulerActions)
-        }
-    }
+    val end: (@Composable () -> Unit)? = if (ruler != null && !ruler.matching) ({ RulerMenuButton(rulerActions) }) else null
+    OptionsRow(modifier, end = end) { SnapChip(snapToLayers, onSnapToLayersClick, ruler, rulerActions.onSnapStepSelect) }
 }
 
 /**

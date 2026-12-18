@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -77,19 +79,47 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
-/** A row of options above the toolbar that scrolls sideways when a long language does not fit. */
+/**
+ * A row of options above the toolbar that scrolls sideways when a long language does not fit. An [end] control stays
+ * at the right end outside the scroll, so a long row stops short of it instead of running under it.
+ */
 @Composable
 fun OptionsRow(
     modifier: Modifier = Modifier,
     gap: Dp = Spacing.s8,
+    end: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    OptionsPlace(modifier, end) { padding ->
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) { content() }
+    }
+}
+
+/**
+ * The options row's place: [content] centred in the room left of [end], given the screen margins as its padding so a
+ * scrolling row can run to the edge.
+ */
+@Composable
+fun OptionsPlace(
+    modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = if (end != null) Layout.screenMargin else Spacing.s0),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            content(PaddingValues(start = Layout.screenMargin, end = if (end != null) Spacing.s0 else Layout.screenMargin))
+        }
+        if (end != null) {
+            Spacer(Modifier.width(Spacing.s8))
+            end()
+        }
     }
 }
 
