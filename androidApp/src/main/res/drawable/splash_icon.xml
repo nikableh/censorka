@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design option F, tilt and land: the page swings from upright to its tilt, then the bar lands at 700 ms and settles by 940 ms -->
+<!-- Design option F, tilt and land: the page swings from upright to its tilt, then the scribble lands at 700 ms and settles by 940 ms -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
@@ -24,24 +24,24 @@
                         android:fillAlpha="0"
                         android:fillColor="#FFFFFF"
                         android:strokeAlpha="0"
-                        android:strokeColor="#1A1C16"
-                        android:strokeWidth="3"
+                        android:strokeColor="#8F8CF7"
+                        android:strokeWidth="3.5"
                         android:strokeLineJoin="round"
-                        android:pathData="M40,30H61L72.5,41.5V73.5Q72.5,78 68,78H40Q35.5,78 35.5,73.5V34.5Q35.5,30 40,30Z" />
+                        android:pathData="M41,28H61L75,42V73Q75,80 68,80H41Q34,80 34,73V35Q34,28 41,28Z" />
                     <path
                         android:name="corner"
                         android:fillAlpha="0"
-                        android:fillColor="#DDDED1"
+                        android:fillColor="#E4E3FD"
                         android:strokeAlpha="0"
-                        android:strokeColor="#1A1C16"
-                        android:strokeWidth="3"
+                        android:strokeColor="#8F8CF7"
+                        android:strokeWidth="3.5"
                         android:strokeLineJoin="round"
-                        android:pathData="M61,30V38.5Q61,41.5 64,41.5H72.5Z" />
+                        android:pathData="M61,28V37Q61,42 66,42H75Z" />
                     <path
                         android:name="lines"
                         android:fillAlpha="0"
-                        android:fillColor="#75786C"
-                        android:pathData="M43.75,40h13a2.25,2.25 0 0 1 0,4.5h-13a2.25,2.25 0 0 1 0,-4.5zM43.75,48.5h20a2.25,2.25 0 0 1 0,4.5h-20a2.25,2.25 0 0 1 0,-4.5zM43.75,59.25h18a2.25,2.25 0 0 1 0,4.5h-18a2.25,2.25 0 0 1 0,-4.5zM43.75,70h11.5a2.25,2.25 0 0 1 0,4.5h-11.5a2.25,2.25 0 0 1 0,-4.5z" />
+                        android:fillColor="#8F8CF7"
+                        android:pathData="M43.25,38h13.5a2.25,2.25 0 0 1 0,4.5h-13.5a2.25,2.25 0 0 1 0,-4.5zM43.25,47h21.5a2.25,2.25 0 0 1 0,4.5h-21.5a2.25,2.25 0 0 1 0,-4.5zM43.25,70h10.5a2.25,2.25 0 0 1 0,4.5h-10.5a2.25,2.25 0 0 1 0,-4.5z" />
                 </group>
                 <group
                     android:name="bar"
@@ -51,10 +51,13 @@
                     android:scaleX="1.6"
                     android:scaleY="1.6">
                     <path
-                        android:name="barFill"
-                        android:fillAlpha="0"
-                        android:fillColor="#000000"
-                        android:pathData="M29.5,56.5h49v10h-49z" />
+                        android:name="scribble"
+                        android:strokeAlpha="0"
+                        android:strokeColor="#16171A"
+                        android:strokeWidth="3.2"
+                        android:strokeLineCap="round"
+                        android:strokeLineJoin="round"
+                        android:pathData="M39.5,56.26L43.21,64.92L45.97,56.44L49.19,64.36L52.66,56.87L56.27,64.04L59.36,56.07L62.01,64.06L65.44,56.02L69.07,64.13" />
                 </group>
             </group>
         </vector>
@@ -102,12 +105,12 @@
             </set>
         </aapt:attr>
     </target>
-    <target android:name="barFill">
+    <target android:name="scribble">
         <aapt:attr name="android:animation">
             <objectAnimator
                 android:startOffset="480"
                 android:duration="100"
-                android:propertyName="fillAlpha"
+                android:propertyName="strokeAlpha"
                 android:valueFrom="0"
                 android:valueTo="1"
                 android:interpolator="@android:anim/linear_interpolator" />

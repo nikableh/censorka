@@ -1,15 +1,15 @@
 # Censorka icon
 
-The icon is an outlined page with a folded top right corner, three text lines and a black bar over a fourth line, tilted 8 degrees, on white. The bar runs past both edges of the page. On a dark page the bar is lime `#BDEA5F`
+The icon is a white page with a periwinkle outline, a folded top right corner, three periwinkle text lines and a black scribble over a fourth line, tilted 8 degrees, on white. The mark reads on light and dark pages alike, so it has one file for both
 
 | Colour | Value |
 |---|---|
 | Background | `#FFFFFF` |
 | Page | `#FFFFFF` |
-| Outline, 3 units wide | `#1A1C16` |
-| Folded corner | `#DDDED1` |
-| Text lines | `#75786C` |
-| Bar | `#000000` |
+| Outline, 3.5 units wide | `#8F8CF7` |
+| Folded corner | `#E4E3FD` |
+| Text lines | `#8F8CF7` |
+| Scribble, 3.2 units wide | `#16171A` |
 
 ## Which file to use
 
@@ -19,8 +19,7 @@ The icon is an outlined page with a folded top right corner, three text lines an
 | Circular avatar | `svg/censorka-icon-circle.svg` |
 | Anywhere that applies its own mask | `svg/censorka-icon-square.svg` |
 | Play Store listing, 512 px | `store/play-store-icon-512.png` |
-| No background, on a light page | `svg/censorka-mark-on-light.svg` |
-| No background, on a dark page | `svg/censorka-mark-on-dark.svg` |
+| No background, on a light or dark page | `svg/censorka-mark.svg` |
 | One colour (print, stamps, UI glyph) | `svg/censorka-mono-black.svg`, `svg/censorka-mono-white.svg` |
 | Inline in HTML, takes the text colour | `svg/censorka-mono-currentcolor.svg` |
 | Favicon and web app manifest | `web/` |
