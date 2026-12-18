@@ -1,5 +1,9 @@
 package moe.nikableh.censorka.export
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.click
@@ -14,6 +18,9 @@ import moe.nikableh.censorka.render.PicturePatch
 import moe.nikableh.censorka.render.ViewerPicture
 import moe.nikableh.censorka.render.screenSample
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.export.ExportPreviewUiState
+import moe.nikableh.censorka.ui.export.PreviewImage
+import moe.nikableh.censorka.ui.export.PreviewSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -157,6 +164,30 @@ class ViewerGestureTest {
         assertEquals("Sharper than the base and no sharper than the screen", 2, sample)
         assertTrue("About a third of the width at 3x", rect.width in size.width / 4..size.width / 2)
         assertTrue(rect.height <= size.height)
+    }
+
+    @Test
+    fun exportUnderThePreviewTakesNoTouchWhileASideEncodes() {
+        var underneath = 0
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                // Side by side, as ExportRoute draws Export and the preview
+                Box {
+                    Box(Modifier.fillMaxSize().clickable { underneath++ })
+                    ExportPreviewScreen(
+                        state = ExportPreviewUiState.Open(PreviewSide.Result, PreviewImage.Encoding, PreviewImage.Encoding),
+                        fileName = "image-7f3a.jpg",
+                        result = PreviewPicture.Loading,
+                        original = PreviewPicture.Loading,
+                        actions = ExportPreviewActions(),
+                    )
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { click(center + Offset(0f, height / 4f)) }
+        compose.mainClock.advanceTimeBy(DOUBLE_TAP_WAIT)
+        assertEquals(0, underneath)
     }
 
     @Test

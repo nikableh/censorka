@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +27,7 @@ import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.ui.export.EditorRequest
 import moe.nikableh.censorka.ui.export.ExportHandOff
+import moe.nikableh.censorka.ui.export.ExportPreviewUiState
 import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportViewModel
@@ -51,6 +53,7 @@ fun ExportRoute(
     val ready = state as? ExportUiState.Ready
     val context = LocalContext.current
     val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering, THUMBNAIL_SIDE)
+    val previewOpen = previewViewModel.uiState.collectAsStateWithLifecycle().value is ExportPreviewUiState.Open
 
     val shareTarget = rememberShareTargetCallback(SHARE_TARGET_CHOSEN, onTargetPick = viewModel::onShareTargetChosen)
     LaunchedEffect(ready?.handOff) {
@@ -72,6 +75,8 @@ fun ExportRoute(
         ExportScreen(
             state = state,
             thumbnail = thumbnail,
+            // Under the preview's black, so a screen reader stays in the preview
+            modifier = if (previewOpen) Modifier.clearAndSetSemantics {} else Modifier,
             actions =
                 remember(viewModel, previewViewModel, onBack) {
                     ExportActions(

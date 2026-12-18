@@ -104,7 +104,14 @@ fun ExportPreviewScreen(
                 image is PreviewImage.Ready -> stringResource(R.string.preview_result_detail, image.width, image.height)
                 else -> stringResource(R.string.preview_result_pending)
             }
-        Box(modifier = modifier.fillMaxSize().drawBehind { drawRect(overlay.backdrop, alpha = zoom.backdropAlpha) }) {
+        Box(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .drawBehind { drawRect(overlay.backdrop, alpha = zoom.backdropAlpha) }
+                    // Export stays under the black while a side encodes, and must not take its touches
+                    .pointerInput(Unit) {},
+        ) {
             val shown = (picture as? PreviewPicture.Shown)?.picture
             if (image is PreviewImage.Ready && shown != null) {
                 val side = stringResource(if (onResult) R.string.preview_result else R.string.editor_original)
