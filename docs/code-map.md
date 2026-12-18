@@ -27,6 +27,8 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A new editor action | `EditorViewModel`, in the section for its tool, with an `Availability` in `UiState` if it can be refused | The matching actions class in the app, `editorActions` in `EditorRoute`, and a history label with its text in `EditorText.kt` |
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes, `AngleDetent.kt` for the view rotation and the straighten ruler | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
+| A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
+| Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |
 | How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
 | A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
