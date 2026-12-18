@@ -130,6 +130,12 @@
     <string name="history_apply_template">Шаблон: %1$s</string>
     <string name="history_review_template">Перевірка шарів шаблону</string>
     <string name="history_show_hidden">Показ прихованих шарів</string>
+    <string name="history_select">Виділення</string>
+    <string name="history_select_add">Додавання до виділення</string>
+    <string name="history_select_subtract">Віднімання з виділення</string>
+    <string name="history_move_selection">Переміщення виділення</string>
+    <string name="history_resize_selection">Розмір виділення</string>
+    <string name="history_deselect">Зняття виділення</string>
     <string name="close_title">Закрити без експорту?</string>
     <string name="close_body_empty">Зміни буде втрачено. Оригінальне зображення не зміниться.</string>
     <string name="close_keep">Продовжити</string>

@@ -2,13 +2,17 @@ package moe.nikableh.censorka.domain.history
 
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.rectangle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -52,6 +56,19 @@ class HistoryTest {
     fun recordingAnEqualDocumentRecordsNothing() {
         val history = threeSteps()
         assertSame(history, history.record(HistoryLabel.Crop, history.document.copy()))
+    }
+
+    @Test
+    fun aSelectionChangeIsAStepAndOtherStepsKeepTheSelection() {
+        val selection = listOf(RegionPart(CombineOp.Add, rectangle(10f, 10f, 40f, 30f)))
+        val selected = History.start(opened).record(HistoryLabel.Select(SelectionShape.Rectangle), opened, selection)
+        assertEquals(1, selected.current)
+        assertEquals(selection, selected.selection)
+        assertSame(selected, selected.record(HistoryLabel.MoveSelection, opened, selection))
+
+        val stroked = selected.record(HistoryLabel.Crop, opened.add())
+        assertEquals(selection, stroked.selection)
+        assertEquals(emptyList(), stroked.undo().undo().selection)
     }
 
     @Test

@@ -9,6 +9,8 @@ import moe.nikableh.censorka.data.format.FormatException
 import moe.nikableh.censorka.data.format.finite
 import moe.nikableh.censorka.data.format.toDomain
 import moe.nikableh.censorka.data.format.toDto
+import moe.nikableh.censorka.data.format.toSelection
+import moe.nikableh.censorka.data.format.toSelectionDto
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
@@ -33,7 +35,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * version reads with defaults for what it lacks.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 7
+    const val FORMAT_VERSION: Int = 8
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -84,6 +86,7 @@ internal object DraftCodec {
                     nextStrokeNumber = document.nextStrokeNumber,
                     nextRegionNumber = document.nextRegionNumber,
                     layers = document.layers.map(keys::keyOf),
+                    selection = step.selection.toSelectionDto(),
                 )
             }
         return DraftFileDto(
@@ -133,6 +136,7 @@ internal object DraftCodec {
                             nextStrokeNumber = step.nextStrokeNumber,
                             nextRegionNumber = step.nextRegionNumber,
                         ),
+                    selection = step.selection.toSelection(),
                 )
             }
         return Draft(
@@ -292,6 +296,10 @@ internal object DraftCodec {
             is HistoryLabel.ApplyTemplate -> LabelDto.ApplyTemplate(templateName, layerCount)
             is HistoryLabel.ReviewTemplateLayers -> LabelDto.ReviewTemplateLayers(layerCount)
             is HistoryLabel.ShowHiddenLayers -> LabelDto.ShowHiddenLayers(layerCount)
+            is HistoryLabel.Select -> LabelDto.Select(shape.toDto(), square, op?.toDto())
+            HistoryLabel.MoveSelection -> LabelDto.MoveSelection
+            HistoryLabel.ResizeSelection -> LabelDto.ResizeSelection
+            HistoryLabel.Deselect -> LabelDto.Deselect
         }
 
     private fun LabelDto.toDomain(): HistoryLabel =
@@ -313,6 +321,10 @@ internal object DraftCodec {
             is LabelDto.ApplyTemplate -> HistoryLabel.ApplyTemplate(templateName, layerCount)
             is LabelDto.ReviewTemplateLayers -> HistoryLabel.ReviewTemplateLayers(layerCount)
             is LabelDto.ShowHiddenLayers -> HistoryLabel.ShowHiddenLayers(layerCount)
+            is LabelDto.Select -> HistoryLabel.Select(shape.toDomain(), square, op?.toDomain())
+            LabelDto.MoveSelection -> HistoryLabel.MoveSelection
+            LabelDto.ResizeSelection -> HistoryLabel.ResizeSelection
+            LabelDto.Deselect -> HistoryLabel.Deselect
         }
 
     private fun ExportChoices.toDto() =

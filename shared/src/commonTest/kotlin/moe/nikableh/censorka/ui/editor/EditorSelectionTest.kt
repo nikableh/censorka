@@ -18,6 +18,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -137,8 +138,19 @@ class EditorSelectionTest {
             editor.viewModel.onSelectionDrawn(hole)
             advanceUntilIdle()
             assertEquals(listOf(RegionPart(CombineOp.Add, hole)), editor.selection().parts)
-            // Nothing is history until Fill
-            assertEquals(0, editor.drafts.saved.size)
+            assertEquals(
+                listOf(
+                    HistoryLabel.Select(SelectionShape.Rectangle),
+                    HistoryLabel.Select(SelectionShape.Rectangle, op = CombineOp.Add),
+                    HistoryLabel.Select(SelectionShape.Rectangle, op = CombineOp.Subtract),
+                    HistoryLabel.Select(SelectionShape.Rectangle),
+                ),
+                editor
+                    .ready()
+                    .history.rows
+                    .map { it.label },
+            )
+            assertFalse(editor.ready().hasUnexportedChanges, "A live selection changes nothing an export would save")
         }
 
     @Test
@@ -168,6 +180,63 @@ class EditorSelectionTest {
         }
 
     @Test
+    fun undoAfterDraggingTheSelectionPutsItBackAndKeepsTheLayers() =
+        runTest(dispatcher) {
+            val stroke = LayerShape.Stroke(listOf(Point(500f, 500f), Point(600f, 500f)), 10f, EndCaps.Round)
+            val editor = editor(layers = listOf(stroke))
+            editor.viewModel.onSelectionDrawn(box)
+            val moved = listOf(RegionPart(CombineOp.Add, rectangle(110f, 100f, 310f, 200f)))
+            editor.viewModel.onSelectionChanged(moved)
+            advanceUntilIdle()
+            assertEquals(moved, editor.selection().parts)
+            assertEquals(
+                HistoryLabel.MoveSelection,
+                editor
+                    .ready()
+                    .history.rows
+                    .first()
+                    .label,
+            )
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(listOf(RegionPart(CombineOp.Add, box)), editor.selection().parts)
+            assertEquals(1, editor.ready().layerCount, "Undo took the selection drag back, not the stroke below it")
+
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(moved, editor.selection().parts)
+        }
+
+    @Test
+    fun aHandleDragOnTheSelectionIsOneResizeStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onSelectionDrawn(box)
+            val wider = listOf(RegionPart(CombineOp.Add, rectangle(100f, 100f, 340f, 200f)))
+            editor.viewModel.onSelectionChanged(wider)
+            advanceUntilIdle()
+            assertEquals(
+                HistoryLabel.ResizeSelection,
+                editor
+                    .ready()
+                    .history.rows
+                    .first()
+                    .label,
+            )
+            assertEquals(
+                2,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(listOf(RegionPart(CombineOp.Add, box)), editor.selection().parts)
+        }
+
+    @Test
     fun fillMakesOneRegionLayerInTheNewLayerStyleAsOneStep() =
         runTest(dispatcher) {
             val style = RedactionStyle.Pixelate(0.5f)
@@ -185,10 +254,10 @@ class EditorSelectionTest {
             assertEquals(
                 HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle),
                 ready.history.rows
-                    .single()
+                    .first()
                     .label,
             )
-            assertEquals(1, editor.drafts.saved.size)
+            assertEquals(3, ready.history.rows.size, "Two parts drawn, then Fill as one step")
             assertEquals(emptyList(), ready.selection.parts)
             assertEquals(SelectionCombine.New, ready.selection.combine)
             assertNull(ready.selection.layer)
@@ -196,6 +265,7 @@ class EditorSelectionTest {
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
             assertEquals(0, editor.ready().layerCount)
+            assertEquals(listOf(RegionPart(CombineOp.Add, box), RegionPart(CombineOp.Subtract, hole)), editor.selection().parts)
         }
 
     @Test
@@ -247,7 +317,7 @@ class EditorSelectionTest {
                 editor
                     .ready()
                     .history.rows
-                    .single()
+                    .first()
                     .label,
             )
         }
@@ -261,11 +331,71 @@ class EditorSelectionTest {
             editor.viewModel.onSelectionCleared()
             advanceUntilIdle()
             assertEquals(emptyList(), editor.selection().parts)
+            assertEquals(
+                HistoryLabel.Deselect,
+                editor
+                    .ready()
+                    .history.rows
+                    .first()
+                    .label,
+            )
 
-            editor.viewModel.onSelectionDrawn(box)
+            editor.viewModel.onSelectionDrawn(hole)
             editor.viewModel.onToolSelected(EditorTool.Brush)
             advanceUntilIdle()
             assertEquals(emptyList(), editor.selection().parts)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(listOf(RegionPart(CombineOp.Add, hole)), editor.selection().parts)
+            assertEquals(EditorTool.Select, editor.ready().tool, "Only Select shows a live selection")
+        }
+
+    @Test
+    fun undoingADeselectBringsTheSelectionBackAndDropsTheSelectedLayer() =
+        runTest(dispatcher) {
+            val editor = editor(layers = listOf(LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(500f, 500f, 600f, 600f))))))
+            editor.viewModel.onSelectionDrawn(box)
+            editor.viewModel.onImageTapped(Point(550f, 550f), viewScale = 1f)
+            advanceUntilIdle()
+            assertNotNull(editor.selection().layer)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(listOf(RegionPart(CombineOp.Add, box)), editor.selection().parts)
+            assertNull(editor.selection().layer)
+
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropCancelled()
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.selection().parts)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(listOf(RegionPart(CombineOp.Add, box)), editor.selection().parts)
+        }
+
+    @Test
+    fun aDraftRestoredOnAStepWithASelectionOpensWithSelect() =
+        runTest(dispatcher) {
+            val opened = Document(size)
+            val history =
+                History.start(opened).record(HistoryLabel.Select(SelectionShape.Rectangle), opened, listOf(RegionPart(CombineOp.Add, box)))
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
+            val viewModel =
+                EditorViewModel(
+                    drafts,
+                    Autosaver(drafts, backgroundScope),
+                    FakeTemplateRepository(emptyList()),
+                    FakeSettingsRepository(Settings()),
+                    CountingIds(),
+                    FakeExportCache(),
+                )
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+            val ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
+            assertEquals(EditorTool.Select, ready.tool)
+            assertEquals(listOf(RegionPart(CombineOp.Add, box)), ready.selection.parts)
         }
 
     @Test

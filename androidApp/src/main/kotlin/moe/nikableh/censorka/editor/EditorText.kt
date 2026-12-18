@@ -7,6 +7,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerKind
@@ -250,6 +251,28 @@ fun HistoryRow.text(): HistoryRowText {
                 pluralStringResource(R.plurals.history_layers_shown, label.layerCount, label.layerCount),
             )
         }
+
+        is HistoryLabel.Select -> {
+            val title =
+                when (label.op) {
+                    null -> R.string.history_select
+                    CombineOp.Add -> R.string.history_select_add
+                    CombineOp.Subtract -> R.string.history_select_subtract
+                }
+            HistoryRowText(stringResource(title), label.shape.label(label.square))
+        }
+
+        HistoryLabel.MoveSelection -> {
+            HistoryRowText(stringResource(R.string.history_move_selection), "")
+        }
+
+        HistoryLabel.ResizeSelection -> {
+            HistoryRowText(stringResource(R.string.history_resize_selection), "")
+        }
+
+        HistoryLabel.Deselect -> {
+            HistoryRowText(stringResource(R.string.history_deselect), "")
+        }
     }
 }
 
@@ -259,7 +282,9 @@ fun HistoryLabel.icon(): Int =
     when (this) {
         is HistoryLabel.AddStroke -> R.drawable.ic_brush
 
-        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize -> R.drawable.ic_select
+        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize, is HistoryLabel.Select, HistoryLabel.MoveSelection,
+        HistoryLabel.ResizeSelection, HistoryLabel.Deselect,
+        -> R.drawable.ic_select
 
         is HistoryLabel.DeleteLayers -> R.drawable.ic_delete
 
