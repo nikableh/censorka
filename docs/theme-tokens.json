@@ -593,6 +593,8 @@
     "small": 20,
     "medium": 22,
     "large": 24,
+    "strokeWidth": 2,
+    "strokeWidthCheck": 2.5,
     "use": {
       "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
       "small": "Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards",

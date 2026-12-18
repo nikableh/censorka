@@ -175,7 +175,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the ruler menu's steps |
 | large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
 
-Icons are Material Symbols Outlined at weight 400, grade 0, optical size 24 and fill 0, drawn on their 960 grid. Where no symbol draws the thing, as for the ellipse, the lasso and the Snap magnet, the app draws its own icon in the same style, a filled outline on the 960 grid with the Symbols' 80 unit line, kept inside 80 to 880.
+Icon stroke 2, check marks 2.5. Icons are drawn on a 24 grid with round ends and round corners. The 16 icons taken from Material Symbols Rounded keep their published outlines, whose ends are round too.
 
 | Stroke token | dp | Use |
 |---|---|---|

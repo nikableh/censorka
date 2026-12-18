@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Outlined layers -->
+<!-- Stroke icon traced from the design frame -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group
-      android:translateY="960">
-    <path
-        android:fillColor="@android:color/white"
-        android:pathData="M480-118 120-398l66-50 294 228 294-228 66 50-360 280Zm0-202L120-600l360-280 360 280-360 280Zm0-280Zm0 178 230-178-230-178-230 178 230 178Z"/>
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M12,4l8.5,4.5L12,13 3.5,8.5 12,4zM3.5,12.5L12,17l8.5,-4.5M3.5,16.5L12,21l8.5,-4.5"/>
 </vector>

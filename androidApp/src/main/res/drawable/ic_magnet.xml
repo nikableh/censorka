@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Own icon in the Material Symbols Outlined w400 style -->
+<!-- Stroke icon traced from the design frame -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group
-      android:translateY="960">
-    <path
-        android:fillColor="@android:color/white"
-        android:pathData="M120,-840H360V-480A120,120 0,0 0,600,-480V-840H840V-480A360,360 0,0 1,120,-480ZM200,-760V-680H280V-760ZM680,-760V-680H760V-760ZM200,-600V-480A280,280 0,0 0,760,-480V-600H680V-480A200,200 0,0 1,280,-480V-600Z"/>
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M6,4v8a6,6 0,0 0,12 0V4h-4v8a2,2 0,0 1,-4 0V4H6zM6,8h4M14,8h4"/>
 </vector>

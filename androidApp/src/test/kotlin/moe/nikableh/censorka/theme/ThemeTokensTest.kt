@@ -93,7 +93,7 @@ class ThemeTokensTest {
     fun dimensions() {
         assertGroup("spacing", Spacing.byName)
         assertGroup("size", Sizes.byName)
-        assertGroup("icon", IconSizes.byName)
+        assertGroup("icon", IconSizes.byName, ignore = setOf("strokeWidth", "strokeWidthCheck"))
         assertGroup("stroke", Strokes.byName)
     }
 
@@ -212,9 +212,10 @@ class ThemeTokensTest {
     private fun assertGroup(
         name: String,
         kotlin: Map<String, Dp>,
+        ignore: Set<String> = emptySet(),
     ) {
         val json = group(name)
-        val keys = json.tokenKeys().filter { number(json.getValue(it)) != null }
+        val keys = json.tokenKeys().filter { it !in ignore && number(json.getValue(it)) != null }
         assertEquals("$name tokens", keys.toSet(), kotlin.keys)
         keys.forEach { assertDp("$name.$it", json.getValue(it).jsonPrimitive.double, kotlin.getValue(it)) }
     }

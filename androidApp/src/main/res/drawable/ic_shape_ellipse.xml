@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Own icon in the Material Symbols Outlined w400 style -->
+<!-- Stroke icon traced from the design frame -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group
-      android:translateY="960">
-    <path
-        android:fillColor="@android:color/white"
-        android:pathData="M80,-480A400,320 0,1 1,880,-480A400,320 0,1 1,80,-480ZM800,-480C800,-508.8 793,-537.7 778.5,-565.7C764,-593.6 741.9,-620.6 712.9,-643.8C683.8,-667 647.9,-686.5 607.9,-699.7C567.9,-713 524,-720 480,-720C436,-720 392.1,-713 352.1,-699.7C312.1,-686.5 276.2,-667 247.1,-643.8C218.1,-620.6 196,-593.6 181.5,-565.7C167,-537.7 160,-508.8 160,-480C160,-451.2 167,-422.3 181.5,-394.3C196,-366.4 218.1,-339.4 247.1,-316.2C276.2,-293 312.1,-273.5 352.1,-260.3C392.1,-247 436,-240 480,-240C524,-240 567.9,-247 607.9,-260.3C647.9,-273.5 683.8,-293 712.9,-316.2C741.9,-339.4 764,-366.4 778.5,-394.3C793,-422.3 800,-451.2 800,-480Z"/>
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M3.5,12a8.5,6.5 0,1 0,17,0a8.5,6.5 0,1 0,-17,0z"/>
 </vector>
