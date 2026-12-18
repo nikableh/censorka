@@ -91,13 +91,16 @@ class EditorGestureTest {
     private fun twist(
         degrees: Double,
         steps: Int,
-    ) {
+    ) = twistThrough(List(steps) { step -> (step + 1) * degrees / steps })
+
+    /** Two fingers turned clockwise to each of [angles] in turn, in degrees from where they went down. */
+    private fun twistThrough(angles: List<Double>) {
         compose.onRoot().performTouchInput {
             val c = center
             down(0, c - Offset(150f, 0f))
             down(1, c + Offset(150f, 0f))
-            repeat(steps) { step ->
-                val radians = Math.toRadians((step + 1) * degrees / steps)
+            angles.forEach { angle ->
+                val radians = Math.toRadians(angle)
                 val offset = Offset((150 * cos(radians)).toFloat(), (150 * sin(radians)).toFloat())
                 moveTo(0, c - offset)
                 moveTo(1, c + offset)
@@ -126,6 +129,14 @@ class EditorGestureTest {
         assertEquals(0f, viewState.rotationDegrees)
         compose.onNodeWithText("120%").assertExists()
         assertEquals(listOf(HapticFeedbackType.SegmentTick), ticks)
+    }
+
+    @Test
+    fun aWobbleJustAfterLeavingZeroDoesNotSnapBack() {
+        show()
+        twistThrough(listOf(3.5, 7.0, 6.7, 7.2))
+        assertEquals(2.2f, viewState.rotationDegrees, 0.05f)
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
     }
 
     @Test

@@ -93,8 +93,8 @@ class CanvasViewState {
         rotationDegrees += rotationChange
     }
 
-    /** How far the fingers turned while the rotation sat on 0, for [DetentTurn]. One gesture's worth. */
-    private var twistPull = 0f
+    /** The rotation of the two-finger gesture in progress, which knows how it stands with the detent at 0. */
+    private var twist: DetentTurn? = null
 
     /**
      * How many times a two-finger gesture has brought the rotation onto 0 or a whole turn, which the app turns into a
@@ -103,9 +103,9 @@ class CanvasViewState {
     var detentLandings by mutableIntStateOf(0)
         private set
 
-    /** Starts a two-finger gesture, so a pull left over from the last one does not count. */
+    /** Starts a two-finger gesture, so how the last one stood with the detent does not carry over. */
     fun startTwist() {
-        twistPull = 0f
+        twist = null
     }
 
     /** [transformBy] for a two-finger gesture, with 0 and whole turns as sticky detents for the rotation. */
@@ -115,8 +115,9 @@ class CanvasViewState {
         zoomChange: Float,
         rotationChange: Float,
     ) {
-        val turn = DetentTurn(rotationDegrees, twistPull).turnedBy(rotationChange)
-        twistPull = turn.pull
+        val start = twist?.takeIf { it.shown == rotationDegrees } ?: DetentTurn(rotationDegrees)
+        val turn = start.turnedBy(rotationChange)
+        twist = turn
         if (turn.onDetent && turn.shown != rotationDegrees) detentLandings++
         transformBy(centroid, panChange, zoomChange, turn.shown - rotationDegrees)
         // Adding the applied change back can leave a rounding error, and the detent has to read as exactly 0

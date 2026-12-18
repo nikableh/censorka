@@ -70,6 +70,27 @@ class AngleDetentTest {
     }
 
     @Test
+    fun aWobbleJustAfterLeavingZeroDoesNotSnapBack() {
+        assertEquals(0.65f, DetentTurn(0f).turnedBy(5.2f, -0.05f, 0.5f).shown, 0.0001f)
+        assertEquals(1.7f, DetentTurn(0f).turnedBy(7f, -0.3f).shown, 0.0001f)
+    }
+
+    @Test
+    fun goingBackAcrossZeroAfterLeavingLandsWithThePullItLeftWith() {
+        val back = DetentTurn(0f).turnedBy(5.2f, -0.3f)
+        assertEquals(0f, back.shown)
+        assertEquals(4.9f, back.pull, 0.0001f)
+        assertEquals(0.15f, back.turnedBy(0.25f).shown, 0.0001f)
+    }
+
+    @Test
+    fun onceOutOfTheZoneItCatchesAgain() {
+        val out = DetentTurn(0f).turnedBy(9f)
+        assertTrue(out.armed)
+        assertEquals(0f, out.turnedBy(-1.5f).shown)
+    }
+
+    @Test
     fun aMarkCountsWhenTheAngleLandsOnItOrPassesIt() {
         assertTrue(crossesMark(-3f, 0f, 15f))
         assertTrue(crossesMark(14.5f, 15f, 15f))

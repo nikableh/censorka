@@ -133,6 +133,27 @@ class StraightenDialTest {
     }
 
     @Test
+    fun aWobbleJustAfterLeavingZeroKeepsTheSmallAngle() {
+        crop = CropState(crop.edit.straightened(0f))
+        show()
+        dial().performTouchInput {
+            down(center)
+            // 7 degrees past the slop, 2 of them off 0, then 0.3 back
+            moveBy(
+                androidx.compose.ui.geometry
+                    .Offset(viewConfiguration.touchSlop + 70f, 0f),
+            )
+            moveBy(
+                androidx.compose.ui.geometry
+                    .Offset(-3f, 0f),
+            )
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(1.5f, angle)
+    }
+
+    @Test
     fun aDragTicksAtEachMajorTickItReaches() {
         crop = CropState(crop.edit.straightened(10f))
         show()

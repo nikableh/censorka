@@ -13,14 +13,19 @@ const val ZERO_DETENT_CATCH_DEGREES: Float = 3f
 const val ZERO_DETENT_RELEASE_DEGREES: Float = 5f
 
 /**
- * An angle being turned by a gesture, with 0 and every whole turn as a sticky detent. [shown] is the angle to draw, in
- * degrees. Turning towards the detent from within [ZERO_DETENT_CATCH_DEGREES], or across it, lands on it exactly. On
- * the detent, [pull] collects the turn since, and the angle leaves once that passes [ZERO_DETENT_RELEASE_DEGREES],
- * going on from the detent without a jump. So 1 and 2.5 degrees can still be reached by turning away from 0.
+ * An angle being turned by one gesture, with 0 and every whole turn as a sticky detent. [shown] is the angle to draw,
+ * in degrees. Start a new one for each gesture.
+ *
+ * While [armed], turning towards the detent from within [ZERO_DETENT_CATCH_DEGREES], or across it, lands on it
+ * exactly. On the detent, [pull] collects the turn since, and the angle leaves once that passes
+ * [ZERO_DETENT_RELEASE_DEGREES], going on from the detent without a jump. A turn that has just left is not armed until
+ * it gets out of the catch zone, so a finger wobbling back does not snap it to 0 again, and 1 or 2.5 degrees can be
+ * set by turning away from 0. If it goes back across 0 unarmed, it lands with the pull it left with.
  */
 data class DetentTurn(
     val shown: Float,
     val pull: Float = 0f,
+    val armed: Boolean = true,
 ) {
     val onDetent: Boolean get() = shown == detent(shown)
 
@@ -31,10 +36,15 @@ data class DetentTurn(
         if (off == 0f) {
             val pulled = pull + delta
             if (abs(pulled) <= ZERO_DETENT_RELEASE_DEGREES) return DetentTurn(detent, pulled)
-            return DetentTurn(detent + pulled - sign(pulled) * ZERO_DETENT_RELEASE_DEGREES)
+            val left = pulled - sign(pulled) * ZERO_DETENT_RELEASE_DEGREES
+            return DetentTurn(detent + left, armed = abs(left) > ZERO_DETENT_CATCH_DEGREES)
         }
         val next = off + delta
         val crossed = next == 0f || sign(next) != sign(off)
+        if (!armed) {
+            if (crossed) return DetentTurn(detent, sign(off) * ZERO_DETENT_RELEASE_DEGREES).turnedBy(next)
+            return DetentTurn(detent + next, armed = abs(next) > ZERO_DETENT_CATCH_DEGREES)
+        }
         val caught = abs(next) < abs(off) && abs(next) <= ZERO_DETENT_CATCH_DEGREES
         return if (crossed || caught) DetentTurn(detent) else DetentTurn(detent + next)
     }
