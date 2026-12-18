@@ -241,9 +241,7 @@
     <string name="ruler_angle_field">Ugao</string>
     <string name="ruler_angle_supporting">U odnosu na sliku, od 0 do 359</string>
     <string name="action_set">Postavi</string>
-    <string name="selection_new">Nov</string>
-    <string name="selection_add">Dodaj</string>
-    <string name="selection_subtract">Oduzmi</string>
+    <string name="selection_deselect">Poništi izbor</string>
     <string name="selection_fill">Popuni</string>
     <string name="selection_fill_description">Popuni: %1$s</string>
     <string name="layer_change_style">Promeni stil</string>

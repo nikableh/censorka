@@ -241,9 +241,7 @@
     <string name="ruler_angle_field">Угао</string>
     <string name="ruler_angle_supporting">У односу на слику, од 0 до 359</string>
     <string name="action_set">Постави</string>
-    <string name="selection_new">Нов</string>
-    <string name="selection_add">Додај</string>
-    <string name="selection_subtract">Одузми</string>
+    <string name="selection_deselect">Поништи избор</string>
     <string name="selection_fill">Попуни</string>
     <string name="selection_fill_description">Попуни: %1$s</string>
     <string name="layer_change_style">Промени стил</string>

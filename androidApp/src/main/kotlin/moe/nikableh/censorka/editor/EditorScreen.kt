@@ -96,7 +96,6 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
-import moe.nikableh.censorka.ui.editor.SelectionCombine
 import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -150,10 +149,10 @@ data class EditorActions(
 /** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
 data class SelectionActions(
     val onShapeSelect: (SelectionShape) -> Unit = {},
-    val onCombineSelect: (SelectionCombine) -> Unit = {},
     val onSelectionDraw: (RegionPrimitive) -> Unit = {},
     val onSelectionChange: (List<RegionPart>) -> Unit = {},
     val onFillClick: () -> Unit = {},
+    val onDeselectClick: () -> Unit = {},
     val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     val onImageLongPress: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     /** A move or resize ended. Called once per gesture. */
@@ -1126,9 +1125,8 @@ private fun ReadyChrome(
                             SelectEditRow(
                                 selection = selection,
                                 newLayerStyle = state.newLayerStyle,
-                                onCombineSelect = actions.selection.onCombineSelect,
                                 onFillClick = actions.selection.onFillClick,
-                                onShapeSelect = actions.selection.onShapeSelect,
+                                onDeselectClick = actions.selection.onDeselectClick,
                             )
                         }
 

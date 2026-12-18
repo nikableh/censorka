@@ -249,9 +249,7 @@
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
-    <string name="selection_new">Новое</string>
-    <string name="selection_add">Добавить</string>
-    <string name="selection_subtract">Вычесть</string>
+    <string name="selection_deselect">Снять выделение</string>
     <string name="selection_fill">Залить</string>
     <string name="selection_fill_description">Залить: %1$s</string>
     <string name="layer_change_style">Изменить стиль</string>

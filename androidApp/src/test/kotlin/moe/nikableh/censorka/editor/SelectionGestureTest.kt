@@ -121,6 +121,42 @@ class SelectionGestureTest {
     }
 
     @Test
+    fun aLiveSelectionHidesTheShapesUntilItIsDropped() {
+        val rectangle = context.getString(R.string.shape_rectangle).capitalized()
+        val deselect = context.getString(R.string.selection_deselect)
+        var deselects = 0
+        show(EditorFixtures.ready(EditorFixtures.empty, tool = EditorTool.Select)) { get, set ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onSelectionDraw = { primitive ->
+                            val parts = listOf(RegionPart(CombineOp.Add, primitive))
+                            set(get().copy(selection = get().selection.copy(parts = parts, fill = Availability.Available)))
+                        },
+                        onDeselectClick = {
+                            deselects++
+                            set(get().copy(selection = SelectionState()))
+                        },
+                    ),
+            )
+        }
+        compose.onNodeWithContentDescription(rectangle).assertExists()
+        compose.onNodeWithContentDescription(deselect).assertDoesNotExist()
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(60f to 200f)))
+            repeat(10) { moveBy(0, Offset(30f, 20f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(rectangle).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.selection_fill)).assertExists()
+        compose.onNodeWithContentDescription(deselect).performClick()
+        compose.waitForIdle()
+        assertEquals(1, deselects)
+        compose.onNodeWithContentDescription(rectangle).assertExists()
+    }
+
+    @Test
     fun tapWithSelectReachesTheLayerUnderIt() {
         val history = EditorFixtures.fiveLayers
         val taps = mutableListOf<Pair<Point, Float>>()

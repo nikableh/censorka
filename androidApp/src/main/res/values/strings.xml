@@ -251,9 +251,7 @@
     <string name="ruler_angle_field">Angle</string>
     <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
-    <string name="selection_new">New</string>
-    <string name="selection_add">Add</string>
-    <string name="selection_subtract">Subtract</string>
+    <string name="selection_deselect">Deselect</string>
     <string name="selection_fill">Fill</string>
     <string name="selection_fill_description">Fill with %1$s</string>
     <string name="layer_change_style">Change style</string>

@@ -334,10 +334,10 @@ internal fun editorActions(
         selection =
             SelectionActions(
                 onShapeSelect = viewModel::onSelectionShapeSelected,
-                onCombineSelect = viewModel::onSelectionCombineSelected,
                 onSelectionDraw = viewModel::onSelectionDrawn,
                 onSelectionChange = viewModel::onSelectionChanged,
                 onFillClick = viewModel::onSelectionFillClicked,
+                onDeselectClick = viewModel::onSelectionCleared,
                 onImageTap = viewModel::onImageTapped,
                 onImageLongPress = viewModel::onImageLongPressed,
                 onLayerChange = viewModel::onLayerChanged,
