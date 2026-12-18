@@ -8,7 +8,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -103,10 +104,15 @@ class ExportScreenTest {
     }
 
     @Test
-    fun aRefusedSaveShowsItsReason() {
+    fun aRefusedSaveSaysWhyOnTapWithoutALineUnderTheButtons() {
         show(ready(save = Availability.Unavailable(UnavailableReason.ExportRunning)))
-        compose.onNodeWithText(text(R.string.export_save_copy)).assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.reason_export_running), substring = true).assertExists()
+        val reason = text(R.string.reason_export_running)
+        val save = compose.onNode(hasClickAction() and hasText(text(R.string.export_save_copy)))
+        save.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, reason))
+        compose.onNodeWithText(reason).assertDoesNotExist()
+
+        save.performClick()
+        compose.onNodeWithText(reason).assertExists()
     }
 
     private fun ready(save: Availability = Availability.Available) = ExportFixtures.ready(save = save)
