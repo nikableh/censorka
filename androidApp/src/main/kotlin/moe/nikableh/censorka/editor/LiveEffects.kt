@@ -2,6 +2,7 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,12 +16,17 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.bounds
+import moe.nikableh.censorka.domain.geometry.isHit
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.render.PixelRect
+import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -58,7 +64,8 @@ internal fun rememberBrushPaints(
 ): BrushPaints {
     val style = state.newLayerStyle
     val stand = CensorkaTheme.colors.overlay.inkSoft
-    val wanted = effectInput(images?.redacted, style, brushWidth, state.document)
+    // Only the brush draws with it, and a whole effect of the preview is large enough not to keep two
+    val wanted = if (state.tool == EditorTool.Brush) effectInput(images?.redacted, style, brushWidth, state.document) else null
     val request = rememberEffectRequest(wanted)
     val generation = request?.generation
     val whole = rememberWholeEffect(request, pixels)
@@ -107,6 +114,65 @@ internal fun rememberBrushPaints(
         }
     }
 }
+
+/**
+ * How the layer [images] were rendered without shows while a drag moves or resizes it: in its own style, with blur and
+ * pixelate made from that render for the layer's reference size, so the canvas shows what the preview will. The
+ * effect is asked for as soon as the render without the layer lands, before any drag. Until it lands, the stand-in
+ * shows. Null when no layer has a render without it.
+ */
+@Composable
+internal fun rememberLayerPaint(
+    images: EditorImages?,
+    document: Document,
+    editState: CanvasEditState,
+    pixels: EditorPixels,
+): LivePaint? {
+    val layer = images?.withoutLayerId?.let(document::layer)
+    val stand = CensorkaTheme.colors.overlay.inkSoft
+    // A resize changes the reference size of a region on every frame, so only a new quarter octave recomposes
+    val reference by remember(layer) {
+        derivedStateOf {
+            val shape = editState.layer?.takeIf { it.id == layer?.id }?.shape ?: layer?.shape
+            shape?.let { quarterOctave(RedactionStrength.referenceSize(it)) }
+        }
+    }
+    val style = layer?.style
+    val wanted = style?.let { reference?.let { size -> effectInput(images.withoutLayer, it, size, document) } }
+    val whole = rememberWholeEffect(rememberEffectRequest(wanted), pixels)?.takeIf { it.frame == wanted?.frame }
+    return when (style) {
+        null -> null
+        is RedactionStyle.Solid -> LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
+        is RedactionStyle.Blur, is RedactionStyle.Pixelate -> LivePaint.Fixed(whole?.paint() ?: StrokePaint.Pending(stand))
+        RedactionStyle.SmartFill -> LivePaint.SmartFill(images.original, stand)
+    }
+}
+
+/**
+ * Points of the source that [LivePaint.resolve] samples for smart fill: a stroke's own points, or a grid of up to
+ * [SAMPLE_GRID] by [SAMPLE_GRID] points inside a region.
+ */
+internal fun LayerShape.samplePoints(): List<Point> =
+    when (this) {
+        is LayerShape.Stroke -> {
+            points
+        }
+
+        is LayerShape.Region -> {
+            val box = bounds()
+            if (box == null) {
+                emptyList()
+            } else {
+                (0 until SAMPLE_GRID * SAMPLE_GRID)
+                    .map { i ->
+                        Point(
+                            box.left + box.width * (i % SAMPLE_GRID + 0.5f) / SAMPLE_GRID,
+                            box.top + box.height * (i / SAMPLE_GRID + 0.5f) / SAMPLE_GRID,
+                        )
+                    }.filter { isHit(it, 0f) }
+            }
+        }
+    }
 
 /**
  * What an effect of [style] over [under] needs, with [reference] rounded to quarter octaves so zooming and small
@@ -229,7 +295,7 @@ internal class MadeEffect(
         }
 }
 
-private fun quarterOctave(width: Float): Float = 2f.pow((log2(width.coerceAtLeast(1f)) * 4).roundToInt() / 4f)
+internal fun quarterOctave(width: Float): Float = 2f.pow((log2(width.coerceAtLeast(1f)) * 4).roundToInt() / 4f)
 
 internal fun LivePaint.resolveForLoupe(points: List<Point>): StrokePaint =
     when (this) {
@@ -238,3 +304,4 @@ internal fun LivePaint.resolveForLoupe(points: List<Point>): StrokePaint =
     }
 
 private const val OPAQUE = 0xFF000000.toInt()
+private const val SAMPLE_GRID = 8

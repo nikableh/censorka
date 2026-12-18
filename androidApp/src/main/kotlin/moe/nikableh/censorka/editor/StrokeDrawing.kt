@@ -81,13 +81,14 @@ fun DrawScope.drawOutputImage(
     )
 }
 
-/** Draws [points] as the mask rasterizer will, through the same [geometry]. */
+/** Draws [points] as the mask rasterizer will, through the same [geometry], at [alpha]. */
 fun DrawScope.drawStroke(
     points: List<Point>,
     look: StrokeLook,
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
+    alpha: Float = 1f,
 ) {
     if (points.isEmpty()) return
     val geometry = LayerShape.Stroke(points, look.width, look.caps, look.ruler).geometry()
@@ -106,12 +107,12 @@ fun DrawScope.drawStroke(
                 )
             }
         }
-    drawPainted(path, style, look.paint, sourceToScreen, outputSize, outputToScreen)
+    drawPainted(path, style, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
 }
 
 /**
- * Draws [path], in source pixels, in [style] with [paint]. An effect shows its image only inside the path. The live
- * stroke and a layer being dragged both draw through here.
+ * Draws [path], in source pixels, in [style] with [paint] at [alpha], which scales the paint's own alpha. An effect
+ * shows its image only inside the path. The live stroke and a layer being dragged both draw through here.
  */
 fun DrawScope.drawPainted(
     path: Path,
@@ -120,18 +121,19 @@ fun DrawScope.drawPainted(
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
+    alpha: Float = 1f,
 ) {
     when (paint) {
         is StrokePaint.Solid -> {
-            withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, style = style) }
+            withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, alpha = alpha, style = style) }
         }
 
         is StrokePaint.Pending -> {
-            withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, style = style) }
+            withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, alpha = alpha, style = style) }
         }
 
         is StrokePaint.Effect -> {
-            drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint()) }
+            drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { this.alpha = alpha }) }
             withTransform({ transform(sourceToScreen) }) { drawPath(path, Color.Black, style = style) }
             withTransform({
                 transform(outputToScreen)

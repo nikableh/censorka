@@ -32,6 +32,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |
 | A chip with two forms | `FormSwitch` in `editor/FormSwitch.kt` draws the form dots and the slide for Rectangle, Ellipse, 4:3 and 16:9 | `ShapeChipTest`, `AspectChipTest` |
 | How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
+| How a stroke or layer looks while a finger moves it | `editor/LiveEffects.kt` picks the paint for its style, and `drawPainted` in `editor/StrokeDrawing.kt` draws a path with it | `BrushEffectTest`, `LiveLayerTest` |
 | The shape of a stroke | `domain/geometry/SquareSweep.kt` for flat caps and their jitter fill, and `render/StrokeGeometry.kt` in `shared/androidMain`, which the mask and the live drawing both draw | `SquareSweepTest`, `StrokeShapeTest`, and hit testing and `strokeBox` when the covered area changes |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
 | A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |

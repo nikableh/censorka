@@ -9,14 +9,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.domain.document.CombineOp
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -239,20 +238,17 @@ fun DrawScope.drawSnapGuide(
 }
 
 /**
- * A layer at [shape] while a drag changes it, over the preview rendered without it. Solid colours are exact, the
- * effects draw in [stand] until the preview renders them, as a stroke in progress does.
+ * A layer at [shape] while a drag changes it, over the preview rendered without it, in [paint] at its preview
+ * [opacity]. [paint] is the layer's own style, or a translucent stand-in while its effect renders.
  */
 fun DrawScope.drawLiveLayer(
-    layer: Layer,
     shape: LayerShape,
+    paint: StrokePaint,
+    opacity: Float,
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
-    stand: Color,
 ) {
-    if (layer.hidden) return
-    val style = layer.style
-    val colour = (if (style is RedactionStyle.Solid) Color(OPAQUE or style.rgb) else stand).copy(alpha = layer.previewOpacity)
     val image =
         Path()
             .apply {
@@ -263,15 +259,16 @@ fun DrawScope.drawLiveLayer(
             is LayerShape.Stroke -> {
                 drawStroke(
                     shape.points,
-                    StrokeLook(shape.width, shape.caps, StrokePaint.Solid(colour), shape.ruler),
+                    StrokeLook(shape.width, shape.caps, paint, shape.ruler),
                     sourceToScreen,
                     outputSize,
                     outputToScreen,
+                    opacity,
                 )
             }
 
             is LayerShape.Region -> {
-                drawPath(regionPath(shape.parts).also { it.transform(sourceToScreen) }, colour)
+                drawPainted(regionPath(shape.parts), Fill, paint, sourceToScreen, outputSize, outputToScreen, opacity)
             }
         }
     }
@@ -293,4 +290,3 @@ private fun DrawScope.dashes(
 ): PathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), gap.toPx()))
 
 private const val DIAMOND = 45f
-private const val OPAQUE = 0xFF000000.toInt()

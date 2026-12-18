@@ -32,7 +32,8 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 
 /**
  * The live selection of frames 8 and 9 and the selected layer of frame 10, drawn over the canvas. A layer being
- * dragged draws over [images]'s render without it, and stays drawn after lift until the preview shows the change.
+ * dragged draws in [layerPaint] over [images]'s render without it, and stays drawn after lift until the preview
+ * shows the change.
  */
 @Composable
 fun EditOverlay(
@@ -40,6 +41,7 @@ fun EditOverlay(
     selection: SelectionState,
     editState: CanvasEditState,
     images: EditorImages?,
+    layerPaint: LivePaint?,
     sourceToScreen: Matrix,
     outputToScreen: Matrix,
     outputSize: ImageSize,
@@ -76,7 +78,11 @@ fun EditOverlay(
         val layer = selectedLayer?.takeIf { it.id == live?.id } ?: live?.let { document.layer(it.id) }
         if (live != null && without != null && layer != null) {
             drawOutputImage(without, outputSize, outputToScreen, if (screenScale < 1f) FilterQuality.Medium else FilterQuality.Low)
-            drawLiveLayer(layer, live.shape, sourceToScreen, outputSize, outputToScreen, stand)
+            if (!layer.hidden) {
+                val paint =
+                    layerPaint?.resolve(live.shape.samplePoints(), document.imageSize, document.transform) ?: StrokePaint.Pending(stand)
+                drawLiveLayer(live.shape, paint, layer.previewOpacity, sourceToScreen, outputSize, outputToScreen)
+            }
         }
 
         val parts = shownParts(selection, editState)
