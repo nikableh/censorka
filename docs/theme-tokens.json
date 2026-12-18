@@ -96,21 +96,21 @@
       "dark": "#8F9285",
       "compose": "outline",
       "gen": "S.outline",
-      "use": "Sheet handle, outlined buttons, swatch and thumbnail edges, menu divider"
+      "use": "Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler"
     },
     "outlineVariant": {
       "light": "#C5C8B9",
       "dark": "#45483D",
       "compose": "outlineVariant",
       "gen": "S.outVar",
-      "use": "Chip and icon button borders, toolbar dividers, light theme hairline"
+      "use": "Chip and icon button borders, toolbar dividers, snap step menu divider, light theme hairline"
     },
     "primary": {
       "light": "#3F6200",
       "dark": "#BDEA5F",
       "compose": "primary",
       "gen": "S.pri",
-      "use": "Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers"
+      "use": "Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker"
     },
     "onPrimary": {
       "light": "#FFFFFF",
@@ -207,7 +207,7 @@
     "scrim": {
       "light": "rgba(0,0,0,0.32)",
       "dark": "rgba(0,0,0,0.5)",
-      "compose": "scrim (#000000) with the alpha applied by the dialog",
+      "compose": "ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000",
       "gen": "SCRIM",
       "use": "Behind dialogs",
       "override": "Dark uses 50% so the dialog separates from a busy photo"
@@ -218,22 +218,22 @@
     "accent": {
       "value": "#BDEA5F",
       "gen": "LIME",
-      "use": "Selection knobs, close target, protractor tick, snap guide, angle chips, fresh layer outline, loupe crosshair"
+      "use": "Corner knobs on selections, polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts, brush loupe crosshair"
     },
     "onAccent": {
       "value": "#1F3700",
       "gen": "hard-coded",
-      "use": "Text on accent chips (ruler angle, snap and match angle readouts)"
+      "use": "Text on the snap and match angle readouts, and the snap readout's magnet"
     },
     "accentFill": {
       "value": "rgba(189,234,95,0.25)",
       "gen": "0.22 selection, 0.3 protractor",
-      "use": "Inside a closed selection and the protractor wedge"
+      "use": "Inside a live selection"
     },
     "ink": {
       "value": "#12140E",
       "gen": "hard-coded",
-      "use": "Keyline around white strokes and lime knobs, check mark on light swatches"
+      "use": "Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches"
     },
     "inkFaint": {
       "value": "rgba(18,20,14,0.16)",
@@ -243,12 +243,12 @@
     "inkSoft": {
       "value": "rgba(18,20,14,0.3)",
       "gen": "touchAt",
-      "use": "Touch point marker fill"
+      "use": "Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them"
     },
     "mask": {
       "value": "rgba(18,20,14,0.62)",
       "gen": "ruler body, crop mask rgba(0,0,0,0.62)",
-      "use": "Ruler body, area outside the crop"
+      "use": "Ruler body, area outside the crop and under a turning crop image"
     },
     "pill": {
       "value": "rgba(18,20,14,0.86)",
@@ -258,7 +258,7 @@
     "paper": {
       "value": "#FFFFFF",
       "gen": "hard-coded",
-      "use": "Selection dashes, crop frame and handles, ruler edges, loupe ring, check on dark swatches"
+      "use": "Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches"
     },
     "paperStrong": {
       "value": "rgba(255,255,255,0.9)",
@@ -417,7 +417,7 @@
         "weight": 650,
         "tracking": 0.1,
         "compose": "labelLargeEmphasized",
-        "use": "Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title"
+        "use": "Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Snap group label, Original pill"
       },
       "labelSmall": {
         "size": 12,
@@ -435,7 +435,7 @@
         "tracking": 0,
         "family": "mono",
         "compose": "ext.monoSmall",
-        "use": "Zoom and angle chip, eyedropper hex readout, X Y W H in the adjust panel"
+        "use": "Zoom chip with the zoom and the view angle, eyedropper hex readout, X Y W H in the adjust panel"
       },
       "monoMedium": {
         "size": 14,
@@ -453,7 +453,7 @@
         "tracking": 0,
         "family": "mono",
         "compose": "ext.monoLarge",
-        "use": "File name on Export, ruler angle chip, crop angle, hex input, match angle readout"
+        "use": "File name on Export, crop angle, hex input, match angle readout"
       },
       "monoDisplay": {
         "size": 18,
@@ -462,7 +462,7 @@
         "tracking": 0,
         "family": "mono",
         "compose": "ext.monoDisplay",
-        "use": "Snap readout while rotating the ruler",
+        "use": "Snap readout on the zoom chip line while turning the ruler",
         "override": "Own style: the only readout read mid gesture, over the photo"
       }
     }
@@ -476,7 +476,7 @@
     "glyph": {
       "value": 2,
       "compose": "ext.glyph",
-      "use": "Marks at icon scale: ticks, bullets, flat brush end, slider inner corners",
+      "use": "Small marks: Always removed bullets, crop side handle ends, slider inner corners",
       "override": "Own token for tiny marks"
     },
     "extraSmall": {
@@ -497,13 +497,13 @@
     "chip": {
       "value": 14,
       "compose": "ext.chip",
-      "use": "Chips, stepper keys, layer pill, ruler angle chip",
+      "use": "Chips, the Snap group outline, stepper and move keys, layer pill",
       "override": "Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp"
     },
     "large": {
       "value": 16,
       "compose": "large",
-      "use": "Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool, lead tile in start cards"
+      "use": "Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool and pressed ruler button, lead tile in start cards"
     },
     "largeIncreased": {
       "value": 20,
@@ -552,7 +552,7 @@
       "4": "Gap between toolbar items and between rows in a sheet",
       "6": "Editor top bar gap, options row gap for the layer row and crop ratios, slider gap, gap inside segments",
       "8": "Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size",
-      "10": "Gap in the zoom chip and ruler controls, inside Export cards",
+      "10": "Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips",
       "12": "Gap between a leading icon and text in banners and strips, between style cards",
       "14": "Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon",
       "16": "Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding",
@@ -571,7 +571,7 @@
     "bar": 64,
     "rowTwoLine": 72,
     "use": {
-      "pill": "Compare and eyedropper readouts, switch track",
+      "pill": "Original pill while comparing, eyedropper and match angle readouts, switch track",
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
       "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
@@ -591,10 +591,10 @@
     "strokeWidth": 2,
     "strokeWidthCheck": 2.5,
     "use": {
-      "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, compare pill",
-      "small": "Icons in chips and 44 dp buttons, trailing chevrons and links",
-      "medium": "Icons in 44 dp row buttons, list rows, menus, stepper keys",
-      "large": "Round editor buttons, toolbar tools, list leading icons, banners"
+      "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
+      "small": "Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards",
+      "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the snap step menu",
+      "large": "Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler"
     }
   },
   "stroke": {
@@ -615,19 +615,19 @@
       "light": "0 1px 3px rgba(0,0,0,0.3)",
       "dark": "none",
       "compose": "1 dp",
-      "use": "Round editor buttons and the zoom chip in light theme"
+      "use": "Round editor buttons, the zoom chip, option chips, the Snap group and the view hint in light theme"
     },
     "level2": {
       "light": "0 4px 12px rgba(0,0,0,0.3)",
       "dark": "0 4px 12px rgba(0,0,0,0.3)",
       "compose": "3 dp",
-      "use": "Snackbar, snap readout while rotating the ruler"
+      "use": "Snap readout while turning the ruler"
     },
     "level3": {
       "light": "0 6px 16px rgba(0,0,0,0.4)",
       "dark": "0 6px 16px rgba(0,0,0,0.4)",
       "compose": "6 dp",
-      "use": "Floating toolbar and the redaction style button"
+      "use": "Floating toolbar and the redaction style button. The snackbar gets the same 6 dp from Material's default"
     },
     "level4": {
       "light": "0 8px 24px rgba(0,0,0,0.25)",
@@ -825,7 +825,8 @@
       "paddingX": "{spacing.8}",
       "shape": "{shape.extraSmall}",
       "container": "{color.inverseSurface}",
-      "label": "{typography.bodySmall} {color.inverseOnSurface}"
+      "label": "{typography.bodySmall} {color.inverseOnSurface}",
+      "note": "Material's PlainTooltip, whose own minimum height is the 24"
     },
     "sheet": {
       "shape": "{shape.extraLargeIncreased} top corners",
@@ -865,7 +866,9 @@
       "shape": "{shape.largeIncreased}",
       "container": "{color.surfaceContainerHighest}",
       "elevation": "{elevation.level4} plus {elevation.edge}",
-      "item": "{size.controlLarge}, {shape.medium}, padding 0 {spacing.12}, icon gap {spacing.14}, {typography.bodyLarge}"
+      "item": "{size.controlLarge}, {shape.medium}, padding 0 {spacing.12}, icon gap {spacing.14}, {typography.bodyLarge}",
+      "room": "{oneOffSizes.menuShadowRoom} of clear room on each side inside its popup",
+      "note": "EditorMenu in editor/EditorMenu.kt draws every menu: the surface at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider and the template menu width, both fixed"
     },
     "dialog": {
       "width": 328,
@@ -884,7 +887,7 @@
       "container": "{color.inverseSurface}",
       "text": "{typography.bodyMedium} {color.inverseOnSurface}",
       "action": "{typography.labelLargeEmphasized} {color.inversePrimary}",
-      "elevation": "{elevation.level2}"
+      "elevation": "6 dp, Material's default, the Compose value of {elevation.level3}"
     },
     "banner": {
       "shape": "{shape.largeIncreased}",
@@ -1033,7 +1036,7 @@
       "shadowBlur": 24,
       "shadowColor": "rgba(0,0,0,0.5)",
       "elevation": "{elevation.overlay}",
-      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper"
+      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies: for a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt)"
     },
     "ruler": {
       "height": "{size.bar}",
@@ -1043,7 +1046,10 @@
       "majorSpacing": 50,
       "tickWidth": "{stroke.hairline} minor, {stroke.regular} major",
       "container": "{overlay.mask}",
-      "ticks": "{overlay.paperStrong}"
+      "ticks": "{overlay.paperStrong}",
+      "edges": "{stroke.overlayKeyline} {overlay.paperStrong} along both long sides",
+      "grip": "{size.control} circle of {overlay.paperFaint} in the middle, with an {icon.large} {overlay.paper} grip icon",
+      "rotateHandle": "{size.control} circle of {overlay.paper} with an {icon.medium} {overlay.ink} rotate icon, {oneOffSizes.rulerHandleAlong} from the grip"
     },
     "straightenRuler": {
       "width": 300,
@@ -1053,7 +1059,8 @@
       "minorSpacing": "{components.ruler.minorSpacing}",
       "majorSpacing": "{components.ruler.majorSpacing}",
       "tickWidth": "{stroke.hairline} {color.outline} minor, {stroke.regular} {color.onSurface} major",
-      "marker": "as wide as the slider handle, full height, {color.primary}"
+      "marker": "as wide as the slider handle, full height, {shape.full}, {color.primary}",
+      "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
     },
     "cropHandle": {
       "cornerLength": 22,
