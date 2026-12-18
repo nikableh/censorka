@@ -128,6 +128,54 @@ fun pixelate(
 }
 
 /**
+ * The pixels [pixelate] with a grid of [block] from ([originX], [originY]) reads to paint [area] of an image [width] by
+ * [height] wholly covered: [area] grown to whole blocks. Pixelating only those gives [area] as the whole image would.
+ */
+fun pixelateSource(
+    area: PixelRect,
+    block: Float,
+    originX: Float,
+    originY: Float,
+    width: Int,
+    height: Int,
+): PixelRect {
+    val size = max(block, 1f)
+
+    fun grow(
+        start: Int,
+        end: Int,
+        origin: Float,
+        limit: Int,
+    ): Pair<Int, Int> {
+        var from = start
+        while (from > 0 && cell(from - 1, origin, size) == cell(start, origin, size)) from--
+        var to = end
+        while (to < limit && cell(to, origin, size) == cell(end - 1, origin, size)) to++
+        return from to to
+    }
+    val clipped = area.intersect(PixelRect(0, 0, width, height))
+    if (clipped.isEmpty) return clipped
+    val (left, right) = grow(clipped.left, clipped.right, originX, width)
+    val (top, bottom) = grow(clipped.top, clipped.bottom, originY, height)
+    return PixelRect(left, top, right - left, bottom - top)
+}
+
+/**
+ * The pixels [blur] of [sigma] reads to set [area] of an image [width] by [height] wholly covered: [area] grown by the
+ * blur's reach. Blurring only those gives [area] as the whole image would, give or take one level from rounding.
+ */
+fun blurSource(
+    area: PixelRect,
+    sigma: Float,
+    width: Int,
+    height: Int,
+): PixelRect {
+    val reach = if (sigma < EXACT_GAUSS_BELOW) gaussKernel(sigma).size / 2 else boxesForGauss(sigma).sumOf { it / 2 }
+    return PixelRect(area.left - reach, area.top - reach, area.width + reach * 2, area.height + reach * 2)
+        .intersect(PixelRect(0, 0, width, height))
+}
+
+/**
  * A Gaussian blur of [sigma] pixels that samples only covered pixels: the blur of the masked image divided by the
  * blur of the mask. Three box passes each way stand in for the Gaussian, so the cost does not grow with [sigma]. A
  * small [sigma] takes an exact kernel, since a preview scales sigma down and boxes would show it blurrier than the

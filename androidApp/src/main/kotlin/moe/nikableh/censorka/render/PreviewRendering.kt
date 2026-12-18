@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.render
 
 import android.graphics.Bitmap
+import android.graphics.Matrix
+import androidx.core.graphics.scale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
@@ -18,9 +20,13 @@ import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.domain.render.blur
+import moe.nikableh.censorka.domain.render.blurSource
 import moe.nikableh.censorka.domain.render.pixelate
+import moe.nikableh.censorka.domain.render.pixelateSource
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import java.io.IOException
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Decodes the draft's source and renders it for the editor preview and the restore card. The activity builds it once
@@ -113,6 +119,133 @@ class PreviewRendering(
             }
             Bitmap.createBitmap(pixels.argb, pixels.width, pixels.height, Bitmap.Config.ARGB_8888)
         }
+
+    /**
+     * [area] of what [brushEffect] makes, in the preview's pixels, made from [area] and what the effect reads around it
+     * alone, so it takes milliseconds where the whole preview takes hundreds. It works at
+     * [screenStep] preview pixels to one pixel, about what the screen shows, and a wide blur coarser still, as a blur
+     * of [BLUR_STEP_SIGMAS] pixels or more shows no finer detail. The patch may reach past the preview's right and
+     * bottom edges by less than one of its pixels. Null for solid and smart fill, or an [area] off the preview.
+     */
+    suspend fun brushPatch(
+        redacted: Bitmap,
+        style: RedactionStyle,
+        strokeWidth: Float,
+        previewScale: Float,
+        area: PixelRect,
+        screenStep: Float,
+    ): BrushPatch? =
+        withContext(compute) {
+            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), strokeWidth, EndCaps.Round)
+            val sigma = (style as? RedactionStyle.Blur)?.let { RedactionStrength.blurSigma(shape, it.strength) * previewScale }
+            val block = (style as? RedactionStyle.Pixelate)?.let { RedactionStrength.pixelateBlock(shape, it.strength) * previewScale }
+            var step =
+                when {
+                    sigma != null -> powerOfTwoAtMost(max(screenStep, sigma / BLUR_STEP_SIGMAS))
+                    block != null -> powerOfTwoAtMost(min(screenStep, block / 2))
+                    else -> return@withContext null
+                }
+            // A mark wider than the screen, or a coarse effect round a fine grid, would read too much to land in time
+            var cut = patchArea(redacted, area, step, sigma, block) ?: return@withContext null
+            while (max(cut.read.width, cut.read.height) > MAX_PATCH_READ) {
+                step *= 2
+                cut = patchArea(redacted, area, step, sigma, block) ?: return@withContext null
+            }
+            val (wanted, read) = cut
+            val pixels = sample(redacted, read, step)
+            val mask = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL })
+            if (sigma != null) {
+                blur(pixels, mask, sigma / step)
+            } else {
+                pixelate(pixels, mask, block!! / step, -read.left.toFloat(), -read.top.toFloat())
+            }
+            val offset = (wanted.top - read.top) * read.width + wanted.left - read.left
+            BrushPatch(
+                Bitmap.createBitmap(pixels.argb, offset, read.width, wanted.width, wanted.height, Bitmap.Config.ARGB_8888),
+                PixelRect(wanted.left * step, wanted.top * step, wanted.width * step, wanted.height * step),
+            )
+        }
+
+    /** [area] in a grid of [step] preview pixels, and what blur or pixelate reads to set it. */
+    private fun patchArea(
+        redacted: Bitmap,
+        area: PixelRect,
+        step: Int,
+        sigma: Float?,
+        block: Float?,
+    ): PatchCut? {
+        val columns = (redacted.width + step - 1) / step
+        val rows = (redacted.height + step - 1) / step
+        val left = area.left.coerceAtLeast(0) / step
+        val top = area.top.coerceAtLeast(0) / step
+        val wanted =
+            PixelRect(left, top, (area.right + step - 1) / step - left, (area.bottom + step - 1) / step - top)
+                .intersect(PixelRect(0, 0, columns, rows))
+        if (wanted.isEmpty) return null
+        val read =
+            if (sigma !=
+                null
+            ) {
+                blurSource(wanted, sigma / step, columns, rows)
+            } else {
+                pixelateSource(wanted, block!! / step, 0f, 0f, columns, rows)
+            }
+        return PatchCut(wanted, read)
+    }
+
+    /** [read] of [redacted] shrunk [step] times, each pixel near the average of the [step] by [step] it covers. */
+    private fun sample(
+        redacted: Bitmap,
+        read: PixelRect,
+        step: Int,
+    ): Pixels {
+        val x = read.left * step
+        val y = read.top * step
+        val width = min(read.right * step, redacted.width) - x
+        val height = min(read.bottom * step, redacted.height) - y
+        var bitmap =
+            if (step == 1) {
+                Bitmap.createBitmap(redacted, x, y, width, height)
+            } else {
+                // Halving at a time keeps each filtered pixel an average of the four under it
+                Bitmap.createBitmap(redacted, x, y, width, height, Matrix().apply { setScale(HALF, HALF) }, true)
+            }
+        var size = step / 2
+        while (size > 1) {
+            bitmap = bitmap.scale((bitmap.width + 1) / 2, (bitmap.height + 1) / 2)
+            size /= 2
+        }
+        if (bitmap.width != read.width || bitmap.height != read.height) {
+            bitmap = bitmap.scale(read.width, read.height)
+        }
+        val pixels = Pixels(read.width, read.height)
+        bitmap.getPixels(pixels.argb, 0, read.width, 0, 0, read.width, read.height)
+        return pixels
+    }
+}
+
+private data class PatchCut(
+    val wanted: PixelRect,
+    val read: PixelRect,
+)
+
+/** A patch of a brush effect, [bitmap] stretched over [area] of the preview, in its pixels. */
+class BrushPatch(
+    val bitmap: Bitmap,
+    val area: PixelRect,
+)
+
+private fun powerOfTwoAtMost(value: Float): Int {
+    var step = 1
+    while (step * 2 <= value) step *= 2
+    return step
 }
 
 private const val FULL: Byte = -1
+private const val HALF = 0.5f
+
+/** Grid pixels per blur sigma a patch keeps, about where a Gaussian stops showing its sampling. */
+private const val BLUR_STEP_SIGMAS = 4f
+
+/** The longest side a patch reads, so it renders in a few milliseconds. */
+private const val MAX_PATCH_READ = 384

@@ -175,6 +175,18 @@ fun EditorRoute(
                     previewScale: Float,
                 ): ImageBitmap? =
                     previewRendering.brushEffect(redacted.asAndroidBitmap(), style, strokeWidth, previewScale)?.asImageBitmap()
+
+                override suspend fun brushPatch(
+                    redacted: ImageBitmap,
+                    style: RedactionStyle,
+                    strokeWidth: Float,
+                    previewScale: Float,
+                    area: PixelRect,
+                    screenStep: Float,
+                ): EffectPatch? =
+                    previewRendering
+                        .brushPatch(redacted.asAndroidBitmap(), style, strokeWidth, previewScale, area, screenStep)
+                        ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
             }
         }
 

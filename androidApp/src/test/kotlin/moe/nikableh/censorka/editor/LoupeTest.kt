@@ -3,6 +3,8 @@ package moe.nikableh.censorka.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import moe.nikableh.censorka.theme.ComponentSizes
+import moe.nikableh.censorka.theme.Strokes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,6 +50,22 @@ class LoupeTest {
             val zoom = brushLoupeZoom(width.toFloat(), RADIUS, INSET)
             assertTrue("width $width at $zoom", zoom <= 2.5f && width * zoom / 2 + INSET <= RADIUS + 1e-3f)
         }
+    }
+
+    @Test
+    fun aWideBrushOutlineTakesAtMostHalfTheBrushLoupe() {
+        val diameter = ComponentSizes.loupeDiameter.value
+        val inset = brushLoupeInset.value
+        for (width in 1..3000) {
+            val zoom = brushLoupeZoom(width.toFloat(), diameter / 2, inset)
+            // The ink ring is the outermost line, centred one keyline outside the brush's edge
+            val outline = width * zoom / 2 + Strokes.overlayKeyline.value + Strokes.hairline.value / 2
+            assertTrue("width $width at $zoom", zoom <= 2.5f && outline * 2 <= diameter / 2 + 1e-3f)
+        }
+        // 128 dp less 34.5 dp each side leaves 59 dp for the brush, so 23.6 dp is the widest shown at the full 2.5
+        assertEquals(59f, diameter - inset * 2, 1e-4f)
+        assertEquals(2.5f, brushLoupeZoom(23.6f, diameter / 2, inset), 1e-4f)
+        assertEquals(1f, brushLoupeZoom(59f, diameter / 2, inset), 1e-4f)
     }
 
     private fun assertWhole(

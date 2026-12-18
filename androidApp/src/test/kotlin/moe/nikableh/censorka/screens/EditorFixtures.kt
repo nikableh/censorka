@@ -44,6 +44,7 @@ import moe.nikableh.censorka.domain.template.availabilityFor
 import moe.nikableh.censorka.domain.template.toTemplate
 import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
+import moe.nikableh.censorka.editor.EffectPatch
 import moe.nikableh.censorka.editor.EyedropperReads
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
@@ -226,6 +227,15 @@ object EditorFixtures {
                 strokeWidth: Float,
                 previewScale: Float,
             ): ImageBitmap? = null
+
+            override suspend fun brushPatch(
+                redacted: ImageBitmap,
+                style: RedactionStyle,
+                strokeWidth: Float,
+                previewScale: Float,
+                area: PixelRect,
+                screenStep: Float,
+            ): EffectPatch? = null
         }
 
     /** The Redaction style sheet on [style] and [brush], as the editor builds it. */
