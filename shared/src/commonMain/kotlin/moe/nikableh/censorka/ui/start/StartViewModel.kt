@@ -93,11 +93,12 @@ class StartViewModel(
 
     /**
      * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
-     * not in sight, so it never replaces a draft the card offers.
+     * not in sight, so it never replaces a draft with unexported changes. The draft in memory is read first, since the
+     * file can lag behind it.
      */
     fun onImageShared(uri: String) {
         viewModelScope.launch {
-            if (drafts.status.first() is DraftStatus.Restorable) {
+            if (autosaver.load()?.hasUnexportedChanges == true) {
                 userMessage.value = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
             } else {
                 onImageChosen(uri)

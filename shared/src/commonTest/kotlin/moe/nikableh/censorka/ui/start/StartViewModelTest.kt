@@ -208,6 +208,29 @@ class StartViewModelTest {
         }
 
     @Test
+    fun aShareReplacesADraftWithNothingUnexported() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = false))
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.openEditor)
+            assertEquals(
+                0,
+                drafts
+                    .load()
+                    ?.history
+                    ?.document
+                    ?.layers
+                    ?.size,
+            )
+        }
+
+    @Test
     fun aShareWithNoDraftToRestoreOpens() =
         runTest(dispatcher) {
             val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Damaged))
