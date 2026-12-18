@@ -293,7 +293,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
 | templateThumbnail | width: 40; height: 52; shape: `shape.small` |
-| exportThumbnail | width: 64; height: 86; shape: `shape.small` |
+| exportThumbnail | width: 72; height: 96; shape: `shape.small` |
 | bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Always removed list on Export |
 <!-- components:end -->
 

@@ -63,15 +63,20 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.GroupPosition
+import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.pageWidth
+import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
@@ -244,19 +249,21 @@ private fun WarningBanner(
     }
 }
 
+/** The thumbnail and the name the file saves as, then the row that opens the full screen preview, as Settings groups rows. */
 @Composable
 private fun FileCard(
     state: ExportUiState.Ready,
     thumbnail: ImageBitmap?,
     onPreviewClick: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CensorkaTheme.extras.panel,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
         Row(
-            modifier = Modifier.padding(Spacing.s14),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(GroupPosition.First.shape(Radii.panel))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(start = Spacing.s14, top = Spacing.s14, end = Spacing.s16, bottom = Spacing.s14),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
         ) {
@@ -267,7 +274,7 @@ private fun FileCard(
                         .clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .clickable(
-                            onClickLabel = stringResource(R.string.export_preview_open),
+                            onClickLabel = stringResource(R.string.export_preview_row),
                             role = Role.Button,
                             onClick = onPreviewClick,
                         ),
@@ -284,20 +291,24 @@ private fun FileCard(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
                 val muted = MaterialTheme.colorScheme.onSurfaceVariant
                 val compact = CensorkaTheme.extras.bodyCompact
-                Text(
-                    text = stringResource(R.string.export_saves_as),
-                    style = compact,
-                    color = muted,
-                )
+                Text(text = stringResource(R.string.export_saves_as), style = compact, color = muted)
                 Text(
                     text = state.fileName,
                     style = CensorkaTheme.extras.monoLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(text = stringResource(R.string.export_one_layer), style = compact, color = muted)
-                Text(text = stringResource(R.string.export_opaque), style = compact, color = muted)
+                Text(text = stringResource(R.string.export_file_detail), style = compact, color = muted)
             }
+        }
+        ListRow(
+            title = stringResource(R.string.export_preview_row),
+            position = GroupPosition.Last,
+            leadingIcon = R.drawable.ic_open_in_full,
+            outerRadius = Radii.panel,
+            interactionModifier = Modifier.clickable(onClick = onPreviewClick),
+        ) {
+            TrailingIcon(R.drawable.ic_chevron_right)
         }
     }
 }

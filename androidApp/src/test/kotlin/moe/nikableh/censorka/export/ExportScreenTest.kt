@@ -13,10 +13,9 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.screens.EditorFixtures
+import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
-import moe.nikableh.censorka.ui.start.DraftPreview
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +40,7 @@ class ExportScreenTest {
         ExportActions(
             onSaveClick = { calls += "save" },
             onFormatSelect = { calls += "format:$it" },
+            onPreviewClick = { calls += "preview" },
         )
 
     private fun show(initial: ExportUiState.Ready) {
@@ -68,22 +68,19 @@ class ExportScreenTest {
     }
 
     @Test
+    fun thePreviewRowOpensThePreview() {
+        show(ready())
+        compose.onNodeWithText(text(R.string.export_preview_row)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("preview"), calls)
+    }
+
+    @Test
     fun aRefusedSaveShowsItsReason() {
         show(ready(save = Availability.Unavailable(UnavailableReason.ExportRunning)))
         compose.onNodeWithText(text(R.string.export_save_copy)).assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.reason_export_running), substring = true).assertExists()
     }
 
-    private fun ready(save: Availability = Availability.Available) =
-        ExportUiState.Ready(
-            preview = DraftPreview(EditorFixtures.restoreDocument, "/draft/source"),
-            fileName = "image-7f3a.jpg",
-            hiddenLayerCount = 0,
-            reviewLayerCount = 0,
-            format = ExportFormat.Jpeg,
-            quality = 90,
-            save = save,
-            share = Availability.Available,
-            copy = Availability.Available,
-        )
+    private fun ready(save: Availability = Availability.Available) = ExportFixtures.ready(save = save)
 }

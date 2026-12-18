@@ -183,8 +183,8 @@ object ComponentSizes {
     val editOutlineLayerGap = 3.dp
     val templateThumbnailWidth = 40.dp
     val templateThumbnailHeight = 52.dp
-    val exportThumbnailWidth = 64.dp
-    val exportThumbnailHeight = 86.dp
+    val exportThumbnailWidth = 72.dp
+    val exportThumbnailHeight = 96.dp
     val bullet = 6.dp
 
     /** How much the drawing loupe magnifies the view. */

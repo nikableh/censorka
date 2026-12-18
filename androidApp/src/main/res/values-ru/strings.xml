@@ -379,8 +379,7 @@
     </plurals>
     <string name="export_review">Проверить</string>
     <string name="export_saves_as">Сохранится как</string>
-    <string name="export_one_layer">Один сведённый слой</string>
-    <string name="export_opaque">Цензура сохраняется полностью непрозрачной</string>
+    <string name="export_file_detail">Один сведённый слой, цензура полностью непрозрачна</string>
     <string name="export_format">Формат</string>
     <string name="export_quality">Качество</string>
     <string name="export_quality_label">Качество %1$s</string>
@@ -399,7 +398,7 @@
     <string name="export_share">Поделиться</string>
     <string name="export_copy">Копировать в буфер обмена</string>
     <string name="export_clip_label">Изображение с цензурой</string>
-    <string name="export_preview_open">Открыть предпросмотр на весь экран</string>
+    <string name="export_preview_row">Предпросмотр на весь экран</string>
     <string name="preview_result">Результат</string>
     <string name="preview_result_detail">%1$d × %2$d пикс., как запишет «Сохранить копию»</string>
     <string name="preview_result_pending">Как запишет «Сохранить копию»</string>

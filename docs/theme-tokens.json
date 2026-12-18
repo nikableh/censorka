@@ -1092,8 +1092,8 @@
       "shape": "{shape.small}"
     },
     "exportThumbnail": {
-      "width": 64,
-      "height": 86,
+      "width": 72,
+      "height": 96,
       "shape": "{shape.small}"
     },
     "bullet": {

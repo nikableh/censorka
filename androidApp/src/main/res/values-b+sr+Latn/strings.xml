@@ -363,8 +363,7 @@
     </plurals>
     <string name="export_review">Pregledaj</string>
     <string name="export_saves_as">Čuva se kao</string>
-    <string name="export_one_layer">Jedan spojeni sloj</string>
-    <string name="export_opaque">Prekriveno se čuva potpuno neprovidno</string>
+    <string name="export_file_detail">Jedan spojeni sloj, prekriveno potpuno neprovidno</string>
     <string name="export_format">Format</string>
     <string name="export_quality">Kvalitet</string>
     <string name="export_quality_label">Kvalitet %1$s</string>
@@ -383,7 +382,7 @@
     <string name="export_share">Deli</string>
     <string name="export_copy">Kopiraj u privremenu memoriju</string>
     <string name="export_clip_label">Prekrivena slika</string>
-    <string name="export_preview_open">Otvori pregled preko celog ekrana</string>
+    <string name="export_preview_row">Pregled preko celog ekrana</string>
     <string name="preview_result">Rezultat</string>
     <string name="preview_result_detail">%1$d × %2$d px, kako ga „Sačuvaj kopiju“ zapisuje</string>
     <string name="preview_result_pending">Kako ga „Sačuvaj kopiju“ zapisuje</string>

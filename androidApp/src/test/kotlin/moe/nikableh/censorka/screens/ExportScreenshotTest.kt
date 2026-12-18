@@ -13,8 +13,6 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.data.export.ExportFailure
-import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.export.ExportActions
 import moe.nikableh.censorka.export.ExportScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -24,7 +22,6 @@ import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
-import moe.nikableh.censorka.ui.start.DraftPreview
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,7 +64,9 @@ class ExportScreenshotTest(
     }
 
     @Composable
-    private fun Content(state: ExportUiState) = ExportScreen(state = state, thumbnail = thumbnail, actions = ExportActions())
+    private fun Content(state: ExportUiState) {
+        ExportScreen(state = state, thumbnail = thumbnail, actions = ExportActions())
+    }
 
     @Test
     fun export() = shoot("export", ready(hiddenLayerCount = 1))
@@ -95,18 +94,7 @@ class ExportScreenshotTest(
         hiddenLayerCount: Int = 0,
         reviewLayerCount: Int = 0,
         userMessage: UserMessage? = null,
-    ) = ExportUiState.Ready(
-        preview = DraftPreview(EditorFixtures.restoreDocument, "/draft/source"),
-        fileName = "image-7f3a.jpg",
-        hiddenLayerCount = hiddenLayerCount,
-        reviewLayerCount = reviewLayerCount,
-        format = ExportFormat.Jpeg,
-        quality = 90,
-        save = Availability.Available,
-        share = Availability.Available,
-        copy = Availability.Available,
-        userMessage = userMessage,
-    )
+    ) = ExportFixtures.ready(hiddenLayerCount, reviewLayerCount, userMessage = userMessage)
 
     companion object {
         @JvmStatic
