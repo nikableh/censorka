@@ -843,7 +843,7 @@ class EditorViewModel(
     fun onCropFlipVerticalClicked() = editCrop { it.flippedVertically() }
 
     /**
-     * The straighten slider, in degrees clockwise, clamped to 45 either way. The app may call it during the drag,
+     * The straighten ruler, in degrees clockwise, clamped to 45 either way. The app may call it during the drag,
      * since nothing is recorded until Apply. The crop shrinks to stay inside the turned image.
      */
     fun onCropStraightenChanged(degrees: Float) = editCrop { it.straightened(degrees) }

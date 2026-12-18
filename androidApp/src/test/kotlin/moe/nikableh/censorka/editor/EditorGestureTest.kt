@@ -1,6 +1,10 @@
 package moe.nikableh.censorka.editor
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -34,17 +38,30 @@ class EditorGestureTest {
 
     private val viewState = CanvasViewState()
     private val holds = mutableListOf<Boolean>()
+    private val ticks = mutableListOf<HapticFeedbackType>()
 
-    private fun show(tool: EditorTool = EditorTool.Brush) {
+    private val haptics =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                ticks += hapticFeedbackType
+            }
+        }
+
+    private fun show(
+        tool: EditorTool = EditorTool.Brush,
+        hapticTick: Boolean = true,
+    ) {
         compose.setContent {
-            CensorkaTheme(darkTheme = false) {
-                EditorScreen(
-                    state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = tool),
-                    images = null,
-                    comparing = false,
-                    viewState = viewState,
-                    actions = EditorActions(onCompareChange = { holds += it }),
-                )
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CensorkaTheme(darkTheme = false) {
+                    EditorScreen(
+                        state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = tool).copy(hapticTickOnSnap = hapticTick),
+                        images = null,
+                        comparing = false,
+                        viewState = viewState,
+                        actions = EditorActions(onCompareChange = { holds += it }),
+                    )
+                }
             }
         }
     }
@@ -70,15 +87,20 @@ class EditorGestureTest {
         compose.onNodeWithText("200%").assertExists()
     }
 
-    @Test
-    fun twoFingerTwistTurnsTheView() {
-        show()
+    /** Two fingers turned clockwise by [degrees] in [steps] equal moves. */
+    private fun twist(
+        degrees: Double,
+        steps: Int,
+    ) = twistThrough(List(steps) { step -> (step + 1) * degrees / steps })
+
+    /** Two fingers turned clockwise to each of [angles] in turn, in degrees from where they went down. */
+    private fun twistThrough(angles: List<Double>) {
         compose.onRoot().performTouchInput {
             val c = center
             down(0, c - Offset(150f, 0f))
             down(1, c + Offset(150f, 0f))
-            repeat(9) { step ->
-                val radians = Math.toRadians((step + 1) * 5.0)
+            angles.forEach { angle ->
+                val radians = Math.toRadians(angle)
                 val offset = Offset((150 * cos(radians)).toFloat(), (150 * sin(radians)).toFloat())
                 moveTo(0, c - offset)
                 moveTo(1, c + offset)
@@ -87,9 +109,54 @@ class EditorGestureTest {
             up(1)
         }
         compose.waitForIdle()
-        assertEquals(45, viewState.rotationShown)
+    }
+
+    @Test
+    fun twoFingerTwistTurnsTheView() {
+        show()
+        twist(45.0, steps = 9)
+        // The first 5 degrees only pull the view off 0
+        assertEquals(40, viewState.rotationShown)
         assertEquals(100, viewState.zoomPercent)
-        compose.onNodeWithText("45°").assertExists()
+        compose.onNodeWithText("40°").assertExists()
+    }
+
+    @Test
+    fun aSmallTwistTowardsZeroLandsOnIt() {
+        show()
+        compose.runOnIdle { viewState.transformBy(Offset.Zero, Offset.Zero, 1.2f, -3f) }
+        twist(1.0, steps = 2)
+        assertEquals(0f, viewState.rotationDegrees)
+        compose.onNodeWithText("120%").assertExists()
+        assertEquals(listOf(HapticFeedbackType.SegmentTick), ticks)
+    }
+
+    @Test
+    fun aWobbleJustAfterLeavingZeroDoesNotSnapBack() {
+        show()
+        twistThrough(listOf(3.5, 7.0, 6.7, 7.2))
+        assertEquals(2.2f, viewState.rotationDegrees, 0.05f)
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
+    }
+
+    @Test
+    fun withHapticsOffLandingOnZeroTicksNothing() {
+        show(hapticTick = false)
+        compose.runOnIdle { viewState.transformBy(Offset.Zero, Offset.Zero, 1f, -3f) }
+        twist(1.0, steps = 2)
+        assertEquals(0f, viewState.rotationDegrees)
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
+    }
+
+    @Test
+    fun aSmallTwistOffZeroStaysOnIt() {
+        show()
+        twist(4.0, steps = 4)
+        assertEquals(0f, viewState.rotationDegrees)
+        twist(-4.0, steps = 4)
+        assertEquals(0f, viewState.rotationDegrees)
+        // Staying on 0 is no landing
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
     }
 
     @Test
@@ -186,5 +253,6 @@ class EditorGestureTest {
         compose.onNodeWithText("200%").performClick()
         compose.waitForIdle()
         assertTrue(viewState.isReset)
+        assertEquals(emptyList<HapticFeedbackType>(), ticks)
     }
 }

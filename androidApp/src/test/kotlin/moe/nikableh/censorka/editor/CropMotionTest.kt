@@ -2,11 +2,13 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,12 +75,14 @@ class CropMotionTest {
         motion.follow(start, animate = true)
         motion.follow(start.turnedRight(), animate = true)
         assertEquals(0f, motion.progress.value)
-        assertEquals(0f, motion.frameAlpha())
+        assertTrue(motion.moving)
         motion.follow(start.turnedRight().straightened(1f), animate = true)
         assertEquals(0f, motion.progress.value)
         motion.follow(CropEdit(size), animate = true)
         assertEquals(ImageMotion.Rest, motion.current())
-        assertEquals(1f, motion.frameAlpha())
+        assertFalse(motion.moving)
+        val target = cropFrameOnScreen(area, CropEdit(size))
+        assertEquals(target, motion.frame(target))
     }
 
     @Test
@@ -88,9 +92,45 @@ class CropMotionTest {
         motion.follow(start, animate = false)
         motion.follow(start.turnedRight(), animate = false)
         assertEquals(ImageMotion.Rest, motion.current())
-        assertEquals(1f, motion.frameAlpha())
+        assertFalse(motion.moving)
         motion.follow(start.turnedRight().turnedRight(), animate = true)
         motion.follow(start.turnedRight().turnedRight().flippedVertically(), animate = false)
         assertEquals(ImageMotion.Rest, motion.current())
+    }
+
+    @Test
+    fun theFrameMovesFromWhereItStoodToItsNewPlace() {
+        val portrait =
+            CropEdit(ImageSize(900, 1600)).withFrame(
+                moe.nikableh.censorka.domain.geometry
+                    .Rect(100f, 200f, 700f, 1400f),
+            )
+        val motion = CropMotion()
+        motion.area = area
+        motion.follow(portrait, animate = true)
+        val turned = portrait.turnedRight()
+        motion.follow(turned, animate = true)
+        val before = cropFrameOnScreen(area, portrait)
+        val after = cropFrameOnScreen(area, turned)
+        assertEquals(before, motion.frame(after))
+        runBlocking { motion.progress.snapTo(0.5f) }
+        val halfway = motion.frame(after)
+        assertTrue(halfway.width > before.width && halfway.width < after.width)
+        assertTrue(halfway.height < before.height && halfway.height > after.height)
+        runBlocking { motion.progress.snapTo(1f) }
+        assertEquals(after, motion.frame(after))
+        assertFalse(motion.moving)
+    }
+
+    @Test
+    fun aFlipCrossesZeroWidthHalfway() {
+        val motion = CropMotion()
+        motion.area = area
+        motion.follow(start, animate = true)
+        motion.follow(start.flippedHorizontally(), animate = true)
+        runBlocking { motion.progress.snapTo(0.25f) }
+        assertTrue(motion.current().scaleX < 0f)
+        runBlocking { motion.progress.snapTo(0.75f) }
+        assertTrue(motion.current().scaleX > 0f)
     }
 }

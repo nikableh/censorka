@@ -3,12 +3,14 @@ package moe.nikableh.censorka.editor
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputToSource
@@ -89,6 +91,37 @@ class CanvasViewState {
         pan = centroid + panChange + (pan - centroid).rotate(rotationChange) * appliedZoom
         zoom = newZoom
         rotationDegrees += rotationChange
+    }
+
+    /** The rotation of the two-finger gesture in progress, which knows how it stands with the detent at 0. */
+    private var twist: DetentTurn? = null
+
+    /**
+     * How many times a two-finger gesture has brought the rotation onto 0 or a whole turn, which the app turns into a
+     * haptic tick. [reset] and [transformBy] do not count.
+     */
+    var detentLandings by mutableIntStateOf(0)
+        private set
+
+    /** Starts a two-finger gesture, so how the last one stood with the detent does not carry over. */
+    fun startTwist() {
+        twist = null
+    }
+
+    /** [transformBy] for a two-finger gesture, with 0 and whole turns as sticky detents for the rotation. */
+    fun twistBy(
+        centroid: Offset,
+        panChange: Offset,
+        zoomChange: Float,
+        rotationChange: Float,
+    ) {
+        val start = twist?.takeIf { it.shown == rotationDegrees } ?: DetentTurn(rotationDegrees)
+        val turn = start.turnedBy(rotationChange)
+        twist = turn
+        if (turn.onDetent && turn.shown != rotationDegrees) detentLandings++
+        transformBy(centroid, panChange, zoomChange, turn.shown - rotationDegrees)
+        // Adding the applied change back can leave a rounding error, and the detent has to read as exactly 0
+        rotationDegrees = turn.shown
     }
 
     fun outputToScreen(

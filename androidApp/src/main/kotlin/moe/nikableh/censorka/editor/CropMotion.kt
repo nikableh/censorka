@@ -3,9 +3,11 @@ package moe.nikableh.censorka.editor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.util.lerp
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import kotlin.math.PI
@@ -80,9 +82,10 @@ internal fun turnOrFlipMotion(
 
 /**
  * Animates quarter turns and flips of a crop session for [TURN_MILLIS]. Each new session state goes through [follow]
- * during composition, the canvas reads [current] while it draws and sets [area] there. A turn or flip in the middle of
- * another one starts from where the image is. Other changes keep a running motion, except a jump in turns or flips such
- * as Reset, which ends it. [progress] runs on [TurnEasing], so its value is already eased.
+ * during composition, the canvas reads [current] and [frame] while it draws and sets [area] there. Only the image and
+ * the frame's place move, so the mask and the frame's lines stay at full strength. A turn or flip in the middle of
+ * another one starts from where the image and the frame are. Other changes keep a running motion, except a jump in
+ * turns or flips such as Reset, which ends it. [progress] runs linearly and each motion eases it with its own curve.
  */
 @Stable
 internal class CropMotion {
@@ -91,10 +94,15 @@ internal class CropMotion {
 
     private var shown: CropEdit? = null
     private var from = ImageMotion.Rest
+    private var fromFrame: ScreenRect? = null
+    private var easing: Easing = TurnEasing
 
-    /** 0 at the start of the motion and 1 at rest. A new turn or flip gets a new one. */
+    /** 0 at the start of the motion and 1 at rest, linear in time. A new turn or flip gets a new one. */
     var progress: Animatable<Float, AnimationVector1D> = Animatable(1f)
         private set
+
+    /** True while a turn or flip moves the image, so parts of the frame may have no image under them. */
+    val moving: Boolean get() = from != ImageMotion.Rest && progress.value < 1f
 
     /** [animate] is false while the system's animator duration scale is 0, so a turn does not move at all. */
     fun follow(
@@ -104,22 +112,38 @@ internal class CropMotion {
         val before = shown
         shown = edit
         if (before == null || before == edit) return
+        val area = area?.takeIf { animate }
         val now = Snapshot.withoutReadObservation { current() }
-        val next = area?.takeIf { animate }?.let { turnOrFlipMotion(now, before, edit, it) }
-        if (next != null) {
+        val next = area?.let { turnOrFlipMotion(now, before, edit, it) }
+        if (area != null && next != null) {
+            fromFrame = Snapshot.withoutReadObservation { frame(cropFrameOnScreen(area, before)) }
             from = next
+            easing = if (edit.quarterTurns == before.quarterTurns) FlipEasing else TurnEasing
             progress = Animatable(0f)
         } else if (!animate || !edit.sameTurnsAndFlips(before)) {
             from = ImageMotion.Rest
+            fromFrame = null
             progress = Animatable(1f)
         }
     }
 
-    fun current(): ImageMotion = from.remaining(progress.value)
+    fun current(): ImageMotion = from.remaining(eased())
 
-    /** The crop frame fades in while the image moves under it. */
-    fun frameAlpha(): Float = if (from == ImageMotion.Rest) 1f else progress.value
+    /** Where to draw the crop frame whose resting place is [target]: on its way there from where it stood. */
+    fun frame(target: ScreenRect): ScreenRect {
+        val start = fromFrame ?: return target
+        val fraction = eased()
+        return if (fraction >= 1f) target else lerp(start, target, fraction)
+    }
+
+    private fun eased(): Float = if (progress.value >= 1f) 1f else easing.transform(progress.value)
 }
+
+/** The resting crop frame of [edit] on screen, with the oriented image fitted in [area]. */
+internal fun cropFrameOnScreen(
+    area: ScreenRect,
+    edit: CropEdit,
+): ScreenRect = CropFit.of(area, edit.orientedSize).toScreen(edit.crop)
 
 private fun CropEdit.sameTurnsAndFlips(other: CropEdit) =
     quarterTurns == other.quarterTurns && flipHorizontal == other.flipHorizontal && flipVertical == other.flipVertical
@@ -128,5 +152,11 @@ internal const val TURN_MILLIS = 240
 
 /** Material's standard curve, as the prototype turns the image. */
 internal val TurnEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/**
+ * A flip squeezes the image through zero width halfway, so it needs a curve that is symmetric about the middle. On
+ * [TurnEasing] the zero came after about 30 ms and the rest read as a small image growing back.
+ */
+internal val FlipEasing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
 
 private const val QUARTER = 90f
