@@ -1,7 +1,10 @@
 package moe.nikableh.censorka.about
 
-import androidx.compose.foundation.Image
+import android.graphics.drawable.AnimatedVectorDrawable
+import android.view.View
+import android.widget.ImageView
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.viewinterop.AndroidView
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -144,11 +149,20 @@ fun AboutScreen(
 // The launcher foreground spans 108 units and the icon shows the middle 72, so it draws at 1.5 times the box.
 @Composable
 private fun AppIcon() {
-    Box(modifier = Modifier.size(ComponentSizes.aboutIcon), contentAlignment = Alignment.Center) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
+    val resources = LocalResources.current
+    val icon = remember(resources) { resources.getDrawable(R.drawable.about_icon, null) as AnimatedVectorDrawable }
+    Box(
+        modifier =
+            Modifier.size(ComponentSizes.aboutIcon).pointerInput(icon) {
+                detectTapGestures { if (!icon.isRunning) icon.start() }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        // The platform player, as for the splash, so the motion they share plays the same and needs no new library
+        AndroidView(
+            factory = { ImageView(it).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
             modifier = Modifier.requiredSize(ComponentSizes.aboutIcon * 1.5f),
+            update = { it.setImageDrawable(icon) },
         )
     }
 }
