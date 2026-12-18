@@ -27,7 +27,6 @@ import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.ui.export.EditorRequest
 import moe.nikableh.censorka.ui.export.ExportHandOff
-import moe.nikableh.censorka.ui.export.ExportPreviewUiState
 import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportViewModel
@@ -53,7 +52,11 @@ fun ExportRoute(
     val ready = state as? ExportUiState.Ready
     val context = LocalContext.current
     val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering, THUMBNAIL_SIDE)
-    val previewOpen = previewViewModel.uiState.collectAsStateWithLifecycle().value is ExportPreviewUiState.Open
+    // Collected for the whole of Export, which keeps the preview encoding before it opens
+    val previewOpen =
+        previewViewModel.uiState
+            .collectAsStateWithLifecycle()
+            .value.open
 
     val shareTarget = rememberShareTargetCallback(SHARE_TARGET_CHOSEN, onTargetPick = viewModel::onShareTargetChosen)
     LaunchedEffect(ready?.handOff) {

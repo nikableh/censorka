@@ -3,9 +3,11 @@ package moe.nikableh.censorka.ui.export
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -56,8 +59,10 @@ class ExportPreviewViewModelTest {
         val flattener: FakeExportFlattener,
         val encoder: FakePhotoEncoder,
         val cache: FakeExportCache,
+        /** Export collecting the state, which keeps the encodes running. */
+        var export: Job,
     ) {
-        fun open(): ExportPreviewUiState.Open = assertIs<ExportPreviewUiState.Open>(viewModel.uiState.value)
+        val state get() = viewModel.uiState.value
     }
 
     private suspend fun TestScope.preview(): Preview {
@@ -78,22 +83,18 @@ class ExportPreviewViewModelTest {
                 cache,
                 backgroundScope,
             )
-        backgroundScope.launch { viewModel.uiState.collect {} }
-        advanceUntilIdle()
-        return Preview(viewModel, autosaver, flattener, encoder, cache)
+        val export = backgroundScope.launch { viewModel.uiState.collect {} }
+        return Preview(viewModel, autosaver, flattener, encoder, cache, export)
     }
 
     @Test
-    fun resultIsTheFileSaveCopyWritesAndOriginalHasNoLayers() =
+    fun bothSidesEncodeWhileExportShowsBeforeThePreviewOpens() =
         runTest(dispatcher) {
-            val preview = preview()
-            assertEquals(ExportPreviewUiState.Closed, preview.viewModel.uiState.value)
             val gate = CompletableDeferred<Unit>()
+            val preview = preview()
             preview.encoder.gates += gate
-
-            preview.viewModel.onOpen()
             advanceUntilIdle()
-            assertEquals(ExportPreviewUiState.Open(PreviewSide.Result, PreviewImage.Encoding, PreviewImage.Encoding), preview.open())
+            assertEquals(ExportPreviewUiState(), preview.state, "Closed while Result encodes")
 
             gate.complete(Unit)
             advanceUntilIdle()
@@ -102,53 +103,41 @@ class ExportPreviewViewModelTest {
             assertEquals(1, result.document.layers.size)
             assertEquals(ExportFormat.Png, original.format, "Lossless, so only the redactions and the loss differ")
             assertTrue(original.document.layers.isEmpty())
-            assertEquals(PreviewImage.Ready(result.outputPath, 400, 300), preview.open().result)
-            assertEquals(PreviewImage.Ready(original.outputPath, 400, 300), preview.open().original)
+            assertFalse(preview.state.open)
+            assertEquals(PreviewImage.Ready(result.outputPath, 400, 300), preview.state.result)
+            assertEquals(PreviewImage.Ready(original.outputPath, 400, 300), preview.state.original)
         }
 
     @Test
-    fun aTappedSideStaysAndEveryOpeningStartsOnResult() =
+    fun openingShowsTheFilesThatAreThereAndClosingKeepsThem() =
         runTest(dispatcher) {
             val preview = preview()
-            preview.viewModel.onOpen()
-            preview.viewModel.onSideSelected(PreviewSide.Original)
             advanceUntilIdle()
-            assertEquals(PreviewSide.Original, preview.open().side)
-
-            preview.viewModel.onClose()
-            preview.viewModel.onSideSelected(PreviewSide.Original)
-            advanceUntilIdle()
-            assertEquals(ExportPreviewUiState.Closed, preview.viewModel.uiState.value)
-
             preview.viewModel.onOpen()
             advanceUntilIdle()
-            assertEquals(PreviewSide.Result, preview.open().side)
-        }
+            assertTrue(preview.state.open)
+            assertIs<PreviewImage.Ready>(preview.state.result)
 
-    @Test
-    fun reopeningWithTheSameChoicesKeepsTheFiles() =
-        runTest(dispatcher) {
-            val preview = preview()
-            preview.viewModel.onOpen()
-            advanceUntilIdle()
             preview.viewModel.onClose()
             preview.viewModel.onOpen()
             advanceUntilIdle()
             assertEquals(2, preview.encoder.calls.size)
-            assertIs<PreviewImage.Ready>(preview.open().result)
+            assertEquals(2, preview.cache.files.size)
         }
 
     @Test
-    fun aFormatChangedSinceEncodesResultAgain() =
+    fun aQualityDragEncodesResultOnceItSettles() =
         runTest(dispatcher) {
             val preview = preview()
-            preview.viewModel.onOpen()
             advanceUntilIdle()
-            val old = assertIs<PreviewImage.Ready>(preview.open().result).path
-            preview.viewModel.onClose()
+            val old = assertIs<PreviewImage.Ready>(preview.state.result).path
 
-            preview.autosaver.update { it.copy(export = it.export.copy(format = ExportFormat.Webp, quality = 40)) }
-            preview.viewModel.onOpen()
+            listOf(80, 70, 60, 40).forEach { quality ->
+                preview.autosaver.update { it.copy(export = it.export.copy(format = ExportFormat.Webp, quality = quality)) }
+                advanceTimeBy(ExportPreviewViewModel.SETTLE_MILLIS / 2)
+            }
+            assertEquals(PreviewImage.Encoding, preview.state.result, "The old file never shows for the new choice")
+            assertTrue(old !in preview.cache.files, "The file for the old format is deleted")
             advanceUntilIdle()
 
             val again =
@@ -156,47 +145,53 @@ class ExportPreviewViewModelTest {
                     .drop(2)
                     .single()
             assertEquals(ExportFormat.Webp to 40, again.format to again.quality, "Original does not depend on the format")
-            assertEquals(again.outputPath, assertIs<PreviewImage.Ready>(preview.open().result).path)
-            assertTrue(old !in preview.cache.files, "The file for the old format is deleted")
+            assertEquals(again.outputPath, assertIs<PreviewImage.Ready>(preview.state.result).path)
         }
 
     @Test
-    fun aFailedResultSaysWhyAndOriginalStillOpens() =
+    fun aFailedResultSaysWhyAndOpeningTriesAgain() =
         runTest(dispatcher) {
             val preview = preview()
             preview.flattener.failures += ExportFailure.NotEnoughMemory
-            preview.viewModel.onOpen()
             advanceUntilIdle()
-            assertEquals(PreviewImage.Failed(ExportFailure.NotEnoughMemory), preview.open().result)
-            assertIs<PreviewImage.Ready>(preview.open().original)
+            assertEquals(PreviewImage.Failed(ExportFailure.NotEnoughMemory), preview.state.result)
+            assertIs<PreviewImage.Ready>(preview.state.original)
 
-            preview.viewModel.onClose()
             preview.viewModel.onOpen()
             advanceUntilIdle()
-            assertIs<PreviewImage.Ready>(preview.open().result, "Opening again tries again")
+            assertIs<PreviewImage.Ready>(preview.state.result, "Opening again tries again")
+            val (original, result) = preview.encoder.calls
+            assertTrue(original.document.layers.isEmpty())
+            assertEquals(1, result.document.layers.size, "Only Result encodes again")
         }
 
     @Test
-    fun closingStopsTheEncodeAndLeavesNoFile() =
+    fun leavingExportStopsTheEncodeAndLeavesNoFile() =
         runTest(dispatcher) {
             val preview = preview()
             preview.encoder.gates += CompletableDeferred()
-            preview.viewModel.onOpen()
             advanceUntilIdle()
             assertEquals(1, preview.cache.files.size)
 
-            preview.viewModel.onClose()
+            preview.export.cancel()
+            advanceTimeBy(STOP_TIMEOUT_MILLIS)
             advanceUntilIdle()
             assertTrue(preview.cache.files.isEmpty())
             assertTrue(
                 preview.flattener.flattened
-                    .single()
+                    .first()
                     .closed,
                 "The flattened pixels are freed",
             )
 
-            preview.viewModel.onOpen()
+            preview.export = backgroundScope.launch { preview.viewModel.uiState.collect {} }
+            advanceTimeBy(ExportPreviewViewModel.SETTLE_MILLIS + 1)
             advanceUntilIdle()
-            assertIs<PreviewImage.Ready>(preview.open().result)
+            assertIs<PreviewImage.Ready>(preview.state.result)
         }
+
+    private companion object {
+        /** Past `WhileSubscribed`'s 5 s, after which the state stops collecting the draft. */
+        const val STOP_TIMEOUT_MILLIS = 5_001L
+    }
 }

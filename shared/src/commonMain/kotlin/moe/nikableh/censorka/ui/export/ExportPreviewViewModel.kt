@@ -5,14 +5,16 @@ import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.export.Encoded
@@ -28,9 +30,10 @@ import moe.nikableh.censorka.domain.export.resolveFormat
 import moe.nikableh.censorka.domain.settings.Settings
 
 /**
- * Export's full screen preview. It lives as long as Export does, so a preview opened again with the same document,
- * format and quality shows the files it already has. Encoding runs only while the preview is open, Result first.
- * Both files sit in the export cache and go when this closes or the image does.
+ * Export's full screen preview. It lives as long as Export does and encodes both files while Export collects its
+ * state, Result first, so the preview has them when it opens. A format or quality change drops the old Result at once
+ * and encodes the new one once the choice has stayed put for [SETTLE_MILLIS], so a quality drag does not run an encode
+ * per step. Both files sit in the export cache and go when this is cleared or the image goes.
  */
 @Inject
 class ExportPreviewViewModel(
@@ -40,46 +43,47 @@ class ExportPreviewViewModel(
     private val cache: ExportCache,
     private val appScope: CoroutineScope,
 ) : ViewModel() {
-    /** Null while the preview is closed. */
-    private val side = MutableStateFlow<PreviewSide?>(null)
+    private val open = MutableStateFlow(false)
     private val result = MutableStateFlow<Shown?>(null)
     private val original = MutableStateFlow<Shown?>(null)
-    private var encodes: Job? = null
 
-    val uiState: StateFlow<ExportPreviewUiState> =
-        combine(side, result, original) { side, result, original ->
-            if (side == null) {
-                ExportPreviewUiState.Closed
-            } else {
-                ExportPreviewUiState.Open(side, result?.image ?: PreviewImage.Encoding, original?.image ?: PreviewImage.Encoding)
-            }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportPreviewUiState.Closed)
+    /** Moves when the preview opens on a failed side, so that side encodes again. */
+    private val attempt = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun onOpen() {
-        if (side.value != null) return
-        side.value = PreviewSide.Result
-        encodes =
-            viewModelScope.launch {
-                combine(autosaver.draft, settings.settings) { draft, settings -> draft?.let { requests(it, settings) } }
-                    .distinctUntilChanged()
-                    .collectLatest { requests ->
-                        if (requests == null) return@collectLatest
-                        refresh(result, requests.first)
-                        refresh(original, requests.second)
+    private val encodes: Flow<Nothing> =
+        combine(autosaver.draft, settings.settings, attempt) { draft, settings, attempt ->
+            draft?.let { requests(it, settings) to attempt }
+        }.distinctUntilChanged()
+            .transformLatest { latest ->
+                val (requests, _) = latest ?: return@transformLatest
+                val stale =
+                    listOf(result to requests.first, original to requests.second).filter { (target, request) ->
+                        target.isStale(request)
                     }
+                if (stale.isEmpty()) return@transformLatest
+                stale.forEach { (target, request) -> target.clear(request) }
+                delay(SETTLE_MILLIS)
+                stale.forEach { (target, request) -> target.encode(request) }
             }
+
+    val uiState: StateFlow<ExportPreviewUiState> =
+        merge(
+            combine(open, result, original) { open, result, original ->
+                ExportPreviewUiState(open, result?.image ?: PreviewImage.Encoding, original?.image ?: PreviewImage.Encoding)
+            },
+            encodes,
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportPreviewUiState())
+
+    fun onOpen() {
+        open.value = true
+        val failed = listOf(result, original).any { it.value?.image is PreviewImage.Failed }
+        if (failed) attempt.value++
     }
 
-    fun onSideSelected(picked: PreviewSide) {
-        if (side.value != null) side.value = picked
-    }
-
-    /** Back, Close or a drag down. An encode still running stops, and the next opening starts it again. */
+    /** Back, Close or a drag down. The files stay, so the next opening shows them at once. */
     fun onClose() {
-        side.value = null
-        encodes?.cancel()
-        encodes = null
+        open.value = false
     }
 
     override fun onCleared() {
@@ -99,21 +103,25 @@ class ExportPreviewViewModel(
             Request(document.copy(layers = emptyList()), ExportFormat.Png, ExportQuality.DEFAULT, ORIGINAL)
     }
 
-    private suspend fun refresh(
-        target: MutableStateFlow<Shown?>,
-        request: Request,
-    ) {
-        val shown = target.value
-        if (shown?.request == request && shown.image is PreviewImage.Ready) return
-        (shown?.image as? PreviewImage.Ready)?.let { cache.delete(it.path) }
-        target.value = Shown(request, PreviewImage.Encoding)
+    private fun MutableStateFlow<Shown?>.isStale(request: Request): Boolean {
+        val shown = value
+        return shown?.request != request || shown.image !is PreviewImage.Ready
+    }
+
+    /** The old file goes before the wait, so an opening never shows a format or quality that has changed since. */
+    private suspend fun MutableStateFlow<Shown?>.clear(request: Request) {
+        (value?.image as? PreviewImage.Ready)?.let { cache.delete(it.path) }
+        value = Shown(request, PreviewImage.Encoding)
+    }
+
+    private suspend fun MutableStateFlow<Shown?>.encode(request: Request) {
         val fileName = "${request.name}.${request.format.extension}"
         val image =
             when (val encoded = encoding.encode(request.document, request.format, request.quality, fileName)) {
                 is Encoded.File -> PreviewImage.Ready(encoded.path, encoded.width, encoded.height)
                 is Encoded.Failed -> PreviewImage.Failed(encoded.reason)
             }
-        target.value = Shown(request, image)
+        value = Shown(request, image)
     }
 
     private data class Request(
@@ -128,8 +136,11 @@ class ExportPreviewViewModel(
         val image: PreviewImage,
     )
 
-    private companion object {
+    internal companion object {
         const val RESULT = "preview"
         const val ORIGINAL = "original"
+
+        /** How long the format and quality stay put before a new Result encodes. */
+        const val SETTLE_MILLIS = 300L
     }
 }

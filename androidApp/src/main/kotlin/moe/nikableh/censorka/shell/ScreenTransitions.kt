@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -44,6 +45,7 @@ import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationEventState
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.ScreenMotion
@@ -187,6 +189,7 @@ private class FrameMotion {
     var dragY = 0f
     var lastPose = BackPose()
     var releasedFrom: BackPose? = null
+    var lastProgress = 0f
 }
 
 /**
@@ -305,7 +308,92 @@ internal fun ScreenFrame(
 private fun NavigationEventDispatcher?.inBackGesture() = this?.transitionState?.value is NavigationEventTransitionState.InProgress
 
 @Composable
-private fun displayCornerRadius(): Dp {
+internal fun displayCornerRadius(): Dp {
     val corner = LocalView.current.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
     return if (corner != null && corner.radius > 0) with(LocalDensity.current) { corner.radius.toDp() } else Radii.extraLarge
+}
+
+/**
+ * A full screen overlay through the back gesture its [state]'s handler takes, drawn like a screen being left: it
+ * shrinks with the finger over a scrim on the screen under. Once [closed], it finishes on the release path from where
+ * the finger left it, and on cancel it runs back with the progress. A close with no gesture leaves it as it is.
+ */
+@Composable
+internal fun OverlayBackFrame(
+    state: NavigationEventState<*>,
+    closed: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val event = (state.transitionState as? NavigationEventTransitionState.InProgress)?.latestEvent
+    val motion = remember { FrameMotion() }
+    val startY = remember { mutableFloatStateOf(0f) }
+    val cancel = remember { Animatable(0f) }
+    val release = remember { Animatable(0f) }
+    if (event != null && !motion.following) {
+        motion.following = true
+        motion.releasedFrom = null
+        startY.floatValue = event.touchY
+    }
+    if (event != null) {
+        motion.edge = event.swipeEdge
+        motion.dragY = event.touchY - startY.floatValue
+    }
+    val following = motion.following
+    val released = following && closed
+    LaunchedEffect(event == null, released) {
+        when {
+            event != null -> {
+                cancel.snapTo(0f)
+            }
+
+            released -> {
+                release.snapTo(0f)
+                release.animateTo(1f, tween(ScreenMotion.BACK_RELEASE_MILLIS, easing = LinearEasing))
+            }
+
+            following -> {
+                // Cancelled: the progress runs back to 0 at the pace of the seek the screens use
+                val from = motion.lastProgress
+                cancel.snapTo(from)
+                cancel.animateTo(0f, tween((ScreenMotion.BACK_SEEK_MILLIS * from).toInt(), easing = LinearEasing))
+                motion.following = false
+            }
+        }
+    }
+
+    val margin = with(LocalDensity.current) { ScreenMotion.backMargin.toPx() }
+    val shift = with(LocalDensity.current) { ScreenMotion.shift.toPx() }
+    val corners = RoundedCornerShape(displayCornerRadius())
+    val scrim = if (CensorkaTheme.colors.isDark) ScreenMotion.BACK_SCRIM_ALPHA_DARK else ScreenMotion.BACK_SCRIM_ALPHA_LIGHT
+
+    fun pose(size: Size): BackPose? {
+        if (!motion.following) return null
+        if (released) {
+            val from = motion.releasedFrom ?: motion.lastPose.also { motion.releasedFrom = it }
+            return leavingAfterRelease(from, release.value, size, shift)
+        }
+        val progress = event?.progress ?: cancel.value
+        motion.lastProgress = progress
+        return leavingPose(progress, motion.edge, motion.dragY, size, margin).also { motion.lastPose = it }
+    }
+
+    Box(
+        modifier.fillMaxSize().drawBehind {
+            if (motion.following) drawRect(Color.Black.copy(alpha = if (released) scrim * (1 - release.value) else scrim))
+        },
+    ) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val pose = pose(size)
+                scaleX = pose?.scale ?: 1f
+                scaleY = pose?.scale ?: 1f
+                translationX = pose?.x ?: 0f
+                translationY = pose?.y ?: 0f
+                alpha = pose?.alpha ?: 1f
+                clip = pose != null
+                shape = corners
+            },
+        ) { content() }
+    }
 }

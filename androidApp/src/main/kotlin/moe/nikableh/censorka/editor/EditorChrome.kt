@@ -307,7 +307,7 @@ fun ZoomChip(
  * The options row's Original button while no tool is picked (DraftCompareRowChip). A finger held on it shows the original
  * until every finger lifts or the gesture is cancelled, and it takes the chip's selected look meanwhile. It is no toggle
  * to touch. TalkBack cannot hold, so its double tap turns [comparing] on and off and the state says when the original
- * shows. Leaving the screen, as picking a tool does, ends the compare.
+ * shows. Leaving the screen, as picking a tool does, ends the compare. Export's preview shows its original with it too.
  */
 @Composable
 fun OriginalButton(

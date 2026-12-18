@@ -21,14 +21,14 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import moe.nikableh.censorka.render.PreviewRendering
-import moe.nikableh.censorka.ui.export.ExportPreviewUiState
+import moe.nikableh.censorka.shell.OverlayBackFrame
 import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
 import moe.nikableh.censorka.ui.export.PreviewImage
 
 /**
  * Export's full screen preview, drawn over Export while it is open, so a drag to close shows Export through the black.
  * [fileName] is the name Export shows, which Save copy gives the file. The ViewModel lives in Export's entry, so
- * [ExportRoute] opens the same one.
+ * [ExportRoute] opens the same one. Both files are decoded while the preview is closed too, so it opens on a picture.
  */
 @Composable
 fun ExportPreviewRoute(
@@ -38,29 +38,30 @@ fun ExportPreviewRoute(
     viewModel: ExportPreviewViewModel = metroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val open = state as? ExportPreviewUiState.Open
-    // Kept while the preview fades out, which happens after the state has closed
-    var last by remember { mutableStateOf(open) }
-    if (open != null) last = open
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = open != null,
-        onBackCompleted = viewModel::onClose,
-    )
-    AnimatedVisibility(visible = open != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
-        val shown = last ?: return@AnimatedVisibility
+    val result = rememberPreviewPicture(state.result, previewRendering)
+    val original = rememberPreviewPicture(state.original, previewRendering)
+    val back = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(state = back, isBackEnabled = state.open, onBackCompleted = viewModel::onClose)
+    AnimatedVisibility(visible = state.open, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
+        // Kept while the preview fades out, which happens after the state has closed
+        var shown by remember { mutableStateOf(state) }
+        if (state.open) shown = state
+        var comparing by remember { mutableStateOf(false) }
         PaleBarIcons()
-        ExportPreviewScreen(
-            state = shown,
-            fileName = fileName,
-            result = rememberPreviewPicture(shown.result, previewRendering),
-            original = rememberPreviewPicture(shown.original, previewRendering),
-            actions = remember(viewModel) { ExportPreviewActions(onSideSelect = viewModel::onSideSelected, onClose = viewModel::onClose) },
-        )
+        OverlayBackFrame(back, closed = !state.open) {
+            ExportPreviewScreen(
+                state = shown,
+                fileName = fileName,
+                comparing = comparing,
+                result = result,
+                original = original,
+                actions = remember(viewModel) { ExportPreviewActions(onCompareChange = { comparing = it }, onClose = viewModel::onClose) },
+            )
+        }
     }
 }
 
-/** Decodes a side's file once it is encoded, sampled to the window, and frees it when the file or the preview goes. */
+/** Decodes a side's file once it is encoded, sampled to the window, and frees it when the file or Export goes. */
 @Composable
 private fun rememberPreviewPicture(
     image: PreviewImage,
