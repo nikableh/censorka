@@ -378,14 +378,14 @@ private fun SnapChip(
 ) {
     var open by remember { mutableStateOf(false) }
     var steps by remember { mutableStateOf(false) }
-    val close = {
-        open = false
-        steps = false
-    }
     Box {
         OptionChip(
             description = stringResource(R.string.editor_snap_options),
-            onClick = { open = true },
+            onClick = {
+                // Reset on open, not on close, so the rows do not swap while the menu fades out
+                steps = false
+                open = true
+            },
             selected = snapToLayers || ruler?.snapStep != null,
         ) {
             Icon(painterResource(R.drawable.ic_magnet), contentDescription = null, modifier = Modifier.size(IconSizes.xsmall))
@@ -396,11 +396,11 @@ private fun SnapChip(
                 modifier = Modifier.size(IconSizes.xsmall),
             )
         }
-        EditorMenu(expanded = open, onDismiss = close, offset = ChipMenuOffset) {
+        EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
             if (steps && ruler != null) {
                 // Frame 45's choices: Off, a divider, then every step with a check on the current one
                 val pick = { value: Int? ->
-                    close()
+                    open = false
                     onSnapStepSelect(value)
                 }
                 SnapStepItem(stringResource(R.string.snap_off), checked = ruler.snapStep == null) { pick(null) }
