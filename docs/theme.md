@@ -321,7 +321,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 | Token | Curve | Android name | File | Use |
 |---|---|---|---|---|
 | emphasized | two cubic segments: 0.05 0, 0.133333 0.06 to 0.166666 0.4, then 0.208333 0.82, 0.25 1 to 1 1 | fast_out_extra_slow_in | theme/ScreenMotion.kt | Screens moving on open and close, and both screens after a back gesture is released |
-| standard | 0.2 0 0 1 |  | editor/CropMotion.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons |
+| standard | 0.2 0 0 1 |  | editor/CropMotion.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips |
 | flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
 | backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
 | splashIconFade | 0.15 0 1 1 | WM Shell ICON_INTERPOLATOR | theme/SplashMotion.kt | Splash icon fading out |
@@ -361,7 +361,7 @@ The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xm
 | Token | Value | File | Use |
 |---|---|---|---|
 | cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
-| formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
+| formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
 
 ### Material defaults

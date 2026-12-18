@@ -401,7 +401,7 @@ private fun AspectRow(
         ) {
             AspectPreset.entries.forEach { preset ->
                 val on = preset == selected
-                AspectChip(preset.label(if (on) frame else null), on) { onSelect(preset) }
+                AspectChip(preset, preset.label(if (on) frame else null), on) { onSelect(preset) }
             }
         }
     }
@@ -427,10 +427,12 @@ private val AspectLabel.portrait: Boolean?
 
 /**
  * `components.chip` in its pressed and plain looks, as frame 12 draws the ratios. 4:3 and 16:9 lead with the way they
- * lie, so a chip keeps its width when it turns, and the picked one says what a second tap does.
+ * lie and end with the form dots of [FormSwitch], the lower one lit for portrait, and the picked one says what a
+ * second tap does.
  */
 @Composable
 private fun AspectChip(
+    preset: AspectPreset,
     label: AspectLabel,
     on: Boolean,
     onClick: () -> Unit,
@@ -462,19 +464,19 @@ private fun AspectChip(
         contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(Strokes.hairline, border),
     ) {
-        Row(
+        FormSwitch(
+            second = portrait == true,
+            twoForms = portrait != null,
             modifier = Modifier.padding(horizontal = Spacing.s14),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        ) { form ->
             if (portrait != null) {
                 Icon(
-                    painterResource(if (portrait) R.drawable.ic_orientation_portrait else R.drawable.ic_orientation_landscape),
+                    painterResource(if (form) R.drawable.ic_orientation_portrait else R.drawable.ic_orientation_landscape),
                     contentDescription = null,
                     modifier = Modifier.size(IconSizes.xsmall),
                 )
             }
-            Text(text = label.chipText(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(text = preset.label(portrait = form).chipText(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }

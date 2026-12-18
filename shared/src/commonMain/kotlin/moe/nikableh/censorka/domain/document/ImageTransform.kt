@@ -22,16 +22,17 @@ enum class AspectLabel {
 }
 
 /** The label of this preset for a crop [frame]. Without a frame, 4:3 and 16:9 read landscape, as before a pick. */
-fun AspectPreset.label(frame: Rect?): AspectLabel {
-    val portrait = frame != null && frame.height > frame.width
-    return when (this) {
+fun AspectPreset.label(frame: Rect?): AspectLabel = label(portrait = frame != null && frame.height > frame.width)
+
+/** The label of this preset lying [portrait] or landscape. Only 4:3 and 16:9 read differently. */
+fun AspectPreset.label(portrait: Boolean): AspectLabel =
+    when (this) {
         AspectPreset.Free -> AspectLabel.Free
         AspectPreset.Original -> AspectLabel.Original
         AspectPreset.Square -> AspectLabel.Square
         AspectPreset.FourThree -> if (portrait) AspectLabel.ThreeFour else AspectLabel.FourThree
         AspectPreset.SixteenNine -> if (portrait) AspectLabel.NineSixteen else AspectLabel.SixteenNine
     }
-}
 
 /**
  * Crop, straighten, quarter turns and flips. Layers keep source coordinates and this is applied at render, so the
