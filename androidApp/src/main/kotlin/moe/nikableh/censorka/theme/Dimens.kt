@@ -267,4 +267,7 @@ object OneOffSizes {
 
     /** The name pill of frame 10 has no width. The row scrolls, so this only limits how far a long name pushes the buttons. */
     val layerPillMaxWidth = 160.dp
+
+    /** Clear room round a menu inside its popup, as far as the level 4 shadow reaches, so the shadow fades with the menu. */
+    val menuShadowRoom = 24.dp
 }
