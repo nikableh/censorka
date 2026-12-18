@@ -144,37 +144,53 @@ class PreviewRendering(
         previewScale: Float,
         area: PixelRect,
         screenStep: Float,
-    ): BrushPatch? =
+    ): RenderedPatch? =
         withContext(compute) {
             val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
-            val sigma = (style as? RedactionStyle.Blur)?.let { RedactionStrength.blurSigma(shape, it.strength) * previewScale }
-            val block = (style as? RedactionStyle.Pixelate)?.let { RedactionStrength.pixelateBlock(shape, it.strength) * previewScale }
-            var step =
-                when {
-                    sigma != null -> powerOfTwoAtMost(max(screenStep, sigma / BLUR_STEP_SIGMAS))
-                    block != null -> powerOfTwoAtMost(min(screenStep, block / 2))
-                    else -> return@withContext null
-                }
-            // A mark wider than the screen, or a coarse effect round a fine grid, would read too much to land in time
-            var cut = patchArea(redacted, area, step, sigma, block) ?: return@withContext null
-            while (max(cut.read.width, cut.read.height) > MAX_PATCH_READ) {
-                step *= 2
-                cut = patchArea(redacted, area, step, sigma, block) ?: return@withContext null
+            val size = EffectSize.of(shape, style, previewScale) ?: return@withContext null
+            patch(redacted, size, area, screenStep) { read, _ ->
+                Coverage(Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { FULL }))
             }
-            val (wanted, read) = cut
-            val pixels = sample(redacted, read, step)
-            val mask = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL }))
-            if (sigma != null) {
-                blur(pixels, mask, sigma / step)
-            } else {
-                pixelate(pixels, mask, block!! / step, -read.left.toFloat(), -read.top.toFloat())
-            }
-            val offset = (wanted.top - read.top) * read.width + wanted.left - read.left
-            BrushPatch(
-                Bitmap.createBitmap(pixels.argb, offset, read.width, wanted.width, wanted.height, Bitmap.Config.ARGB_8888),
-                PixelRect(wanted.left * step, wanted.top * step, wanted.width * step, wanted.height * step),
-            )
         }
+
+    /**
+     * [area] of [redacted] under the effect of [size] inside the coverage [mask] gives for the pixels read, a grid of
+     * step preview pixels from the read's corner. See [brushPatch] for the step.
+     */
+    private fun patch(
+        redacted: Bitmap,
+        size: EffectSize,
+        area: PixelRect,
+        screenStep: Float,
+        mask: (read: PixelRect, step: Int) -> Coverage?,
+    ): RenderedPatch? {
+        val (sigma, block) = size
+        var step =
+            if (sigma != null) {
+                powerOfTwoAtMost(max(screenStep, sigma / BLUR_STEP_SIGMAS))
+            } else {
+                powerOfTwoAtMost(min(screenStep, block!! / 2))
+            }
+        // A mark wider than the screen, or a coarse effect round a fine grid, would read too much to land in time
+        var cut = patchArea(redacted, area, step, sigma, block) ?: return null
+        while (max(cut.read.width, cut.read.height) > MAX_PATCH_READ) {
+            step *= 2
+            cut = patchArea(redacted, area, step, sigma, block) ?: return null
+        }
+        val (wanted, read) = cut
+        val pixels = sample(redacted, read, step)
+        val coverage = mask(read, step) ?: return null
+        if (sigma != null) {
+            blur(pixels, coverage, sigma / step)
+        } else {
+            pixelate(pixels, coverage, block!! / step, -read.left.toFloat(), -read.top.toFloat())
+        }
+        val offset = (wanted.top - read.top) * read.width + wanted.left - read.left
+        return RenderedPatch(
+            Bitmap.createBitmap(pixels.argb, offset, read.width, wanted.width, wanted.height, Bitmap.Config.ARGB_8888),
+            PixelRect(wanted.left * step, wanted.top * step, wanted.width * step, wanted.height * step),
+        )
+    }
 
     /** [area] in a grid of [step] preview pixels, and what blur or pixelate reads to set it. */
     private fun patchArea(
@@ -193,9 +209,7 @@ class PreviewRendering(
                 .intersect(PixelRect(0, 0, columns, rows))
         if (wanted.isEmpty) return null
         val read =
-            if (sigma !=
-                null
-            ) {
+            if (sigma != null) {
                 blurSource(wanted, sigma / step, columns, rows)
             } else {
                 pixelateSource(wanted, block!! / step, 0f, 0f, columns, rows)
@@ -239,11 +253,31 @@ private data class PatchCut(
     val read: PixelRect,
 )
 
-/** A patch of a brush effect, [bitmap] stretched over [area] of the preview, in its pixels. */
-class BrushPatch(
+/** A patch of an effect, [bitmap] stretched over [area] of the preview, in its pixels. */
+class RenderedPatch(
     val bitmap: Bitmap,
     val area: PixelRect,
 )
+
+/** A blur's sigma or a pixelate block, in preview pixels. One of them is set. */
+private data class EffectSize(
+    val sigma: Float?,
+    val block: Float?,
+) {
+    companion object {
+        /** The effect of [style] for [shape] in a preview of [previewScale] pixels per image pixel, or null when it has none. */
+        fun of(
+            shape: LayerShape,
+            style: RedactionStyle,
+            previewScale: Float,
+        ): EffectSize? =
+            when (style) {
+                is RedactionStyle.Blur -> EffectSize(RedactionStrength.blurSigma(shape, style.strength) * previewScale, null)
+                is RedactionStyle.Pixelate -> EffectSize(null, RedactionStrength.pixelateBlock(shape, style.strength) * previewScale)
+                else -> null
+            }
+    }
+}
 
 private fun powerOfTwoAtMost(value: Float): Int {
     var step = 1
@@ -259,3 +293,4 @@ private const val BLUR_STEP_SIGMAS = 4f
 
 /** The longest side a patch reads, so it renders in a few milliseconds. */
 private const val MAX_PATCH_READ = 384
+
