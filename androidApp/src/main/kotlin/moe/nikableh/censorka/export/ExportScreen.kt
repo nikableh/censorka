@@ -1,6 +1,10 @@
 package moe.nikableh.censorka.export
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,10 +41,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -48,9 +54,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -83,6 +92,7 @@ import kotlin.math.roundToInt
 data class ExportActions(
     val onBack: () -> Unit = {},
     val onPreviewClick: () -> Unit = {},
+    val onAlwaysRemovedToggle: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
     val onReviewTemplateLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
@@ -208,7 +218,7 @@ private fun ExportContent(
         FileCard(state, thumbnail, actions.onPreviewClick)
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
-        AlwaysRemovedCard()
+        AlwaysRemovedCard(state.alwaysRemovedOpen, actions.onAlwaysRemovedToggle)
     }
 }
 
@@ -349,57 +359,107 @@ private fun QualitySlider(
     }
 }
 
-/** What export always drops. */
+/** The items Always removed lists. The summary names the first [removedSummaryNames] by shorter names and counts the rest. */
+private val removedItems =
+    listOf(
+        R.string.export_removed_location,
+        R.string.export_removed_device,
+        R.string.export_removed_dates,
+        R.string.export_removed_thumbnail,
+        R.string.export_removed_xmp,
+        R.string.export_removed_maker_notes,
+        R.string.export_removed_credentials,
+        R.string.export_removed_file_name,
+        R.string.export_removed_hdr,
+    )
+
+private val removedSummaryNames =
+    listOf(
+        R.string.export_removed_summary_location,
+        R.string.export_removed_summary_camera,
+        R.string.export_removed_summary_dates,
+    )
+
+/** What export always drops, folded to one line of it until opened. The chevron turns as it opens. */
 @Composable
-private fun AlwaysRemovedCard() {
-    val items =
-        listOf(
-            R.string.export_removed_location,
-            R.string.export_removed_device,
-            R.string.export_removed_dates,
-            R.string.export_removed_thumbnail,
-            R.string.export_removed_xmp,
-            R.string.export_removed_maker_notes,
-            R.string.export_removed_credentials,
-            R.string.export_removed_file_name,
+private fun AlwaysRemovedCard(
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    val turn by animateFloatAsState(if (open) HALF_TURN else 0f, label = "chevron")
+    val more = removedItems.size - removedSummaryNames.size
+    val summary =
+        pluralStringResource(
+            R.plurals.export_removed_summary,
+            more,
+            removedSummaryNames.map { stringResource(it) }.joinToString(", "),
+            more,
         )
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CensorkaTheme.extras.panel,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+    val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(GroupPosition.Single.shape(Radii.panel))
+                .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(modifier = Modifier.padding(Spacing.s16), verticalArrangement = Arrangement.spacedBy(Spacing.s10)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s10)) {
-                Icon(
-                    painterResource(R.drawable.ic_verified_user),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(IconSizes.large),
-                )
-                Text(
-                    text = stringResource(R.string.export_always_removed),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
-            Column {
-                items.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
-                        pair.forEach { RemovedItem(it, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+        ListRow(
+            title = stringResource(R.string.export_always_removed),
+            position = GroupPosition.Single,
+            supporting = summary.takeUnless { open },
+            supportingStyle = MaterialTheme.typography.bodyMedium,
+            titleStyle = MaterialTheme.typography.titleMedium,
+            leadingIcon = R.drawable.ic_verified_user,
+            leadingTint = MaterialTheme.colorScheme.primary,
+            minHeight = Sizes.rowTwoLine,
+            outerRadius = Radii.panel,
+            interactionModifier =
+                Modifier
+                    .clickable(onClick = onToggle)
+                    .semantics {
+                        heading()
+                        stateDescription = state
+                        if (open) {
+                            collapse {
+                                onToggle()
+                                true
+                            }
+                        } else {
+                            expand {
+                                onToggle()
+                                true
+                            }
+                        }
+                    },
+        ) {
+            TrailingIcon(R.drawable.ic_expand_more, size = IconSizes.large, modifier = Modifier.rotate(turn))
+        }
+        AnimatedVisibility(visible = open, enter = expandVertically(), exit = shrinkVertically()) {
+            Column(
+                modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s16, bottom = Spacing.s16),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s10),
+            ) {
+                Column {
+                    removedItems.dropLast(1).chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
+                            pair.forEach { RemovedItem(it, Modifier.weight(1f)) }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
+                    // The longest item takes the whole row, as the frames draw it
+                    RemovedItem(removedItems.last(), Modifier.fillMaxWidth())
                 }
-                // The longest item takes the whole row, as the frames draw it
-                RemovedItem(R.string.export_removed_hdr, Modifier.fillMaxWidth())
+                Text(
+                    text = stringResource(R.string.export_srgb),
+                    style = CensorkaTheme.extras.bodyCompact,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                text = stringResource(R.string.export_srgb),
-                style = CensorkaTheme.extras.bodyCompact,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
+
+private const val HALF_TURN = 180f
 
 @Composable
 private fun RemovedItem(

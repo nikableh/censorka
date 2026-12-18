@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +45,7 @@ class ExportScreenTest {
             onSaveClick = { calls += "save" },
             onFormatSelect = { calls += "format:$it" },
             onPreviewClick = { calls += "preview" },
+            onAlwaysRemovedToggle = { calls += "removed" },
         )
 
     private fun show(initial: ExportUiState.Ready) {
@@ -73,6 +78,28 @@ class ExportScreenTest {
         compose.onNodeWithText(text(R.string.export_preview_row)).performClick()
         compose.waitForIdle()
         assertEquals(listOf("preview"), calls)
+    }
+
+    @Test
+    fun alwaysRemovedFoldsWithItsStateSaid() {
+        show(ready())
+        val title = compose.onNodeWithText(text(R.string.export_always_removed))
+        title.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.state_collapsed)))
+        title.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+        compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertDoesNotExist()
+        compose
+            .onNodeWithText(
+                context.resources.getQuantityString(R.plurals.export_removed_summary, 6, "Location, camera, dates", 6),
+            ).assertExists()
+        title.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("removed"), calls)
+
+        state = ExportFixtures.ready(alwaysRemovedOpen = true)
+        compose.waitForIdle()
+        title.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.state_expanded)))
+        title.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+        compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertExists()
     }
 
     @Test

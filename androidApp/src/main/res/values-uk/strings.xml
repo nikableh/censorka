@@ -393,6 +393,17 @@
     <string name="export_removed_credentials">Облікові дані вмісту</string>
     <string name="export_removed_file_name">Оригінальна назва файлу</string>
     <string name="export_removed_hdr">Карта посилення HDR і дані глибини</string>
+    <string name="export_removed_summary_location">Місцезнаходження</string>
+    <string name="export_removed_summary_camera">камера</string>
+    <string name="export_removed_summary_dates">дати</string>
+    <plurals name="export_removed_summary">
+        <item quantity="one">%1$s і ще %2$d</item>
+        <item quantity="few">%1$s і ще %2$d</item>
+        <item quantity="many">%1$s і ще %2$d</item>
+        <item quantity="other">%1$s і ще %2$d</item>
+    </plurals>
+    <string name="state_expanded">Розгорнуто</string>
+    <string name="state_collapsed">Згорнуто</string>
     <string name="export_srgb">Колірний профіль стає sRGB</string>
     <string name="export_save_copy">Зберегти копію</string>
     <string name="export_share">Поділитися</string>

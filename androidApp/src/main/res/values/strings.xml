@@ -384,6 +384,15 @@
     <string name="export_removed_credentials">Content credentials</string>
     <string name="export_removed_file_name">Original file name</string>
     <string name="export_removed_hdr">HDR gain map and depth data</string>
+    <string name="export_removed_summary_location">Location</string>
+    <string name="export_removed_summary_camera">camera</string>
+    <string name="export_removed_summary_dates">dates</string>
+    <plurals name="export_removed_summary">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
     <string name="export_srgb">Colour profile becomes sRGB</string>
     <string name="export_save_copy">Save copy</string>
     <string name="export_share">Share</string>

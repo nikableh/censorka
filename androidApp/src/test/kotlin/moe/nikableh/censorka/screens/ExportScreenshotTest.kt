@@ -72,6 +72,9 @@ class ExportScreenshotTest(
     fun export() = shoot("export", ready(hiddenLayerCount = 1))
 
     @Test
+    fun exportAlwaysRemovedOpen() = shoot("export_removed_open", ExportFixtures.ready(hiddenLayerCount = 1, alwaysRemovedOpen = true))
+
+    @Test
     fun exportTemplateReview() = shoot("export_review", ready(reviewLayerCount = 4))
 
     @Test

@@ -77,6 +77,7 @@ fun ExportRoute(
                     ExportActions(
                         onBack = onBack,
                         onPreviewClick = previewViewModel::onOpen,
+                        onAlwaysRemovedToggle = viewModel::onAlwaysRemovedToggled,
                         onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,
                         onReviewTemplateLayersClick = viewModel::onReviewTemplateLayersClicked,
                         onFormatSelect = viewModel::onFormatSelected,
