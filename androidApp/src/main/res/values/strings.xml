@@ -92,8 +92,6 @@
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
     <string name="editor_snap">Snap</string>
-    <string name="editor_snap_layers">Layers</string>
-    <string name="editor_snap_options">Snap options</string>
     <string name="editor_snap_step">Step</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>

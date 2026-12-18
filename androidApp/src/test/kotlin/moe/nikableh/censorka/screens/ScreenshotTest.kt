@@ -563,8 +563,9 @@ class ScreenshotTest(
     @Test
     fun editorRulerSnapMenu() =
         shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
-            val label = ApplicationProvider.getApplicationContext<Context>().getString(R.string.editor_snap_options)
-            compose.onNodeWithContentDescription(label).performClick()
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            compose.onNodeWithContentDescription(context.getString(R.string.ruler_actions)).performClick()
+            compose.onNodeWithText(context.getString(R.string.editor_snap_step)).performClick()
         }
 
     @Test

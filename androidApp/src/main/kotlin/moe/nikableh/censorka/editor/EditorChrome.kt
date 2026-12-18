@@ -37,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
@@ -64,7 +63,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
@@ -317,107 +315,108 @@ fun ComparePill(modifier: Modifier = Modifier) {
     }
 }
 
-/** What the options row shows of the ruler, frames 5 and 38. Null while the ruler is off. */
-data class RulerOptions(
-    /** The active snap step, or null while angle snap is off. */
-    val snapStep: Int?,
-    /** Match angle is measuring, and its strip has the way out, so the ruler button hides. */
-    val matching: Boolean = false,
-)
-
 /**
- * The options row above the toolbar for the brush: the Snap chip. With the ruler on, the ruler button sits at the end,
- * outside the part that scrolls sideways when a long language does not fit, and opens the menu with Type angle, Match
- * angle and Reset ruler. The brush size lives in the Redaction style sheet, which the style button opens.
+ * The options row above the toolbar for the brush: the Snap button, with [end] pinned at its right end. The brush size
+ * lives in the Redaction style sheet, which the style button opens.
  */
 @Composable
 fun BrushOptionsRow(
     snapToLayers: Boolean,
     onSnapToLayersClick: () -> Unit,
     modifier: Modifier = Modifier,
-    ruler: RulerOptions? = null,
-    rulerActions: RulerActions = RulerActions(),
+    end: (@Composable () -> Unit)? = null,
 ) {
-    val end: (@Composable () -> Unit)? = if (ruler != null && !ruler.matching) ({ RulerMenuButton(rulerActions) }) else null
-    OptionsRow(modifier, end = end) { SnapChip(snapToLayers, onSnapToLayersClick, ruler, rulerActions.onSnapStepSelect) }
+    OptionsRow(modifier, end = end) { SnapButton(snapToLayers, onSnapToLayersClick) }
+}
+
+/** Snap to layers for the open image, a toggle that takes the chip's selected look while on. */
+@Composable
+private fun SnapButton(
+    on: Boolean,
+    onToggle: () -> Unit,
+) {
+    OptionChip(
+        onClick = onToggle,
+        on = on,
+        modifier =
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(on)
+            },
+    ) {
+        Text(text = stringResource(R.string.editor_snap), style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 /**
- * The Snap chip and its menu. The chip looks selected while anything snaps: layers, or the ruler's angle step while
- * the ruler is on. The menu holds the Layers switch, and with the ruler on a Step row that swaps the menu's rows for
- * frame 45's step choices, so the step needs no chip of its own.
+ * The ruler button at the end of the options row and its menu: Type angle, Match angle, Reset ruler and a Step row
+ * with the current [snapStep]. The Step row swaps the menu's rows for frame 45's step choices.
  */
 @Composable
-private fun SnapChip(
-    snapToLayers: Boolean,
-    onSnapToLayersClick: () -> Unit,
-    ruler: RulerOptions?,
-    onSnapStepSelect: (Int?) -> Unit,
+fun RulerMenuButton(
+    snapStep: Int?,
+    actions: RulerActions,
+    modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
     var steps by remember { mutableStateOf(false) }
-    Box {
+    val description = stringResource(R.string.ruler_actions)
+    Box(modifier) {
         OptionChip(
-            description = stringResource(R.string.editor_snap_options),
             onClick = {
                 // Reset on open, not on close, so the rows do not swap while the menu fades out
                 steps = false
                 open = true
             },
-            selected = snapToLayers || ruler?.snapStep != null,
+            on = open,
+            square = true,
+            modifier =
+                Modifier.semantics {
+                    contentDescription = description
+                    selected = open
+                },
         ) {
-            Icon(painterResource(R.drawable.ic_magnet), contentDescription = null, modifier = Modifier.size(IconSizes.xsmall))
-            Text(text = stringResource(R.string.editor_snap), style = MaterialTheme.typography.labelLarge)
-            Icon(
-                painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
-                contentDescription = null,
-                modifier = Modifier.size(IconSizes.xsmall),
-            )
+            Icon(painterResource(R.drawable.ic_ruler), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
         }
         EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
-            if (steps && ruler != null) {
+            if (steps) {
                 // Frame 45's choices: Off, a divider, then every step with a check on the current one
                 val pick = { value: Int? ->
                     open = false
-                    onSnapStepSelect(value)
+                    actions.onSnapStepSelect(value)
                 }
-                SnapStepItem(stringResource(R.string.snap_off), checked = ruler.snapStep == null) { pick(null) }
+                SnapStepItem(stringResource(R.string.snap_off), checked = snapStep == null) { pick(null) }
                 MenuDivider()
                 SnapSteps.all.forEach { value ->
-                    SnapStepItem(stringResource(R.string.editor_angle, value), checked = ruler.snapStep == value) { pick(value) }
+                    SnapStepItem(stringResource(R.string.editor_angle, value), checked = snapStep == value) { pick(value) }
                 }
             } else {
-                SnapMenuItem(
-                    icon = R.drawable.ic_layers,
-                    label = stringResource(R.string.editor_snap_layers),
-                    onClick = onSnapToLayersClick,
-                    modifier =
-                        Modifier.semantics {
-                            role = Role.Switch
-                            toggleableState = ToggleableState(snapToLayers)
+                listOf(
+                    Triple(R.drawable.ic_keyboard, R.string.ruler_type_angle, actions.onAngleClick),
+                    Triple(R.drawable.ic_match_angle, R.string.match_angle, actions.onMatchAngleClick),
+                    Triple(R.drawable.ic_reset, R.string.ruler_reset, actions.onReset),
+                ).forEach { (icon, label, onClick) ->
+                    MenuRow(
+                        icon,
+                        stringResource(label),
+                        onClick = {
+                            open = false
+                            onClick()
                         },
-                ) {
-                    Switch(checked = snapToLayers, onCheckedChange = null, modifier = Modifier.clearAndSetSemantics {})
+                    )
                 }
-                if (ruler != null) {
-                    MenuDivider()
-                    val step = ruler.snapStep
-                    SnapMenuItem(
-                        icon = R.drawable.ic_match_angle,
-                        label = stringResource(R.string.editor_snap_step),
-                        onClick = { steps = true },
-                    ) {
-                        Text(
-                            text = if (step == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, step),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(
-                            painterResource(R.drawable.ic_chevron_right),
-                            contentDescription = null,
-                            modifier = Modifier.size(IconSizes.xsmall),
-                        )
-                    }
+                MenuDivider()
+                MenuRow(R.drawable.ic_magnet, stringResource(R.string.editor_snap_step), onClick = { steps = true }) {
+                    Text(
+                        text = if (snapStep == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, snapStep),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(IconSizes.xsmall),
+                    )
                 }
             }
         }
@@ -425,21 +424,23 @@ private fun SnapChip(
 }
 
 @Composable
-private fun SnapMenuItem(
+private fun MenuRow(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    trailing: @Composable RowScope.() -> Unit,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     DropdownMenuItem(
         text = { Text(text = label, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
         onClick = onClick,
-        modifier = modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
+        modifier = Modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
         leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small)) },
-        trailingIcon = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8), verticalAlignment = Alignment.CenterVertically) { trailing() }
-        },
+        trailingIcon =
+            trailing?.let {
+                {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8), verticalAlignment = Alignment.CenterVertically) { it() }
+                }
+            },
         colors =
             MenuDefaults.itemColors(
                 textColor = MaterialTheme.colorScheme.onSurface,
@@ -456,45 +457,6 @@ private fun MenuDivider() {
         modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s4),
         color = MaterialTheme.colorScheme.outlineVariant,
     )
-}
-
-/** The ruler button at the end of the options row and its menu: Type angle, Match angle and Reset ruler. */
-@Composable
-private fun RulerMenuButton(actions: RulerActions) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OptionChip(
-            description = stringResource(R.string.ruler_actions),
-            onClick = { open = true },
-            selected = open,
-            square = true,
-        ) {
-            Icon(painterResource(R.drawable.ic_ruler), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
-        }
-        EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
-            listOf(
-                Triple(R.drawable.ic_keyboard, R.string.ruler_type_angle, actions.onAngleClick),
-                Triple(R.drawable.ic_match_angle, R.string.match_angle, actions.onMatchAngleClick),
-                Triple(R.drawable.ic_reset, R.string.ruler_reset, actions.onReset),
-            ).forEach { (icon, label, onClick) ->
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(label), style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
-                    onClick = {
-                        open = false
-                        onClick()
-                    },
-                    modifier = Modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
-                    leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small)) },
-                    colors =
-                        MenuDefaults.itemColors(
-                            textColor = MaterialTheme.colorScheme.onSurface,
-                            leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    contentPadding = PaddingValues(horizontal = Spacing.s12),
-                )
-            }
-        }
-    }
 }
 
 // A menu over the options row opens above its chip, so a negative y widens the gap to frame 45's
@@ -559,18 +521,16 @@ private fun SnapStepItem(
 }
 
 /**
- * `components.chip`. A [square] one holds a single icon.
+ * `components.chip`, in its selected look while [on]. A [square] one holds a single icon. Callers give the semantics.
  */
 @Composable
 private fun OptionChip(
-    description: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean? = null,
+    on: Boolean = false,
     square: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val on = selected == true
     val borderColor =
         when {
             !on -> MaterialTheme.colorScheme.outlineVariant
@@ -583,17 +543,9 @@ private fun OptionChip(
             modifier
                 .minimumInteractiveComponentSize()
                 .height(Sizes.control)
-                .then(if (square) Modifier.width(Sizes.control) else Modifier)
-                .semantics {
-                    if (description != null) contentDescription = description
-                    if (selected != null) this.selected = selected
-                },
+                .then(if (square) Modifier.width(Sizes.control) else Modifier),
         shape = CensorkaTheme.extras.chip,
-        color =
-            when {
-                on -> MaterialTheme.colorScheme.secondaryContainer
-                else -> CensorkaTheme.colors.floatingSurface
-            },
+        color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,
         contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(Strokes.hairline, borderColor),
         shadowElevation = level1(),

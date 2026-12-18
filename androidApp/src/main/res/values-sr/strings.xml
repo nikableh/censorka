@@ -78,8 +78,6 @@
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
     <string name="editor_snap">Привлачење</string>
-    <string name="editor_snap_layers">Слојеви</string>
-    <string name="editor_snap_options">Опције привлачења</string>
     <string name="editor_snap_step">Корак</string>
     <string name="editor_tool_brush">Четкица</string>
     <string name="editor_tool_select">Избор</string>

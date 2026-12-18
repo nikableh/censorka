@@ -1294,9 +1294,12 @@ private fun ReadyChrome(
                             BrushOptionsRow(
                                 snapToLayers = state.snapToLayers,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
-                                modifier = Modifier.fillMaxWidth(),
-                                ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
-                                rulerActions = actions.ruler,
+                                end =
+                                    if (ruler.isOn && !ruler.matchingAngle) {
+                                        { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }

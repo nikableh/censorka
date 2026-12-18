@@ -79,8 +79,6 @@
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
     <string name="editor_snap">Привязка</string>
-    <string name="editor_snap_layers">Слои</string>
-    <string name="editor_snap_options">Настройки привязки</string>
     <string name="editor_snap_step">Шаг</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>
