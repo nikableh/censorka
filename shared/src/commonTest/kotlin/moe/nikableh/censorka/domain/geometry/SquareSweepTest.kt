@@ -74,26 +74,27 @@ class SquareSweepTest {
     @Test
     fun theFillCoversTheSweptSquaresAndReachesPastThemOnlyByTheJitter() {
         val strokes = listOf(diagonal, curve, backAndForth, listOf(Point(40f, 40f), Point(40f, 40f), Point(40f, 70f)), jittered(60))
-        for (stroke in strokes) {
-            val polygons = squareSweep(stroke, 16f)
-            val reach = 2 * jitterTolerance(16f)
-            for (y in 0 until 120) {
-                for (x in 0 until 120) {
-                    val at = Point(x + 0.37f, y + 0.61f)
-                    if (squareSweepReaches(stroke, 8f, at)) assertTrue(at in polygons, "$at")
-                    if (at in polygons) assertTrue(squareSweepReaches(stroke, 8f + reach, at), "$at")
-                }
-            }
-        }
+        for (stroke in strokes) assertFillsWithin(stroke, 16f, 0 until 120, 0 until 120)
+        // As drawn on the device, and at the width whose tolerance is the jitter from one point to the next
+        for (width in listOf(40f, 60f)) assertFillsWithin(sine(2f), width, 60 until 740, 640 until 1000)
         // On a path that never turns back, or turns back once with no wobble, the outline is the swept squares exactly
         val arc = (0..40).map { i -> Point((60 + 40 * cos(i / 40.0 * PI)).toFloat(), (30 + 40 * sin(i / 40.0 * PI)).toFloat()) }
-        for (stroke in listOf(diagonal, diagonal.asReversed(), arc)) {
+        val wave = (0..50).map { i -> Point(10f + i * 2f, (60 + 30 * sin(i / 50.0 * 3 * PI)).toFloat()) }
+        for (stroke in listOf(diagonal, diagonal.asReversed(), arc, wave)) {
             for (y in 0 until 120) {
                 for (x in 0 until 120) {
                     val at = Point(x + 0.37f, y + 0.61f)
                     assertEquals(squareSweepReaches(stroke, 8f, at), at in squareSweep(stroke, 16f), "$at")
                 }
             }
+        }
+    }
+
+    @Test
+    fun theFillStaysInsideTheBoxTheMaskIsSizedTo() {
+        for (width in listOf(16f, 40f)) {
+            val stroke = LayerShape.Stroke(jittered(60), width, EndCaps.Flat)
+            assertEquals(stroke.bounds(), Rect.of(squareSweep(stroke.points, width).flatMap { it.corners() }))
         }
     }
 
@@ -117,19 +118,37 @@ class SquareSweepTest {
 
     @Test
     fun fingerJitterLeavesNoStepsAlongTheSides() {
-        // 60 moves 10 px apart along a sine, as drawn on a device, with and without 2 px of jitter on every point
-        fun curve(jitter: Float) =
-            (0 until 60).map { i ->
-                Point(100f + i * 10f, (700 + 250 * sin(i / 59.0 * PI)).toFloat() + (i % 3 - 1) * jitter)
-            }
-        val smooth = squareSweep(curve(0f), 60f).columns()
-        val jittered = squareSweep(curve(2f), 60f).columns()
+        val smooth = squareSweep(sine(0f), 60f).columns()
+        val jittered = squareSweep(sine(2f), 60f).columns()
         // How far the edges move against the edges of the smooth curve, added up along the stroke
         val top = jittered.zip(smooth) { a, b -> a.first - b.first }.zipWithNext { a, b -> abs(b - a) }.sum()
         val bottom = jittered.zip(smooth) { a, b -> a.second - b.second }.zipWithNext { a, b -> abs(b - a) }.sum()
         // Before the jitter was filled, each edge moved by over 110 px in all, in steps of a few pixels
         assertTrue(top < 30f && bottom < 30f, "top $top, bottom $bottom")
     }
+
+    private fun assertFillsWithin(
+        stroke: List<Point>,
+        width: Float,
+        xs: IntRange,
+        ys: IntRange,
+    ) {
+        val polygons = squareSweep(stroke, width)
+        val reach = 2 * jitterTolerance(width)
+        for (y in ys) {
+            for (x in xs) {
+                val at = Point(x + 0.37f, y + 0.61f)
+                if (squareSweepReaches(stroke, width / 2f, at)) assertTrue(at in polygons, "$width $at")
+                if (at in polygons) assertTrue(squareSweepReaches(stroke, width / 2f + reach, at), "$width $at")
+            }
+        }
+    }
+
+    /** 60 moves 10 px apart along a sine, as the device check drew them, with [jitter] px up and down on every point. */
+    private fun sine(jitter: Float) =
+        (0 until 60).map { i ->
+            Point(100f + i * 10f, (700 + 250 * sin(i / 59.0 * PI)).toFloat() + (i % 3 - 1) * jitter)
+        }
 
     /** A stroke that wanders over the test area, every point off by up to 2 px either way. */
     private fun jittered(count: Int): List<Point> {

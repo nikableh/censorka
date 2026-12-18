@@ -42,6 +42,7 @@ class LayerEditsTest {
                 LayerShape.Stroke(listOf(Point(40f, 40f), Point(70f, 60f), Point(90f, 58f), Point(110f, 80f)), 12f, EndCaps.Flat),
                 LayerShape.Stroke(jittered, 20f, EndCaps.Flat),
                 LayerShape.Stroke(jittered, 40f, EndCaps.Flat),
+                LayerShape.Stroke(jittered, 60f, EndCaps.Flat),
             )
 
         // The jitter fill past the squares is worked out again for the new width and ends, so only the squares count
@@ -51,11 +52,14 @@ class LayerEditsTest {
         for (flat in strokes) {
             val grown = flat.grown(2f) as LayerShape.Stroke
             val shrunk = flat.grown(-2f) as LayerShape.Stroke
-            for (y in -10 until 140) {
-                for (x in -10 until 160) {
+            for (y in -30 until 160) {
+                for (x in -30 until 190) {
                     val at = Point(x + 0.37f, y + 0.61f)
                     if (flat.slides(at)) assertTrue(grown.covers(at), "${flat.width} $at")
                     if (shrunk.slides(at)) assertTrue(flat.covers(at), "${flat.width} $at")
+                    // The fill moves by less than a step
+                    if (flat.covers(at)) assertTrue(squareSweepCovers(grown.points, grown.width, at, grow = 2f), "${flat.width} $at")
+                    if (shrunk.covers(at)) assertTrue(squareSweepCovers(flat.points, flat.width, at, grow = 2f), "${flat.width} $at")
                 }
             }
         }
