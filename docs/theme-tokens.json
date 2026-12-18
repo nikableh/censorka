@@ -1061,7 +1061,7 @@
       "majorSpacing": "{components.ruler.majorSpacing}",
       "tickWidth": "{stroke.hairline} {color.outline} minor, {stroke.regular} {color.onSurface} major",
       "marker": "as wide as the slider handle, full height, {shape.full}, {color.primary}",
-      "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in half degree steps, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
+      "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
     },
     "cropHandle": {
       "cornerLength": 22,
@@ -1157,8 +1157,8 @@
       },
       "standard": {
         "cubic": [0.2, 0, 0, 1],
-        "file": "editor/CropMotion.kt (TurnEasing), editor/SelectionChrome.kt (StandardEasing)",
-        "use": "Crop quarter turns, the form slide on the Rectangle and Ellipse buttons"
+        "file": "editor/CropMotion.kt (StandardEasing)",
+        "use": "Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips"
       },
       "flip": {
         "cubic": [0.4, 0, 0.6, 1],
@@ -1236,9 +1236,9 @@
     },
     "formSlide": {
       "millis": 200,
-      "file": "editor/SelectionChrome.kt (FORM_SLIDE_MILLIS)",
+      "file": "editor/FormSwitch.kt (FORM_SLIDE_MILLIS)",
       "easing": "{motion.easing.standard}",
-      "use": "On the Rectangle and Ellipse buttons the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
+      "use": "On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
     },
     "zeroDetent": {
       "catchDegrees": 3,

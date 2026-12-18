@@ -18,9 +18,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_CATCH_DEGREES
 import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_RELEASE_DEGREES
+import moe.nikableh.censorka.editor.FORM_SLIDE_MILLIS
 import moe.nikableh.censorka.editor.FlipEasing
+import moe.nikableh.censorka.editor.StandardEasing
 import moe.nikableh.censorka.editor.TURN_MILLIS
-import moe.nikableh.censorka.editor.TurnEasing
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -185,8 +186,9 @@ class ThemeTokensTest {
         assertCurve("splashReveal", SplashMotion.reveal)
 
         assertEquals(leaf("motion.cropTurn.millis"), TURN_MILLIS.toDouble(), 0.0)
-        assertCurve("standard", TurnEasing)
+        assertCurve("standard", StandardEasing)
         assertCurve("flip", FlipEasing)
+        assertEquals(leaf("motion.formSlide.millis"), FORM_SLIDE_MILLIS.toDouble(), 0.0)
         assertEquals(leaf("motion.zeroDetent.catchDegrees"), ZERO_DETENT_CATCH_DEGREES.toDouble(), 0.0)
         assertEquals(leaf("motion.zeroDetent.releaseDegrees"), ZERO_DETENT_RELEASE_DEGREES.toDouble(), 0.0)
     }

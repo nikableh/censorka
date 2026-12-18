@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
@@ -14,8 +15,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
@@ -31,6 +35,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.roundToInt
 
 /** The straighten ruler turns only by a drag. A tap leaves the angle alone. */
 @RunWith(RobolectricTestRunner::class)
@@ -97,15 +102,33 @@ class StraightenDialTest {
         dial().performTouchInput { swipeRight(startX = width * 0.1f, endX = width * 0.3f) }
         compose.waitForIdle()
         assertTrue("Turned to $angle", angle > 25f && angle < 40f)
-        assertTrue(reported.all { it * 2 == (it * 2).toInt().toFloat() })
+        assertTrue(reported.all { it == (it * 10).roundToInt() / 10f })
     }
 
     @Test
     fun accessibilityCanSetTheAngle() {
         show()
-        dial().performSemanticsAction(SemanticsActions.SetProgress) { it(-2.3f) }
+        dial().performSemanticsAction(SemanticsActions.SetProgress) { it(-2.34f) }
         compose.waitForIdle()
-        assertEquals(-2.5f, angle)
+        assertEquals(-2.3f, angle)
+    }
+
+    @Test
+    fun aDragStepsByATenthOfADegree() {
+        show()
+        // 13 px past the slop are 1.3 degrees, which half degree steps would make 1.5
+        dial().performTouchInput { swipeRight(startX = centerX, endX = centerX + viewConfiguration.touchSlop + 13f) }
+        compose.waitForIdle()
+        assertEquals(21.3f, angle)
+    }
+
+    @Test
+    fun anArrowKeyTurnsATenthOfADegree() {
+        show()
+        dial().requestFocus()
+        dial().performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        assertEquals(20.1f, angle)
     }
 
     @Test
@@ -150,7 +173,7 @@ class StraightenDialTest {
             up()
         }
         compose.waitForIdle()
-        assertEquals(1.5f, angle)
+        assertEquals(1.7f, angle)
     }
 
     @Test
