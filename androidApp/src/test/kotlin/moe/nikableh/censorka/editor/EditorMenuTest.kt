@@ -5,11 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Brush
@@ -38,6 +44,31 @@ class EditorMenuTest {
 
     @Test
     fun theRulerMenuPopupLeavesRoomForItsShadow() {
+        openRulerMenu()
+        val first = compose.onNodeWithText(text(R.string.ruler_type_angle)).fetchSemanticsNode()
+        val last = compose.onNodeWithText(text(R.string.ruler_reset)).fetchSemanticsNode()
+        val popup = first.root().boundsInRoot
+        val inset = with(compose.density) { (OneOffSizes.menuShadowRoom + Spacing.s8).toPx() } - 1f
+        val gaps =
+            listOf(
+                first.boundsInRoot.left - popup.left,
+                first.boundsInRoot.top - popup.top,
+                popup.right - last.boundsInRoot.right,
+                popup.bottom - last.boundsInRoot.bottom,
+            )
+        assertTrue("$gaps from the popup's edges, want at least $inset", gaps.all { it >= inset })
+    }
+
+    @Test
+    fun aPressInTheRoomClosesTheMenu() {
+        openRulerMenu()
+        val typeAngle = text(R.string.ruler_type_angle)
+        compose.onNode(isRoot() and hasAnyDescendant(hasText(typeAngle))).performTouchInput { click(Offset(2f, 2f)) }
+        compose.waitForIdle()
+        compose.onNodeWithText(typeAngle).assertDoesNotExist()
+    }
+
+    private fun openRulerMenu() {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -54,19 +85,6 @@ class EditorMenuTest {
         }
         compose.onNodeWithContentDescription(text(R.string.ruler_actions)).performClick()
         compose.waitForIdle()
-
-        val first = compose.onNodeWithText(text(R.string.ruler_type_angle)).fetchSemanticsNode()
-        val last = compose.onNodeWithText(text(R.string.ruler_reset)).fetchSemanticsNode()
-        val popup = first.root().boundsInRoot
-        val inset = with(compose.density) { (OneOffSizes.menuShadowRoom + Spacing.s8).toPx() } - 1f
-        val gaps =
-            listOf(
-                first.boundsInRoot.left - popup.left,
-                first.boundsInRoot.top - popup.top,
-                popup.right - last.boundsInRoot.right,
-                popup.bottom - last.boundsInRoot.bottom,
-            )
-        assertTrue("$gaps from the popup's edges, want at least $inset", gaps.all { it >= inset })
     }
 
     private fun SemanticsNode.root(): SemanticsNode = parent?.root() ?: this
