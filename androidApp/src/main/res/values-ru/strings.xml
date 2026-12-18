@@ -160,6 +160,7 @@
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
+    <string name="reason_grow_step_invalid">Введите целое число от 1 до 999</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
@@ -261,6 +262,9 @@
     <string name="adjust_down">Сдвинуть вниз на 1 пиксель</string>
     <string name="adjust_right">Сдвинуть вправо на 1 пиксель</string>
     <string name="adjust_grow_or_shrink">Увеличить или уменьшить</string>
+    <string name="grow_step_title">Шаг увеличения или уменьшения</string>
+    <string name="grow_step_field">Шаг</string>
+    <string name="grow_step_supporting">Пикселей за нажатие, от 1 до 999</string>
     <string name="adjust_width">Ш</string>
     <string name="adjust_height">В</string>
     <string name="preview_opacity">Прозрачность в редакторе</string>
@@ -295,6 +299,12 @@
         <item quantity="few">Уменьшить на %1$d пикселя</item>
         <item quantity="many">Уменьшить на %1$d пикселей</item>
         <item quantity="other">Уменьшить на %1$d пикселя</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Шаг увеличения или уменьшения: %1$d пиксель, изменить</item>
+        <item quantity="few">Шаг увеличения или уменьшения: %1$d пикселя, изменить</item>
+        <item quantity="many">Шаг увеличения или уменьшения: %1$d пикселей, изменить</item>
+        <item quantity="other">Шаг увеличения или уменьшения: %1$d пикселя, изменить</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Выбран %1$d</item>

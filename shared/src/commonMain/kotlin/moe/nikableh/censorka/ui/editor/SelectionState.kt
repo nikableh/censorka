@@ -46,6 +46,8 @@ data class LayerSelection(
     val delete: Availability,
     val grow: Availability,
     val shrink: Availability,
+    /** Image pixels [grow] and [shrink] move each side by. Typed in the grow step dialog for the open image only. */
+    val growStep: Int = DEFAULT_GROW_STEP,
     /** The adjust panel of frame 19 is open above the options row. */
     val adjustOpen: Boolean = false,
     /** The layer as it is now, for the name, style and preview opacity frames 10 and 19 draw. */
@@ -57,8 +59,11 @@ data class LayerSelection(
     val box: Rect? = null,
 ) {
     companion object {
-        /** Frame 19's stepper grows or shrinks by this many image pixels. */
-        const val GROW_STEP: Float = 2f
+        /** Frame 19's stepper grows or shrinks by this many image pixels until the grow step dialog sets another. */
+        const val DEFAULT_GROW_STEP: Int = 2
+
+        /** The steps the grow step dialog takes, in whole image pixels. */
+        val GROW_STEPS: IntRange = 1..999
 
         /** A nudge moves by 1 image pixel per tap and by this many on long press. */
         const val LONG_NUDGE: Float = 10f

@@ -625,11 +625,16 @@ class EditorViewModel(
         }
     }
 
-    /** Grows the selected layer by [LayerSelection.GROW_STEP] image pixels, or as far as it safely goes. */
-    fun onLayerGrowClicked() = growSelected(LayerSelection.GROW_STEP)
+    /** Grows the selected layer by [LayerSelection.growStep] image pixels, or as far as it safely goes. */
+    fun onLayerGrowClicked() = growSelected(controls.value.growStep.toFloat())
 
-    /** Shrinks the selected layer by [LayerSelection.GROW_STEP], stopping at the 1 pixel floor. */
-    fun onLayerShrinkClicked() = growSelected(-LayerSelection.GROW_STEP)
+    /** Shrinks the selected layer by [LayerSelection.growStep], stopping at the 1 pixel floor. */
+    fun onLayerShrinkClicked() = growSelected(-controls.value.growStep.toFloat())
+
+    /** The step between Shrink and Grow opens a dialog to type another. It changes the open image only. */
+    fun onGrowStepClicked() {
+        controls.update { it.copy(dialog = EditorDialog.GrowStep(it.growStep.toString(), Availability.Available)) }
+    }
 
     /** The copy goes just above the layer. When the layer was selected on the image, the copy is selected instead. */
     fun onLayerDuplicateClicked(id: LayerId) {
@@ -875,6 +880,12 @@ class EditorViewModel(
                 if (!dialog.confirm.isAvailable) return
                 val angle = dialog.text.trim().toInt()
                 controls.update { it.copy(dialog = null, ruler = it.ruler.copy(angleDegrees = angle.toFloat())) }
+            }
+
+            is EditorDialog.GrowStep -> {
+                if (!dialog.confirm.isAvailable) return
+                val step = dialog.text.trim().toInt()
+                controls.update { it.copy(dialog = null, growStep = step) }
             }
 
             is EditorDialog.RenameLayer -> {
@@ -1414,8 +1425,9 @@ class EditorViewModel(
                         id = it.id,
                         edit = lockable,
                         delete = lockable,
-                        grow = reach(LayerSelection.GROW_STEP),
-                        shrink = reach(-LayerSelection.GROW_STEP),
+                        grow = reach(growStep.toFloat()),
+                        shrink = reach(-growStep.toFloat()),
+                        growStep = growStep,
                         adjustOpen = adjust,
                         layer = it,
                         box = it.shape.shownBounds(document.imageSize, document.transform),
@@ -1468,6 +1480,7 @@ class EditorViewModel(
         val combine: SelectionCombine = SelectionCombine.New,
         val selectedLayer: LayerId? = null,
         val adjustOpen: Boolean = false,
+        val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
         val checked: Set<LayerId> = emptySet(),
         val crop: CropState? = null,
         val pickingColour: Boolean = false,
@@ -1533,6 +1546,13 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
 
         is EditorDialog.RulerAngle -> {
             copy(text = text, confirm = availableIf(text.trim().toIntOrNull() in 0..359, UnavailableReason.RulerAngleInvalid))
+        }
+
+        is EditorDialog.GrowStep -> {
+            copy(
+                text = text,
+                confirm = availableIf(text.trim().toIntOrNull() in LayerSelection.GROW_STEPS, UnavailableReason.GrowStepInvalid),
+            )
         }
 
         is EditorDialog.RenameLayer -> {

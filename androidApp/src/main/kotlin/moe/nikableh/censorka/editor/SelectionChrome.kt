@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -317,6 +319,8 @@ data class LayerOptionsActions(
     val onNudge: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
+    /** The step between Shrink and Grow opens the grow step dialog. */
+    val onGrowStepClick: () -> Unit = {},
     /** The slider was released. */
     val onOpacityChange: (Float) -> Unit = {},
 )
@@ -564,18 +568,30 @@ private fun GrowStepper(
     selection: LayerSelection,
     actions: LayerOptionsActions,
 ) {
-    val step = LayerSelection.GROW_STEP.roundToInt()
+    val step = selection.growStep
+    val stepLabel = pluralStringResource(R.plurals.adjust_grow_step, step, step)
     Row(
         modifier = Modifier.height(Sizes.control).background(MaterialTheme.colorScheme.surfaceContainerHighest, CensorkaTheme.extras.chip),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepperKey(R.drawable.ic_remove, pluralStringResource(R.plurals.adjust_shrink, step, step), selection.shrink, actions.onShrinkClick)
-        Text(
-            text = stringResource(R.string.editor_pixels, step),
-            style = CensorkaTheme.extras.monoMedium,
-            modifier = Modifier.widthIn(min = Sizes.controlLarge),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        Box(
+            modifier =
+                Modifier
+                    .height(Sizes.control)
+                    .widthIn(min = Sizes.controlLarge)
+                    .clip(CensorkaTheme.extras.chip)
+                    .clickable(role = Role.Button, onClick = actions.onGrowStepClick)
+                    .semantics { contentDescription = stepLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.editor_pixels, step),
+                style = CensorkaTheme.extras.monoMedium,
+                modifier = Modifier.padding(horizontal = Spacing.s6).clearAndSetSemantics {},
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
         StepperKey(R.drawable.ic_add, pluralStringResource(R.plurals.adjust_grow, step, step), selection.grow, actions.onGrowClick)
     }
 }

@@ -159,6 +159,7 @@
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
+    <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
@@ -254,6 +255,9 @@
     <string name="adjust_down">Pomeri dole za 1 piksel</string>
     <string name="adjust_right">Pomeri desno za 1 piksel</string>
     <string name="adjust_grow_or_shrink">Povećaj ili smanji</string>
+    <string name="grow_step_title">Korak povećanja ili smanjenja</string>
+    <string name="grow_step_field">Korak</string>
+    <string name="grow_step_supporting">Piksela po dodiru, od 1 do 999</string>
     <string name="adjust_width">Š</string>
     <string name="adjust_height">V</string>
     <string name="preview_opacity">Providnost u uređivaču</string>
@@ -286,6 +290,11 @@
         <item quantity="one">Smanji za %1$d piksel</item>
         <item quantity="few">Smanji za %1$d piksela</item>
         <item quantity="other">Smanji za %1$d piksela</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Korak povećanja ili smanjenja: %1$d piksel, izmeni</item>
+        <item quantity="few">Korak povećanja ili smanjenja: %1$d piksela, izmeni</item>
+        <item quantity="other">Korak povećanja ili smanjenja: %1$d piksela, izmeni</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Izabran %1$d</item>

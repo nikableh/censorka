@@ -174,6 +174,7 @@ data class LayerActions(
     val onNudgeRepeat: (Point) -> Unit = {},
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
+    val onGrowStepClick: () -> Unit = {},
     val onDuplicateClick: (LayerId) -> Unit = {},
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
@@ -199,6 +200,7 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
         onNudge = onNudge,
         onGrowClick = onGrowClick,
         onShrinkClick = onShrinkClick,
+        onGrowStepClick = onGrowStepClick,
         onOpacityChange = { onOpacityChange(id, it) },
     )
 
@@ -1111,6 +1113,10 @@ private fun ReadyDialogs(
 
         is EditorDialog.RulerAngle -> {
             RulerAngleDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        is EditorDialog.GrowStep -> {
+            GrowStepDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
         is EditorDialog.RenameLayer -> {

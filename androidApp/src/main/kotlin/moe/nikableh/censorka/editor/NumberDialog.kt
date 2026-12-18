@@ -69,6 +69,29 @@ fun RulerAngleDialog(
     )
 }
 
+/** Typed from the step between Shrink and Grow in frame 19's adjust panel, for the open image only. */
+@Composable
+fun GrowStepDialog(
+    dialog: EditorDialog.GrowStep,
+    onTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NumberDialog(
+        dialog = dialog,
+        title = stringResource(R.string.grow_step_title),
+        field = stringResource(R.string.grow_step_field),
+        suffix = stringResource(R.string.grow_step_suffix),
+        supporting = stringResource(R.string.grow_step_supporting),
+        digits = GROW_STEP_DIGITS,
+        onTextChange = onTextChange,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
 /**
  * One whole number field with the number keyboard up, as frame 37 draws it. The ViewModel checks the text and says
  * why Set is unavailable, and the reason takes the [supporting] line's place.
@@ -161,3 +184,4 @@ internal fun DialogTextButton(
 }
 
 private const val ANGLE_DIGITS = 3
+private const val GROW_STEP_DIGITS = 3

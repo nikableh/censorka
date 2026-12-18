@@ -173,6 +173,7 @@
     <string name="reason_no_layers_checked">Check a layer first</string>
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
+    <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
@@ -265,6 +266,10 @@
     <string name="adjust_down">Move down 1 pixel</string>
     <string name="adjust_right">Move right 1 pixel</string>
     <string name="adjust_grow_or_shrink">Grow or shrink</string>
+    <string name="grow_step_title">Grow or shrink step</string>
+    <string name="grow_step_field">Step</string>
+    <string name="grow_step_suffix" translatable="false">px</string>
+    <string name="grow_step_supporting">Pixels per tap, 1 to 999</string>
     <string name="adjust_x" translatable="false">X</string>
     <string name="adjust_y" translatable="false">Y</string>
     <string name="adjust_width">W</string>
@@ -297,6 +302,10 @@
     <plurals name="adjust_shrink">
         <item quantity="one">Shrink by %1$d pixel</item>
         <item quantity="other">Shrink by %1$d pixels</item>
+    </plurals>
+    <plurals name="adjust_grow_step">
+        <item quantity="one">Grow or shrink step, %1$d pixel, edit</item>
+        <item quantity="other">Grow or shrink step, %1$d pixels, edit</item>
     </plurals>
     <plurals name="layers_selected">
         <item quantity="one">%1$d selected</item>

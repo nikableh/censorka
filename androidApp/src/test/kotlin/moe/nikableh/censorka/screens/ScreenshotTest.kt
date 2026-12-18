@@ -442,6 +442,20 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorGrowStep() =
+        shoot("editor_grow_step", {
+            val document = EditorFixtures.fiveLayers.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.fiveLayers,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true),
+                    dialog = EditorDialog.GrowStep(text = "12", confirm = Availability.Available),
+                ),
+            )
+        })
+
+    @Test
     fun editorLayers() =
         shoot("editor_layers", {
             val document = EditorFixtures.fiveLayers.document

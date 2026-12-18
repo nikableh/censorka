@@ -125,6 +125,12 @@ sealed interface EditorDialog {
         override val confirm: Availability,
     ) : TextDialog
 
+    /** Opened from the step between Shrink and Grow in frame 19's adjust panel. */
+    data class GrowStep(
+        override val text: String,
+        override val confirm: Availability,
+    ) : TextDialog
+
     /** Frame 39. An empty name puts the default name back. A name past [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] is refused. */
     data class RenameLayer(
         val layerId: LayerId,
