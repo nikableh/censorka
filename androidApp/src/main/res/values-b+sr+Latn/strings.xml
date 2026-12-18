@@ -72,14 +72,12 @@
     <string name="editor_undo">Opozovi</string>
     <string name="editor_redo">Ponovi</string>
     <string name="editor_original">Original</string>
-    <string name="editor_view_hint">Prevucite da pomerite, držite da vidite original</string>
+    <string name="editor_original_shown">Prikazan original</string>
     <string name="editor_pointer_hint">Dodirnite sloj da ga izaberete</string>
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
     <string name="editor_snap">Privlačenje</string>
-    <string name="editor_snap_layers">Slojevi</string>
-    <string name="editor_snap_options">Opcije privlačenja</string>
     <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_brush">Četkica</string>
     <string name="editor_tool_select">Izbor</string>

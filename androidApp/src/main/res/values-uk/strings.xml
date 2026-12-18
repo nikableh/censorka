@@ -73,14 +73,12 @@
     <string name="editor_undo">Скасувати</string>
     <string name="editor_redo">Повторити</string>
     <string name="editor_original">Оригінал</string>
-    <string name="editor_view_hint">Перетягніть, щоб зсунути, утримуйте, щоб побачити оригінал</string>
+    <string name="editor_original_shown">Показано оригінал</string>
     <string name="editor_pointer_hint">Торкніться шару, щоб вибрати його</string>
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
     <string name="editor_snap">Прив\'язка</string>
-    <string name="editor_snap_layers">Шари</string>
-    <string name="editor_snap_options">Налаштування прив\'язки</string>
     <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_brush">Пензель</string>
     <string name="editor_tool_select">Виділення</string>

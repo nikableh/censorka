@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipState
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -79,19 +82,47 @@ import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
-/** A row of options above the toolbar that scrolls sideways when a long language does not fit. */
+/**
+ * A row of options above the toolbar that scrolls sideways when a long language does not fit. An [end] control stays
+ * at the right end outside the scroll, so a long row stops short of it instead of running under it.
+ */
 @Composable
 fun OptionsRow(
     modifier: Modifier = Modifier,
     gap: Dp = Spacing.s8,
+    end: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    OptionsPlace(modifier, end) { padding ->
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Layout.screenMargin),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) { content() }
+    }
+}
+
+/**
+ * The options row's place: [content] centred in the room left of [end], given the screen margins as its padding so a
+ * scrolling row can run to the edge.
+ */
+@Composable
+fun OptionsPlace(
+    modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = if (end != null) Layout.screenMargin else Spacing.s0),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            content(PaddingValues(start = Layout.screenMargin, end = if (end != null) Spacing.s0 else Layout.screenMargin))
+        }
+        if (end != null) {
+            Spacer(Modifier.width(Spacing.s8))
+            end()
+        }
     }
 }
 
@@ -105,8 +136,9 @@ fun SelectShapeRow(
     squareForms: Set<SelectionShape>,
     onSelect: (SelectionShape) -> Unit,
     modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
 ) {
-    OptionsRow(modifier) { ShapeSegments(shape, squareForms, onSelect) }
+    OptionsRow(modifier, end = end) { ShapeSegments(shape, squareForms, onSelect) }
 }
 
 @Composable
@@ -202,7 +234,7 @@ private fun segmentShape(
     }
 }
 
-/** A plain tooltip below its anchor that shows an unavailable control's reason, as frame 2 draws on Redo. */
+/** A plain tooltip above its anchor that shows an unavailable control's reason, as frame 2 draws on Redo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReasonTooltip(
@@ -212,6 +244,20 @@ fun ReasonTooltip(
 ) {
     val tooltip = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
+    ReasonTooltipBox(reason, tooltip, modifier) {
+        Box(Modifier.reasonOnHover(tooltip, reason != null)) { content { scope.launch { tooltip.show() } } }
+    }
+}
+
+/** The tooltip of [ReasonTooltip], centred above [content] and shown through [state]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReasonTooltipBox(
+    reason: String?,
+    state: TooltipState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above, Spacing.s6),
         tooltip = {
@@ -223,10 +269,11 @@ fun ReasonTooltip(
                 ) { Text(text = reason, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        state = tooltip,
+        state = state,
         modifier = modifier,
         enableUserInput = false,
-    ) { Box(Modifier.reasonOnHover(tooltip, reason != null)) { content { scope.launch { tooltip.show() } } } }
+        content = content,
+    )
 }
 
 /** What the layer row and the adjust panel call. */
@@ -248,8 +295,10 @@ data class LayerOptionsActions(
 
 /**
  * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, duplicate, hide and delete.
- * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it over the name.
+ * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it centred over
+ * the row.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LayerOptionsRow(
     selection: LayerSelection,
@@ -257,17 +306,23 @@ fun LayerOptionsRow(
     modifier: Modifier = Modifier,
     lockedDrag: Boolean = false,
     onLockedDragShow: () -> Unit = {},
+    end: (@Composable () -> Unit)? = null,
 ) {
     val layer = selection.layer ?: return
-    OptionsRow(modifier, gap = Spacing.s2) {
-        ReasonTooltip((selection.edit as? Availability.Unavailable)?.reason?.text()) { showReason ->
-            val currentOnShown by rememberUpdatedState(onLockedDragShow)
-            LaunchedEffect(lockedDrag) {
-                if (lockedDrag) {
-                    showReason()
-                    currentOnShown()
-                }
-            }
+    val lockReason = (selection.edit as? Availability.Unavailable)?.reason?.text()
+    val tooltip = rememberTooltipState(isPersistent = false)
+    val scope = rememberCoroutineScope()
+    val currentOnShown by rememberUpdatedState(onLockedDragShow)
+    LaunchedEffect(lockedDrag) {
+        if (lockedDrag) {
+            // Outside this effect, which restarts once the drag is marked shown
+            scope.launch { tooltip.show() }
+            currentOnShown()
+        }
+    }
+    // Anchored to the whole row, so the reason sits over its middle and not clamped to the screen edge over the pill
+    ReasonTooltipBox(lockReason, tooltip, modifier) {
+        OptionsRow(gap = Spacing.s2, end = end) {
             Column(
                 modifier =
                     Modifier
@@ -275,6 +330,7 @@ fun LayerOptionsRow(
                         .widthIn(max = OneOffSizes.layerPillMaxWidth)
                         .heightIn(min = Sizes.control)
                         .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
+                        .reasonOnHover(tooltip, lockReason != null)
                         .padding(horizontal = Spacing.s14),
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -294,21 +350,31 @@ fun LayerOptionsRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            RowIconButton(
+                R.drawable.ic_drop,
+                stringResource(R.string.layer_change_style),
+                actions.onStyleClick,
+                availability = selection.edit,
+            )
+            RowIconButton(
+                R.drawable.ic_adjust,
+                stringResource(R.string.layer_adjust),
+                actions.onAdjustClick,
+                pressed = selection.adjustOpen,
+            )
+            RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
+            if (layer.hidden) {
+                RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)
+            } else {
+                RowIconButton(R.drawable.ic_visibility, stringResource(R.string.layer_hide), actions.onHiddenToggle)
+            }
+            RowIconButton(
+                R.drawable.ic_delete,
+                stringResource(R.string.layer_delete),
+                actions.onDeleteClick,
+                availability = selection.delete,
+            )
         }
-        RowIconButton(R.drawable.ic_drop, stringResource(R.string.layer_change_style), actions.onStyleClick, availability = selection.edit)
-        RowIconButton(
-            R.drawable.ic_adjust,
-            stringResource(R.string.layer_adjust),
-            actions.onAdjustClick,
-            pressed = selection.adjustOpen,
-        )
-        RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
-        if (layer.hidden) {
-            RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)
-        } else {
-            RowIconButton(R.drawable.ic_visibility, stringResource(R.string.layer_hide), actions.onHiddenToggle)
-        }
-        RowIconButton(R.drawable.ic_delete, stringResource(R.string.layer_delete), actions.onDeleteClick, availability = selection.delete)
     }
 }
 

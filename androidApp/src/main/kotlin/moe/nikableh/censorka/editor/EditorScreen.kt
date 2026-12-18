@@ -312,9 +312,10 @@ private data class WideChrome(
 
 /**
  * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws an area with Select, moves a
- * selected layer, aims the eyedropper or measures match angle, or with no tool pans and holds to compare. Two move the
- * view or turn the ruler. Only the pointer selects a layer, by a tap. [comparing] is the
- * hold, which shows the original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply or Cancel.
+ * selected layer, aims the eyedropper or measures match angle, or with no tool pans. Two move the view or turn the
+ * ruler. Only the pointer selects a layer, by a tap. [comparing] is the Original button or Space held, which shows the
+ * original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply
+ * or Cancel.
  * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
@@ -627,7 +628,6 @@ private fun ReadyCanvas(
         brush = state.brush,
         livePaint = paints.live,
         onStrokeDraw = actions.onStrokeDrawn,
-        onHold = actions.onCompareChange,
         onAimLift = { toolState.pendingPick = it },
         rulerState = rulerState,
         ruler = rulerFrame,
@@ -1277,6 +1277,13 @@ private fun ReadyChrome(
                         review != null -> TemplateReviewStrip(review, actions.templates, strip)
                         offer != null -> TemplateOfferStrip(offer, actions.templates, strip)
                     }
+                    // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
+                    val rulerButton: (@Composable () -> Unit)? =
+                        if (ruler.isOn && !ruler.matchingAngle) {
+                            { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+                        } else {
+                            null
+                        }
                     when {
                         layer != null && layerActions != null -> {
                             LayerOptionsRow(
@@ -1284,26 +1291,28 @@ private fun ReadyChrome(
                                 actions = layerActions,
                                 lockedDrag = editState.lockedDrag,
                                 onLockedDragShow = { editState.lockedDrag = false },
+                                end = rulerButton,
                             )
                         }
 
                         state.tool == EditorTool.Select -> {
-                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect)
+                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
                         }
 
-                        state.tool == EditorTool.None || state.tool == EditorTool.Pointer -> {
-                            if (!comparing) {
-                                ViewHint(Modifier.padding(horizontal = Layout.screenMargin), pointer = state.tool == EditorTool.Pointer)
-                            }
+                        state.tool == EditorTool.Pointer -> {
+                            OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
+                        }
+
+                        // The row stays while compare is held, since the finger holding it is on its button
+                        state.tool == EditorTool.None -> {
+                            OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
                         }
 
                         else -> {
                             BrushOptionsRow(
                                 snapToLayers = state.snapToLayers,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
-                                modifier = Modifier.fillMaxWidth(),
-                                ruler = if (ruler.isOn) RulerOptions(ruler.activeSnapStep, ruler.matchingAngle) else null,
-                                rulerActions = actions.ruler,
+                                end = rulerButton,
                             )
                         }
                     }

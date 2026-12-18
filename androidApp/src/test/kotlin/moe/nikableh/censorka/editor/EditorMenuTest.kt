@@ -44,7 +44,7 @@ class EditorMenuTest {
     fun theRulerMenuPopupLeavesRoomForItsShadow() {
         openRulerMenu()
         val first = compose.onNodeWithText(text(R.string.ruler_type_angle)).fetchSemanticsNode()
-        val last = compose.onNodeWithText(text(R.string.ruler_reset)).fetchSemanticsNode()
+        val last = compose.onNodeWithText(text(R.string.editor_snap_step)).fetchSemanticsNode()
         val popup = first.root().boundsInRoot
         val inset = with(compose.density) { (OneOffSizes.menuShadowRoom + Spacing.s8).toPx() } - 1f
         val gaps =
@@ -70,11 +70,7 @@ class EditorMenuTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    BrushOptionsRow(
-                        snapToLayers = false,
-                        onSnapToLayersClick = {},
-                        ruler = RulerOptions(snapStep = null),
-                    )
+                    RulerMenuButton(snapStep = null, actions = RulerActions())
                 }
             }
         }

@@ -34,7 +34,7 @@ Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` s
 | onSurfaceMuted | #5F6257 | #9DA093 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #A9AC9F | #6F7267 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #75786C | #8F9285 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
-| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline |  |
+| outlineVariant | #C5C8B9 | #45483D | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
 | primary | #3F6200 | #BDEA5F | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
@@ -168,9 +168,9 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 
 | Icon token | dp | Use |
 |---|---|---|
-| xsmall | 18 | Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
+| xsmall | 18 | Chevron on the ruler menu's Step row, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
 | small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards |
-| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps |
+| medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the ruler menu's steps |
 | large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
 
 Icons are Material Symbols Outlined at weight 400, grade 0, optical size 24 and fill 0, drawn on their 960 grid. Only the Snap magnet is still a traced 2 dp stroke, because Material Symbols has no magnet.

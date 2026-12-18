@@ -3,9 +3,10 @@ package moe.nikableh.censorka.editor
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -44,7 +45,8 @@ class ComparePillTest {
         }
         val context = ApplicationProvider.getApplicationContext<Context>()
         return compose.onNodeWithContentDescription(context.getString(R.string.editor_reset_view)).getUnclippedBoundsInRoot() to
-            compose.onNodeWithText(context.getString(R.string.editor_original)).getUnclippedBoundsInRoot()
+            // The Original button in the options row has the same word
+            compose.onNode(hasText(context.getString(R.string.editor_original)) and !hasClickAction()).getUnclippedBoundsInRoot()
     }
 
     private fun assertOneLine(
