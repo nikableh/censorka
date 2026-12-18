@@ -356,8 +356,7 @@
     </plurals>
     <string name="export_review">Прегледај</string>
     <string name="export_saves_as">Чува се као</string>
-    <string name="export_one_layer">Један спојени слој</string>
-    <string name="export_opaque">Прекривено се чува потпуно непровидно</string>
+    <string name="export_file_detail">Један спојени слој, прекривено потпуно непровидно</string>
     <string name="export_format">Формат</string>
     <string name="export_quality">Квалитет</string>
     <string name="export_quality_label">Квалитет %1$s</string>
@@ -371,9 +370,31 @@
     <string name="export_removed_credentials">Акредитиви садржаја</string>
     <string name="export_removed_file_name">Оригинални назив датотеке</string>
     <string name="export_removed_hdr">HDR мапа појачања и подаци о дубини</string>
+    <string name="export_removed_summary_location">Локација</string>
+    <string name="export_removed_summary_camera">камера</string>
+    <string name="export_removed_summary_dates">датуми</string>
+    <plurals name="export_removed_summary">
+        <item quantity="one">%1$s и још %2$d</item>
+        <item quantity="few">%1$s и још %2$d</item>
+        <item quantity="other">%1$s и још %2$d</item>
+    </plurals>
+    <string name="state_expanded">Проширено</string>
+    <string name="state_collapsed">Скупљено</string>
     <string name="export_srgb">Профил боја постаје sRGB</string>
     <string name="export_save_copy">Сачувај копију</string>
     <string name="export_share">Дели</string>
     <string name="export_copy">Копирај у привремену меморију</string>
     <string name="export_clip_label">Прекривена слика</string>
+    <string name="export_preview_row">Преглед преко целог екрана</string>
+    <string name="export_thumbnail_label">Преглед извезене слике</string>
+    <string name="preview_result">Резултат</string>
+    <string name="preview_result_detail">%1$d × %2$d px, како га „Сачувај копију“ записује</string>
+    <string name="preview_result_pending">Како га „Сачувај копију“ записује</string>
+    <string name="preview_original_detail">Оригинал, не оно што се чува</string>
+    <string name="preview_encoding">Кодира се датотека</string>
+    <string name="preview_preparing_original">Припрема се оригинал</string>
+    <string name="preview_failed">Преглед није направљен.</string>
+    <string name="preview_unreadable">Преглед није отворен.</string>
+    <string name="preview_hide_controls">Сакриј контроле</string>
+    <string name="preview_show_controls">Прикажи контроле</string>
 </resources>

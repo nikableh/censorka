@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -13,10 +17,9 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.screens.EditorFixtures
+import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
-import moe.nikableh.censorka.ui.start.DraftPreview
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +44,8 @@ class ExportScreenTest {
         ExportActions(
             onSaveClick = { calls += "save" },
             onFormatSelect = { calls += "format:$it" },
+            onPreviewClick = { calls += "preview" },
+            onAlwaysRemovedToggle = { calls += "removed" },
         )
 
     private fun show(initial: ExportUiState.Ready) {
@@ -68,22 +73,41 @@ class ExportScreenTest {
     }
 
     @Test
+    fun thePreviewRowOpensThePreview() {
+        show(ready())
+        compose.onNodeWithText(text(R.string.export_preview_row)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("preview"), calls)
+    }
+
+    @Test
+    fun alwaysRemovedFoldsWithItsStateSaid() {
+        show(ready())
+        val title = compose.onNodeWithText(text(R.string.export_always_removed))
+        title.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.state_collapsed)))
+        title.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+        compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertDoesNotExist()
+        compose
+            .onNodeWithText(
+                context.resources.getQuantityString(R.plurals.export_removed_summary, 6, "Location, camera, dates", 6),
+            ).assertExists()
+        title.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("removed"), calls)
+
+        state = ExportFixtures.ready(alwaysRemovedOpen = true)
+        compose.waitForIdle()
+        title.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.state_expanded)))
+        title.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+        compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertExists()
+    }
+
+    @Test
     fun aRefusedSaveShowsItsReason() {
         show(ready(save = Availability.Unavailable(UnavailableReason.ExportRunning)))
         compose.onNodeWithText(text(R.string.export_save_copy)).assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.reason_export_running), substring = true).assertExists()
     }
 
-    private fun ready(save: Availability = Availability.Available) =
-        ExportUiState.Ready(
-            preview = DraftPreview(EditorFixtures.restoreDocument, "/draft/source"),
-            fileName = "image-7f3a.jpg",
-            hiddenLayerCount = 0,
-            reviewLayerCount = 0,
-            format = ExportFormat.Jpeg,
-            quality = 90,
-            save = save,
-            share = Availability.Available,
-            copy = Availability.Available,
-        )
+    private fun ready(save: Availability = Availability.Available) = ExportFixtures.ready(save = save)
 }

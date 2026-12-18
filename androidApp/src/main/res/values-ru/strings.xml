@@ -371,8 +371,7 @@
     </plurals>
     <string name="export_review">Проверить</string>
     <string name="export_saves_as">Сохранится как</string>
-    <string name="export_one_layer">Один сведённый слой</string>
-    <string name="export_opaque">Цензура сохраняется полностью непрозрачной</string>
+    <string name="export_file_detail">Один сведённый слой, цензура полностью непрозрачна</string>
     <string name="export_format">Формат</string>
     <string name="export_quality">Качество</string>
     <string name="export_quality_label">Качество %1$s</string>
@@ -386,9 +385,32 @@
     <string name="export_removed_credentials">Учётные данные контента</string>
     <string name="export_removed_file_name">Исходное имя файла</string>
     <string name="export_removed_hdr">Карта усиления HDR и данные глубины</string>
+    <string name="export_removed_summary_location">Местоположение</string>
+    <string name="export_removed_summary_camera">камера</string>
+    <string name="export_removed_summary_dates">даты</string>
+    <plurals name="export_removed_summary">
+        <item quantity="one">%1$s и ещё %2$d</item>
+        <item quantity="few">%1$s и ещё %2$d</item>
+        <item quantity="many">%1$s и ещё %2$d</item>
+        <item quantity="other">%1$s и ещё %2$d</item>
+    </plurals>
+    <string name="state_expanded">Развёрнуто</string>
+    <string name="state_collapsed">Свёрнуто</string>
     <string name="export_srgb">Цветовой профиль становится sRGB</string>
     <string name="export_save_copy">Сохранить копию</string>
     <string name="export_share">Поделиться</string>
     <string name="export_copy">Копировать в буфер обмена</string>
     <string name="export_clip_label">Изображение с цензурой</string>
+    <string name="export_preview_row">Предпросмотр на весь экран</string>
+    <string name="export_thumbnail_label">Предпросмотр экспортируемого изображения</string>
+    <string name="preview_result">Результат</string>
+    <string name="preview_result_detail">%1$d × %2$d пикс., как запишет «Сохранить копию»</string>
+    <string name="preview_result_pending">Как запишет «Сохранить копию»</string>
+    <string name="preview_original_detail">Оригинал, сохранится не он</string>
+    <string name="preview_encoding">Кодирование файла</string>
+    <string name="preview_preparing_original">Подготовка оригинала</string>
+    <string name="preview_failed">Не удалось сделать предпросмотр.</string>
+    <string name="preview_unreadable">Не удалось открыть предпросмотр.</string>
+    <string name="preview_hide_controls">Скрыть элементы управления</string>
+    <string name="preview_show_controls">Показать элементы управления</string>
 </resources>

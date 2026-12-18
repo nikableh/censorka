@@ -65,11 +65,13 @@ The same in both themes, because the photo under them does not change with the t
 | inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
 | inkSoft | rgba(18,20,14,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
 | mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
-| pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
+| pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing and in the export preview, eyedropper readout |
 | paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
+| backdrop | #000000 | DraftExportViewer | Behind the image in the export preview |
+| shade | rgba(0,0,0,0.6) | DraftExportViewer | Top of the export preview's shade, fading to clear below its file name |
 <!-- overlay:end -->
 
 ### State layers
@@ -291,7 +293,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
 | templateThumbnail | width: 40; height: 52; shape: `shape.small` |
-| exportThumbnail | width: 64; height: 86; shape: `shape.small` |
+| exportThumbnail | width: 72; height: 96; shape: `shape.small` |
 | bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Always removed list on Export |
 <!-- components:end -->
 

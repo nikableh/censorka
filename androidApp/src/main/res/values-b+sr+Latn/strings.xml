@@ -356,8 +356,7 @@
     </plurals>
     <string name="export_review">Pregledaj</string>
     <string name="export_saves_as">Čuva se kao</string>
-    <string name="export_one_layer">Jedan spojeni sloj</string>
-    <string name="export_opaque">Prekriveno se čuva potpuno neprovidno</string>
+    <string name="export_file_detail">Jedan spojeni sloj, prekriveno potpuno neprovidno</string>
     <string name="export_format">Format</string>
     <string name="export_quality">Kvalitet</string>
     <string name="export_quality_label">Kvalitet %1$s</string>
@@ -371,9 +370,31 @@
     <string name="export_removed_credentials">Akreditivi sadržaja</string>
     <string name="export_removed_file_name">Originalni naziv datoteke</string>
     <string name="export_removed_hdr">HDR mapa pojačanja i podaci o dubini</string>
+    <string name="export_removed_summary_location">Lokacija</string>
+    <string name="export_removed_summary_camera">kamera</string>
+    <string name="export_removed_summary_dates">datumi</string>
+    <plurals name="export_removed_summary">
+        <item quantity="one">%1$s i još %2$d</item>
+        <item quantity="few">%1$s i još %2$d</item>
+        <item quantity="other">%1$s i još %2$d</item>
+    </plurals>
+    <string name="state_expanded">Prošireno</string>
+    <string name="state_collapsed">Skupljeno</string>
     <string name="export_srgb">Profil boja postaje sRGB</string>
     <string name="export_save_copy">Sačuvaj kopiju</string>
     <string name="export_share">Deli</string>
     <string name="export_copy">Kopiraj u privremenu memoriju</string>
     <string name="export_clip_label">Prekrivena slika</string>
+    <string name="export_preview_row">Pregled preko celog ekrana</string>
+    <string name="export_thumbnail_label">Pregled izvezene slike</string>
+    <string name="preview_result">Rezultat</string>
+    <string name="preview_result_detail">%1$d × %2$d px, kako ga „Sačuvaj kopiju“ zapisuje</string>
+    <string name="preview_result_pending">Kako ga „Sačuvaj kopiju“ zapisuje</string>
+    <string name="preview_original_detail">Original, ne ono što se čuva</string>
+    <string name="preview_encoding">Kodira se datoteka</string>
+    <string name="preview_preparing_original">Priprema se original</string>
+    <string name="preview_failed">Pregled nije napravljen.</string>
+    <string name="preview_unreadable">Pregled nije otvoren.</string>
+    <string name="preview_hide_controls">Sakrij kontrole</string>
+    <string name="preview_show_controls">Prikaži kontrole</string>
 </resources>

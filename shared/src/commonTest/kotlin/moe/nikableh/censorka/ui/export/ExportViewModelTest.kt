@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftCodec
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
@@ -99,6 +100,7 @@ class ExportViewModelTest {
     private suspend fun TestScope.export(
         source: SourceInfo = jpeg,
         settings: Settings = Settings(),
+        settingsStore: FakeSettingsRepository = FakeSettingsRepository(settings),
         draft: Draft = Draft(source, history(), hasUnexportedChanges = true),
         given: FakeDraftRepository? = null,
         saver: FakePhotoSaver = FakePhotoSaver(),
@@ -114,9 +116,8 @@ class ExportViewModelTest {
             ExportViewModel(
                 drafts,
                 autosaver,
-                FakeSettingsRepository(settings),
-                flattener,
-                encoder,
+                settingsStore,
+                ExportEncoding(drafts, flattener, encoder, cache),
                 saver,
                 cache,
                 appScope,
@@ -176,6 +177,24 @@ class ExportViewModelTest {
             export.viewModel.onOpenSavedHandled(opened = false)
             advanceUntilIdle()
             assertEquals(UserMessage(MessageKey.NothingToOpen), export.ready().userMessage, "No viewer is said, not swallowed")
+        }
+
+    @Test
+    fun alwaysRemovedStartsOpenOnlyTheFirstTimeAndToggles() =
+        runTest(dispatcher) {
+            val store = FakeSettingsRepository()
+            val first = export(settingsStore = store)
+            assertTrue(first.ready().alwaysRemovedOpen, "Open the first time Export opens")
+            assertTrue(store.state.value.alwaysRemovedSeen)
+            first.viewModel.onAlwaysRemovedToggled()
+            advanceUntilIdle()
+            assertFalse(first.ready().alwaysRemovedOpen)
+
+            val later = export(settingsStore = store)
+            assertFalse(later.ready().alwaysRemovedOpen, "Folded once seen")
+            later.viewModel.onAlwaysRemovedToggled()
+            advanceUntilIdle()
+            assertTrue(later.ready().alwaysRemovedOpen, "The user can open it any time")
         }
 
     @Test

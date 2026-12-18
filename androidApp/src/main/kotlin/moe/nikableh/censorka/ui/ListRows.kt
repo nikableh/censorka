@@ -39,8 +39,8 @@ import moe.nikableh.censorka.theme.Spacing
 /** Where a row sits in its group, which sets its corners. */
 enum class GroupPosition { Single, First, Middle, Last }
 
-private fun GroupPosition.shape(): Shape {
-    val outer = Radii.largeIncreased
+/** The corners of a row at this position. Settings rounds group ends by [Radii.largeIncreased], Export by its panels'. */
+fun GroupPosition.shape(outer: Dp = Radii.largeIncreased): Shape {
     val inner = Radii.extraSmall
     return when (this) {
         GroupPosition.Single -> RoundedCornerShape(outer)
@@ -82,6 +82,7 @@ fun ListSection(
 /**
  * A grouped list row: 56 dp with one line, 72 dp with a second line.
  * [interactionModifier] carries the click or toggle, so the whole row is one target.
+ * Export's rows round their group ends by [outerRadius] and lead with a heading in [titleStyle].
  */
 @Composable
 fun ListRow(
@@ -91,15 +92,19 @@ fun ListRow(
     interactionModifier: Modifier = Modifier,
     supporting: String? = null,
     supportingStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     @DrawableRes leadingIcon: Int? = null,
+    leadingTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    minHeight: Dp = if (supporting == null) Sizes.row else Sizes.rowTwoLine,
+    outerRadius: Dp = Radii.largeIncreased,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = if (supporting == null) Sizes.row else Sizes.rowTwoLine)
-                .clip(position.shape())
+                .heightIn(min = minHeight)
+                .clip(position.shape(outerRadius))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .then(interactionModifier)
                 .padding(horizontal = Spacing.s16, vertical = Spacing.s8),
@@ -110,14 +115,14 @@ fun ListRow(
             Icon(
                 painter = painterResource(leadingIcon),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = leadingTint,
                 modifier = Modifier.size(IconSizes.large),
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = titleStyle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (supporting != null) {

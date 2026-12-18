@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
 
-    private val version6 =
+    private val version7 =
         Settings(
             themeMode = ThemeMode.Light,
             defaultFormat = DefaultFormat.Png,
@@ -40,18 +40,19 @@ class SettingsStoreTest {
             lastColour = 0x1C2B3A,
             blurStrength = 0.25f,
             pixelateStrength = 0.5f,
+            alwaysRemovedSeen = true,
         )
 
     private suspend fun decode(text: String): Settings = SettingsSerializer.readFrom(Buffer().writeUtf8(text))
 
     @Test
-    fun version6RoundTrips() =
+    fun version7RoundTrips() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(version6, buffer)
+            SettingsSerializer.writeTo(version7, buffer)
             val text = buffer.readUtf8()
             assertTrue(""""lastColour": "#1C2B3A"""" in text, text)
-            assertEquals(version6, decode(text))
+            assertEquals(version7, decode(text))
             for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
                 val out = Buffer()
                 SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
@@ -62,10 +63,10 @@ class SettingsStoreTest {
     @Test
     fun olderVersionsAreNotRead() =
         runTest {
-            assertFailsWith<CorruptionException> { decode("""{"formatVersion":5,"themeMode":"dark"}""") }
+            assertFailsWith<CorruptionException> { decode("""{"formatVersion":6,"themeMode":"dark"}""") }
             val fileSystem = FakeFileSystem()
             fileSystem.createDirectories(path.parent!!)
-            fileSystem.write(path) { writeUtf8("""{"formatVersion":5,"themeMode":"dark"}""") }
+            fileSystem.write(path) { writeUtf8("""{"formatVersion":6,"themeMode":"dark"}""") }
             assertEquals(Settings(), repository(fileSystem, this).settings.first())
         }
 
@@ -75,7 +76,7 @@ class SettingsStoreTest {
             val settings =
                 decode(
                     """
-                    {"formatVersion":6,"themeMode":"dark",
+                    {"formatVersion":7,"themeMode":"dark",
                      "defaultStyle":{"type":"hologram"},
                      "defaultBrush":{"sizePercent":"wide"},
                      "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"],
@@ -97,7 +98,7 @@ class SettingsStoreTest {
         runTest {
             val settings =
                 decode(
-                    """{"formatVersion":6,"defaultStyle":{"type":"blur","strength":9},""" +
+                    """{"formatVersion":7,"defaultStyle":{"type":"blur","strength":9},""" +
                         """"defaultBrush":{"sizePercent":100000,"caps":"star"},"blurStrength":9,"pixelateStrength":-1}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
@@ -109,7 +110,7 @@ class SettingsStoreTest {
     @Test
     fun missingFieldsTakeDefaults() =
         runTest {
-            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":6,"themeMode":"light"}"""))
+            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":7,"themeMode":"light"}"""))
         }
 
     @Test
@@ -132,7 +133,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 6""" in text, text)
+            assertTrue(""""formatVersion": 7""" in text, text)
             assertEquals(Settings(loupe = false), decode(text))
         }
 
