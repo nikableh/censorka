@@ -141,11 +141,11 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 |---|---|
 | 0 |  |
 | 2 | Gap between segments and between grouped list items |
-| 4 | Gap between toolbar items and between rows in a sheet |
-| 6 | Editor top bar gap, options row gap for the layer row and crop ratios, slider gap, gap inside segments |
+| 4 | Gap between toolbar items, between rows in a sheet and between crop ratio chips, gap before the form dots |
+| 6 | Editor top bar gap, options row gap for the layer row, slider gap, gap inside segments |
 | 8 | Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size |
 | 10 | Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips |
-| 12 | Gap between a leading icon and text in banners and strips, between style cards |
+| 12 | Gap between a leading icon and text in banners and strips, between style cards, side padding of crop ratio chips |
 | 14 | Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon |
 | 16 | Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding |
 | 20 | Sheet side padding, snackbar sides, padding of text-only buttons, gap between sheet sections |
