@@ -564,10 +564,9 @@ private fun ReadyCanvas(
         }
     val screenScale = viewState.screenScale(fit)
     val brushWidth = state.brush.imageWidth(document.imageSize)
-    // The panel of a wide window leaves the canvas usable, and a mark left there would look like a layer
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     val previewAt =
-        if (brushPreviewArea != null && tool == CanvasTool.Brush && !toolState.drawing) {
+        if (brushPreviewArea != null && brushPreviewShows(tool, busy = toolState.drawing || editState.dragging || comparing)) {
             val shown = outputToScreen.map(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
             brushPreviewCentre(brushPreviewArea, shown, markSize = brushWidth * screenScale, margin = Spacing.s16.value * density)
         } else {

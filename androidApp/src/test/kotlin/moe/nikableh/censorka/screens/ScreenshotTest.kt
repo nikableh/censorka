@@ -176,6 +176,24 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorStyleNoTool() =
+        shoot("editor_style_no_tool", {
+            // A 100 px pixelate brush with no tool picked, as the user reported the mark missing
+            val brush = Brush(sizePercent = 100f * 100f / EditorFixtures.imageSize.width)
+            val style = RedactionStyle.Pixelate(0.2f)
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    tool = EditorTool.None,
+                    sheet = EditorSheet.Style,
+                    brush = brush,
+                    newLayerStyle = style,
+                    styleSheet = EditorFixtures.newLayersSheet(style, brush),
+                ),
+            )
+        })
+
+    @Test
     fun editorStyleColour() = shoot("editor_style_colour", { EditorContent(colourSheetState()) })
 
     @Test

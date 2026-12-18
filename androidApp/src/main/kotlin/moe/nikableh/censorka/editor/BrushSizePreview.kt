@@ -62,6 +62,21 @@ private fun DrawScope.drawOutline(
 }
 
 /**
+ * The preview shows with the brush, Select, the pointer or no tool picked, since the sheet sets the brush for whichever
+ * comes next. It hides while the eyedropper aims, during match angle and crop, and while the canvas is [busy] with a
+ * finger or with compare, since beside a wide window's panel it would cover what the finger does.
+ */
+internal fun brushPreviewShows(
+    tool: CanvasTool,
+    busy: Boolean,
+): Boolean =
+    !busy &&
+        when (tool) {
+            CanvasTool.Brush, CanvasTool.Select, CanvasTool.Pointer, CanvasTool.View -> true
+            CanvasTool.Eyedropper, CanvasTool.MatchAngle, CanvasTool.None -> false
+        }
+
+/**
  * Where the preview goes, on screen: the middle of the part of the [image] that shows inside [free], the space the
  * chrome and the sheet leave, or the middle of [free] when no part of the image shows there. A mark [markSize] wide and
  * [margin] more then moves as little as it takes to stay whole inside [free], over the image's edge if need be, since a
