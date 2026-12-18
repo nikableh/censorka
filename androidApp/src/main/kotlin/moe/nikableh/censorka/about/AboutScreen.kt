@@ -184,8 +184,8 @@ private fun AppIcon() {
 /** When about_icon.xml's page bounces back from its smallest pose, with the old scribble gone. */
 internal const val ICON_BOUNCE_MILLIS = 260L
 
-/** When about_icon.xml's new scribble is fully drawn. */
-internal const val ICON_DRAWN_MILLIS = 1120L
+/** When about_icon.xml's new scribble starts to draw. */
+internal const val ICON_DRAW_START_MILLIS = 740L
 
 // The drawable runs on the system's animator scale, so the beats follow it. At 0 it jumps to its end and there is no beat to feel.
 private suspend fun playIconBeats(haptics: HapticFeedback) {
@@ -193,7 +193,7 @@ private suspend fun playIconBeats(haptics: HapticFeedback) {
     if (scale == 0f) return
     delay((ICON_BOUNCE_MILLIS * scale).toLong())
     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-    delay(((ICON_DRAWN_MILLIS - ICON_BOUNCE_MILLIS) * scale).toLong())
+    delay(((ICON_DRAW_START_MILLIS - ICON_BOUNCE_MILLIS) * scale).toLong())
     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
 }
 

@@ -2,7 +2,7 @@ package moe.nikableh.censorka
 
 import moe.nikableh.censorka.AnimatedVectorTimeline.Companion.ANDROID
 import moe.nikableh.censorka.about.ICON_BOUNCE_MILLIS
-import moe.nikableh.censorka.about.ICON_DRAWN_MILLIS
+import moe.nikableh.censorka.about.ICON_DRAW_START_MILLIS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,9 +47,9 @@ class AboutIconTest {
 
     // The haptics are timed in code, so they drift off the motion when the drawable is retimed
     @Test
-    fun theHapticsLandOnTheBounceAndTheFinishedScribble() {
+    fun theHapticsLandOnTheBounceAndTheNewScribble() {
         assertEquals(page("scaleX").first().end, ICON_BOUNCE_MILLIS)
-        assertEquals(icon.steps.filter { it.target == "new_scribble" }.maxOf { it.end }, ICON_DRAWN_MILLIS)
+        assertEquals(icon.steps.filter { it.target == "new_scribble" }.minOf { it.start }, ICON_DRAW_START_MILLIS)
     }
 
     @Test
