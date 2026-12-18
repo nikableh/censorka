@@ -11,6 +11,15 @@
             <group
                 android:pivotX="54"
                 android:pivotY="54"
+                android:scaleX="0.8333"
+                android:scaleY="0.8333">
+                <clip-path android:pathData="M54,18a36,36 0 1 1 0,72a36,36 0 1 1 0,-72z" />
+                <path
+                    android:fillColor="@color/ic_launcher_background"
+                    android:pathData="M54,18a36,36 0 1 1 0,72a36,36 0 1 1 0,-72z" />
+            <group
+                android:pivotX="54"
+                android:pivotY="54"
                 android:rotation="-12">
                 <group
                     android:name="card"
@@ -43,6 +52,7 @@
                         android:fillColor="#000000"
                         android:pathData="M24,46h60v16h-60z" />
                 </group>
+            </group>
             </group>
         </vector>
     </aapt:attr>
