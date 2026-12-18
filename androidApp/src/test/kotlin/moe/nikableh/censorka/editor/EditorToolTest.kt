@@ -230,6 +230,15 @@ class EditorToolTest {
                     strokeWidth: Float,
                     previewScale: Float,
                 ): ImageBitmap? = null
+
+                override suspend fun brushPatch(
+                    redacted: ImageBitmap,
+                    style: RedactionStyle,
+                    strokeWidth: Float,
+                    previewScale: Float,
+                    area: PixelRect,
+                    screenStep: Float,
+                ): EffectPatch? = null
             }
         show({ state }, pixels) { rgb ->
             picked += rgb
@@ -264,6 +273,15 @@ class EditorToolTest {
                 strokeWidth: Float,
                 previewScale: Float,
             ): ImageBitmap? = null
+
+            override suspend fun brushPatch(
+                redacted: ImageBitmap,
+                style: RedactionStyle,
+                strokeWidth: Float,
+                previewScale: Float,
+                area: PixelRect,
+                screenStep: Float,
+            ): EffectPatch? = null
         }
 
     private companion object {

@@ -16,10 +16,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.render.PixelRect
 
 /** How a stroke in progress looks. [width] is in source pixels. */
 data class StrokeLook(
@@ -34,10 +36,15 @@ sealed interface StrokePaint {
         val color: Color,
     ) : StrokePaint
 
-    /** Blur or pixelate of the whole preview, in the output frame, shown only inside the stroke. */
+    /**
+     * Blur or pixelate of the preview, which is [frame] pixels over the output frame, shown only inside the stroke.
+     * [image] is stretched over [area] of it, which is the whole preview or a patch round the brush size preview.
+     */
     class Effect(
         val image: ImageBitmap,
         val pixelated: Boolean,
+        val frame: IntSize = IntSize(image.width, image.height),
+        val area: IntRect = IntRect(IntOffset.Zero, frame),
     ) : StrokePaint
 
     /** Blur or pixelate whose effect image is still being made. */
@@ -109,14 +116,28 @@ fun DrawScope.drawStroke(
         is StrokePaint.Effect -> {
             drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint()) }
             withTransform({ transform(sourceToScreen) }) { drawPath(path, Color.Black, style = style) }
-            drawOutputImage(
-                image = paint.image,
-                outputSize = outputSize,
-                outputToScreen = outputToScreen,
-                filterQuality = if (paint.pixelated) FilterQuality.None else FilterQuality.Low,
-                blendMode = BlendMode.SrcIn,
-            )
+            withTransform({
+                transform(outputToScreen)
+                scale(outputSize.width / paint.frame.width.toFloat(), outputSize.height / paint.frame.height.toFloat(), Offset.Zero)
+                clipRect(0f, 0f, paint.frame.width.toFloat(), paint.frame.height.toFloat())
+            }) {
+                drawImage(
+                    image = paint.image,
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(paint.image.width, paint.image.height),
+                    dstOffset = paint.area.topLeft,
+                    dstSize = paint.area.size,
+                    filterQuality = if (paint.pixelated) FilterQuality.None else FilterQuality.Low,
+                    blendMode = BlendMode.SrcIn,
+                )
+            }
             drawIntoCanvas { it.restore() }
         }
     }
 }
+
+/** A patch of a brush effect, [image] stretched over [area] of the preview, in its pixels. */
+class EffectPatch(
+    val image: ImageBitmap,
+    val area: PixelRect,
+)
