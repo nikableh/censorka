@@ -13,11 +13,14 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.data.export.ExportFailure
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.export.ExportActions
 import moe.nikableh.censorka.export.ExportScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.export.ExportUiState
+import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -30,7 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Export's frames 13, 26, 30 and 47, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
+/** Export's frames 13, 26, 30 and 47 and a copy that runs, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -90,6 +93,16 @@ class ExportScreenshotTest(
         shoot(
             "export_save_failed",
             ready(userMessage = UserMessage(MessageKey.SaveFailed, kind = MessageKind.Sticky, reason = ExportFailure.StorageFull)),
+            waitForMessage = true,
+        )
+
+    @Test
+    fun exportCopying() =
+        shoot(
+            "export_copying",
+            Availability.Unavailable(UnavailableReason.ExportRunning).let { running ->
+                ready().copy(save = running, share = running, copy = running, working = ExportWork.Copying)
+            },
             waitForMessage = true,
         )
 

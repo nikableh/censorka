@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,30 +43,38 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
-import moe.nikableh.censorka.editor.ReasonTooltip
 import moe.nikableh.censorka.editor.SegmentedRow
 import moe.nikableh.censorka.editor.SheetSlider
 import moe.nikableh.censorka.editor.ValueLabel
@@ -482,21 +492,36 @@ private fun RemovedItem(
 }
 
 /**
- * Save copy, then Share and Copy. One that cannot run draws greyed and shows its reason in a tooltip on tap, so the row
- * keeps its height while an export runs.
+ * Save copy, then Share and Copy. When they cannot run, they draw greyed and a toast above the row says why, so the row
+ * keeps its place while an export runs. The toast shows when the refusal starts and again on a tap on a greyed button.
  */
 @Composable
 private fun ExportActionRow(
     state: ExportUiState.Ready,
     actions: ExportActions,
 ) {
-    Column(
+    val refused =
+        listOf(state.save, state.share, state.copy).firstNotNullOfOrNull { (it as? Availability.Unavailable)?.reason }?.text()
+    // Each show restarts the timer, so a tap while the toast is up keeps it up for the full time
+    var shown by remember { mutableIntStateOf(0) }
+    var toastVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(refused != null) { if (refused != null) shown++ }
+    LaunchedEffect(shown, refused) {
+        toastVisible = refused != null && shown > 0
+        if (toastVisible) {
+            delay(TOAST_MILLIS)
+            toastVisible = false
+        }
+    }
+    val onRefusedClick: () -> Unit = { shown++ }
+    Box(
         modifier =
             Modifier
                 .pageWidth(WindowInsets.barsAndCutout)
                 .windowInsetsPadding(
                     WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
                 ).padding(horizontal = Layout.screenMargin),
+        contentAlignment = Alignment.TopCenter,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             SaveButton(
@@ -504,6 +529,7 @@ private fun ExportActionRow(
                 availability = state.save,
                 working = state.working == ExportWork.Saving,
                 onClick = actions.onSaveClick,
+                onRefusedClick = onRefusedClick,
                 modifier = Modifier.weight(1f),
             )
             SquareAction(
@@ -512,6 +538,7 @@ private fun ExportActionRow(
                 availability = state.share,
                 working = state.working == ExportWork.Sharing,
                 onClick = actions.onShareClick,
+                onRefusedClick = onRefusedClick,
             )
             SquareAction(
                 icon = R.drawable.ic_content_copy,
@@ -519,10 +546,45 @@ private fun ExportActionRow(
                 availability = state.copy,
                 working = state.working == ExportWork.Copying,
                 onClick = actions.onCopyClick,
+                onRefusedClick = onRefusedClick,
+            )
+        }
+        ReasonToast(text = refused, visible = toastVisible, modifier = Modifier.aboveAnchor(Spacing.s12))
+    }
+}
+
+/** A toast in the platform's look, drawn by the screen so it can sit above the actions instead of over them. */
+@Composable
+private fun ReasonToast(
+    text: String?,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // The last text stays while the toast fades out after the reason has gone
+    var last by remember { mutableStateOf(text) }
+    if (text != null) last = text
+    AnimatedVisibility(visible = visible && last != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(
+                text = last.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = Spacing.s16, vertical = Spacing.s10),
             )
         }
     }
 }
+
+/** Takes no height from its parent and draws [gap] above the parent's top edge. */
+private fun Modifier.aboveAnchor(gap: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(placeable.width, 0) { placeable.place(0, -placeable.height - gap.roundToPx()) }
+    }
 
 /** `components.buttonLarge` with the download icon, which turns into progress while the save runs. */
 @Composable
@@ -531,6 +593,7 @@ private fun SaveButton(
     availability: Availability,
     working: Boolean,
     onClick: () -> Unit,
+    onRefusedClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
@@ -539,29 +602,24 @@ private fun SaveButton(
         ButtonDefaults.buttonColors().let {
             if (reason == null) it else it.copy(containerColor = it.disabledContainerColor, contentColor = it.disabledContentColor)
         }
-    // The tooltip's box takes no width from the row, so the weight sits on a box of its own
-    Box(modifier) {
-        ReasonTooltip(reason, Modifier.fillMaxWidth()) { showReason ->
-            Button(
-                onClick = if (reason == null) onClick else showReason,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.row).refusedBy(reason),
-                colors = colors,
-                shape = CircleShape,
-                contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
-            ) {
-                if (working) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(IconSizes.large),
-                        color = LocalContentColor.current,
-                        strokeWidth = Strokes.regular,
-                    )
-                } else {
-                    Icon(painterResource(R.drawable.ic_download), contentDescription = null, modifier = Modifier.size(IconSizes.large))
-                }
-                Spacer(Modifier.width(Spacing.s8))
-                Text(text = text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+    Button(
+        onClick = if (reason == null) onClick else onRefusedClick,
+        modifier = modifier.heightIn(min = Sizes.row).refusedBy(reason),
+        colors = colors,
+        shape = CircleShape,
+        contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
+    ) {
+        if (working) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(IconSizes.large),
+                color = LocalContentColor.current,
+                strokeWidth = Strokes.regular,
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_download), contentDescription = null, modifier = Modifier.size(IconSizes.large))
         }
+        Spacer(Modifier.width(Spacing.s8))
+        Text(text = text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -573,30 +631,29 @@ private fun SquareAction(
     availability: Availability,
     working: Boolean,
     onClick: () -> Unit,
+    onRefusedClick: () -> Unit,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    ReasonTooltip(reason) { showReason ->
-        Surface(
-            onClick = if (reason == null) onClick else showReason,
-            modifier =
-                Modifier
-                    .size(Sizes.row)
-                    .semantics { contentDescription = label }
-                    .refusedBy(reason),
-            shape = MaterialTheme.shapes.largeIncreased,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = if (reason == null) MaterialTheme.colorScheme.onSecondaryContainer else CensorkaTheme.colors.onSurfaceDisabled,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                if (working) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(IconSizes.large),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        strokeWidth = Strokes.regular,
-                    )
-                } else {
-                    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large))
-                }
+    Surface(
+        onClick = if (reason == null) onClick else onRefusedClick,
+        modifier =
+            Modifier
+                .size(Sizes.row)
+                .semantics { contentDescription = label }
+                .refusedBy(reason),
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (reason == null) MaterialTheme.colorScheme.onSecondaryContainer else CensorkaTheme.colors.onSurfaceDisabled,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (working) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(IconSizes.large),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    strokeWidth = Strokes.regular,
+                )
+            } else {
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large))
             }
         }
     }
@@ -606,3 +663,6 @@ private fun SquareAction(
 private fun Modifier.refusedBy(reason: String?): Modifier = if (reason == null) this else semantics { stateDescription = reason }
 
 private const val MAX_QUALITY = 100f
+
+/** As long as the platform's short toast. */
+private const val TOAST_MILLIS = 2000L

@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,6 +23,7 @@ import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The screen calls each callback once per tap, and a refused save says why. */
+/** The screen calls each callback once per tap, and refused actions say why. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -104,16 +106,34 @@ class ExportScreenTest {
     }
 
     @Test
-    fun aRefusedSaveSaysWhyOnTapWithoutALineUnderTheButtons() {
-        show(ready(save = Availability.Unavailable(UnavailableReason.ExportRunning)))
+    fun aRunningExportShowsAToastAboveTheButtonsThatLeavesThemWhereTheyAre() {
+        show(ready())
         val reason = text(R.string.reason_export_running)
         val save = compose.onNode(hasClickAction() and hasText(text(R.string.export_save_copy)))
+        val before = save.getBoundsInRoot()
+
+        state = ExportFixtures.ready(save = running).copy(share = running, copy = running)
+        compose.waitForIdle()
         save.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, reason))
+        val toast = compose.onNodeWithText(reason).assertExists().getBoundsInRoot()
+        assertTrue(toast.bottom <= before.top)
+        assertEquals(before, save.getBoundsInRoot())
+
+        compose.mainClock.advanceTimeBy(TOAST_MILLIS + FADE_MILLIS)
         compose.onNodeWithText(reason).assertDoesNotExist()
 
         save.performClick()
+        compose.waitForIdle()
         compose.onNodeWithText(reason).assertExists()
+        assertEquals(emptyList<String>(), calls)
     }
 
+    private val running = Availability.Unavailable(UnavailableReason.ExportRunning)
+
     private fun ready(save: Availability = Availability.Available) = ExportFixtures.ready(save = save)
+
+    private companion object {
+        const val TOAST_MILLIS = 2000L
+        const val FADE_MILLIS = 500L
+    }
 }
