@@ -325,8 +325,8 @@ data class RulerOptions(
 )
 
 /**
- * The options row above the toolbar for the brush: the Snap group. With the ruler on, frame 5 adds the snap step chip
- * to the group and the ruler button at the end, outside the part that scrolls sideways when a long language does not
+ * The options row above the toolbar for the brush: the Snap group. With the ruler on, the snap step chip follows Layers
+ * in the group and the ruler button sits at the end, outside the part that scrolls sideways when a long language does not
  * fit. The step chip opens frame 45's menu and the ruler button the menu with Type angle, Match angle and Reset ruler.
  * The brush size lives in the Redaction style sheet, which the style button opens.
  */
@@ -369,7 +369,6 @@ private fun BrushOptions(
     rulerActions: RulerActions,
 ) {
     SnapGroup {
-        if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
         OptionChip(
             description = stringResource(R.string.editor_snap_layers_description),
             onClick = onSnapToLayersClick,
@@ -378,6 +377,7 @@ private fun BrushOptions(
         ) {
             Text(text = stringResource(R.string.editor_snap_layers), style = MaterialTheme.typography.labelLarge)
         }
+        if (ruler != null) SnapStepChip(ruler.snapStep, rulerActions.onSnapStepSelect)
     }
 }
 
