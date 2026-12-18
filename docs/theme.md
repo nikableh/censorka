@@ -39,7 +39,7 @@ Roles that switch with the theme. `compose` is the `MaterialTheme.colorScheme` s
 | onPrimary | #FFFFFF | #1F3700 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #D5E5B5 | #3F4A2D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
 | onSecondaryContainer | #141E00 | #DBE7C2 | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
-| tertiaryFixed | #BBECE6 | #9FD0CB | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar, Fill button | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
+| tertiaryFixed | #BBECE6 | #9FD0CB | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
 | onTertiaryFixed | #00201E | #00201E | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
 | tertiaryContainer | #CDEEEA | #1E4E4A | tertiaryContainer | S.terC | Info banner in the style sheet |  |
 | onTertiaryContainer | #00201E | #BBECE6 | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
@@ -59,15 +59,14 @@ The same in both themes, because the photo under them does not change with the t
 <!-- overlay:start -->
 | Token | Value | Was | Use |
 |---|---|---|---|
-| accent | #BDEA5F | LIME | Corner knobs on selections, polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts, brush loupe crosshair |
+| accent | #BDEA5F | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts, brush loupe crosshair |
 | onAccent | #1F3700 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
-| accentFill | rgba(189,234,95,0.25) | 0.22 selection, 0.3 protractor | Inside a live selection |
 | ink | #12140E | hard-coded | Keyline around white strokes and lime knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(18,20,14,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
 | inkSoft | rgba(18,20,14,0.3) | touchAt | Touch point marker fill, and the stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
 | mask | rgba(18,20,14,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(18,20,14,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing, eyedropper readout |
-| paper | #FFFFFF | hard-coded | Selection dashes, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
+| paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, side knobs, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, touch marker ring, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
@@ -289,8 +288,8 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | ruler | height: `size.bar`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong`; edges: `stroke.overlayKeyline` `overlay.paperStrong` along both long sides; grip: `size.control` circle of `overlay.paperFaint` in the middle, with an `icon.large` `overlay.paper` grip icon; rotateHandle: `size.control` circle of `overlay.paper` with an `icon.medium` `overlay.ink` rotate icon, `oneOffSizes.rulerHandleAlong` from the grip |
 | straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `shape.full`, `color.primary`; note: StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as `motion.zeroDetent` says |
 | cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame; sideShape: `shape.glyph` |
-| editHandle | corner: 18; side: 10; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`, `overlay.paper` on side handles; use: corner on selection corners, polygon corners and match angle ends, side on the middle of a selection side, layer on a selected layer |
-| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on live selections, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
+| editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer |
+| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
 | templateThumbnail | width: 40; height: 52; shape: `shape.small` |
 | exportThumbnail | width: 64; height: 86; shape: `shape.small` |
 | bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Always removed list on Export |
