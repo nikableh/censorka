@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -52,6 +53,7 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.editor.PaintingState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
@@ -119,6 +121,27 @@ object EditorFixtures {
                 )
             history.record(HistoryLabel.AddStroke(layer.ref), doc)
         }
+
+    /** The multi-stroke draft's main frame: Stroke 1, then Stroke 2 painted with three strokes, the brush still in it. */
+    val paintedHistory: History by lazy {
+        var history = idleHistory
+        val lines =
+            listOf(108f, 130f, 166f).map { y ->
+                stroke(listOf(22f to y + 3f, 90f to y + 6f, 150f to y + 2f), width = 12f, round = true)
+            }
+        val (started, layer) = history.document.addLayer(lines.first(), RedactionStyle.Solid())
+        history = history.record(HistoryLabel.AddStroke(layer.ref), started)
+        for (line in lines.drop(1)) {
+            history = history.record(HistoryLabel.AddToStroke(layer.ref), history.document.addPath(layer.id, line.paths.single()))
+        }
+        history
+    }
+
+    /** The layer [paintedHistory] paints into. */
+    val paintedLayer: LayerId get() =
+        paintedHistory.document.layers
+            .last()
+            .id
 
     /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
     val history31: History by lazy {
@@ -248,10 +271,24 @@ object EditorFixtures {
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
         selection: SelectionState = SelectionState(),
-        layersPanel: LayersPanelState = layersPanel(history.document),
+        paintingLayer: LayerId? = null,
+        layersPanel: LayersPanelState = layersPanel(history.document, paintingLayer = paintingLayer),
         crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
+        painting =
+            PaintingState(
+                layer = paintingLayer?.let(history.document::layer),
+                nextNumber = history.document.nextStrokeNumber,
+                newLayer =
+                    if (paintingLayer ==
+                        null
+                    ) {
+                        Availability.Unavailable(UnavailableReason.LayerStillEmpty)
+                    } else {
+                        Availability.Available
+                    },
+            ),
         sourcePath = "/draft/source",
         brush = brush,
         newLayerStyle = newLayerStyle,
@@ -273,11 +310,12 @@ object EditorFixtures {
     fun layersPanel(
         document: Document,
         checked: Set<LayerId> = emptySet(),
+        paintingLayer: LayerId? = null,
     ) = LayersPanelState(
         rows =
             document.layers.reversed().map { layer ->
                 val edit = if (layer.locked) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
-                LayerRow(layer, changeStyle = edit, delete = edit)
+                LayerRow(layer, changeStyle = edit, delete = edit, painting = layer.id == paintingLayer)
             },
         checked = checked,
         deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,

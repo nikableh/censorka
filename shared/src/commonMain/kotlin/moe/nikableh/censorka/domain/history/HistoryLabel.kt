@@ -17,6 +17,11 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    /** A brush stroke added to the open stroke layer as one more path. */
+    data class AddToStroke(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     /** [square] names a rectangle Square and an ellipse Circle. */
     data class AddRegion(
         val layer: LayerRef,

@@ -99,6 +99,36 @@ class StrokeShapeTest {
         assertTrue(android.graphics.Color.red(bitmap[58, 40]) < 15)
     }
 
+    @Test
+    fun twoPathsOfOneLayerStayTwoLinesInTheMaskAndTheLiveDrawing() {
+        val upper = listOf(Point(30f, 40f), Point(170f, 40f))
+        val lower = listOf(Point(30f, 120f), Point(170f, 120f))
+        for (caps in EndCaps.entries) {
+            val stroke = LayerShape.Stroke(listOf(upper, lower), 20f, caps)
+            val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
+            val image = ImageBitmap(imageSize.width, imageSize.height)
+            CanvasDrawScope().draw(
+                Density(1f),
+                LayoutDirection.Ltr,
+                Canvas(image),
+                Size(imageSize.width.toFloat(), imageSize.height.toFloat()),
+            ) {
+                drawRect(Color.White)
+                drawStrokePaths(stroke.paths, StrokeLook(20f, caps, StrokePaint.Solid(Color.Black)), Matrix(), imageSize, Matrix())
+            }
+            val bitmap = image.asAndroidBitmap()
+            for (on in listOf(Point(100f, 40f), Point(100f, 120f), Point(32f, 44f), Point(168f, 116f))) {
+                assertTrue("$caps $on", mask.at(on.x.toInt(), on.y.toInt()) > 240)
+                assertTrue("$caps $on", android.graphics.Color.red(bitmap[on.x.toInt(), on.y.toInt()]) < 15)
+            }
+            // A joined line would run from the upper path's end through the middle to the lower path's start
+            for (gap in listOf(Point(100f, 80f), Point(60f, 97f), Point(140f, 63f))) {
+                assertEquals("$caps $gap", 0, mask.at(gap.x.toInt(), gap.y.toInt()))
+                assertEquals("$caps $gap", 255, android.graphics.Color.red(bitmap[gap.x.toInt(), gap.y.toInt()]))
+            }
+        }
+    }
+
     /** Pixels whose centres lie a pixel inside the outline `squareSweep` gives are covered, and those a pixel outside are not. */
     private fun assertSwept(
         points: List<Point>,

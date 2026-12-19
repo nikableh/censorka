@@ -11,7 +11,7 @@ Aplikacija nema dozvolu za pristup internetu, pa slike ne može da pošalje na m
 
 <b>Izmene</b>
 
-• Svaki potez i svaka oblast su poseban sloj. Možete da ga pomerite, promenite mu veličinu i stil, sakrijete, zaključate ili izbrišete
+• Potezi četkicom se skupljaju u jedan sloj dok ne počnete novi, a svaka oblast je poseban sloj. Svaki sloj možete da pomerite, promenite mu veličinu i stil, sakrijete, zaključate ili izbrišete
 • Opozovite bilo koji korak u istoriji
 • Opsecite, okrenite, prevrnite i ispravite sliku
 

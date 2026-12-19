@@ -140,6 +140,7 @@ class EditorStyleTest {
             val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 6f)))
             for (scale in listOf(4f, 0.5f, Float.NaN)) {
                 editor.viewModel.onStrokeDrawn(line, viewScale = scale)
+                editor.viewModel.onNewLayerClicked()
                 advanceUntilIdle()
             }
 

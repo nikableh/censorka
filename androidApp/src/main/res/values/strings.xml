@@ -241,6 +241,19 @@
     <string name="preview_opacity_of">Preview opacity of %1$s</string>
     <string name="preview_opacity_note">Editor only. Export stays fully opaque.</string>
     <string name="layer_hidden">Hidden</string>
+    <string name="editor_new_layer">New layer</string>
+    <string name="reason_layer_still_empty">This layer is still empty</string>
+    <string name="layer_painting">Painting</string>
+    <plurals name="painting_adding">
+        <item quantity="one">Adding to %1$s, %2$d stroke</item>
+        <item quantity="other">Adding to %1$s, %2$d strokes</item>
+    </plurals>
+    <string name="painting_next">Next stroke starts %1$s</string>
+    <plurals name="layer_strokes">
+        <item quantity="one">%1$d stroke</item>
+        <item quantity="other">%1$d strokes</item>
+    </plurals>
+    <string name="history_add_to_stroke">Add to %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% in editor</string>
     <string name="layers_title">Layers</string>
     <string name="layers_row_hide">Hide %1$s</string>

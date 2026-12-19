@@ -39,7 +39,7 @@ class DraftCodecTest {
 
     @Test
     fun anOlderVersionIsDamaged() {
-        val text = encodedFixture.replace(""""formatVersion":11""", """"formatVersion":10""")
+        val text = encodedFixture.replace(""""formatVersion":12""", """"formatVersion":11""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }
@@ -81,13 +81,13 @@ class DraftCodecTest {
 
     @Test
     fun aPathSeveralRevisionsShareIsWrittenOnce() {
-        assertEquals(1, Regex(Regex.escape("[[320.0,690.0],[720.0,690.0]]")).findAll(encodedFixture).count())
+        assertEquals(1, Regex(Regex.escape("[[100.0,800.0],[400.0,800.0]]")).findAll(encodedFixture).count())
     }
 
     @Test
     fun aStrokeWithoutPathsOrWithAMissingPathIsDamaged() {
-        val none = encodedFixture.replaceFirst(""""paths":["3","4"]""", """"paths":[]""")
-        val missing = encodedFixture.replaceFirst(""""paths":["3","4"]""", """"paths":["3","9"]""")
+        val none = encodedFixture.replaceFirst(""""paths":["4","5"]""", """"paths":[]""")
+        val missing = encodedFixture.replaceFirst(""""paths":["4","5"]""", """"paths":["4","9"]""")
         assertNotEquals(encodedFixture, none)
         assertNotEquals(encodedFixture, missing)
         assertNull(DraftCodec.decode(none))

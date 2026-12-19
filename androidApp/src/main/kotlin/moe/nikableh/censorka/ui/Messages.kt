@@ -86,6 +86,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running
+            UnavailableReason.LayerStillEmpty -> R.string.reason_layer_still_empty
         },
     )
 

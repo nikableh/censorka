@@ -228,6 +228,23 @@
     <string name="preview_opacity_of">Прозорість у редакторі: %1$s</string>
     <string name="preview_opacity_note">Лише в редакторі. Під час експорту шар непрозорий.</string>
     <string name="layer_hidden">Сховано</string>
+    <string name="editor_new_layer">Новий шар</string>
+    <string name="reason_layer_still_empty">Цей шар ще порожній</string>
+    <string name="layer_painting">Малювання</string>
+    <plurals name="painting_adding">
+        <item quantity="one">Додавання до %1$s, %2$d штрих</item>
+        <item quantity="few">Додавання до %1$s, %2$d штрихи</item>
+        <item quantity="many">Додавання до %1$s, %2$d штрихів</item>
+        <item quantity="other">Додавання до %1$s, %2$d штриха</item>
+    </plurals>
+    <string name="painting_next">Наступний штрих почне %1$s</string>
+    <plurals name="layer_strokes">
+        <item quantity="one">%1$d штрих</item>
+        <item quantity="few">%1$d штрихи</item>
+        <item quantity="many">%1$d штрихів</item>
+        <item quantity="other">%1$d штриха</item>
+    </plurals>
+    <string name="history_add_to_stroke">Додавання до %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% у редакторі</string>
     <string name="layers_title">Шари</string>
     <string name="layers_row_hide">Сховати: %1$s</string>

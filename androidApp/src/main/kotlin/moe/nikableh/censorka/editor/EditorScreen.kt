@@ -121,6 +121,7 @@ data class EditorActions(
     val onHistoryStepClick: (Int) -> Unit = {},
     val onSheetDismiss: () -> Unit = {},
     val onSnapToLayersClick: () -> Unit = {},
+    val onNewLayerClick: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
     val onCompareChange: (Boolean) -> Unit = {},
@@ -883,6 +884,8 @@ private fun ReadySheets(
                     document = state.document,
                     original = original,
                     actions = actions.layers,
+                    newLayer = state.painting.newLayer,
+                    onNewLayerClick = actions.onNewLayerClick,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
                     inPanel = wide,
@@ -1085,9 +1088,12 @@ private fun ReadyChrome(
                     }
 
                     else -> {
+                        PaintingPill(state.painting)
                         BrushOptionsRow(
                             snapToLayers = state.snapToLayers,
                             onSnapToLayersClick = actions.onSnapToLayersClick,
+                            newLayer = state.painting.newLayer,
+                            onNewLayerClick = actions.onNewLayerClick,
                             end = rulerButton,
                         )
                     }

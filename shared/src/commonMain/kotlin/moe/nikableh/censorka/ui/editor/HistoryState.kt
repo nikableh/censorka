@@ -67,6 +67,7 @@ fun History.toHistoryState(): HistoryState =
 private fun HistoryLabel.namedLayer(): LayerRef? =
     when (this) {
         is HistoryLabel.AddStroke -> layer
+        is HistoryLabel.AddToStroke -> layer
         is HistoryLabel.AddRegion -> layer
         is HistoryLabel.Duplicate -> copy
         is HistoryLabel.ChangeStyle -> layer

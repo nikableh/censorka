@@ -455,6 +455,43 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorPainting() =
+        shoot("editor_painting", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory, paintingLayer = EditorFixtures.paintedLayer))
+        })
+
+    @Test
+    fun editorNewLayer() =
+        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory)) }) {
+            compose.onNodeWithText(string(R.string.editor_new_layer)).performTouchInput { longClick() }
+        }
+
+    @Test
+    fun editorPaintingLayers() =
+        shoot("editor_painting_layers", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.paintedHistory,
+                    sheet = EditorSheet.Layers,
+                    paintingLayer = EditorFixtures.paintedLayer,
+                ),
+            )
+        })
+
+    @Test
+    fun editorPaintedLayerSelect() =
+        shoot("editor_painted_layer_select", {
+            val document = EditorFixtures.paintedHistory.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.paintedHistory,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, EditorFixtures.paintedLayer),
+                ),
+            )
+        })
+
+    @Test
     fun editorLayers() =
         shoot("editor_layers", {
             val document = EditorFixtures.fiveLayers.document

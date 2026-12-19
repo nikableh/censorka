@@ -28,12 +28,15 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.PaintTarget
 import moe.nikableh.censorka.domain.document.RecentColours
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.EditReach
@@ -339,11 +342,29 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke.single(drawn, brush.imageWidth(ready.document.imageSize), brush.caps, ruler = ruler.isOn)
+        val width = brush.imageWidth(ready.document.imageSize)
+        var painting: LayerId? = null
         changeHistory { history ->
-            val (document, layer) = history.document.addLayer(shape, style)
-            history.record(HistoryLabel.AddStroke(layer.ref), document)
+            when (val target = history.document.paintTarget(controls.value.paintingLayer, width, brush.caps, style, ruler.isOn)) {
+                is PaintTarget.Join -> {
+                    painting = target.layer.id
+                    history.record(HistoryLabel.AddToStroke(target.layer.ref), history.document.addPath(target.layer.id, drawn))
+                }
+
+                is PaintTarget.Start -> {
+                    val shape = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn)
+                    val (document, layer) = history.document.addLayer(shape, style)
+                    if (!ruler.isOn) painting = layer.id
+                    history.record(HistoryLabel.AddStroke(layer.ref), document)
+                }
+            }
         }
+        painting?.let { id -> controls.update { it.copy(paintingLayer = id) } }
+    }
+
+    /** Closes the open layer, so the next brush stroke starts a new one. With none open it changes nothing. */
+    fun onNewLayerClicked() {
+        controls.update { it.copy(paintingLayer = null) }
     }
 
     /**
@@ -1034,6 +1055,15 @@ class EditorViewModel(
         // A Change style sheet whose layer went away with an undo has nothing left to show
         val sheet = controls.sheet.takeUnless { it is EditorSheet.LayerStyle && document.layer(it.layerId) == null }
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
+        val target =
+            document.paintTarget(
+                controls.paintingLayer,
+                brush.imageWidth(document.imageSize),
+                brush.caps,
+                newLayerStyle,
+                controls.ruler.isOn,
+            )
+        val painting = (target as? PaintTarget.Join)?.layer
         return EditorUiState.Ready(
             document = document,
             sourcePath = drafts.sourcePath,
@@ -1042,10 +1072,19 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
+            painting =
+                PaintingState(
+                    layer = painting,
+                    nextNumber = document.nextStrokeNumber,
+                    newLayer = if (painting == null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
+                ),
             selection = controls.selection(document),
             layersPanel =
                 LayersPanelState(
-                    rows = layers.asReversed().map { LayerRow(it, changeStyle = it.lockable(), delete = it.lockable()) },
+                    rows =
+                        layers.asReversed().map {
+                            LayerRow(it, changeStyle = it.lockable(), delete = it.lockable(), painting = it.id == painting?.id)
+                        },
                     checked = checked,
                     deleteChecked =
                         when {
@@ -1194,6 +1233,8 @@ class EditorViewModel(
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
         val squareForms: Set<SelectionShape> = emptySet(),
         val selectedLayer: LayerId? = null,
+        /** The layer the brush last drew into. [paintTarget] decides whether the next stroke still joins it. */
+        val paintingLayer: LayerId? = null,
         val adjustOpen: Boolean = false,
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
         val checked: Set<LayerId> = emptySet(),

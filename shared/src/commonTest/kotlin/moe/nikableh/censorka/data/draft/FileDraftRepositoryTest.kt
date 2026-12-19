@@ -338,7 +338,7 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 15""", """"current": 19""")) }
+    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 15""", """"current": 20""")) }
 
     @Test
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }
@@ -355,10 +355,10 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 11""", """"formatVersion": 12""")) }
+    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 12""", """"formatVersion": 13""")) }
 
     @Test
-    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 11,""", "")) }
+    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 12,""", "")) }
 
     @Test
     fun aNanLiteralIsDamaged() = runTest { assertDamaged(fixtureWith(""""straightenDegrees": 2.5""", """"straightenDegrees": NaN""")) }

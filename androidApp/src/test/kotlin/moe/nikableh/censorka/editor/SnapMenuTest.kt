@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.CensorkaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,6 +45,8 @@ class SnapMenuTest {
                     BrushOptionsRow(
                         snapToLayers = snapToLayers,
                         onSnapToLayersClick = { snapToLayers = !snapToLayers },
+                        newLayer = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
+                        onNewLayerClick = {},
                         end = { RulerMenuButton(snapStep, RulerActions(onSnapStepSelect = { steps += it })) },
                     )
                 }

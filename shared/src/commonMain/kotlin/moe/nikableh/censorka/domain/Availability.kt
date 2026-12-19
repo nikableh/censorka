@@ -55,4 +55,7 @@ enum class UnavailableReason {
 
     /** Save copy, Share or Copy while another export of this image is still running. */
     ExportRunning,
+
+    /** New layer while the next brush stroke already starts a layer of its own. */
+    LayerStillEmpty,
 }

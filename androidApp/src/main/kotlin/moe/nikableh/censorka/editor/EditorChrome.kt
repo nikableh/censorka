@@ -77,7 +77,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
@@ -93,6 +95,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorTool
+import moe.nikableh.censorka.ui.editor.PaintingState
 import moe.nikableh.censorka.ui.text
 
 /** `elevation.level1`, which the dark theme leaves out. */
@@ -368,17 +371,89 @@ fun ComparePill(modifier: Modifier = Modifier) {
 }
 
 /**
- * The options row above the toolbar for the brush: the Snap button, with [end] pinned at its right end. The brush size
- * lives in the Redaction style sheet, which the style button opens.
+ * The options row above the toolbar for the brush: the Snap button and New layer, with [end] pinned at its right end.
+ * The brush size lives in the Redaction style sheet, which the style button opens.
  */
 @Composable
 fun BrushOptionsRow(
     snapToLayers: Boolean,
     onSnapToLayersClick: () -> Unit,
+    newLayer: Availability,
+    onNewLayerClick: () -> Unit,
     modifier: Modifier = Modifier,
     end: (@Composable () -> Unit)? = null,
 ) {
-    OptionsRow(modifier, end = end) { SnapButton(snapToLayers, onSnapToLayersClick) }
+    OptionsRow(modifier, end = end) {
+        SnapButton(snapToLayers, onSnapToLayersClick)
+        NewLayerChip(newLayer, onNewLayerClick)
+    }
+}
+
+/** Closes the open layer. While the next stroke already starts one, it is greyed and says why. */
+@Composable
+private fun NewLayerChip(
+    availability: Availability,
+    onClick: () -> Unit,
+) {
+    val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    ReasonTooltip(reason) { showReason ->
+        OptionChip(
+            onClick = if (reason == null) onClick else showReason,
+            disabled = reason != null,
+            modifier = Modifier.semantics { if (reason != null) stateDescription = reason },
+        ) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+            Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/**
+ * Says where the next brush stroke goes: "Adding to Stroke 2, 3 strokes" while a layer is open, or "Next stroke starts
+ * Stroke 3". The layer's name is bold. It only reads, so touches pass to the canvas around it.
+ */
+@Composable
+fun PaintingPill(
+    painting: PaintingState,
+    modifier: Modifier = Modifier,
+) {
+    val layer = painting.layer
+    val name = layer?.ref?.displayName() ?: stringResource(R.string.layer_stroke, painting.nextNumber)
+    val text =
+        if (layer != null) {
+            pluralStringResource(R.plurals.painting_adding, painting.strokeCount, name, painting.strokeCount)
+        } else {
+            stringResource(R.string.painting_next, name)
+        }
+    val bold =
+        MaterialTheme.typography.labelLargeEmphasized
+            .toSpanStyle()
+            .copy(color = MaterialTheme.colorScheme.onSurface)
+    val shown =
+        buildAnnotatedString {
+            append(text)
+            val at = text.indexOf(name)
+            if (at >= 0) addStyle(bold, at, at + name.length)
+        }
+    Row(
+        modifier =
+            modifier
+                .height(Sizes.pill)
+                .background(CensorkaTheme.colors.floatingSurface, CircleShape)
+                .padding(horizontal = Spacing.s14)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+    ) {
+        Box(Modifier.size(ComponentSizes.radioDot).background(MaterialTheme.colorScheme.primary, CircleShape))
+        Text(
+            text = shown,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** Snap to layers for the open image, the magnet and its label, a toggle that takes the chip's selected look while on. */
@@ -578,6 +653,7 @@ private fun OptionChip(
     modifier: Modifier = Modifier,
     on: Boolean = false,
     square: Boolean = false,
+    disabled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val borderColor =
@@ -593,7 +669,12 @@ private fun OptionChip(
             .then(if (square) Modifier.width(Sizes.control) else Modifier)
     val shape = CensorkaTheme.extras.chip
     val color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface
-    val contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    val contentColor =
+        when {
+            disabled -> CensorkaTheme.colors.onSurfaceDisabled
+            on -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        }
     val border = BorderStroke(Strokes.hairline, borderColor)
     val row: @Composable () -> Unit = {
         Row(

@@ -20,4 +20,6 @@ data class LayerRow(
     val layer: Layer,
     val changeStyle: Availability,
     val delete: Availability,
+    /** The brush's open layer, which the next brush stroke joins. */
+    val painting: Boolean = false,
 )

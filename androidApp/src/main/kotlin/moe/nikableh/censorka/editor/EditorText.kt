@@ -82,7 +82,7 @@ fun Layer.detail(): String =
 
 /**
  * The short subtitle of frames 10 and 11: hidden or a preview opacity first, since those explain what the user sees,
- * then the style kind and a stroke's width.
+ * then a stroke's count of strokes and width, or a region's style kind.
  */
 @Composable
 fun Layer.rowDetail(): String =
@@ -96,7 +96,19 @@ fun Layer.rowDetail(): String =
         }
 
         else -> {
-            styleDetail()
+            when (val shape = shape) {
+                is LayerShape.Stroke -> {
+                    val count = shape.paths.size
+                    listOf(
+                        pluralStringResource(R.plurals.layer_strokes, count, count),
+                        stringResource(R.string.editor_pixels, shape.width.roundToInt()),
+                    ).joinToString(", ")
+                }
+
+                is LayerShape.Region -> {
+                    styleDetail()
+                }
+            }
         }
     }
 
@@ -153,6 +165,10 @@ fun HistoryRow.text(): HistoryRowText {
 
         is HistoryLabel.AddStroke -> {
             HistoryRowText(label.layer.displayName(), layerDetail)
+        }
+
+        is HistoryLabel.AddToStroke -> {
+            HistoryRowText(stringResource(R.string.history_add_to_stroke, label.layer.displayName()), layerDetail)
         }
 
         is HistoryLabel.AddRegion -> {
@@ -243,7 +259,7 @@ fun HistoryRow.text(): HistoryRowText {
 @DrawableRes
 fun HistoryLabel.icon(): Int =
     when (this) {
-        is HistoryLabel.AddStroke -> {
+        is HistoryLabel.AddStroke, is HistoryLabel.AddToStroke -> {
             R.drawable.ic_brush
         }
 

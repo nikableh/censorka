@@ -224,6 +224,21 @@
     <string name="preview_opacity_of">Providnost u uređivaču: %1$s</string>
     <string name="preview_opacity_note">Samo u uređivaču. Izvoz ostaje potpuno neprovidan.</string>
     <string name="layer_hidden">Sakriven</string>
+    <string name="editor_new_layer">Novi sloj</string>
+    <string name="reason_layer_still_empty">Ovaj sloj je još prazan</string>
+    <string name="layer_painting">Crtanje</string>
+    <plurals name="painting_adding">
+        <item quantity="one">Dodavanje u %1$s, %2$d potez</item>
+        <item quantity="few">Dodavanje u %1$s, %2$d poteza</item>
+        <item quantity="other">Dodavanje u %1$s, %2$d poteza</item>
+    </plurals>
+    <string name="painting_next">Sledeći potez počinje %1$s</string>
+    <plurals name="layer_strokes">
+        <item quantity="one">%1$d potez</item>
+        <item quantity="few">%1$d poteza</item>
+        <item quantity="other">%1$d poteza</item>
+    </plurals>
+    <string name="history_add_to_stroke">Dodavanje u %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% u uređivaču</string>
     <string name="layers_title">Slojevi</string>
     <string name="layers_row_hide">Sakrij: %1$s</string>

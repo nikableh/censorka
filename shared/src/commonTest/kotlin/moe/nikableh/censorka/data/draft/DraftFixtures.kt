@@ -72,18 +72,23 @@ object DraftFixtures {
             ),
         )
 
-    // Two paths, the first the same line as the moved stroke 2, which the file stores once
     private val stroke3 =
         Layer(
             id = LayerId(7),
             number = 3,
+            shape = LayerShape.Stroke.single(listOf(Point(100f, 800f), Point(400f, 800f)), 12f, EndCaps.Round),
+            style = RedactionStyle.Solid(),
+        )
+
+    // A second stroke painted into stroke 3. Its first path, which both revisions hold, is stored once
+    private val stroke3Painted =
+        stroke3.copy(
             shape =
                 LayerShape.Stroke(
-                    listOf(listOf(Point(320f, 690f), Point(720f, 690f)), listOf(Point(100f, 800f), Point(400f, 800f))),
+                    listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))),
                     12f,
                     EndCaps.Round,
                 ),
-            style = RedactionStyle.Solid(),
         )
 
     private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape, style = RedactionStyle.Pixelate(0.25f))
@@ -237,6 +242,12 @@ object DraftFixtures {
                             step(
                                 HistoryLabel.AddStroke(stroke(3)),
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3),
+                                Triple(8, 4, 5),
+                                cropped,
+                            ),
+                            step(
+                                HistoryLabel.AddToStroke(stroke(3)),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Painted),
                                 Triple(8, 4, 5),
                                 cropped,
                             ),

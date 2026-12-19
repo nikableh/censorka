@@ -162,6 +162,12 @@ internal sealed interface LabelDto {
     ) : LabelDto
 
     @Serializable
+    @SerialName("addToStroke")
+    data class AddToStroke(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
+    @Serializable
     @SerialName("addRegion")
     data class AddRegion(
         @SerialName("layer") val layer: LayerRefDto,

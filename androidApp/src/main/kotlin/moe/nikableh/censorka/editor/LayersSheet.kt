@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -89,7 +90,8 @@ import kotlin.math.abs
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
- * new place and More opens frame 20's menu. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
+ * new place and More opens frame 20's menu. New layer in the header closes the brush's open layer, the one marked
+ * Painting. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
  */
 @Composable
 fun LayersSheet(
@@ -97,13 +99,15 @@ fun LayersSheet(
     document: Document,
     original: ImageBitmap?,
     actions: LayerActions,
+    newLayer: Availability,
+    onNewLayerClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState? = null,
     inPanel: Boolean = false,
 ) {
     EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar, inPanel = inPanel, closable = false) {
-        SheetTitle(stringResource(R.string.layers_title), Modifier.padding(bottom = Spacing.s12))
+        LayersHeader(newLayer, onNewLayerClick)
         val gap = with(LocalDensity.current) { Spacing.s4.toPx() }
         val fallbackHeight = with(LocalDensity.current) { Sizes.row.toPx() }
         // A wrapped subtitle makes a row taller than 56 dp, so the drop target walks the measured heights
@@ -163,6 +167,67 @@ fun LayersSheet(
 }
 
 @Composable
+private fun LayersHeader(
+    newLayer: Availability,
+    onNewLayerClick: () -> Unit,
+) {
+    EndWrapRow(
+        gap = Spacing.s12,
+        lineGap = Spacing.s8,
+        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
+        lead = { SheetTitle(stringResource(R.string.layers_title)) },
+        trail = {
+            val reason = (newLayer as? Availability.Unavailable)?.reason?.text()
+            ReasonTooltip(reason) { showReason ->
+                Button(
+                    onClick = if (reason == null) onNewLayerClick else showReason,
+                    modifier = Modifier.heightIn(min = Sizes.control).semantics { if (reason != null) stateDescription = reason },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor =
+                                if (reason ==
+                                    null
+                                ) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    CensorkaTheme.colors.onSurfaceDisabled
+                                },
+                        ),
+                    contentPadding = PaddingValues(start = Spacing.s12, end = Spacing.s16),
+                ) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                    Text(
+                        text = stringResource(R.string.editor_new_layer),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        modifier = Modifier.padding(start = Spacing.s8),
+                    )
+                }
+            }
+        },
+    )
+}
+
+/** The tag beside the open layer's name, in the badge's size and colours. */
+@Composable
+private fun PaintingTag() {
+    Box(
+        modifier =
+            Modifier
+                .defaultMinSize(minHeight = ComponentSizes.badgeMin)
+                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                .padding(horizontal = Spacing.s6),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.layer_painting),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimary,
+        )
+    }
+}
+
+@Composable
 private fun LayerPanelRow(
     row: LayerRow,
     checked: Boolean,
@@ -188,20 +253,37 @@ private fun LayerPanelRow(
                 .heightIn(min = Sizes.row)
                 .clip(MaterialTheme.shapes.large)
                 .background(if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(role = Role.Checkbox, onClick = { actions.onCheck(layer.id) })
+                .then(
+                    if (row.painting) {
+                        Modifier.border(
+                            Strokes.regular,
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.shapes.large,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ).clickable(role = Role.Checkbox, onClick = { actions.onCheck(layer.id) })
                 .semantics { selected = checked }
                 .padding(start = Spacing.s8, end = Spacing.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LayerThumbnail(layer, document, original, checked)
         Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (layer.hidden) muted else content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The tag wraps under the name in a narrow row rather than cutting the name short
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (layer.hidden) muted else content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (row.painting) PaintingTag()
+            }
             Text(
                 text = layer.rowDetail(),
                 style = CensorkaTheme.extras.bodyCompact,

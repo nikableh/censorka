@@ -295,6 +295,7 @@ internal fun editorActions(
         onHistoryStepClick = viewModel::onHistoryStepClicked,
         onSheetDismiss = viewModel::onSheetDismissed,
         onSnapToLayersClick = viewModel::onSnapToLayersToggled,
+        onNewLayerClick = viewModel::onNewLayerClicked,
         onDialogDismiss = viewModel::onDialogDismissed,
         onUserMessageShown = viewModel::onUserMessageShown,
         onCompareChange = onCompareChange,
