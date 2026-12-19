@@ -13,7 +13,6 @@ The app has no internet permission, so your images cannot leave the device throu
 
 • Every stroke and region is a layer you can move, resize, restyle, hide, lock or delete
 • Undo any step from the history
-• Save a set of layers as a template for screenshots that hide the same places every time
 • Crop, turn, flip and straighten
 
 <b>Export</b>

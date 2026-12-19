@@ -13,7 +13,6 @@ Aplikacija nema dozvolu za pristup internetu, pa slike ne može da pošalje na m
 
 • Svaki potez i svaka oblast su poseban sloj. Možete da ga pomerite, promenite mu veličinu i stil, sakrijete, zaključate ili izbrišete
 • Opozovite bilo koji korak u istoriji
-• Sačuvajte skup slojeva kao šablon za snimke ekrana na kojima svaki put prekrivate ista mesta
 • Opsecite, okrenite, prevrnite i ispravite sliku
 
 <b>Izvoz</b>

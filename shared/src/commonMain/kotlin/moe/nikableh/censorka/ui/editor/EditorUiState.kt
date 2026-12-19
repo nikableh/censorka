@@ -59,7 +59,7 @@ sealed interface EditorUiState {
          * preview opacity slider is held. A preview render can land while only this layer changes.
          */
         val slidingLayer: LayerId? = null,
-        /** A dialog can sit over a sheet, as frames 33, 39 and 40 draw. */
+        /** A dialog can sit over a sheet, as frames 33 and 39 draw. */
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
         /** Back keeps the draft for the restore card only while this is set. */

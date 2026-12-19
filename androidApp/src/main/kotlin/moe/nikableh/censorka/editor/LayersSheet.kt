@@ -155,7 +155,7 @@ fun LayersSheet(
             }
             OriginalImageRow(document, original)
         }
-        // Shown with nothing checked too, as frame 40 draws it, so checking the first row moves no rows
+        // Shown with nothing checked too, so checking the first row moves no rows
         if (rows.isNotEmpty()) {
             CheckedBar(panel.checked.size, panel.deleteChecked, actions.onCheckedDeleteClick)
         }

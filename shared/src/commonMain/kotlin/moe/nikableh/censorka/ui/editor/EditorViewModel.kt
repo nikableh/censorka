@@ -609,7 +609,7 @@ class EditorViewModel(
         controls.update { it.copy(dialog = EditorDialog.RenameLayer(id, layer.ref, layer.name.orEmpty())) }
     }
 
-    // Layers panel, frames 11, 20 and 40
+    // Layers panel, frames 11 and 20
 
     /** Ticks or unticks a row's check box. Checked rows exist for Delete only. */
     fun onLayerChecked(id: LayerId) {

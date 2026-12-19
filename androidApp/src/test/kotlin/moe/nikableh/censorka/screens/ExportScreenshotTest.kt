@@ -33,7 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Export's frames 13, 26, 30 and 47 and a copy that runs, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
+/** Export's frames 13, 26 and 30 and a copy that runs, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
