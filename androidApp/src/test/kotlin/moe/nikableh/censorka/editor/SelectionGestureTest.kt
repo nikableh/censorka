@@ -307,9 +307,10 @@ class SelectionGestureTest {
         compose.waitForIdle()
     }
 
-    /** What a polygon with its corners shown reported: reshapes as corners, taps and layer changes. */
+    /** What a polygon with its corners shown reported: reshapes as corners and the corner moved, marks, taps and layer changes. */
     private class CornerEdits {
-        val reshapes = mutableListOf<List<Point>>()
+        val reshapes = mutableListOf<Pair<List<Point>, Int>>()
+        val marks = mutableListOf<Int>()
         val others = mutableListOf<String>()
     }
 
@@ -325,10 +326,11 @@ class SelectionGestureTest {
             EditorActions(
                 selection =
                     SelectionActions(
-                        onLayerReshape = { id, points ->
+                        onLayerReshape = { id, points, corner ->
                             assertEquals(layer.id, id)
-                            edits.reshapes += points
+                            edits.reshapes += points to corner
                         },
+                        onCornerMark = { edits.marks += it },
                         onLayerChange = { _, _ -> edits.others += "layer" },
                         onImageTap = { _, _ -> edits.others += "tap" },
                     ),
@@ -358,7 +360,8 @@ class SelectionGestureTest {
         val edits = showCorners(square)
         // 150 px right at xxhdpi is 50 dp, 100 source pixels
         drag(square[0], Offset(15f, 0f))
-        val moved = edits.reshapes.single()
+        val (moved, corner) = edits.reshapes.single()
+        assertEquals(0, corner)
         assertEquals(4, moved.size)
         assertEquals(300f, moved[0].x, 1f)
         assertEquals(300f, moved[0].y, 1f)
@@ -370,7 +373,8 @@ class SelectionGestureTest {
     fun draggingASideMiddleAddsACorner() {
         val edits = showCorners(square)
         drag(Point(350f, 300f), Offset(0f, -15f))
-        val added = edits.reshapes.single()
+        val (added, corner) = edits.reshapes.single()
+        assertEquals(1, corner)
         assertEquals(5, added.size)
         assertEquals(350f, added[1].x, 1f)
         assertEquals(200f, added[1].y, 1f)
@@ -380,20 +384,48 @@ class SelectionGestureTest {
     }
 
     @Test
-    fun tappingACornerRemovesIt() {
+    fun tappingACornerMarksItAndChangesNothing() {
         val edits = showCorners(square)
-        tapAt(listOf(source(square[1])))
-        assertEquals(listOf(square - square[1]), edits.reshapes)
-        assertTrue(edits.others.isEmpty())
+        tapAt(listOf(source(square[1]), source(square[3])))
+        assertEquals(listOf(1, 3), edits.marks)
+        assertTrue(edits.reshapes.isEmpty())
+        assertTrue("A tap on a corner fell through to the image", edits.others.isEmpty())
     }
 
     @Test
-    fun withThreeCornersATapOnACornerOrAMiddleDoesNothing() {
-        val triangle = square.take(3)
-        val edits = showCorners(triangle)
-        tapAt(listOf(source(triangle[1]), source(Point(350f, 300f))))
+    fun aTapOnAMiddleDoesNothing() {
+        val edits = showCorners(square)
+        tapAt(listOf(source(Point(350f, 300f))))
         assertTrue(edits.reshapes.isEmpty())
-        assertTrue("A tap on a handle fell through to the image", edits.others.isEmpty())
+        assertTrue(edits.marks.isEmpty())
+        assertTrue("A tap on a middle fell through to the image", edits.others.isEmpty())
+    }
+
+    /** The polygon fixture selected, with its corners shown when [corners], and the Remove corner clicks it reports. */
+    private fun showPolygonRow(corners: Boolean): MutableList<Unit> {
+        val history = EditorFixtures.polygonLayer
+        val document = history.document
+        val removes = mutableListOf<Unit>()
+        val selection = EditorFixtures.layerSelection(document, document.layers.last().id, corners = corners)
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
+            EditorActions(layers = LayerActions(onRemoveCornerClick = { removes += Unit }))
+        }
+        return removes
+    }
+
+    @Test
+    fun removeCornerShowsOnlyWithTheCorners() {
+        showPolygonRow(corners = false)
+        compose.onNodeWithContentDescription(context.getString(R.string.layer_remove_corner)).assertDoesNotExist()
+    }
+
+    @Test
+    fun removeCornerWithNoCornerMarkedShowsItsReason() {
+        val removes = showPolygonRow(corners = true)
+        compose.onNodeWithContentDescription(context.getString(R.string.layer_remove_corner)).performClick()
+        compose.waitForIdle()
+        assertTrue("An unavailable Remove corner ran", removes.isEmpty())
+        compose.onNodeWithText(context.getString(R.string.reason_no_corner_marked)).assertExists()
     }
 
     @Test

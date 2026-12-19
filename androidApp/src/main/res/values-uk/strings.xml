@@ -142,6 +142,8 @@
     <string name="reason_template_name_empty">Введіть назву</string>
     <string name="reason_template_has_no_layers">Немає видимих шарів для збереження</string>
     <string name="reason_layer_at_minimum_size">Шар уже мінімального розміру</string>
+    <string name="reason_no_corner_marked">Спочатку торкніться кута</string>
+    <string name="reason_polygon_min_corners">У багатокутника лишається щонайменше 3 кути</string>
     <string name="reason_outline_too_tight">Контур надто вузький для такого зсуву</string>
     <string name="reason_layer_has_no_area">Шар не має площі</string>
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
@@ -237,6 +239,7 @@
     <string name="layer_hide">Сховати шар</string>
     <string name="layer_show">Показати шар</string>
     <string name="layer_delete">Видалити шар</string>
+    <string name="layer_remove_corner">Видалити кут</string>
     <string name="adjust_move">Зсув, 1 px за натискання</string>
     <string name="adjust_left">Зсунути ліворуч на 1 піксель</string>
     <string name="adjust_up">Зсунути вгору на 1 піксель</string>

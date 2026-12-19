@@ -36,7 +36,6 @@ import moe.nikableh.censorka.domain.geometry.moveStroke
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.regionBox
 import moe.nikableh.censorka.domain.geometry.regionHandles
-import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.resizeRegion
 import moe.nikableh.censorka.domain.geometry.sideMiddles
 import moe.nikableh.censorka.domain.geometry.singlePolygon
@@ -144,7 +143,7 @@ sealed interface EditHandle {
         override val knob: Point,
     ) : EditHandle
 
-    /** Corner [index] of a polygon whose corners are being edited. A drag moves it and a tap removes it. */
+    /** Corner [index] of a polygon whose corners are being edited. A drag moves it and a tap marks it for Remove corner. */
     data class Corner(
         val index: Int,
         override val knob: Point,
@@ -361,16 +360,15 @@ class CanvasEdits(
 
                 is EditHandle.Corner -> {
                     val corners = shape.singlePolygon()?.points ?: return null
-                    val offset = handle.knob - source
-                    // A tap takes the corner away, down to three, and with three left it does nothing
-                    cornerDrag(layer.id, shape, corners, handle.index, offset) { removeCorner(corners, handle.index)?.let(::polygonRegion) }
+                    cornerDrag(layer.id, shape, corners, handle.index, handle.knob - source) {
+                        actions.selection.onCornerMark(handle.index)
+                    }
                 }
 
                 is EditHandle.Middle -> {
                     val corners = shape.singlePolygon()?.points ?: return null
-                    val offset = handle.knob - source
                     val added = insertCorner(corners, handle.afterIndex, handle.knob)
-                    cornerDrag(layer.id, shape, added, handle.afterIndex + 1, offset) { null }
+                    cornerDrag(layer.id, shape, added, handle.afterIndex + 1, handle.knob - source) {}
                 }
             }
         }
@@ -396,7 +394,8 @@ class CanvasEdits(
 
     /**
      * Moves corner [index] of [corners] with the finger, snapped on each axis in the image as shown, as a corner being
-     * placed is. A lift reports the corners as a reshape, and a tap reports what [tapped] gives, if anything.
+     * placed is. A lift reports the corners as a reshape of that corner. A tap runs [tapped] and goes no further, so it
+     * never reaches the image and switches the box back.
      */
     private fun cornerDrag(
         id: LayerId,
@@ -404,11 +403,11 @@ class CanvasEdits(
         corners: List<Point>,
         index: Int,
         offset: Point,
-        tapped: () -> LayerShape?,
+        tapped: () -> Unit,
     ): CanvasDrag {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
         val targets = targetsIn(frame, id)
-        return LayerDrag(id, start, reshape = true, tapped = tapped) { finger ->
+        return LayerDrag(id, start, reshapedCorner = index, tapped = tapped) { finger ->
             moveCorner(corners, index, finger + offset, frame, targets, tolerance).let { polygonRegion(it.points) to it.guides }
         }
     }
@@ -432,15 +431,15 @@ class CanvasEdits(
             ?.first
 
     /**
-     * Moves or resizes a layer from its shape at the gesture's start, so a snapped edge never sticks. With [reshape]
-     * the result goes to the ViewModel as a polygon's new corners. With [tapped] the drag takes a tap too, and commits
-     * the shape it gives, if any.
+     * Moves or resizes a layer from its shape at the gesture's start, so a snapped edge never sticks. With
+     * [reshapedCorner] the result goes to the ViewModel as a polygon's new corners, that one moved. With [tapped] the
+     * drag takes a tap too.
      */
     private inner class LayerDrag(
         private val id: LayerId,
         private val start: LayerShape,
-        private val reshape: Boolean = false,
-        private val tapped: (() -> LayerShape?)? = null,
+        private val reshapedCorner: Int? = null,
+        private val tapped: (() -> Unit)? = null,
         private val shapeAt: (Point) -> Pair<LayerShape, List<Segment>>,
     ) : CanvasDrag {
         override fun moveTo(source: Point) {
@@ -452,24 +451,24 @@ class CanvasEdits(
         override fun end() {
             val shape = editState.layer?.shape
             editState.clearDrag()
-            if (shape != null) commit(shape)
+            if (shape == null || shape == start) return
+            val corners = if (reshapedCorner != null) shape.singlePolygon()?.points ?: return else null
+            editState.committedLayer = CommittedLayer(LiveLayer(id, shape), image)
+            if (corners != null && reshapedCorner != null) {
+                actions.selection.onLayerReshape(id, corners, reshapedCorner)
+            } else {
+                actions.selection.onLayerChange(id, shape)
+            }
         }
 
         override fun tap(): Boolean {
             val tapped = tapped ?: return false
             editState.clearDrag()
-            tapped()?.let(::commit)
+            tapped()
             return true
         }
 
         override fun cancel() = editState.clearDrag()
-
-        private fun commit(shape: LayerShape) {
-            if (shape == start) return
-            val corners = if (reshape) shape.singlePolygon()?.points ?: return else null
-            editState.committedLayer = CommittedLayer(LiveLayer(id, shape), image)
-            if (corners != null) actions.selection.onLayerReshape(id, corners) else actions.selection.onLayerChange(id, shape)
-        }
     }
 
     /** Takes a drag on a locked layer, which would move it if it were unlocked, so it neither pans nor refuses silently. */

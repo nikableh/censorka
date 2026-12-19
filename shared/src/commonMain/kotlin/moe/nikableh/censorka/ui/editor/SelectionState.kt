@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.ui.editor
 
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.SelectionShape
@@ -38,6 +39,10 @@ data class LayerSelection(
      * box handles. Another tap switches back.
      */
     val corners: Boolean = false,
+    /** The corner a tap or a drag marked last, which Remove corner takes. Only while [corners] is on. */
+    val markedCorner: Int? = null,
+    /** Remove corner, which shows only while [corners] is on. */
+    val removeCorner: Availability = Availability.Unavailable(UnavailableReason.NoCornerMarked),
     /** The layer as it is now, for the name, style and preview opacity frames 10 and 19 draw. */
     val layer: Layer? = null,
     /**

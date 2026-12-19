@@ -312,6 +312,7 @@ object EditorFixtures {
         id: LayerId,
         adjustOpen: Boolean = false,
         corners: Boolean = false,
+        markedCorner: Int? = null,
     ): SelectionState {
         val layer = document.layer(id)
         val edit = if (layer?.locked == true) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
@@ -325,6 +326,9 @@ object EditorFixtures {
                     shrink = edit,
                     adjustOpen = adjustOpen,
                     corners = corners,
+                    markedCorner = markedCorner,
+                    removeCorner =
+                        if (markedCorner != null) Availability.Available else Availability.Unavailable(UnavailableReason.NoCornerMarked),
                     layer = layer,
                     box = layer?.shape?.shownBounds(document.imageSize, document.transform),
                 ),

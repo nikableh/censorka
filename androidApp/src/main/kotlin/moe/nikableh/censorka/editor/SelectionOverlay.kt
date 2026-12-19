@@ -111,6 +111,8 @@ fun EditOverlay(
                     drawCornerOutline(
                         corners = outline.corners.map(sourceToScreen::map),
                         middles = outline.handles.filterIsInstance<EditHandle.Middle>().map { sourceToScreen.map(it.knob) },
+                        // A drag can add a corner, which shifts the marked index until the drag is recorded
+                        marked = selection.layer?.markedCorner?.takeIf { shape == selectedLayer.shape },
                     )
                 } else {
                     val editable = selection.layer?.edit == Availability.Available

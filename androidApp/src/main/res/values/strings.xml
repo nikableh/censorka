@@ -155,6 +155,8 @@
     <string name="reason_template_name_empty">Type a name</string>
     <string name="reason_template_has_no_layers">No visible layers to save</string>
     <string name="reason_layer_at_minimum_size">The layer is as small as it can get</string>
+    <string name="reason_no_corner_marked">Tap a corner first</string>
+    <string name="reason_polygon_min_corners">A polygon keeps at least 3 corners</string>
     <string name="reason_outline_too_tight">The outline is too narrow to move that far</string>
     <string name="reason_layer_has_no_area">The layer has no area</string>
     <string name="reason_layer_out_of_range">The layer would go out of range</string>
@@ -243,6 +245,7 @@
     <string name="layer_hide">Hide layer</string>
     <string name="layer_show">Show layer</string>
     <string name="layer_delete">Delete layer</string>
+    <string name="layer_remove_corner">Remove corner</string>
     <string name="adjust_move">Move, 1 px per tap</string>
     <string name="adjust_left">Move left 1 pixel</string>
     <string name="adjust_up">Move up 1 pixel</string>

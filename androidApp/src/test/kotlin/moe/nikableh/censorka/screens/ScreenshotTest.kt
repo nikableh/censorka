@@ -407,7 +407,7 @@ class ScreenshotTest(
                 EditorFixtures.ready(
                     EditorFixtures.polygonLayer,
                     tool = EditorTool.Pointer,
-                    selection = EditorFixtures.layerSelection(document, document.layers.last().id, corners = true),
+                    selection = EditorFixtures.layerSelection(document, document.layers.last().id, corners = true, markedCorner = 2),
                 ),
             )
         })

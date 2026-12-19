@@ -118,17 +118,27 @@ private fun DrawScope.drawDashedEdge(path: Path) {
 
 /**
  * A selected polygon whose corners are being edited: its edge as frame 8 draws an area, accent knobs on the
- * [corners] and paper knobs on the [middles] of the sides that take one. All points are on screen.
+ * [corners] and paper knobs on the [middles] of the sides that take one, and frame 8's closing ring around the
+ * [marked] corner, the one Remove corner takes. All points are on screen.
  */
 fun DrawScope.drawCornerOutline(
     corners: List<Offset>,
     middles: List<Offset>,
+    marked: Int? = null,
 ) {
     closedPath(corners)?.let { drawDashedEdge(it) }
     val radius = ComponentSizes.editHandleLayer.toPx() / 2
     val line = Strokes.regular.toPx()
     middles.forEach { knob(it, radius, OverlayColors.paper, line) }
     corners.forEach { knob(it, radius, OverlayColors.accent, line) }
+    corners.getOrNull(marked ?: -1)?.let { drawRing(it) }
+}
+
+/** Frame 8's accent ring with an ink keyline, which marks one corner. */
+private fun DrawScope.drawRing(center: Offset) {
+    val ring = OneOffSizes.closeRing.toPx() / 2
+    drawCircle(OverlayColors.ink, ring, center, style = Stroke(OneOffSizes.closeRingKeyline.toPx()))
+    drawCircle(OverlayColors.accent, ring, center, style = Stroke(OneOffSizes.closeRingLine.toPx()))
 }
 
 /**
@@ -155,10 +165,7 @@ fun DrawScope.drawPolygonDraft(
             pathEffect = dashes(Spacing.s2, ComponentSizes.editOutlineGap),
         )
     }
-    val first = corners.first()
-    val ring = OneOffSizes.closeRing.toPx() / 2
-    drawCircle(overlay.ink, ring, first, style = Stroke(OneOffSizes.closeRingKeyline.toPx()))
-    drawCircle(overlay.accent, ring, first, style = Stroke(OneOffSizes.closeRingLine.toPx()))
+    drawRing(corners.first())
     corners.drop(1).forEach { knob(it, ComponentSizes.editHandleCorner.toPx() / 2, overlay.accent, Strokes.regular.toPx()) }
 }
 
