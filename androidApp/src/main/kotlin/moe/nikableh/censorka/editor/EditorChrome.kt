@@ -410,7 +410,7 @@ private fun NewLayerChip(
 
 /**
  * Says where the next brush stroke goes: "Adding to Stroke 2, 3 strokes" while a layer is open, or "Next stroke starts
- * Stroke 3". The layer's name is bold. It only reads, so touches pass to the canvas around it.
+ * Stroke 3". The layer's name is bold. It only reads, so touches pass to the canvas around it. `components.paintingPill`.
  */
 @Composable
 fun PaintingPill(
