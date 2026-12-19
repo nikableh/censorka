@@ -72,7 +72,10 @@ class StartViewModelTest {
     private fun oneStroke(): History {
         val start = History.start(Document(ImageSize(10, 10)))
         val (document, layer) =
-            start.document.addLayer(LayerShape.Stroke(listOf(Point(1f, 1f), Point(5f, 1f)), 2f, EndCaps.Round), RedactionStyle.Solid())
+            start.document.addLayer(
+                LayerShape.Stroke.single(listOf(Point(1f, 1f), Point(5f, 1f)), 2f, EndCaps.Round),
+                RedactionStyle.Solid(),
+            )
         return start.record(HistoryLabel.AddStroke(layer.ref), document)
     }
 

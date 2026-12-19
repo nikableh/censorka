@@ -20,6 +20,7 @@ fun Layer.bounds(): Rect? = shape.bounds()
 fun LayerShape.bounds(): Rect? =
     when (this) {
         is LayerShape.Stroke -> {
+            val points = paths.flatten()
             if (points.isEmpty()) null else Rect.of(points).inflate(width / 2f)
         }
 

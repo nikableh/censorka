@@ -168,7 +168,7 @@ private val RedactionStyle.drawsAnEffect: Boolean get() = this is RedactionStyle
 internal fun LayerShape.samplePoints(): List<Point> =
     when (this) {
         is LayerShape.Stroke -> {
-            points
+            paths.flatten()
         }
 
         is LayerShape.Region -> {

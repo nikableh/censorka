@@ -104,7 +104,7 @@ class PreviewRendering(
         previewScale: Float,
     ): Bitmap? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
+            val shape = LayerShape.Stroke.single(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val pixels = Pixels(redacted.width, redacted.height)
             redacted.getPixels(pixels.argb, 0, redacted.width, 0, 0, redacted.width, redacted.height)
             val mask = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL }))
@@ -146,7 +146,7 @@ class PreviewRendering(
         screenStep: Float,
     ): BrushPatch? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
+            val shape = LayerShape.Stroke.single(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val sigma = (style as? RedactionStyle.Blur)?.let { RedactionStrength.blurSigma(shape, it.strength) * previewScale }
             val block = (style as? RedactionStyle.Pixelate)?.let { RedactionStrength.pixelateBlock(shape, it.strength) * previewScale }
             var step =

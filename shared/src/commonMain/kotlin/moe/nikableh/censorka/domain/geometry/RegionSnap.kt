@@ -130,9 +130,10 @@ fun snapTargetsIn(
     for (shape in shapes) {
         when (shape) {
             is LayerShape.Stroke -> {
-                if (shape.points.isEmpty()) continue
-                shape.points.first().let(::point)
-                if (shape.points.size > 1) point(shape.points.last())
+                for (path in shape.paths.filter { it.isNotEmpty() }) {
+                    point(path.first())
+                    if (path.size > 1) point(path.last())
+                }
                 if (shape.isStraightAlong(frame)) box(shape.barBox(frame))
             }
 
@@ -461,9 +462,10 @@ data class StrokeSnap(
  * end would kink it, and for a ruler tap, which has no direction.
  */
 fun barFrame(stroke: LayerShape.Stroke): SnapFrame? {
-    if (!stroke.ruler || stroke.points.size < 2) return null
-    val start = stroke.points.first()
-    val end = stroke.points.last()
+    val points = stroke.onlyPath
+    if (!stroke.ruler || points == null || points.size < 2) return null
+    val start = points.first()
+    val end = points.last()
     if (start.distanceTo(end) < MIN_LAYER_SIZE) return null
     return SnapFrame((atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble()) * 180.0 / PI).toFloat())
 }
@@ -479,16 +481,16 @@ fun moveStroke(
     targets: SnapTargets? = null,
     tolerance: Float = 0f,
 ): StrokeSnap {
-    val moved = stroke.copy(points = stroke.points.map { it + delta })
+    val moved = stroke.translated(delta)
     val frame = barFrame(moved)
     if (targets == null || frame == null) return StrokeSnap(moved, emptyList(), false)
-    val along = moved.points.map(frame::toFrame)
+    val along = moved.paths.single().map(frame::toFrame)
     val line = along.first().y
     val box = Rect(along.minOf { it.x }, line - moved.width / 2f, along.maxOf { it.x }, line + moved.width / 2f)
     val snap = snapMove(box, targets.near(box, tolerance), tolerance)
     if (!snap.snapped) return StrokeSnap(moved, emptyList(), false)
     val shift = frame.fromFrame(Point(snap.box.left - box.left, snap.box.top - box.top))
-    return StrokeSnap(moved.copy(points = moved.points.map { it + shift }), snap.guides.map { it.fromFrame(frame) }, true)
+    return StrokeSnap(moved.translated(shift), snap.guides.map { it.fromFrame(frame) }, true)
 }
 
 /**
@@ -506,7 +508,8 @@ fun dragStrokeEnd(
     val frame = barFrame(stroke)
     val dragged = extendStrokeEnd(stroke, atStart, finger).value
     if (targets == null || frame == null) return StrokeSnap(dragged, emptyList(), false)
-    val end = frame.toFrame(if (atStart) dragged.points.first() else dragged.points.last())
+    val path = dragged.paths.single()
+    val end = frame.toFrame(if (atStart) path.first() else path.last())
     // Frame 18's rule: of the features within reach along the bar, the one nearest its line across
     val feature =
         targets.points
@@ -531,12 +534,12 @@ fun dragBarSide(
     val frame = barFrame(stroke)
     if (frame == null || !finger.isFinite) return stroke
     val half = stroke.width / 2f
-    val line = frame.toFrame(stroke.points.first()).y
+    val line = frame.toFrame(stroke.paths.single().first()).y
     val across = frame.toFrame(finger).y
     // The frame's y runs to the bar's right
     val width = (if (right) across - (line - half) else line + half - across).coerceAtLeast(MIN_LAYER_SIZE)
     val shift = frame.fromFrame(Point(0f, if (right) width / 2f - half else half - width / 2f))
-    return stroke.copy(points = stroke.points.map { it + shift }, width = width)
+    return stroke.translated(shift).copy(width = width)
 }
 
 fun List<RegionPart>.translated(delta: Point): List<RegionPart> = map { it.copy(primitive = it.primitive.translated(delta)) }
@@ -558,7 +561,7 @@ private fun SnapTargets.near(
 
 /** A bar's box in [frame]: half its width out across it, and along it only past round caps, where something is drawn. */
 private fun LayerShape.Stroke.barBox(frame: SnapFrame): Rect {
-    val box = Rect.of(points.map(frame::toFrame))
+    val box = Rect.of(paths.flatten().map(frame::toFrame))
     val half = width / 2f
     val cap = if (caps == EndCaps.Round) half else 0f
     return if (box.width >= box.height) {

@@ -54,7 +54,7 @@ class EditorExportTest {
         Dispatchers.resetMain()
     }
 
-    private fun stroke(y: Float) = LayerShape.Stroke(listOf(Point(10f, y), Point(200f, y)), 24f, EndCaps.Round)
+    private fun stroke(y: Float) = LayerShape.Stroke.single(listOf(Point(10f, y), Point(200f, y)), 24f, EndCaps.Round)
 
     /** Three strokes. The first is hidden. */
     private fun history(): History {

@@ -46,7 +46,7 @@ object DraftFixtures {
         Layer(
             id = LayerId(1),
             number = 1,
-            shape = LayerShape.Stroke(brushPoints, 24f, EndCaps.Round),
+            shape = LayerShape.Stroke.single(brushPoints, 24f, EndCaps.Round),
             style = RedactionStyle.Solid(0x3366CC),
         )
     private val stroke1Named = stroke1.copy(name = "Card number")
@@ -55,13 +55,13 @@ object DraftFixtures {
         Layer(
             id = LayerId(2),
             number = 2,
-            shape = LayerShape.Stroke(listOf(Point(300f, 700f), Point(700f, 700f)), 12f, EndCaps.Flat),
+            shape = LayerShape.Stroke.single(listOf(Point(300f, 700f), Point(700f, 700f)), 12f, EndCaps.Flat),
             style = RedactionStyle.Blur(0.5f),
         )
     private val stroke2Locked = stroke2.copy(locked = true)
     private val stroke2Moved =
         stroke2Locked.copy(
-            shape = LayerShape.Stroke(listOf(Point(320f, 690f), Point(720f, 690f)), 12f, EndCaps.Flat),
+            shape = LayerShape.Stroke.single(listOf(Point(320f, 690f), Point(720f, 690f)), 12f, EndCaps.Flat),
         )
 
     private val regionShape =
@@ -71,6 +71,21 @@ object DraftFixtures {
                 RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(620f, 450f), 80f, 40f, -30f)),
             ),
         )
+
+    // Two paths, the first the same line as the moved stroke 2, which the file stores once
+    private val stroke3 =
+        Layer(
+            id = LayerId(7),
+            number = 3,
+            shape =
+                LayerShape.Stroke(
+                    listOf(listOf(Point(320f, 690f), Point(720f, 690f)), listOf(Point(100f, 800f), Point(400f, 800f))),
+                    12f,
+                    EndCaps.Round,
+                ),
+            style = RedactionStyle.Solid(),
+        )
+
     private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape, style = RedactionStyle.Pixelate(0.25f))
     private val region1Blur = region1.copy(style = RedactionStyle.Blur(0.75f))
     private val region1Faded = region1Blur.copy(previewOpacity = 0.5f)
@@ -217,6 +232,12 @@ object DraftFixtures {
                                 HistoryLabel.ShowHiddenLayers(1),
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized),
                                 Triple(7, 3, 5),
+                                cropped,
+                            ),
+                            step(
+                                HistoryLabel.AddStroke(stroke(3)),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3),
+                                Triple(8, 4, 5),
                                 cropped,
                             ),
                         ),

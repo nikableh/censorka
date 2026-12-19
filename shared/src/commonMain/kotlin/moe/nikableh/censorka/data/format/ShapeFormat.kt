@@ -62,10 +62,11 @@ internal object PointSerializer : KSerializer<PointDto> {
 @Serializable
 @SerialName("shape")
 internal sealed interface ShapeDto {
+    /** [paths] are keys into the file's own map of paths, so a path several revisions share is written once. */
     @Serializable
     @SerialName("stroke")
     data class Stroke(
-        @SerialName("points") val points: List<PointDto>,
+        @SerialName("paths") val paths: List<String>,
         @SerialName("width") val width: Float,
         @SerialName("caps") val caps: CapsDto,
         @SerialName("ruler") val ruler: Boolean = false,
@@ -196,8 +197,16 @@ internal fun Point.toDto() = PointDto(finite(x), finite(y))
 
 internal fun PointDto.toDomain() = Point(finite(x), finite(y))
 
-private fun checkStrokePoints(count: Int) {
-    if (count == 0) throw FormatException("A stroke has no points")
+internal fun checkPathPoints(count: Int) {
+    if (count == 0) throw FormatException("A stroke path has no points")
+}
+
+private fun checkStrokePaths(
+    count: Int,
+    ruler: Boolean,
+) {
+    if (count == 0) throw FormatException("A stroke has no paths")
+    if (ruler && count != 1) throw FormatException("A bar has one path")
 }
 
 // The domain names a region by its first part, so a region without one cannot exist.
@@ -205,12 +214,13 @@ private fun checkRegionStart(firstIsAdd: Boolean?) {
     if (firstIsAdd != true) throw FormatException("A region starts with an added part")
 }
 
-internal fun LayerShape.toDto(): ShapeDto =
+/** [pathKey] stores a path and gives its key. */
+internal fun LayerShape.toDto(pathKey: (List<Point>) -> String): ShapeDto =
     when (this) {
         is LayerShape.Stroke -> {
-            checkStrokePoints(points.size)
+            checkStrokePaths(paths.size, ruler)
             ShapeDto.Stroke(
-                points = points.map { it.toDto() },
+                paths = paths.map(pathKey),
                 width = finite(width),
                 caps =
                     when (caps) {
@@ -227,12 +237,13 @@ internal fun LayerShape.toDto(): ShapeDto =
         }
     }
 
-internal fun ShapeDto.toDomain(): LayerShape =
+/** [pathOf] gives the path a key names. */
+internal fun ShapeDto.toDomain(pathOf: (String) -> List<Point>): LayerShape =
     when (this) {
         is ShapeDto.Stroke -> {
-            checkStrokePoints(points.size)
+            checkStrokePaths(paths.size, ruler)
             LayerShape.Stroke(
-                points = points.map { it.toDomain() },
+                paths = paths.map(pathOf),
                 width = finite(width),
                 caps =
                     when (caps) {

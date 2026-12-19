@@ -1,16 +1,22 @@
 {
-  "formatVersion": 10,
+  "formatVersion": 11,
   "imageSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
   "export": { "format": "webp", "quality": 75 },
   "current": 15,
+  "paths": {
+    "1": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]],
+    "2": [[300, 700], [700, 700]],
+    "3": [[320, 690], [720, 690]],
+    "4": [[100, 800], [400, 800]]
+  },
   "layers": {
     "1:1": {
       "number": 1,
       "shape": {
         "type": "stroke",
-        "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]],
+        "paths": ["1"],
         "width": 24,
         "caps": "round"
       },
@@ -22,7 +28,7 @@
     },
     "2:1": {
       "number": 2,
-      "shape": { "type": "stroke", "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat" },
+      "shape": { "type": "stroke", "paths": ["2"], "width": 12, "caps": "flat" },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
@@ -88,7 +94,7 @@
       "number": 1,
       "shape": {
         "type": "stroke",
-        "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]],
+        "paths": ["1"],
         "width": 24,
         "caps": "round"
       },
@@ -138,7 +144,7 @@
     },
     "2:2": {
       "number": 2,
-      "shape": { "type": "stroke", "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat" },
+      "shape": { "type": "stroke", "paths": ["2"], "width": 12, "caps": "flat" },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
@@ -168,7 +174,7 @@
     },
     "2:3": {
       "number": 2,
-      "shape": { "type": "stroke", "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat" },
+      "shape": { "type": "stroke", "paths": ["3"], "width": 12, "caps": "flat" },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
@@ -212,6 +218,15 @@
       "hidden": false,
       "locked": false,
       "previewOpacity": 0.5
+    },
+    "7:1": {
+      "number": 3,
+      "shape": { "type": "stroke", "paths": ["3", "4"], "width": 12, "caps": "round" },
+      "style": { "type": "solid", "color": "#000000" },
+      "name": null,
+      "hidden": false,
+      "locked": false,
+      "previewOpacity": 1
     }
   },
   "steps": [
@@ -418,6 +433,21 @@
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
       "layers": ["4:1", "2:3", "3:3", "5:2"]
+    },
+    {
+      "label": { "type": "addStroke", "layer": { "kind": "stroke", "number": 3, "name": null } },
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 2.5,
+        "crop": { "left": 50, "top": 40, "right": 850, "bottom": 640 },
+        "aspect": "fourThree"
+      },
+      "nextLayerId": 8,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "layers": ["4:1", "2:3", "3:3", "5:2", "7:1"]
     }
   ]
 }

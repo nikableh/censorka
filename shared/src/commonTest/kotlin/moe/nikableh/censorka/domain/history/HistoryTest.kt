@@ -15,7 +15,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class HistoryTest {
-    private val stroke = LayerShape.Stroke(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
     private val opened = Document(ImageSize(100, 80))
 
     private fun Document.add(): Document = addLayer(stroke, RedactionStyle.Solid()).first

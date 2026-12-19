@@ -6,6 +6,8 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.data.format.PointDto
+import moe.nikableh.censorka.data.format.checkPathPoints
 import moe.nikableh.censorka.data.format.finite
 import moe.nikableh.censorka.data.format.toDomain
 import moe.nikableh.censorka.data.format.toDto
@@ -23,6 +25,7 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
+import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -33,7 +36,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 10
+    const val FORMAT_VERSION: Int = 11
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -71,7 +74,8 @@ internal object DraftCodec {
                 .first()
                 .document.imageSize
         val imageSizeDto = imageSize.toDto()
-        val keys = LayerKeys()
+        val paths = PathKeys()
+        val keys = LayerKeys(paths)
         val steps =
             history.steps.map { step ->
                 val document = step.document
@@ -93,13 +97,30 @@ internal object DraftCodec {
             hasUnexportedChanges = hasUnexportedChanges,
             export = export.toDto(),
             current = history.current,
+            paths = paths.paths,
             layers = keys.layers,
             steps = steps,
         )
     }
 
+    /** Gives each distinct path the next number as its key. */
+    private class PathKeys {
+        private val keyByPath = HashMap<List<Point>, String>()
+        val paths = LinkedHashMap<String, List<PointDto>>()
+
+        fun keyOf(path: List<Point>): String =
+            keyByPath.getOrPut(path) {
+                checkPathPoints(path.size)
+                val key = (paths.size + 1).toString()
+                paths[key] = path.map { it.toDto() }
+                key
+            }
+    }
+
     /** Gives each distinct content of a layer id the next revision, so one key never names two contents. */
-    private class LayerKeys {
+    private class LayerKeys(
+        private val paths: PathKeys,
+    ) {
         private val keyByContent = HashMap<Layer, String>()
         private val revisionsById = HashMap<Long, Int>()
         val layers = LinkedHashMap<String, LayerDto>()
@@ -109,14 +130,20 @@ internal object DraftCodec {
                 val revision = (revisionsById[layer.id.value] ?: 0) + 1
                 revisionsById[layer.id.value] = revision
                 val key = "${layer.id.value}:$revision"
-                layers[key] = layer.toDto()
+                layers[key] = layer.toDto(paths::keyOf)
                 key
             }
     }
 
     private fun DraftFileDto.toDomain(): Draft {
         val size = imageSize.toDomain()
-        val decoded = layers.mapValues { (key, layer) -> layer.toDomain(parseKey(key)) }
+        val decodedPaths =
+            paths.mapValues { (_, points) ->
+                checkPathPoints(points.size)
+                points.map { it.toDomain() }
+            }
+        val pathOf = { key: String -> decodedPaths[key] ?: throw FormatException("No path $key") }
+        val decoded = layers.mapValues { (key, layer) -> layer.toDomain(parseKey(key), pathOf) }
         val historySteps =
             steps.map { step ->
                 val stepLayers = step.layers.map { key -> decoded[key] ?: throw FormatException("No layer $key") }
@@ -154,10 +181,10 @@ internal object DraftCodec {
         if (layers.map { it.id }.toSet().size != layers.size) throw FormatException("A step holds one layer id twice")
     }
 
-    private fun Layer.toDto() =
+    private fun Layer.toDto(pathKey: (List<Point>) -> String) =
         LayerDto(
             number = number,
-            shape = shape.toDto(),
+            shape = shape.toDto(pathKey),
             style = style.toDto(),
             name = name,
             hidden = hidden,
@@ -165,17 +192,19 @@ internal object DraftCodec {
             previewOpacity = finite(previewOpacity),
         )
 
-    private fun LayerDto.toDomain(id: LayerId) =
-        Layer(
-            id = id,
-            number = number,
-            shape = shape.toDomain(),
-            style = style.toDomain(),
-            name = name,
-            hidden = hidden,
-            locked = locked,
-            previewOpacity = finite(previewOpacity),
-        )
+    private fun LayerDto.toDomain(
+        id: LayerId,
+        pathOf: (String) -> List<Point>,
+    ) = Layer(
+        id = id,
+        number = number,
+        shape = shape.toDomain(pathOf),
+        style = style.toDomain(),
+        name = name,
+        hidden = hidden,
+        locked = locked,
+        previewOpacity = finite(previewOpacity),
+    )
 
     private fun Rect.toDto() = RectDto(finite(left), finite(top), finite(right), finite(bottom))
 

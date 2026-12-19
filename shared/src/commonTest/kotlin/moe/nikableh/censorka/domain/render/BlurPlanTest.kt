@@ -15,8 +15,8 @@ class BlurPlanTest {
 
     @Test
     fun twoStrokesAcrossA50MpPhotoBlurInWindowsOfTheirOwnSize() {
-        val across = LayerShape.Stroke(listOf(Point(0f, 2886f), Point(8660f, 2886f)), 100f, EndCaps.Flat)
-        val down = LayerShape.Stroke(listOf(Point(4330f, 0f), Point(4330f, 5773f)), 100f, EndCaps.Flat)
+        val across = LayerShape.Stroke.single(listOf(Point(0f, 2886f), Point(8660f, 2886f)), 100f, EndCaps.Flat)
+        val down = LayerShape.Stroke.single(listOf(Point(4330f, 0f), Point(4330f, 5773f)), 100f, EndCaps.Flat)
         val boxes =
             listOf(across, down).map {
                 it

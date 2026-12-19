@@ -47,7 +47,7 @@ import kotlin.test.assertTrue
 class EditorStyleTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
     private val region =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(300f, 300f), 100f, 40f))))
     private val strokeId = LayerId(1)
@@ -122,7 +122,7 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             val layer = ready.document.layers.last()
-            assertEquals(LayerShape.Stroke(line, 324f, EndCaps.Flat), layer.shape)
+            assertEquals(LayerShape.Stroke.single(line, 324f, EndCaps.Flat), layer.shape)
             assertEquals(RedactionStyle.Pixelate(0.2f), layer.style)
             assertEquals(3, ready.history.current)
             assertIs<HistoryLabel.AddStroke>(
@@ -181,7 +181,7 @@ class EditorStyleTest {
                         .document.layers
                         .last()
                         .shape as LayerShape.Stroke
-                ).points,
+                ).paths.single(),
             )
         }
 

@@ -85,7 +85,7 @@ fun DrawScope.drawOutputImage(
     )
 }
 
-/** Draws [points] as the mask rasterizer will, through the same [geometry], at [alpha]. */
+/** Draws one path, such as the stroke under the finger, as [drawStrokePaths] does. */
 fun DrawScope.drawStroke(
     points: List<Point>,
     look: StrokeLook,
@@ -94,8 +94,19 @@ fun DrawScope.drawStroke(
     outputToScreen: Matrix,
     alpha: Float = 1f,
 ) {
-    if (points.isEmpty()) return
-    val geometry = LayerShape.Stroke(points, look.width, look.caps, look.ruler).geometry()
+    if (points.isNotEmpty()) drawStrokePaths(listOf(points), look, sourceToScreen, outputSize, outputToScreen, alpha)
+}
+
+/** Draws [paths] as the mask rasterizer will, through the same [geometry], at [alpha]. */
+fun DrawScope.drawStrokePaths(
+    paths: List<List<Point>>,
+    look: StrokeLook,
+    sourceToScreen: Matrix,
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+    alpha: Float = 1f,
+) {
+    val geometry = LayerShape.Stroke(paths, look.width, look.caps, look.ruler).geometry()
     val path = geometry.path.asComposePath()
     val style =
         when (geometry) {

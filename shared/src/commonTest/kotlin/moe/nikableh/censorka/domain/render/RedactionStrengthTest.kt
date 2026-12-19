@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class RedactionStrengthTest {
     private val strokes =
         listOf(1f, 4f, 12f, 24f, 64f, 200f).map {
-            LayerShape.Stroke(listOf(Point(0f, 0f), Point(300f, 40f)), it, EndCaps.Round)
+            LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(300f, 40f)), it, EndCaps.Round)
         }
 
     private val regions =

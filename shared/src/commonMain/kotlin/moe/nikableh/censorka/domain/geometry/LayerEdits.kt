@@ -58,9 +58,11 @@ fun nudge(
 
 fun LayerShape.translated(delta: Point): LayerShape =
     when (this) {
-        is LayerShape.Stroke -> copy(points = points.map { it + delta })
+        is LayerShape.Stroke -> translated(delta)
         is LayerShape.Region -> copy(parts = parts.map { it.copy(primitive = it.primitive.translated(delta)) })
     }
+
+fun LayerShape.Stroke.translated(delta: Point): LayerShape.Stroke = copy(paths = paths.map { points -> points.map { it + delta } })
 
 fun RegionPrimitive.translated(delta: Point): RegionPrimitive =
     when (this) {
@@ -149,14 +151,17 @@ fun setStrokeWidth(
 
 /**
  * Moves the start or end of [stroke] along its end tangent to the projection of [newEnd] onto it. The end segment
- * stays at least [MIN_LAYER_SIZE] long. A stroke with no two distinct points has no tangent and comes back unchanged.
+ * stays at least [MIN_LAYER_SIZE] long. A stroke with no two distinct points has no tangent and comes back unchanged,
+ * and so does one of several paths, which has no one end.
  */
 fun extendStrokeEnd(
     stroke: LayerShape.Stroke,
     atStart: Boolean,
     newEnd: Point,
 ): EditResult<LayerShape.Stroke> {
-    val end = strokeEnd(stroke.points, atStart) ?: return EditResult(stroke, EditReach.None(UnavailableReason.StrokeHasNoDirection))
+    val points = stroke.onlyPath
+    val end =
+        points?.let { strokeEnd(it, atStart) } ?: return EditResult(stroke, EditReach.None(UnavailableReason.StrokeHasNoDirection))
     val wanted = (newEnd.x - end.neighbour.x) * end.ux + (newEnd.y - end.neighbour.y) * end.uy
     val along = wanted.coerceAtLeast(MIN_LAYER_SIZE.toDouble())
     val moved = end.neighbour.offset(end.ux, end.uy, along)
@@ -167,7 +172,7 @@ fun extendStrokeEnd(
             moved == end.tip -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
             else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
         }
-    return EditResult(stroke.copy(points = end.replace(stroke.points, moved)), reach)
+    return EditResult(stroke.copy(paths = listOf(end.replace(points, moved))), reach)
 }
 
 private fun grownSize(
@@ -185,46 +190,57 @@ private fun grownSize(
 }
 
 /**
- * Width changes by twice [amount]. A growing end moves out by [amount] along its end direction. A shrinking end is cut
- * back along the path, because a freehand stroke has points closer together than one step, until
- * [MIN_LAYER_SIZE] of the path is left. What is left is part of the old path, so it covers nothing new.
+ * Width changes by twice [amount], and each path changes at its ends. A growing end moves out by [amount] along its end
+ * direction. A shrinking end is cut back along the path, because a freehand stroke has points closer together than one
+ * step, until [MIN_LAYER_SIZE] of the path is left. What is left is part of the old path, so it covers nothing new.
  */
 private fun grownStroke(
     stroke: LayerShape.Stroke,
     amount: Float,
 ): EditResult<LayerShape.Stroke> {
     val width = grownSize(stroke.width, amount)
-    val ends = listOfNotNull(strokeEnd(stroke.points, atStart = true), strokeEnd(stroke.points, atStart = false))
-    if (ends.isEmpty()) return EditResult(stroke.copy(width = width.value), width.reach)
-    if (amount < 0) {
-        val wanted = -amount.toDouble()
-        val length = stroke.points.zipWithNext().sumOf { (from, to) -> distance(from, to) }
-        val cut = minOf(wanted, maxOf(0.0, (length - MIN_LAYER_SIZE) / 2))
-        val reach =
-            when (cut) {
-                wanted -> EditReach.Full
-                0.0 -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
-                else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
-            }
-        // The end is cut first, so both cuts are measured on the original path
-        val points =
-            if (cut ==
-                0.0
-            ) {
-                stroke.points
-            } else {
-                stroke.points
-                    .keepFirst(length - cut)
-                    .asReversed()
-                    .keepFirst(length - 2 * cut)
-                    .reversed()
-            }
-        return EditResult(stroke.copy(points = points, width = width.value), combineReaches(listOf(width.reach, reach)))
+    val paths = stroke.paths.map { grownPath(it, amount) }
+    if (paths.any { path -> path.points.any { !it.isFinite } }) return EditResult(stroke, EditReach.None(UnavailableReason.LayerOutOfRange))
+    val reach = combineReaches(listOf(width.reach) + paths.mapNotNull { it.cutReach })
+    return EditResult(stroke.copy(paths = paths.map { it.points }, width = width.value), reach)
+}
+
+/** A path after a grow. Only a cut can fall short, so [cutReach] is null when the path grew or has no ends to move. */
+private class GrownPath(
+    val points: List<Point>,
+    val cutReach: EditReach? = null,
+)
+
+private fun grownPath(
+    points: List<Point>,
+    amount: Float,
+): GrownPath {
+    val ends = listOfNotNull(strokeEnd(points, atStart = true), strokeEnd(points, atStart = false))
+    if (ends.isEmpty()) return GrownPath(points)
+    if (amount >=
+        0
+    ) {
+        return GrownPath(ends.fold(points) { moved, end -> end.replace(moved, end.tip.offset(end.ux, end.uy, amount.toDouble())) })
     }
-    val points =
-        ends.fold(stroke.points) { points, end -> end.replace(points, end.tip.offset(end.ux, end.uy, amount.toDouble())) }
-    if (points.any { !it.isFinite }) return EditResult(stroke, EditReach.None(UnavailableReason.LayerOutOfRange))
-    return EditResult(stroke.copy(points = points, width = width.value), width.reach)
+    val wanted = -amount.toDouble()
+    val length = points.zipWithNext().sumOf { (from, to) -> distance(from, to) }
+    val cut = minOf(wanted, maxOf(0.0, (length - MIN_LAYER_SIZE) / 2))
+    val reach =
+        when (cut) {
+            wanted -> EditReach.Full
+            0.0 -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
+            else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
+        }
+    if (cut == 0.0) return GrownPath(points, reach)
+    // The end is cut first, so both cuts are measured on the original path
+    return GrownPath(
+        points
+            .keepFirst(length - cut)
+            .asReversed()
+            .keepFirst(length - 2 * cut)
+            .reversed(),
+        reach,
+    )
 }
 
 /** The first [length] pixels of the path through these points. */
@@ -278,7 +294,7 @@ private fun strokeEnd(
 private fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            points.all { it.isFinite }
+            paths.all { points -> points.all { it.isFinite } }
         }
 
         is LayerShape.Region -> {

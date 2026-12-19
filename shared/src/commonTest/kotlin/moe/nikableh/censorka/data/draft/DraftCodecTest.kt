@@ -39,14 +39,14 @@ class DraftCodecTest {
 
     @Test
     fun anOlderVersionIsDamaged() {
-        val text = encodedFixture.replace(""""formatVersion":10""", """"formatVersion":9""")
+        val text = encodedFixture.replace(""""formatVersion":11""", """"formatVersion":10""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }
 
     @Test
     fun rulerStrokesSquaresAndCirclesReadBack() {
-        val bar = LayerShape.Stroke(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
         val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, 15f, square = true)
         val circle = RegionPrimitive.Ellipse(Point(200f, 100f), 40f, 40f, square = true)
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, square), RegionPart(CombineOp.Add, circle)))
@@ -70,12 +70,38 @@ class DraftCodecTest {
 
     @Test
     fun aStrokeWithoutPointsIsRefused() {
-        val stroke = LayerShape.Stroke(emptyList(), 8f, EndCaps.Round)
+        val stroke = LayerShape.Stroke.single(emptyList(), 8f, EndCaps.Round)
         val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke, RedactionStyle.Solid())
         val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
         assertFailsWith<FormatException> { DraftCodec.encode(draft) }
-        val text = encodedFixture.replaceFirst(""""points":[[300.0,700.0],[700.0,700.0]]""", """"points":[]""")
+        val text = encodedFixture.replaceFirst(""""2":[[300.0,700.0],[700.0,700.0]]""", """"2":[]""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
+    }
+
+    @Test
+    fun aPathSeveralRevisionsShareIsWrittenOnce() {
+        assertEquals(1, Regex(Regex.escape("[[320.0,690.0],[720.0,690.0]]")).findAll(encodedFixture).count())
+    }
+
+    @Test
+    fun aStrokeWithoutPathsOrWithAMissingPathIsDamaged() {
+        val none = encodedFixture.replaceFirst(""""paths":["3","4"]""", """"paths":[]""")
+        val missing = encodedFixture.replaceFirst(""""paths":["3","4"]""", """"paths":["3","9"]""")
+        assertNotEquals(encodedFixture, none)
+        assertNotEquals(encodedFixture, missing)
+        assertNull(DraftCodec.decode(none))
+        assertNull(DraftCodec.decode(missing))
+    }
+
+    @Test
+    fun aBarOfTwoPathsIsDamaged() {
+        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val (document, layer) = Document(ImageSize(400, 300)).addLayer(bar, RedactionStyle.Solid())
+        val history = History.start(Document(ImageSize(400, 300))).record(HistoryLabel.AddStroke(layer.ref), document)
+        val text = DraftCodec.encode(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
+        val twoPaths = text.replaceFirst(""""paths":["1"]""", """"paths":["1","1"]""")
+        assertNotEquals(text, twoPaths)
+        assertNull(DraftCodec.decode(twoPaths))
     }
 }

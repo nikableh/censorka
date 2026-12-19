@@ -3,6 +3,7 @@ package moe.nikableh.censorka.data.draft
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.data.format.ImageSizeDto
+import moe.nikableh.censorka.data.format.PointDto
 import moe.nikableh.censorka.data.format.ShapeDto
 import moe.nikableh.censorka.data.format.StyleDto
 
@@ -11,6 +12,8 @@ import moe.nikableh.censorka.data.format.StyleDto
  * every class, subtype and enum constant carries its own serial name.
  *
  * Each layer revision is stored once in [layers], keyed "id:revision". A step lists the keys of its layers bottom first.
+ * Each stroke path is stored once in [paths], since every stroke added to a layer makes a revision that repeats the
+ * paths before it.
  */
 @Serializable
 @SerialName("draft")
@@ -21,6 +24,7 @@ internal data class DraftFileDto(
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
+    @SerialName("paths") val paths: Map<String, List<PointDto>> = emptyMap(),
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,
 )

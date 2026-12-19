@@ -47,7 +47,7 @@ import kotlin.test.assertTrue
 class EditorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {

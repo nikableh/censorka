@@ -53,16 +53,33 @@ data class LayerRef(
 
 sealed interface LayerShape {
     /**
-     * A brush or ruler stroke. A ruler stroke has two points. [width] is in image pixels. [caps] shapes the start and
-     * end, and flat caps on anything but a bar slide a square along the points, see `sweepsSquare`. Only a stroke the
-     * [ruler] drew is a bar with resize handles, since a brush stroke can come out straight too.
+     * Brush strokes or one ruler bar, each path one finger's line. They share [width], in image pixels, and [caps],
+     * which shape the start and end of each path. Flat caps on anything but a bar slide a square along the points, see
+     * `sweepsSquare`. Only a stroke the [ruler] drew is a bar with resize handles, since a brush stroke can come out
+     * straight too. A bar has one path of two points.
      */
     data class Stroke(
-        val points: List<Point>,
+        val paths: List<List<Point>>,
         val width: Float,
         val caps: EndCaps,
         val ruler: Boolean = false,
-    ) : LayerShape
+    ) : LayerShape {
+        init {
+            require(!ruler || paths.size == 1) { "A bar has one path" }
+        }
+
+        /** The path while there is only one, as a bar always has, or null once a second joined it. */
+        val onlyPath: List<Point>? get() = paths.singleOrNull()
+
+        companion object {
+            fun single(
+                points: List<Point>,
+                width: Float,
+                caps: EndCaps,
+                ruler: Boolean = false,
+            ) = Stroke(listOf(points), width, caps, ruler)
+        }
+    }
 
     /** A region built from primitives in order. The first part is always [CombineOp.Add]. */
     data class Region(

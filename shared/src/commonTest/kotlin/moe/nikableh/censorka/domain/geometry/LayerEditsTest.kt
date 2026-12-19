@@ -39,16 +39,16 @@ class LayerEditsTest {
             }
         val strokes =
             listOf(
-                LayerShape.Stroke(listOf(Point(40f, 40f), Point(70f, 60f), Point(90f, 58f), Point(110f, 80f)), 12f, EndCaps.Flat),
-                LayerShape.Stroke(jittered, 20f, EndCaps.Flat),
-                LayerShape.Stroke(jittered, 40f, EndCaps.Flat),
-                LayerShape.Stroke(jittered, 60f, EndCaps.Flat),
+                LayerShape.Stroke.single(listOf(Point(40f, 40f), Point(70f, 60f), Point(90f, 58f), Point(110f, 80f)), 12f, EndCaps.Flat),
+                LayerShape.Stroke.single(jittered, 20f, EndCaps.Flat),
+                LayerShape.Stroke.single(jittered, 40f, EndCaps.Flat),
+                LayerShape.Stroke.single(jittered, 60f, EndCaps.Flat),
             )
 
         // The jitter fill past the squares is worked out again for the new width and ends, so only the squares count
-        fun LayerShape.Stroke.covers(point: Point) = squareSweepCovers(points, width, point)
+        fun LayerShape.Stroke.covers(point: Point) = squareSweepCovers(paths.single(), width, point)
 
-        fun LayerShape.Stroke.slides(point: Point) = squareSweepReaches(points, width / 2f, point)
+        fun LayerShape.Stroke.slides(point: Point) = squareSweepReaches(paths.single(), width / 2f, point)
         for (flat in strokes) {
             val grown = flat.grown(2f) as LayerShape.Stroke
             val shrunk = flat.grown(-2f) as LayerShape.Stroke
@@ -58,8 +58,18 @@ class LayerEditsTest {
                     if (flat.slides(at)) assertTrue(grown.covers(at), "${flat.width} $at")
                     if (shrunk.slides(at)) assertTrue(flat.covers(at), "${flat.width} $at")
                     // The fill moves by less than a step
-                    if (flat.covers(at)) assertTrue(squareSweepCovers(grown.points, grown.width, at, grow = 2f), "${flat.width} $at")
-                    if (shrunk.covers(at)) assertTrue(squareSweepCovers(flat.points, flat.width, at, grow = 2f), "${flat.width} $at")
+                    if (flat.covers(
+                            at,
+                        )
+                    ) {
+                        assertTrue(squareSweepCovers(grown.paths.single(), grown.width, at, grow = 2f), "${flat.width} $at")
+                    }
+                    if (shrunk.covers(
+                            at,
+                        )
+                    ) {
+                        assertTrue(squareSweepCovers(flat.paths.single(), flat.width, at, grow = 2f), "${flat.width} $at")
+                    }
                 }
             }
         }
@@ -702,17 +712,17 @@ class LayerEditsTest {
 
     @Test
     fun aFreehandStrokeShrinksPastItsClosePoints() {
-        val straight = LayerShape.Stroke((0..50).map { Point(it.toFloat(), 0f) }, 10f, EndCaps.Flat)
+        val straight = LayerShape.Stroke.single((0..50).map { Point(it.toFloat(), 0f) }, 10f, EndCaps.Flat)
         val shorter = growShrink(testLayer(1, straight), -2f)
         assertEquals(EditReach.Full, shorter.reach)
-        val points = (shorter.value.shape as LayerShape.Stroke).points
+        val points = (shorter.value.shape as LayerShape.Stroke).paths.single()
         assertEquals(Point(2f, 0f), points.first())
         assertEquals(Point(48f, 0f), points.last())
 
         val corner = (0..10).map { Point(it.toFloat(), 0f) } + (1..10).map { Point(10f, it.toFloat()) }
-        val cut = growShrink(testLayer(2, straight.copy(points = corner)), -4.5f)
+        val cut = growShrink(testLayer(2, straight.copy(paths = listOf(corner))), -4.5f)
         assertEquals(EditReach.Full, cut.reach)
-        val left = (cut.value.shape as LayerShape.Stroke).points
+        val left = (cut.value.shape as LayerShape.Stroke).paths.single()
         assertEquals(Point(4.5f, 0f), left.first())
         assertEquals(Point(10f, 5.5f), left.last())
         assertTrue(Point(10f, 0f) in left)

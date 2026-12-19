@@ -36,7 +36,12 @@ fun LayerShape.shownBounds(
  * The box of what a stroke covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
  * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke.
  */
-fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
+fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? = paths.mapNotNull { pathBox(it, toFrame) }.reduceOrNull(Rect::union)
+
+private fun LayerShape.Stroke.pathBox(
+    points: List<Point>,
+    toFrame: (Point) -> Point,
+): Rect? {
     if (points.isEmpty()) return null
     val half = width / 2f
     // The square's sides follow the source, so a straightened frame tilts it
@@ -72,10 +77,21 @@ fun LayerShape.translationTo(other: LayerShape): Point? =
     when (this) {
         is LayerShape.Stroke -> {
             val stroke = other as? LayerShape.Stroke
+            val first = paths.firstOrNull()?.firstOrNull()
             when {
-                stroke == null || stroke.points.size != points.size || points.isEmpty() -> null
-                stroke.width != width || stroke.caps != caps -> null
-                else -> (stroke.points.first() - points.first()).takeIf { delta -> sameMoved(points, stroke.points, delta) }
+                stroke == null || first == null || stroke.paths.map { it.size } != paths.map { it.size } -> {
+                    null
+                }
+
+                stroke.width != width || stroke.caps != caps -> {
+                    null
+                }
+
+                else -> {
+                    (stroke.paths.first().first() - first).takeIf { delta ->
+                        paths.zip(stroke.paths).all { (a, b) -> sameMoved(a, b, delta) }
+                    }
+                }
             }
         }
 

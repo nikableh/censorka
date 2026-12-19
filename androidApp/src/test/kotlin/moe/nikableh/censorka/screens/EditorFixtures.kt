@@ -374,7 +374,7 @@ object EditorFixtures {
         width: Float,
         round: Boolean,
         ruler: Boolean = false,
-    ) = LayerShape.Stroke(
+    ) = LayerShape.Stroke.single(
         points = points.map { (x, y) -> paperToImage(x, y) },
         width = width * SCALE,
         caps = if (round) EndCaps.Round else EndCaps.Flat,

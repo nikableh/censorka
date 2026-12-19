@@ -102,7 +102,7 @@ class FileDraftRepositoryTest {
 
     private val size = ImageSize(400, 300)
 
-    private fun strokeShape(vararg points: Point) = LayerShape.Stroke(points.toList(), 8f, EndCaps.Round)
+    private fun strokeShape(vararg points: Point) = LayerShape.Stroke.single(points.toList(), 8f, EndCaps.Round)
 
     private fun rectangleShape(width: Float) =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(100f, 100f), width, 40f))))
@@ -338,7 +338,7 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 15""", """"current": 18""")) }
+    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 15""", """"current": 19""")) }
 
     @Test
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }
@@ -355,10 +355,10 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 10""", """"formatVersion": 11""")) }
+    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 11""", """"formatVersion": 12""")) }
 
     @Test
-    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 10,""", "")) }
+    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 11,""", "")) }
 
     @Test
     fun aNanLiteralIsDamaged() = runTest { assertDamaged(fixtureWith(""""straightenDegrees": 2.5""", """"straightenDegrees": NaN""")) }

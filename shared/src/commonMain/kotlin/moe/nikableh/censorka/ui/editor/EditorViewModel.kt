@@ -339,7 +339,7 @@ class EditorViewModel(
                 points
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val shape = LayerShape.Stroke(drawn, brush.imageWidth(ready.document.imageSize), brush.caps, ruler = ruler.isOn)
+        val shape = LayerShape.Stroke.single(drawn, brush.imageWidth(ready.document.imageSize), brush.caps, ruler = ruler.isOn)
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(shape, style)
             history.record(HistoryLabel.AddStroke(layer.ref), document)
@@ -1232,11 +1232,17 @@ private fun snapDistance(viewScale: Float): Float = if (viewScale.isFinite() && 
 
 private const val RGB = 0xFFFFFF
 
-/** A shape a layer can keep: finite points, a width of at least 1 pixel, or a valid region. */
+/** A shape a layer can keep: paths of finite points, a width of at least 1 pixel, or a valid region. */
 private fun LayerShape.isKeepable(): Boolean =
     when (this) {
-        is LayerShape.Stroke -> points.isNotEmpty() && points.all { it.isFinite } && width.isFinite() && width >= MIN_LAYER_SIZE
-        is LayerShape.Region -> parts.isValidRegion()
+        is LayerShape.Stroke -> {
+            paths.isNotEmpty() && paths.all { points -> points.isNotEmpty() && points.all { it.isFinite } } && width.isFinite() &&
+                width >= MIN_LAYER_SIZE
+        }
+
+        is LayerShape.Region -> {
+            parts.isValidRegion()
+        }
     }
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available

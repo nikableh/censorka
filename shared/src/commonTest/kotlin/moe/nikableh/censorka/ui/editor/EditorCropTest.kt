@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
 class EditorCropTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val bar = LayerShape.Stroke(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, EndCaps.Round)
     private val box = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(300f, 600f, 700f, 900f))))
 
     @BeforeTest

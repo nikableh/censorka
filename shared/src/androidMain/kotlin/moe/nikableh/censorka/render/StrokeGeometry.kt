@@ -24,19 +24,21 @@ sealed interface StrokeGeometry {
 }
 
 fun LayerShape.Stroke.geometry(): StrokeGeometry {
+    val path = Path()
     if (sweepsSquare()) {
-        val path = Path()
-        for (polygon in squareSweep(points, width)) {
+        for (polygon in paths.flatMap { squareSweep(it, width) }) {
             path.moveTo(polygon[0], polygon[1])
             for (i in 2 until polygon.size step 2) path.lineTo(polygon[i], polygon[i + 1])
             path.close()
         }
         return StrokeGeometry.Fill(path)
     }
-    val path = Path()
-    points.firstOrNull()?.let { path.moveTo(it.x, it.y) }
-    // A round cap on a single point draws a dot only with a segment to cap
-    if (points.size == 1) path.lineTo(points[0].x, points[0].y)
-    for (i in 1 until points.size) path.lineTo(points[i].x, points[i].y)
+    // One contour per path, so a stroke paints each path once and overlaps stay one coat
+    for (points in paths) {
+        points.firstOrNull()?.let { path.moveTo(it.x, it.y) }
+        // A round cap on a single point draws a dot only with a segment to cap
+        if (points.size == 1) path.lineTo(points[0].x, points[0].y)
+        for (i in 1 until points.size) path.lineTo(points[i].x, points[i].y)
+    }
     return StrokeGeometry.Line(path, if (caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
 }

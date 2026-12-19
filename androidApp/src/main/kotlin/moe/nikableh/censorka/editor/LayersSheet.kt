@@ -371,8 +371,10 @@ private fun LayerThumbnail(
             is LayerShape.Stroke -> {
                 val path =
                     Path().apply {
-                        s.points.firstOrNull()?.let { moveTo(it.x, it.y) }
-                        s.points.drop(1).forEach { lineTo(it.x, it.y) }
+                        for (points in s.paths) {
+                            points.firstOrNull()?.let { moveTo(it.x, it.y) }
+                            points.drop(1).forEach { lineTo(it.x, it.y) }
+                        }
                     }
                 path.transform(sourceToThumbnail)
                 drawPath(path, colour, style = Stroke(s.width * scale))

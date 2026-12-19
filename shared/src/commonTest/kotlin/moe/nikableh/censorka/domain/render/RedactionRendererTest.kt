@@ -190,16 +190,16 @@ class RedactionRendererTest {
     fun twoStrokesThatMeetOrOverlapRenderLikeOneStroke() =
         runTest {
             val source = noise()
-            val one = LayerShape.Stroke(listOf(Point(32f, 128f), Point(224f, 128f)), 40f, EndCaps.Round)
+            val one = LayerShape.Stroke.single(listOf(Point(32f, 128f), Point(224f, 128f)), 40f, EndCaps.Round)
             val meeting =
                 listOf(
-                    LayerShape.Stroke(listOf(Point(32f, 128f), Point(128f, 128f)), 40f, EndCaps.Round),
-                    LayerShape.Stroke(listOf(Point(128f, 128f), Point(224f, 128f)), 40f, EndCaps.Round),
+                    LayerShape.Stroke.single(listOf(Point(32f, 128f), Point(128f, 128f)), 40f, EndCaps.Round),
+                    LayerShape.Stroke.single(listOf(Point(128f, 128f), Point(224f, 128f)), 40f, EndCaps.Round),
                 )
             val overlapping =
                 listOf(
-                    LayerShape.Stroke(listOf(Point(32f, 128f), Point(170f, 128f)), 40f, EndCaps.Round),
-                    LayerShape.Stroke(listOf(Point(90f, 128f), Point(224f, 128f)), 40f, EndCaps.Round),
+                    LayerShape.Stroke.single(listOf(Point(32f, 128f), Point(170f, 128f)), 40f, EndCaps.Round),
+                    LayerShape.Stroke.single(listOf(Point(90f, 128f), Point(224f, 128f)), 40f, EndCaps.Round),
                 )
             for (style in listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f))) {
                 val alone = source.copy()
@@ -367,7 +367,7 @@ class RedactionRendererTest {
         runTest {
             val pixels = noise()
             val shape = rectangle(32f, 32f, 96f, 96f)
-            val stroke = LayerShape.Stroke(listOf(Point(40f, 64f), Point(88f, 64f)), 12f, EndCaps.Round)
+            val stroke = LayerShape.Stroke.single(listOf(Point(40f, 64f), Point(88f, 64f)), 12f, EndCaps.Round)
 
             render(document(shape to RedactionStyle.Solid(0x123456), stroke to RedactionStyle.Blur()), pixels, RenderMode.Export)
 
@@ -395,7 +395,7 @@ class RedactionRendererTest {
     fun aMedianReadInTilesMatchesOneReadOfTheWholeLayer() =
         runTest {
             val source = noise(width = 2300, height = 40, seed = 3)
-            val shape = LayerShape.Stroke(listOf(Point(5f, 20f), Point(2290f, 18f)), 30f, EndCaps.Round)
+            val shape = LayerShape.Stroke.single(listOf(Point(5f, 20f), Point(2290f, 18f)), 30f, EndCaps.Round)
             val mask = FakeMaskRasterizer().rasterize(shape, 1f, source.width, source.height)!!
 
             assertEquals(medianColour(source, mask), sampler(source).colourOf(shape))
@@ -558,7 +558,7 @@ class RedactionRendererTest {
         runTest {
             val source = noise()
             val region = rectangle(64f, 64f, 192f, 192f)
-            val stroke = LayerShape.Stroke(listOf(Point(32f, 128f), Point(224f, 128f)), 96f, EndCaps.Flat)
+            val stroke = LayerShape.Stroke.single(listOf(Point(32f, 128f), Point(224f, 128f)), 96f, EndCaps.Flat)
             val steps = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
             for ((shape, rows) in listOf(region to (64 until 192), stroke to (80 until 176))) {
                 for (style in listOf<(Float) -> RedactionStyle>({ RedactionStyle.Blur(it) }, { RedactionStyle.Pixelate(it) })) {
@@ -579,7 +579,7 @@ class RedactionRendererTest {
         runTest {
             val source = noise()
             val region = rectangle(64f, 64f, 192f, 192f)
-            val stroke = LayerShape.Stroke(listOf(Point(32f, 128f), Point(224f, 128f)), 96f, EndCaps.Flat)
+            val stroke = LayerShape.Stroke.single(listOf(Point(32f, 128f), Point(224f, 128f)), 96f, EndCaps.Flat)
             val styles =
                 listOf(
                     RedactionStyle.Solid(0x202020),

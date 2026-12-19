@@ -44,7 +44,7 @@ class EditorRulerTest {
     private val size = ImageSize(1000, 800)
 
     /** A bar whose right end sits at x = 400, y = 100. */
-    private val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {
@@ -354,7 +354,7 @@ class EditorRulerTest {
                         .single()
                         .shape,
                 )
-            val points = stroke.points
+            val points = stroke.paths.single()
             assertTrue(stroke.ruler, "A stroke the ruler drew is a bar")
             assertEquals(2, points.size)
             assertEquals(Point(500f, 600f), points[0])
@@ -382,7 +382,7 @@ class EditorRulerTest {
                         .document.layers
                         .single()
                         .shape,
-                ).points
+                ).paths.single()
             assertTrue(abs(points[1].x - 400f) < 1e-2f && abs(points[1].y - 400f) < 1e-2f, "${points[1]}")
         }
 
@@ -401,7 +401,7 @@ class EditorRulerTest {
                         .document.layers
                         .single()
                         .shape,
-                ).points
+                ).paths.single()
             assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 600f) < 1e-2f, "${points[1]}")
         }
 
@@ -420,7 +420,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points
+                ).paths.single()
             assertEquals(listOf(Point(150f, 300f), Point(400f, 300f)), points)
 
             editor.viewModel.onStrokeDrawn(listOf(Point(150f, 600f), Point(396f, 600f)), viewScale = 1f)
@@ -432,7 +432,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points
+                ).paths.single()
             assertEquals(400f, loose[1].x)
         }
 
@@ -450,7 +450,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points
+                ).paths.single()
             assertEquals(listOf(Point(150f, 300f), Point(397f, 300f)), points)
         }
 
@@ -469,7 +469,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points,
+                ).paths.single(),
             )
         }
 }

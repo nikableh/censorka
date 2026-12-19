@@ -45,7 +45,7 @@ class GroupSeamTest {
     private fun bar(
         from: Float,
         to: Float,
-    ) = LayerShape.Stroke(listOf(Point(from, 40f), Point(to, 40f)), 40f, EndCaps.Flat, ruler = true)
+    ) = LayerShape.Stroke.single(listOf(Point(from, 40f), Point(to, 40f)), 40f, EndCaps.Flat, ruler = true)
 
     private fun render(
         shapes: List<LayerShape>,

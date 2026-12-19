@@ -45,7 +45,7 @@ class StrokeShapeTest {
     @Test
     fun theMaskOfAFlatFreehandStrokeIsTheSweptSquare() {
         for (points in listOf(diagonal, curve, listOf(Point(80f, 70f)))) {
-            val stroke = LayerShape.Stroke(points, 30f, EndCaps.Flat)
+            val stroke = LayerShape.Stroke.single(points, 30f, EndCaps.Flat)
             val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
             assertSwept(points, 15f) { x, y ->
                 if (x - mask.left in 0 until mask.width && y - mask.top in 0 until mask.height) mask.at(x, y) else 0
@@ -73,7 +73,7 @@ class StrokeShapeTest {
 
     @Test
     fun aBarKeepsButtEndsAcrossTheRuler() {
-        val bar = LayerShape.Stroke(listOf(Point(50f, 50f), Point(130f, 110f)), 30f, EndCaps.Flat, ruler = true)
+        val bar = LayerShape.Stroke.single(listOf(Point(50f, 50f), Point(130f, 110f)), 30f, EndCaps.Flat, ruler = true)
         val mask = AndroidMaskRasterizer().rasterize(bar, 1f, imageSize.width, imageSize.height)!!
         // The square's corner past the start is left out, the bar's side next to the start is in
         assertEquals(0, mask.at(37, 40))
@@ -87,7 +87,7 @@ class StrokeShapeTest {
         ) {
             drawRect(Color.White)
             drawStroke(
-                bar.points,
+                bar.paths.single(),
                 StrokeLook(30f, EndCaps.Flat, StrokePaint.Solid(Color.Black), ruler = true),
                 Matrix(),
                 imageSize,

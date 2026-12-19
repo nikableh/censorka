@@ -172,8 +172,8 @@ class SelectionGestureTest {
         compose.waitForIdle()
         val (layer, shape) = changes.single()
         assertEquals(id, layer)
-        val before = (document.layer(id)!!.shape as LayerShape.Stroke).points.first()
-        val after = (shape as LayerShape.Stroke).points.first()
+        val before = (document.layer(id)!!.shape as LayerShape.Stroke).paths.single().first()
+        val after = (shape as LayerShape.Stroke).paths.single().first()
         // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
     }
