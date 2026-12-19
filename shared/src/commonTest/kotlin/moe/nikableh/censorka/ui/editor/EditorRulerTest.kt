@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
@@ -27,7 +26,6 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.math.abs
@@ -86,9 +84,7 @@ class EditorRulerTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(emptyList()),
                 settingsRepository,
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }

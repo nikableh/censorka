@@ -18,7 +18,7 @@ class HistoryTest {
     private val stroke = LayerShape.Stroke(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
     private val opened = Document(ImageSize(100, 80))
 
-    private fun Document.add(inReview: Boolean = false): Document = addLayer(stroke, RedactionStyle.Solid(), inReview).first
+    private fun Document.add(): Document = addLayer(stroke, RedactionStyle.Solid()).first
 
     /** Opened plus three recorded strokes, sitting on the last one. */
     private fun threeSteps(): History {
@@ -214,31 +214,5 @@ class HistoryTest {
                     .id,
             )
         assertSame(start, session.commit(start))
-    }
-
-    @Test
-    fun oneTemplateApplyRecordsOneStep() {
-        val start = threeSteps()
-        val applied =
-            start.document
-                .add(inReview = true)
-                .add(inReview = true)
-                .add(inReview = true)
-        val history = start.record(HistoryLabel.ApplyTemplate("Receipt", 3), applied)
-        assertEquals(start.steps.size + 1, history.steps.size)
-        assertEquals(3, history.document.layersInReview.size)
-    }
-
-    @Test
-    fun oneUndoRemovesEveryLayerOfATemplateApply() {
-        val start = threeSteps()
-        val applied =
-            start.document
-                .add(inReview = true)
-                .add(inReview = true)
-                .add(inReview = true)
-        val undone = start.record(HistoryLabel.ApplyTemplate("Receipt", 3), applied).undo()
-        assertEquals(start.document, undone.document)
-        assertTrue(undone.document.layersInReview.isEmpty())
     }
 }

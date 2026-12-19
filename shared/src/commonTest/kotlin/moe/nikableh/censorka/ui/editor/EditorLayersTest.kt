@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
@@ -35,7 +34,6 @@ import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -105,9 +103,7 @@ class EditorLayersTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(emptyList()),
                 FakeSettingsRepository(Settings()),
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }

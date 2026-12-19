@@ -1,13 +1,9 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 10,
   "imageSize": { "width": 1200, "height": 900 },
-  "source": {
-    "mimeType": "image/jpeg",
-    "displayName": "receipt.jpg",
-    "uri": "content://media/external/images/media/42",
-    "relativePath": "Pictures/Scans/"
-  },
+  "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
+  "export": { "format": "webp", "quality": 75 },
   "current": 15,
   "layers": {
     "1:1": {
@@ -16,25 +12,22 @@
         "type": "stroke",
         "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]],
         "width": 24,
-        "tip": "round",
         "caps": "round"
       },
       "style": { "type": "solid", "color": "#3366CC" },
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "2:1": {
       "number": 2,
-      "shape": { "type": "stroke", "points": [[300, 700], [700, 700]], "width": 12, "tip": "square", "caps": "flat" },
+      "shape": { "type": "stroke", "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat" },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "3:1": {
       "number": 1,
@@ -55,8 +48,7 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "4:1": {
       "number": 2,
@@ -73,8 +65,7 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "5:1": {
       "number": 3,
@@ -91,26 +82,7 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": true
-    },
-    "5:2": {
-      "number": 3,
-      "shape": {
-        "type": "region",
-        "parts": [
-          {
-            "op": "add",
-            "primitive": { "type": "polygon", "points": [[100, 700], [260, 700], [260, 820], [100, 820]] }
-          }
-        ]
-      },
-      "style": { "type": "solid", "color": "#000000" },
-      "name": null,
-      "hidden": false,
-      "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "1:2": {
       "number": 1,
@@ -118,15 +90,13 @@
         "type": "stroke",
         "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]],
         "width": 24,
-        "tip": "round",
         "caps": "round"
       },
       "style": { "type": "solid", "color": "#3366CC" },
       "name": "Card number",
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "3:2": {
       "number": 1,
@@ -147,8 +117,7 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "4:2": {
       "number": 2,
@@ -165,18 +134,16 @@
       "name": null,
       "hidden": true,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "2:2": {
       "number": 2,
-      "shape": { "type": "stroke", "points": [[300, 700], [700, 700]], "width": 12, "tip": "square", "caps": "flat" },
+      "shape": { "type": "stroke", "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat" },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
       "locked": true,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "3:3": {
       "number": 1,
@@ -197,20 +164,18 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 0.5,
-      "inReview": false
+      "previewOpacity": 0.5
     },
     "2:3": {
       "number": 2,
-      "shape": { "type": "stroke", "points": [[320, 690], [720, 690]], "width": 12, "tip": "square", "caps": "flat" },
+      "shape": { "type": "stroke", "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat" },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
       "locked": true,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
-    "5:3": {
+    "5:2": {
       "number": 3,
       "shape": {
         "type": "region",
@@ -225,8 +190,7 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 1,
-      "inReview": false
+      "previewOpacity": 1
     },
     "6:1": {
       "number": 4,
@@ -247,8 +211,7 @@
       "name": null,
       "hidden": false,
       "locked": false,
-      "previewOpacity": 0.5,
-      "inReview": false
+      "previewOpacity": 0.5
     }
   },
   "steps": [
@@ -303,7 +266,7 @@
       "layers": ["1:1", "2:1", "3:1", "4:1"]
     },
     {
-      "label": { "type": "applyTemplate", "templateName": "Receipt header", "layerCount": 1 },
+      "label": { "type": "addRegion", "layer": { "kind": "region", "number": 3, "name": null }, "shape": "polygon" },
       "transform": {
         "quarterTurns": 0, "flipHorizontal": false, "flipVertical": false, "straightenDegrees": 0, "crop": null, "aspect": "free"
       },
@@ -313,16 +276,6 @@
       "layers": ["1:1", "2:1", "3:1", "4:1", "5:1"]
     },
     {
-      "label": { "type": "reviewTemplateLayers", "layerCount": 1 },
-      "transform": {
-        "quarterTurns": 0, "flipHorizontal": false, "flipVertical": false, "straightenDegrees": 0, "crop": null, "aspect": "free"
-      },
-      "nextLayerId": 6,
-      "nextStrokeNumber": 3,
-      "nextRegionNumber": 4,
-      "layers": ["1:1", "2:1", "3:1", "4:1", "5:2"]
-    },
-    {
       "label": { "type": "rename", "layer": { "kind": "stroke", "number": 1, "name": null }, "newName": "Card number" },
       "transform": {
         "quarterTurns": 0, "flipHorizontal": false, "flipVertical": false, "straightenDegrees": 0, "crop": null, "aspect": "free"
@@ -330,7 +283,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:1", "3:1", "4:1", "5:2"]
+      "layers": ["1:2", "2:1", "3:1", "4:1", "5:1"]
     },
     {
       "label": {
@@ -342,7 +295,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:1", "3:2", "4:1", "5:2"]
+      "layers": ["1:2", "2:1", "3:2", "4:1", "5:1"]
     },
     {
       "label": { "type": "setHidden", "layer": { "kind": "region", "number": 2, "name": null }, "hidden": true },
@@ -352,7 +305,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:1", "3:2", "4:2", "5:2"]
+      "layers": ["1:2", "2:1", "3:2", "4:2", "5:1"]
     },
     {
       "label": { "type": "setLocked", "layer": { "kind": "stroke", "number": 2, "name": null }, "locked": true },
@@ -362,7 +315,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:2", "3:2", "4:2", "5:2"]
+      "layers": ["1:2", "2:2", "3:2", "4:2", "5:1"]
     },
     {
       "label": { "type": "previewOpacity", "layer": { "kind": "region", "number": 1, "name": null }, "opacity": 0.5 },
@@ -372,7 +325,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:2", "3:3", "4:2", "5:2"]
+      "layers": ["1:2", "2:2", "3:3", "4:2", "5:1"]
     },
     {
       "label": { "type": "move", "layer": { "kind": "stroke", "number": 2, "name": null } },
@@ -382,7 +335,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:3", "3:3", "4:2", "5:2"]
+      "layers": ["1:2", "2:3", "3:3", "4:2", "5:1"]
     },
     {
       "label": { "type": "resize", "layer": { "kind": "region", "number": 3, "name": null } },
@@ -392,7 +345,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:3", "3:3", "4:2", "5:3"]
+      "layers": ["1:2", "2:3", "3:3", "4:2", "5:2"]
     },
     {
       "label": { "type": "reorder", "layer": { "kind": "region", "number": 2, "name": null } },
@@ -402,7 +355,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["4:2", "1:2", "2:3", "3:3", "5:3"]
+      "layers": ["4:2", "1:2", "2:3", "3:3", "5:2"]
     },
     {
       "label": {
@@ -416,7 +369,7 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:2", "1:2", "2:3", "3:3", "6:1", "5:3"]
+      "layers": ["4:2", "1:2", "2:3", "3:3", "6:1", "5:2"]
     },
     {
       "label": { "type": "crop" },
@@ -431,7 +384,7 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:2", "1:2", "2:3", "3:3", "6:1", "5:3"]
+      "layers": ["4:2", "1:2", "2:3", "3:3", "6:1", "5:2"]
     },
     {
       "label": {
@@ -449,7 +402,22 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:2", "2:3", "3:3", "5:3"]
+      "layers": ["4:2", "2:3", "3:3", "5:2"]
+    },
+    {
+      "label": { "type": "showHiddenLayers", "layerCount": 1 },
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 2.5,
+        "crop": { "left": 50, "top": 40, "right": 850, "bottom": 640 },
+        "aspect": "fourThree"
+      },
+      "nextLayerId": 7,
+      "nextStrokeNumber": 3,
+      "nextRegionNumber": 5,
+      "layers": ["4:1", "2:3", "3:3", "5:2"]
     }
   ]
 }

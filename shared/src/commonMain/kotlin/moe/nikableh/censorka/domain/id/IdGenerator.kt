@@ -4,7 +4,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-/** New ids for stored things, such as templates. Tests pass a predictable one. */
+/** New ids for stored things, such as export files. Tests pass a predictable one. */
 fun interface IdGenerator {
     fun newId(): String
 }

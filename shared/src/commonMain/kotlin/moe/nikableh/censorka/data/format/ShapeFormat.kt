@@ -18,8 +18,8 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 
-// Shapes, styles, points and image size as draft.json and templates.json both write them, so a client that reads one
-// file reads the other. Every class carries its own serial name, because a Kotlin rename must never change the format.
+// Shapes, styles, points and image size as draft.json writes them, and styles as settings.json writes them too. Every
+// class carries its own serial name, because a Kotlin rename must never change the format.
 
 /** Thrown for a value one of the files cannot hold or a file that cannot be read as it stands. */
 internal class FormatException(

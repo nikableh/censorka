@@ -6,7 +6,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.ui.message.UserMessage
 
 /**
@@ -42,7 +41,6 @@ sealed interface EditorUiState {
         val snapToLayers: Boolean = true,
         val selection: SelectionState = SelectionState(),
         val layersPanel: LayersPanelState,
-        val templates: TemplatesState = TemplatesState(),
         /** Non-null while crop and straighten is open. The toolbar gives way to frame 12's controls. */
         val crop: CropState? = null,
         /** The eyedropper of frame 34 is aiming. The sheet it came from stays in [sheet] and returns on pick. */
@@ -100,9 +98,6 @@ sealed interface EditorSheet {
     /** Frame 11. */
     data object Layers : EditorSheet
 
-    /** Frame 21. */
-    data object Templates : EditorSheet
-
     /** Frame 35, Change style on one layer. Every change shows at once and the whole sheet is one undo step. */
     data class LayerStyle(
         val layerId: LayerId,
@@ -137,21 +132,6 @@ sealed interface EditorDialog {
         val layer: LayerRef,
         override val text: String,
         override val confirm: Availability = Availability.Available,
-    ) : TextDialog
-
-    /** Frame 40. [layerCount] counts the visible layers that will be saved. */
-    data class SaveTemplate(
-        val imageSize: ImageSize,
-        val layerCount: Int,
-        override val text: String,
-        override val confirm: Availability,
-    ) : TextDialog
-
-    /** Rename from the template row menu, frame 41. */
-    data class RenameTemplate(
-        val templateId: String,
-        override val text: String,
-        override val confirm: Availability,
     ) : TextDialog
 
     /**

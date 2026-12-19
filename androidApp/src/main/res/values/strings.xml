@@ -68,11 +68,6 @@
     <string name="message_image_not_supported">This image format is not supported</string>
     <string name="message_shared_image_not_opened">Another image was still opening, so the shared one was not opened</string>
     <string name="message_shared_image_not_opened_over_draft">Restore or discard the saved copy first, then share the image again</string>
-    <string name="message_template_not_saved">The template could not be saved</string>
-    <string name="message_template_not_renamed">The template could not be renamed</string>
-    <string name="message_template_not_deleted">The template could not be deleted</string>
-    <string name="message_template_deleted">%1$s deleted</string>
-    <string name="message_template_not_restored">The template could not be put back</string>
     <!-- editor -->
     <string name="editor_zoom" translatable="false">%1$d%%</string>
     <string name="editor_rotation" translatable="false">%1$d°</string>
@@ -141,8 +136,6 @@
     <string name="aspect_free">free</string>
     <string name="aspect_original">original ratio</string>
     <string name="aspect_square">square</string>
-    <string name="history_apply_template">Apply %1$s</string>
-    <string name="history_review_template">Check template layers</string>
     <string name="history_show_hidden">Show hidden layers</string>
     <string name="editor_failed_title">This image could not be opened</string>
     <string name="editor_failed_not_found">The saved copy is gone. Open the image again.</string>
@@ -150,9 +143,6 @@
     <string name="editor_failed_unreadable">The saved copy of the image does not decode. The original image was not changed.</string>
     <string name="reason_nothing_to_undo">Nothing to undo</string>
     <string name="reason_nothing_to_redo">Nothing to redo</string>
-    <string name="reason_template_size_mismatch">Saved from an image of another size</string>
-    <string name="reason_template_name_empty">Type a name</string>
-    <string name="reason_template_has_no_layers">No visible layers to save</string>
     <string name="reason_layer_at_minimum_size">The layer is as small as it can get</string>
     <string name="reason_outline_too_tight">The outline is too narrow to move that far</string>
     <string name="reason_layer_has_no_area">The layer has no area</string>
@@ -167,7 +157,6 @@
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
     <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
-    <string name="reason_template_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_crop_open">Apply or cancel the crop first</string>
     <plurals name="history_delete_many">
         <item quantity="one">Delete %d layer</item>
@@ -176,14 +165,6 @@
     <plurals name="history_layers_removed">
         <item quantity="one">%d layer removed</item>
         <item quantity="other">%d layers removed</item>
-    </plurals>
-    <plurals name="history_layers_to_check">
-        <item quantity="one">%d layer to check</item>
-        <item quantity="other">%d layers to check</item>
-    </plurals>
-    <plurals name="history_layers_checked">
-        <item quantity="one">%d layer checked</item>
-        <item quantity="other">%d layers checked</item>
     </plurals>
     <plurals name="history_layers_shown">
         <item quantity="one">%d layer shown</item>
@@ -262,7 +243,6 @@
     <string name="layer_hidden">Hidden</string>
     <string name="layer_opacity_in_editor">%1$d%% in editor</string>
     <string name="layers_title">Layers</string>
-    <string name="layers_save_template">Save as template</string>
     <string name="layers_row_hide">Hide %1$s</string>
     <string name="layers_row_show">Show %1$s</string>
     <string name="layers_row_lock">Lock %1$s</string>
@@ -293,19 +273,6 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
-    <string name="templates_title">Templates</string>
-    <string name="templates_fits">Fits this image, %1$d × %2$d</string>
-    <string name="templates_other_sizes">Other sizes</string>
-    <string name="templates_empty">No saved templates. Save one from the layers panel.</string>
-    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
-    <string name="template_apply">Apply</string>
-    <string name="template_apply_named">Apply %1$s</string>
-    <string name="template_offer_subtitle">Template fits this image</string>
-    <string name="template_offer_open">%1$s, open templates</string>
-    <string name="template_applied">%1$s applied</string>
-    <string name="template_save_for">For images of %1$d × %2$d</string>
-    <string name="template_save">Save</string>
-    <string name="template_rename_title">Rename template</string>
     <string name="crop_title">Crop</string>
     <string name="crop_cancel">Cancel crop</string>
     <string name="crop_reset">Reset</string>
@@ -321,18 +288,6 @@
     <string name="crop_flip_vertical">Flip vertically</string>
     <string name="aspect_one_one" translatable="false">1:1</string>
     <string name="crop_angle" translatable="false">%1$s°</string>
-    <plurals name="template_layers">
-        <item quantity="one">%1$d layer</item>
-        <item quantity="other">%1$d layers</item>
-    </plurals>
-    <plurals name="template_check">
-        <item quantity="one">Check this layer</item>
-        <item quantity="other">Check these %1$d layers</item>
-    </plurals>
-    <plurals name="template_save_body">
-        <item quantity="one">Saves where the visible layer sits and its style. No image content is saved.</item>
-        <item quantity="other">Saves where the %1$d visible layers sit and their styles. No image content is saved.</item>
-    </plurals>
     <string name="message_saved_to">Saved to %1$s</string>
     <string name="message_save_failed">Couldn\'t save.</string>
     <string name="message_share_failed">Couldn\'t share.</string>
@@ -358,11 +313,6 @@
         <item quantity="other">%1$d hidden layers leave their areas uncovered</item>
     </plurals>
     <string name="export_show">Show</string>
-    <plurals name="export_review_layers">
-        <item quantity="one">%1$d template layer not reviewed</item>
-        <item quantity="other">%1$d template layers not reviewed</item>
-    </plurals>
-    <string name="export_review">Review</string>
     <string name="export_saves_as">Saves as</string>
     <string name="export_file_detail">One flattened layer, redactions fully opaque</string>
     <string name="export_format">Format</string>

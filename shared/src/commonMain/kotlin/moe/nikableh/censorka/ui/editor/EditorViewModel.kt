@@ -18,7 +18,6 @@ import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.settings.SettingsRepository
-import moe.nikableh.censorka.data.template.TemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
@@ -65,16 +64,8 @@ import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.StyleSession
-import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
-import moe.nikableh.censorka.domain.template.Template
-import moe.nikableh.censorka.domain.template.TemplateApplied
-import moe.nikableh.censorka.domain.template.TemplateFromDocument
-import moe.nikableh.censorka.domain.template.applyTo
-import moe.nikableh.censorka.domain.template.availabilityFor
-import moe.nikableh.censorka.domain.template.toTemplate
-import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -88,17 +79,11 @@ import kotlin.math.roundToInt
 class EditorViewModel(
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
-    private val templates: TemplateRepository,
     private val settings: SettingsRepository,
-    private val ids: IdGenerator,
     private val exportCache: ExportCache,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
     private val controls = MutableStateFlow(Controls())
-
-    /** The latest templates, for the actions that need a whole template. Live while the screen collects [uiState]. */
-    private val templateList: StateFlow<List<Template>> =
-        templates.templates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The latest Settings, for the style sheet's memory. Live while the screen collects [uiState]. */
     private val currentSettings: StateFlow<Settings?> =
@@ -108,10 +93,9 @@ class EditorViewModel(
         combine(
             combine(session.onStart { load() }, autosaver.draft, ::Pair),
             controls,
-            templateList,
             currentSettings.filterNotNull(),
             autosaver.lastWriteFailed,
-        ) { (session, live), controls, templates, settings, writeFailed ->
+        ) { (session, live), controls, settings, writeFailed ->
             when (session) {
                 Session.NotLoaded -> {
                     EditorUiState.Loading
@@ -129,7 +113,6 @@ class EditorViewModel(
                             controls.leaving
                         } ?: session.draft,
                         controls,
-                        templates,
                         settings,
                         writeFailed,
                     )
@@ -209,25 +192,6 @@ class EditorViewModel(
         }
     }
 
-    /**
-     * Review on Export's template warning, frame 47. The layers sheet opens with every layer still under review checked,
-     * so they show as selected rows next to the template chip's Done.
-     */
-    fun onReviewTemplateLayersRequested() {
-        if (!canEdit() || controls.value.crop != null) return
-        val inReview =
-            openDraft()
-                ?.history
-                ?.document
-                ?.layers
-                ?.filter { it.inReview }
-                ?.map { it.id } ?: return
-        if (inReview.isEmpty()) return
-        openSheet(EditorSheet.Layers)
-        selectLayer(null)
-        controls.update { it.copy(checked = inReview.toSet()) }
-    }
-
     /** The app could not decode the draft's copy of the source for the preview. */
     fun onImageUnreadable() {
         session.value = Session.Failed(EditorLoadFailure.ImageUnreadable)
@@ -282,8 +246,6 @@ class EditorViewModel(
     fun onStyleClicked() = openSheet(EditorSheet.Style)
 
     fun onLayersClicked() = openSheet(EditorSheet.Layers)
-
-    fun onTemplatesClicked() = openSheet(EditorSheet.Templates)
 
     fun onSheetDismissed() = leaveSheet()
 
@@ -687,104 +649,6 @@ class EditorViewModel(
         controls.update { it.copy(checked = emptySet()) }
     }
 
-    /**
-     * Save as template in the layers panel opens frame 40 over it, with an empty name. Refused with no visible layer,
-     * as [LayersPanelState.saveAsTemplate] says.
-     */
-    fun onSaveTemplateClicked() {
-        if (!canEdit() || controls.value.crop != null) return
-        val document = openDraft()?.history?.document ?: return
-        val visible = document.layers.count { !it.hidden }
-        if (visible == 0) return
-        controls.update {
-            it.copy(dialog = EditorDialog.SaveTemplate(document.imageSize, visible, "", unavailable(UnavailableReason.TemplateNameEmpty)))
-        }
-    }
-
-    // Templates, frames 21 to 23 and 41
-
-    /**
-     * Apply on a picker row or the offer chip adds every layer of the template on top, marked for review, as one
-     * step. The picker closes. A template saved from another size is refused, as its [TemplateRow.apply] says.
-     */
-    fun onTemplateApplyClicked(id: String) {
-        if (!canEdit() || controls.value.crop != null) return
-        val template = templateList.value.firstOrNull { it.id == id } ?: return
-        val document = openDraft()?.history?.document ?: return
-        val applied = template.applyTo(document) as? TemplateApplied.Applied ?: return
-        if (controls.value.sheet == EditorSheet.Templates) leaveSheet()
-        selectLayer(null)
-        changeHistory { it.record(HistoryLabel.ApplyTemplate(template.name, applied.layers.size), applied.document) }
-    }
-
-    fun onTemplateOfferDismissed() = setTemplateOfferClosed(true)
-
-    /**
-     * Undo on frame 23's chip goes back to just below the latest template apply, so it takes all of that template's
-     * layers away at once even after later edits, which stay reachable by redo. With the apply as the current step it
-     * is the same as Undo.
-     */
-    fun onTemplateReviewUndoClicked() {
-        if (controls.value.crop != null) return
-        val history = openDraft()?.history ?: return
-        if (history.document.layersInReview.isEmpty()) return
-        val applied = history.latestApply() ?: return
-        moveInHistory { it.jumpTo(applied - 1) }
-    }
-
-    /** Done on frame 23's chip clears the review mark on every layer that has it, as one step. */
-    fun onTemplateReviewDoneClicked() {
-        if (!canEdit() || controls.value.crop != null) return
-        val inReview =
-            openDraft()
-                ?.history
-                ?.document
-                ?.layersInReview
-                .orEmpty()
-        if (inReview.isEmpty()) return
-        val ids = inReview.mapTo(mutableSetOf()) { it.id }
-        changeHistory { it.record(HistoryLabel.ReviewTemplateLayers(inReview.size), it.document.markReviewed(ids)) }
-    }
-
-    /** Rename in frame 41's row menu opens a name dialog on the template's name. */
-    fun onTemplateRenameClicked(id: String) {
-        if (controls.value.leaving) return
-        val template = templateList.value.firstOrNull { it.id == id } ?: return
-        controls.update {
-            it.copy(dialog = EditorDialog.RenameTemplate(id, template.name, Availability.Available).withText(template.name))
-        }
-    }
-
-    /**
-     * Delete in frame 41's row menu asks nothing. It deletes at once and shows a transient message with Undo, which
-     * [onUserMessageActionClicked] handles.
-     */
-    fun onTemplateDeleteClicked(id: String) {
-        if (controls.value.leaving) return
-        val list = templateList.value
-        val index = list.indexOfFirst { it.id == id }
-        if (index < 0) return
-        val template = list[index]
-        viewModelScope.launch {
-            if (templates.delete(id)) {
-                controls.update {
-                    it.copy(
-                        deletedTemplate = DeletedTemplate(template, index),
-                        userMessage =
-                            UserMessage(
-                                MessageKey.TemplateDeleted,
-                                listOf(template.name),
-                                action = MessageAction.Undo,
-                                subject = template.id,
-                            ),
-                    )
-                }
-            } else {
-                showFailure(MessageKey.TemplateNotDeleted)
-            }
-        }
-    }
-
     // Crop, frame 12. Nothing here is history until Apply.
 
     fun onCropTurnLeftClicked() = editCrop { it.turnedLeft() }
@@ -860,20 +724,6 @@ class EditorViewModel(
                 changeLayer(dialog.layerId) { layer -> HistoryLabel.Rename(layer.ref, name) to layer.copy(name = name) }
             }
 
-            is EditorDialog.SaveTemplate -> {
-                if (!dialog.confirm.isAvailable) return
-                saveTemplate(dialog.text)
-            }
-
-            is EditorDialog.RenameTemplate -> {
-                if (!dialog.confirm.isAvailable) return
-                val name = dialog.text.trim()
-                controls.update { it.copy(dialog = null) }
-                viewModelScope.launch {
-                    if (!templates.rename(dialog.templateId, name)) showFailure(MessageKey.TemplateNotRenamed)
-                }
-            }
-
             null -> {
                 Unit
             }
@@ -884,21 +734,10 @@ class EditorViewModel(
         controls.update { it.copy(dialog = null) }
     }
 
-    /** The message went away, by timing out, a dismiss or after its action. An Undo not taken by then is gone. */
+    /** The message went away, by timing out or a dismiss. */
     fun onUserMessageShown() {
         controls.update {
-            if (it.userMessage != null) it.copy(userMessage = null, deletedTemplate = null) else it.copy(saveFailureShown = true)
-        }
-    }
-
-    /** The action button on the current message. Undo on a deleted template puts it back where it was in the list. */
-    fun onUserMessageActionClicked() {
-        val current = controls.value
-        if (current.userMessage?.action != MessageAction.Undo) return
-        val deleted = current.deletedTemplate ?: return
-        controls.update { it.copy(userMessage = null, deletedTemplate = null) }
-        viewModelScope.launch {
-            if (!templates.restore(deleted.template, deleted.index)) showFailure(MessageKey.TemplateNotRestored)
+            if (it.userMessage != null) it.copy(userMessage = null) else it.copy(saveFailureShown = true)
         }
     }
 
@@ -1036,39 +875,8 @@ class EditorViewModel(
         controls.update { state -> state.crop?.let { state.copy(crop = CropState(change(it.edit))) } ?: state }
     }
 
-    /**
-     * Writes a template of the visible layers. The dialog closes at once, and a failed write shows a sticky message.
-     * The template is not offered back to this image, since it was made from it. A failed write opens the offer again
-     * if this save closed it, since no template came from the image.
-     */
-    private fun saveTemplate(name: String) {
-        val document = openDraft()?.history?.document ?: return
-        val template = (document.toTemplate(name, ids.newId()) as? TemplateFromDocument.Created)?.template ?: return
-        val closedHere = openDraft()?.templateOfferClosed == false
-        controls.update { it.copy(dialog = null) }
-        setTemplateOfferClosed(true)
-        viewModelScope.launch {
-            if (!templates.add(template)) {
-                if (closedHere) setTemplateOfferClosed(false)
-                showFailure(MessageKey.TemplateNotSaved)
-            }
-        }
-    }
-
-    /**
-     * Kept in the draft, so the offer stays closed after a restore. It is not an edit, so history and the unexported
-     * flag stay as they are.
-     */
-    private fun setTemplateOfferClosed(closed: Boolean) {
-        if (controls.value.leaving) return
-        val draft = openDraft() ?: return
-        if (draft.templateOfferClosed == closed) return
-        val updated = autosaver.update { it.copy(templateOfferClosed = closed) } ?: return
-        session.value = Session.Open(updated)
-    }
-
     private fun showFailure(key: MessageKey) {
-        controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky), deletedTemplate = null) }
+        controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky)) }
     }
 
     private fun openSheet(sheet: EditorSheet) {
@@ -1212,7 +1020,6 @@ class EditorViewModel(
     private fun readyState(
         draft: Draft,
         controls: Controls,
-        templates: List<Template>,
         settings: Settings,
         writeFailed: Boolean,
     ): EditorUiState.Ready {
@@ -1227,7 +1034,6 @@ class EditorViewModel(
         // A Change style sheet whose layer went away with an undo has nothing left to show
         val sheet = controls.sheet.takeUnless { it is EditorSheet.LayerStyle && document.layer(it.layerId) == null }
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
-        val (fitting, other) = templates.partition { it.availabilityFor(document.imageSize).isAvailable }
         return EditorUiState.Ready(
             document = document,
             sourcePath = drafts.sourcePath,
@@ -1247,19 +1053,6 @@ class EditorViewModel(
                             layers.any { it.id in checked && it.locked } -> unavailable(UnavailableReason.LayerLocked)
                             else -> Availability.Available
                         },
-                    saveAsTemplate =
-                        if (layers.all { it.hidden }) unavailable(UnavailableReason.TemplateHasNoLayers) else Availability.Available,
-                ),
-            templates =
-                TemplatesState(
-                    fitting = fitting.map { it.toRow(document.imageSize) },
-                    otherSizes = other.map { it.toRow(document.imageSize) },
-                    offer =
-                        fitting
-                            .firstOrNull()
-                            ?.takeIf { !draft.templateOfferClosed && history.steps.none { it.label is HistoryLabel.ApplyTemplate } }
-                            ?.let { TemplateOffer(it.id, it.name) },
-                    review = history.templateReview(),
                 ),
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
@@ -1284,12 +1077,8 @@ class EditorViewModel(
                 },
             sheet = sheet,
             slidingLayer = controls.opacityDrag?.layerId ?: (sheet as? EditorSheet.LayerStyle)?.layerId,
-            // A rename whose layer or template went away has nothing left to rename
-            dialog =
-                controls.dialog.takeUnless { dialog ->
-                    (dialog is EditorDialog.RenameLayer && document.layer(dialog.layerId) == null) ||
-                        (dialog is EditorDialog.RenameTemplate && templates.none { it.id == dialog.templateId })
-                },
+            // A rename whose layer went away has nothing left to rename
+            dialog = controls.dialog.takeUnless { dialog -> dialog is EditorDialog.RenameLayer && document.layer(dialog.layerId) == null },
             userMessage =
                 controls.userMessage
                     ?: UserMessage(
@@ -1367,12 +1156,6 @@ class EditorViewModel(
         )
     }
 
-    /** [index] is where it was in the whole saved list, so Undo puts it back in the same place. */
-    private data class DeletedTemplate(
-        val template: Template,
-        val index: Int,
-    )
-
     private sealed interface Session {
         data object NotLoaded : Session
 
@@ -1419,8 +1202,6 @@ class EditorViewModel(
         val sheet: EditorSheet? = null,
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
-        /** The template the current message can undo the delete of. */
-        val deletedTemplate: DeletedTemplate? = null,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
         /** The close step is deleting the draft or waiting for its last write. History changes wait it out. */
@@ -1460,20 +1241,6 @@ private fun LayerShape.isKeepable(): Boolean =
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 
-private fun Template.toRow(size: ImageSize): TemplateRow =
-    TemplateRow(id = id, name = name, imageSize = imageSize, layers = layers, apply = availabilityFor(size))
-
-/** The chip of frame 23, named after the latest template applied at or below the current step. */
-private fun History.templateReview(): TemplateReview? {
-    val count = document.layersInReview.size
-    if (count == 0) return null
-    val label = latestApply()?.let { steps[it].label } as? HistoryLabel.ApplyTemplate
-    return label?.let { TemplateReview(it.templateName, count) }
-}
-
-/** The index of the latest template apply at or below the current step. */
-private fun History.latestApply(): Int? = (current downTo 1).firstOrNull { steps[it].label is HistoryLabel.ApplyTemplate }
-
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 
 /** Checks the text the way Confirm will read it, so the dialog can say why Confirm is unavailable. */
@@ -1494,28 +1261,10 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
             copy(text = text, confirm = availableIf(text.trim().length <= Layer.MAX_NAME_LENGTH, UnavailableReason.LayerNameTooLong))
         }
 
-        is EditorDialog.SaveTemplate -> {
-            copy(text = text, confirm = templateNameAvailability(text))
-        }
-
-        is EditorDialog.RenameTemplate -> {
-            copy(text = text, confirm = templateNameAvailability(text))
-        }
-
         is EditorDialog.CustomColour -> {
             copy(text = text, confirm = availableIf(HEX_COLOUR.matches(text.trim().removePrefix("#")), UnavailableReason.ColourHexInvalid))
         }
     }
-
-/** Names are trimmed, must not be empty and keep to [Template.MAX_NAME_LENGTH]. */
-private fun templateNameAvailability(text: String): Availability {
-    val name = text.trim()
-    return when {
-        name.isEmpty() -> unavailable(UnavailableReason.TemplateNameEmpty)
-        name.length > Template.MAX_NAME_LENGTH -> unavailable(UnavailableReason.TemplateNameTooLong)
-        else -> Availability.Available
-    }
-}
 
 private fun availableIf(
     ok: Boolean,

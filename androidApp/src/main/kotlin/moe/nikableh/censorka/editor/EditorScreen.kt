@@ -123,7 +123,6 @@ data class EditorActions(
     val onSnapToLayersClick: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
-    val onUserMessageAction: () -> Unit = {},
     val onCompareChange: (Boolean) -> Unit = {},
     /** Back from the failed state, where there is no draft to close. */
     val onLeave: () -> Unit = {},
@@ -141,7 +140,6 @@ data class EditorActions(
     val onLayersClick: () -> Unit = {},
     val selection: SelectionActions = SelectionActions(),
     val layers: LayerActions = LayerActions(),
-    val templates: TemplateActions = TemplateActions(),
     val crop: CropActions = CropActions(),
 )
 
@@ -179,7 +177,6 @@ data class LayerActions(
     /** [index] counts from the bottom layer. */
     val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
     val onCheckedDeleteClick: () -> Unit = {},
-    val onSaveTemplateClick: () -> Unit = {},
 )
 
 /** The options row and adjust panel callbacks for the layer [id]. */
@@ -311,7 +308,6 @@ private data class WideChrome(
  * ruler. Only the pointer selects a layer, by a tap. [comparing] is the Original button or Space held, which shows the
  * original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply
  * or Cancel.
- * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
  * shows the layers whenever no other sheet is open.
@@ -340,12 +336,10 @@ fun EditorScreen(
         message = ready?.userMessage,
         hostState = snackbar,
         onConsume = actions.onUserMessageShown,
-        onAction = actions.onUserMessageAction,
     )
-    // On a phone these sheets are their own windows over this one and template messages arrive while they are open, so
-    // they host the snackbar
-    val sheetHostsMessages =
-        !wide && ready != null && !ready.pickingColour && (ready.sheet == EditorSheet.Templates || ready.sheet == EditorSheet.Layers)
+    // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
+    // the snackbar
+    val sheetHostsMessages = !wide && ready != null && !ready.pickingColour && ready.sheet == EditorSheet.Layers
     val keys = Modifier.editorKeys(ready, actions, onLockedNudge = { editState.lockedDrag = true })
     Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
         when (state) {
@@ -889,18 +883,6 @@ private fun ReadySheets(
                     document = state.document,
                     original = original,
                     actions = actions.layers,
-                    onTemplatesClick = actions.templates.onTemplatesClick,
-                    onDismiss = actions.onSheetDismiss,
-                    snackbar = snackbar,
-                    inPanel = wide,
-                )
-            }
-
-            EditorSheet.Templates -> {
-                TemplatesSheet(
-                    templates = state.templates,
-                    imageSize = state.document.imageSize,
-                    actions = actions.templates,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
                     inPanel = wide,
@@ -947,14 +929,6 @@ private fun ReadyDialogs(
 
         is EditorDialog.RenameLayer -> {
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
-        }
-
-        is EditorDialog.SaveTemplate -> {
-            SaveTemplateDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
-        }
-
-        is EditorDialog.RenameTemplate -> {
-            RenameTemplateDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
         else -> {
@@ -1079,56 +1053,43 @@ private fun ReadyChrome(
                 if (layer != null && layerActions != null && layer.adjustOpen) {
                     AdjustPanel(layer, layerActions, strip)
                 }
-                // Frames 22 and 23 put the chip 6 above the options row, closer than the row is to the toolbar
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s6),
-                ) {
-                    val review = state.templates.review
-                    val offer = state.templates.offer
-                    when {
-                        comparing -> Unit
-                        review != null -> TemplateReviewStrip(review, actions.templates, strip)
-                        offer != null -> TemplateOfferStrip(offer, actions.templates, strip)
+                // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
+                val rulerButton: (@Composable () -> Unit)? =
+                    if (ruler.isOn && !ruler.matchingAngle) {
+                        { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+                    } else {
+                        null
                     }
-                    // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
-                    val rulerButton: (@Composable () -> Unit)? =
-                        if (ruler.isOn && !ruler.matchingAngle) {
-                            { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
-                        } else {
-                            null
-                        }
-                    when {
-                        layer != null && layerActions != null -> {
-                            LayerOptionsRow(
-                                selection = layer,
-                                actions = layerActions,
-                                lockedDrag = editState.lockedDrag,
-                                onLockedDragShow = { editState.lockedDrag = false },
-                                end = rulerButton,
-                            )
-                        }
+                when {
+                    layer != null && layerActions != null -> {
+                        LayerOptionsRow(
+                            selection = layer,
+                            actions = layerActions,
+                            lockedDrag = editState.lockedDrag,
+                            onLockedDragShow = { editState.lockedDrag = false },
+                            end = rulerButton,
+                        )
+                    }
 
-                        state.tool == EditorTool.Select -> {
-                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
-                        }
+                    state.tool == EditorTool.Select -> {
+                        SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
+                    }
 
-                        state.tool == EditorTool.Pointer -> {
-                            OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
-                        }
+                    state.tool == EditorTool.Pointer -> {
+                        OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
+                    }
 
-                        // The row stays while compare is held, since the finger holding it is on its button
-                        state.tool == EditorTool.None -> {
-                            OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
-                        }
+                    // The row stays while compare is held, since the finger holding it is on its button
+                    state.tool == EditorTool.None -> {
+                        OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
+                    }
 
-                        else -> {
-                            BrushOptionsRow(
-                                snapToLayers = state.snapToLayers,
-                                onSnapToLayersClick = actions.onSnapToLayersClick,
-                                end = rulerButton,
-                            )
-                        }
+                    else -> {
+                        BrushOptionsRow(
+                            snapToLayers = state.snapToLayers,
+                            onSnapToLayersClick = actions.onSnapToLayersClick,
+                            end = rulerButton,
+                        )
                     }
                 }
                 if (wide == null) toolbar()

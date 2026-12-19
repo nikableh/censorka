@@ -10,7 +10,6 @@ import moe.nikableh.censorka.ui.start.DraftPreview
 object ExportFixtures {
     fun ready(
         hiddenLayerCount: Int = 0,
-        reviewLayerCount: Int = 0,
         save: Availability = Availability.Available,
         alwaysRemovedOpen: Boolean = false,
         userMessage: UserMessage? = null,
@@ -18,7 +17,6 @@ object ExportFixtures {
         preview = DraftPreview(EditorFixtures.restoreDocument, "/draft/source"),
         fileName = "image-7f3a.jpg",
         hiddenLayerCount = hiddenLayerCount,
-        reviewLayerCount = reviewLayerCount,
         format = ExportFormat.Jpeg,
         quality = 90,
         save = save,

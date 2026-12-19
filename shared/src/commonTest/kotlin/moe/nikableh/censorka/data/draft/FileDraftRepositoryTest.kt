@@ -48,7 +48,7 @@ class FileDraftRepositoryTest {
     private val root: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "censorka-draft-${Random.nextLong().toULong().toString(16)}"
     private val draftDir = root / "draft"
     private val damagedDir = root / "draft-damaged"
-    private val fixtureDir = "src/commonTest/fixtures/draft-v1".toPath()
+    private val fixtureDir = "src/commonTest/fixtures/draft".toPath()
     private val fixtureText: String by lazy { fileSystem.read(fixtureDir / "draft.json") { readUtf8() } }
 
     @BeforeTest
@@ -67,7 +67,6 @@ class FileDraftRepositoryTest {
             AppPaths(
                 settingsFile = (root / "settings.json").toString(),
                 draftDir = draftDir.toString(),
-                templatesFile = "",
                 exportCacheDir = "",
                 crashReportFile = "",
             ),
@@ -117,12 +116,12 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun readsTheVersion1Fixture() =
+    fun readsTheFixture() =
         runTest {
             copyFixture()
             val repository = repository()
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
-            assertEquals(DraftFixtures.v1, repository.load())
+            assertEquals(DraftFixtures.draft, repository.load())
         }
 
     @Test
@@ -130,8 +129,8 @@ class FileDraftRepositoryTest {
         runTest {
             val repository = repository()
             assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
-            assertTrue(repository.save(DraftFixtures.v1))
-            assertEquals(DraftFixtures.v1, repository.load())
+            assertTrue(repository.save(DraftFixtures.draft))
+            assertEquals(DraftFixtures.draft, repository.load())
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
             assertEquals("pixels", fileSystem.read(draftDir / "source") { readUtf8() })
         }
@@ -140,7 +139,7 @@ class FileDraftRepositoryTest {
     fun writingTheFixtureDraftGivesTheFixtureLayerKeys() =
         runTest {
             val repository = repository()
-            assertTrue(repository.save(DraftFixtures.v1))
+            assertTrue(repository.save(DraftFixtures.draft))
             val fixture = Json.parseToJsonElement(fixtureText).jsonObject
             val written = readDraftJson()
             assertEquals(
@@ -164,9 +163,9 @@ class FileDraftRepositoryTest {
         runTest {
             val text =
                 fixtureWith(""""hasUnexportedChanges": true,""", """"hasUnexportedChanges": true, "thumbnail": {"width": 64},""")
-                    .replaceFirst(""""inReview": false""", """"inReview": false, "blendMode": "multiply"""")
+                    .replaceFirst(""""locked": false,""", """"locked": false, "blendMode": "multiply",""")
             writeDraftFolder(text)
-            assertEquals(DraftFixtures.v1, repository().load())
+            assertEquals(DraftFixtures.draft, repository().load())
         }
 
     @Test
@@ -244,7 +243,7 @@ class FileDraftRepositoryTest {
         runTest {
             val repository = repository()
             assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
-            assertTrue(repository.save(DraftFixtures.v1))
+            assertTrue(repository.save(DraftFixtures.draft))
             val (emptyRegion, _) = Document(size).addLayer(LayerShape.Region(emptyList()), RedactionStyle.Solid())
             assertFalse(repository.save(draftOf(History.start(emptyRegion))))
             val subtractFirst =
@@ -259,7 +258,7 @@ class FileDraftRepositoryTest {
             val (infinite, _) = Document(size).addLayer(rectangleShape(Float.POSITIVE_INFINITY), RedactionStyle.Solid())
             assertFalse(repository.save(draftOf(History.start(infinite))))
             assertFalse(repository.save(draftOf(History.start(Document(size)).record(HistoryLabel.Crop, Document(ImageSize(1, 1))))))
-            assertEquals(DraftFixtures.v1, repository.load())
+            assertEquals(DraftFixtures.draft, repository.load())
         }
 
     @Test
@@ -267,7 +266,7 @@ class FileDraftRepositoryTest {
         runTest {
             repository().apply {
                 assertTrue(writeSource(Buffer().writeUtf8("pixels")))
-                assertTrue(save(DraftFixtures.v1))
+                assertTrue(save(DraftFixtures.draft))
             }
             val newer = draftOf(History.start(Document(size)))
             val failures: List<FailingFileSystem.() -> Unit> =
@@ -283,7 +282,7 @@ class FileDraftRepositoryTest {
                 val repository = repository(failing)
                 assertFalse(repository.save(newer))
                 assertFalse(repository.writeSource(Buffer().writeUtf8("other pixels")))
-                assertEquals(DraftFixtures.v1, repository().load())
+                assertEquals(DraftFixtures.draft, repository().load())
                 assertEquals("pixels", fileSystem.read(draftDir / "source") { readUtf8() })
                 assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
             }
@@ -296,7 +295,7 @@ class FileDraftRepositoryTest {
             val repository = repository(failing)
             assertTrue(repository.writeSource(Buffer().writeUtf8("first")))
             assertTrue(repository.writeSource(Buffer().writeUtf8("second")))
-            assertTrue(repository.save(DraftFixtures.v1))
+            assertTrue(repository.save(DraftFixtures.draft))
             val newer = draftOf(History.start(Document(size)))
             assertTrue(repository.save(newer))
             assertEquals(newer, repository.load())
@@ -310,7 +309,7 @@ class FileDraftRepositoryTest {
             repository.status.test {
                 assertEquals(DraftStatus.None, awaitItem())
                 repository.writeSource(Buffer().writeUtf8("pixels"))
-                repository.save(DraftFixtures.v1)
+                repository.save(DraftFixtures.draft)
                 assertEquals(DraftStatus.Restorable(layerCount = 6), awaitItem())
                 assertTrue(repository.discard())
                 assertEquals(DraftStatus.None, awaitItem())
@@ -356,10 +355,10 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1""", """"formatVersion": 10""")) }
+    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 10""", """"formatVersion": 11""")) }
 
     @Test
-    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1,""", "")) }
+    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 10,""", "")) }
 
     @Test
     fun aNanLiteralIsDamaged() = runTest { assertDamaged(fixtureWith(""""straightenDegrees": 2.5""", """"straightenDegrees": NaN""")) }
@@ -406,7 +405,7 @@ class FileDraftRepositoryTest {
 
             failing.failReads = false
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
-            assertEquals(DraftFixtures.v1, repository.load())
+            assertEquals(DraftFixtures.draft, repository.load())
         }
 
     @Test
@@ -432,7 +431,7 @@ class FileDraftRepositoryTest {
             assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
 
             fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
-            assertEquals(DraftFixtures.v1, repository().load())
+            assertEquals(DraftFixtures.draft, repository().load())
             assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
 
             fileSystem.atomicMove(draftDir / "source", draftDir / "source.old")

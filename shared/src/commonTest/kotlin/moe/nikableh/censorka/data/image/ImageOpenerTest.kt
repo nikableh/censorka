@@ -40,7 +40,7 @@ class ImageOpenerTest {
             val drafts = FakeDraftRepository()
             val autosaver = Autosaver(drafts, backgroundScope)
             drafts.results += false
-            autosaver.submit(DraftFixtures.v1)
+            autosaver.submit(DraftFixtures.draft)
             autosaver.flush()
             assertTrue(autosaver.lastWriteFailed.value)
 
@@ -67,7 +67,7 @@ class ImageOpenerTest {
     fun openingReplacesTheDraftThatWasThere() =
         runTest {
             val drafts = FakeDraftRepository()
-            drafts.save(DraftFixtures.v1)
+            drafts.save(DraftFixtures.draft)
             val setup = setup(drafts)
 
             setup.opener.open(FakeSourceImporter.URI)
@@ -85,23 +85,23 @@ class ImageOpenerTest {
     fun anUnreadableUriFailsAndKeepsTheDraftThatWasThere() =
         runTest {
             val drafts = FakeDraftRepository()
-            drafts.save(DraftFixtures.v1)
+            drafts.save(DraftFixtures.draft)
             val setup = setup(drafts)
 
             assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open("content://elsewhere/2"))
-            assertEquals(DraftFixtures.v1, drafts.load())
+            assertEquals(DraftFixtures.draft, drafts.load())
         }
 
     @Test
     fun aDraftThatCannotBeDeletedSaysSoAndClosesTheStream() =
         runTest {
             val drafts = FakeDraftRepository()
-            drafts.save(DraftFixtures.v1)
+            drafts.save(DraftFixtures.draft)
             drafts.failDeletes = true
             val setup = setup(drafts)
 
             assertEquals(OpenResult.Failed(OpenFailure.DraftNotDeleted), setup.opener.open(FakeSourceImporter.URI))
-            assertEquals(DraftFixtures.v1, drafts.load())
+            assertEquals(DraftFixtures.draft, drafts.load())
             assertNull(drafts.sourceBytes)
             assertEquals(listOf(FakeSourceImporter.URI), setup.importer.closed)
         }

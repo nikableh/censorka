@@ -230,20 +230,6 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(stringResource(R.string.history_crop), transform.detail())
         }
 
-        is HistoryLabel.ApplyTemplate -> {
-            HistoryRowText(
-                stringResource(R.string.history_apply_template, label.templateName),
-                pluralStringResource(R.plurals.history_layers_to_check, label.layerCount, label.layerCount),
-            )
-        }
-
-        is HistoryLabel.ReviewTemplateLayers -> {
-            HistoryRowText(
-                stringResource(R.string.history_review_template),
-                pluralStringResource(R.plurals.history_layers_checked, label.layerCount, label.layerCount),
-            )
-        }
-
         is HistoryLabel.ShowHiddenLayers -> {
             HistoryRowText(
                 stringResource(R.string.history_show_hidden),
@@ -257,21 +243,33 @@ fun HistoryRow.text(): HistoryRowText {
 @DrawableRes
 fun HistoryLabel.icon(): Int =
     when (this) {
-        is HistoryLabel.AddStroke -> R.drawable.ic_brush
+        is HistoryLabel.AddStroke -> {
+            R.drawable.ic_brush
+        }
 
-        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize -> R.drawable.ic_select
+        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize -> {
+            R.drawable.ic_select
+        }
 
-        is HistoryLabel.DeleteLayers -> R.drawable.ic_delete
+        is HistoryLabel.DeleteLayers -> {
+            R.drawable.ic_delete
+        }
 
-        is HistoryLabel.ChangeStyle, is HistoryLabel.PreviewOpacity -> R.drawable.ic_drop
+        is HistoryLabel.ChangeStyle, is HistoryLabel.PreviewOpacity -> {
+            R.drawable.ic_drop
+        }
 
-        is HistoryLabel.SetHidden, is HistoryLabel.ShowHiddenLayers -> R.drawable.ic_visibility
+        is HistoryLabel.SetHidden, is HistoryLabel.ShowHiddenLayers -> {
+            R.drawable.ic_visibility
+        }
 
-        HistoryLabel.Crop -> R.drawable.ic_crop
+        HistoryLabel.Crop -> {
+            R.drawable.ic_crop
+        }
 
-        HistoryLabel.Opened, is HistoryLabel.Duplicate, is HistoryLabel.Rename, is HistoryLabel.SetLocked, is HistoryLabel.Reorder,
-        is HistoryLabel.ApplyTemplate, is HistoryLabel.ReviewTemplateLayers,
-        -> R.drawable.ic_layers
+        HistoryLabel.Opened, is HistoryLabel.Duplicate, is HistoryLabel.Rename, is HistoryLabel.SetLocked, is HistoryLabel.Reorder -> {
+            R.drawable.ic_layers
+        }
     }
 
 @Composable

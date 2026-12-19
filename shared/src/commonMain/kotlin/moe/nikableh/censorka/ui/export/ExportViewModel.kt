@@ -160,10 +160,6 @@ class ExportViewModel(
         controls.update { it.copy(editorRequest = EditorRequest.ShowHiddenLayers) }
     }
 
-    fun onReviewTemplateLayersClicked() {
-        controls.update { it.copy(editorRequest = EditorRequest.ReviewTemplateLayers) }
-    }
-
     fun onEditorRequestHandled() {
         controls.update { it.copy(editorRequest = null) }
     }
@@ -284,7 +280,6 @@ class ExportViewModel(
             preview = DraftPreview(draft.history.document, drafts.sourcePath),
             fileName = neutralName(format),
             hiddenLayerCount = layers.count { it.hidden },
-            reviewLayerCount = layers.count { it.inReview },
             format = format,
             quality = choices.qualityFor(format),
             save = action,

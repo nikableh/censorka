@@ -19,16 +19,12 @@ internal data class DraftFileDto(
     @SerialName("imageSize") val imageSize: ImageSizeDto,
     @SerialName("source") val source: SourceInfoDto,
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
-    // Version 1 has no such key and reads as false
-    @SerialName("templateOfferClosed") val templateOfferClosed: Boolean = false,
-    // Versions 1 and 2 have no such key and follow Settings
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,
 )
 
-/** Version 6 dropped the original's name, URI, folder and volume. */
 @Serializable
 @SerialName("source")
 internal data class SourceInfoDto(
@@ -96,7 +92,6 @@ internal data class LayerDto(
     @SerialName("hidden") val hidden: Boolean = false,
     @SerialName("locked") val locked: Boolean = false,
     @SerialName("previewOpacity") val previewOpacity: Float = 1f,
-    @SerialName("inReview") val inReview: Boolean = false,
 )
 
 @Serializable
@@ -242,26 +237,13 @@ internal sealed interface LabelDto {
     data object Crop : LabelDto
 
     @Serializable
-    @SerialName("applyTemplate")
-    data class ApplyTemplate(
-        @SerialName("templateName") val templateName: String,
-        @SerialName("layerCount") val layerCount: Int,
-    ) : LabelDto
-
-    @Serializable
-    @SerialName("reviewTemplateLayers")
-    data class ReviewTemplateLayers(
-        @SerialName("layerCount") val layerCount: Int,
-    ) : LabelDto
-
-    @Serializable
     @SerialName("showHiddenLayers")
     data class ShowHiddenLayers(
         @SerialName("layerCount") val layerCount: Int,
     ) : LabelDto
 }
 
-/** Null follows Settings. Added in version 3. Version 6 dropped saveTarget. */
+/** Null follows Settings. */
 @Serializable
 @SerialName("export")
 internal data class ExportChoicesDto(

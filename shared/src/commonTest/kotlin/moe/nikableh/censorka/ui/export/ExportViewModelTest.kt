@@ -68,10 +68,7 @@ class ExportViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun history(
-        hidden: Int = 0,
-        inReview: Int = 0,
-    ): History {
+    private fun history(hidden: Int = 0): History {
         var history = History.start(Document(ImageSize(400, 300)))
         repeat(3) { i ->
             val shape = LayerShape.Stroke(listOf(Point(10f, 20f + i * 40), Point(200f, 20f + i * 40)), 12f, EndCaps.Round)
@@ -81,7 +78,6 @@ class ExportViewModelTest {
         val layers = history.document.layers
         var document = history.document
         layers.take(hidden).forEach { layer -> document = document.updateLayer(layer.id) { it.copy(hidden = true) } }
-        layers.takeLast(inReview).forEach { layer -> document = document.updateLayer(layer.id) { it.copy(inReview = true) } }
         return if (document == history.document) history else history.record(HistoryLabel.Crop, document)
     }
 
@@ -324,22 +320,18 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun warningsCountHiddenAndReviewLayersAndAskTheEditor() =
+    fun theHiddenWarningCountsHiddenLayersAndAsksTheEditor() =
         runTest(dispatcher) {
-            val export = export(draft = Draft(jpeg, history(hidden = 1, inReview = 2), hasUnexportedChanges = true))
+            val export = export(draft = Draft(jpeg, history(hidden = 1), hasUnexportedChanges = true))
             assertEquals(1, export.ready().hiddenLayerCount)
-            assertEquals(2, export.ready().reviewLayerCount)
 
             export.viewModel.onShowHiddenLayersClicked()
             advanceUntilIdle()
             assertEquals(EditorRequest.ShowHiddenLayers, export.ready().editorRequest)
             export.viewModel.onEditorRequestHandled()
-            export.viewModel.onReviewTemplateLayersClicked()
-            advanceUntilIdle()
-            assertEquals(EditorRequest.ReviewTemplateLayers, export.ready().editorRequest)
 
             saveAndSettle(export)
-            assertEquals(MessageKey.SavedTo, export.ready().userMessage?.key, "The warnings never block a save")
+            assertEquals(MessageKey.SavedTo, export.ready().userMessage?.key, "The warning never blocks a save")
         }
 
     @Test

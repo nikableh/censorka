@@ -47,7 +47,7 @@ import moe.nikableh.censorka.ui.message.MessageKey
  * [leaveRequested] is set while a share waits for the editor to leave. The editor then leaves as back does, and calls
  * [onLeaveRequestDrop] when the draft cannot be deleted.
  *
- * [editorRequest] is Show or Review from Export. The editor applies it once it is ready and calls
+ * [editorRequest] is Show from Export. The editor applies it once it is ready and calls
  * [onEditorRequestConsume].
  */
 @Composable
@@ -241,7 +241,6 @@ fun EditorRoute(
         if (editorRequest == null || ready == null) return@LaunchedEffect
         when (editorRequest) {
             EditorRequest.ShowHiddenLayers -> viewModel.onShowHiddenLayersRequested()
-            EditorRequest.ReviewTemplateLayers -> viewModel.onReviewTemplateLayersRequested()
         }
         currentOnEditorRequestConsume()
     }
@@ -298,7 +297,6 @@ internal fun editorActions(
         onSnapToLayersClick = viewModel::onSnapToLayersToggled,
         onDialogDismiss = viewModel::onDialogDismissed,
         onUserMessageShown = viewModel::onUserMessageShown,
-        onUserMessageAction = viewModel::onUserMessageActionClicked,
         onCompareChange = onCompareChange,
         onLeave = onLeave,
         onBrushStep = viewModel::onBrushStepped,
@@ -358,17 +356,6 @@ internal fun editorActions(
                 onCheck = viewModel::onLayerChecked,
                 onReorder = viewModel::onLayerReordered,
                 onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
-                onSaveTemplateClick = viewModel::onSaveTemplateClicked,
-            ),
-        templates =
-            TemplateActions(
-                onTemplatesClick = viewModel::onTemplatesClicked,
-                onApplyClick = viewModel::onTemplateApplyClicked,
-                onOfferDismiss = viewModel::onTemplateOfferDismissed,
-                onReviewUndoClick = viewModel::onTemplateReviewUndoClicked,
-                onReviewDoneClick = viewModel::onTemplateReviewDoneClicked,
-                onRenameClick = viewModel::onTemplateRenameClicked,
-                onDeleteClick = viewModel::onTemplateDeleteClicked,
             ),
         crop =
             CropActions(

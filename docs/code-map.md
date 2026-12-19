@@ -16,7 +16,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 2. When it ends, the screen calls one callback in `EditorActions`, and `EditorRoute` passes it to one `EditorViewModel.onXxx()` method
 3. The ViewModel checks the result, without snapping it again, or calls a pure function for a button such as Grow. It records the new `Document` in `History` with a typed `HistoryLabel`. One user action is one step. An area drawn with Select becomes a region layer on lift, one Add region step through `onRegionDrawn`. View and tool state, such as the selected layer, the tool, the ruler and the new layer style, stays in the ViewModel's `Controls` and never records. `selectLayer` and `onToolSelected` keep a selected layer only while Pointer is picked
 4. `Autosaver` holds the one live `Draft` and writes it. The editor and Export both read and change it there
-5. `uiState` is built again from the draft, the editor's controls, the templates and Settings. The Route renders the new document through `PreviewRendering`, one render at a time through `latestRenders`
+5. `uiState` is built again from the draft, the editor's controls and Settings. The Route renders the new document through `PreviewRendering`, one render at a time through `latestRenders`
 6. Export renders the same document at full size through the same `RedactionRenderer`, so the preview and the file cannot disagree
 
 ## Where a change goes
@@ -39,7 +39,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | How a stroke, an area or a layer looks while a finger moves it | `editor/LiveEffects.kt` picks the paint for its style, and `drawPainted` in `editor/StrokeDrawing.kt` draws a path with it for `drawStroke`, `drawLiveArea` and `drawLiveLayer` | `BrushEffectTest`, `LiveLayerTest` |
 | The shape of a stroke | `domain/geometry/SquareSweep.kt` for flat caps and their jitter fill, and `render/StrokeGeometry.kt` in `shared/androidMain`, which the mask and the live drawing both draw | `SquareSweepTest`, `StrokeShapeTest`, and hit testing and `strokeBox` when the covered area changes |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
-| A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
+| A field in the draft | `data/draft/DraftFormat.kt` | A format version bump and the fixtures in `shared/src/commonTest/fixtures` rewritten for it |
 | Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |
 | A colour, size or text style | The design side adds the token, see CLAUDE.md | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
 | A new platform need | An interface in `commonMain`, with a fake for tests | The Android class in `androidMain/platform` and a graph input in `AppGraph.Factory` |
@@ -52,7 +52,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 - `ThemeTokensTest` compares the Kotlin theme with `theme-tokens.json`
 - `AccessibilityTest` checks labels and touch targets on the main screens
 - `MetadataStripTest` parses exported files and fails on any metadata
-- The fixture tests read every older format of the draft and templates that has a fixture. Settings keep none before v1.0.0
+- The draft fixture tests read the current format only. Before v1.0.0 neither the draft nor the settings keep older fixtures
 - Lint, ktlint with compose-rules and the `INTERNET` check run in `./gradlew check`
 
 Nothing checks how a screen looks. Record the screenshots and look at the ones that changed.

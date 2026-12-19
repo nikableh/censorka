@@ -63,11 +63,6 @@
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
     <string name="message_shared_image_not_opened">Друга слика се још отварала, па подељена слика није отворена</string>
     <string name="message_shared_image_not_opened_over_draft">Прво вратите или обришите сачувану копију, па поново поделите слику</string>
-    <string name="message_template_not_saved">Шаблон није могао да се сачува</string>
-    <string name="message_template_not_renamed">Шаблон није могао да се преименује</string>
-    <string name="message_template_not_deleted">Шаблон није могао да се обрише</string>
-    <string name="message_template_deleted">Шаблон „%1$s“ је обрисан</string>
-    <string name="message_template_not_restored">Шаблон није могао да се врати</string>
     <!-- editor -->
     <string name="editor_close_image">Затвори слику</string>
     <string name="editor_undo">Опозови</string>
@@ -127,8 +122,6 @@
     <string name="aspect_free">слободно</string>
     <string name="aspect_original">оригинални однос</string>
     <string name="aspect_square">квадрат</string>
-    <string name="history_apply_template">Шаблон: %1$s</string>
-    <string name="history_review_template">Провера слојева шаблона</string>
     <string name="history_show_hidden">Приказ скривених слојева</string>
     <string name="editor_failed_title">Слика није могла да се отвори</string>
     <string name="editor_failed_not_found">Сачуване копије више нема. Поново отворите слику.</string>
@@ -136,9 +129,6 @@
     <string name="editor_failed_unreadable">Сачувана копија слике не може да се прочита. Оригинална слика није промењена.</string>
     <string name="reason_nothing_to_undo">Нема шта да се опозове</string>
     <string name="reason_nothing_to_redo">Нема шта да се понови</string>
-    <string name="reason_template_size_mismatch">Сачуван са слике друге величине</string>
-    <string name="reason_template_name_empty">Унесите назив</string>
-    <string name="reason_template_has_no_layers">Нема видљивих слојева за чување</string>
     <string name="reason_layer_at_minimum_size">Слој је већ најмањи могући</string>
     <string name="reason_outline_too_tight">Обрис је преузак за толико померање</string>
     <string name="reason_layer_has_no_area">Слој нема површину</string>
@@ -153,7 +143,6 @@
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
     <string name="reason_layer_name_too_long">Назив је дужи од 64 знака</string>
-    <string name="reason_template_name_too_long">Назив је дужи од 64 знака</string>
     <string name="reason_crop_open">Прво примените или откажите опсецање</string>
     <plurals name="history_delete_many">
         <item quantity="one">Брисање %d слоја</item>
@@ -164,16 +153,6 @@
         <item quantity="one">%d слој је уклоњен</item>
         <item quantity="few">%d слоја су уклоњена</item>
         <item quantity="other">%d слојева је уклоњено</item>
-    </plurals>
-    <plurals name="history_layers_to_check">
-        <item quantity="one">%d слој треба проверити</item>
-        <item quantity="few">%d слоја треба проверити</item>
-        <item quantity="other">%d слојева треба проверити</item>
-    </plurals>
-    <plurals name="history_layers_checked">
-        <item quantity="one">%d слој је проверен</item>
-        <item quantity="few">%d слоја су проверена</item>
-        <item quantity="other">%d слојева је проверено</item>
     </plurals>
     <plurals name="history_layers_shown">
         <item quantity="one">Приказан %d слој</item>
@@ -247,7 +226,6 @@
     <string name="layer_hidden">Сакривен</string>
     <string name="layer_opacity_in_editor">%1$d%% у уређивачу</string>
     <string name="layers_title">Слојеви</string>
-    <string name="layers_save_template">Сачувај као шаблон</string>
     <string name="layers_row_hide">Сакриј: %1$s</string>
     <string name="layers_row_show">Прикажи: %1$s</string>
     <string name="layers_row_lock">Закључај: %1$s</string>
@@ -282,19 +260,6 @@
         <item quantity="few">Изабрана %1$d</item>
         <item quantity="other">Изабрано %1$d</item>
     </plurals>
-    <string name="templates_title">Шаблони</string>
-    <string name="templates_fits">Одговара овој слици, %1$d × %2$d</string>
-    <string name="templates_other_sizes">Друге величине</string>
-    <string name="templates_empty">Нема сачуваних шаблона. Сачувајте шаблон са табле слојева.</string>
-    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
-    <string name="template_apply">Примени</string>
-    <string name="template_apply_named">Примени „%1$s“</string>
-    <string name="template_offer_subtitle">Шаблон одговара овој слици</string>
-    <string name="template_offer_open">%1$s, отвори шаблоне</string>
-    <string name="template_applied">Шаблон „%1$s“ је примењен</string>
-    <string name="template_save_for">За слике %1$d × %2$d</string>
-    <string name="template_save">Сачувај</string>
-    <string name="template_rename_title">Преименуј шаблон</string>
     <string name="crop_title">Опсецање</string>
     <string name="crop_cancel">Откажи опсецање</string>
     <string name="crop_reset">Ресетуј</string>
@@ -308,21 +273,6 @@
     <string name="crop_turn_right">Окрени удесно за 90 степени</string>
     <string name="crop_flip_horizontal">Преврни хоризонтално</string>
     <string name="crop_flip_vertical">Преврни вертикално</string>
-    <plurals name="template_layers">
-        <item quantity="one">%1$d слој</item>
-        <item quantity="few">%1$d слоја</item>
-        <item quantity="other">%1$d слојева</item>
-    </plurals>
-    <plurals name="template_check">
-        <item quantity="one">Проверите %1$d слој</item>
-        <item quantity="few">Проверите ова %1$d слоја</item>
-        <item quantity="other">Проверите ових %1$d слојева</item>
-    </plurals>
-    <plurals name="template_save_body">
-        <item quantity="one">Чува положај и стил %1$d видљивог слоја. Садржај слике се не чува.</item>
-        <item quantity="few">Чува положај и стилове %1$d видљива слоја. Садржај слике се не чува.</item>
-        <item quantity="other">Чува положај и стилове %1$d видљивих слојева. Садржај слике се не чува.</item>
-    </plurals>
     <string name="message_saved_to">Сачувано у %1$s</string>
     <string name="message_save_failed">Чување није успело.</string>
     <string name="message_share_failed">Дељење није успело.</string>
@@ -349,12 +299,6 @@
         <item quantity="other">%1$d скривених слојева остављају своје области откривеним</item>
     </plurals>
     <string name="export_show">Прикажи</string>
-    <plurals name="export_review_layers">
-        <item quantity="one">%1$d слој из шаблона није прегледан</item>
-        <item quantity="few">%1$d слоја из шаблона нису прегледана</item>
-        <item quantity="other">%1$d слојева из шаблона није прегледано</item>
-    </plurals>
-    <string name="export_review">Прегледај</string>
     <string name="export_saves_as">Чува се као</string>
     <string name="export_file_detail">Један спојени слој, прекривено потпуно непровидно</string>
     <string name="export_format">Формат</string>

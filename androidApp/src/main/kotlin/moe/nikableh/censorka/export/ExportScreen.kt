@@ -104,7 +104,6 @@ data class ExportActions(
     val onPreviewClick: () -> Unit = {},
     val onAlwaysRemovedToggle: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
-    val onReviewTemplateLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
     val onQualityChange: (Int) -> Unit = {},
     val onSaveClick: () -> Unit = {},
@@ -216,13 +215,6 @@ private fun ExportContent(
                 text = pluralStringResource(R.plurals.export_hidden_layers, state.hiddenLayerCount, state.hiddenLayerCount),
                 action = stringResource(R.string.export_show),
                 onAction = actions.onShowHiddenLayersClick,
-            )
-        }
-        if (state.reviewLayerCount > 0) {
-            WarningBanner(
-                text = pluralStringResource(R.plurals.export_review_layers, state.reviewLayerCount, state.reviewLayerCount),
-                action = stringResource(R.string.export_review),
-                onAction = actions.onReviewTemplateLayersClick,
             )
         }
         FileCard(state, thumbnail, actions.onPreviewClick)

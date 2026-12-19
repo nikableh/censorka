@@ -24,56 +24,24 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class DraftCodecTest {
-    // Written by the encoder before shapes and styles moved to the shared format, so that move cannot change a byte.
-    private val encodedFixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v1-encoded.json".toPath()) { readUtf8() }
-
-    // Version 2 adds templateOfferClosed and changes nothing else, so it is the version 1 bytes plus that key
-    private val encodedV2Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v2-encoded.json".toPath()) { readUtf8() }
-
-    // Version 3 adds the export choices and the showHiddenLayers label
-    private val encodedV3Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v3-encoded.json".toPath()) { readUtf8() }
-
-    // Version 4 adds the source's volume
-    private val encodedV4Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v4-encoded.json".toPath()) { readUtf8() }
-
-    // Version 5 drops the tip of each stroke
-    private val encodedV5Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v5-encoded.json".toPath()) { readUtf8() }
-
-    // Version 6 drops the save target and the original's name, URI, folder and volume
-    private val encodedV6Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v6-encoded.json".toPath()) { readUtf8() }
-
-    // Version 7 adds whether the ruler drew a stroke and whether a rectangle or ellipse is square
-    private val encodedV7Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v7-encoded.json".toPath()) { readUtf8() }
-
-    // Version 9 drops the live selection version 8 kept in each step and its labels, so it is the version 7 bytes
-    private val encodedV9Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v9-encoded.json".toPath()) { readUtf8() }
+    // Written by the encoder, so a change that moves a byte of the format shows here
+    private val encodedFixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-encoded.json".toPath()) { readUtf8() }
 
     @Test
-    fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV9Fixture, DraftCodec.encode(DraftFixtures.v3))
+    fun encodingTheFixtureDraftGivesTheFixtureBytes() {
+        assertEquals(encodedFixture, DraftCodec.encode(DraftFixtures.draft))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV9Fixture))
+        assertEquals(DraftFixtures.draft, DraftCodec.decode(encodedFixture))
     }
 
     @Test
-    fun aVersion7DraftReads() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV7Fixture))
-    }
-
-    @Test
-    fun aLiveSelectionStepOfVersion8IsDamaged() {
-        val version8 = encodedV7Fixture.replace(""""formatVersion":7""", """"formatVersion":8""")
-        val text = version8.replace(""""label":{"type":"crop"}""", """"label":{"type":"deselect"}""")
-        assertNotEquals(version8, text)
+    fun anOlderVersionIsDamaged() {
+        val text = encodedFixture.replace(""""formatVersion":10""", """"formatVersion":9""")
+        assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
-    }
-
-    @Test
-    fun aVersion6DraftReadsWithNoRulerStrokesOrSquares() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV6Fixture))
     }
 
     @Test
@@ -94,35 +62,10 @@ class DraftCodecTest {
     }
 
     @Test
-    fun aVersion5DraftReadsWithoutItsSaveTargetAndTheOriginalsPlace() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV5Fixture))
-    }
-
-    @Test
-    fun aVersion4DraftReadsWithoutItsTips() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV4Fixture))
-    }
-
-    @Test
-    fun aVersion3DraftReads() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV3Fixture))
-    }
-
-    @Test
-    fun aVersion2DraftReadsWithExportChoicesFollowingSettings() {
-        assertEquals(DraftFixtures.v2, DraftCodec.decode(encodedV2Fixture))
-    }
-
-    @Test
     fun anExportQualityOutOfRangeIsClamped() {
-        val text = encodedV4Fixture.replace(""""quality":75""", """"quality":250""")
-        assertNotEquals(encodedV4Fixture, text)
+        val text = encodedFixture.replace(""""quality":75""", """"quality":250""")
+        assertNotEquals(encodedFixture, text)
         assertEquals(100, DraftCodec.decode(text)?.export?.quality)
-    }
-
-    @Test
-    fun aVersion1DraftReadsWithTheTemplateOfferOpen() {
-        assertEquals(DraftFixtures.v1, DraftCodec.decode(encodedFixture))
     }
 
     @Test

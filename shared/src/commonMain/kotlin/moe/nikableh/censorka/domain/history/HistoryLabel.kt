@@ -77,16 +77,6 @@ sealed interface HistoryLabel {
     /** One crop session: crop, straighten, turns and flips applied together. */
     data object Crop : HistoryLabel
 
-    data class ApplyTemplate(
-        val templateName: String,
-        val layerCount: Int,
-    ) : HistoryLabel
-
-    /** Done on the template chip. */
-    data class ReviewTemplateLayers(
-        val layerCount: Int,
-    ) : HistoryLabel
-
     /** Show on Export's hidden layer warning, frame 13. Every hidden layer becomes visible in one step. */
     data class ShowHiddenLayers(
         val layerCount: Int,

@@ -58,8 +58,6 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
-import moe.nikableh.censorka.ui.editor.TemplateReview
-import moe.nikableh.censorka.ui.editor.TemplatesState
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -500,70 +498,6 @@ class ScreenshotTest(
                     sheet = EditorSheet.Layers,
                     dialog = EditorDialog.RenameLayer(layer.id, layer.ref, "Account number"),
                     layersPanel = EditorFixtures.layersPanel(document, checked = setOf(layer.id)),
-                ),
-            )
-        })
-
-    @Test
-    fun editorTemplates() =
-        shoot("editor_templates", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
-        })
-
-    @Test
-    fun editorTemplateMenu() =
-        shoot("editor_template_menu", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
-        }) {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Chat screenshot")).performClick()
-        }
-
-    @Test
-    fun editorTemplateDeleted() =
-        shoot("editor_template_deleted", {
-            val message = UserMessage(MessageKey.TemplateDeleted, listOf("Shipping label"), action = MessageAction.Undo)
-            EditorContent(
-                EditorFixtures
-                    .ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = TemplatesState())
-                    .copy(userMessage = message),
-            )
-        })
-
-    @Test
-    fun editorTemplateOffer() =
-        shoot("editor_template_offer", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, brush = FlatBrush, templates = EditorFixtures.templates))
-        })
-
-    @Test
-    fun editorTemplateApplied() =
-        shoot("editor_template_applied", {
-            val review = TemplateReview("Shipping label", layerCount = 4)
-            EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.templateApplied,
-                    brush = FlatBrush,
-                    templates = EditorFixtures.templates.copy(offer = null, review = review),
-                ),
-            )
-        })
-
-    @Test
-    fun editorTemplateSave() =
-        shoot("editor_template_save", {
-            val document = EditorFixtures.fiveLayers.document
-            EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.fiveLayers,
-                    sheet = EditorSheet.Layers,
-                    dialog =
-                        EditorDialog.SaveTemplate(
-                            document.imageSize,
-                            layerCount = 4,
-                            text = "Shipping label",
-                            confirm = Availability.Available,
-                        ),
                 ),
             )
         })

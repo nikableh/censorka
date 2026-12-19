@@ -28,8 +28,6 @@ data class Layer(
     val locked: Boolean = false,
     /** Editor only, from 0 to 1. Export draws every layer fully opaque. */
     val previewOpacity: Float = 1f,
-    /** Set on layers applied from a template until the user taps Done. */
-    val inReview: Boolean = false,
 ) {
     val kind: LayerKind
         get() =

@@ -29,11 +29,11 @@ import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
 
 /**
- * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged, and an older
- * version reads with defaults for what it lacks.
+ * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged. Before v1.0.0 that
+ * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 9
+    const val FORMAT_VERSION: Int = 10
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -54,7 +54,7 @@ internal object DraftCodec {
         try {
             val element = json.parseToJsonElement(text)
             val version = element.jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull
-            if (version == null || version !in 1..FORMAT_VERSION) {
+            if (version != FORMAT_VERSION) {
                 null
             } else {
                 json.decodeFromJsonElement(DraftFileDto.serializer(), element).toDomain()
@@ -91,7 +91,6 @@ internal object DraftCodec {
             imageSize = imageSizeDto,
             source = SourceInfoDto(source.mimeType),
             hasUnexportedChanges = hasUnexportedChanges,
-            templateOfferClosed = templateOfferClosed,
             export = export.toDto(),
             current = history.current,
             layers = keys.layers,
@@ -139,7 +138,6 @@ internal object DraftCodec {
             source = SourceInfo(source.mimeType),
             history = History(historySteps, current),
             hasUnexportedChanges = hasUnexportedChanges,
-            templateOfferClosed = templateOfferClosed,
             export = export.toDomain(),
         )
     }
@@ -165,7 +163,6 @@ internal object DraftCodec {
             hidden = hidden,
             locked = locked,
             previewOpacity = finite(previewOpacity),
-            inReview = inReview,
         )
 
     private fun LayerDto.toDomain(id: LayerId) =
@@ -178,7 +175,6 @@ internal object DraftCodec {
             hidden = hidden,
             locked = locked,
             previewOpacity = finite(previewOpacity),
-            inReview = inReview,
         )
 
     private fun Rect.toDto() = RectDto(finite(left), finite(top), finite(right), finite(bottom))
@@ -289,8 +285,6 @@ internal object DraftCodec {
             is HistoryLabel.Resize -> LabelDto.Resize(layer.toDto())
             is HistoryLabel.PreviewOpacity -> LabelDto.PreviewOpacity(layer.toDto(), finite(opacity))
             HistoryLabel.Crop -> LabelDto.Crop
-            is HistoryLabel.ApplyTemplate -> LabelDto.ApplyTemplate(templateName, layerCount)
-            is HistoryLabel.ReviewTemplateLayers -> LabelDto.ReviewTemplateLayers(layerCount)
             is HistoryLabel.ShowHiddenLayers -> LabelDto.ShowHiddenLayers(layerCount)
         }
 
@@ -310,8 +304,6 @@ internal object DraftCodec {
             is LabelDto.Resize -> HistoryLabel.Resize(layer.toDomain())
             is LabelDto.PreviewOpacity -> HistoryLabel.PreviewOpacity(layer.toDomain(), finite(opacity))
             LabelDto.Crop -> HistoryLabel.Crop
-            is LabelDto.ApplyTemplate -> HistoryLabel.ApplyTemplate(templateName, layerCount)
-            is LabelDto.ReviewTemplateLayers -> HistoryLabel.ReviewTemplateLayers(layerCount)
             is LabelDto.ShowHiddenLayers -> HistoryLabel.ShowHiddenLayers(layerCount)
         }
 

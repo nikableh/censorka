@@ -36,7 +36,7 @@ import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import java.io.File
 
 /**
- * Frame 13's route. Show and Review leave Export and hand [onEditorRequest] the request, which the editor applies,
+ * Frame 13's route. Show leaves Export and hand [onEditorRequest] the request, which the editor applies,
  * since it is the only writer of the document.
  */
 @Composable
@@ -87,7 +87,6 @@ fun ExportRoute(
                         onPreviewClick = previewViewModel::onOpen,
                         onAlwaysRemovedToggle = viewModel::onAlwaysRemovedToggled,
                         onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,
-                        onReviewTemplateLayersClick = viewModel::onReviewTemplateLayersClicked,
                         onFormatSelect = viewModel::onFormatSelected,
                         onQualityChange = viewModel::onQualityChanged,
                         onSaveClick = viewModel::onSaveClicked,

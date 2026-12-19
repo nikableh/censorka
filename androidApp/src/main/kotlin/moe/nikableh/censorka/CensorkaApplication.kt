@@ -31,7 +31,6 @@ class CensorkaApplication : Application() {
         AppPaths(
             settingsFile = filesDir.resolve("settings.json").absolutePath,
             draftDir = noBackupFilesDir.resolve("draft").absolutePath,
-            templatesFile = noBackupFilesDir.resolve("templates.json").absolutePath,
             exportCacheDir = cacheDir.resolve("exports").absolutePath,
             crashReportFile = noBackupFilesDir.resolve("crash-report.txt").absolutePath,
         )

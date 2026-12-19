@@ -18,10 +18,7 @@ class DocumentTest {
     private val solid = RedactionStyle.Solid()
     private val empty = Document(ImageSize(100, 80))
 
-    private fun Document.add(
-        shape: LayerShape,
-        inReview: Boolean = false,
-    ): Document = addLayer(shape, solid, inReview).first
+    private fun Document.add(shape: LayerShape): Document = addLayer(shape, solid).first
 
     private fun Document.ids(): List<LayerId> = layers.map { it.id }
 
@@ -111,9 +108,9 @@ class DocumentTest {
     }
 
     @Test
-    fun duplicateKeepsShapeAndStyleButClearsNameAndReview() {
+    fun duplicateKeepsShapeAndStyleButClearsTheName() {
         val blur = RedactionStyle.Blur(0.5f)
-        val added = empty.addLayer(stroke, blur, inReview = true).first
+        val added = empty.addLayer(stroke, blur).first
         val source = added.layers.single().id
         val named = added.updateLayer(source) { it.copy(name = "Face", hidden = true) }
         val (_, copy) = named.duplicate(source)!!
@@ -121,7 +118,6 @@ class DocumentTest {
         assertEquals(blur, copy.style)
         assertTrue(copy.hidden)
         assertNull(copy.name)
-        assertFalse(copy.inReview)
     }
 
     @Test
@@ -154,20 +150,6 @@ class DocumentTest {
     fun moveLayerOfAMissingLayerChangesNothing() {
         val document = empty.add(stroke).add(stroke)
         assertSame(document, document.moveLayer(LayerId(99), 0))
-    }
-
-    @Test
-    fun markReviewedClearsReviewOnTheGivenLayersOnly() {
-        val document = empty.add(stroke, inReview = true).add(region, inReview = true).add(stroke, inReview = true)
-        val (a, b, c) = document.ids()
-        val reviewed = document.markReviewed(setOf(a, c))
-        assertEquals(listOf(b), reviewed.layersInReview.map { it.id })
-    }
-
-    @Test
-    fun markReviewedLeavesLayersThatWereNeverInReview() {
-        val document = empty.add(stroke).add(region, inReview = true)
-        assertEquals(document.layers[0], document.markReviewed(document.ids().toSet()).layers[0])
     }
 
     @Test

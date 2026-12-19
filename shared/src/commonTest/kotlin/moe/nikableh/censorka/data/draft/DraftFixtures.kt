@@ -26,7 +26,7 @@ import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
 
-/** The Draft that fixtures/draft-v1/draft.json holds, written out by hand so it does not lean on the encoder. */
+/** The Draft that fixtures/draft/draft.json holds, written out by hand so it does not lean on the encoder. */
 object DraftFixtures {
     private val size = ImageSize(1200, 900)
 
@@ -104,11 +104,9 @@ object DraftFixtures {
             number = 3,
             shape = polygon(Point(100f, 700f), Point(260f, 700f), Point(260f, 820f), Point(100f, 820f)),
             style = RedactionStyle.Solid(),
-            inReview = true,
         )
-    private val region3Reviewed = region3.copy(inReview = false)
     private val region3Resized =
-        region3Reviewed.copy(shape = polygon(Point(90f, 690f), Point(270f, 690f), Point(270f, 830f), Point(90f, 830f)))
+        region3.copy(shape = polygon(Point(90f, 690f), Point(270f, 690f), Point(270f, 830f), Point(90f, 830f)))
 
     private val cropped =
         ImageTransform(
@@ -133,7 +131,7 @@ object DraftFixtures {
         Document(size, transform, layers, counters.first, counters.second, counters.third),
     )
 
-    val v1: Draft =
+    val draft: Draft =
         Draft(
             source = SourceInfo("image/jpeg"),
             history =
@@ -154,43 +152,38 @@ object DraftFixtures {
                                 Triple(5, 3, 3),
                             ),
                             step(
-                                HistoryLabel.ApplyTemplate("Receipt header", 1),
+                                HistoryLabel.AddRegion(region(3), SelectionShape.Polygon),
                                 listOf(stroke1, stroke2, region1, region2, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
-                                HistoryLabel.ReviewTemplateLayers(1),
-                                listOf(stroke1, stroke2, region1, region2, region3Reviewed),
-                                Triple(6, 3, 4),
-                            ),
-                            step(
                                 HistoryLabel.Rename(stroke(1), "Card number"),
-                                listOf(stroke1Named, stroke2, region1, region2, region3Reviewed),
+                                listOf(stroke1Named, stroke2, region1, region2, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.ChangeStyle(region(1), StyleKind.Pixelate, StyleKind.Blur),
-                                listOf(stroke1Named, stroke2, region1Blur, region2, region3Reviewed),
+                                listOf(stroke1Named, stroke2, region1Blur, region2, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.SetHidden(region(2), true),
-                                listOf(stroke1Named, stroke2, region1Blur, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2, region1Blur, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.SetLocked(stroke(2), true),
-                                listOf(stroke1Named, stroke2Locked, region1Blur, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2Locked, region1Blur, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.PreviewOpacity(region(1), 0.5f),
-                                listOf(stroke1Named, stroke2Locked, region1Faded, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2Locked, region1Faded, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.Move(stroke(2)),
-                                listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
@@ -220,34 +213,16 @@ object DraftFixtures {
                                 Triple(7, 3, 5),
                                 cropped,
                             ),
-                        ),
-                    current = 15,
-                ),
-            hasUnexportedChanges = true,
-        )
-
-    /** The Draft that fixtures/draft-v2-encoded.json holds: [v1] with the template offer closed. */
-    val v2: Draft = v1.copy(templateOfferClosed = true)
-
-    /**
-     * The Draft that fixtures/draft-v3-encoded.json holds: [v2] with per-image export choices and one more step, Show on
-     * Export's hidden layer warning, which shows region 2 again. Versions 4 to 6 hold the same Draft, since they only
-     * added or dropped keys that nothing reads any more.
-     */
-    val v3: Draft =
-        v2.copy(
-            history =
-                v2.history.copy(
-                    steps =
-                        v2.history.steps +
                             step(
                                 HistoryLabel.ShowHiddenLayers(1),
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized),
                                 Triple(7, 3, 5),
                                 cropped,
                             ),
-                    current = 16,
+                        ),
+                    current = 15,
                 ),
+            hasUnexportedChanges = true,
             export = ExportChoices(ExportFormat.Webp, 75),
         )
 }

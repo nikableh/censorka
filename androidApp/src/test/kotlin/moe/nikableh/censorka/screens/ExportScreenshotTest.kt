@@ -78,9 +78,6 @@ class ExportScreenshotTest(
     fun exportAlwaysRemovedOpen() = shoot("export_removed_open", ExportFixtures.ready(hiddenLayerCount = 1, alwaysRemovedOpen = true))
 
     @Test
-    fun exportTemplateReview() = shoot("export_review", ready(reviewLayerCount = 4))
-
-    @Test
     fun exportSaved() =
         shoot(
             "export_saved",
@@ -108,9 +105,8 @@ class ExportScreenshotTest(
 
     private fun ready(
         hiddenLayerCount: Int = 0,
-        reviewLayerCount: Int = 0,
         userMessage: UserMessage? = null,
-    ) = ExportFixtures.ready(hiddenLayerCount, reviewLayerCount, userMessage = userMessage)
+    ) = ExportFixtures.ready(hiddenLayerCount, userMessage = userMessage)
 
     companion object {
         @JvmStatic

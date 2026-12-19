@@ -22,7 +22,6 @@ data class Document(
     fun addLayer(
         shape: LayerShape,
         style: RedactionStyle,
-        inReview: Boolean = false,
     ): Pair<Document, Layer> {
         val layer =
             Layer(
@@ -30,7 +29,6 @@ data class Document(
                 number = nextNumber(shape),
                 shape = shape,
                 style = style,
-                inReview = inReview,
             )
         return withCounters(layer).copy(layers = layers + layer) to layer
     }
@@ -45,7 +43,6 @@ data class Document(
                 id = LayerId(nextLayerId),
                 number = nextNumber(source.shape),
                 name = null,
-                inReview = false,
             )
         val list = layers.toMutableList().apply { add(index + 1, copy) }
         return withCounters(copy).copy(layers = list) to copy
@@ -70,10 +67,6 @@ data class Document(
         list.add(index.coerceIn(0, list.size), layer)
         return copy(layers = list)
     }
-
-    fun markReviewed(ids: Set<LayerId>): Document = copy(layers = layers.map { if (it.id in ids) it.copy(inReview = false) else it })
-
-    val layersInReview: List<Layer> get() = layers.filter { it.inReview }
 
     private fun nextNumber(shape: LayerShape): Int =
         when (shape) {

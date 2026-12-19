@@ -23,8 +23,6 @@ sealed interface ExportUiState {
         val fileName: String,
         /** Frame 13's warning, "1 hidden layer leaves its area uncovered", with Show. Zero hides it. */
         val hiddenLayerCount: Int,
-        /** Frame 47's warning, "4 template layers not reviewed", with Review. Shown under the hidden one when both apply. */
-        val reviewLayerCount: Int,
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,
@@ -48,7 +46,7 @@ sealed interface ExportUiState {
         /** Open on a saved message was tapped. The app views this URI and calls [ExportViewModel.onOpenSavedHandled]. */
         val openSaved: String? = null,
         /**
-         * Show or Review was tapped. The app leaves Export, passes this to the editor, and calls
+         * Show was tapped. The app leaves Export, passes this to the editor, and calls
          * [ExportViewModel.onEditorRequestHandled].
          */
         val editorRequest: EditorRequest? = null,
@@ -97,7 +95,4 @@ enum class HandOffResult {
 enum class EditorRequest {
     /** Show on frame 13's warning. The editor calls `onShowHiddenLayersRequested`. */
     ShowHiddenLayers,
-
-    /** Review on frame 47's warning. The editor calls `onReviewTemplateLayersRequested`. */
-    ReviewTemplateLayers,
 }

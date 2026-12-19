@@ -94,14 +94,6 @@ fun EditOverlay(
         editState.area?.let { drawAreaOutline(it.path(), sourceToScreen) }
 
         val scale = screenScale / density
-        document.layers.forEach { reviewed ->
-            if (!reviewed.inReview || reviewed.hidden || reviewed.id == selectedLayer?.id) return@forEach
-            val shape = live?.takeIf { it.id == reviewed.id }?.shape ?: reviewed.shape
-            editOutline(shape, document, Spacing.s4.value / scale, Strokes.regular.value / scale)?.let { outline ->
-                drawReviewOutline(outline.corners.map(sourceToScreen::map), outline.keyline.map(sourceToScreen::map))
-            }
-        }
-
         if (selectedLayer != null) {
             val shape = live?.takeIf { it.id == selectedLayer.id }?.shape ?: selectedLayer.shape
             editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / scale, Strokes.regular.value / scale)?.let { outline ->
