@@ -273,6 +273,7 @@
     <string name="layers_bottom">Bottom layer</string>
     <string name="layers_always_locked">Always locked</string>
     <string name="layers_delete">Delete</string>
+    <string name="layer_locate">Locate</string>
     <string name="layer_rename">Rename</string>
     <string name="rename_layer_title">Rename layer</string>
     <string name="rename_layer_field">Name</string>

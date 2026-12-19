@@ -12,7 +12,7 @@ import moe.nikableh.censorka.ui.message.UserMessage
 /**
  * The editor screen. It always loads from the autosaved draft, so opening an image and restoring after a kill are
  * the same path. The view (pan, zoom, view rotation), the loupe, compare, the ruler position and any gesture
- * in progress are Compose state in the app and are not here.
+ * in progress are Compose state in the app and are not here. Only a request to move the view, [Ready.locateLayer], is.
  */
 sealed interface EditorUiState {
     data object Loading : EditorUiState
@@ -74,6 +74,8 @@ sealed interface EditorUiState {
         val closed: Boolean = false,
         /** Export was clicked. The app opens frame 13 and calls [EditorViewModel.onExportOpened]. */
         val openExport: Boolean = false,
+        /** Locate was picked on this layer. The app moves the view onto it and calls [EditorViewModel.onLayerLocated]. */
+        val locateLayer: LayerId? = null,
     ) : EditorUiState {
         /** The badge on the layers button counts every layer, hidden ones included. */
         val layerCount: Int get() = document.layers.size

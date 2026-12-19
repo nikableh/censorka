@@ -558,7 +558,10 @@ private fun CheckedBar(
     }
 }
 
-/** Frame 20: preview opacity on top, then Rename, Change style, Duplicate and Delete. */
+/**
+ * Frame 20: preview opacity on top, then Locate, Rename, Change style, Duplicate and Delete. Frame 20 does not draw
+ * Locate.
+ */
 @Composable
 private fun LayerMenu(
     expanded: Boolean,
@@ -579,6 +582,10 @@ private fun LayerMenu(
             modifier = Modifier.padding(horizontal = Spacing.s8, vertical = Spacing.s4),
             color = MaterialTheme.colorScheme.outline,
         )
+        MenuItem(R.drawable.ic_locate, stringResource(R.string.layer_locate)) {
+            onDismiss()
+            actions.onLocateClick(layer.id)
+        }
         MenuItem(R.drawable.ic_edit, stringResource(R.string.layer_rename)) {
             onDismiss()
             actions.onRenameClick(layer.id)

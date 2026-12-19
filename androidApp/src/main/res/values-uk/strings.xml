@@ -264,6 +264,7 @@
     <string name="layers_bottom">Нижній шар</string>
     <string name="layers_always_locked">Завжди закріплено</string>
     <string name="layers_delete">Видалити</string>
+    <string name="layer_locate">Знайти</string>
     <string name="layer_rename">Перейменувати</string>
     <string name="rename_layer_title">Перейменувати шар</string>
     <string name="rename_layer_field">Назва</string>

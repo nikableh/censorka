@@ -258,6 +258,7 @@
     <string name="layers_bottom">Donji sloj</string>
     <string name="layers_always_locked">Uvek zaključano</string>
     <string name="layers_delete">Obriši</string>
+    <string name="layer_locate">Pronađi</string>
     <string name="layer_rename">Preimenuj</string>
     <string name="rename_layer_title">Preimenuj sloj</string>
     <string name="rename_layer_field">Naziv</string>

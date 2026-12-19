@@ -264,6 +264,7 @@
     <string name="layers_bottom">Нижний слой</string>
     <string name="layers_always_locked">Всегда закреплено</string>
     <string name="layers_delete">Удалить</string>
+    <string name="layer_locate">Найти</string>
     <string name="layer_rename">Переименовать</string>
     <string name="rename_layer_title">Переименовать слой</string>
     <string name="rename_layer_field">Название</string>

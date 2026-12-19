@@ -649,6 +649,23 @@ class EditorViewModel(
 
     // Layers panel, frames 11, 20 and 40
 
+    /**
+     * Locate in a row's menu: selects the layer, which picks Pointer, closes the sheet so the canvas shows, and asks
+     * the app through [EditorUiState.Ready.locateLayer] to move the view onto it.
+     */
+    fun onLayerLocateClicked(id: LayerId) {
+        val current = controls.value
+        if (current.leaving || current.crop != null) return
+        if (openDraft()?.history?.document?.layer(id) == null) return
+        leaveSheet()
+        selectLayer(id)
+        controls.update { it.copy(locateLayer = id) }
+    }
+
+    fun onLayerLocated() {
+        controls.update { it.copy(locateLayer = null) }
+    }
+
     /** Ticks or unticks a row's check box. Checked rows exist for Delete only. */
     fun onLayerChecked(id: LayerId) {
         controls.update { if (id in it.checked) it.copy(checked = it.checked - id) else it.copy(checked = it.checked + id) }
@@ -1298,6 +1315,8 @@ class EditorViewModel(
                     ).takeIf { writeFailed && !controls.saveFailureShown },
             hasUnexportedChanges = draft.hasUnexportedChanges,
             openExport = controls.openExport,
+            // An undo or delete before the app moved the view leaves nothing to move to
+            locateLayer = controls.locateLayer?.takeIf { document.layer(it) != null },
             loupe = settings.loupe,
             hapticTickOnSnap = settings.hapticTickOnSnap,
             closed = controls.closed,
@@ -1432,6 +1451,7 @@ class EditorViewModel(
          */
         val left: Boolean = false,
         val openExport: Boolean = false,
+        val locateLayer: LayerId? = null,
     ) {
         val leaving: Boolean get() = closing || left
     }

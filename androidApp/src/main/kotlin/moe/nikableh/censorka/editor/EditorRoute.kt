@@ -370,6 +370,8 @@ internal fun editorActions(
                 onOpacityChange = viewModel::onLayerOpacityChanged,
                 onOpacityRelease = viewModel::onLayerOpacityReleased,
                 onRenameClick = viewModel::onLayerRenameClicked,
+                onLocateClick = viewModel::onLayerLocateClicked,
+                onLocated = viewModel::onLayerLocated,
                 onCheck = viewModel::onLayerChecked,
                 onReorder = viewModel::onLayerReordered,
                 onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,

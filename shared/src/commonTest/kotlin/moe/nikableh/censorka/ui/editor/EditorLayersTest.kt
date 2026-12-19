@@ -213,6 +213,56 @@ class EditorLayersTest {
         }
 
     @Test
+    fun locateSelectsTheLayerClosesTheSheetAndAsksForTheView() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onLayersClicked()
+            advanceUntilIdle()
+            assertEquals(EditorSheet.Layers, editor.ready().sheet)
+
+            editor.viewModel.onLayerLocateClicked(two)
+            advanceUntilIdle()
+            val ready = editor.ready()
+            assertNull(ready.sheet)
+            assertEquals(EditorTool.Pointer, ready.tool)
+            assertEquals(two, editor.selected()?.id)
+            assertEquals(two, ready.locateLayer)
+            assertEquals(0, editor.drafts.saved.size)
+
+            editor.viewModel.onLayerLocated()
+            advanceUntilIdle()
+            assertNull(editor.ready().locateLayer)
+            assertEquals(two, editor.selected()?.id)
+        }
+
+    @Test
+    fun locateIgnoresAMissingLayerAndAnOpenCrop() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerLocateClicked(LayerId(99))
+            advanceUntilIdle()
+            assertNull(editor.ready().locateLayer)
+            assertNull(editor.selected())
+
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onLayerLocateClicked(two)
+            advanceUntilIdle()
+            assertNull(editor.ready().locateLayer)
+            assertNull(editor.selected())
+        }
+
+    @Test
+    fun aLocatedLayerDeletedBeforeTheViewMovedLeavesNoRequest() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerLocateClicked(three)
+            editor.viewModel.onLayerDeleteClicked(three)
+            advanceUntilIdle()
+            assertNull(editor.ready().locateLayer)
+        }
+
+    @Test
     fun undoKeepsTheSelectedLayerWithThePointer() =
         runTest(dispatcher) {
             val editor = editor()
