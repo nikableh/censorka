@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -42,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.editor.ComparePill
 import moe.nikableh.censorka.editor.OriginalButton
 import moe.nikableh.censorka.render.ViewerPicture
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -73,10 +71,9 @@ data class ExportPreviewActions(
 )
 
 /**
- * Export's full screen preview (DraftExportViewer): the image fitted on black under a shade with Close, the editor's
- * Original button, the file name and what the side shows. The Result shows unless [comparing], which is the Original
- * button held, and the editor's Original pill marks the original meanwhile. A tap on the image hides the controls.
- * Black in both themes, so it takes the dark roles.
+ * Export's full screen preview (DraftExportViewer): the image fitted on black under a shade with Close, the file name and
+ * what the side shows, and the editor's Original button at the bottom centre. The Result shows unless [comparing], which
+ * is the Original button held. A tap on the image hides the controls. Black in both themes, so it takes the dark roles.
  */
 @Composable
 fun ExportPreviewScreen(
@@ -124,27 +121,28 @@ fun ExportPreviewScreen(
                 PreviewStatus(image, picture, onResult, Modifier.align(Alignment.Center))
             }
             AnimatedVisibility(visible = controls, modifier = Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-                PreviewTopBar(fileName, detail, comparing, actions)
+                PreviewTopBar(fileName, detail, actions.onClose)
             }
-            if (!onResult) {
-                ComparePill(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset)))
-                        .padding(bottom = Spacing.s16),
+            AnimatedVisibility(visible = controls, modifier = Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
+                OriginalButton(
+                    comparing = comparing,
+                    onCompareChange = actions.onCompareChange,
+                    modifier =
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset)))
+                            .padding(bottom = Spacing.s16),
                 )
             }
         }
     }
 }
 
-/** Close and Original, then the name and its line, over a shade that keeps them readable on any picture. */
+/** Close, then the name and its line, over a shade that keeps them readable on any picture. */
 @Composable
 private fun PreviewTopBar(
     fileName: String,
     detail: String,
-    comparing: Boolean,
-    actions: ExportPreviewActions,
+    onClose: () -> Unit,
 ) {
     val overlay = CensorkaTheme.colors.overlay
     Column(
@@ -167,7 +165,7 @@ private fun PreviewTopBar(
             modifier = Modifier.fillMaxWidth().padding(start = Spacing.s4, end = Layout.screenMargin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = actions.onClose) {
+            IconButton(onClick = onClose) {
                 Icon(
                     painterResource(R.drawable.ic_close),
                     contentDescription = stringResource(R.string.action_close),
@@ -175,8 +173,6 @@ private fun PreviewTopBar(
                     modifier = Modifier.size(IconSizes.large),
                 )
             }
-            Spacer(Modifier.weight(1f))
-            OriginalButton(comparing, actions.onCompareChange)
         }
         Column(
             modifier = Modifier.padding(horizontal = Layout.screenMargin),
