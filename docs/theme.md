@@ -2,7 +2,7 @@
 
 Our own constants for colour, type, shape, spacing, sizes, elevation and motion. Every new mockup frame and the Android app use these values and nothing else. The values come from the current mockups (`gen.mjs` and its `out/` frames, with the start screen in layout H), not from the M3 spec. Colour is the exception: every role comes from the app icon's periwinkle, as Colour below explains. Motion comes from the app's code and Android's own animations. M3 Expressive gives the vocabulary and the Compose slots; where we differ, the table says so in one line.
 
-The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this spec is `docs/theme.md`. Both are originals, not copies. The design side edits them, the JSON first and then the matching table here. The scripts that once filled the tables no longer exist, so the two are kept in step by hand, and the JSON wins if they disagree. The app reads only the JSON.
+The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this spec is `docs/theme.md`. Both are originals, not copies. The session that changes the app edits them, the JSON first and then the matching table here. The scripts that once filled the tables no longer exist, so the two are kept in step by hand, and the JSON wins if they disagree. The app reads only the JSON.
 
 ## Rules
 
@@ -12,7 +12,7 @@ The tokens file is the source of truth. It is `docs/theme-tokens.json`, and this
 4. Text comes from the type styles. Numbers, angles, sizes and file names use the mono styles.
 5. Controls draw at 44 dp or larger. The sizes the user chose stay: 44 dp chips and buttons, 48 dp round icon buttons, 64 dp toolbar.
 6. Every tappable element has a hit area of at least 48 by 48 dp (`size.touchTarget`). This is separate from the visual size: a 44 dp chip or button still draws at 44, and its hit area reaches 2 dp past each edge. Hit areas never overlap, so 44 dp controls sit at least 4 dp apart. See Touch target below.
-7. When a new value seems needed, fold it into the nearest token first. If it really is new, the design side adds it to `docs/theme-tokens.json` with a use line and updates the table here. A size drawn in one place only goes under One-off sizes instead.
+7. When a new value seems needed, fold it into the nearest token first. If it really is new, the session that needs it adds it to `docs/theme-tokens.json` with a use line and updates the table here. A size drawn in one place only goes under One-off sizes instead.
 8. Fold up, not down, when two tokens are equally near. Pages scroll, so nothing gets squeezed to fit a frame.
 
 ## Colour
@@ -67,7 +67,7 @@ The same in both themes, because the photo under them does not change with the t
 | inkFaint | rgba(19,19,24,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
 | inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
 | mask | rgba(19,19,24,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
-| pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing and in the export preview, eyedropper readout |
+| pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing in the editor, eyedropper readout |
 | paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
