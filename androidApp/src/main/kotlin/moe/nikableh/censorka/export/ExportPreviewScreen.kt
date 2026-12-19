@@ -41,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.editor.ComparePill
 import moe.nikableh.censorka.editor.OriginalButton
 import moe.nikableh.censorka.render.ViewerPicture
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -74,8 +73,7 @@ data class ExportPreviewActions(
 /**
  * Export's full screen preview (DraftExportViewer): the image fitted on black under a shade with Close, the file name and
  * what the side shows, and the editor's Original button at the bottom centre. The Result shows unless [comparing], which
- * is the Original button held, and the editor's Original pill above the button marks the original meanwhile. A tap on
- * the image hides the controls. Black in both themes, so it takes the dark roles.
+ * is the Original button held. A tap on the image hides the controls. Black in both themes, so it takes the dark roles.
  */
 @Composable
 fun ExportPreviewScreen(
@@ -126,18 +124,14 @@ fun ExportPreviewScreen(
                 PreviewTopBar(fileName, detail, actions.onClose)
             }
             AnimatedVisibility(visible = controls, modifier = Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
-                Column(
+                OriginalButton(
+                    comparing = comparing,
+                    onCompareChange = actions.onCompareChange,
                     modifier =
                         Modifier
                             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset)))
                             .padding(bottom = Spacing.s16),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s8),
-                ) {
-                    // Above the button, since the finger holding it covers the button itself
-                    if (comparing) ComparePill()
-                    OriginalButton(comparing, actions.onCompareChange)
-                }
+                )
             }
         }
     }
