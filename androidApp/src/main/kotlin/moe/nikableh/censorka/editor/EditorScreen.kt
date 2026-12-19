@@ -155,6 +155,8 @@ data class SelectionActions(
     val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     /** A move or resize ended. Called once per gesture. */
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
+    /** A polygon's corners after a corner was moved, added or removed. Called once per gesture. */
+    val onLayerReshape: (LayerId, List<Point>) -> Unit = { _, _ -> },
 )
 
 /** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */

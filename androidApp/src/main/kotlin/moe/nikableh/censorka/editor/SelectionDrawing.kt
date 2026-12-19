@@ -103,15 +103,32 @@ fun Matrix.map(point: Point): Offset = map(Offset(point.x, point.y))
 fun DrawScope.drawAreaOutline(
     path: Path,
     sourceToScreen: Matrix,
-) {
+) = drawDashedEdge(Path().apply { addPath(path) }.also { it.transform(sourceToScreen) })
+
+/** Frame 8's dashed white line on an ink keyline along [path], which is on screen. */
+private fun DrawScope.drawDashedEdge(path: Path) {
     val overlay = OverlayColors
-    val screen = Path().apply { addPath(path) }.also { it.transform(sourceToScreen) }
-    drawPath(screen, overlay.ink, style = Stroke(Strokes.thick.toPx() + Strokes.hairline.toPx()))
+    drawPath(path, overlay.ink, style = Stroke(Strokes.thick.toPx() + Strokes.hairline.toPx()))
     drawPath(
-        screen,
+        path,
         overlay.paper,
         style = Stroke(Strokes.overlayKeyline.toPx(), pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap)),
     )
+}
+
+/**
+ * A selected polygon whose corners are being edited: its edge as frame 8 draws an area, accent knobs on the
+ * [corners] and paper knobs on the [middles] of the sides that take one. All points are on screen.
+ */
+fun DrawScope.drawCornerOutline(
+    corners: List<Offset>,
+    middles: List<Offset>,
+) {
+    closedPath(corners)?.let { drawDashedEdge(it) }
+    val radius = ComponentSizes.editHandleLayer.toPx() / 2
+    val line = Strokes.regular.toPx()
+    middles.forEach { knob(it, radius, OverlayColors.paper, line) }
+    corners.forEach { knob(it, radius, OverlayColors.accent, line) }
 }
 
 /**
@@ -125,17 +142,7 @@ fun DrawScope.drawPolygonDraft(
     if (corners.isEmpty()) return
     val overlay = OverlayColors
     if (corners.size > 1) {
-        val path = Path().apply { corners.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-        drawPath(path, overlay.ink, style = Stroke(Strokes.thick.toPx() + Strokes.hairline.toPx()))
-        drawPath(
-            path,
-            overlay.paper,
-            style =
-                Stroke(
-                    Strokes.overlayKeyline.toPx(),
-                    pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap),
-                ),
-        )
+        drawDashedEdge(Path().apply { corners.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } })
     }
     if (finger != null) {
         val last = corners.last()

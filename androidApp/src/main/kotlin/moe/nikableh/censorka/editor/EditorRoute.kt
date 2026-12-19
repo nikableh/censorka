@@ -353,6 +353,7 @@ internal fun editorActions(
                 onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
+                onLayerReshape = viewModel::onLayerReshaped,
             ),
         layers =
             LayerActions(

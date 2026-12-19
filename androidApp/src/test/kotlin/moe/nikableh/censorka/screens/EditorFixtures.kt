@@ -29,6 +29,7 @@ import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -305,11 +306,12 @@ object EditorFixtures {
         saveAsTemplate = Availability.Available,
     )
 
-    /** Frames 10 and 19: the layer [id] selected on the image. */
+    /** Frames 10 and 19: the layer [id] selected on the image, with [corners] after a second tap on a polygon. */
     fun layerSelection(
         document: Document,
         id: LayerId,
         adjustOpen: Boolean = false,
+        corners: Boolean = false,
     ): SelectionState {
         val layer = document.layer(id)
         val edit = if (layer?.locked == true) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
@@ -322,6 +324,7 @@ object EditorFixtures {
                     grow = edit,
                     shrink = edit,
                     adjustOpen = adjustOpen,
+                    corners = corners,
                     layer = layer,
                     box = layer?.shape?.shownBounds(document.imageSize, document.transform),
                 ),
@@ -433,6 +436,14 @@ object EditorFixtures {
             )
         val (next, layer) = history.document.addLayer(circle, RedactionStyle.Solid())
         history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Ellipse, square = true), next)
+    }
+
+    /** Four bars and a polygon over the receipt's address block, the polygon last. Its last side is short. */
+    val polygonLayer: History by lazy {
+        val history = bars(17f)
+        val corners = listOf(16f to 196f, 150f to 190f, 156f to 262f, 70f to 278f, 60f to 270f).map { (x, y) -> paperToImage(x, y) }
+        val (next, layer) = history.document.addLayer(polygonRegion(corners), RedactionStyle.Solid())
+        history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Polygon), next)
     }
 
     private fun bars(height: Float): History {

@@ -20,13 +20,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.hitTest
+import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -302,6 +305,103 @@ class SelectionGestureTest {
             up(0)
         }
         compose.waitForIdle()
+    }
+
+    /** What a polygon with its corners shown reported: reshapes as corners, taps and layer changes. */
+    private class CornerEdits {
+        val reshapes = mutableListOf<List<Point>>()
+        val others = mutableListOf<String>()
+    }
+
+    /**
+     * A selected polygon over [corners] in source pixels with its corners shown. At the fit's half dp per source pixel,
+     * source (x, y) is at image dp (x / 2, y / 2).
+     */
+    private fun showCorners(corners: List<Point>): CornerEdits {
+        val (document, layer) = Document(EditorFixtures.imageSize).addLayer(polygonRegion(corners), RedactionStyle.Solid())
+        val edits = CornerEdits()
+        val selection = EditorFixtures.layerSelection(document, layer.id, corners = true)
+        show(EditorFixtures.ready(History.start(document), tool = EditorTool.Pointer, selection = selection)) { _, _ ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onLayerReshape = { id, points ->
+                            assertEquals(layer.id, id)
+                            edits.reshapes += points
+                        },
+                        onLayerChange = { _, _ -> edits.others += "layer" },
+                        onImageTap = { _, _ -> edits.others += "tap" },
+                    ),
+            )
+        }
+        return edits
+    }
+
+    private fun source(point: Point) = image(point.x / 2 to point.y / 2)
+
+    private fun drag(
+        from: Point,
+        step: Offset,
+    ) {
+        compose.onRoot().performTouchInput {
+            down(0, dp(source(from)))
+            repeat(10) { moveBy(0, step) }
+            up(0)
+        }
+        compose.waitForIdle()
+    }
+
+    private val square = listOf(Point(200f, 300f), Point(500f, 300f), Point(500f, 700f), Point(200f, 700f))
+
+    @Test
+    fun draggingACornerMovesItAlone() {
+        val edits = showCorners(square)
+        // 150 px right at xxhdpi is 50 dp, 100 source pixels
+        drag(square[0], Offset(15f, 0f))
+        val moved = edits.reshapes.single()
+        assertEquals(4, moved.size)
+        assertEquals(300f, moved[0].x, 1f)
+        assertEquals(300f, moved[0].y, 1f)
+        assertEquals(square.drop(1), moved.drop(1))
+        assertTrue(edits.others.isEmpty())
+    }
+
+    @Test
+    fun draggingASideMiddleAddsACorner() {
+        val edits = showCorners(square)
+        drag(Point(350f, 300f), Offset(0f, -15f))
+        val added = edits.reshapes.single()
+        assertEquals(5, added.size)
+        assertEquals(350f, added[1].x, 1f)
+        assertEquals(200f, added[1].y, 1f)
+        assertEquals(square[0], added[0])
+        assertEquals(square.drop(1), added.drop(2))
+        assertTrue(edits.others.isEmpty())
+    }
+
+    @Test
+    fun tappingACornerRemovesIt() {
+        val edits = showCorners(square)
+        tapAt(listOf(source(square[1])))
+        assertEquals(listOf(square - square[1]), edits.reshapes)
+        assertTrue(edits.others.isEmpty())
+    }
+
+    @Test
+    fun withThreeCornersATapOnACornerOrAMiddleDoesNothing() {
+        val triangle = square.take(3)
+        val edits = showCorners(triangle)
+        tapAt(listOf(source(triangle[1]), source(Point(350f, 300f))))
+        assertTrue(edits.reshapes.isEmpty())
+        assertTrue("A tap on a handle fell through to the image", edits.others.isEmpty())
+    }
+
+    @Test
+    fun aTapInsideThePolygonStillReachesTheImage() {
+        val edits = showCorners(square)
+        tapAt(listOf(source(Point(350f, 500f))))
+        assertTrue(edits.reshapes.isEmpty())
+        assertEquals(listOf("tap"), edits.others)
     }
 
     @Test
