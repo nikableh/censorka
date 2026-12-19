@@ -249,7 +249,7 @@
     "pill": {
       "value": "rgba(19,19,24,0.86)",
       "gen": "0.86 readout, 0.82 compare",
-      "use": "Original pill while comparing and in the export preview, eyedropper readout"
+      "use": "Original pill while comparing in the editor, eyedropper readout"
     },
     "paper": {
       "value": "#FFFFFF",

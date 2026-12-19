@@ -41,7 +41,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
 | A field in the draft or a template | `data/draft/DraftFormat.kt` or `data/template/TemplatesFormat.kt` | A format version bump, a default for older files, a fixture in `shared/src/commonTest/fixtures` |
 | Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |
-| A colour, size or text style | The design side adds the token, see CLAUDE.md | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
+| A colour, size or text style | Add the token to `theme-tokens.json`, then `theme.md` | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
 | A new platform need | An interface in `commonMain`, with a fake for tests | The Android class in `androidMain/platform` and a graph input in `AppGraph.Factory` |
 | A new screen | A ViewModel and `UiState` in `shared`, a key in `shell/Routes.kt` | Route, Screen, graph binding, screenshots |
 | Wide windows | `ui/WindowLayout.kt` decides, screens take `WindowLayout` | `WideScreenshotTest` |
