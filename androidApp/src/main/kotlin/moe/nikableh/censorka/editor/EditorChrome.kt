@@ -77,9 +77,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
@@ -419,22 +422,19 @@ fun PaintingPill(
 ) {
     val layer = painting.layer
     val name = layer?.ref?.displayName() ?: stringResource(R.string.layer_stroke, painting.nextNumber)
-    val text =
+    // The name goes in as a private-use mark, so the bold lands where the translation put it even when the same
+    // letters appear earlier in the sentence
+    val template =
         if (layer != null) {
-            pluralStringResource(R.plurals.painting_adding, painting.strokeCount, name, painting.strokeCount)
+            pluralStringResource(R.plurals.painting_adding, painting.strokeCount, NAME_MARK, painting.strokeCount)
         } else {
-            stringResource(R.string.painting_next, name)
+            stringResource(R.string.painting_next, NAME_MARK)
         }
     val bold =
         MaterialTheme.typography.labelLargeEmphasized
             .toSpanStyle()
             .copy(color = MaterialTheme.colorScheme.onSurface)
-    val shown =
-        buildAnnotatedString {
-            append(text)
-            val at = text.indexOf(name)
-            if (at >= 0) addStyle(bold, at, at + name.length)
-        }
+    val shown = withBoldName(template, name, bold)
     Row(
         modifier =
             modifier
@@ -455,6 +455,25 @@ fun PaintingPill(
         )
     }
 }
+
+private const val NAME_MARK = "\uE000"
+
+/** [template] with [NAME_MARK] replaced by [name] in [bold]. */
+internal fun withBoldName(
+    template: String,
+    name: String,
+    bold: SpanStyle,
+): AnnotatedString =
+    buildAnnotatedString {
+        val at = template.indexOf(NAME_MARK)
+        if (at < 0) {
+            append(template)
+            return@buildAnnotatedString
+        }
+        append(template, 0, at)
+        withStyle(bold) { append(name) }
+        append(template, at + NAME_MARK.length, template.length)
+    }
 
 /** Snap to layers for the open image, the magnet and its label, a toggle that takes the chip's selected look while on. */
 @Composable
