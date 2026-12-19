@@ -219,6 +219,10 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(stringResource(R.string.history_resize, label.layer.displayName()), layerDetail)
         }
 
+        is HistoryLabel.Reshape -> {
+            HistoryRowText(stringResource(R.string.history_reshape, label.layer.displayName()), layerDetail)
+        }
+
         is HistoryLabel.PreviewOpacity -> {
             HistoryRowText(
                 stringResource(R.string.history_opacity, label.layer.displayName()),
@@ -259,7 +263,7 @@ fun HistoryLabel.icon(): Int =
     when (this) {
         is HistoryLabel.AddStroke -> R.drawable.ic_brush
 
-        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize -> R.drawable.ic_select
+        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize, is HistoryLabel.Reshape -> R.drawable.ic_select
 
         is HistoryLabel.DeleteLayers -> R.drawable.ic_delete
 

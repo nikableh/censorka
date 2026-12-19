@@ -119,6 +119,7 @@
     <string name="history_reorder">Порядок: %1$s</string>
     <string name="history_move">Переміщення: %1$s</string>
     <string name="history_resize">Розмір: %1$s</string>
+    <string name="history_reshape">Форма: %1$s</string>
     <string name="history_opacity">Прозорість: %1$s</string>
     <string name="history_opacity_value">%1$d%% у редакторі</string>
     <string name="history_crop">Обрізання</string>

@@ -356,7 +356,10 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1""", """"formatVersion": 10""")) }
+    fun aNewerFormatVersionIsDamaged() =
+        runTest {
+            assertDamaged(fixtureWith(""""formatVersion": 1""", """"formatVersion": ${DraftCodec.FORMAT_VERSION + 1}"""))
+        }
 
     @Test
     fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 1,""", "")) }

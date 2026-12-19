@@ -31,6 +31,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.assertClose
+import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
@@ -258,6 +259,111 @@ class EditorLayersTest {
                     .ready()
                     .history.rows.size,
             )
+        }
+
+    private val corners = listOf(Point(200f, 120f), Point(260f, 120f), Point(260f, 160f), Point(200f, 160f))
+
+    /** Layer 3 as a polygon over the same box. */
+    private suspend fun TestScope.polygonEditor(locked: Boolean = false): Editor =
+        editor { document -> document.updateLayer(three) { it.copy(shape = polygonRegion(corners), locked = locked) } }
+
+    private suspend fun TestScope.tap(editor: Editor) {
+        editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun aSecondTapOnASelectedPolygonSwitchesToItsCornersAndAThirdBack() =
+        runTest(dispatcher) {
+            val editor = polygonEditor()
+            tap(editor)
+            assertEquals(three, editor.selected()?.id)
+            assertFalse(editor.selected()!!.corners)
+            tap(editor)
+            assertTrue(editor.selected()!!.corners)
+            tap(editor)
+            assertFalse(editor.selected()!!.corners)
+            assertEquals(three, editor.selected()?.id)
+            assertEquals(0, editor.drafts.saved.size)
+        }
+
+    @Test
+    fun onlyAnUnlockedPolygonShowsItsCorners() =
+        runTest(dispatcher) {
+            for (editor in listOf(editor(), polygonEditor(locked = true))) {
+                tap(editor)
+                tap(editor)
+                assertEquals(three, editor.selected()?.id)
+                assertFalse(editor.selected()!!.corners)
+            }
+        }
+
+    @Test
+    fun anotherSelectionOrToolLeavesTheCorners() =
+        runTest(dispatcher) {
+            val editor = polygonEditor()
+            tap(editor)
+            tap(editor)
+            select(editor, two)
+            select(editor, three)
+            assertFalse(editor.selected()!!.corners, "Selecting another layer kept the corners")
+
+            tap(editor)
+            editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
+            tap(editor)
+            assertFalse(editor.selected()!!.corners, "A tap on nothing kept the corners")
+
+            tap(editor)
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            select(editor, three)
+            assertFalse(editor.selected()!!.corners, "Another tool kept the corners")
+        }
+
+    @Test
+    fun aRowPickOfTheSelectedPolygonDoesNotSwitch() =
+        runTest(dispatcher) {
+            val editor = polygonEditor()
+            tap(editor)
+            select(editor, three)
+            assertFalse(editor.selected()!!.corners)
+        }
+
+    @Test
+    fun newCornersRecordReshape() =
+        runTest(dispatcher) {
+            val editor = polygonEditor()
+            val added = corners + Point(180f, 140f)
+            editor.viewModel.onLayerReshaped(three, added)
+            advanceUntilIdle()
+            assertEquals(polygonRegion(added), editor.layer(three).shape)
+            assertEquals(HistoryLabel.Reshape(editor.layer(three).ref), editor.lastLabel())
+            val rows =
+                editor
+                    .ready()
+                    .history.rows.size
+
+            // The same corners, corners with no area, and a layer that is no polygon record nothing
+            editor.viewModel.onLayerReshaped(three, added)
+            editor.viewModel.onLayerReshaped(three, listOf(Point(0f, 0f), Point(10f, 0f)))
+            editor.viewModel.onLayerReshaped(one, corners)
+            advanceUntilIdle()
+            assertEquals(
+                rows,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+            assertEquals(wide, editor.layer(one).shape)
+        }
+
+    @Test
+    fun aLockedPolygonIsNotReshaped() =
+        runTest(dispatcher) {
+            val editor = polygonEditor(locked = true)
+            editor.viewModel.onLayerReshaped(three, corners + Point(180f, 140f))
+            advanceUntilIdle()
+            assertEquals(0, editor.drafts.saved.size)
         }
 
     @Test

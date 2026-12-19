@@ -118,6 +118,7 @@
     <string name="history_reorder">Redosled: %1$s</string>
     <string name="history_move">Pomeranje: %1$s</string>
     <string name="history_resize">Veličina: %1$s</string>
+    <string name="history_reshape">Oblik: %1$s</string>
     <string name="history_opacity">Providnost: %1$s</string>
     <string name="history_opacity_value">%1$d%% u uređivaču</string>
     <string name="history_crop">Opsecanje</string>

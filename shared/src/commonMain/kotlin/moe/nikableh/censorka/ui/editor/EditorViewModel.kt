@@ -54,10 +54,12 @@ import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
 import moe.nikableh.censorka.domain.geometry.nudge
+import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.setStrokeWidth
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
+import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.geometry.strokeWidthScale
@@ -517,7 +519,8 @@ class EditorViewModel(
     /**
      * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it
      * selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and a tap that hits
-     * nothing clears the layer selection. Other tools ignore taps.
+     * nothing clears the layer selection. A tap on the selected layer, when it is an unlocked polygon, switches
+     * between its box handles and its corners. Other tools ignore taps.
      */
     fun onImageTapped(
         point: Point,
@@ -525,7 +528,13 @@ class EditorViewModel(
     ) {
         if (controls.value.tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
-        selectLayer(hitTest(document, point, hitSlop(viewScale)))
+        val hit = hitTest(document, point, hitSlop(viewScale))
+        val selected = controls.value.selectedLayer
+        if (hit != null && hit == selected && document.layer(hit)?.cornersEditable() == true) {
+            controls.update { it.copy(editingCorners = !it.editingCorners) }
+        } else {
+            selectLayer(hit)
+        }
     }
 
     /** Selects a layer, for example from its row, which picks Pointer. Null clears the layer selection. */
@@ -547,6 +556,22 @@ class EditorViewModel(
         if (!shape.isKeepable() || shape::class != layer.shape::class) return
         val label = if (layer.shape.translationTo(shape) != null) HistoryLabel.Move(layer.ref) else HistoryLabel.Resize(layer.ref)
         changeHistory { it.record(label, it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
+    }
+
+    /**
+     * A corner drag or tap on a polygon layer ended with [points] as its corners, in source image pixels, as the app
+     * showed them live. Records Reshape. A locked layer, a layer that is not one polygon and corners with no area are
+     * ignored.
+     */
+    fun onLayerReshaped(
+        id: LayerId,
+        points: List<Point>,
+    ) {
+        val layer = editableLayer(id) ?: return
+        val polygon = layer.shape.singlePolygon() ?: return
+        val shape = polygonRegion(points)
+        if (polygon.points == points || !shape.isKeepable()) return
+        changeHistory { it.record(HistoryLabel.Reshape(layer.ref), it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
     }
 
     /** Change style on a layer opens frame 35. A locked layer refuses, as its [LayerRow.changeStyle] says. */
@@ -939,12 +964,15 @@ class EditorViewModel(
         if (id != null && styled != null && id != styled) leaveSheet()
         controls.update {
             when {
-                id == null -> it.copy(selectedLayer = null, adjustOpen = false)
+                id == null -> it.copy(selectedLayer = null, adjustOpen = false, editingCorners = false)
                 id == it.selectedLayer -> it.copy(tool = EditorTool.Pointer)
-                else -> it.copy(tool = EditorTool.Pointer, selectedLayer = id, adjustOpen = false)
+                else -> it.copy(tool = EditorTool.Pointer, selectedLayer = id, adjustOpen = false, editingCorners = false)
             }
         }
     }
+
+    /** Only an unlocked layer that is one polygon has corners to edit. */
+    private fun Layer.cornersEditable(): Boolean = !locked && shape.singlePolygon() != null
 
     /** The layer when a lock does not stop it from changing shape or going away. */
     private fun editableLayer(id: LayerId): Layer? =
@@ -1019,7 +1047,11 @@ class EditorViewModel(
             val selected = it.selectedLayer
             val checked = it.checked.filterTo(mutableSetOf()) { id -> history.document.layer(id) != null }
             val kept = if (checked.size == it.checked.size) it else it.copy(checked = checked)
-            if (selected != null && history.document.layer(selected) == null) kept.copy(selectedLayer = null, adjustOpen = false) else kept
+            if (selected != null && history.document.layer(selected) == null) {
+                kept.copy(selectedLayer = null, adjustOpen = false, editingCorners = false)
+            } else {
+                kept
+            }
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
@@ -1360,6 +1392,7 @@ class EditorViewModel(
                         shrink = reach(-growStep.toFloat()),
                         growStep = growStep,
                         adjustOpen = adjust,
+                        corners = editingCorners && it.cornersEditable(),
                         layer = it,
                         box = it.shape.shownBounds(document.imageSize, document.transform),
                     )
@@ -1412,6 +1445,8 @@ class EditorViewModel(
         val squareForms: Set<SelectionShape> = emptySet(),
         val selectedLayer: LayerId? = null,
         val adjustOpen: Boolean = false,
+        /** A second tap on the selected polygon shows its corners in place of the box handles. */
+        val editingCorners: Boolean = false,
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
         val checked: Set<LayerId> = emptySet(),
         val crop: CropState? = null,
