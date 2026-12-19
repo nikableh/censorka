@@ -559,8 +559,7 @@ private fun CheckedBar(
 }
 
 /**
- * Frame 20: preview opacity on top, then Locate, Rename, Change style, Duplicate and Delete. Frame 20 does not draw
- * Locate.
+ * Frame 20: preview opacity on top, then Locate, Rename, Change style, Duplicate and Delete.
  */
 @Composable
 private fun LayerMenu(
