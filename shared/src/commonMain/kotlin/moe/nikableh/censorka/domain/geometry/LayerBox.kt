@@ -202,15 +202,15 @@ private fun outlineOk(points: List<Point>): Boolean {
 private fun RegionPrimitive.outline(): List<Point> =
     when (this) {
         is RegionPrimitive.Rectangle -> {
-            val a = width / 2.0
-            val b = height / 2.0
-            listOf(-a to -b, a to -b, a to b, -a to b).map { (x, y) -> center + turned(x, y, rotationDegrees) }
+            val a = width / 2f
+            val b = height / 2f
+            listOf(-a to -b, a to -b, a to b, -a to b).map { (x, y) -> center + Point(x, y).turned(rotationDegrees) }
         }
 
         is RegionPrimitive.Ellipse -> {
             (0 until ELLIPSE_POINTS).map { i ->
                 val t = 2.0 * PI * i / ELLIPSE_POINTS
-                center + turned(width / 2.0 * cos(t), height / 2.0 * sin(t), rotationDegrees)
+                center + Point((width / 2.0 * cos(t)).toFloat(), (height / 2.0 * sin(t)).toFloat()).turned(rotationDegrees)
             }
         }
 
@@ -222,16 +222,5 @@ private fun RegionPrimitive.outline(): List<Point> =
             points
         }
     }
-
-private fun turned(
-    x: Double,
-    y: Double,
-    degrees: Float,
-): Point {
-    val radians = degrees * PI / 180.0
-    val c = cos(radians)
-    val s = sin(radians)
-    return Point((x * c - y * s).toFloat(), (x * s + y * c).toFloat())
-}
 
 private const val ELLIPSE_POINTS = 64

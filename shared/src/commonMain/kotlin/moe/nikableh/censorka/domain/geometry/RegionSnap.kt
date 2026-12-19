@@ -662,15 +662,6 @@ private fun RegionPrimitive.fitted(
     }
 }
 
-/** Turns a vector clockwise by [degrees]. */
-private fun Point.turned(degrees: Float): Point {
-    if (degrees == 0f) return this
-    val radians = degrees * PI / 180.0
-    val c = cos(radians)
-    val s = sin(radians)
-    return Point((x * c - y * s).toFloat(), (x * s + y * c).toFloat())
-}
-
 private const val ALIGNED_DEGREES: Double = 0.5
 private const val REACH: Double = 1000.0
 
