@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.domain.render
 
 import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
@@ -31,8 +32,8 @@ internal class DrawSteps(
     fun of(
         visible: List<Layer>,
         imageSize: ImageSize,
-    ): List<List<Layer>> {
-        val layers = visible.flatMap { it.byWidth() }
+    ): List<List<Paint>> {
+        val layers = visible.flatMap { it.paints() }
         if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
         val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
         val grid = TouchGrid(layers, imageSize, rasterizer, known)
@@ -48,9 +49,9 @@ private class GridMasks(
 )
 
 private fun drawSteps(
-    layers: List<Layer>,
+    layers: List<Paint>,
     grid: TouchGrid,
-): List<List<Layer>> {
+): List<List<Paint>> {
     val open = mutableListOf<Group>()
     val groupOf = arrayOfNulls<Group>(layers.size)
     layers.forEachIndexed { index, layer ->
@@ -79,7 +80,17 @@ private class Group(
     val members: List<Int>,
 )
 
-private fun Layer.byWidth(): List<Layer> {
+/** One shape in one style, what the renderer draws as one. A layer draws as one or more. [layer] owns it. */
+internal data class Paint(
+    val layer: LayerId,
+    val shape: LayerShape,
+    val style: RedactionStyle,
+    val previewOpacity: Float,
+)
+
+private fun Layer.paints(): List<Paint> = Paint(id, shape, style, previewOpacity).byWidth()
+
+private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
     if (stroke == null || !style.isEffect) return listOf(this)
     val widths = stroke.paths.groupBy { it.width }
@@ -94,7 +105,7 @@ private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur
  * group for a layer of another style.
  */
 private class TouchGrid(
-    private val layers: List<Layer>,
+    private val layers: List<Paint>,
     imageSize: ImageSize,
     private val rasterizer: MaskRasterizer,
     private val known: Map<LayerShape, Mask?>,
@@ -111,8 +122,8 @@ private class TouchGrid(
         b: Int,
     ): Boolean {
         val slack = 2f / scale
-        val first = layers[a].bounds()?.inflate(slack) ?: return false
-        val second = layers[b].bounds() ?: return false
+        val first = layers[a].shape.bounds()?.inflate(slack) ?: return false
+        val second = layers[b].shape.bounds() ?: return false
         if (first.right < second.left || second.right < first.left || first.bottom < second.top || second.bottom < first.top) return false
         val one = mask(a) ?: return false
         val other = mask(b) ?: return false

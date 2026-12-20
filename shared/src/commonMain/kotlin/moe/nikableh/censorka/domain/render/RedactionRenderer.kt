@@ -4,7 +4,6 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.Point
@@ -133,7 +132,7 @@ class RedactionRenderer(
 
     /** [rect] plus the bounds of every blur or pixelate group that reaches it, until nothing new reaches the area. */
     private fun readArea(
-        steps: List<List<Layer>>,
+        steps: List<List<Paint>>,
         rect: PixelRect,
         image: PixelRect,
     ): PixelRect {
@@ -145,7 +144,7 @@ class RedactionRenderer(
                     }
                 }.map { group ->
                     group
-                        .mapNotNull { it.bounds() }
+                        .mapNotNull { it.shape.bounds() }
                         .reduceOrNull(Rect::union)
                         ?.inflate(1f)
                         ?.covering()
@@ -169,7 +168,7 @@ class RedactionRenderer(
 
     /** [pixels] cover the source from ([originX], [originY]) on, one image pixel spanning [scale] pixels. */
     private suspend fun renderAt(
-        steps: List<List<Layer>>,
+        steps: List<List<Paint>>,
         pixels: Pixels,
         originX: Int,
         originY: Int,
@@ -179,7 +178,7 @@ class RedactionRenderer(
     ) = withContext(dispatchers.compute) {
         if (pixels.width == 0 || pixels.height == 0) return@withContext
         val offset = Point(-originX.toFloat(), -originY.toFloat())
-        val shapeOf = { layer: Layer -> if (originX == 0 && originY == 0) layer.shape else layer.shape.translated(offset) }
+        val shapeOf = { layer: Paint -> if (originX == 0 && originY == 0) layer.shape else layer.shape.translated(offset) }
         for (step in steps) {
             ensureActive()
             val layer = step.first()
@@ -211,8 +210,8 @@ class RedactionRenderer(
 
     /** The masks of [group]'s members, each over its own box, with their opacities in [mode]. */
     private fun coverage(
-        group: List<Layer>,
-        shapeOf: (Layer) -> LayerShape,
+        group: List<Paint>,
+        shapeOf: (Paint) -> LayerShape,
         scale: Float,
         pixels: Pixels,
         mode: RenderMode,
@@ -239,7 +238,7 @@ class RedactionRenderer(
     }
 }
 
-private fun Layer.opacityIn(mode: RenderMode): Float = if (mode == RenderMode.Preview) previewOpacity.coerceIn(0f, 1f) else 1f
+private fun Paint.opacityIn(mode: RenderMode): Float = if (mode == RenderMode.Preview) previewOpacity.coerceIn(0f, 1f) else 1f
 
 private fun RedactionStyle.strengthOrZero(): Float =
     when (this) {

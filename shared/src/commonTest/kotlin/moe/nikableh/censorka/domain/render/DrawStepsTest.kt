@@ -74,7 +74,7 @@ class DrawStepsTest {
         val wide = StrokePath(listOf(Point(1000f, 150f), Point(1300f, 150f)), 80f, EndCaps.Round)
         val layer = Document(size).addLayer(LayerShape.Stroke(listOf(thin, wide)), RedactionStyle.Solid(0)).second
 
-        assertEquals(listOf(listOf(layer)), DrawSteps(FakeMaskRasterizer()).of(listOf(layer), size))
+        assertEquals(listOf(listOf(layer.shape)), DrawSteps(FakeMaskRasterizer()).of(listOf(layer), size).map { step -> step.map { it.shape } })
     }
 
     @Test
@@ -108,6 +108,6 @@ class DrawStepsTest {
     private fun steps(vararg layers: Pair<LayerShape, RedactionStyle>): List<List<Int>> {
         val document = layers.fold(Document(size)) { document, (shape, style) -> document.addLayer(shape, style).first }
         val index = document.layers.withIndex().associate { (i, layer) -> layer.id to i }
-        return DrawSteps(FakeMaskRasterizer()).of(document.layers, size).map { step -> step.map { index.getValue(it.id) } }
+        return DrawSteps(FakeMaskRasterizer()).of(document.layers, size).map { step -> step.map { index.getValue(it.layer) } }
     }
 }
