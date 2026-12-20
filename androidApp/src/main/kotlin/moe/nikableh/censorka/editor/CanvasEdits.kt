@@ -298,7 +298,7 @@ class CanvasEdits(
                     val offset = handle.knob - source
                     LayerDrag(layer.id, shape) { finger ->
                         resizeRegion(region.parts, frame, handle.edges, finger + offset, targets, tolerance).let {
-                            LayerShape.Region(it.parts) to it.guides
+                            region.copy(parts = it.parts) to it.guides
                         }
                     }
                 }
@@ -325,7 +325,7 @@ class CanvasEdits(
                 val frame = SnapFrame.of(shape.parts, document.imageSize, document.transform)
                 val targets = targetsIn(frame, layer.id)
                 LayerDrag(layer.id, shape) { finger ->
-                    moveRegion(shape.parts, finger - source, frame, targets, tolerance).let { LayerShape.Region(it.parts) to it.guides }
+                    moveRegion(shape.parts, finger - source, frame, targets, tolerance).let { shape.copy(parts = it.parts) to it.guides }
                 }
             }
 

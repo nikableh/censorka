@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
@@ -186,6 +187,24 @@ class SelectionGestureTest {
                 .first()
         // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
+    }
+
+    @Test
+    fun draggingARegionKeepsItsStyle() {
+        val history = EditorFixtures.fourLayers
+        val document = history.document
+        val id = document.layers.last().id
+        val changes = mutableListOf<LayerShape>()
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
+        }
+        compose.onRoot().performTouchInput {
+            down(0, dp(onBar(REGION)))
+            repeat(10) { moveBy(0, Offset(15f, 0f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(RedactionStyle.SmartFill, (changes.single() as LayerShape.Region).style)
     }
 
     @Test
@@ -357,5 +376,8 @@ class SelectionGestureTest {
 
         /** Stroke 3, the bar from x 16 to 128 at y 124 to 136 on the receipt. */
         val STROKE_3 = 72f to 132.5f
+
+        /** The middle of the smart fill region of [EditorFixtures.fourLayers]. */
+        val REGION = 82f to 231f
     }
 }
