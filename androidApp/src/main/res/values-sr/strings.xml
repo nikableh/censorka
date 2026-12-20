@@ -153,7 +153,6 @@
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
-    <string name="reason_clipboard_has_no_image">У привременој меморији нема слике</string>
     <string name="reason_layer_name_too_long">Назив је дужи од 64 знака</string>
     <string name="reason_crop_open">Прво примените или откажите опсецање</string>
     <plurals name="history_delete_many">
