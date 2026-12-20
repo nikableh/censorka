@@ -87,6 +87,7 @@ internal data class StrokePathDto(
     @SerialName("width") val width: Float,
     @SerialName("caps") val caps: CapsDto,
     @SerialName("style") val style: StyleDto,
+    @SerialName("stampDegrees") val stampDegrees: Float = 0f,
 )
 
 @Serializable
@@ -218,6 +219,7 @@ internal fun StrokePath.toDto(): StrokePathDto {
                 EndCaps.Flat -> CapsDto.Flat
             },
         style = style.toDto(),
+        stampDegrees = finite(stampDegrees),
     )
 }
 
@@ -232,6 +234,7 @@ internal fun StrokePathDto.toDomain(): StrokePath {
                 CapsDto.Flat -> EndCaps.Flat
             },
         style = style.toDomain(),
+        stampDegrees = finite(stampDegrees),
     )
 }
 

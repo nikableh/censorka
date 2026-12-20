@@ -33,7 +33,7 @@ fun LayerShape.isHit(
             paths.any { path ->
                 when {
                     path.points.isEmpty() -> false
-                    path.sweepsSquare(ruler) -> squareSweepCovers(path.points, path.width, point, grow = slop)
+                    path.sweepsSquare(ruler) -> squareSweepCovers(path.points, path.width, point, slop, path.stampDegrees)
                     else -> distanceToPolyline(point, path.points, closed = false) <= path.width / 2.0 + slop
                 }
             }

@@ -316,7 +316,7 @@ private fun strokeEnd(
 private fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.all { path -> path.points.all { it.isFinite } && path.width.isFinite() }
+            paths.all { path -> path.points.all { it.isFinite } && path.width.isFinite() && path.stampDegrees.isFinite() }
         }
 
         is LayerShape.Region -> {

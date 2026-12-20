@@ -4,7 +4,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.geometry.squareSweep
+import moe.nikableh.censorka.domain.geometry.sweep
 import moe.nikableh.censorka.domain.geometry.sweepsSquare
 
 /** How android.graphics draws a stroke, in source pixels. The mask and the editor's live drawing both use this. */
@@ -36,7 +36,7 @@ fun LayerShape.Stroke.geometry(): List<StrokeGeometry> {
         val first = run.first()
         val path = Path()
         if (first.sweepsSquare(ruler)) {
-            for (polygon in run.flatMap { squareSweep(it.points, it.width) }) {
+            for (polygon in run.flatMap { it.sweep() }) {
                 path.moveTo(polygon[0], polygon[1])
                 for (i in 2 until polygon.size step 2) path.lineTo(polygon[i], polygon[i + 1])
                 path.close()

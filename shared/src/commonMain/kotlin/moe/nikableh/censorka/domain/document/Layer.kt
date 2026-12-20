@@ -98,13 +98,15 @@ sealed interface LayerShape {
 
 /**
  * One finger's line. [width] is in image pixels and [caps] shape its start and end. Flat caps on anything but a bar
- * slide a square along the points, see `sweepsSquare`. [style] is the one it was drawn in, and nothing changes it.
+ * slide a square along the points, see `sweepsSquare`, turned [stampDegrees] clockwise from the source axes. [style]
+ * is the one it was drawn in, and nothing changes it.
  */
 data class StrokePath(
     val points: List<Point>,
     val width: Float,
     val caps: EndCaps,
     val style: RedactionStyle = RedactionStyle.Solid(),
+    val stampDegrees: Float = 0f,
 )
 
 /** The styles the shape draws in, each once, in the order they first appear. */

@@ -1,16 +1,16 @@
 {
-  "formatVersion": 16,
+  "formatVersion": 17,
   "imageSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
   "export": { "format": "webp", "quality": 75 },
   "current": 14,
   "paths": {
-    "1": { "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]], "width": 24, "caps": "round", "style": { "type": "solid", "color": "#3366CC" } },
-    "2": { "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 } },
-    "3": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 } },
-    "4": { "points": [[100, 800], [400, 800]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" } },
-    "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" } }
+    "1": { "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]], "width": 24, "caps": "round", "style": { "type": "solid", "color": "#3366CC" }, "stampDegrees": 0 },
+    "2": { "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 0 },
+    "3": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 0 },
+    "4": { "points": [[100, 800], [400, 800]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
+    "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 }
   },
   "layers": {
     "1:1": {

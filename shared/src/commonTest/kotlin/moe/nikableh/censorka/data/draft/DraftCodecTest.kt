@@ -22,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class DraftCodecTest {
@@ -50,6 +51,18 @@ class DraftCodecTest {
                 .record(HistoryLabel.Reshape(layer.ref), reshaped)
         val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
         assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
+    }
+
+    @Test
+    fun aTurnedStampReadsBack() {
+        val text =
+            encodedFixture.replaceFirst(
+                """"caps":"flat","style":{"type":"blur","strength":0.5},"stampDegrees":0.0""",
+                """"caps":"flat","style":{"type":"blur","strength":0.5},"stampDegrees":30.0""",
+            )
+        assertNotEquals(encodedFixture, text)
+        val draft = assertNotNull(DraftCodec.decode(text))
+        assertEquals(text, DraftCodec.encode(draft))
     }
 
     @Test

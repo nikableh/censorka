@@ -5,11 +5,14 @@ import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.sqrt
 
 /**
- * Flat caps draw a stroke as a square stamp slid along its points, with the square's sides on the source axes and its
- * side the stroke's width, so the ends are whole squares and a tap is one square. A bar the ruler drew keeps butt
+ * Flat caps draw a stroke as a square stamp slid along its points, with the square's sides turned [StrokePath.stampDegrees]
+ * from the source axes and its side the stroke's width, so the ends are whole squares and a tap is one square. A bar the ruler drew keeps butt
  * ends across the ruler instead, a rectangle along it.
  */
 fun StrokePath.sweepsSquare(ruler: Boolean): Boolean = caps == EndCaps.Flat && !(ruler && points.size > 1)
+
+/** [squareSweep] of this path, with its stamp turned. */
+fun StrokePath.sweep(grow: Float = 0f): List<FloatArray> = squareSweep(points, width, grow, stampDegrees)
 
 /**
  * How far the outline of a flat freehand stroke may reach past its squares to fill the steps finger jitter leaves in
@@ -26,15 +29,31 @@ internal fun jitterTolerance(width: Float): Float = maxOf(1f, width / 10f)
  * each pushed out to the furthest the run reached before and after it, and then cuts across the dents a wobble
  * leaves, up to the tolerance deep. So it covers every square along the run and reaches at most twice the tolerance past them, only where
  * the run wobbled. All polygons wind clockwise on screen, so one nonzero fill of all of them is their union.
+ *
+ * A square turned [stampDegrees] sweeps the points turned back by that much about the first, and its polygons turn
+ * forward again.
  */
 fun squareSweep(
     points: List<Point>,
     width: Float,
     grow: Float = 0f,
+    stampDegrees: Float = 0f,
 ): List<FloatArray> {
     if (points.isEmpty()) return emptyList()
     val tolerance = jitterTolerance(width)
-    return runs(points, tolerance).map { it.outline(width / 2f + grow, tolerance) }
+    if (stampDegrees == 0f) return runs(points, tolerance).map { it.outline(width / 2f + grow, tolerance) }
+    val pivot = points.first()
+    val upright = points.map { it.turnedAbout(pivot, -stampDegrees) }
+    return runs(upright, tolerance).map { polygon ->
+        val outline = polygon.outline(width / 2f + grow, tolerance)
+        FloatArray(outline.size).also { turned ->
+            for (i in outline.indices step 2) {
+                val at = Point(outline[i], outline[i + 1]).turnedAbout(pivot, stampDegrees)
+                turned[i] = at.x
+                turned[i + 1] = at.y
+            }
+        }
+    }
 }
 
 /** True when [point] lies in the area [squareSweep] gives for these arguments. */
@@ -43,7 +62,8 @@ fun squareSweepCovers(
     width: Float,
     point: Point,
     grow: Float = 0f,
-): Boolean = squareSweep(points, width, grow).any { windingNumber(it.corners(), point) != 0 }
+    stampDegrees: Float = 0f,
+): Boolean = squareSweep(points, width, grow, stampDegrees).any { windingNumber(it.corners(), point) != 0 }
 
 internal fun FloatArray.corners(): List<Point> = (indices step 2).map { Point(this[it], this[it + 1]) }
 

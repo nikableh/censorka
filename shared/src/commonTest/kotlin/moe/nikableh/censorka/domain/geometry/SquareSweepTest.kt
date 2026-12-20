@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -10,6 +11,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SquareSweepTest {
@@ -99,6 +101,41 @@ class SquareSweepTest {
         for (width in listOf(16f, 40f)) {
             val stroke = LayerShape.Stroke.single(jittered(60), width, EndCaps.Flat)
             assertEquals(stroke.bounds(), Rect.of(squareSweep(stroke.lines.single(), width).flatMap { it.corners() }))
+        }
+    }
+
+    @Test
+    fun aTurnedStampIsTheUprightSweepOfThePointsTurnedBackThenTurnedForward() {
+        val pivot = curve.first()
+        for (degrees in listOf(30f, -45f, 90f)) {
+            val turned = squareSweep(curve, 12f, stampDegrees = degrees)
+            val upright = squareSweep(curve.map { it.turnedAbout(pivot, -degrees) }, 12f)
+            assertEquals(upright.size, turned.size)
+            for ((a, b) in upright.zip(turned)) {
+                val forward = a.corners().map { it.turnedAbout(pivot, degrees) }
+                forward.zip(b.corners()).forEach { (x, y) -> assertTrue(x.distanceTo(y) < 1e-3f, "$degrees $x $y") }
+            }
+            for (polygon in turned) assertTrue(polygon.signedArea() > 0f, "$degrees")
+        }
+    }
+
+    @Test
+    fun aTapWithATurnedStampIsATurnedSquare() {
+        val tap = listOf(Point(30f, 40f))
+        assertTrue(squareSweepCovers(tap, 10f, Point(30f, 46.9f), stampDegrees = 45f))
+        assertFalse(squareSweepCovers(tap, 10f, Point(34.9f, 35.1f), stampDegrees = 45f))
+    }
+
+    @Test
+    fun theMaskBoxHoldsEveryCornerOfATurnedStamp() {
+        for (degrees in listOf(20f, 45f, -70f)) {
+            val path = StrokePath(jittered(60), 16f, EndCaps.Flat, stampDegrees = degrees)
+            val box = assertNotNull(LayerShape.Stroke(listOf(path)).bounds())
+            val corners = path.sweep().flatMap { it.corners() }
+            corners.forEach { assertTrue(it in box, "$degrees $it") }
+            // Half the width past the points, enough for an upright square, would clip a turned one
+            val upright = Rect.of(path.points).inflate(8f)
+            assertTrue(corners.any { it !in upright }, "$degrees")
         }
     }
 

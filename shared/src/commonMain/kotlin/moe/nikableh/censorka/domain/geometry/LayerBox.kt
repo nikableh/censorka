@@ -46,8 +46,8 @@ private fun LayerShape.Stroke.pathBox(
     val points = path.points
     if (points.isEmpty()) return null
     val half = path.width / 2f
-    // The square's sides follow the source, so a straightened frame tilts it
-    if (path.sweepsSquare(ruler)) return Rect.of(squareSweep(points, path.width).flatMap { it.corners() }.map(toFrame))
+    // The square's sides follow the source and its stamp angle, so a straightened frame tilts it
+    if (path.sweepsSquare(ruler)) return Rect.of(path.sweep().flatMap { it.corners() }.map(toFrame))
     val at = points.map(toFrame)
     // A stroke that goes nowhere draws a dot with either cap
     if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)
@@ -85,7 +85,13 @@ fun LayerShape.translationTo(other: LayerShape): Point? =
                     null
                 }
 
-                stroke.paths.map { it.width to it.caps } != paths.map { it.width to it.caps } -> {
+                stroke.paths.map {
+                    Triple(
+                        it.width,
+                        it.caps,
+                        it.stampDegrees,
+                    )
+                } != paths.map { Triple(it.width, it.caps, it.stampDegrees) } -> {
                     null
                 }
 
