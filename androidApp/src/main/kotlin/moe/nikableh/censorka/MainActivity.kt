@@ -71,16 +71,23 @@ class MainActivity : ComponentActivity() {
         takeSharedImage(intent)
     }
 
+    /** A share, or another app asking Censorka to edit an image. Censorka never writes back to an edited image. */
     private fun takeSharedImage(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent == null) return
         // Recents relaunches a killed task with its first intent, and a share taken back then would replace the draft
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val uri =
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                ?: intent.clipData
-                    ?.takeIf { it.itemCount > 0 }
-                    ?.getItemAt(0)
-                    ?.uri
+            when (intent.action) {
+                Intent.ACTION_SEND ->
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                        ?: intent.clipData
+                            ?.takeIf { it.itemCount > 0 }
+                            ?.getItemAt(0)
+                            ?.uri
+
+                Intent.ACTION_EDIT -> intent.data
+                else -> return
+            }
         // Only content URIs: a file URI from another app could point into this app's own storage
         if (uri?.scheme == ContentResolver.SCHEME_CONTENT) sharedImage.value = uri.toString()
     }
