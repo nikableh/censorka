@@ -25,8 +25,8 @@ sealed interface EditorUiState {
 
     data class Ready(
         /**
-         * Everything the canvas draws: image size, transform and layers, bottom first. While a Change style sheet has
-         * changes, this already shows them, and history records them when the sheet closes.
+         * Everything the canvas draws: image size, transform and layers, bottom first. While a preview opacity slider is
+         * held, this already shows it, and history records it on release.
          */
         val document: Document,
         /**
@@ -50,7 +50,7 @@ sealed interface EditorUiState {
         val crop: CropState? = null,
         /** The eyedropper of frame 34 is aiming. The sheet it came from stays in [sheet] and returns on pick. */
         val pickingColour: Boolean = false,
-        /** Set while [sheet] is [EditorSheet.Style] or [EditorSheet.LayerStyle]. */
+        /** Set while [sheet] is [EditorSheet.Style]. */
         val styleSheet: StyleSheetState? = null,
         /**
          * The recent swatches after [moe.nikableh.censorka.domain.document.PaletteColour]'s fixed ones in every colour
@@ -60,8 +60,8 @@ sealed interface EditorUiState {
         val history: HistoryState,
         val sheet: EditorSheet? = null,
         /**
-         * The layer whose sliders change [document] on every move: the open Change style sheet's, or the one whose
-         * preview opacity slider is held. A preview render can land while only this layer changes.
+         * The layer whose preview opacity slider is held, which changes [document] on every move. A preview render can
+         * land while only this layer changes.
          */
         val slidingLayer: LayerId? = null,
         /** A dialog can sit over a sheet, as frames 33 and 39 draw. */
@@ -102,11 +102,6 @@ sealed interface EditorSheet {
 
     /** Frame 11. */
     data object Layers : EditorSheet
-
-    /** Frame 35, Change style on one layer. Every change shows at once and the whole sheet is one undo step. */
-    data class LayerStyle(
-        val layerId: LayerId,
-    ) : EditorSheet
 }
 
 /**

@@ -1,10 +1,10 @@
 {
-  "formatVersion": 14,
+  "formatVersion": 15,
   "imageSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
   "export": { "format": "webp", "quality": 75 },
-  "current": 15,
+  "current": 14,
   "paths": {
     "1": { "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]], "width": 24, "caps": "round", "style": { "type": "solid", "color": "#3366CC" } },
     "2": { "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 } },
@@ -98,27 +98,6 @@
       "locked": false,
       "previewOpacity": 1
     },
-    "3:2": {
-      "number": 1,
-      "shape": {
-        "type": "region",
-        "parts": [
-          {
-            "op": "add",
-            "primitive": { "type": "rectangle", "center": [600, 450], "width": 200, "height": 100, "rotationDegrees": 15 }
-          },
-          {
-            "op": "subtract",
-            "primitive": { "type": "ellipse", "center": [620, 450], "width": 80, "height": 40, "rotationDegrees": -30 }
-          }
-        ],
-        "style": { "type": "blur", "strength": 0.75 }
-      },
-      "name": null,
-      "hidden": false,
-      "locked": false,
-      "previewOpacity": 1
-    },
     "4:2": {
       "number": 2,
       "shape": {
@@ -144,7 +123,7 @@
       "locked": true,
       "previewOpacity": 1
     },
-    "3:3": {
+    "3:2": {
       "number": 1,
       "shape": {
         "type": "region",
@@ -158,7 +137,7 @@
             "primitive": { "type": "ellipse", "center": [620, 450], "width": 80, "height": 40, "rotationDegrees": -30 }
           }
         ],
-        "style": { "type": "blur", "strength": 0.75 }
+        "style": { "type": "pixelate", "strength": 0.25 }
       },
       "name": null,
       "hidden": false,
@@ -204,7 +183,7 @@
             "primitive": { "type": "ellipse", "center": [620, 450], "width": 80, "height": 40, "rotationDegrees": -30 }
           }
         ],
-        "style": { "type": "blur", "strength": 0.75 }
+        "style": { "type": "pixelate", "strength": 0.25 }
       },
       "name": null,
       "hidden": false,
@@ -300,18 +279,6 @@
       "layers": ["1:2", "2:1", "3:1", "4:1", "5:1"]
     },
     {
-      "label": {
-        "type": "changeStyle", "layer": { "kind": "region", "number": 1, "name": null }, "from": "pixelate", "to": "blur"
-      },
-      "transform": {
-        "quarterTurns": 0, "flipHorizontal": false, "flipVertical": false, "straightenDegrees": 0, "crop": null, "aspect": "free"
-      },
-      "nextLayerId": 6,
-      "nextStrokeNumber": 3,
-      "nextRegionNumber": 4,
-      "layers": ["1:2", "2:1", "3:2", "4:1", "5:1"]
-    },
-    {
       "label": { "type": "setHidden", "layer": { "kind": "region", "number": 2, "name": null }, "hidden": true },
       "transform": {
         "quarterTurns": 0, "flipHorizontal": false, "flipVertical": false, "straightenDegrees": 0, "crop": null, "aspect": "free"
@@ -319,7 +286,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:1", "3:2", "4:2", "5:1"]
+      "layers": ["1:2", "2:1", "3:1", "4:2", "5:1"]
     },
     {
       "label": { "type": "setLocked", "layer": { "kind": "stroke", "number": 2, "name": null }, "locked": true },
@@ -329,7 +296,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:2", "3:2", "4:2", "5:1"]
+      "layers": ["1:2", "2:2", "3:1", "4:2", "5:1"]
     },
     {
       "label": { "type": "previewOpacity", "layer": { "kind": "region", "number": 1, "name": null }, "opacity": 0.5 },
@@ -339,7 +306,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:2", "3:3", "4:2", "5:1"]
+      "layers": ["1:2", "2:2", "3:2", "4:2", "5:1"]
     },
     {
       "label": { "type": "move", "layer": { "kind": "stroke", "number": 2, "name": null } },
@@ -349,7 +316,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:3", "3:3", "4:2", "5:1"]
+      "layers": ["1:2", "2:3", "3:2", "4:2", "5:1"]
     },
     {
       "label": { "type": "resize", "layer": { "kind": "region", "number": 3, "name": null } },
@@ -359,7 +326,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["1:2", "2:3", "3:3", "4:2", "5:2"]
+      "layers": ["1:2", "2:3", "3:2", "4:2", "5:2"]
     },
     {
       "label": { "type": "reorder", "layer": { "kind": "region", "number": 2, "name": null } },
@@ -369,7 +336,7 @@
       "nextLayerId": 6,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 4,
-      "layers": ["4:2", "1:2", "2:3", "3:3", "5:2"]
+      "layers": ["4:2", "1:2", "2:3", "3:2", "5:2"]
     },
     {
       "label": {
@@ -383,7 +350,7 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:2", "1:2", "2:3", "3:3", "6:1", "5:2"]
+      "layers": ["4:2", "1:2", "2:3", "3:2", "6:1", "5:2"]
     },
     {
       "label": { "type": "crop" },
@@ -398,7 +365,7 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:2", "1:2", "2:3", "3:3", "6:1", "5:2"]
+      "layers": ["4:2", "1:2", "2:3", "3:2", "6:1", "5:2"]
     },
     {
       "label": {
@@ -416,7 +383,7 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:2", "2:3", "3:3", "5:2"]
+      "layers": ["4:2", "2:3", "3:2", "5:2"]
     },
     {
       "label": { "type": "showHiddenLayers", "layerCount": 1 },
@@ -431,7 +398,7 @@
       "nextLayerId": 7,
       "nextStrokeNumber": 3,
       "nextRegionNumber": 5,
-      "layers": ["4:1", "2:3", "3:3", "5:2"]
+      "layers": ["4:1", "2:3", "3:2", "5:2"]
     },
     {
       "label": { "type": "addStroke", "layer": { "kind": "stroke", "number": 3, "name": null } },
@@ -446,7 +413,7 @@
       "nextLayerId": 8,
       "nextStrokeNumber": 4,
       "nextRegionNumber": 5,
-      "layers": ["4:1", "2:3", "3:3", "5:2", "7:1"]
+      "layers": ["4:1", "2:3", "3:2", "5:2", "7:1"]
     },
     {
       "label": { "type": "addToStroke", "layer": { "kind": "stroke", "number": 3, "name": null } },
@@ -461,7 +428,7 @@
       "nextLayerId": 8,
       "nextStrokeNumber": 4,
       "nextRegionNumber": 5,
-      "layers": ["4:1", "2:3", "3:3", "5:2", "7:2"]
+      "layers": ["4:1", "2:3", "3:2", "5:2", "7:2"]
     }
   ]
 }

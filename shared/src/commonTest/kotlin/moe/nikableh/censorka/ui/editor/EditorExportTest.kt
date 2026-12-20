@@ -97,41 +97,6 @@ class EditorExportTest {
     private fun Editor.ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
 
     @Test
-    fun exportOpensOnceAndRecordsAnOpenStyleSheetFirst() =
-        runTest(dispatcher) {
-            val editor = editor()
-            val layer = editor.ready().document.layers[1]
-            editor.viewModel.onLayerStyleClicked(layer.id)
-            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
-            val steps =
-                editor
-                    .ready()
-                    .history.rows.size
-
-            editor.viewModel.onExportClicked()
-            advanceUntilIdle()
-
-            assertTrue(editor.ready().openExport)
-            assertNull(editor.ready().sheet)
-            assertEquals(
-                steps + 1,
-                editor
-                    .ready()
-                    .history.rows.size,
-                "The style sheet's step is recorded before Export reads",
-            )
-            assertIs<RedactionStyle.Blur>(
-                editor.autosaver.draft.value!!
-                    .history.document.layers[1]
-                    .style,
-            )
-
-            editor.viewModel.onExportOpened()
-            advanceUntilIdle()
-            assertFalse(editor.ready().openExport)
-        }
-
-    @Test
     fun exportChoicesMadeOnExportSurviveTheNextEdit() =
         runTest(dispatcher) {
             val editor = editor()

@@ -308,7 +308,6 @@ internal fun editorActions(
                 onKindSelect = viewModel::onStyleKindSelected,
                 onStrengthChange = viewModel::onStyleStrengthChanged,
                 onColourSelect = viewModel::onStyleColourSelected,
-                onWidthChange = viewModel::onLayerWidthChanged,
                 onBrushSizeChange = viewModel::onBrushSizeChanged,
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
@@ -340,7 +339,6 @@ internal fun editorActions(
             ),
         layers =
             LayerActions(
-                onStyleClick = viewModel::onLayerStyleClicked,
                 onAdjustClick = viewModel::onLayerAdjustClicked,
                 onNudge = { viewModel.onLayerNudged(it) },
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },

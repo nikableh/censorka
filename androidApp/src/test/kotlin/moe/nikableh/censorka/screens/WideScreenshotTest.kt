@@ -19,7 +19,6 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState

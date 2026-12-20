@@ -19,7 +19,6 @@ import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokePath
-import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -36,7 +35,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 14
+    const val FORMAT_VERSION: Int = 15
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -277,22 +276,6 @@ internal object DraftCodec {
             SelectionShapeDto.Polygon -> SelectionShape.Polygon
         }
 
-    private fun StyleKind.toDto() =
-        when (this) {
-            StyleKind.Solid -> StyleKindDto.Solid
-            StyleKind.Blur -> StyleKindDto.Blur
-            StyleKind.Pixelate -> StyleKindDto.Pixelate
-            StyleKind.SmartFill -> StyleKindDto.SmartFill
-        }
-
-    private fun StyleKindDto.toDomain() =
-        when (this) {
-            StyleKindDto.Solid -> StyleKind.Solid
-            StyleKindDto.Blur -> StyleKind.Blur
-            StyleKindDto.Pixelate -> StyleKind.Pixelate
-            StyleKindDto.SmartFill -> StyleKind.SmartFill
-        }
-
     private fun HistoryLabel.toDto(): LabelDto =
         when (this) {
             HistoryLabel.Opened -> LabelDto.Opened
@@ -301,7 +284,6 @@ internal object DraftCodec {
             is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto(), square)
             is HistoryLabel.DeleteLayers -> LabelDto.DeleteLayers(layers.map { it.toDto() })
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
-            is HistoryLabel.ChangeStyle -> LabelDto.ChangeStyle(layer.toDto(), from.toDto(), to.toDto())
             is HistoryLabel.Rename -> LabelDto.Rename(layer.toDto(), newName)
             is HistoryLabel.SetHidden -> LabelDto.SetHidden(layer.toDto(), hidden)
             is HistoryLabel.SetLocked -> LabelDto.SetLocked(layer.toDto(), locked)
@@ -321,7 +303,6 @@ internal object DraftCodec {
             is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain(), square)
             is LabelDto.DeleteLayers -> HistoryLabel.DeleteLayers(layers.map { it.toDomain() })
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
-            is LabelDto.ChangeStyle -> HistoryLabel.ChangeStyle(layer.toDomain(), from.toDomain(), to.toDomain())
             is LabelDto.Rename -> HistoryLabel.Rename(layer.toDomain(), newName)
             is LabelDto.SetHidden -> HistoryLabel.SetHidden(layer.toDomain(), hidden)
             is LabelDto.SetLocked -> HistoryLabel.SetLocked(layer.toDomain(), locked)

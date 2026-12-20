@@ -276,7 +276,6 @@ private fun ReasonTooltipBox(
 
 /** What the layer row and the adjust panel call. */
 data class LayerOptionsActions(
-    val onStyleClick: () -> Unit = {},
     val onAdjustClick: () -> Unit = {},
     val onDuplicateClick: () -> Unit = {},
     val onHiddenToggle: () -> Unit = {},
@@ -349,12 +348,6 @@ fun LayerOptionsRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            RowIconButton(
-                R.drawable.ic_drop,
-                stringResource(R.string.layer_change_style),
-                actions.onStyleClick,
-                availability = selection.edit,
-            )
             RowIconButton(
                 R.drawable.ic_adjust,
                 stringResource(R.string.layer_adjust),

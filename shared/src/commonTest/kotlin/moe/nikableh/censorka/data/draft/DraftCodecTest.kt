@@ -39,7 +39,7 @@ class DraftCodecTest {
 
     @Test
     fun anOlderVersionIsDamaged() {
-        val text = encodedFixture.replace(""""formatVersion":14""", """"formatVersion":13""")
+        val text = encodedFixture.replace(""""formatVersion":15""", """"formatVersion":14""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }

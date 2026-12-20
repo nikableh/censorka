@@ -103,8 +103,6 @@
     <string name="history_delete">Видалення: %1$s</string>
     <string name="history_layer_removed">Шар видалено</string>
     <string name="history_duplicate">Дублікат: %1$s</string>
-    <string name="history_style">Стиль: %1$s</string>
-    <string name="history_style_change">%1$s → %2$s</string>
     <string name="history_rename">Перейменування: %1$s</string>
     <string name="history_default_name">Типова назва</string>
     <string name="history_hide">Приховати: %1$s</string>
@@ -173,8 +171,6 @@
     <string name="style_hint">Розмиття та пікселізацію поверх тексту іноді можна обернути. Для тексту використовуйте заливку або розумну заливку.</string>
     <string name="style_hint_dismiss">Зрозуміло</string>
     <string name="style_colour">Колір</string>
-    <string name="style_width">Товщина</string>
-    <string name="layer_style_subtitle">Зміни видно одразу. Скасування повертає їх одним кроком.</string>
     <string name="colour_grey">сірий</string>
     <string name="palette_black">Чорний</string>
     <string name="palette_white">Білий</string>
@@ -207,7 +203,6 @@
     <string name="ruler_angle_field">Кут</string>
     <string name="ruler_angle_supporting">Відносно зображення, від 0 до 359</string>
     <string name="action_set">Задати</string>
-    <string name="layer_change_style">Змінити стиль</string>
     <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
     <string name="layer_duplicate">Дублювати</string>
     <string name="layer_duplicate_layer">Дублювати шар</string>

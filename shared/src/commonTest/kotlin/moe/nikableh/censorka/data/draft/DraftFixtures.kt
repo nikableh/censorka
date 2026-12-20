@@ -107,8 +107,7 @@ object DraftFixtures {
         )
 
     private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape.withStyle(RedactionStyle.Pixelate(0.25f)))
-    private val region1Blur = region1.copy(shape = region1.shape.withStyle(RedactionStyle.Blur(0.75f)))
-    private val region1Faded = region1Blur.copy(previewOpacity = 0.5f)
+    private val region1Faded = region1.copy(previewOpacity = 0.5f)
     private val region4 = region1Faded.copy(id = LayerId(6), number = 4)
 
     private val region2 =
@@ -196,18 +195,13 @@ object DraftFixtures {
                                 Triple(6, 3, 4),
                             ),
                             step(
-                                HistoryLabel.ChangeStyle(region(1), StyleKind.Pixelate, StyleKind.Blur),
-                                listOf(stroke1Named, stroke2, region1Blur, region2, region3),
-                                Triple(6, 3, 4),
-                            ),
-                            step(
                                 HistoryLabel.SetHidden(region(2), true),
-                                listOf(stroke1Named, stroke2, region1Blur, region2Hidden, region3),
+                                listOf(stroke1Named, stroke2, region1, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.SetLocked(stroke(2), true),
-                                listOf(stroke1Named, stroke2Locked, region1Blur, region2Hidden, region3),
+                                listOf(stroke1Named, stroke2Locked, region1, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
@@ -266,7 +260,7 @@ object DraftFixtures {
                                 cropped,
                             ),
                         ),
-                    current = 15,
+                    current = 14,
                 ),
             hasUnexportedChanges = true,
             export = ExportChoices(ExportFormat.Webp, 75),

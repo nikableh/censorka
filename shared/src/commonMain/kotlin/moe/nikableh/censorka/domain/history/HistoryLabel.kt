@@ -2,7 +2,6 @@ package moe.nikableh.censorka.domain.history
 
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.StyleKind
 
 /**
  * A typed label for one history step, so the history list reads in any language. Layers are named as they were at
@@ -36,13 +35,6 @@ sealed interface HistoryLabel {
     data class Duplicate(
         val source: LayerRef,
         val copy: LayerRef,
-    ) : HistoryLabel
-
-    /** One Change style sheet, however many fields it changed. */
-    data class ChangeStyle(
-        val layer: LayerRef,
-        val from: StyleKind,
-        val to: StyleKind,
     ) : HistoryLabel
 
     data class Rename(

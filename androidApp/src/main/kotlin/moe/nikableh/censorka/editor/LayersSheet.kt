@@ -638,10 +638,6 @@ private fun LayerMenu(
             onDismiss()
             actions.onRenameClick(layer.id)
         }
-        MenuItem(R.drawable.ic_drop, stringResource(R.string.layer_change_style), row.changeStyle) {
-            onDismiss()
-            actions.onStyleClick(layer.id)
-        }
         MenuItem(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate)) {
             onDismiss()
             actions.onDuplicateClick(layer.id)

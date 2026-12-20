@@ -35,7 +35,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -56,9 +55,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
-import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -223,34 +220,6 @@ class ScreenshotTest(
                 ),
             )
         })
-
-    @Test
-    fun editorStrokeStyle() {
-        val history = EditorFixtures.fiveLayers
-        val layer = history.document.layers[2]
-        shoot("editor_stroke_style", {
-            EditorContent(
-                EditorFixtures.ready(
-                    history,
-                    sheet = EditorSheet.LayerStyle(layer.id),
-                    tool = EditorTool.Pointer,
-                    selection = EditorFixtures.layerSelection(history.document, layer.id),
-                    brush = FlatBrush,
-                    styleSheet =
-                        StyleSheetState(
-                            StyleTarget.Layer(layer.id, layer.ref),
-                            layer.shape.styles.first(),
-                            strokeWidth =
-                                StrokeWidth(
-                                    (layer.shape as LayerShape.Stroke).widest,
-                                    strokeWidthScale(history.document.imageSize),
-                                ),
-                        ),
-                    recentColours = RecentColours,
-                ),
-            )
-        })
-    }
 
     @Test
     fun editorLoupe() =

@@ -14,13 +14,10 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.editor.BrushControls
-import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,20 +35,10 @@ class StyleSheetTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val layer = EditorFixtures.fourLayers.document.layers[0]
     private val newLayers = EditorFixtures.newLayersSheet(RedactionStyle.Solid())
-    private val stroke =
-        StyleSheetState(
-            StyleTarget.Layer(layer.id, layer.ref),
-            RedactionStyle.Solid(),
-            strokeWidth = StrokeWidth(24f, strokeWidthScale(EditorFixtures.fourLayers.document.imageSize)),
-        )
 
     @Test
     fun newLayerStylesStayInPlace() = assertStylesStay(newLayers)
-
-    @Test
-    fun layerStylesStayInPlace() = assertStylesStay(stroke)
 
     @Test
     fun panelStylesStayInPlace() = assertStylesStay(newLayers, inPanel = true)
@@ -79,19 +66,9 @@ class StyleSheetTest {
         compose.onNodeWithText(string(R.string.brush_caps_flat)).performClick()
         assertEquals(listOf(EndCaps.Flat), caps)
 
-        state = StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Solid(), brush = BrushControls(Brush()))
+        state = StyleSheetState(RedactionStyle.Solid(), BrushControls(Brush()))
         compose.onNodeWithText(string(R.string.brush_size_of_image, 5)).assertExists()
         compose.onNodeWithText(string(R.string.editor_pixels, 36)).assertDoesNotExist()
-    }
-
-    @Test
-    fun aLayersSheetHasNoBrush() {
-        compose.setContent {
-            CensorkaTheme(darkTheme = false) {
-                StyleSheet(state = stroke, recentColours = emptyList(), showHint = false, actions = StyleSheetActions())
-            }
-        }
-        compose.onNodeWithText(string(R.string.brush_size)).assertDoesNotExist()
     }
 
     private fun string(

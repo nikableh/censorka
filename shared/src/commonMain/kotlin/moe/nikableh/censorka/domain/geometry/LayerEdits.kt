@@ -4,7 +4,6 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.LogScale
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 
 /** No edit leaves a width, height or stroke end segment below this many pixels. */
@@ -138,30 +137,6 @@ fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
             offsetLoops(points, amount).let { loops -> EditResult(loops.value.map { RegionPrimitive.Polygon(it) }, loops.reach) }
         }
     }
-}
-
-/** The width slider of frame 35, in image pixels. It ends at the image's longer side, where a stroke covers everything. */
-fun strokeWidthScale(imageSize: ImageSize): LogScale =
-    LogScale(MIN_LAYER_SIZE, maxOf(imageSize.width, imageSize.height).toFloat().coerceAtLeast(MIN_LAYER_SIZE + 1))
-
-/**
- * Sets the widest path to [width] and scales the others by the same factor, each staying at least [MIN_LAYER_SIZE].
- * Anything that is not a stroke comes back as it is.
- */
-fun setStrokeWidth(
-    layer: Layer,
-    width: Float,
-): EditResult<Layer> {
-    val shape = layer.shape as? LayerShape.Stroke ?: return EditResult(layer, EditReach.None(UnavailableReason.LayerIsNotAStroke))
-    if (!width.isFinite()) return EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
-    val clamped = width.coerceAtLeast(MIN_LAYER_SIZE)
-    val reach =
-        when (clamped) {
-            width -> EditReach.Full
-            shape.widest -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
-            else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
-        }
-    return EditResult(layer.copy(shape = shape.widestSetTo(clamped)), reach)
 }
 
 /**

@@ -123,22 +123,6 @@ internal enum class SelectionShapeDto {
 }
 
 @Serializable
-@SerialName("styleKind")
-internal enum class StyleKindDto {
-    @SerialName("solid")
-    Solid,
-
-    @SerialName("blur")
-    Blur,
-
-    @SerialName("pixelate")
-    Pixelate,
-
-    @SerialName("smartFill")
-    SmartFill,
-}
-
-@Serializable
 @SerialName("layerRef")
 internal data class LayerRefDto(
     @SerialName("kind") val kind: LayerKindDto,
@@ -184,14 +168,6 @@ internal sealed interface LabelDto {
     data class Duplicate(
         @SerialName("source") val source: LayerRefDto,
         @SerialName("copy") val copy: LayerRefDto,
-    ) : LabelDto
-
-    @Serializable
-    @SerialName("changeStyle")
-    data class ChangeStyle(
-        @SerialName("layer") val layer: LayerRefDto,
-        @SerialName("from") val from: StyleKindDto,
-        @SerialName("to") val to: StyleKindDto,
     ) : LabelDto
 
     @Serializable

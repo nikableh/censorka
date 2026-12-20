@@ -58,7 +58,6 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -151,12 +150,9 @@ object EditorFixtures {
         history = history.record(HistoryLabel.Crop, doc)
         val (d1, s1) = doc.addLayer(bar(80f, 124f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s1.ref), d1)
-        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.Solid()))
+        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history = history.record(HistoryLabel.AddRegion(r1.ref, r1.shape.let { (it as LayerShape.Region).firstShape }), d2)
-        doc = d2.updateLayer(r1.id) { it.copy(shape = it.shape.withStyle(RedactionStyle.SmartFill)) }
-        history =
-            history.record(HistoryLabel.ChangeStyle(r1.ref, from = RedactionStyle.Solid().kind, to = RedactionStyle.SmartFill.kind), doc)
-        val (d3, s2) = doc.addLayer(bar(102f, 156f).withStyle(RedactionStyle.Solid()))
+        val (d3, s2) = d2.addLayer(bar(102f, 156f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s2.ref), d3)
         val (d4, s3) = d3.addLayer(bar(124f, 112f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s3.ref), d4)
@@ -256,7 +252,7 @@ object EditorFixtures {
     fun newLayersSheet(
         style: RedactionStyle,
         brush: Brush = Brush(),
-    ) = StyleSheetState(StyleTarget.NewLayers, style, brush = BrushControls(brush, imageSize))
+    ) = StyleSheetState(style, BrushControls(brush, imageSize))
 
     fun ready(
         history: History,
@@ -294,7 +290,7 @@ object EditorFixtures {
         crop = crop,
     )
 
-    /** Frame 11's panel: rows top first, a locked row refusing style and delete, as the ViewModel builds it. */
+    /** Frame 11's panel: rows top first, a locked row refusing delete, as the ViewModel builds it. */
     fun layersPanel(
         document: Document,
         checked: Set<LayerId> = emptySet(),
@@ -303,7 +299,7 @@ object EditorFixtures {
         rows =
             document.layers.reversed().map { layer ->
                 val edit = if (layer.locked) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
-                LayerRow(layer, changeStyle = edit, delete = edit, painting = layer.id == paintingLayer)
+                LayerRow(layer, delete = edit, painting = layer.id == paintingLayer)
             },
         checked = checked,
         deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,

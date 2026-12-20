@@ -378,7 +378,7 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun lockedLayersRefuseStyleAndDelete() =
+    fun lockedLayersRefuseDelete() =
         runTest(dispatcher) {
             var history = twoStrokes()
             val top = history.document.layers.last()
@@ -392,7 +392,6 @@ class EditorViewModelTest {
                     .layersPanel.rows
                     .first()
             assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.delete)
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.changeStyle)
             assertEquals(
                 Availability.Available,
                 editor

@@ -18,7 +18,6 @@ data class LayersPanelState(
 /** One row, with what its row menu may refuse. Hide, lock, rename, reorder and preview opacity are never refused. */
 data class LayerRow(
     val layer: Layer,
-    val changeStyle: Availability,
     val delete: Availability,
     /** The brush's open layer, which the next brush stroke joins. */
     val painting: Boolean = false,

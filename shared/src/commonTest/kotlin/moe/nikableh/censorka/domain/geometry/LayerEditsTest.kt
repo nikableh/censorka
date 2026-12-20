@@ -729,21 +729,6 @@ class LayerEditsTest {
     }
 
     @Test
-    fun setStrokeWidthClampsAndLeavesRegionsAlone() {
-        val thin = setStrokeWidth(testLayer(1, stroke(Point.Zero)), 0.2f)
-        assertEquals(stroke(Point.Zero, width = 1f), thin.value.shape)
-        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), thin.reach)
-        assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), setStrokeWidth(thin.value, 0.5f).reach)
-        val wide = setStrokeWidth(testLayer(1, stroke(Point.Zero)), 30f)
-        assertEquals(EditResult(testLayer(1, stroke(Point.Zero, width = 30f)), EditReach.Full), wide)
-        assertEquals(EditReach.None(UnavailableReason.LayerOutOfRange), setStrokeWidth(wide.value, Float.NaN).reach)
-        val layer = testLayer(2, region(add(rectangle(0f, 0f, 1f, 1f))))
-        val refused = setStrokeWidth(layer, 30f)
-        assertSame(layer, refused.value)
-        assertEquals(EditReach.None(UnavailableReason.LayerIsNotAStroke), refused.reach)
-    }
-
-    @Test
     fun nudgeRefusesToLeaveTheFloatRange() {
         val layer = testLayer(1, stroke(Point(0f, 0f), Point(Float.MAX_VALUE, 0f)))
         val refused = nudge(layer, Float.MAX_VALUE, 0f)

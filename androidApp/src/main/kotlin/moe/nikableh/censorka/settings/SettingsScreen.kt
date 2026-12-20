@@ -56,7 +56,6 @@ import moe.nikableh.censorka.ui.ValueRow
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
@@ -255,7 +254,7 @@ private fun SettingsDialogs(
 
         is SettingsDialog.Style -> {
             StyleSheet(
-                state = StyleSheetState(StyleTarget.NewLayers, dialog.style, brush = BrushControls(dialog.brush)),
+                state = StyleSheetState(dialog.style, BrushControls(dialog.brush)),
                 recentColours = settings.recentColours,
                 showHint = !hintDismissed,
                 actions = actions.style.copy(onHintDismiss = { hintDismissed = true }, onDismiss = actions.onDialogDismiss),
