@@ -4,8 +4,10 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -1004,6 +1006,36 @@ class LayerEditsTest {
                 assertTrue(primitive.square)
             }
         }
+    }
+
+    @Test
+    fun aScaledStrokeLayerScalesItsPointsAndWidthsAboutTheAnchor() {
+        val layer =
+            LayerShape.Stroke(
+                listOf(
+                    StrokePath(listOf(Point(10f, 10f), Point(30f, 10f)), 8f, EndCaps.Round),
+                    StrokePath(listOf(Point(10f, 20f), Point(10f, 40f)), 4f, EndCaps.Flat, RedactionStyle.Blur(0.5f)),
+                ),
+            )
+        val scaled = layer.scaled(Point(10f, 10f), 1.5f)
+        assertEquals(listOf(Point(10f, 10f), Point(40f, 10f)), scaled.paths[0].points)
+        assertEquals(listOf(Point(10f, 25f), Point(10f, 55f)), scaled.paths[1].points)
+        assertEquals(listOf(12f, 6f), scaled.paths.map { it.width })
+        assertEquals(layer.paths.map { it.style to it.caps }, scaled.paths.map { it.style to it.caps })
+    }
+
+    @Test
+    fun aScaledStrokeLayerStopsWhereItsThinnestPathKeepsOnePixel() {
+        val layer =
+            LayerShape.Stroke(
+                listOf(
+                    StrokePath(listOf(Point(0f, 0f), Point(40f, 0f)), 8f, EndCaps.Round),
+                    StrokePath(listOf(Point(0f, 10f), Point(40f, 10f)), 2f, EndCaps.Round),
+                ),
+            )
+        assertEquals(listOf(4f, 1f), layer.scaled(Point.Zero, 0.1f).paths.map { it.width })
+        assertEquals(listOf(4f, 1f), layer.scaled(Point.Zero, -3f).paths.map { it.width })
+        assertEquals(layer, layer.scaled(Point.Zero, Float.NaN))
     }
 
     private companion object {

@@ -34,6 +34,7 @@ import moe.nikableh.censorka.domain.geometry.moveStroke
 import moe.nikableh.censorka.domain.geometry.regionBox
 import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.domain.geometry.resizeRegion
+import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.geometry.snapCorner
 import moe.nikableh.censorka.domain.geometry.snapTargetsIn
 import moe.nikableh.censorka.domain.geometry.strokeBox
@@ -137,6 +138,16 @@ sealed interface EditHandle {
         val edge: Point,
         override val knob: Point,
     ) : EditHandle
+
+    /**
+     * A corner of a freehand stroke layer's box, which scales the whole layer, widths included, about the [anchor] corner
+     * across from it. [corner] is the box corner the handle stands for.
+     */
+    data class Scale(
+        val corner: Point,
+        val anchor: Point,
+        override val knob: Point,
+    ) : EditHandle
 }
 
 /**
@@ -152,8 +163,8 @@ data class EditOutline(
 /**
  * The outline and handles of [shape]. [gap] is frame 10's distance from the layer to its white line and [ring] the
  * further distance to its ink ring, both in source pixels. Regions get the handles [regionHandles] gives. A bar, a
- * stroke the ruler drew, gets a handle on each of its four sides, and a freehand stroke only an outline, since moving
- * one end would kink it.
+ * stroke the ruler drew, gets a handle on each of its four sides, and a freehand stroke layer one on each corner that
+ * scales it whole, since moving one end would kink it.
  */
 fun editOutline(
     shape: LayerShape,
@@ -189,7 +200,15 @@ private fun strokeOutline(
     if (bar == null) {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
         val box = stroke.strokeBox(frame::toFrame) ?: return null
-        return EditOutline(box.inflate(gap).corners(frame), box.inflate(gap + ring).corners(frame), emptyList())
+        val corners = box.corners(frame)
+        val knobs = box.inflate(gap).corners(frame)
+        val handles =
+            if (box.width > 0f && box.height > 0f) {
+                corners.indices.map { i -> EditHandle.Scale(corners[i], corners[(i + 2) % corners.size], knobs[i]) }
+            } else {
+                emptyList()
+            }
+        return EditOutline(knobs, box.inflate(gap + ring).corners(frame), handles)
     }
     // The bar's frame runs from its first point to its last, so the first point has the smaller x
     val path = stroke.paths.single()
@@ -316,6 +335,18 @@ class CanvasEdits(
                     val stroke = shape as LayerShape.Stroke
                     val offset = handle.edge - source
                     LayerDrag(layer.id, shape) { finger -> dragBarSide(stroke, handle.right, finger + offset) to emptyList() }
+                }
+
+                is EditHandle.Scale -> {
+                    val stroke = shape as LayerShape.Stroke
+                    val offset = handle.corner - source
+                    val diagonal = handle.corner - handle.anchor
+                    val length = diagonal.x * diagonal.x + diagonal.y * diagonal.y
+                    LayerDrag(layer.id, shape) { finger ->
+                        // The finger's reach along the diagonal, so a sideways wobble does not change the size
+                        val reach = finger + offset - handle.anchor
+                        stroke.scaled(handle.anchor, (reach.x * diagonal.x + reach.y * diagonal.y) / length) to emptyList()
+                    }
                 }
             }
         }

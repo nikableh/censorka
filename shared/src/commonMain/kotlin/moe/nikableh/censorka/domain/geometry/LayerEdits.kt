@@ -140,6 +140,20 @@ fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
 }
 
 /**
+ * The stroke layer scaled by [factor] about [anchor], points and widths alike, so it keeps its look at the new size.
+ * The factor stops where the thinnest path keeps [MIN_LAYER_SIZE], or at 1 when a path is thinner already.
+ */
+fun LayerShape.Stroke.scaled(
+    anchor: Point,
+    factor: Float,
+): LayerShape.Stroke {
+    val thinnest = paths.minOfOrNull { it.width } ?: return this
+    val least = if (thinnest > 0f) minOf(1f, MIN_LAYER_SIZE / thinnest) else 1f
+    val by = if (factor.isFinite()) factor.coerceAtLeast(least) else 1f
+    return copy(paths = paths.map { path -> path.copy(points = path.points.map { anchor + (it - anchor) * by }, width = path.width * by) })
+}
+
+/**
  * The widest paths take [width] exactly and the others scale by the same factor, each at least [MIN_LAYER_SIZE] unless
  * it was thinner already.
  */

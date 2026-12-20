@@ -39,12 +39,13 @@ class EditOutlineTest {
     }
 
     @Test
-    fun onlyABarTheRulerDrewHasHandles() {
+    fun aBarHasEndAndSideHandlesAndAFreehandLayerScalesFromItsCorners() {
         val level = listOf(Point(100f, 100f), Point(250f, 100f))
-        assertEquals(
-            emptyList<EditHandle>(),
-            editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Flat), Document(size), gap = 0f)!!.handles,
-        )
+        val freehand = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Round), Document(size), gap = 0f)!!.handles
+        val corners = listOf(Point(90f, 90f), Point(260f, 90f), Point(260f, 110f), Point(90f, 110f))
+        assertEquals(corners, freehand.map { it.knob })
+        assertEquals(corners, freehand.filterIsInstance<EditHandle.Scale>().map { it.corner })
+        assertEquals(corners.drop(2) + corners.take(2), freehand.filterIsInstance<EditHandle.Scale>().map { it.anchor })
         val handles = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Flat, ruler = true), Document(size), gap = 2f)!!.handles
         assertEquals(listOf(Point(98f, 100f), Point(252f, 100f)), handles.filterIsInstance<EditHandle.End>().map { it.knob })
         val sides = handles.filterIsInstance<EditHandle.Side>()

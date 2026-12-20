@@ -31,6 +31,7 @@ import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -187,6 +188,44 @@ class SelectionGestureTest {
                 .first()
         // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
+    }
+
+    @Test
+    fun aCornerOfAStrokeLayerScalesItWholeAboutTheCornerAcross() {
+        val history = EditorFixtures.paintedHistory
+        val document = history.document
+        val id = EditorFixtures.paintedLayer
+        val before = document.layer(id)!!.shape as LayerShape.Stroke
+        val changes = mutableListOf<LayerShape>()
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
+        }
+        // The fit shows half a dp per source pixel
+        val handles =
+            editOutline(
+                before,
+                document,
+                ComponentSizes.editOutlineLayerGap.value * 2,
+            )!!.handles.filterIsInstance<EditHandle.Scale>()
+        assertEquals(4, handles.size)
+        val handle = handles.maxBy { it.knob.x + it.knob.y }
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(handle.knob.x / 2 to handle.knob.y / 2)))
+            repeat(10) { moveBy(0, Offset(15f, 15f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        val after = changes.single() as LayerShape.Stroke
+        val factor = after.paths.first().width / before.paths.first().width
+        assertTrue("factor $factor", factor > 1.2f)
+        before.paths.zip(after.paths).forEach { (old, new) ->
+            assertEquals(old.width * factor, new.width, 0.01f)
+            old.points.zip(new.points).forEach { (p, q) ->
+                val expected = handle.anchor + (p - handle.anchor) * factor
+                assertEquals(expected.x, q.x, 0.01f)
+                assertEquals(expected.y, q.y, 0.01f)
+            }
+        }
     }
 
     @Test
