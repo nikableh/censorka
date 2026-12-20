@@ -10,6 +10,8 @@
     <string name="start_body">Закрийте імена, обличчя й номери, потім збережіть або надішліть результат</string>
     <string name="start_paste_image">Вставити зображення</string>
     <string name="start_open_image">Відкрити зображення</string>
+    <string name="shortcut_open_image_short">Відкрити</string>
+    <string name="shortcut_paste_image_short">Вставити</string>
     <string name="settings_title">Налаштування</string>
     <string name="settings_section_redaction">Цензура</string>
     <string name="settings_brush_round_ends">%1$s, круглі кінці</string>
@@ -69,6 +71,7 @@
     <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>
     <string name="message_draft_not_saved">Не вдалося зберегти зміни</string>
     <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
+    <string name="message_clipboard_has_no_image">У буфері обміну немає зображення</string>
     <string name="message_image_not_supported">Цей формат зображень не підтримується</string>
     <!-- editor -->
     <string name="editor_close_image">Закрити зображення</string>

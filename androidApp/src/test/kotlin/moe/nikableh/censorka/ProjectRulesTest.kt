@@ -23,7 +23,7 @@ class ProjectRulesTest {
     @Test
     fun onlyRoutesAndTheShellKnowViewModels() {
         app
-            .filterNot { it.name.endsWith("Route.kt") || it.name == "MainActivity.kt" }
+            .filterNot { it.name.endsWith("Route.kt") || it.name.endsWith("Activity.kt") }
             .mustNotContain(Regex("""^import .*ViewModel$"""), "Pass state and callbacks instead")
     }
 

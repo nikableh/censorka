@@ -86,9 +86,9 @@ class StartViewModel(
     fun onImageChosen(uri: String) = open(uri)
 
     /**
-     * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
-     * not in sight, so it never replaces a draft with unexported changes on its own. It waits in the shared image
-     * sheet instead. The draft in memory is read first, since the file can lag behind it. A share that comes while
+     * A share, an edit request from another app, or a pick or paste from a launcher shortcut. Open image sits beside
+     * the restore card, but these come from outside the start screen, where the card was not in sight, so they never
+     * replace a draft with unexported changes on their own. The image waits in the shared image sheet instead. The draft in memory is read first, since the file can lag behind it. A share that comes while
      * another image opens follows it, as that image has no edits yet. A second share takes the place of the first.
      */
     fun onImageShared(uri: String) {
@@ -138,9 +138,12 @@ class StartViewModel(
         }
     }
 
-    /** Paste found no image URI in the clipboard after all, for example because it changed under the tap. */
+    /**
+     * Paste found no image URI in the clipboard, because it changed under the tap or because the launcher shortcut
+     * runs whatever the clipboard holds.
+     */
     fun onClipboardImageMissing() {
-        userMessage.value = UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky)
+        userMessage.value = UserMessage(MessageKey.ClipboardHasNoImage)
     }
 
     fun onRestoreClicked() {

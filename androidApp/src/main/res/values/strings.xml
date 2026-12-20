@@ -11,6 +11,9 @@
     <string name="start_body">Cover names, faces and numbers, then save or share the result</string>
     <string name="start_paste_image">Paste image</string>
     <string name="start_open_image">Open image</string>
+    <!-- Launcher shortcut labels on a pinned icon. Long press shows start_open_image and start_paste_image -->
+    <string name="shortcut_open_image_short">Open image</string>
+    <string name="shortcut_paste_image_short">Paste image</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_redaction">Redaction</string>
     <string name="settings_brush_round_ends">%1$s, round ends</string>
@@ -71,6 +74,7 @@
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
+    <string name="message_clipboard_has_no_image">No image in the clipboard</string>
     <string name="message_image_not_supported">This image format is not supported</string>
     <!-- editor -->
     <string name="editor_zoom" translatable="false">%1$d%%</string>

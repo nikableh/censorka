@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher shortcut icons: secondaryContainer and onSecondaryContainer from docs/theme-tokens.json, light -->
+    <color name="shortcut_background">#DEDBFF</color>
+    <color name="shortcut_glyph">#181737</color>
+</resources>

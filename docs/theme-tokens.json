@@ -125,14 +125,14 @@
       "dark": "#45445D",
       "compose": "secondaryContainer",
       "gen": "S.secC",
-      "use": "Selected chips, selected rows, tonal buttons, square export actions, slider inactive track"
+      "use": "Selected chips, selected rows, tonal buttons, square export actions, slider inactive track, launcher shortcut icon background"
     },
     "onSecondaryContainer": {
       "light": "#181737",
       "dark": "#E2DFFD",
       "compose": "onSecondaryContainer",
       "gen": "S.onSecC",
-      "use": "Content on secondaryContainer"
+      "use": "Content on secondaryContainer, launcher shortcut icon glyph"
     },
     "tertiaryFixed": {
       "light": "#FFD8EA",

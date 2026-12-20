@@ -27,14 +27,15 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
+import moe.nikableh.censorka.shell.OutsideRequest
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartViewModel
 
 @Composable
 fun StartRoute(
-    sharedImage: String?,
-    onSharedImageTake: () -> Unit,
+    outsideRequest: OutsideRequest?,
+    onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
     onAboutClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -45,16 +46,45 @@ fun StartRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its sheet
-    val passesThrough = remember { sharedImage != null }
+    val passesThrough = remember { outsideRequest is OutsideRequest.Image }
     ReportDrawnWhen { !passesThrough || state.waitingShare != null }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
-    val currentOnSharedImageTaken by rememberUpdatedState(onSharedImageTake)
-    LaunchedEffect(sharedImage) {
-        if (sharedImage != null) {
-            viewModel.onImageShared(sharedImage)
-            currentOnSharedImageTaken()
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            // The import copies the image at once, so the picker's grant does not have to outlive this process
+            if (uri != null) viewModel.onImageChosen(uri.toString())
         }
+    // The shortcut opens the picker over the start screen before its draft card is in sight, so the image waits as a
+    // share does
+    val shortcutPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) viewModel.onImageShared(uri.toString())
+        }
+    val currentOnOutsideRequestTake by rememberUpdatedState(onOutsideRequestTake)
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(outsideRequest, windowFocused) {
+        when (outsideRequest) {
+            null -> {
+                return@LaunchedEffect
+            }
+
+            is OutsideRequest.Image -> {
+                viewModel.onImageShared(outsideRequest.uri)
+            }
+
+            OutsideRequest.PickImage -> {
+                shortcutPicker.launch(IMAGES_ONLY)
+            }
+
+            OutsideRequest.PasteImage -> {
+                // Android lets only the focused app read the clipboard
+                if (!windowFocused) return@LaunchedEffect
+                val uri = context.clipboardImageUri()
+                if (uri != null) viewModel.onImageShared(uri.toString()) else viewModel.onClipboardImageMissing()
+            }
+        }
+        currentOnOutsideRequestTake()
     }
     LaunchedEffect(inView) {
         if (inView) viewModel.onShown()
@@ -74,11 +104,6 @@ fun StartRoute(
         viewModel.onCrashReportShareHandled()
     }
 
-    val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            // The import copies the image at once, so the picker's grant does not have to outlive this process
-            if (uri != null) viewModel.onImageChosen(uri.toString())
-        }
     val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
     val sharedThumbnail by produceState<ImageBitmap?>(null, state.waitingShare) {
         value = null
@@ -98,7 +123,7 @@ fun StartRoute(
                     val uri = context.clipboardImageUri()
                     if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
                 },
-                onOpenImageClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onOpenImageClick = { picker.launch(IMAGES_ONLY) },
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
                 onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
@@ -111,7 +136,7 @@ fun StartRoute(
     )
 }
 
-// Reads the clip itself, which shows Android's paste toast. Only a tap on Paste image gets here.
+// Reads the clip itself, which shows Android's paste toast. Only Paste image, the button or its shortcut, gets here.
 private fun Context.clipboardImageUri(): Uri? {
     val clip = getSystemService(ClipboardManager::class.java).primaryClip ?: return null
     if (!clip.description.hasMimeType(IMAGE_TYPE) || clip.itemCount == 0) return null
@@ -137,6 +162,8 @@ private fun Context.shareReport(
 }
 
 private const val IMAGE_TYPE = "image/*"
+
+private val IMAGES_ONLY = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
 private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
 

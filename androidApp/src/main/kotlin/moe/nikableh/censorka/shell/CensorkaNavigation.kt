@@ -25,33 +25,37 @@ import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
 
 /**
- * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor is asked once
- * to leave as back does, keeping a draft with unexported changes for the restore card. Start takes the image once it
- * is the only screen and calls [onSharedImageTake]. An editor whose draft cannot be deleted stays open, and the share
- * waits until the user leaves it.
+ * [openSettings] starts on Settings above Start.
+ *
+ * For an [outsideRequest], screens above the editor are popped, and an open editor is asked once to leave as back
+ * does, keeping a draft with unexported changes for the restore card. Start takes the request once it is the only
+ * screen and calls [onOutsideRequestTake]. An editor whose draft cannot be deleted stays open, and the request waits
+ * until the user leaves it.
  *
  * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
  * applies it once it is on top again.
  */
 @Composable
 fun CensorkaNavigation(
-    sharedImage: String?,
-    onSharedImageTake: () -> Unit,
+    openSettings: Boolean,
+    outsideRequest: OutsideRequest?,
+    onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
     modifier: Modifier = Modifier,
 ) {
-    val backStack = rememberNavBackStack(StartKey)
+    val backStack = rememberNavBackStack(*if (openSettings) arrayOf(StartKey, SettingsKey) else arrayOf(StartKey))
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     var editorRequest by rememberSaveable { mutableStateOf<EditorRequest?>(null) }
-    // One request per share, so an editor that stays after a failed delete is not closed again on its next return or
+    // One leave per request, so an editor that stays after a failed delete is not closed again on its next return or
     // after the activity is recreated
     var editorLeave by rememberSaveable { mutableStateOf(false) }
     var leaveAskedFor by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(sharedImage) {
-        // Cleared once Start takes the share, so the same file shared again later asks again
-        if (sharedImage == null) leaveAskedFor = null
-        if (sharedImage != null && sharedImage != leaveAskedFor) {
-            leaveAskedFor = sharedImage
+    LaunchedEffect(outsideRequest) {
+        // Cleared once Start takes the request, so the same file shared again later asks again
+        val request = outsideRequest?.encode()
+        if (request == null) leaveAskedFor = null
+        if (request != null && request != leaveAskedFor) {
+            leaveAskedFor = request
             while (backStack.size > 1 && backStack.last() !is EditorKey) backStack.removeAt(backStack.lastIndex)
             editorLeave = backStack.last() is EditorKey
         }
@@ -75,8 +79,8 @@ fun CensorkaNavigation(
                 entry<StartKey> { key ->
                     ScreenFrame(gesture, backStack, key) {
                         StartRoute(
-                            sharedImage = sharedImage.takeIf { backStack.size == 1 },
-                            onSharedImageTake = onSharedImageTake,
+                            outsideRequest = outsideRequest.takeIf { backStack.size == 1 },
+                            onOutsideRequestTake = onOutsideRequestTake,
                             previewRendering = previewRendering,
                             onAboutClick = { backStack.add(AboutKey) },
                             onSettingsClick = { backStack.add(SettingsKey) },

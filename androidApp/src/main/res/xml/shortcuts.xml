@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/shortcut_open_image"
+        android:shortcutId="open_image"
+        android:shortcutLongLabel="@string/start_open_image"
+        android:shortcutShortLabel="@string/shortcut_open_image_short">
+        <intent
+            android:action="moe.nikableh.censorka.action.OPEN_IMAGE"
+            android:targetClass="moe.nikableh.censorka.MainActivity"
+            android:targetPackage="@string/application_id" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/shortcut_paste_image"
+        android:shortcutId="paste_image"
+        android:shortcutLongLabel="@string/start_paste_image"
+        android:shortcutShortLabel="@string/shortcut_paste_image_short">
+        <intent
+            android:action="moe.nikableh.censorka.action.PASTE_IMAGE"
+            android:targetClass="moe.nikableh.censorka.MainActivity"
+            android:targetPackage="@string/application_id" />
+    </shortcut>
+</shortcuts>
