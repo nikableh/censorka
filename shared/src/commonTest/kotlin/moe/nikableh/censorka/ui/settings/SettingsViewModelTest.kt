@@ -81,12 +81,12 @@ class SettingsViewModelTest {
             val viewModel = SettingsViewModel(repository)
             viewModel.uiState.test {
                 awaitItem()
-                viewModel.onLoupeChanged(false)
+                viewModel.onHapticTickChanged(false)
                 assertEquals(MessageKey.SettingsNotSaved, awaitItem().userMessage?.key)
                 viewModel.onUserMessageShown()
                 assertNull(awaitItem().userMessage)
             }
-            assertEquals(true, repository.state.value.loupe)
+            assertEquals(true, repository.state.value.hapticTickOnSnap)
         }
 
     @Test

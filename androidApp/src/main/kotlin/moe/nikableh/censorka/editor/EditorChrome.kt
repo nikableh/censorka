@@ -368,22 +368,29 @@ fun ComparePill(modifier: Modifier = Modifier) {
 }
 
 /**
- * The options row above the toolbar for the brush: the Snap button, with [end] pinned at its right end. The brush size
- * lives in the Redaction style sheet, which the style button opens.
+ * The options row above the toolbar for the brush: the Snap and Loupe toggles, with [end] pinned at its right end. The
+ * brush size lives in the Redaction style sheet, which the style button opens.
  */
 @Composable
 fun BrushOptionsRow(
     snapToLayers: Boolean,
     onSnapToLayersClick: () -> Unit,
+    loupe: Boolean,
+    onLoupeClick: () -> Unit,
     modifier: Modifier = Modifier,
     end: (@Composable () -> Unit)? = null,
 ) {
-    OptionsRow(modifier, end = end) { SnapButton(snapToLayers, onSnapToLayersClick) }
+    OptionsRow(modifier, end = end) {
+        ToggleChip(R.drawable.ic_magnet, stringResource(R.string.editor_snap), snapToLayers, onSnapToLayersClick)
+        ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, onLoupeClick)
+    }
 }
 
-/** Snap to layers for the open image, the magnet and its label, a toggle that takes the chip's selected look while on. */
+/** An icon and a label that switch a setting, in the chip's selected look while [on]. */
 @Composable
-private fun SnapButton(
+private fun ToggleChip(
+    @DrawableRes icon: Int,
+    label: String,
     on: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -396,8 +403,8 @@ private fun SnapButton(
                 toggleableState = ToggleableState(on)
             },
     ) {
-        Icon(painterResource(R.drawable.ic_magnet), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-        Text(text = stringResource(R.string.editor_snap), style = MaterialTheme.typography.labelLarge)
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = label, style = MaterialTheme.typography.labelLarge)
     }
 }
 

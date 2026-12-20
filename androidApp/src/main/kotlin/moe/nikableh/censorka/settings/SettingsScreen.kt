@@ -75,7 +75,6 @@ data class SettingsActions(
     val onDefaultFormatSelect: (DefaultFormat) -> Unit = {},
     val onHapticTickChange: (Boolean) -> Unit = {},
     val onSnapToLayersChange: (Boolean) -> Unit = {},
-    val onLoupeChange: (Boolean) -> Unit = {},
     val style: StyleSheetActions = StyleSheetActions(onEyedropperClick = null),
     val onCustomColourTextChange: (String) -> Unit = {},
     val onCustomColourConfirm: () -> Unit = {},
@@ -169,17 +168,10 @@ private fun SettingsContent(
         )
     }
     ListSection(title = stringResource(R.string.settings_section_display)) {
-        SwitchRow(
-            title = stringResource(R.string.settings_loupe),
-            supporting = stringResource(R.string.settings_loupe_supporting),
-            checked = settings.loupe,
-            onCheckedChange = actions.onLoupeChange,
-            position = GroupPosition.First,
-        )
         ValueRow(
             title = stringResource(R.string.settings_theme),
             value = themeLabel(settings.themeMode),
-            position = GroupPosition.Middle,
+            position = GroupPosition.First,
             onClick = actions.onThemeClick,
         )
         ListRow(

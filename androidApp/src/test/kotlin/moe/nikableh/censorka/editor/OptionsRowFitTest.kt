@@ -32,8 +32,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * With the ruler on, every tool's options row on a 360 dp phone keeps the ruler button inside the right margin. The
- * brush row, the Original button and the pointer hint fit left of it. The Select shapes, about 20 dp too wide, and the selected layer's row
- * scroll under the pinned button instead, so their last control is reachable.
+ * brush row with Snap and Loupe, the Original button and the pointer hint fit left of it. The Select shapes, about
+ * 20 dp too wide, and the selected layer's row scroll under the pinned button instead, so their last control is
+ * reachable.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,7 +48,7 @@ class OptionsRowFitTest {
     @Test
     fun theBrushRowFits() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertFits(listOf(node(text(R.string.editor_snap))))
+        assertFits(listOf(node(text(R.string.editor_snap)), node(text(R.string.editor_loupe))))
     }
 
     @Test
@@ -86,7 +87,7 @@ class OptionsRowFitTest {
     @Config(qualifiers = "+ru")
     fun inRussianTheBrushRowFits() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertFits(listOf(node(text(R.string.editor_snap))))
+        assertFits(listOf(node(text(R.string.editor_snap)), node(text(R.string.editor_loupe))))
     }
 
     @Test

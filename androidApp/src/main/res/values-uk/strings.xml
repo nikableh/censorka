@@ -19,8 +19,6 @@
     <string name="settings_haptic_tick">Вібрація під час прив\'язки</string>
     <string name="settings_snap_to_layers">Прив\'язка до шарів</string>
     <string name="settings_section_display">Екран</string>
-    <string name="settings_loupe">Лупа</string>
-    <string name="settings_loupe_supporting">Видно, поки палець торкається екрана</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_system">Як у системі</string>
     <string name="settings_theme_light">Світла</string>
@@ -80,6 +78,7 @@
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
     <string name="editor_snap">Прив\'язка</string>
+    <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_brush">Пензель</string>
     <string name="editor_tool_select">Виділення</string>

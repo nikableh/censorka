@@ -19,8 +19,6 @@
     <string name="settings_haptic_tick">Вибрация при привязке</string>
     <string name="settings_snap_to_layers">Привязка к слоям</string>
     <string name="settings_section_display">Экран</string>
-    <string name="settings_loupe">Лупа</string>
-    <string name="settings_loupe_supporting">Видна, пока палец касается экрана</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_system">Как в системе</string>
     <string name="settings_theme_light">Светлая</string>
@@ -80,6 +78,7 @@
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
     <string name="editor_snap">Привязка</string>
+    <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Шаг</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>

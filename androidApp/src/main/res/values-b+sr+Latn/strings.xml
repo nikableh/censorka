@@ -19,8 +19,6 @@
     <string name="settings_haptic_tick">Vibracija pri poravnanju</string>
     <string name="settings_snap_to_layers">Poravnaj sa slojevima</string>
     <string name="settings_section_display">Prikaz</string>
-    <string name="settings_loupe">Lupa</string>
-    <string name="settings_loupe_supporting">Prikazuje se dok prst dodiruje ekran</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Kao sistem</string>
     <string name="settings_theme_light">Svetla</string>
@@ -79,6 +77,7 @@
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
     <string name="editor_snap">Privlačenje</string>
+    <string name="editor_loupe">Lupa</string>
     <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_brush">Četkica</string>
     <string name="editor_tool_select">Izbor</string>

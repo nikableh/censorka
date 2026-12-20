@@ -126,6 +126,7 @@ data class EditorActions(
     val onHistoryStepClick: (Int) -> Unit = {},
     val onSheetDismiss: () -> Unit = {},
     val onSnapToLayersClick: () -> Unit = {},
+    val onLoupeClick: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
     val onUserMessageAction: () -> Unit = {},
@@ -1202,6 +1203,8 @@ private fun ReadyChrome(
                             BrushOptionsRow(
                                 snapToLayers = state.snapToLayers,
                                 onSnapToLayersClick = actions.onSnapToLayersClick,
+                                loupe = state.loupe,
+                                onLoupeClick = actions.onLoupeClick,
                                 end = rulerButton,
                             )
                         }

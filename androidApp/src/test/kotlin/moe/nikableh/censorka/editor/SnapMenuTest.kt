@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Snap button toggles snap to layers, and the ruler menu's Step row leads to the angle steps. */
+/** The Snap button toggles snap to layers, the Loupe button the loupe, and the ruler menu's Step row leads to the angle steps. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -34,6 +34,7 @@ class SnapMenuTest {
     val compose = createComposeRule()
 
     private var snapToLayers by mutableStateOf(false)
+    private var loupe by mutableStateOf(true)
     private val steps = mutableListOf<Int?>()
 
     private fun show(snapStep: Int?) {
@@ -43,6 +44,8 @@ class SnapMenuTest {
                     BrushOptionsRow(
                         snapToLayers = snapToLayers,
                         onSnapToLayersClick = { snapToLayers = !snapToLayers },
+                        loupe = loupe,
+                        onLoupeClick = { loupe = !loupe },
                         end = { RulerMenuButton(snapStep, RulerActions(onSnapStepSelect = { steps += it })) },
                     )
                 }
@@ -62,6 +65,19 @@ class SnapMenuTest {
         snap.performClick()
         compose.waitForIdle()
         snap.assertIsOff()
+    }
+
+    @Test
+    fun theLoupeButtonTogglesTheLoupe() {
+        show(snapStep = 15)
+        val button = compose.onNodeWithText(text(R.string.editor_loupe))
+        button.assertIsOn()
+        button.performClick()
+        compose.waitForIdle()
+        button.assertIsOff()
+        button.performClick()
+        compose.waitForIdle()
+        button.assertIsOn()
     }
 
     @Test

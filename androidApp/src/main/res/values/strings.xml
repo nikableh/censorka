@@ -21,8 +21,6 @@
     <string name="settings_haptic_tick">Haptic tick on snap</string>
     <string name="settings_snap_to_layers">Snap to layers</string>
     <string name="settings_section_display">Display</string>
-    <string name="settings_loupe">Magnifier loupe</string>
-    <string name="settings_loupe_supporting">Shown while a finger is down</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -93,6 +91,7 @@
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
     <string name="editor_snap">Snap</string>
+    <string name="editor_loupe">Loupe</string>
     <string name="editor_snap_step">Step</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>
