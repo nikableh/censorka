@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.shell
 
+import androidx.compose.animation.EnterExitState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +13,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import moe.nikableh.censorka.about.AboutRoute
 import moe.nikableh.censorka.editor.EditorRoute
@@ -70,6 +72,8 @@ fun CensorkaNavigation(
                             onAboutClick = { backStack.add(AboutKey) },
                             onSettingsClick = { backStack.add(SettingsKey) },
                             onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
+                            // A back gesture seeks toward Start, so it counts as in view from the gesture's start
+                            inView = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.Visible,
                         )
                     }
                 }

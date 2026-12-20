@@ -390,7 +390,7 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun backWithNothingToExportDeletesTheDraft() =
+    fun backAfterAnExportWithNoChangeSinceDeletesTheDraft() =
         runTest(dispatcher) {
             val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = false))
             advanceUntilIdle()

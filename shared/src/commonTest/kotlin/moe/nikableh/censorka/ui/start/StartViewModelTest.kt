@@ -133,6 +133,62 @@ class StartViewModelTest {
         }
 
     @Test
+    fun anOpenedImageShowsNoCardUntilStartIsShownAgain() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val viewModel = startViewModel(drafts)
+            val cards = mutableListOf<DraftCard?>()
+            backgroundScope.launch { viewModel.uiState.collect { cards += it.draftCard } }
+            viewModel.onShown()
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            // A share arriving with the first frame shows Start while the image opens
+            viewModel.onShown()
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.openEditor)
+            viewModel.onEditorOpened()
+            advanceUntilIdle()
+            assertTrue(cards.all { it == null }, "No card while the editor opens over Start: $cards")
+
+            // Back, or a back gesture that starts to uncover Start
+            viewModel.onShown()
+            advanceUntilIdle()
+            assertEquals(0, (viewModel.uiState.value.draftCard as DraftCard.Restore).layerCount)
+        }
+
+    @Test
+    fun anImageThatFailsToOpenLeavesTheOldCard() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.onShown()
+
+            viewModel.onImageChosen("content://images/gone")
+            advanceUntilIdle()
+
+            assertEquals(1, (viewModel.uiState.value.draftCard as DraftCard.Restore).layerCount)
+        }
+
+    @Test
+    fun restoreKeepsTheCardItWasTappedOn() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.onShown()
+
+            viewModel.onRestoreClicked()
+            advanceUntilIdle()
+            viewModel.onEditorOpened()
+            advanceUntilIdle()
+
+            assertEquals(1, (viewModel.uiState.value.draftCard as DraftCard.Restore).layerCount)
+        }
+
+    @Test
     fun aShareWhileAnImageIsOpeningSaysItWasNotOpened() =
         runTest(dispatcher) {
             val drafts = FakeDraftRepository()
@@ -316,6 +372,9 @@ class StartViewModelTest {
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            viewModel.onEditorOpened()
+            viewModel.onShown()
             advanceUntilIdle()
 
             val document = drafts.load()!!.history.document

@@ -50,7 +50,8 @@ class ImageOpener(
             if (!sourceHandedOver) imported.source.close()
         }
         val size = decoder.readSize(drafts.sourcePath) ?: return failed(OpenFailure.NotAnImage)
-        val draft = Draft(imported.info, History.start(Document(size)), hasUnexportedChanges = false)
+        // Nothing of it has been exported yet, so back keeps it for the restore card like an edited image
+        val draft = Draft(imported.info, History.start(Document(size)), hasUnexportedChanges = true)
         // Through the autosaver, so its failure flag starts this image from the result of this write
         autosaver.submit(draft)
         autosaver.flush()
