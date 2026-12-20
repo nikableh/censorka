@@ -42,6 +42,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.SharedImageCard
 
 private val OutlinedPadding = PaddingValues(horizontal = Spacing.s20)
 private val IconPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20)
@@ -93,6 +94,34 @@ fun DraftCardView(
             ) {
                 CardOutlinedButton(stringResource(R.string.action_dismiss), onDismissDamagedClick)
             }
+        }
+    }
+}
+
+/** A shared image waiting above the restore card. Its Open goes unavailable with Open image while an image opens. */
+@Composable
+fun SharedImageCardView(
+    card: SharedImageCard,
+    openEnabled: Boolean,
+    onNotNowClick: () -> Unit,
+    onOpenClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StartCard(
+        lead = { LeadTile(icon = R.drawable.ic_image, tint = MaterialTheme.colorScheme.primary) },
+        title = stringResource(R.string.start_shared_title),
+        body = stringResource(if (card.replacesDraft) R.string.start_shared_body_replaces else R.string.start_shared_body),
+        meta = null,
+        modifier = modifier,
+    ) {
+        CardOutlinedButton(stringResource(R.string.action_not_now), onNotNowClick)
+        Button(
+            onClick = onOpenClick,
+            enabled = openEnabled,
+            modifier = Modifier.heightIn(min = Sizes.control),
+            contentPadding = OutlinedPadding,
+        ) {
+            ButtonLabel(stringResource(if (card.replacesDraft) R.string.action_discard_and_open else R.string.action_open))
         }
     }
 }

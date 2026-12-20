@@ -133,7 +133,7 @@ class StartViewModelTest {
         }
 
     @Test
-    fun aShareWhileAnImageIsOpeningSaysItWasNotOpened() =
+    fun aShareWhileAnImageIsOpeningWaitsInTheCard() =
         runTest(dispatcher) {
             val drafts = FakeDraftRepository()
             val gate = CompletableDeferred<Unit>()
@@ -146,9 +146,9 @@ class StartViewModelTest {
             advanceUntilIdle()
             assertEquals(Availability.Unavailable(UnavailableReason.ImageOpening), viewModel.uiState.value.openImage)
 
-            viewModel.onImageChosen("content://images/2")
+            viewModel.onImageShared(SECOND_URI)
             advanceUntilIdle()
-            assertEquals(UserMessage(MessageKey.SharedImageNotOpened, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+            assertEquals(null, viewModel.uiState.value.userMessage)
 
             // The autosaver writes on the background scope, which advanceUntilIdle alone does not run
             gate.complete(Unit)
@@ -156,6 +156,7 @@ class StartViewModelTest {
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.openEditor)
             assertEquals(listOf(FakeSourceImporter.URI), importer.opened)
+            assertEquals(SharedImageCard(replacesDraft = true), viewModel.uiState.value.sharedImageCard)
         }
 
     @Test
@@ -186,7 +187,7 @@ class StartViewModelTest {
         }
 
     @Test
-    fun aShareNeverReplacesADraftTheCardOffers() =
+    fun aShareWaitsBesideADraftWithUnexportedChangesUntilOpened() =
         runTest(dispatcher) {
             val drafts = FakeDraftRepository()
             val kept = oneStroke()
@@ -198,13 +199,117 @@ class StartViewModelTest {
             viewModel.onImageShared(FakeSourceImporter.URI)
             advanceUntilIdle()
 
-            assertEquals(
-                UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky),
-                viewModel.uiState.value.userMessage,
-            )
+            assertEquals(SharedImageCard(replacesDraft = true), viewModel.uiState.value.sharedImageCard)
             assertFalse(viewModel.uiState.value.openEditor)
             assertTrue(importer.opened.isEmpty())
             assertEquals(kept, drafts.load()?.history)
+
+            viewModel.onSharedImageOpenClicked()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.openEditor)
+            assertEquals(null, viewModel.uiState.value.sharedImageCard)
+            assertEquals(
+                0,
+                drafts
+                    .load()
+                    ?.history
+                    ?.document
+                    ?.layers
+                    ?.size,
+            )
+        }
+
+    @Test
+    fun aShareWaitingAfterTheDraftWasDiscardedNoLongerReplacesOne() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            viewModel.onDiscardDraftClicked()
+            advanceUntilIdle()
+
+            assertEquals(SharedImageCard(replacesDraft = false), viewModel.uiState.value.sharedImageCard)
+        }
+
+    @Test
+    fun notNowDropsTheWaitingShareAndKeepsTheDraft() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val kept = oneStroke()
+            drafts.save(Draft(SourceInfo("image/png"), kept, hasUnexportedChanges = true))
+            val importer = FakeSourceImporter()
+            val viewModel = startViewModel(drafts, importer = importer)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            viewModel.onSharedImageDismissed()
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.uiState.value.sharedImageCard)
+            assertTrue(importer.opened.isEmpty())
+            assertEquals(kept, drafts.load()?.history)
+        }
+
+    @Test
+    fun aSecondShareTakesThePlaceOfTheWaitingOne() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            val importer = FakeSourceImporter().apply { images[SECOND_URI] = images.getValue(FakeSourceImporter.URI) }
+            val viewModel = startViewModel(drafts, importer = importer)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            viewModel.onImageShared(SECOND_URI)
+            advanceUntilIdle()
+            viewModel.onSharedImageOpenClicked()
+            advanceUntilIdle()
+
+            assertEquals(listOf(SECOND_URI), importer.opened)
+        }
+
+    @Test
+    fun aWaitingShareThatNoLongerReadsGoesAndKeepsTheDraft() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val kept = oneStroke()
+            drafts.save(Draft(SourceInfo("image/png"), kept, hasUnexportedChanges = true))
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(SECOND_URI)
+            advanceUntilIdle()
+            viewModel.onSharedImageOpenClicked()
+            advanceUntilIdle()
+
+            assertEquals(UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+            assertEquals(null, viewModel.uiState.value.sharedImageCard)
+            assertEquals(kept, drafts.load()?.history)
+        }
+
+    @Test
+    fun aDraftThatCannotBeDeletedKeepsTheShareWaiting() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            drafts.failDeletes = true
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            viewModel.onSharedImageOpenClicked()
+            advanceUntilIdle()
+
+            assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+            assertEquals(SharedImageCard(replacesDraft = true), viewModel.uiState.value.sharedImageCard)
+            assertFalse(viewModel.uiState.value.openEditor)
         }
 
     @Test
@@ -439,4 +544,8 @@ class StartViewModelTest {
 
             assertEquals(1, cache.clears)
         }
+
+    private companion object {
+        const val SECOND_URI = "content://images/2"
+    }
 }

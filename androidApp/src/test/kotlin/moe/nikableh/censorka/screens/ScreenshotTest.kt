@@ -67,6 +67,7 @@ import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.SharedImageCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Rule
 import org.junit.Test
@@ -636,13 +637,18 @@ class ScreenshotTest(
     }
 
     @Test
-    fun startShareOverDraft() {
-        compose.mainClock.autoAdvance = false
-        val message = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
-        shoot("start_share_over_draft", { StartContent(true, DraftCard.Restore(layerCount = 3), message) }) {
-            compose.mainClock.advanceTimeBy(1_000)
-        }
-    }
+    fun startShareOverDraft() =
+        shoot("start_share_over_draft", {
+            StartContent(
+                true,
+                DraftCard.Restore(layerCount = 3),
+                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
+                shared = SharedImageCard(replacesDraft = true),
+            )
+        })
+
+    @Test
+    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = SharedImageCard(replacesDraft = false)) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
@@ -696,12 +702,14 @@ class ScreenshotTest(
         thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
         crash: Boolean = false,
+        shared: SharedImageCard? = null,
     ) {
         StartScreen(
             state =
                 StartUiState(
                     showPasteImage = paste,
                     draftCard = card,
+                    sharedImageCard = shared,
                     userMessage = message,
                     openImage =
                         if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,

@@ -40,9 +40,9 @@ fun StartRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // A shared image passes through here on its way to the editor, which then reports itself
+    // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its card
     val passesThrough = remember { sharedImage != null }
-    ReportDrawnWhen { !passesThrough }
+    ReportDrawnWhen { !passesThrough || state.sharedImageCard != null }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
     val currentOnSharedImageTaken by rememberUpdatedState(onSharedImageTake)
@@ -89,6 +89,8 @@ fun StartRoute(
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
                 onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
+                onOpenSharedImageClick = viewModel::onSharedImageOpenClicked,
+                onDismissSharedImageClick = viewModel::onSharedImageDismissed,
                 onShareCrashReportClick = viewModel::onShareCrashReportClicked,
                 onDismissCrashReportClick = viewModel::onCrashReportDismissed,
                 onUserMessageConsume = viewModel::onUserMessageShown,

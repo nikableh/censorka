@@ -56,14 +56,16 @@
         <item quantity="other">%d слоя цензуры</item>
     </plurals>
     <string name="start_restore_meta">Сохранено автоматически</string>
+    <string name="start_shared_title">Присланное изображение</string>
+    <string name="start_shared_body">Ждёт открытия</string>
+    <string name="start_shared_body_replaces">Если открыть его, сохранённая копия будет удалена</string>
+    <string name="action_discard_and_open">Удалить и открыть</string>
     <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
     <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
     <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_image_not_supported">Этот формат изображений не поддерживается</string>
-    <string name="message_shared_image_not_opened">Другое изображение ещё открывалось, поэтому присланное не открыто</string>
-    <string name="message_shared_image_not_opened_over_draft">Сначала восстановите или удалите сохранённую копию, затем отправьте изображение снова</string>
     <string name="message_template_not_saved">Не удалось сохранить шаблон</string>
     <string name="message_template_not_renamed">Не удалось переименовать шаблон</string>
     <string name="message_template_not_deleted">Не удалось удалить шаблон</string>

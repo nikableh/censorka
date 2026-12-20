@@ -44,19 +44,23 @@ class StartViewModel(
     private val userMessage = MutableStateFlow<UserMessage?>(null)
     private val opening = MutableStateFlow(Opening.Idle)
     private val crashShare = MutableStateFlow<String?>(null)
+
+    // Lives as long as this ViewModel, so a rotation keeps it and a killed process loses it
+    private val pendingShare = MutableStateFlow<String?>(null)
     private var startChecked = false
 
     val uiState: StateFlow<StartUiState> =
         combine(
-            combine(clipboardHasImage, draftCard(), ::Pair),
+            combine(clipboardHasImage, draftCard(), pendingShare, ::Triple),
             userMessage,
             opening,
             crashReports.latest,
             crashShare,
-        ) { (hasImage, card), message, opening, crash, crashShare ->
+        ) { (hasImage, card, share), message, opening, crash, crashShare ->
             StartUiState(
                 showPasteImage = hasImage,
                 draftCard = card,
+                sharedImageCard = share?.let { SharedImageCard(replacesDraft = card is DraftCard.Restore) },
                 userMessage = message,
                 openImage =
                     if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
@@ -70,15 +74,44 @@ class StartViewModel(
      * Open image and Paste end here with a content URI, and a share once [onImageShared] lets it through. The image
      * replaces any draft that was there, and the editor opens once its copy is saved.
      */
-    fun onImageChosen(uri: String) {
-        // Open image and Paste are unavailable meanwhile, so only a share gets here
-        if (opening.value == Opening.Running) {
-            userMessage.value = UserMessage(MessageKey.SharedImageNotOpened, kind = MessageKind.Sticky)
-            return
+    fun onImageChosen(uri: String) = open(uri)
+
+    /**
+     * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
+     * not in sight, so it never replaces a draft with unexported changes on its own. It waits in the shared image card
+     * instead, as it does while another image is opening. The draft in memory is read first, since the file can lag
+     * behind it. A second share while one waits takes its place.
+     */
+    fun onImageShared(uri: String) {
+        viewModelScope.launch {
+            val waits = autosaver.load()?.hasUnexportedChanges == true || opening.value == Opening.Running
+            if (waits) pendingShare.value = uri else open(uri)
         }
+    }
+
+    /** Open, or Discard and open, on the shared image card. */
+    fun onSharedImageOpenClicked() {
+        pendingShare.value?.let { open(it, shared = true) }
+    }
+
+    /** Not now on the shared image card, the only way a waiting share goes without being opened. */
+    fun onSharedImageDismissed() {
+        pendingShare.value = null
+    }
+
+    private fun open(
+        uri: String,
+        shared: Boolean = false,
+    ) {
+        // Every way in is unavailable meanwhile, and the state says why
+        if (opening.value == Opening.Running) return
         opening.value = Opening.Running
         viewModelScope.launch {
-            when (val result = opener.open(uri)) {
+            val result = opener.open(uri)
+            // A draft that could not be deleted can be retried, an image that does not read cannot
+            val keepsShare = result is OpenResult.Failed && result.reason == OpenFailure.DraftNotDeleted
+            if (shared && !keepsShare) pendingShare.compareAndSet(uri, null)
+            when (result) {
                 OpenResult.Opened -> {
                     opening.value = Opening.Done
                 }
@@ -87,21 +120,6 @@ class StartViewModel(
                     opening.value = Opening.Idle
                     userMessage.value = UserMessage(result.reason.toMessageKey(), kind = MessageKind.Sticky)
                 }
-            }
-        }
-    }
-
-    /**
-     * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
-     * not in sight, so it never replaces a draft with unexported changes. The draft in memory is read first, since the
-     * file can lag behind it.
-     */
-    fun onImageShared(uri: String) {
-        viewModelScope.launch {
-            if (autosaver.load()?.hasUnexportedChanges == true) {
-                userMessage.value = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
-            } else {
-                onImageChosen(uri)
             }
         }
     }

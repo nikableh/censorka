@@ -55,14 +55,16 @@
         <item quantity="other">%d слојева цензуре</item>
     </plurals>
     <string name="start_restore_meta">Аутоматски сачувано</string>
+    <string name="start_shared_title">Подељена слика</string>
+    <string name="start_shared_body">Чека да буде отворена</string>
+    <string name="start_shared_body_replaces">Ако је отворите, сачувана копија ће бити обрисана</string>
+    <string name="action_discard_and_open">Обриши и отвори</string>
     <string name="start_damaged_title">Последња измена није могла да се врати</string>
     <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
-    <string name="message_shared_image_not_opened">Друга слика се још отварала, па подељена слика није отворена</string>
-    <string name="message_shared_image_not_opened_over_draft">Прво вратите или обришите сачувану копију, па поново поделите слику</string>
     <string name="message_template_not_saved">Шаблон није могао да се сачува</string>
     <string name="message_template_not_renamed">Шаблон није могао да се преименује</string>
     <string name="message_template_not_deleted">Шаблон није могао да се обрише</string>

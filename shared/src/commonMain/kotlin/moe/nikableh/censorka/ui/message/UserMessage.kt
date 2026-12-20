@@ -41,12 +41,6 @@ enum class MessageKey {
     /** The image does not decode, for example a format the platform cannot read. */
     ImageNotSupported,
 
-    /** A share arrived while another image was still opening, so it was not opened. */
-    SharedImageNotOpened,
-
-    /** A share arrived while a draft with unexported changes was kept, so it was not opened over it. */
-    SharedImageNotOpenedOverDraft,
-
     /** Save as template failed to write `templates.json`. */
     TemplateNotSaved,
     TemplateNotRenamed,

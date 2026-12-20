@@ -44,11 +44,10 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
 import moe.nikableh.censorka.ui.export.EditorRequest
-import moe.nikableh.censorka.ui.message.MessageKey
 
 /**
- * [leaveRequested] is set while a share waits for the editor to leave. The editor then leaves as back does, and calls
- * [onLeaveRequestDrop] when the draft cannot be deleted.
+ * [leaveRequested] is set once a share arrives. The editor then leaves as back does and calls [onLeaveRequestConsume].
+ * When the draft cannot be deleted it stays open and says so, as after back, and the share waits on the start screen.
  *
  * [editorRequest] is Show or Review from Export. The editor applies it once it is ready and calls
  * [onEditorRequestConsume].
@@ -58,7 +57,7 @@ fun EditorRoute(
     previewRendering: PreviewRendering,
     leaveRequested: Boolean,
     onLeave: () -> Unit,
-    onLeaveRequestDrop: () -> Unit,
+    onLeaveRequestConsume: () -> Unit,
     onOpenExport: () -> Unit,
     editorRequest: EditorRequest?,
     onEditorRequestConsume: () -> Unit,
@@ -260,7 +259,7 @@ fun EditorRoute(
         }
         currentOnEditorRequestConsume()
     }
-    val currentOnLeaveRequestDrop by rememberUpdatedState(onLeaveRequestDrop)
+    val currentOnLeaveRequestConsume by rememberUpdatedState(onLeaveRequestConsume)
     LaunchedEffect(leaveRequested, state::class) {
         if (!leaveRequested) return@LaunchedEffect
         when (state) {
@@ -269,11 +268,9 @@ fun EditorRoute(
             // Nothing to export on the failure screen, so it leaves the way its Back button does
             is EditorUiState.Failed -> currentOnLeave()
 
-            EditorUiState.Loading -> Unit
+            EditorUiState.Loading -> return@LaunchedEffect
         }
-    }
-    LaunchedEffect(leaveRequested, ready?.userMessage) {
-        if (leaveRequested && ready?.userMessage?.key == MessageKey.DraftNotDeleted) currentOnLeaveRequestDrop()
+        currentOnLeaveRequestConsume()
     }
 
     EditorScreen(

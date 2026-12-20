@@ -52,10 +52,11 @@ import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.SharedImageCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
 
-/** Frames 1, 15, 28, 29 and 46. Paste image shows only while the clipboard holds an image. */
+/** Frames 1, 15, 28, 29 and 46, and the shared image card. Paste image shows only while the clipboard holds an image. */
 @Composable
 fun StartScreen(
     state: StartUiState,
@@ -82,7 +83,7 @@ fun StartScreen(
                         ).pageWidth(WindowInsets.barsAndCutout),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                val withCard = card != null || state.crashCard
+                val withCard = card != null || state.crashCard || state.sharedImageCard != null
                 Column {
                     StartHeader(onAboutClick = actions.onAboutClick, onSettingsClick = actions.onSettingsClick)
                     if (withCard) {
@@ -99,6 +100,14 @@ fun StartScreen(
                                 CrashCardView(
                                     onNotNowClick = actions.onDismissCrashReportClick,
                                     onShareClick = actions.onShareCrashReportClick,
+                                )
+                            }
+                            state.sharedImageCard?.let { shared ->
+                                SharedImageCardView(
+                                    card = shared,
+                                    openEnabled = state.openImage == Availability.Available,
+                                    onNotNowClick = actions.onDismissSharedImageClick,
+                                    onOpenClick = actions.onOpenSharedImageClick,
                                 )
                             }
                             if (card != null) {
@@ -168,6 +177,8 @@ data class StartActions(
     val onRestoreDraftClick: () -> Unit = {},
     val onDiscardDraftClick: () -> Unit = {},
     val onDismissDamagedDraftClick: () -> Unit = {},
+    val onOpenSharedImageClick: () -> Unit = {},
+    val onDismissSharedImageClick: () -> Unit = {},
     val onShareCrashReportClick: () -> Unit = {},
     val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
@@ -246,6 +257,11 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             StartUiState(showPasteImage = true, draftCard = DraftCard.Restore(layerCount = 3)),
             StartUiState(showPasteImage = true, draftCard = DraftCard.Damaged),
             StartUiState(showPasteImage = true, crashCard = true),
+            StartUiState(
+                showPasteImage = true,
+                draftCard = DraftCard.Restore(layerCount = 3),
+                sharedImageCard = SharedImageCard(replacesDraft = true),
+            ),
         )
 }
 
