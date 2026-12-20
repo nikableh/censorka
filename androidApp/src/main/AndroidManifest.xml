@@ -34,6 +34,18 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+        <!-- App info's link to the app's settings. It opens in the caller's task, so back returns to App info -->
+        <activity
+            android:name=".settings.SettingsActivity"
+            android:configChanges="uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Share and Copy hand other apps a URI to an encoded file in cache/exports, readable only through a grant -->
         <provider

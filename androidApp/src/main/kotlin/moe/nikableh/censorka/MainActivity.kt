@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
         setThemedContent(shell.uiState, viewModelFactory) {
             val request by outsideRequest.collectAsStateWithLifecycle()
             CensorkaNavigation(
+                // Up from the Settings that App info opens, which restarts this task
+                openSettings = intent.action == Intent.ACTION_APPLICATION_PREFERENCES,
                 outsideRequest = request,
                 onOutsideRequestTake = { outsideRequest.value = null },
                 previewRendering = previewRendering,
