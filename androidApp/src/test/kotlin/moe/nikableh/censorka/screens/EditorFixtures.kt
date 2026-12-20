@@ -25,6 +25,8 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -115,8 +117,7 @@ object EditorFixtures {
         History.start(Document(imageSize)).let { history ->
             val (doc, layer) =
                 history.document.addLayer(
-                    stroke(listOf(20f to 90f, 70f to 95f, 138f to 86f), width = 18f, round = true),
-                    RedactionStyle.Solid(),
+                    stroke(listOf(20f to 90f, 70f to 95f, 138f to 86f), width = 18f, round = true).withStyle(RedactionStyle.Solid()),
                 )
             history.record(HistoryLabel.AddStroke(layer.ref), doc)
         }
@@ -128,7 +129,7 @@ object EditorFixtures {
             listOf(108f, 130f, 166f).map { y ->
                 stroke(listOf(22f to y + 3f, 90f to y + 6f, 150f to y + 2f), width = 12f, round = true)
             }
-        val (started, layer) = history.document.addLayer(lines.first(), RedactionStyle.Solid())
+        val (started, layer) = history.document.addLayer(lines.first().withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(layer.ref), started)
         for (line in lines.drop(1)) {
             history = history.record(HistoryLabel.AddToStroke(layer.ref), history.document.addPath(layer.id, line.paths.single()))
@@ -148,16 +149,16 @@ object EditorFixtures {
         val crop = ImageTransform(straightenDegrees = 2f, aspect = AspectPreset.FourThree, crop = cropFourThree())
         var doc = history.document.copy(transform = crop)
         history = history.record(HistoryLabel.Crop, doc)
-        val (d1, s1) = doc.addLayer(bar(80f, 124f), RedactionStyle.Solid())
+        val (d1, s1) = doc.addLayer(bar(80f, 124f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s1.ref), d1)
-        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.Solid())
+        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddRegion(r1.ref, r1.shape.let { (it as LayerShape.Region).firstShape }), d2)
-        doc = d2.updateLayer(r1.id) { it.copy(style = RedactionStyle.SmartFill) }
+        doc = d2.updateLayer(r1.id) { it.copy(shape = it.shape.withStyle(RedactionStyle.SmartFill)) }
         history =
             history.record(HistoryLabel.ChangeStyle(r1.ref, from = RedactionStyle.Solid().kind, to = RedactionStyle.SmartFill.kind), doc)
-        val (d3, s2) = doc.addLayer(bar(102f, 156f), RedactionStyle.Solid())
+        val (d3, s2) = doc.addLayer(bar(102f, 156f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s2.ref), d3)
-        val (d4, s3) = d3.addLayer(bar(124f, 112f), RedactionStyle.Solid())
+        val (d4, s3) = d3.addLayer(bar(124f, 112f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s3.ref), d4)
         // Frame 31 deletes a Stroke 4 that its list never shows being drawn
         val deleted = LayerRef(LayerKind.Stroke, number = 4, name = null)
@@ -170,18 +171,18 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).forEach { shape ->
-            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
-        val (next, region) = doc.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+        val (next, region) = doc.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
     }
 
     /** Frame 15's thumbnail: three bars on the receipt. */
     val restoreDocument: Document by lazy {
         listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).fold(Document(imageSize)) { doc, shape ->
-            doc.addLayer(shape, RedactionStyle.Solid()).first
+            doc.addLayer(shape.withStyle(RedactionStyle.Solid())).first
         }
     }
 
@@ -202,7 +203,7 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f)).forEach { shape ->
-            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
@@ -216,7 +217,7 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f), bar(124f, 112f, height = 17f)).forEach { shape ->
-            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
@@ -350,7 +351,7 @@ object EditorFixtures {
      */
     val fiveLayers: History by lazy {
         var history = bars(12f)
-        val (next, region) = history.document.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+        val (next, region) = history.document.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history = history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
         val layers = history.document.layers
         val doc =
@@ -372,7 +373,7 @@ object EditorFixtures {
                     ),
                 ),
             )
-        val (next, layer) = history.document.addLayer(circle, RedactionStyle.Solid())
+        val (next, layer) = history.document.addLayer(circle.withStyle(RedactionStyle.Solid()))
         history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Ellipse, square = true), next)
     }
 
@@ -380,7 +381,7 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(80f to 124f, 102f to 156f, 124f to 112f, 160f to 124f).forEach { (top, width) ->
-            val (next, layer) = doc.addLayer(bar(top, width, height), RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(bar(top, width, height).withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }

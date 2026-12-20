@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.isHit
@@ -67,7 +68,14 @@ internal fun rememberBrushPaints(
     val style = state.newLayerStyle
     val stand = CensorkaTheme.colors.overlay.inkSoft
     // A whole effect of the preview is large enough not to keep two, and a selected blur or pixelate layer needs its own
-    val wanted = if (dragged?.style?.drawsAnEffect != true) effectInput(images?.redacted, style, brushWidth, state.document) else null
+    val wanted =
+        if (dragged?.shape?.styles?.any { it.drawsAnEffect } !=
+            true
+        ) {
+            effectInput(images?.redacted, style, brushWidth, state.document)
+        } else {
+            null
+        }
     val request = rememberEffectRequest(wanted)
     val generation = request?.generation
     val whole = rememberWholeEffect(request, pixels)
@@ -145,7 +153,7 @@ internal fun rememberLayerPaint(
             shape?.let { quarterOctave(RedactionStrength.referenceSize(it)) }
         }
     }
-    val style = layer?.style
+    val style = layer?.shape?.styles?.first()
     val wanted = style?.let { reference?.let { size -> effectInput(images?.withoutLayer, it, size, document) } }
     val whole =
         rememberWholeEffect(rememberEffectRequest(wanted), pixels)?.takeIf {

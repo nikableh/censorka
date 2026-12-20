@@ -15,7 +15,7 @@ fun testLayer(
     shape: LayerShape,
     hidden: Boolean = false,
     locked: Boolean = false,
-): Layer = Layer(LayerId(id), id.toInt(), shape, RedactionStyle.Solid(), hidden = hidden, locked = locked)
+): Layer = Layer(LayerId(id), id.toInt(), shape, hidden = hidden, locked = locked)
 
 fun stroke(
     vararg points: Point,

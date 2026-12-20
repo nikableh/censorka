@@ -16,6 +16,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -97,7 +98,7 @@ class LiveLayerTest {
                     ),
                 ),
             )
-        val (document, layer) = Document(size).addLayer(shape, style)
+        val (document, layer) = Document(size).addLayer(shape.withStyle(style))
         val editState = CanvasEditState()
         val photo = EditorFixtures.photo().asImageBitmap()
         compose.setContent {

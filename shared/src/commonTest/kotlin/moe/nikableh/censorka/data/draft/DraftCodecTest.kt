@@ -39,7 +39,7 @@ class DraftCodecTest {
 
     @Test
     fun anOlderVersionIsDamaged() {
-        val text = encodedFixture.replace(""""formatVersion":13""", """"formatVersion":12""")
+        val text = encodedFixture.replace(""""formatVersion":14""", """"formatVersion":13""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }
@@ -50,8 +50,8 @@ class DraftCodecTest {
         val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, 15f, square = true)
         val circle = RegionPrimitive.Ellipse(Point(200f, 100f), 40f, 40f, square = true)
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, square), RegionPart(CombineOp.Add, circle)))
-        val (withBar, barLayer) = Document(ImageSize(400, 300)).addLayer(bar, RedactionStyle.Solid())
-        val (document, regionLayer) = withBar.addLayer(region, RedactionStyle.Solid())
+        val (withBar, barLayer) = Document(ImageSize(400, 300)).addLayer(bar)
+        val (document, regionLayer) = withBar.addLayer(region)
         val history =
             History
                 .start(Document(ImageSize(400, 300)))
@@ -71,7 +71,7 @@ class DraftCodecTest {
     @Test
     fun aStrokeWithoutPointsIsRefused() {
         val stroke = LayerShape.Stroke.single(emptyList(), 8f, EndCaps.Round)
-        val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke, RedactionStyle.Solid())
+        val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke)
         val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
         assertFailsWith<FormatException> { DraftCodec.encode(draft) }
         val text = encodedFixture.replaceFirst(""""2":{"points":[[300.0,700.0],[700.0,700.0]]""", """"2":{"points":[]""")
@@ -97,7 +97,7 @@ class DraftCodecTest {
     @Test
     fun aBarOfTwoPathsIsDamaged() {
         val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
-        val (document, layer) = Document(ImageSize(400, 300)).addLayer(bar, RedactionStyle.Solid())
+        val (document, layer) = Document(ImageSize(400, 300)).addLayer(bar)
         val history = History.start(Document(ImageSize(400, 300))).record(HistoryLabel.AddStroke(layer.ref), document)
         val text = DraftCodec.encode(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
         val twoPaths = text.replaceFirst(""""paths":["1"]""", """"paths":["1","1"]""")

@@ -66,7 +66,7 @@ class StrokePathsTest {
 
     @Test
     fun theEndsOfEveryPathAreSnapTargetsButNotTheGap() {
-        val (document, _) = Document(ImageSize(400, 300)).addLayer(twoPaths, RedactionStyle.Solid())
+        val (document, _) = Document(ImageSize(400, 300)).addLayer(twoPaths)
         val targets = snapTargets(document, exclude = null)
         assertEquals(setOf(Point(0f, 0f), Point(100f, 0f), Point(0f, 100f), Point(100f, 100f)), targets.points.toSet())
         // Each path's box gives its own top and bottom, beside the lines through its ends, so nothing marks the gap

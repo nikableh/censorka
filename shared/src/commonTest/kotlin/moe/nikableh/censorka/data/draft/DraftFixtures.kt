@@ -15,6 +15,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -47,8 +48,7 @@ object DraftFixtures {
         Layer(
             id = LayerId(1),
             number = 1,
-            shape = LayerShape.Stroke.single(brushPoints, 24f, EndCaps.Round),
-            style = RedactionStyle.Solid(0x3366CC),
+            shape = (LayerShape.Stroke.single(brushPoints, 24f, EndCaps.Round)).withStyle(RedactionStyle.Solid(0x3366CC)),
         )
     private val stroke1Named = stroke1.copy(name = "Card number")
 
@@ -56,13 +56,25 @@ object DraftFixtures {
         Layer(
             id = LayerId(2),
             number = 2,
-            shape = LayerShape.Stroke.single(listOf(Point(300f, 700f), Point(700f, 700f)), 12f, EndCaps.Flat),
-            style = RedactionStyle.Blur(0.5f),
+            shape =
+                (
+                    LayerShape.Stroke.single(
+                        listOf(Point(300f, 700f), Point(700f, 700f)),
+                        12f,
+                        EndCaps.Flat,
+                    )
+                ).withStyle(RedactionStyle.Blur(0.5f)),
         )
     private val stroke2Locked = stroke2.copy(locked = true)
     private val stroke2Moved =
         stroke2Locked.copy(
-            shape = LayerShape.Stroke.single(listOf(Point(320f, 690f), Point(720f, 690f)), 12f, EndCaps.Flat),
+            shape =
+                LayerShape.Stroke.single(
+                    listOf(Point(320f, 690f), Point(720f, 690f)),
+                    12f,
+                    EndCaps.Flat,
+                    style = RedactionStyle.Blur(0.5f),
+                ),
         )
 
     private val regionShape =
@@ -77,8 +89,14 @@ object DraftFixtures {
         Layer(
             id = LayerId(7),
             number = 3,
-            shape = LayerShape.Stroke.single(listOf(Point(100f, 800f), Point(400f, 800f)), 12f, EndCaps.Round),
-            style = RedactionStyle.Solid(),
+            shape =
+                (
+                    LayerShape.Stroke.single(
+                        listOf(Point(100f, 800f), Point(400f, 800f)),
+                        12f,
+                        EndCaps.Round,
+                    )
+                ).withStyle(RedactionStyle.Solid()),
         )
 
     // A second stroke painted into stroke 3. Its first path, which both revisions hold, is stored once
@@ -88,8 +106,8 @@ object DraftFixtures {
                 strokeOf(listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))), 12f),
         )
 
-    private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape, style = RedactionStyle.Pixelate(0.25f))
-    private val region1Blur = region1.copy(style = RedactionStyle.Blur(0.75f))
+    private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape.withStyle(RedactionStyle.Pixelate(0.25f)))
+    private val region1Blur = region1.copy(shape = region1.shape.withStyle(RedactionStyle.Blur(0.75f)))
     private val region1Faded = region1Blur.copy(previewOpacity = 0.5f)
     private val region4 = region1Faded.copy(id = LayerId(6), number = 4)
 
@@ -107,8 +125,8 @@ object DraftFixtures {
                             ),
                         ),
                     ),
+                    RedactionStyle.SmartFill,
                 ),
-            style = RedactionStyle.SmartFill,
         )
     private val region2Hidden = region2.copy(hidden = true)
 
@@ -119,8 +137,7 @@ object DraftFixtures {
         Layer(
             id = LayerId(5),
             number = 3,
-            shape = polygon(Point(100f, 700f), Point(260f, 700f), Point(260f, 820f), Point(100f, 820f)),
-            style = RedactionStyle.Solid(),
+            shape = (polygon(Point(100f, 700f), Point(260f, 700f), Point(260f, 820f), Point(100f, 820f))).withStyle(RedactionStyle.Solid()),
         )
     private val region3Resized =
         region3.copy(shape = polygon(Point(90f, 690f), Point(270f, 690f), Point(270f, 830f), Point(90f, 830f)))

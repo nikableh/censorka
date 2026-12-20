@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.data.format.ImageSizeDto
 import moe.nikableh.censorka.data.format.ShapeDto
 import moe.nikableh.censorka.data.format.StrokePathDto
-import moe.nikableh.censorka.data.format.StyleDto
 
 /**
  * The draft.json format. These classes are the file and nothing else. A Kotlin rename must never change the format, so
@@ -91,7 +90,6 @@ internal enum class AspectDto {
 internal data class LayerDto(
     @SerialName("number") val number: Int,
     @SerialName("shape") val shape: ShapeDto,
-    @SerialName("style") val style: StyleDto,
     @SerialName("name") val name: String? = null,
     @SerialName("hidden") val hidden: Boolean = false,
     @SerialName("locked") val locked: Boolean = false,

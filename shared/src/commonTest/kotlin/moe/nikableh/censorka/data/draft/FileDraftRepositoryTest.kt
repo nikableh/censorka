@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -171,7 +172,7 @@ class FileDraftRepositoryTest {
     @Test
     fun oneKeyNeverNamesTwoContentsOfALayer() =
         runTest {
-            val a = Layer(LayerId(1), 1, strokeShape(Point(1f, 1f), Point(2f, 2f)), RedactionStyle.Solid())
+            val a = Layer(LayerId(1), 1, strokeShape(Point(1f, 1f), Point(2f, 2f)))
             val b = a.copy(shape = rectangleShape(50f), number = 1)
             val document = Document(size, nextLayerId = 2, nextStrokeNumber = 2)
             // Built by hand, because record alone cannot give id 1 the contents A, then B, then A again in one history.
@@ -209,10 +210,10 @@ class FileDraftRepositoryTest {
     fun aLayerRecordedAgainAfterUndoingItsCreationKeepsItsOwnContent() =
         runTest {
             val opened = Document(size)
-            val (withStroke, _) = opened.addLayer(strokeShape(Point(10f, 10f), Point(90f, 90f)), RedactionStyle.Blur())
+            val (withStroke, _) = opened.addLayer(strokeShape(Point(10f, 10f), Point(90f, 90f)).withStyle(RedactionStyle.Blur()))
             val strokeBranch = History.start(opened).record(HistoryLabel.AddStroke(withStroke.layers[0].ref), withStroke)
             val undone = strokeBranch.undo()
-            val (withRegion, region) = opened.addLayer(rectangleShape(120f), RedactionStyle.SmartFill)
+            val (withRegion, region) = opened.addLayer(rectangleShape(120f).withStyle(RedactionStyle.SmartFill))
             val regionBranch = undone.record(HistoryLabel.AddRegion(region.ref, SelectionShape.Rectangle), withRegion)
             assertEquals(withStroke.layers[0].id, region.id)
             assertNotEquals(withStroke.layers[0], region)
@@ -244,18 +245,18 @@ class FileDraftRepositoryTest {
             val repository = repository()
             assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
             assertTrue(repository.save(DraftFixtures.draft))
-            val (emptyRegion, _) = Document(size).addLayer(LayerShape.Region(emptyList()), RedactionStyle.Solid())
+            val (emptyRegion, _) = Document(size).addLayer(LayerShape.Region(emptyList()))
             assertFalse(repository.save(draftOf(History.start(emptyRegion))))
             val subtractFirst =
                 LayerShape.Region(listOf(RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(5f, 5f), 4f, 4f))))
-            val (subtracting, _) = Document(size).addLayer(subtractFirst, RedactionStyle.Solid())
+            val (subtracting, _) = Document(size).addLayer(subtractFirst)
             assertFalse(repository.save(draftOf(History.start(subtracting))))
-            val (once, layer) = Document(size).addLayer(rectangleShape(10f), RedactionStyle.Solid())
+            val (once, layer) = Document(size).addLayer(rectangleShape(10f))
             assertFalse(repository.save(draftOf(History.start(once.copy(layers = listOf(layer, layer.copy(number = 2)))))))
             assertFalse(repository.save(draftOf(History.start(Document(ImageSize(0, 10))))))
-            val (bad, _) = Document(size).addLayer(strokeShape(Point(Float.NaN, 1f)), RedactionStyle.Solid())
+            val (bad, _) = Document(size).addLayer(strokeShape(Point(Float.NaN, 1f)))
             assertFalse(repository.save(draftOf(History.start(bad))))
-            val (infinite, _) = Document(size).addLayer(rectangleShape(Float.POSITIVE_INFINITY), RedactionStyle.Solid())
+            val (infinite, _) = Document(size).addLayer(rectangleShape(Float.POSITIVE_INFINITY))
             assertFalse(repository.save(draftOf(History.start(infinite))))
             assertFalse(repository.save(draftOf(History.start(Document(size)).record(HistoryLabel.Crop, Document(ImageSize(1, 1))))))
             assertEquals(DraftFixtures.draft, repository.load())
@@ -355,10 +356,10 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 13""", """"formatVersion": 14""")) }
+    fun aNewerFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 14""", """"formatVersion": 15""")) }
 
     @Test
-    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 13,""", "")) }
+    fun aMissingFormatVersionIsDamaged() = runTest { assertDamaged(fixtureWith(""""formatVersion": 14,""", "")) }
 
     @Test
     fun aNanLiteralIsDamaged() = runTest { assertDamaged(fixtureWith(""""straightenDegrees": 2.5""", """"straightenDegrees": NaN""")) }

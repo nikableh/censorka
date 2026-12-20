@@ -17,6 +17,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -314,10 +315,10 @@ class MetadataStripTest {
         var document = Document(size)
         val w = size.width.toFloat()
         val h = size.height.toFloat()
-        document = document.addLayer(rect(w * 0.25f, h * 0.25f, w * 0.2f, h * 0.2f), RedactionStyle.Solid()).first
-        document = document.addLayer(rect(w * 0.75f, h * 0.25f, w * 0.2f, h * 0.2f), RedactionStyle.Blur()).first
-        document = document.addLayer(rect(w * 0.25f, h * 0.75f, w * 0.2f, h * 0.2f), RedactionStyle.SmartFill).first
-        val (withHidden, hidden) = document.addLayer(rect(w * 0.75f, h * 0.75f, w * 0.3f, h * 0.3f), RedactionStyle.Solid())
+        document = document.addLayer(rect(w * 0.25f, h * 0.25f, w * 0.2f, h * 0.2f).withStyle(RedactionStyle.Solid())).first
+        document = document.addLayer(rect(w * 0.75f, h * 0.25f, w * 0.2f, h * 0.2f).withStyle(RedactionStyle.Blur())).first
+        document = document.addLayer(rect(w * 0.25f, h * 0.75f, w * 0.2f, h * 0.2f).withStyle(RedactionStyle.SmartFill)).first
+        val (withHidden, hidden) = document.addLayer(rect(w * 0.75f, h * 0.75f, w * 0.3f, h * 0.3f).withStyle(RedactionStyle.Solid()))
         return withHidden.copy(
             layers =
                 withHidden.layers.map {

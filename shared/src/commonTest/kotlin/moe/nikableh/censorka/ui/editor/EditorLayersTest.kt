@@ -96,7 +96,7 @@ class EditorLayersTest {
         change: (Document) -> Document = { it },
     ): Editor {
         var document = Document(size, transform)
-        for (shape in listOf(wide, bar, small)) document = document.addLayer(shape, RedactionStyle.Solid()).first
+        for (shape in listOf(wide, bar, small)) document = document.addLayer(shape).first
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), History.start(change(document)), hasUnexportedChanges = false))
         drafts.saved.clear()
@@ -513,7 +513,7 @@ class EditorLayersTest {
             advanceUntilIdle()
             assertNull(editor.ready().dialog)
             assertEquals("Card number", editor.layer(two).name)
-            assertEquals(HistoryLabel.Rename(Layer(two, 1, bar, RedactionStyle.Solid()).ref, "Card number"), editor.lastLabel())
+            assertEquals(HistoryLabel.Rename(Layer(two, 1, bar).ref, "Card number"), editor.lastLabel())
 
             editor.viewModel.onLayerRenameClicked(two)
             advanceUntilIdle()

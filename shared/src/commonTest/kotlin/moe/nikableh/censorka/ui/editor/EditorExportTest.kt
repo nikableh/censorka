@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.style
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -60,7 +61,7 @@ class EditorExportTest {
     private fun history(): History {
         var history = History.start(Document(size))
         repeat(3) { i ->
-            val (document, layer) = history.document.addLayer(stroke(10f + i * 40f), RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(stroke(10f + i * 40f))
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val ids = history.document.layers.map { it.id }

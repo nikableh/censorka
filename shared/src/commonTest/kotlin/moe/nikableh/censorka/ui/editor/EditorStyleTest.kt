@@ -26,6 +26,8 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.style
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -74,9 +76,9 @@ class EditorStyleTest {
 
     private fun history(lockedStroke: Boolean = false): History {
         var history = History.start(Document(size))
-        val (withStroke, strokeLayer) = history.document.addLayer(stroke, RedactionStyle.Solid())
+        val (withStroke, strokeLayer) = history.document.addLayer(stroke)
         history = history.record(HistoryLabel.AddStroke(strokeLayer.ref), withStroke)
-        val (withRegion, regionLayer) = history.document.addLayer(region, RedactionStyle.Blur(0.5f))
+        val (withRegion, regionLayer) = history.document.addLayer(region.withStyle(RedactionStyle.Blur(0.5f)))
         history = history.record(HistoryLabel.AddRegion(regionLayer.ref, region.firstShape), withRegion)
         if (lockedStroke) {
             history =
@@ -123,8 +125,7 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             val layer = ready.document.layers.last()
-            assertEquals(LayerShape.Stroke.single(line, 324f, EndCaps.Flat), layer.shape)
-            assertEquals(RedactionStyle.Pixelate(0.2f), layer.style)
+            assertEquals(LayerShape.Stroke.single(line, 324f, EndCaps.Flat, style = RedactionStyle.Pixelate(0.2f)), layer.shape)
             assertEquals(3, ready.history.current)
             assertIs<HistoryLabel.AddStroke>(
                 ready.history.rows
@@ -526,7 +527,7 @@ class EditorStyleTest {
 
             assertNull(editor.ready().styleSheet?.strokeWidth)
             assertEquals(
-                region,
+                region.withStyle(RedactionStyle.Blur(0.5f)),
                 editor
                     .ready()
                     .document

@@ -74,7 +74,7 @@ class EditorRulerTest {
     ): Editor {
         var history = History.start(Document(size, transform))
         if (withBar) {
-            val (document, layer) = history.document.addLayer(bar, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(bar)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val drafts = FakeDraftRepository()

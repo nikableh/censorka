@@ -62,7 +62,7 @@ class EditorViewModelTest {
     private fun twoStrokes(): History {
         var history = History.start(Document(size))
         repeat(2) {
-            val (document, layer) = history.document.addLayer(stroke, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(stroke)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         return history

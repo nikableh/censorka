@@ -12,6 +12,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.platform.AppDispatchers
@@ -87,7 +88,7 @@ class RedactionRendererTest {
     private fun filled(colour: Int) = Pixels(size.width, size.height, IntArray(size.width * size.height) { colour })
 
     private fun document(vararg layers: Pair<LayerShape, RedactionStyle>): Document =
-        layers.fold(Document(size)) { document, (shape, style) -> document.addLayer(shape, style).first }
+        layers.fold(Document(size)) { document, (shape, style) -> document.addLayer(shape.withStyle(style)).first }
 
     /** Box averages [pixels] down by [factor], the way a sampled decode shrinks an image. */
     private fun shrink(
@@ -467,7 +468,7 @@ class RedactionRendererTest {
             assertEquals(reads, reader.reads)
 
             // An edited document renders again, even over the same blur
-            val edited = document.addLayer(rectangle(0f, 0f, 10f, 10f), RedactionStyle.Solid()).first
+            val edited = document.addLayer(rectangle(0f, 0f, 10f, 10f)).first
             assertNotSame(first, renderer().renderArea(edited, sampler, next, first))
             assertTrue(reader.reads > reads)
         }

@@ -13,7 +13,8 @@ enum class LayerKind {
 }
 
 /**
- * One redaction. Geometry is in source image pixels, so it does not depend on the view or on the image transform.
+ * One redaction layer. Geometry is in source image pixels, so it does not depend on the view or on the image transform.
+ * Its look is in its [shape]: each brush stroke and each region keeps the style it was drawn in.
  *
  * A null [name] means the default name, which the app builds from [kind] and [number], like "Stroke 3". [number]
  * counts per kind and is never reused within one image, so deleting Stroke 2 leaves Stroke 3 as it was.
@@ -22,7 +23,6 @@ data class Layer(
     val id: LayerId,
     val number: Int,
     val shape: LayerShape,
-    val style: RedactionStyle,
     val name: String? = null,
     val hidden: Boolean = false,
     val locked: Boolean = false,
@@ -53,7 +53,7 @@ data class LayerRef(
 
 sealed interface LayerShape {
     /**
-     * Brush strokes or one ruler bar, each path one finger's line with its own width and caps. Only a stroke the
+     * Brush strokes or one ruler bar, each path one finger's line with its own width, caps and style. Only a stroke the
      * [ruler] drew is a bar with resize handles, since a brush stroke can come out straight too. A bar has one path of
      * two points.
      */
@@ -78,13 +78,15 @@ sealed interface LayerShape {
                 width: Float,
                 caps: EndCaps,
                 ruler: Boolean = false,
-            ) = Stroke(listOf(StrokePath(points, width, caps)), ruler)
+                style: RedactionStyle = RedactionStyle.Solid(),
+            ) = Stroke(listOf(StrokePath(points, width, caps, style)), ruler)
         }
     }
 
-    /** A region built from primitives in order. The first part is always [CombineOp.Add]. */
+    /** A region built from primitives in order, drawn in one [style]. The first part is always [CombineOp.Add]. */
     data class Region(
         val parts: List<RegionPart>,
+        val style: RedactionStyle = RedactionStyle.Solid(),
     ) : LayerShape {
         /** The shape the user started with, which names the region in history. */
         val firstShape: SelectionShape get() = parts.first().primitive.selectionShape
@@ -96,13 +98,29 @@ sealed interface LayerShape {
 
 /**
  * One finger's line. [width] is in image pixels and [caps] shape its start and end. Flat caps on anything but a bar
- * slide a square along the points, see `sweepsSquare`.
+ * slide a square along the points, see `sweepsSquare`. [style] is the one it was drawn in, and nothing changes it.
  */
 data class StrokePath(
     val points: List<Point>,
     val width: Float,
     val caps: EndCaps,
+    val style: RedactionStyle = RedactionStyle.Solid(),
 )
+
+/** The styles the shape draws in, each once, in the order they first appear. */
+val LayerShape.styles: List<RedactionStyle>
+    get() =
+        when (this) {
+            is LayerShape.Stroke -> paths.map { it.style }.distinct()
+            is LayerShape.Region -> listOf(style)
+        }
+
+/** The same shape with every stroke and region in [style]. */
+fun LayerShape.withStyle(style: RedactionStyle): LayerShape =
+    when (this) {
+        is LayerShape.Stroke -> copy(paths = paths.map { it.copy(style = style) })
+        is LayerShape.Region -> copy(style = style)
+    }
 
 enum class EndCaps {
     Round,

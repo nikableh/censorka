@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.style
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -70,7 +71,7 @@ class EditorSelectionTest {
     ): Editor {
         var history = History.start(Document(size))
         for (shape in layers) {
-            val (document, layer) = history.document.addLayer(shape, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(shape)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val drafts = FakeDraftRepository()
@@ -100,8 +101,7 @@ class EditorSelectionTest {
 
             val ready = editor.ready()
             val layer = ready.document.layers.single()
-            assertEquals(LayerShape.Region(listOf(RegionPart(CombineOp.Add, box))), layer.shape)
-            assertEquals(style, layer.style)
+            assertEquals(LayerShape.Region(listOf(RegionPart(CombineOp.Add, box)), style), layer.shape)
             assertEquals(listOf(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle)), ready.history.rows.map { it.label })
             assertNull(ready.selection.layer, "Only Pointer selects a layer")
             assertEquals(EditorTool.Select, ready.tool, "The next area can be drawn at once")

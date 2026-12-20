@@ -38,6 +38,8 @@ import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.paintTarget
+import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.EditReach
@@ -351,13 +353,13 @@ class EditorViewModel(
                     painting = target.layer.id
                     history.record(
                         HistoryLabel.AddToStroke(target.layer.ref),
-                        history.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps)),
+                        history.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps, style)),
                     )
                 }
 
                 is PaintTarget.Start -> {
-                    val shape = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn)
-                    val (document, layer) = history.document.addLayer(shape, style)
+                    val shape = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
+                    val (document, layer) = history.document.addLayer(shape)
                     if (!ruler.isOn) painting = layer.id
                     history.record(HistoryLabel.AddStroke(layer.ref), document)
                 }
@@ -390,8 +392,8 @@ class EditorViewModel(
                 paintingLayer = id,
                 tool = EditorTool.Brush,
                 ruler = it.ruler.copy(isOn = false).leavingMatch(),
-                newLayerStyle = layer.style,
-                styleMemory = styleMemory().remember(layer.style),
+                newLayerStyle = layer.shape.styles.first(),
+                styleMemory = styleMemory().remember(layer.shape.styles.first()),
             )
         }
     }
@@ -438,7 +440,7 @@ class EditorViewModel(
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
         changeHistory { history ->
-            val (document, layer) = history.document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive))), style)
+            val (document, layer) = history.document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style))
             history.record(HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square), document)
         }
     }
@@ -956,7 +958,9 @@ class EditorViewModel(
                         ?.history
                         ?.document
                         ?.layer(sheet.layerId)
-                        ?.style
+                        ?.shape
+                        ?.styles
+                        ?.first()
                 }
 
                 else -> {
@@ -1035,7 +1039,7 @@ class EditorViewModel(
                     ?.document
                     ?.layer(sheet.layerId)
                     ?.takeUnless { it.locked }
-                    ?.let { it.style to session }
+                    ?.let { it.shape.styles.first() to session }
             }
 
             else -> {
@@ -1052,7 +1056,13 @@ class EditorViewModel(
             if (session == null) {
                 it.copy(newLayerStyle = next, styleMemory = memory.remember(next))
             } else {
-                it.copy(styleSession = session.edit { layer -> layer.copy(style = next) }, styleMemory = memory.remember(next))
+                it.copy(
+                    styleSession =
+                        session.edit { layer ->
+                            layer.copy(shape = layer.shape.withStyle(next))
+                        },
+                    styleMemory = memory.remember(next),
+                )
             }
         }
     }
@@ -1182,7 +1192,7 @@ class EditorViewModel(
                 document.layer(sheet.layerId)?.let {
                     StyleSheetState(
                         target = StyleTarget.Layer(it.id, it.ref),
-                        style = it.style,
+                        style = it.shape.styles.first(),
                         strokeWidth =
                             (it.shape as? LayerShape.Stroke)?.let { stroke ->
                                 StrokeWidth(stroke.widest, strokeWidthScale(document.imageSize))

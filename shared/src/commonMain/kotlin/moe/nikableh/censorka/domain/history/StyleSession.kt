@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.history
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.styles
 
 /**
  * One open Change style sheet on one layer. Edits change [document] but stay out of history, so the whole sheet
@@ -20,6 +21,17 @@ data class StyleSession(
     fun commit(history: History): History {
         val before = start.layer(layerId) ?: return history
         val after = document.layer(layerId) ?: return history
-        return history.record(HistoryLabel.ChangeStyle(before.ref, before.style.kind, after.style.kind), document)
+        return history.record(
+            HistoryLabel.ChangeStyle(
+                before.ref,
+                before.shape.styles
+                    .first()
+                    .kind,
+                after.shape.styles
+                    .first()
+                    .kind,
+            ),
+            document,
+        )
     }
 }

@@ -18,7 +18,7 @@ class DocumentTest {
     private val solid = RedactionStyle.Solid()
     private val empty = Document(ImageSize(100, 80))
 
-    private fun Document.add(shape: LayerShape): Document = addLayer(shape, solid).first
+    private fun Document.add(shape: LayerShape): Document = addLayer(shape).first
 
     private fun Document.ids(): List<LayerId> = layers.map { it.id }
 
@@ -30,7 +30,7 @@ class DocumentTest {
 
     @Test
     fun addLayerReturnsTheLayerItAdded() {
-        val (document, layer) = empty.addLayer(stroke, solid)
+        val (document, layer) = empty.addLayer(stroke.withStyle(solid))
         assertEquals(layer, document.layers.single())
         assertEquals(layer, document.layer(layer.id))
     }
@@ -68,13 +68,13 @@ class DocumentTest {
     @Test
     fun undoOfAnAddPutsTheCountersBack() {
         val opened = empty.add(stroke)
-        val (added, layer) = opened.addLayer(stroke, solid)
+        val (added, layer) = opened.addLayer(stroke.withStyle(solid))
         val history = History.start(opened).record(HistoryLabel.AddStroke(layer.ref), added).undo()
         assertEquals(opened, history.document)
         assertEquals(
             2,
             history.document
-                .addLayer(stroke, solid)
+                .addLayer(stroke.withStyle(solid))
                 .second.number,
         )
     }
@@ -110,12 +110,11 @@ class DocumentTest {
     @Test
     fun duplicateKeepsShapeAndStyleButClearsTheName() {
         val blur = RedactionStyle.Blur(0.5f)
-        val added = empty.addLayer(stroke, blur).first
+        val added = empty.addLayer(stroke.withStyle(blur)).first
         val source = added.layers.single().id
         val named = added.updateLayer(source) { it.copy(name = "Face", hidden = true) }
         val (_, copy) = named.duplicate(source)!!
-        assertEquals(stroke, copy.shape)
-        assertEquals(blur, copy.style)
+        assertEquals(stroke.withStyle(blur), copy.shape)
         assertTrue(copy.hidden)
         assertNull(copy.name)
     }

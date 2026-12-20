@@ -75,6 +75,7 @@ internal sealed interface ShapeDto {
     @SerialName("region")
     data class Region(
         @SerialName("parts") val parts: List<RegionPartDto>,
+        @SerialName("style") val style: StyleDto,
     ) : ShapeDto
 }
 
@@ -85,6 +86,7 @@ internal data class StrokePathDto(
     @SerialName("points") val points: List<PointDto>,
     @SerialName("width") val width: Float,
     @SerialName("caps") val caps: CapsDto,
+    @SerialName("style") val style: StyleDto,
 )
 
 @Serializable
@@ -215,6 +217,7 @@ internal fun StrokePath.toDto(): StrokePathDto {
                 EndCaps.Round -> CapsDto.Round
                 EndCaps.Flat -> CapsDto.Flat
             },
+        style = style.toDto(),
     )
 }
 
@@ -228,6 +231,7 @@ internal fun StrokePathDto.toDomain(): StrokePath {
                 CapsDto.Round -> EndCaps.Round
                 CapsDto.Flat -> EndCaps.Flat
             },
+        style = style.toDomain(),
     )
 }
 
@@ -254,7 +258,7 @@ internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
 
         is LayerShape.Region -> {
             checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOp.Add })
-            ShapeDto.Region(parts.map { it.toDto() })
+            ShapeDto.Region(parts.map { it.toDto() }, style.toDto())
         }
     }
 
@@ -268,7 +272,7 @@ internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
 
         is ShapeDto.Region -> {
             checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOpDto.Add })
-            LayerShape.Region(parts.map { it.toDomain() })
+            LayerShape.Region(parts.map { it.toDomain() }, style.toDomain())
         }
     }
 

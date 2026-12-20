@@ -9,7 +9,7 @@ import kotlin.test.assertIs
 class PaintTargetTest {
     private val path = listOf(Point(10f, 10f), Point(200f, 10f))
     private val style = RedactionStyle.Solid()
-    private val opened = Document(ImageSize(400, 300)).addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round), style)
+    private val opened = Document(ImageSize(400, 300)).addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round).withStyle(style))
     private val document = opened.first
     private val open = opened.second.id
 
@@ -49,20 +49,25 @@ class PaintTargetTest {
     @Test
     fun layersAboveTheOpenLayerLeaveItOpen() {
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
-        val covered = document.addLayer(region, style).first
+        val covered = document.addLayer(region.withStyle(style)).first
         assertEquals(PaintTarget.Join(covered.layer(open)!!), covered.target())
     }
 
     @Test
     fun aBarIsNeverJoined() {
-        val (withBar, bar) = Document(ImageSize(400, 300)).addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round, ruler = true), style)
+        val (withBar, bar) =
+            Document(
+                ImageSize(400, 300),
+            ).addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round, ruler = true).withStyle(style))
         assertIs<PaintTarget.Start>(withBar.target(layer = bar.id))
     }
 
     @Test
     fun addPathPutsThePathLastAndLeavesOtherLayers() {
         val (both, region) =
-            document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(0f, 0f), 5f, 5f)))), style)
+            document.addLayer(
+                LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(0f, 0f), 5f, 5f)))).withStyle(style),
+            )
         val next = StrokePath(listOf(Point(10f, 50f), Point(200f, 50f)), 12f, EndCaps.Flat)
         val added = both.addPath(open, next).addPath(region.id, next)
         assertEquals(listOf(StrokePath(path, 24f, EndCaps.Round), next), (added.layer(open)!!.shape as LayerShape.Stroke).paths)

@@ -4,6 +4,7 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
@@ -23,10 +24,10 @@ internal class DrawSteps(
 
     /**
      * [visible] layers, bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
-     * pixelate strength". A blur or pixelate stroke layer whose paths differ in width counts as one layer per width, so
-     * each takes the strength of its own width. A solid or smart fill layer is a step of its own. Blur layers that
-     * overlap or touch form one step, a group, and so do pixelate layers, which draws at its top member's place. A
-     * layer of another style ends every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the
+     * pixelate strength". A stroke layer counts as one layer per run of strokes in one style, and a blur or pixelate run
+     * whose paths differ in width as one per width, so each takes the strength of its own width. A solid or smart fill
+     * layer is a step of its own. Blur layers that overlap or touch form one step, a group, and so do pixelate layers,
+     * which draws at its top member's place. A layer of another style ends every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the
      * preview, the export and a region read group alike.
      */
     fun of(
@@ -88,7 +89,29 @@ internal data class Paint(
     val previewOpacity: Float,
 )
 
-private fun Layer.paints(): List<Paint> = Paint(id, shape, style, previewOpacity).byWidth()
+/**
+ * A region is one paint. A stroke layer is one paint per run of strokes in one style, in drawing order, so a solid stroke
+ * drawn after a blur one stays on top of it.
+ */
+private fun Layer.paints(): List<Paint> =
+    when (val shape = shape) {
+        is LayerShape.Region -> {
+            listOf(Paint(id, shape, shape.style, previewOpacity))
+        }
+
+        is LayerShape.Stroke -> {
+            shape.styleRuns().flatMap { run -> Paint(id, shape.copy(paths = run), run.first().style, previewOpacity).byWidth() }
+        }
+    }
+
+private fun LayerShape.Stroke.styleRuns(): List<List<StrokePath>> {
+    val runs = mutableListOf<MutableList<StrokePath>>()
+    for (path in paths) {
+        val last = runs.lastOrNull()
+        if (last != null && last.last().style == path.style) last += path else runs += mutableListOf(path)
+    }
+    return runs
+}
 
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke

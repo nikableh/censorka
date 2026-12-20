@@ -72,7 +72,7 @@ class ExportViewModelTest {
         var history = History.start(Document(ImageSize(400, 300)))
         repeat(3) { i ->
             val shape = LayerShape.Stroke.single(listOf(Point(10f, 20f + i * 40), Point(200f, 20f + i * 40)), 12f, EndCaps.Round)
-            val (document, layer) = history.document.addLayer(shape, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(shape)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val layers = history.document.layers

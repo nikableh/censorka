@@ -33,6 +33,7 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.domain.history.History
@@ -238,7 +239,7 @@ class ScreenshotTest(
                     styleSheet =
                         StyleSheetState(
                             StyleTarget.Layer(layer.id, layer.ref),
-                            layer.style,
+                            layer.shape.styles.first(),
                             strokeWidth =
                                 StrokeWidth(
                                     (layer.shape as LayerShape.Stroke).widest,

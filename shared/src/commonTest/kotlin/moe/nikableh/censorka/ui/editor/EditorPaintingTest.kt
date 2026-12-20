@@ -25,6 +25,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -254,7 +255,7 @@ class EditorPaintingTest {
     fun openingARowTakesItsStyleSoTheNextStrokeJoins() =
         runTest(dispatcher) {
             val stroke = LayerShape.Stroke.single(first, 24f, EndCaps.Round)
-            val (document, layer) = Document(size).addLayer(stroke, RedactionStyle.Blur(0.3f))
+            val (document, layer) = Document(size).addLayer(stroke.withStyle(RedactionStyle.Blur(0.3f)))
             val editor = editor(History.start(Document(size)).record(HistoryLabel.AddStroke(layer.ref), document))
 
             editor.viewModel.onLayerRowClicked(layer.id)
@@ -269,8 +270,8 @@ class EditorPaintingTest {
     fun aHiddenOrLockedStrokeRowSaysWhyAndStaysClosed() =
         runTest(dispatcher) {
             val stroke = LayerShape.Stroke.single(first, 24f, EndCaps.Round)
-            val (one, hidden) = Document(size).addLayer(stroke, RedactionStyle.Solid())
-            val (two, locked) = one.addLayer(stroke, RedactionStyle.Solid())
+            val (one, hidden) = Document(size).addLayer(stroke)
+            val (two, locked) = one.addLayer(stroke)
             val document = two.updateLayer(hidden.id) { it.copy(hidden = true) }.updateLayer(locked.id) { it.copy(locked = true) }
             val editor = editor(History.start(Document(size)).record(HistoryLabel.AddStroke(locked.ref), document))
 
@@ -330,7 +331,7 @@ class EditorPaintingTest {
     fun aRegionRowTapSelectsItForThePointer() =
         runTest(dispatcher) {
             val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
-            val (document, layer) = Document(size).addLayer(region, RedactionStyle.Solid())
+            val (document, layer) = Document(size).addLayer(region)
             val editor = editor(History.start(Document(size)).record(HistoryLabel.AddRegion(layer.ref, region.firstShape), document))
 
             editor.viewModel.onLayerRowClicked(layer.id)
@@ -351,7 +352,7 @@ class EditorPaintingTest {
     fun aRestoredDraftStartsWithNothingOpen() =
         runTest(dispatcher) {
             val stroke = LayerShape.Stroke.single(first, 64.8f, EndCaps.Round)
-            val (document, layer) = Document(size).addLayer(stroke, RedactionStyle.Solid())
+            val (document, layer) = Document(size).addLayer(stroke)
             val editor = editor(History.start(Document(size)).record(HistoryLabel.AddStroke(layer.ref), document))
             assertNull(editor.openLayer())
 
@@ -363,7 +364,7 @@ class EditorPaintingTest {
     fun aRegionLayerIsNeverPaintedInto() =
         runTest(dispatcher) {
             val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(0f, 0f), 10f, 10f))))
-            val (document, layer) = Document(size).addLayer(region, RedactionStyle.Solid())
+            val (document, layer) = Document(size).addLayer(region)
             val editor = editor(History.start(Document(size)).record(HistoryLabel.AddRegion(layer.ref, region.firstShape), document))
             draw(editor, first, second)
 

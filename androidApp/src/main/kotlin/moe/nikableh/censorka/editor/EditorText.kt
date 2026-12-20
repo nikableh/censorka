@@ -17,6 +17,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.label
+import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.ui.editor.EditorLoadFailure
 import moe.nikableh.censorka.ui.editor.HistoryRow
@@ -76,8 +77,8 @@ fun SelectionShape.text(square: Boolean = false): String =
 @Composable
 fun Layer.detail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
-        is LayerShape.Region -> listOf(shape.firstShape.text(shape.firstSquare), style.kind.text())
+        is LayerShape.Stroke -> listOf(shape.styles.first().text(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
+        is LayerShape.Region -> listOf(shape.firstShape.text(shape.firstSquare), shape.style.kind.text())
     }.joinToString(", ").capitalized()
 
 /**
@@ -116,8 +117,19 @@ fun Layer.rowDetail(): String =
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
-        is LayerShape.Region -> listOf(style.kind.text())
+        is LayerShape.Stroke -> {
+            listOf(
+                shape.styles
+                    .first()
+                    .kind
+                    .text(),
+                stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
+            )
+        }
+
+        is LayerShape.Region -> {
+            listOf(shape.style.kind.text())
+        }
     }.joinToString(", ").capitalized()
 
 @Composable

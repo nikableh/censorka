@@ -26,7 +26,8 @@ fun Document.paintTarget(
 ): PaintTarget {
     val layer = open?.let(::layer)
     val stroke = layer?.shape as? LayerShape.Stroke
-    val joins = !ruler && layer != null && stroke != null && !stroke.ruler && !layer.hidden && !layer.locked && layer.style == style
+    val joins =
+        !ruler && layer != null && stroke != null && !stroke.ruler && !layer.hidden && !layer.locked && stroke.styles == listOf(style)
     return if (joins) PaintTarget.Join(layer) else PaintTarget.Start(nextStrokeNumber)
 }
 

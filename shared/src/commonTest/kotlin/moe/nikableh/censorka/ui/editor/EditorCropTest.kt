@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -71,8 +72,8 @@ class EditorCropTest {
 
     private suspend fun TestScope.editor(transform: ImageTransform = ImageTransform()): Editor {
         var document = Document(size, transform)
-        document = document.addLayer(bar, RedactionStyle.Solid()).first
-        document = document.addLayer(box, RedactionStyle.Blur()).first
+        document = document.addLayer(bar).first
+        document = document.addLayer(box.withStyle(RedactionStyle.Blur())).first
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
         val viewModel =

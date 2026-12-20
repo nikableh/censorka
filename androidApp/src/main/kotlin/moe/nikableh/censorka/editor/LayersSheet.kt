@@ -73,6 +73,7 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.shownBounds
@@ -509,7 +510,7 @@ private fun affine(map: (Float, Float) -> Offset): Matrix {
 
 @Composable
 private fun Layer.thumbnailColour(): Color =
-    when (val style = style) {
+    when (val style = shape.styles.first()) {
         is RedactionStyle.Solid -> Color(OPAQUE or style.rgb)
         else -> CensorkaTheme.colors.overlay.inkSoft
     }
