@@ -3,9 +3,7 @@ package moe.nikableh.censorka
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.content.ContentResolver
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.animation.LinearInterpolator
 import android.window.SplashScreenView
@@ -18,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.CensorkaNavigation
+import moe.nikableh.censorka.shell.OutsideRequest
+import moe.nikableh.censorka.shell.outsideRequest
 import moe.nikableh.censorka.shell.setThemedContent
 import moe.nikableh.censorka.theme.SplashMotion
 import moe.nikableh.censorka.ui.shell.ShellViewModel
@@ -39,23 +39,24 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * A shared image waiting for the start screen to take it. Cleared once taken, so it imports only once. Saved with
-     * the activity, since an editor whose draft cannot be deleted keeps it waiting.
+     * A request from another app waiting for the start screen to take it. Cleared once taken, so it runs only once.
+     * Saved with the activity, since an editor whose draft cannot be deleted keeps it waiting.
      */
-    private val sharedImage = MutableStateFlow<String?>(null)
+    private val outsideRequest = MutableStateFlow<OutsideRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         letSplashAnimationFinish()
         // A recreated activity still holds the launching intent, and importing it again would replace the draft. A
-        // share still waiting for the editor to close comes back from the saved state instead
-        if (savedInstanceState == null) takeSharedImage(intent) else sharedImage.value = savedInstanceState.getString(SHARED_IMAGE)
+        // request still waiting for the editor to close comes back from the saved state instead
+        outsideRequest.value =
+            if (savedInstanceState == null) intent.outsideRequest() else OutsideRequest.decode(savedInstanceState.getString(OUTSIDE_REQUEST))
         setThemedContent(shell.uiState, viewModelFactory) {
-            val shared by sharedImage.collectAsStateWithLifecycle()
+            val request by outsideRequest.collectAsStateWithLifecycle()
             CensorkaNavigation(
-                sharedImage = shared,
-                onSharedImageTake = { sharedImage.value = null },
+                outsideRequest = request,
+                onOutsideRequestTake = { outsideRequest.value = null },
                 previewRendering = previewRendering,
             )
         }
@@ -63,33 +64,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(SHARED_IMAGE, sharedImage.value)
+        outState.putString(OUTSIDE_REQUEST, outsideRequest.value?.encode())
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        takeSharedImage(intent)
-    }
-
-    /** A share, or another app asking Censorka to edit an image. Censorka never writes back to an edited image. */
-    private fun takeSharedImage(intent: Intent?) {
-        if (intent == null) return
-        // Recents relaunches a killed task with its first intent, and a share taken back then would replace the draft
-        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val uri =
-            when (intent.action) {
-                Intent.ACTION_SEND ->
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                        ?: intent.clipData
-                            ?.takeIf { it.itemCount > 0 }
-                            ?.getItemAt(0)
-                            ?.uri
-
-                Intent.ACTION_EDIT -> intent.data
-                else -> return
-            }
-        // Only content URIs: a file URI from another app could point into this app's own storage
-        if (uri?.scheme == ContentResolver.SCHEME_CONTENT) sharedImage.value = uri.toString()
+        intent.outsideRequest()?.let { outsideRequest.value = it }
     }
 
     // The system hands the splash over at the app's first frame, which can come before the 860 ms icon animation ends,
@@ -131,4 +111,4 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val SHARED_IMAGE = "sharedImage"
+private const val OUTSIDE_REQUEST = "outsideRequest"

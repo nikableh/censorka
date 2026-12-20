@@ -27,14 +27,15 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
+import moe.nikableh.censorka.shell.OutsideRequest
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartViewModel
 
 @Composable
 fun StartRoute(
-    sharedImage: String?,
-    onSharedImageTake: () -> Unit,
+    outsideRequest: OutsideRequest?,
+    onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
     onAboutClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -45,16 +46,17 @@ fun StartRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its sheet
-    val passesThrough = remember { sharedImage != null }
+    val passesThrough = remember { outsideRequest != null }
     ReportDrawnWhen { !passesThrough || state.waitingShare != null }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
-    val currentOnSharedImageTaken by rememberUpdatedState(onSharedImageTake)
-    LaunchedEffect(sharedImage) {
-        if (sharedImage != null) {
-            viewModel.onImageShared(sharedImage)
-            currentOnSharedImageTaken()
+    val currentOnOutsideRequestTake by rememberUpdatedState(onOutsideRequestTake)
+    LaunchedEffect(outsideRequest) {
+        when (outsideRequest) {
+            null -> return@LaunchedEffect
+            is OutsideRequest.Image -> viewModel.onImageShared(outsideRequest.uri)
         }
+        currentOnOutsideRequestTake()
     }
     LaunchedEffect(inView) {
         if (inView) viewModel.onShown()
