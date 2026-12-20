@@ -43,12 +43,15 @@ class StartViewModel(
     private val clipboardHasImage = MutableStateFlow(false)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
     private val opening = MutableStateFlow(Opening.Idle)
+
+    // The draft of an image opened from here is the editor's, so its card waits until this screen is shown again
+    private val openedDraftHidden = MutableStateFlow(false)
     private val crashShare = MutableStateFlow<String?>(null)
     private var startChecked = false
 
     val uiState: StateFlow<StartUiState> =
         combine(
-            combine(clipboardHasImage, draftCard(), ::Pair),
+            combine(clipboardHasImage, draftCard(), openedDraftHidden) { hasImage, card, hidden -> hasImage to card.takeUnless { hidden } },
             userMessage,
             opening,
             crashReports.latest,
@@ -77,6 +80,7 @@ class StartViewModel(
             return
         }
         opening.value = Opening.Running
+        openedDraftHidden.value = true
         viewModelScope.launch {
             when (val result = opener.open(uri)) {
                 OpenResult.Opened -> {
@@ -85,6 +89,7 @@ class StartViewModel(
 
                 is OpenResult.Failed -> {
                     opening.value = Opening.Idle
+                    openedDraftHidden.value = false
                     userMessage.value = UserMessage(result.reason.toMessageKey(), kind = MessageKind.Sticky)
                 }
             }
@@ -117,6 +122,14 @@ class StartViewModel(
 
     fun onEditorOpened() {
         if (opening.value == Opening.Done) opening.value = Opening.Idle
+    }
+
+    /**
+     * The screen comes into view: when it first shows, on back, and as soon as a back gesture starts to uncover it. The
+     * card of an image opened from here shows only from then on, so it never flashes while the editor opens over it.
+     */
+    fun onShown() {
+        if (opening.value == Opening.Idle) openedDraftHidden.value = false
     }
 
     fun onClipboardChanged(hasImage: Boolean) {

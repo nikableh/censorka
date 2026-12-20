@@ -36,6 +36,7 @@ fun StartRoute(
     onAboutClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onOpenEditor: () -> Unit,
+    inView: Boolean,
     viewModel: StartViewModel = metroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -51,6 +52,9 @@ fun StartRoute(
             viewModel.onImageShared(sharedImage)
             currentOnSharedImageTaken()
         }
+    }
+    LaunchedEffect(inView) {
+        if (inView) viewModel.onShown()
     }
     val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
     LaunchedEffect(state.openEditor) {
