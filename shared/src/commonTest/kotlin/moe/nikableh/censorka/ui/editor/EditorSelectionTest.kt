@@ -95,7 +95,7 @@ class EditorSelectionTest {
     }
 
     @Test
-    fun aDrawnAreaBecomesOneRegionLayerInTheNewLayerStyleAsOneStep() =
+    fun aDrawnAreaBecomesOneSelectedRegionLayerInTheNewLayerStyleAsOneStep() =
         runTest(dispatcher) {
             val style = RedactionStyle.Pixelate(0.5f)
             val editor = editor(settings = Settings(defaultStyle = style))
@@ -107,8 +107,8 @@ class EditorSelectionTest {
             assertEquals(LayerShape.Region(listOf(RegionPart(CombineOp.Add, box))), layer.shape)
             assertEquals(style, layer.style)
             assertEquals(listOf(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle)), ready.history.rows.map { it.label })
-            assertNull(ready.selection.layer, "Only Pointer selects a layer")
-            assertEquals(EditorTool.Select, ready.tool, "The next area can be drawn at once")
+            assertEquals(layer.id, ready.selection.layer?.id)
+            assertEquals(EditorTool.Pointer, ready.tool)
             assertTrue(ready.hasUnexportedChanges)
 
             editor.viewModel.onUndoClicked()
@@ -171,6 +171,7 @@ class EditorSelectionTest {
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onRegionDrawn(box)
+            editor.viewModel.onToolSelected(EditorTool.Select)
             editor.viewModel.onRegionDrawn(hole)
             advanceUntilIdle()
             assertEquals(
@@ -258,7 +259,7 @@ class EditorSelectionTest {
         }
 
     @Test
-    fun pickingSelectDropsTheSelectedLayerAndAnAreaSelectsNone() =
+    fun pickingSelectDropsTheSelectedLayerAndAnAreaSelectsItsOwn() =
         runTest(dispatcher) {
             val editor = editor(layers = listOf(LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(500f, 500f, 600f, 600f))))))
             editor.viewModel.onToolSelected(EditorTool.Pointer)
@@ -267,10 +268,20 @@ class EditorSelectionTest {
             assertNotNull(editor.selection().layer)
 
             editor.viewModel.onToolSelected(EditorTool.Select)
-            editor.viewModel.onRegionDrawn(box)
             advanceUntilIdle()
             assertNull(editor.selection().layer)
+
+            editor.viewModel.onRegionDrawn(box)
+            advanceUntilIdle()
             assertEquals(2, editor.ready().layerCount)
+            assertEquals(
+                editor
+                    .ready()
+                    .document.layers
+                    .last()
+                    .id,
+                editor.selection().layer?.id,
+            )
         }
 
     @Test

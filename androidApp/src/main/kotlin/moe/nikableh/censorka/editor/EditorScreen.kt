@@ -660,10 +660,10 @@ private fun ReadyCanvas(
             brushSwatch(box, output)
         }
     // Blur and pixelate measure an area by its shorter side, as the renderer does, so the live area matches it on lift
-    val drawnArea = editState.shownArea ?: editState.committedArea?.area
+    // The committed area stays drawn after the pointer is picked, until its preview lands
+    val drawnArea = editState.shownArea?.takeIf { tool == CanvasTool.Select } ?: editState.committedArea?.area
     val effectWidth =
         drawnArea
-            ?.takeIf { tool == CanvasTool.Select }
             ?.let { RedactionStrength.referenceSize(LayerShape.Region(listOf(RegionPart(CombineOp.Add, it)))) }
             ?.takeIf { it > 0f } ?: brushWidth
     val dragged = images.draggedLayer(document, state.selection.layer?.id)

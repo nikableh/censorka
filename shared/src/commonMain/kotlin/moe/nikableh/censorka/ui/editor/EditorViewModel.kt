@@ -428,7 +428,7 @@ class EditorViewModel(
 
     /**
      * An area drag, or a closed polygon, ended. The primitive is in source image pixels and becomes one region layer
-     * in the new layer style, as one step. The new layer is not selected, since only Pointer selects. A primitive with
+     * in the new layer style, as one step, and the new layer is selected, which picks the pointer. A primitive with
      * no area, like a drag that never moved, adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
      * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
      */
@@ -436,10 +436,13 @@ class EditorViewModel(
         if (!canEdit() || !primitive.hasArea()) return
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
+        var added: LayerId? = null
         changeHistory { history ->
             val (document, layer) = history.document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive))), style)
+            added = layer.id
             history.record(HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square), document)
         }
+        added?.let(::selectLayer)
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
