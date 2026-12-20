@@ -32,6 +32,9 @@ enum class UnavailableReason {
     /** Move, resize, restyle or delete on a locked layer. */
     LayerLocked,
 
+    /** Painting into a hidden layer from its row. */
+    LayerHidden,
+
     /** The ruler angle field does not hold a whole number from 0 to 359. */
     RulerAngleInvalid,
 

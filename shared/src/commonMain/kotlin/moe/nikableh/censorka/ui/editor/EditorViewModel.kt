@@ -346,7 +346,7 @@ class EditorViewModel(
         val width = brush.imageWidth(ready.document.imageSize)
         var painting: LayerId? = null
         changeHistory { history ->
-            when (val target = history.document.paintTarget(controls.value.paintingLayer, width, brush.caps, style, ruler.isOn)) {
+            when (val target = history.document.paintTarget(controls.value.paintingLayer, style, ruler.isOn)) {
                 is PaintTarget.Join -> {
                     painting = target.layer.id
                     history.record(
@@ -369,6 +369,30 @@ class EditorViewModel(
     /** Closes the open layer, so the next brush stroke starts a new one. With none open it changes nothing. */
     fun onNewLayerClicked() {
         controls.update { it.copy(paintingLayer = null) }
+    }
+
+    /**
+     * A tap on a layer's row. A brush stroke layer opens for the brush, which is picked, and the new layer style takes
+     * the layer's style so the next stroke joins it. A region or a bar is selected for the pointer instead, as
+     * [LayerRow.open] says. A hidden or locked stroke layer is refused.
+     */
+    fun onLayerRowClicked(id: LayerId) {
+        val layer = openDraft()?.history?.document?.layer(id) ?: return
+        val stroke = layer.shape as? LayerShape.Stroke
+        if (stroke == null || stroke.ruler) {
+            selectLayer(id)
+            return
+        }
+        if (!canEdit() || layer.hidden || layer.locked) return
+        selectLayer(null)
+        controls.update {
+            it.copy(
+                paintingLayer = id,
+                tool = EditorTool.Brush,
+                newLayerStyle = layer.style,
+                styleMemory = styleMemory().remember(layer.style),
+            )
+        }
     }
 
     /**
@@ -1059,15 +1083,7 @@ class EditorViewModel(
         // A Change style sheet whose layer went away with an undo has nothing left to show
         val sheet = controls.sheet.takeUnless { it is EditorSheet.LayerStyle && document.layer(it.layerId) == null }
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
-        val target =
-            document.paintTarget(
-                controls.paintingLayer,
-                brush.imageWidth(document.imageSize),
-                brush.caps,
-                newLayerStyle,
-                controls.ruler.isOn,
-            )
-        val painting = (target as? PaintTarget.Join)?.layer
+        val painting = (document.paintTarget(controls.paintingLayer, newLayerStyle, controls.ruler.isOn) as? PaintTarget.Join)?.layer
         return EditorUiState.Ready(
             document = document,
             sourcePath = drafts.sourcePath,
@@ -1076,18 +1092,19 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
-            painting =
-                PaintingState(
-                    layer = painting,
-                    nextNumber = document.nextStrokeNumber,
-                    newLayer = if (painting == null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
-                ),
+            newLayer = if (painting == null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
             selection = controls.selection(document),
             layersPanel =
                 LayersPanelState(
                     rows =
                         layers.asReversed().map {
-                            LayerRow(it, changeStyle = it.lockable(), delete = it.lockable(), painting = it.id == painting?.id)
+                            LayerRow(
+                                it,
+                                changeStyle = it.lockable(),
+                                delete = it.lockable(),
+                                painting = it.id == painting?.id,
+                                open = it.openable(),
+                            )
                         },
                     checked = checked,
                     deleteChecked =
@@ -1294,6 +1311,16 @@ private fun LayerShape.isKeepable(): Boolean =
     }
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
+
+/** A brush stroke layer opens unless hidden or locked. A region or a bar is selected, which nothing refuses. */
+private fun Layer.openable(): Availability {
+    val stroke = shape as? LayerShape.Stroke
+    return when {
+        stroke == null || stroke.ruler -> Availability.Available
+        hidden -> unavailable(UnavailableReason.LayerHidden)
+        else -> lockable()
+    }
+}
 
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 

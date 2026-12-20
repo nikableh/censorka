@@ -64,7 +64,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -77,12 +76,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
@@ -98,7 +92,6 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorTool
-import moe.nikableh.censorka.ui.editor.PaintingState
 import moe.nikableh.censorka.ui.text
 
 /** `elevation.level1`, which the dark theme leaves out. */
@@ -410,70 +403,6 @@ private fun NewLayerChip(
         }
     }
 }
-
-/**
- * Says where the next brush stroke goes: "Adding to Stroke 2, 3 strokes" while a layer is open, or "Next stroke starts
- * Stroke 3". The layer's name is bold. It only reads, so touches pass to the canvas around it. `components.paintingPill`.
- */
-@Composable
-fun PaintingPill(
-    painting: PaintingState,
-    modifier: Modifier = Modifier,
-) {
-    val layer = painting.layer
-    val name = layer?.ref?.displayName() ?: stringResource(R.string.layer_stroke, painting.nextNumber)
-    // The name goes in as a private-use mark, so the bold lands where the translation put it even when the same
-    // letters appear earlier in the sentence
-    val template =
-        if (layer != null) {
-            pluralStringResource(R.plurals.painting_adding, painting.strokeCount, NAME_MARK, painting.strokeCount)
-        } else {
-            stringResource(R.string.painting_next, NAME_MARK)
-        }
-    val bold =
-        MaterialTheme.typography.labelLargeEmphasized
-            .toSpanStyle()
-            .copy(color = MaterialTheme.colorScheme.onSurface)
-    val shown = withBoldName(template, name, bold)
-    Row(
-        modifier =
-            modifier
-                .height(Sizes.pill)
-                .background(CensorkaTheme.colors.floatingSurface, CircleShape)
-                .padding(horizontal = Spacing.s14)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-    ) {
-        Box(Modifier.size(ComponentSizes.radioDot).background(MaterialTheme.colorScheme.primary, CircleShape))
-        Text(
-            text = shown,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-private const val NAME_MARK = "\uE000"
-
-/** [template] with [NAME_MARK] replaced by [name] in [bold]. */
-internal fun withBoldName(
-    template: String,
-    name: String,
-    bold: SpanStyle,
-): AnnotatedString =
-    buildAnnotatedString {
-        val at = template.indexOf(NAME_MARK)
-        if (at < 0) {
-            append(template)
-            return@buildAnnotatedString
-        }
-        append(template, 0, at)
-        withStyle(bold) { append(name) }
-        append(template, at + NAME_MARK.length, template.length)
-    }
 
 /** Snap to layers for the open image, the magnet and its label, a toggle that takes the chip's selected look while on. */
 @Composable

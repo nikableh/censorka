@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,9 +90,11 @@ import moe.nikableh.censorka.ui.text
 import kotlin.math.abs
 
 /**
- * Frame 11: every layer top first, then the original image. A row tap checks it for Delete, the handle drags it to a
- * new place and More opens frame 20's menu. New layer in the header closes the brush's open layer, the one marked
- * Painting. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
+ * Frame 11: every layer top first, then the original image. A row tap opens a brush stroke layer for the brush, marked
+ * Painting, or selects a region or a bar. A long press, or Select in frame 20's menu, checks the row for Delete, and
+ * while any row is checked a tap checks or unchecks. The handle drags a row to a new place and More opens the menu.
+ * New layer in the header closes the open layer. [snackbar] shows in the sheet, so a message shows while the sheet
+ * stays open.
  */
 @Composable
 fun LayersSheet(
@@ -115,6 +118,7 @@ fun LayersSheet(
         var dragging by remember { mutableStateOf<Int?>(null) }
         var dragOffset by remember { mutableFloatStateOf(0f) }
         val rows = panel.rows
+        val checking = panel.checked.isNotEmpty()
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
             val rowHeights = rows.map { heights[it.layer.id]?.toFloat() ?: fallbackHeight }
             rows.forEachIndexed { index, row ->
@@ -132,6 +136,7 @@ fun LayersSheet(
                 LayerPanelRow(
                     row = row,
                     checked = row.layer.id in panel.checked,
+                    checking = checking,
                     document = document,
                     original = original,
                     actions = actions,
@@ -231,6 +236,7 @@ private fun PaintingTag() {
 private fun LayerPanelRow(
     row: LayerRow,
     checked: Boolean,
+    checking: Boolean,
     document: Document,
     original: ImageBitmap?,
     actions: LayerActions,
@@ -246,134 +252,151 @@ private fun LayerPanelRow(
     val muted = CensorkaTheme.colors.onSurfaceMuted
     val iconTint = if (layer.hidden) muted else content
     val trailingTint = if (checked) content else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = Sizes.row)
-                .clip(MaterialTheme.shapes.large)
-                .background(if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                .then(
-                    if (row.painting) {
-                        Modifier.border(
-                            Strokes.regular,
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.shapes.large,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ).clickable(role = Role.Checkbox, onClick = { actions.onCheck(layer.id) })
-                .semantics { selected = checked }
-                .padding(start = Spacing.s8, end = Spacing.s2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LayerThumbnail(layer, document, original, checked)
-        Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
-            // The tag wraps under the name in a narrow row rather than cutting the name short
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (layer.hidden) muted else content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (row.painting) PaintingTag()
-            }
-            Text(
-                text = layer.rowDetail(),
-                style = CensorkaTheme.extras.bodyCompact,
-                color =
-                    if (layer.hidden) {
-                        muted
-                    } else if (checked) {
-                        content
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
-        }
-        if (layer.hidden) {
-            RowAction(
-                R.drawable.ic_visibility_off,
-                stringResource(R.string.layers_row_show, name),
-                { actions.onHiddenToggle(layer.id) },
-                muted,
-            )
-        } else {
-            RowAction(
-                R.drawable.ic_visibility,
-                stringResource(R.string.layers_row_hide, name),
-                { actions.onHiddenToggle(layer.id) },
-                content,
-            )
-        }
-        if (layer.locked) {
-            val unlock = stringResource(R.string.layers_row_unlock, name)
-            RowAction(R.drawable.ic_lock, unlock, { actions.onLockedToggle(layer.id) }, MaterialTheme.colorScheme.primary)
-        } else {
-            RowAction(
-                R.drawable.ic_lock_open,
-                stringResource(R.string.layers_row_lock, name),
-                { actions.onLockedToggle(layer.id) },
-                iconTint,
-            )
-        }
-        val currentOnDrag by rememberUpdatedState(onDrag)
-        val currentOnDragEnd by rememberUpdatedState(onDragEnd)
-        val currentOnDragStart by rememberUpdatedState(onDragStart)
-        val currentOnDragCancel by rememberUpdatedState(onDragCancel)
-        val reorder = stringResource(R.string.layers_row_reorder, name)
-        Box(
+    val reason = (row.open as? Availability.Unavailable)?.reason?.text()?.takeUnless { checking }
+    val select = stringResource(R.string.layer_select)
+    ReasonTooltip(reason, modifier) { showReason ->
+        Row(
             modifier =
                 Modifier
-                    .size(width = Sizes.touchTarget, height = Sizes.row)
-                    .pointerInput(layer.id) {
-                        detectDragGestures(
-                            onDragStart = { currentOnDragStart() },
-                            onDragEnd = { currentOnDragEnd() },
-                            onDragCancel = { currentOnDragCancel() },
-                            onDrag = { change, amount ->
-                                change.consume()
-                                currentOnDrag(amount.y)
-                            },
-                        )
-                    }.semantics { contentDescription = reorder },
-            contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .heightIn(min = Sizes.row)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(
+                        if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ).then(
+                        if (row.painting) {
+                            Modifier.border(
+                                Strokes.regular,
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.shapes.large,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ).combinedClickable(
+                        role = if (checking) Role.Checkbox else Role.Button,
+                        onLongClickLabel = select,
+                        onLongClick = { actions.onCheck(layer.id) },
+                        onClick = {
+                            when {
+                                checking -> actions.onCheck(layer.id)
+                                reason != null -> showReason()
+                                else -> actions.onOpen(layer.id)
+                            }
+                        },
+                    ).semantics {
+                        if (checking) selected = checked
+                        if (reason != null) stateDescription = reason
+                    }.padding(start = Spacing.s8, end = Spacing.s2),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painterResource(R.drawable.ic_reorder),
-                contentDescription = null,
-                tint = trailingTint,
-                modifier = Modifier.size(IconSizes.medium),
-            )
-        }
-        var menuOpen by remember { mutableStateOf(false) }
-        val more = stringResource(R.string.layers_row_more, name)
-        Box {
+            LayerThumbnail(layer, document, original, checked)
+            Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
+                // The tag wraps under the name in a narrow row rather than cutting the name short
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (layer.hidden) muted else content,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (row.painting) PaintingTag()
+                }
+                Text(
+                    text = layer.rowDetail(),
+                    style = CensorkaTheme.extras.bodyCompact,
+                    color =
+                        if (layer.hidden) {
+                            muted
+                        } else if (checked) {
+                            content
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
+            if (layer.hidden) {
+                RowAction(
+                    R.drawable.ic_visibility_off,
+                    stringResource(R.string.layers_row_show, name),
+                    { actions.onHiddenToggle(layer.id) },
+                    muted,
+                )
+            } else {
+                RowAction(
+                    R.drawable.ic_visibility,
+                    stringResource(R.string.layers_row_hide, name),
+                    { actions.onHiddenToggle(layer.id) },
+                    content,
+                )
+            }
+            if (layer.locked) {
+                val unlock = stringResource(R.string.layers_row_unlock, name)
+                RowAction(R.drawable.ic_lock, unlock, { actions.onLockedToggle(layer.id) }, MaterialTheme.colorScheme.primary)
+            } else {
+                RowAction(
+                    R.drawable.ic_lock_open,
+                    stringResource(R.string.layers_row_lock, name),
+                    { actions.onLockedToggle(layer.id) },
+                    iconTint,
+                )
+            }
+            val currentOnDrag by rememberUpdatedState(onDrag)
+            val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+            val currentOnDragStart by rememberUpdatedState(onDragStart)
+            val currentOnDragCancel by rememberUpdatedState(onDragCancel)
+            val reorder = stringResource(R.string.layers_row_reorder, name)
             Box(
                 modifier =
                     Modifier
-                        .size(Sizes.touchTarget)
-                        .clip(CircleShape)
-                        // The open menu's row keeps its More button pressed, the content colour at the pressed state layer's 10%
-                        .background(if (menuOpen) content.copy(alpha = PRESSED_LAYER) else Color.Transparent)
-                        .clickable(role = Role.Button, onClick = { menuOpen = true })
-                        .semantics { contentDescription = more },
+                        .size(width = Sizes.touchTarget, height = Sizes.row)
+                        .pointerInput(layer.id) {
+                            detectDragGestures(
+                                onDragStart = { currentOnDragStart() },
+                                onDragEnd = { currentOnDragEnd() },
+                                onDragCancel = { currentOnDragCancel() },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    currentOnDrag(amount.y)
+                                },
+                            )
+                        }.semantics { contentDescription = reorder },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_more_vert),
+                    painterResource(R.drawable.ic_reorder),
                     contentDescription = null,
                     tint = trailingTint,
                     modifier = Modifier.size(IconSizes.medium),
                 )
             }
-            LayerMenu(expanded = menuOpen, row = row, actions = actions, onDismiss = { menuOpen = false })
+            var menuOpen by remember { mutableStateOf(false) }
+            val more = stringResource(R.string.layers_row_more, name)
+            Box {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(Sizes.touchTarget)
+                            .clip(CircleShape)
+                            // The open menu's row keeps its More button pressed, the content colour at the pressed state layer's 10%
+                            .background(if (menuOpen) content.copy(alpha = PRESSED_LAYER) else Color.Transparent)
+                            .clickable(role = Role.Button, onClick = { menuOpen = true })
+                            .semantics { contentDescription = more },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_more_vert),
+                        contentDescription = null,
+                        tint = trailingTint,
+                        modifier = Modifier.size(IconSizes.medium),
+                    )
+                }
+                LayerMenu(expanded = menuOpen, row = row, actions = actions, onDismiss = { menuOpen = false })
+            }
         }
     }
 }
@@ -584,7 +607,7 @@ private fun CheckedBar(
     }
 }
 
-/** Frame 20: preview opacity on top, then Rename, Change style, Duplicate and Delete. */
+/** Frame 20: preview opacity on top, then Select, Rename, Change style, Duplicate and Delete. */
 @Composable
 private fun LayerMenu(
     expanded: Boolean,
@@ -605,6 +628,10 @@ private fun LayerMenu(
             modifier = Modifier.padding(horizontal = Spacing.s8, vertical = Spacing.s4),
             color = MaterialTheme.colorScheme.outline,
         )
+        MenuItem(R.drawable.ic_check, stringResource(R.string.layer_select)) {
+            onDismiss()
+            actions.onCheck(layer.id)
+        }
         MenuItem(R.drawable.ic_edit, stringResource(R.string.layer_rename)) {
             onDismiss()
             actions.onRenameClick(layer.id)

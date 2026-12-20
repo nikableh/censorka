@@ -22,4 +22,9 @@ data class LayerRow(
     val delete: Availability,
     /** The brush's open layer, which the next brush stroke joins. */
     val painting: Boolean = false,
+    /**
+     * A tap on the row: a brush stroke layer opens for the brush, refused while hidden or locked, and a region or a bar
+     * is selected for the pointer.
+     */
+    val open: Availability = Availability.Available,
 )

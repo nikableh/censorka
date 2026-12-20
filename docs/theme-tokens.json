@@ -1030,16 +1030,6 @@
       "gap": "{spacing.8}",
       "swatch": 20
     },
-    "paintingPill": {
-      "height": "{size.pill}",
-      "shape": "{shape.full}",
-      "container": "{color.floatingSurface}",
-      "padding": "0 {spacing.14}",
-      "gap": "{spacing.8}",
-      "dot": "{components.radio.dot} in {color.primary}",
-      "label": "{typography.bodyMedium} {color.onSurfaceVariant}, the layer name in {typography.labelLargeEmphasized} {color.onSurface}",
-      "use": "Above the brush options, names the layer the next stroke joins or starts"
-    },
     "loupe": {
       "diameter": 128,
       "offset": 104,

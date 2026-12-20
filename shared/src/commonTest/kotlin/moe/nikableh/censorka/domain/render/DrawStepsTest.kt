@@ -2,10 +2,13 @@ package moe.nikableh.censorka.domain.render
 
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.rectangle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,6 +53,28 @@ class DrawStepsTest {
             )
 
         assertEquals(listOf(listOf(1), listOf(0, 2)), steps)
+    }
+
+    @Test
+    fun aBlurStrokeOfTwoWidthsBlursEachWidthAtItsOwnStrength() {
+        val thin = StrokePath(listOf(Point(100f, 50f), Point(300f, 50f)), 8f, EndCaps.Round)
+        val wide = StrokePath(listOf(Point(1000f, 150f), Point(1300f, 150f)), 80f, EndCaps.Round)
+        val layer = Document(size).addLayer(LayerShape.Stroke(listOf(thin, wide)), RedactionStyle.Blur(0.5f)).second
+
+        val steps = DrawSteps(FakeMaskRasterizer()).of(listOf(layer), size)
+
+        assertEquals(listOf(listOf(thin), listOf(wide)), steps.map { step -> step.flatMap { (it.shape as LayerShape.Stroke).paths } })
+        val sigmas = steps.map { RedactionStrength.blurSigma(it.single().shape, 0.5f) }
+        assertEquals(RedactionStrength.blurSigma(LayerShape.Stroke(listOf(wide)), 0.5f) / 10f, sigmas[0], 0.001f)
+    }
+
+    @Test
+    fun aSolidStrokeOfTwoWidthsStaysOneStep() {
+        val thin = StrokePath(listOf(Point(100f, 50f), Point(300f, 50f)), 8f, EndCaps.Round)
+        val wide = StrokePath(listOf(Point(1000f, 150f), Point(1300f, 150f)), 80f, EndCaps.Round)
+        val layer = Document(size).addLayer(LayerShape.Stroke(listOf(thin, wide)), RedactionStyle.Solid(0)).second
+
+        assertEquals(listOf(listOf(layer)), DrawSteps(FakeMaskRasterizer()).of(listOf(layer), size))
     }
 
     @Test

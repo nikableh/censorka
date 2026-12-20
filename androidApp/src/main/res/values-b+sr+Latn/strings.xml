@@ -137,6 +137,7 @@
     <string name="reason_stroke_has_no_direction">Potez nema smer</string>
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
+    <string name="reason_layer_hidden">Sloj je sakriven</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
     <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
@@ -227,12 +228,6 @@
     <string name="editor_new_layer">Novi sloj</string>
     <string name="reason_layer_still_empty">Ovaj sloj je još prazan</string>
     <string name="layer_painting">Crtanje</string>
-    <plurals name="painting_adding">
-        <item quantity="one">Dodavanje u %1$s, %2$d potez</item>
-        <item quantity="few">Dodavanje u %1$s, %2$d poteza</item>
-        <item quantity="other">Dodavanje u %1$s, %2$d poteza</item>
-    </plurals>
-    <string name="painting_next">Sledeći potez počinje %1$s</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d potez</item>
         <item quantity="few">%1$d poteza</item>
@@ -251,6 +246,7 @@
     <string name="layers_bottom">Donji sloj</string>
     <string name="layers_always_locked">Uvek zaključano</string>
     <string name="layers_delete">Obriši</string>
+    <string name="layer_select">Izaberi</string>
     <string name="layer_rename">Preimenuj</string>
     <string name="rename_layer_title">Preimenuj sloj</string>
     <string name="rename_layer_field">Naziv</string>

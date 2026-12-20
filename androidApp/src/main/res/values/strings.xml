@@ -151,6 +151,7 @@
     <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
     <string name="reason_no_layers_checked">Check a layer first</string>
     <string name="reason_layer_locked">The layer is locked</string>
+    <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
     <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
@@ -244,11 +245,6 @@
     <string name="editor_new_layer">New layer</string>
     <string name="reason_layer_still_empty">This layer is still empty</string>
     <string name="layer_painting">Painting</string>
-    <plurals name="painting_adding">
-        <item quantity="one">Adding to %1$s, %2$d stroke</item>
-        <item quantity="other">Adding to %1$s, %2$d strokes</item>
-    </plurals>
-    <string name="painting_next">Next stroke starts %1$s</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d stroke</item>
         <item quantity="other">%1$d strokes</item>
@@ -266,6 +262,7 @@
     <string name="layers_bottom">Bottom layer</string>
     <string name="layers_always_locked">Always locked</string>
     <string name="layers_delete">Delete</string>
+    <string name="layer_select">Select</string>
     <string name="layer_rename">Rename</string>
     <string name="rename_layer_title">Rename layer</string>
     <string name="rename_layer_field">Name</string>

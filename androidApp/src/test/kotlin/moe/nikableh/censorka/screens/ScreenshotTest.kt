@@ -455,12 +455,6 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorPainting() =
-        shoot("editor_painting", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory, paintingLayer = EditorFixtures.paintedLayer))
-        })
-
-    @Test
     fun editorNewLayer() =
         shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory)) }) {
             compose.onNodeWithText(string(R.string.editor_new_layer)).performTouchInput { longClick() }

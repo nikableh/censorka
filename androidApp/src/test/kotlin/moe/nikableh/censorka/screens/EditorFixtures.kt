@@ -53,7 +53,6 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.LayersPanelState
-import moe.nikableh.censorka.ui.editor.PaintingState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
@@ -276,19 +275,7 @@ object EditorFixtures {
         crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
-        painting =
-            PaintingState(
-                layer = paintingLayer?.let(history.document::layer),
-                nextNumber = history.document.nextStrokeNumber,
-                newLayer =
-                    if (paintingLayer ==
-                        null
-                    ) {
-                        Availability.Unavailable(UnavailableReason.LayerStillEmpty)
-                    } else {
-                        Availability.Available
-                    },
-            ),
+        newLayer = if (paintingLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
         brush = brush,
         newLayerStyle = newLayerStyle,

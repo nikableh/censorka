@@ -138,6 +138,7 @@
     <string name="reason_stroke_has_no_direction">У штриха нет направления</string>
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
+    <string name="reason_layer_hidden">Слой скрыт</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
     <string name="reason_grow_step_invalid">Введите целое число от 1 до 999</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
@@ -231,13 +232,6 @@
     <string name="editor_new_layer">Новый слой</string>
     <string name="reason_layer_still_empty">Этот слой ещё пуст</string>
     <string name="layer_painting">Рисование</string>
-    <plurals name="painting_adding">
-        <item quantity="one">Добавление в %1$s, %2$d штрих</item>
-        <item quantity="few">Добавление в %1$s, %2$d штриха</item>
-        <item quantity="many">Добавление в %1$s, %2$d штрихов</item>
-        <item quantity="other">Добавление в %1$s, %2$d штриха</item>
-    </plurals>
-    <string name="painting_next">Следующий штрих начнёт %1$s</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>
         <item quantity="few">%1$d штриха</item>
@@ -257,6 +251,7 @@
     <string name="layers_bottom">Нижний слой</string>
     <string name="layers_always_locked">Всегда закреплено</string>
     <string name="layers_delete">Удалить</string>
+    <string name="layer_select">Выбрать</string>
     <string name="layer_rename">Переименовать</string>
     <string name="rename_layer_title">Переименовать слой</string>
     <string name="rename_layer_field">Название</string>

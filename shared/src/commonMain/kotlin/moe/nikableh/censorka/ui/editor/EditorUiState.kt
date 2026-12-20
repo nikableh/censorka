@@ -42,7 +42,8 @@ sealed interface EditorUiState {
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
         val snapToLayers: Boolean = true,
-        val painting: PaintingState = PaintingState(),
+        /** New layer, which closes the open layer. */
+        val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
         val selection: SelectionState = SelectionState(),
         val layersPanel: LayersPanelState,
         /** Non-null while crop and straighten is open. The toolbar gives way to frame 12's controls. */
@@ -80,17 +81,6 @@ sealed interface EditorUiState {
         /** The badge on the layers button counts every layer, hidden ones included. */
         val layerCount: Int get() = document.layers.size
     }
-}
-
-/** Where the next brush stroke goes, for the pill above the brush options and New layer. */
-data class PaintingState(
-    /** The open layer the next brush stroke joins, or null when it starts a new one. */
-    val layer: Layer? = null,
-    /** The number a new layer would take. */
-    val nextNumber: Int = 1,
-    val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
-) {
-    val strokeCount: Int get() = (layer?.shape as? LayerShape.Stroke)?.paths?.size ?: 0
 }
 
 enum class EditorLoadFailure {

@@ -21,16 +21,18 @@ internal class DrawSteps(
     @Volatile private var kept: GridMasks? = null
 
     /**
-     * [layers], visible and bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
-     * pixelate strength". A solid or smart fill layer is a step of its own. Blur layers that overlap or touch form one
-     * step, a group, and so do pixelate layers, which draws at its top member's place. A layer of another style ends
-     * every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the preview, the export and a
-     * region read group alike.
+     * [visible] layers, bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
+     * pixelate strength". A blur or pixelate stroke layer whose paths differ in width counts as one layer per width, so
+     * each takes the strength of its own width. A solid or smart fill layer is a step of its own. Blur layers that
+     * overlap or touch form one step, a group, and so do pixelate layers, which draws at its top member's place. A
+     * layer of another style ends every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the
+     * preview, the export and a region read group alike.
      */
     fun of(
-        layers: List<Layer>,
+        visible: List<Layer>,
         imageSize: ImageSize,
     ): List<List<Layer>> {
+        val layers = visible.flatMap { it.byWidth() }
         if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
         val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
         val grid = TouchGrid(layers, imageSize, rasterizer, known)
@@ -76,6 +78,13 @@ private class Group(
     val kind: StyleKind,
     val members: List<Int>,
 )
+
+private fun Layer.byWidth(): List<Layer> {
+    val stroke = shape as? LayerShape.Stroke
+    if (stroke == null || !style.isEffect) return listOf(this)
+    val widths = stroke.paths.groupBy { it.width }
+    return if (widths.size < 2) listOf(this) else widths.values.map { copy(shape = stroke.copy(paths = it)) }
+}
 
 private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
 

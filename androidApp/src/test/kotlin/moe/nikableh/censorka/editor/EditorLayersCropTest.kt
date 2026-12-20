@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,6 +44,7 @@ import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorSheet
+import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
 import org.junit.After
@@ -112,10 +114,47 @@ class EditorLayersCropTest {
         val rows = (1..3).map { compose.onNodeWithText(context.getString(R.string.layer_stroke, it)) }
         val before = rows.map { it.getBoundsInRoot() }
         // The middle of a row is its Hide button
-        rows.last().performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        rows.last().performTouchInput { longClick(percentOffset(0.1f, 0.5f)) }
         compose.waitForIdle()
         assertEquals(1, ready.layersPanel.checked.size)
         assertEquals(before, rows.map { it.getBoundsInRoot() })
+        // While a row is checked a tap checks another
+        rows.first().performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(2, ready.layersPanel.checked.size)
+    }
+
+    @Test
+    fun aRowTapOpensABrushLayer() {
+        show(EditorFixtures.paintedHistory)
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        val painted = ready.document.layer(EditorFixtures.paintedLayer)!!
+        compose
+            .onNodeWithText(
+                context.getString(R.string.layer_stroke, painted.number),
+            ).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(
+            painted.id,
+            ready.layersPanel.rows
+                .single { it.painting }
+                .layer.id,
+        )
+        assertEquals(EditorTool.Brush, ready.tool)
+        assertTrue(ready.layersPanel.checked.isEmpty())
+    }
+
+    @Test
+    fun aRowTapSelectsABar() {
+        show(EditorFixtures.fourLayers)
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(EditorTool.Pointer, ready.tool)
+        assertEquals(1, ready.document.layer(ready.selection.layer!!.id)?.number)
+        assertTrue(ready.layersPanel.rows.none { it.painting })
     }
 
     @Test

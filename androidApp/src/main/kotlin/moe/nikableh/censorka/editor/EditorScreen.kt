@@ -175,6 +175,8 @@ data class LayerActions(
     val onOpacityRelease: (LayerId) -> Unit = {},
     val onRenameClick: (LayerId) -> Unit = {},
     val onCheck: (LayerId) -> Unit = {},
+    /** A tap on a row outside checking, which opens a stroke layer or selects a region or a bar. */
+    val onOpen: (LayerId) -> Unit = {},
     /** [index] counts from the bottom layer. */
     val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
     val onCheckedDeleteClick: () -> Unit = {},
@@ -884,7 +886,7 @@ private fun ReadySheets(
                     document = state.document,
                     original = original,
                     actions = actions.layers,
-                    newLayer = state.painting.newLayer,
+                    newLayer = state.newLayer,
                     onNewLayerClick = actions.onNewLayerClick,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
@@ -1088,11 +1090,10 @@ private fun ReadyChrome(
                     }
 
                     else -> {
-                        PaintingPill(state.painting)
                         BrushOptionsRow(
                             snapToLayers = state.snapToLayers,
                             onSnapToLayersClick = actions.onSnapToLayersClick,
-                            newLayer = state.painting.newLayer,
+                            newLayer = state.newLayer,
                             onNewLayerClick = actions.onNewLayerClick,
                             end = rulerButton,
                         )

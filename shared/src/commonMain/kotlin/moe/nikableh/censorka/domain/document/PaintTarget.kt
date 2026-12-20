@@ -14,24 +14,20 @@ sealed interface PaintTarget {
 }
 
 /**
- * The stroke joins the [open] layer only while that layer could have been drawn by this stroke: it is the top layer,
- * a visible and unlocked brush stroke of the same [width], [caps] and [style]. Anything else starts a new layer, so a
- * bar, a region, a duplicate or a reorder above it, a lock, a hide or a brush change ends the layer, and an undo that
- * puts the state back opens it again. A [ruler] bar is always its own layer.
+ * The stroke joins the [open] layer wherever it lies, while it is a visible and unlocked brush stroke of the same
+ * [style]. Its paths may differ in width and caps. Anything else starts a new layer, so a hide, a lock, a delete or a
+ * style change ends the layer, and an undo or a change back that puts the state back opens it again. A [ruler] bar is
+ * always its own layer.
  */
 fun Document.paintTarget(
     open: LayerId?,
-    width: Float,
-    caps: EndCaps,
     style: RedactionStyle,
     ruler: Boolean,
 ): PaintTarget {
-    val top = layers.lastOrNull()
-    val stroke = top?.shape as? LayerShape.Stroke
-    val joins =
-        !ruler && top != null && stroke != null && top.id == open && !top.hidden && !top.locked && top.style == style &&
-            !stroke.ruler && stroke.paths.all { it.width == width && it.caps == caps }
-    return if (joins) PaintTarget.Join(top) else PaintTarget.Start(nextStrokeNumber)
+    val layer = open?.let(::layer)
+    val stroke = layer?.shape as? LayerShape.Stroke
+    val joins = !ruler && layer != null && stroke != null && !stroke.ruler && !layer.hidden && !layer.locked && layer.style == style
+    return if (joins) PaintTarget.Join(layer) else PaintTarget.Start(nextStrokeNumber)
 }
 
 /** Adds [path] to the stroke layer [id] as its newest path. Any other layer stays as it is. */

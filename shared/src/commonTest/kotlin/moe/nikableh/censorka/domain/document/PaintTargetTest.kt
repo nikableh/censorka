@@ -14,15 +14,13 @@ class PaintTargetTest {
     private val open = opened.second.id
 
     private fun Document.target(
-        width: Float = 24f,
-        caps: EndCaps = EndCaps.Round,
         style: RedactionStyle = this@PaintTargetTest.style,
         ruler: Boolean = false,
         layer: LayerId? = open,
-    ) = paintTarget(layer, width, caps, style, ruler)
+    ) = paintTarget(layer, style, ruler)
 
     @Test
-    fun theOpenTopStrokeTakesTheNextStroke() {
+    fun theOpenStrokeTakesTheNextStroke() {
         assertEquals(PaintTarget.Join(document.layers.single()), document.target())
     }
 
@@ -32,9 +30,7 @@ class PaintTargetTest {
     }
 
     @Test
-    fun aBrushChangeStartsANewLayer() {
-        assertIs<PaintTarget.Start>(document.target(width = 30f))
-        assertIs<PaintTarget.Start>(document.target(caps = EndCaps.Flat))
+    fun aStyleChangeStartsANewLayer() {
         assertIs<PaintTarget.Start>(document.target(style = RedactionStyle.Blur(0.5f)))
     }
 
@@ -44,20 +40,17 @@ class PaintTargetTest {
     }
 
     @Test
-    fun aHiddenOrLockedLayerTakesNoStroke() {
+    fun aHiddenLockedOrDeletedLayerTakesNoStroke() {
         assertIs<PaintTarget.Start>(document.updateLayer(open) { it.copy(hidden = true) }.target())
         assertIs<PaintTarget.Start>(document.updateLayer(open) { it.copy(locked = true) }.target())
+        assertIs<PaintTarget.Start>(document.removeLayers(setOf(open)).target())
     }
 
     @Test
-    fun anythingAboveTheOpenLayerEndsIt() {
+    fun layersAboveTheOpenLayerLeaveItOpen() {
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
-        assertIs<PaintTarget.Start>(document.addLayer(region, style).first.target())
-        val withBar = document.addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round, ruler = true), style).first
-        assertIs<PaintTarget.Start>(withBar.target())
-        assertIs<PaintTarget.Start>(document.duplicate(open)!!.first.target())
-        // Moved back on top, it takes strokes again
-        assertIs<PaintTarget.Join>(withBar.moveLayer(open, 1).target())
+        val covered = document.addLayer(region, style).first
+        assertEquals(PaintTarget.Join(covered.layer(open)!!), covered.target())
     }
 
     @Test
