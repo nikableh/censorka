@@ -48,7 +48,7 @@ class StartViewModel(
     private val opening = MutableStateFlow(Opening.Idle)
     private val crashShare = MutableStateFlow<String?>(null)
 
-    // Saved state comes back with the task, as the share's read grant does, so a restore from Recents shows the card again
+    // Saved state comes back with the task, as the share's read grant does, so a restore from Recents shows the sheet again
     private val pendingShare = savedState.getMutableStateFlow<String?>(PENDING_SHARE, null)
     private var startChecked = false
 
@@ -93,12 +93,12 @@ class StartViewModel(
         }
     }
 
-    /** The shared image's row in the sheet. It discards the draft the other row offers. */
+    /** Replace in the sheet, or Open when no draft is left. It discards the draft. */
     fun onSharedImageOpenClicked() {
         pendingShare.value?.let { open(it, shared = true) }
     }
 
-    /** Swiping the sheet away or back, the only ways a waiting share goes without being opened. */
+    /** Swiping the sheet away, back or Not now, the only ways a waiting share goes without being opened. */
     fun onSharedImageDismissed() {
         pendingShare.value = null
     }
