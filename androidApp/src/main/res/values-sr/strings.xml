@@ -258,6 +258,7 @@
     <string name="layers_bottom">Доњи слој</string>
     <string name="layers_always_locked">Увек закључано</string>
     <string name="layers_delete">Обриши</string>
+    <string name="layer_locate">Пронађи</string>
     <string name="layer_rename">Преименуј</string>
     <string name="rename_layer_title">Преименуј слој</string>
     <string name="rename_layer_field">Назив</string>

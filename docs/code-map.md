@@ -27,6 +27,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A new editor action | `EditorViewModel`, in the section for its tool, with an `Availability` in `UiState` if it can be refused | The matching actions class in the app, `editorActions` in `EditorRoute`, and a history label with its text in `EditorText.kt` |
 | What a drag snaps to | `domain/geometry/RegionSnap.kt` for shapes and layers, `Snap.kt` for ruler strokes, `AngleDetent.kt` for the view rotation and the straighten ruler | `RegionSnapTest`, and `CanvasEdits.kt` only if the gesture itself changes |
 | A gesture or handle | `CanvasEdits.kt` and the overlay of that tool | A test like `SelectionGestureTest` |
+| Moving the view onto a layer | `onLayerLocateClicked` in `EditorViewModel` sets `locateLayer`, `LocateEffect` in `editor/EditorScreen.kt` takes it, and `focusTarget` and `glideTo` in `CanvasViewState.kt` move the view | `EditorLayersTest`, `CanvasFocusTest` |
 | A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
 | Which options row a tool shows, and the ruler button pinned at its end | The `when` in `ReadyChrome` in `editor/EditorScreen.kt`, and `OptionsRow` in `editor/SelectionChrome.kt` | `OptionsRowFitTest` |
 | Compare, the Original button with no tool and Space | `OriginalButton` in `editor/EditorChrome.kt`, `editorKeys` in `editor/EditorKeys.kt`, `comparing` in `EditorRoute` | `OriginalButtonTest`, `EditorKeysTest` |

@@ -1,5 +1,7 @@
 package moe.nikableh.censorka.editor
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -14,9 +16,12 @@ import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputToSource
+import moe.nikableh.censorka.theme.ViewerMotion
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -71,9 +76,45 @@ class CanvasViewState {
         }
 
     fun reset() {
+        moves++
         zoom = 1f
         rotationDegrees = 0f
         pan = Offset.Zero
+    }
+
+    /** Counts [reset] and [transformBy], so a glide gives way to a finger or the zoom chip. */
+    private var moves = 0
+
+    /**
+     * The zoom and pan that put [box], in output pixels, in the middle of [area] at [FOCUS_FILL] of the area's tighter
+     * side, with the rotation as it is. Zoom stays within [MIN_ZOOM] and [MAX_ZOOM].
+     */
+    fun focusTarget(
+        box: Rect,
+        fit: CanvasFit,
+        area: Rect,
+    ): ViewTarget {
+        val radians = rotationDegrees * PI / 180.0
+        val c = abs(cos(radians)).toFloat()
+        val s = abs(sin(radians)).toFloat()
+        val across = (box.width * c + box.height * s) * fit.fitScale
+        val down = (box.width * s + box.height * c) * fit.fitScale
+        val fill = min(area.width / across.coerceAtLeast(Float.MIN_VALUE), area.height / down.coerceAtLeast(Float.MIN_VALUE))
+        val newZoom = (FOCUS_FILL * fill).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        return ViewTarget(newZoom, -((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotationDegrees))
+    }
+
+    /** Moves to [target] over [ViewerMotion.GLIDE_MILLIS]. A [transformBy] or [reset] meanwhile ends it where it stands. */
+    suspend fun glideTo(target: ViewTarget) {
+        val start = moves
+        val fromZoom = zoom
+        val fromPan = pan
+        animate(0f, 1f, animationSpec = tween(ViewerMotion.GLIDE_MILLIS, easing = ViewerMotion.glide)) { f, _ ->
+            if (moves != start) return@animate
+            // Zoom is a ratio, so it moves at an even rate on a log scale
+            zoom = fromZoom * (target.zoom / fromZoom).pow(f)
+            pan = fromPan + (target.pan - fromPan) * f
+        }
     }
 
     /**
@@ -86,6 +127,7 @@ class CanvasViewState {
         zoomChange: Float,
         rotationChange: Float,
     ) {
+        moves++
         val newZoom = (zoom * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
         val appliedZoom = newZoom / zoom
         pan = centroid + panChange + (pan - centroid).rotate(rotationChange) * appliedZoom
@@ -166,8 +208,17 @@ class CanvasViewState {
     companion object {
         const val MIN_ZOOM = 0.25f
         const val MAX_ZOOM = 40f
+
+        /** A located layer takes this much of the canvas area, so its handles and what lies round it stay in view. */
+        const val FOCUS_FILL = 2f / 3f
     }
 }
+
+/** A view to glide to, as [CanvasViewState.zoom] and [CanvasViewState.pan] hold it. */
+data class ViewTarget(
+    val zoom: Float,
+    val pan: Offset,
+)
 
 private fun Offset.rotate(degrees: Float): Offset {
     if (degrees == 0f) return this

@@ -73,6 +73,7 @@ class EditorTemplateCropTest {
     private lateinit var viewModel: EditorViewModel
     private lateinit var templates: MemoryTemplateRepository
     private val rectChanges = mutableListOf<Rect>()
+    private val view = CanvasViewState()
 
     @After
     fun tearDown() = scope.cancel()
@@ -100,7 +101,7 @@ class EditorTemplateCropTest {
                             )
                         }
                     }
-                EditorScreen(state = state, images = null, comparing = false, viewState = remember { CanvasViewState() }, actions = actions)
+                EditorScreen(state = state, images = null, comparing = false, viewState = view, actions = actions)
             }
         }
         compose.waitForIdle()
@@ -184,6 +185,24 @@ class EditorTemplateCropTest {
                     .boundsInRoot.bottom < top,
             )
         }
+    }
+
+    @Test
+    fun locateInARowMenuSelectsTheLayerAndZoomsTheViewOntoIt() {
+        show(EditorFixtures.fourLayers)
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        val name = context.getString(R.string.layer_stroke, 1)
+        compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, name)).performClick()
+        compose.onNodeWithText(string(R.string.layer_locate)).performClick()
+        compose.waitForIdle()
+
+        assertNull(ready.sheet)
+        val first = ready.document.layers.first()
+        assertEquals(first.id, ready.selection.layer?.id)
+        assertNull(ready.locateLayer)
+        assertTrue("The view did not zoom in: ${view.zoom}", view.zoom > 1f)
+        assertEquals(0, view.rotationShown)
     }
 
     @Test

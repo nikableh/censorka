@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.ImageTransform
@@ -80,6 +82,7 @@ import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.rulerStroke
+import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -177,6 +180,10 @@ data class LayerActions(
     /** The preview opacity slider was released, which makes its moves one step. */
     val onOpacityRelease: (LayerId) -> Unit = {},
     val onRenameClick: (LayerId) -> Unit = {},
+    /** Locate in a row's menu, which selects the layer and moves the view onto it. */
+    val onLocateClick: (LayerId) -> Unit = {},
+    /** The view has taken the locate request in [EditorUiState.Ready.locateLayer]. */
+    val onLocated: () -> Unit = {},
     val onCheck: (LayerId) -> Unit = {},
     /** [index] counts from the bottom layer. */
     val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
@@ -511,6 +518,7 @@ private fun ReadyEditor(
             actions = actions,
         )
         val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
+        LocateEffect(state, viewState, fit, area, actions.layers.onLocated)
         val matchAngle = liveMatchAngle(state, rulerState, viewState, fit)
         val onRulerReset = actions.ruler.onReset
         val chromeActions =
@@ -533,6 +541,43 @@ private fun ReadyEditor(
             actions = chromeActions,
             wide = chrome,
         )
+    }
+}
+
+/**
+ * Glides the view onto [EditorUiState.Ready.locateLayer], fitted by the part of it inside the image. A layer the crop
+ * cuts away entirely leaves nothing to fit, so the view resets to the whole image.
+ */
+@Composable
+private fun LocateEffect(
+    state: EditorUiState.Ready,
+    viewState: CanvasViewState,
+    fit: CanvasFit,
+    area: Rect,
+    onConsume: () -> Unit,
+) {
+    // Clearing the request restarts the effect, so the glide runs in a scope that outlives it
+    val glides = rememberCoroutineScope()
+    val currentOnConsume by rememberUpdatedState(onConsume)
+    val id = state.locateLayer
+    LaunchedEffect(id) {
+        if (id == null) return@LaunchedEffect
+        val document = state.document
+        val output = outputSize(document.imageSize, document.transform)
+        val box =
+            document
+                .layer(id)
+                ?.shape
+                ?.shownBounds(document.imageSize, document.transform)
+                ?.let { Rect(it.left, it.top, it.right, it.bottom) }
+                ?.intersect(Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()))
+        currentOnConsume()
+        if (box == null || box.isEmpty) {
+            viewState.reset()
+        } else {
+            val target = viewState.focusTarget(box, fit, area)
+            glides.launch { viewState.glideTo(target) }
+        }
     }
 }
 
