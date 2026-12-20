@@ -54,14 +54,22 @@
         <item quantity="other">%d слоя цензуры</item>
     </plurals>
     <string name="start_restore_meta">Сохранено автоматически</string>
+    <string name="start_share_replace_title">Заменить черновик?</string>
+    <plurals name="start_share_unexported">
+        <item quantity="one">%d слой цензуры не экспортирован</item>
+        <item quantity="few">%d слоя цензуры не экспортированы</item>
+        <item quantity="many">%d слоёв цензуры не экспортированы</item>
+        <item quantity="other">%d слоя цензуры не экспортированы</item>
+    </plurals>
+    <string name="action_keep_draft">Оставить</string>
+    <string name="action_replace">Заменить</string>
+    <string name="start_shared_title">Присланное изображение</string>
     <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
     <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
     <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_image_not_supported">Этот формат изображений не поддерживается</string>
-    <string name="message_shared_image_not_opened">Другое изображение ещё открывалось, поэтому присланное не открыто</string>
-    <string name="message_shared_image_not_opened_over_draft">Сначала восстановите или удалите сохранённую копию, затем отправьте изображение снова</string>
     <string name="message_template_not_saved">Не удалось сохранить шаблон</string>
     <string name="message_template_not_renamed">Не удалось переименовать шаблон</string>
     <string name="message_template_not_deleted">Не удалось удалить шаблон</string>

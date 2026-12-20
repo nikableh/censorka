@@ -7,6 +7,11 @@ import moe.nikableh.censorka.ui.message.UserMessage
 data class StartUiState(
     val showPasteImage: Boolean = false,
     val draftCard: DraftCard? = null,
+    /**
+     * The content URI of a share waiting in the shared image sheet, beside the draft of [draftCard] when it is a
+     * [DraftCard.Restore]. Null while an image opens, so the sheet does not show between a tap and the editor.
+     */
+    val waitingShare: String? = null,
     val userMessage: UserMessage? = null,
     /** Open image and Paste. Unavailable while an image is being copied into a new draft. */
     val openImage: Availability = Availability.Available,

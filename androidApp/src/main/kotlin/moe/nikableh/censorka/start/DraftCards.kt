@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -59,7 +60,7 @@ fun DraftCardView(
     when (card) {
         is DraftCard.Restore -> {
             StartCard(
-                lead = { RestoreThumbnail(thumbnail) },
+                lead = { ImageThumbnail(thumbnail) },
                 title = stringResource(R.string.start_restore_title),
                 body = pluralStringResource(R.plurals.start_restore_layers, card.layerCount, card.layerCount),
                 meta = stringResource(R.string.start_restore_meta),
@@ -167,13 +168,14 @@ private fun StartCard(
 
 /** `components.button` outlined: a hairline in `outline` and the card's ink, where Material defaults to `outlineVariant`. */
 @Composable
-private fun CardOutlinedButton(
+internal fun CardOutlinedButton(
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = Sizes.control),
+        modifier = modifier.heightIn(min = Sizes.control),
         border = BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         contentPadding = OutlinedPadding,
@@ -181,7 +183,7 @@ private fun CardOutlinedButton(
 }
 
 @Composable
-private fun ButtonLabel(text: String) {
+internal fun ButtonLabel(text: String) {
     Text(text = text, style = MaterialTheme.typography.labelLargeEmphasized)
 }
 
@@ -201,13 +203,20 @@ private fun LeadTile(
     }
 }
 
-// Until the draft has been decoded and rendered the slot keeps its size with an icon
+/**
+ * An image in a slot of [size], frame 15's 52 by 70 dp in the restore card. Until the image has been decoded, or when
+ * it does not decode, the slot keeps its size with an icon.
+ */
 @Composable
-private fun RestoreThumbnail(thumbnail: ImageBitmap?) {
+internal fun ImageThumbnail(
+    thumbnail: ImageBitmap?,
+    modifier: Modifier = Modifier,
+    size: DpSize = DpSize(ComponentSizes.startCardLead, ComponentSizes.startCardThumbnailHeight),
+) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(width = ComponentSizes.startCardLead, height = ComponentSizes.startCardThumbnailHeight),
+        modifier = modifier.size(size),
     ) {
         if (thumbnail != null) {
             Image(bitmap = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopStart)

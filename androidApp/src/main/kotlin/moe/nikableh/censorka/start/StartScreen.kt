@@ -55,13 +55,17 @@ import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
 
-/** Frames 1, 15, 28, 29 and 46. Paste image shows only while the clipboard holds an image. */
+/**
+ * Frames 1, 15, 28, 29 and 46, and the shared image sheet over them. Paste image shows only while the clipboard holds
+ * an image.
+ */
 @Composable
 fun StartScreen(
     state: StartUiState,
     actions: StartActions,
     modifier: Modifier = Modifier,
     restoreThumbnail: ImageBitmap? = null,
+    sharedThumbnail: ImageBitmap? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(message = state.userMessage, hostState = snackbar, onConsume = actions.onUserMessageConsume)
@@ -157,6 +161,17 @@ fun StartScreen(
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
+    if (state.waitingShare != null) {
+        SharedImageSheet(
+            draft = state.draftCard as? DraftCard.Restore,
+            draftThumbnail = restoreThumbnail,
+            sharedThumbnail = sharedThumbnail,
+            snackbar = snackbar,
+            onKeepDraftClick = actions.onRestoreDraftClick,
+            onOpenClick = actions.onOpenSharedImageClick,
+            onDismiss = actions.onDismissSharedImageClick,
+        )
+    }
 }
 
 /** Callbacks of the start screen, grouped so the screen and its previews stay readable. */
@@ -168,6 +183,8 @@ data class StartActions(
     val onRestoreDraftClick: () -> Unit = {},
     val onDiscardDraftClick: () -> Unit = {},
     val onDismissDamagedDraftClick: () -> Unit = {},
+    val onOpenSharedImageClick: () -> Unit = {},
+    val onDismissSharedImageClick: () -> Unit = {},
     val onShareCrashReportClick: () -> Unit = {},
     val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
@@ -246,6 +263,11 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             StartUiState(showPasteImage = true, draftCard = DraftCard.Restore(layerCount = 3)),
             StartUiState(showPasteImage = true, draftCard = DraftCard.Damaged),
             StartUiState(showPasteImage = true, crashCard = true),
+            StartUiState(
+                showPasteImage = true,
+                draftCard = DraftCard.Restore(layerCount = 3),
+                waitingShare = "content://preview/shared",
+            ),
         )
 }
 

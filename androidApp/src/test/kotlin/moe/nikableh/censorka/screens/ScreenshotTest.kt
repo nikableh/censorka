@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -636,13 +637,18 @@ class ScreenshotTest(
     }
 
     @Test
-    fun startShareOverDraft() {
-        compose.mainClock.autoAdvance = false
-        val message = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
-        shoot("start_share_over_draft", { StartContent(true, DraftCard.Restore(layerCount = 3), message) }) {
-            compose.mainClock.advanceTimeBy(1_000)
-        }
-    }
+    fun startShareChoice() =
+        shoot("start_share_choice", {
+            StartContent(
+                true,
+                DraftCard.Restore(layerCount = 3),
+                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
+                shared = EditorFixtures.landscape().asImageBitmap(),
+            )
+        })
+
+    @Test
+    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = EditorFixtures.landscape().asImageBitmap()) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
@@ -696,12 +702,14 @@ class ScreenshotTest(
         thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
         crash: Boolean = false,
+        shared: ImageBitmap? = null,
     ) {
         StartScreen(
             state =
                 StartUiState(
                     showPasteImage = paste,
                     draftCard = card,
+                    waitingShare = shared?.let { "content://test/shared" },
                     userMessage = message,
                     openImage =
                         if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
@@ -709,6 +717,7 @@ class ScreenshotTest(
                 ),
             actions = StartActions(),
             restoreThumbnail = thumbnail,
+            sharedThumbnail = shared,
         )
     }
 

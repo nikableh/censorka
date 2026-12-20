@@ -1,8 +1,10 @@
 package moe.nikableh.censorka.platform
 
+import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import androidx.core.net.toUri
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -40,10 +42,33 @@ class AndroidPhotoDecoder(
     suspend fun decode(
         path: String,
         maxSide: Int?,
+    ): Bitmap? = decode(ImageDecoder.createSource(File(path)), maxSide)
+
+    /**
+     * The image a share points at, as [decode] does for a file. Null for anything but a content URI, as the importer
+     * reads, and when the grant is gone, which it can be after the task comes back from Recents.
+     */
+    suspend fun decode(
+        resolver: ContentResolver,
+        uri: String,
+        maxSide: Int,
+    ): Bitmap? {
+        val parsed = uri.toUri()
+        if (parsed.scheme != ContentResolver.SCHEME_CONTENT) return null
+        return try {
+            decode(ImageDecoder.createSource(resolver, parsed), maxSide)
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
+    private suspend fun decode(
+        source: ImageDecoder.Source,
+        maxSide: Int?,
     ): Bitmap? =
         withContext(dispatchers.io) {
             val bitmap =
-                decode(path) { width, height ->
+                decode(source) { width, height ->
                     if (maxSide == null) 1 else max(1, (max(width, height) + maxSide - 1) / maxSide)
                 } ?: return@withContext null
             if (bitmap.config == Bitmap.Config.ARGB_8888) return@withContext bitmap
@@ -56,9 +81,14 @@ class AndroidPhotoDecoder(
     private fun decode(
         path: String,
         sampleSize: (width: Int, height: Int) -> Int,
+    ): Bitmap? = decode(ImageDecoder.createSource(File(path)), sampleSize)
+
+    private fun decode(
+        source: ImageDecoder.Source,
+        sampleSize: (width: Int, height: Int) -> Int,
     ): Bitmap? =
         try {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(path))) { decoder, info, _ ->
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.isMutableRequired = true
                 decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))

@@ -25,9 +25,10 @@ import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
 
 /**
- * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor leaves as back
- * does, keeping a draft with unexported changes for the restore card. Start takes the image once it is the only screen
- * and calls [onSharedImageTake]. An editor whose draft cannot be deleted also calls it, which drops the share.
+ * [sharedImage] is a content URI from a share. Screens above the editor are popped, and an open editor is asked once
+ * to leave as back does, keeping a draft with unexported changes for the restore card. Start takes the image once it
+ * is the only screen and calls [onSharedImageTake]. An editor whose draft cannot be deleted stays open, and the share
+ * waits until the user leaves it.
  *
  * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
  * applies it once it is on top again.
@@ -42,9 +43,17 @@ fun CensorkaNavigation(
     val backStack = rememberNavBackStack(StartKey)
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     var editorRequest by rememberSaveable { mutableStateOf<EditorRequest?>(null) }
+    // One request per share, so an editor that stays after a failed delete is not closed again on its next return or
+    // after the activity is recreated
+    var editorLeave by rememberSaveable { mutableStateOf(false) }
+    var leaveAskedFor by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(sharedImage) {
-        if (sharedImage != null) {
+        // Cleared once Start takes the share, so the same file shared again later asks again
+        if (sharedImage == null) leaveAskedFor = null
+        if (sharedImage != null && sharedImage != leaveAskedFor) {
+            leaveAskedFor = sharedImage
             while (backStack.size > 1 && backStack.last() !is EditorKey) backStack.removeAt(backStack.lastIndex)
+            editorLeave = backStack.last() is EditorKey
         }
     }
     val density = LocalDensity.current
@@ -82,9 +91,9 @@ fun CensorkaNavigation(
                     ScreenFrame(gesture, backStack, key) {
                         EditorRoute(
                             previewRendering = previewRendering,
-                            leaveRequested = sharedImage != null && onTop,
+                            leaveRequested = editorLeave && onTop,
                             onLeave = back,
-                            onLeaveRequestDrop = onSharedImageTake,
+                            onLeaveRequestConsume = { editorLeave = false },
                             onOpenExport = { if (backStack.lastOrNull() == key) backStack.add(ExportKey(Random.nextLong())) },
                             editorRequest = editorRequest.takeIf { onTop },
                             onEditorRequestConsume = { editorRequest = null },

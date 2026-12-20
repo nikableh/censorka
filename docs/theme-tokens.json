@@ -210,7 +210,7 @@
       "dark": "rgba(0,0,0,0.5)",
       "compose": "ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000",
       "gen": "SCRIM",
-      "use": "Behind dialogs",
+      "use": "Behind dialogs, and behind the start screen's shared image sheet",
       "override": "Dark uses 50% so the dialog separates from a busy photo"
     }
   },
@@ -842,7 +842,8 @@
       "elevation": "{elevation.sheet}",
       "handle": "32 by 4, {shape.full}, {color.outline}, margin {spacing.12} 0",
       "title": "{typography.headlineSmallEmphasized}",
-      "sectionGap": "{spacing.20}"
+      "sectionGap": "{spacing.20}",
+      "scrim": "none over an image, so it stays true to colour; {color.scrim} over the start screen"
     },
     "sheetRow": {
       "height": "{size.row}",
@@ -865,6 +866,16 @@
       "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}",
       "sectionHeader": "{typography.labelLarge} {color.primary}, margin 0 {spacing.16} {spacing.6}",
       "sectionGap": "{spacing.24}"
+    },
+    "imageSwap": {
+      "use": "the start screen's shared image sheet",
+      "thumbnail": "{components.exportThumbnail.width} by {components.exportThumbnail.height}, {shape.medium}",
+      "gap": "{spacing.16} around the arrow",
+      "arrow": "{icon.large} {color.onSurfaceVariant}",
+      "replacedAlpha": 0.55,
+      "title": "{typography.headlineSmallEmphasized}, centred, {spacing.16} below the images",
+      "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}, centred, {spacing.4} below the title",
+      "actions": "outlined and filled {components.button} of equal width, {spacing.8} apart, {spacing.20} below the text"
     },
     "menu": {
       "width": 200,

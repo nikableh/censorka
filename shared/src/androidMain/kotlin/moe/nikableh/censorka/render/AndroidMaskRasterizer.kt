@@ -8,6 +8,8 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withRotation
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -45,7 +47,7 @@ class AndroidMaskRasterizer : MaskRasterizer {
         val maskWidth = right - left
         val maskHeight = bottom - top
         if (maskWidth <= 0 || maskHeight <= 0) return null
-        val bitmap = Bitmap.createBitmap(maskWidth, maskHeight, Bitmap.Config.ALPHA_8)
+        val bitmap = createBitmap(maskWidth, maskHeight, Bitmap.Config.ALPHA_8)
         try {
             val canvas = Canvas(bitmap)
             canvas.translate(-left.toFloat(), -top.toFloat())
@@ -136,10 +138,7 @@ class AndroidMaskRasterizer : MaskRasterizer {
         degrees: Float,
         draw: Canvas.() -> Unit,
     ) {
-        val saved = canvas.save()
-        canvas.rotate(degrees, center.x, center.y)
-        canvas.draw()
-        canvas.restoreToCount(saved)
+        canvas.withRotation(degrees, center.x, center.y, draw)
     }
 
     private fun outline(points: List<Point>): Path =

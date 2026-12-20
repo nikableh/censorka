@@ -1,8 +1,10 @@
 package moe.nikableh.censorka.ui.start
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,8 +33,9 @@ import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Inject
+@AssistedInject
 class StartViewModel(
+    @Assisted savedState: SavedStateHandle,
     private val drafts: DraftRepository,
     private val opener: ImageOpener,
     private val autosaver: Autosaver,
@@ -47,19 +50,26 @@ class StartViewModel(
     // The draft of an image opened from here is the editor's, so its card waits until this screen is shown again
     private val openedDraftHidden = MutableStateFlow(false)
     private val crashShare = MutableStateFlow<String?>(null)
+
+    // Saved state comes back with the task, as the share's read grant does, so a restore from Recents shows the sheet again
+    private val pendingShare = savedState.getMutableStateFlow<String?>(PENDING_SHARE, null)
     private var startChecked = false
 
     val uiState: StateFlow<StartUiState> =
         combine(
-            combine(clipboardHasImage, draftCard(), openedDraftHidden) { hasImage, card, hidden -> hasImage to card.takeUnless { hidden } },
+            // A share waits with the card, so its sheet never shows without the draft it would replace
+            combine(clipboardHasImage, draftCard(), pendingShare, openedDraftHidden) { hasImage, card, share, hidden ->
+                Triple(hasImage, card.takeUnless { hidden }, share.takeUnless { hidden })
+            },
             userMessage,
             opening,
             crashReports.latest,
             crashShare,
-        ) { (hasImage, card), message, opening, crash, crashShare ->
+        ) { (hasImage, card, share), message, opening, crash, crashShare ->
             StartUiState(
                 showPasteImage = hasImage,
                 draftCard = card,
+                waitingShare = share.takeIf { opening == Opening.Idle },
                 userMessage = message,
                 openImage =
                     if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
@@ -73,18 +83,50 @@ class StartViewModel(
      * Open image and Paste end here with a content URI, and a share once [onImageShared] lets it through. The image
      * replaces any draft that was there, and the editor opens once its copy is saved.
      */
-    fun onImageChosen(uri: String) {
-        // Open image and Paste are unavailable meanwhile, so only a share gets here
-        if (opening.value == Opening.Running) {
-            userMessage.value = UserMessage(MessageKey.SharedImageNotOpened, kind = MessageKind.Sticky)
-            return
+    fun onImageChosen(uri: String) = open(uri)
+
+    /**
+     * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
+     * not in sight, so it never replaces a draft with unexported changes on its own. It waits in the shared image
+     * sheet instead. The draft in memory is read first, since the file can lag behind it. A share that comes while
+     * another image opens follows it, as that image has no edits yet. A second share takes the place of the first.
+     */
+    fun onImageShared(uri: String) {
+        pendingShare.value = uri
+        viewModelScope.launch {
+            val waits = autosaver.load()?.hasUnexportedChanges == true
+            if (!waits && pendingShare.value == uri) open(uri, shared = true)
         }
+    }
+
+    /** Replace in the sheet, or Open when no draft is left. It discards the draft. */
+    fun onSharedImageOpenClicked() {
+        pendingShare.value?.let { open(it, shared = true) }
+    }
+
+    /** Swiping the sheet away, back or Not now, the only ways a waiting share goes without being opened. */
+    fun onSharedImageDismissed() {
+        pendingShare.value = null
+    }
+
+    private fun open(
+        uri: String,
+        shared: Boolean = false,
+    ) {
+        // Every way in is unavailable meanwhile, and the state says why. A share opens once this one is done
+        if (opening.value == Opening.Running) return
         opening.value = Opening.Running
         openedDraftHidden.value = true
         viewModelScope.launch {
-            when (val result = opener.open(uri)) {
+            val result = opener.open(uri)
+            // A draft that could not be deleted can be retried, an image that does not read cannot
+            val keepsShare = result is OpenResult.Failed && result.reason == OpenFailure.DraftNotDeleted
+            if (shared && !keepsShare) pendingShare.compareAndSet(uri, null)
+            when (result) {
                 OpenResult.Opened -> {
-                    opening.value = Opening.Done
+                    val next = pendingShare.value
+                    opening.value = if (next == null) Opening.Done else Opening.Idle
+                    if (next != null) open(next, shared = true)
                 }
 
                 is OpenResult.Failed -> {
@@ -92,21 +134,6 @@ class StartViewModel(
                     openedDraftHidden.value = false
                     userMessage.value = UserMessage(result.reason.toMessageKey(), kind = MessageKind.Sticky)
                 }
-            }
-        }
-    }
-
-    /**
-     * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
-     * not in sight, so it never replaces a draft with unexported changes. The draft in memory is read first, since the
-     * file can lag behind it.
-     */
-    fun onImageShared(uri: String) {
-        viewModelScope.launch {
-            if (autosaver.load()?.hasUnexportedChanges == true) {
-                userMessage.value = UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky)
-            } else {
-                onImageChosen(uri)
             }
         }
     }
@@ -188,6 +215,10 @@ class StartViewModel(
     }
 
     private enum class Opening { Idle, Running, Done }
+
+    private companion object {
+        const val PENDING_SHARE = "pendingShare"
+    }
 
     private fun OpenFailure.toMessageKey(): MessageKey =
         when (this) {

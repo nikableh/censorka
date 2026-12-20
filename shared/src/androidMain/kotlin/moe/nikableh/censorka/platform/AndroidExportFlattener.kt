@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.os.Build
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.ExportFlattener
@@ -138,7 +139,7 @@ fun toExportPixels(bitmap: Bitmap): Bitmap {
     if (bitmap.config == Bitmap.Config.ARGB_8888 && bitmap.colorSpace == srgb) return bitmap
     // 10 bit HEIC and AVIF decode wider than 8 bits, and an HDR one can keep a wide or linear colour space. Drawing
     // converts both, where Bitmap.copy keeps the colour space
-    val pixels = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888, bitmap.hasAlpha(), srgb)
+    val pixels = createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888, bitmap.hasAlpha(), srgb)
     Canvas(pixels).drawBitmap(bitmap, 0f, 0f, null)
     bitmap.recycle()
     return pixels

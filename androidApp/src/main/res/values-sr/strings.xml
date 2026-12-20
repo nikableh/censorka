@@ -53,14 +53,21 @@
         <item quantity="other">%d слојева цензуре</item>
     </plurals>
     <string name="start_restore_meta">Аутоматски сачувано</string>
+    <string name="start_share_replace_title">Заменити радну верзију?</string>
+    <plurals name="start_share_unexported">
+        <item quantity="one">%d слој цензуре није извезен</item>
+        <item quantity="few">%d слоја цензуре нису извезена</item>
+        <item quantity="other">%d слојева цензуре није извезено</item>
+    </plurals>
+    <string name="action_keep_draft">Задржи</string>
+    <string name="action_replace">Замени</string>
+    <string name="start_shared_title">Подељена слика</string>
     <string name="start_damaged_title">Последња измена није могла да се врати</string>
     <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
-    <string name="message_shared_image_not_opened">Друга слика се још отварала, па подељена слика није отворена</string>
-    <string name="message_shared_image_not_opened_over_draft">Прво вратите или обришите сачувану копију, па поново поделите слику</string>
     <string name="message_template_not_saved">Шаблон није могао да се сачува</string>
     <string name="message_template_not_renamed">Шаблон није могао да се преименује</string>
     <string name="message_template_not_deleted">Шаблон није могао да се обрише</string>

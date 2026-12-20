@@ -120,6 +120,22 @@ object EditorFixtures {
         return bitmap
     }
 
+    /** A landscape for a shared image, so the start screen's sheet shows two images that differ. */
+    fun landscape(): Bitmap {
+        val bitmap = Bitmap.createBitmap(imageSize.width, imageSize.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(SCALE, SCALE)
+        canvas.drawColor(0xFF8FA6B8.toInt())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = 0xFFF2E3B6.toInt()
+        canvas.drawCircle(262f, 96f, 34f, paint)
+        paint.color = 0xFF5C6E5A.toInt()
+        canvas.drawOval(RectF(-120f, 300f, 480f, 700f), paint)
+        paint.color = 0xFF465544.toInt()
+        canvas.drawOval(RectF(-200f, 380f, 300f, 760f), paint)
+        return bitmap
+    }
+
     /** Frame 2: one black stroke across the receipt's first lines. */
     val idleHistory: History =
         History.start(Document(imageSize)).let { history ->

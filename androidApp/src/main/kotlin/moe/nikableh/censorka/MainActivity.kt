@@ -49,7 +49,10 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** A shared image waiting for the start screen to import it. Cleared once taken, so it imports only once. */
+    /**
+     * A shared image waiting for the start screen to take it. Cleared once taken, so it imports only once. Saved with
+     * the activity, since an editor whose draft cannot be deleted keeps it waiting.
+     */
     private val sharedImage = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,8 +60,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         holdFirstFrameUntilThemeLoads()
         letSplashAnimationFinish()
-        // A recreated activity still holds the launching intent, and importing it again would replace the draft
-        if (savedInstanceState == null) takeSharedImage(intent)
+        // A recreated activity still holds the launching intent, and importing it again would replace the draft. A
+        // share still waiting for the editor to close comes back from the saved state instead
+        if (savedInstanceState == null) takeSharedImage(intent) else sharedImage.value = savedInstanceState.getString(SHARED_IMAGE)
         setContent {
             val state by shell.uiState.collectAsStateWithLifecycle()
             val mode = state.themeMode ?: return@setContent
@@ -85,6 +89,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(SHARED_IMAGE, sharedImage.value)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -170,3 +179,5 @@ class MainActivity : ComponentActivity() {
         getSystemService(UiModeManager::class.java).setApplicationNightMode(night)
     }
 }
+
+private const val SHARED_IMAGE = "sharedImage"

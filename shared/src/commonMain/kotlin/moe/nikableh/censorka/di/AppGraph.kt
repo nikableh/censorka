@@ -4,8 +4,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Inject
@@ -15,6 +20,7 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
@@ -85,8 +91,8 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     @IntoMap
-    @ViewModelKey
-    val StartViewModel.bind: ViewModel
+    @ViewModelAssistedFactoryKey(StartViewModel::class)
+    val StartViewModelFactory.bind: ViewModelAssistedFactory
 
     @Binds
     @IntoMap
@@ -194,3 +200,13 @@ class CensorkaViewModelFactory(
     override val assistedFactoryProviders: Map<KClass<out ViewModel>, () -> ViewModelAssistedFactory>,
     override val manualAssistedFactoryProviders: Map<KClass<out ManualViewModelAssistedFactory>, () -> ManualViewModelAssistedFactory>,
 ) : MetroViewModelFactory()
+
+/** Start keeps a waiting share in saved state, so the app's Route asks for it through `assistedMetroViewModel()`. */
+@AssistedFactory
+fun interface StartViewModelFactory : ViewModelAssistedFactory {
+    override fun create(extras: CreationExtras): StartViewModel = create(extras.createSavedStateHandle())
+
+    fun create(
+        @Assisted savedState: SavedStateHandle,
+    ): StartViewModel
+}

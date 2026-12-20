@@ -40,8 +40,6 @@ fun UserMessage.text(): String =
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
-        MessageKey.SharedImageNotOpened -> stringResource(R.string.message_shared_image_not_opened)
-        MessageKey.SharedImageNotOpenedOverDraft -> stringResource(R.string.message_shared_image_not_opened_over_draft)
         MessageKey.TemplateNotSaved -> stringResource(R.string.message_template_not_saved)
         MessageKey.TemplateNotRenamed -> stringResource(R.string.message_template_not_renamed)
         MessageKey.TemplateNotDeleted -> stringResource(R.string.message_template_not_deleted)
