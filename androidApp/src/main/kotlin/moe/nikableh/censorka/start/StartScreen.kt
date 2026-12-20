@@ -167,7 +167,7 @@ fun StartScreen(
             draftThumbnail = restoreThumbnail,
             sharedThumbnail = sharedThumbnail,
             snackbar = snackbar,
-            onContinueClick = actions.onRestoreDraftClick,
+            onKeepDraftClick = actions.onRestoreDraftClick,
             onOpenClick = actions.onOpenSharedImageClick,
             onDismiss = actions.onDismissSharedImageClick,
         )

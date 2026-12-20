@@ -55,10 +55,15 @@
         <item quantity="other">%d слојева цензуре</item>
     </plurals>
     <string name="start_restore_meta">Аутоматски сачувано</string>
-    <string name="start_share_choice_title">Коју слику да отворите?</string>
+    <string name="start_share_replace_title">Заменити радну верзију?</string>
+    <plurals name="start_share_unexported">
+        <item quantity="one">%d слој цензуре није извезен</item>
+        <item quantity="few">%d слоја цензуре нису извезена</item>
+        <item quantity="other">%d слојева цензуре није извезено</item>
+    </plurals>
+    <string name="action_keep_draft">Задржи</string>
+    <string name="action_replace">Замени</string>
     <string name="start_shared_title">Подељена слика</string>
-    <string name="start_share_open">Отворите подељену слику</string>
-    <string name="start_share_discards">Ваше измене ће бити обрисане</string>
     <string name="start_damaged_title">Последња измена није могла да се врати</string>
     <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>

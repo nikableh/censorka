@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.PaletteColour
@@ -149,10 +150,12 @@ fun SidePanel(
 fun SheetTitle(
     text: String,
     modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
 ) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmallEmphasized,
+        textAlign = textAlign,
         modifier = modifier.semantics { heading() },
     )
 }

@@ -865,8 +865,17 @@
       "title": "{typography.bodyLarge}",
       "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}",
       "sectionHeader": "{typography.labelLarge} {color.primary}, margin 0 {spacing.16} {spacing.6}",
-      "sectionGap": "{spacing.24}",
-      "imageChoice": "the start screen's shared image sheet: {typography.titleMedium} title, the restore card's 52 by 70 thumbnail leading, padding {spacing.8} {spacing.16}, a chevron trailing"
+      "sectionGap": "{spacing.24}"
+    },
+    "imageSwap": {
+      "use": "the start screen's shared image sheet",
+      "thumbnail": "{components.exportThumbnail.width} by {components.exportThumbnail.height}, {shape.medium}",
+      "gap": "{spacing.16} around the arrow",
+      "arrow": "{icon.large} {color.onSurfaceVariant}",
+      "replacedAlpha": 0.55,
+      "title": "{typography.headlineSmallEmphasized}, centred, {spacing.16} below the images",
+      "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}, centred, {spacing.4} below the title",
+      "actions": "outlined and filled {components.button} of equal width, {spacing.8} apart, {spacing.20} below the text"
     },
     "menu": {
       "width": 200,

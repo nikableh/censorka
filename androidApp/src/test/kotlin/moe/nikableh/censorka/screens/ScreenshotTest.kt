@@ -643,12 +643,12 @@ class ScreenshotTest(
                 true,
                 DraftCard.Restore(layerCount = 3),
                 thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                shared = EditorFixtures.photo().asImageBitmap(),
+                shared = EditorFixtures.landscape().asImageBitmap(),
             )
         })
 
     @Test
-    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = EditorFixtures.photo().asImageBitmap()) })
+    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = EditorFixtures.landscape().asImageBitmap()) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })

@@ -136,7 +136,7 @@ private const val IMAGE_TYPE = "image/*"
 
 private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
 
-// The 52 by 70 dp slot of frame 15, which the shared image sheet uses too, at up to 4 pixels a dp
+// The 70 dp of frame 15's slot and the 96 dp of the shared image sheet's, at up to 4 pixels a dp
 private const val THUMBNAIL_SIDE = 512
 
 @Composable
