@@ -241,7 +241,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
-| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Paste image (only with an image in the clipboard) above Open image, both 56 high |
+| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Paste image above Open image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
 
 ## Components
 
@@ -283,7 +283,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | radio | touch: `size.touchTarget`; ring: 20; dot: 10; border: `stroke.regular`; rowMinHeight: `size.row` |
 | swatch | touch: `size.controlLarge`; dot: 40; selectedDot: 36; selectedRing: `stroke.thick` `color.primary`; edge: `stroke.hairline` `color.outline` |
 | startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
-| startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, only with an image in the clipboard; open: filled, `color.primary`; gap: `spacing.8` |
+| startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, greyed in the disabled colours while the clipboard holds no image; open: filled, `color.primary`; gap: `spacing.8` |
 | startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; meta: `typography.bodySmall` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`, or a 52 by 70 thumbnail at `shape.medium`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52; thumbnailHeight: 70 |
 | emptyState | art: the app icon, as on About, in a 200 dp box, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |

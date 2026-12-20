@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
@@ -107,7 +108,9 @@ class WideScreenshotTest(
 
     @Test
     fun start() =
-        shoot("start") { StartScreen(StartUiState(showPasteImage = true, draftCard = DraftCard.Restore(layerCount = 3)), StartActions()) }
+        shoot("start") {
+            StartScreen(StartUiState(pasteImage = Availability.Available, draftCard = DraftCard.Restore(layerCount = 3)), StartActions())
+        }
 
     @Test
     fun settings() = shoot("settings") { SettingsScreen(SettingsUiState(), SettingsActions()) }

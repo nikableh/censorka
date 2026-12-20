@@ -83,6 +83,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.MatchAnglePointsTooClose -> R.string.reason_match_angle_too_close
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
             UnavailableReason.ImageOpening -> R.string.reason_image_opening
+            UnavailableReason.ClipboardHasNoImage -> R.string.reason_clipboard_has_no_image
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running

@@ -66,13 +66,19 @@ class StartViewModel(
             crashReports.latest,
             crashShare,
         ) { (hasImage, card, share), message, opening, crash, crashShare ->
+            val openImage =
+                if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
             StartUiState(
-                showPasteImage = hasImage,
+                pasteImage =
+                    when {
+                        !openImage.isAvailable -> openImage
+                        hasImage -> Availability.Available
+                        else -> Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
+                    },
                 draftCard = card,
                 waitingShare = share.takeIf { opening == Opening.Idle },
                 userMessage = message,
-                openImage =
-                    if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
+                openImage = openImage,
                 openEditor = opening == Opening.Done,
                 crashCard = crash != null,
                 shareCrashReport = crashShare,

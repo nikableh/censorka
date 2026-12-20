@@ -4,8 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,7 +44,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,23 +52,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
@@ -90,11 +82,15 @@ import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.ReasonToast
 import moe.nikableh.censorka.ui.TrailingIcon
+import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.pageWidth
+import moe.nikableh.censorka.ui.refusedBy
+import moe.nikableh.censorka.ui.refusedIf
 import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
@@ -473,17 +469,8 @@ private fun ExportActionRow(
 ) {
     val refused =
         listOf(state.save, state.share, state.copy).firstNotNullOfOrNull { (it as? Availability.Unavailable)?.reason }?.text()
-    // Each show restarts the timer, so a tap while the toast is up keeps it up for the full time
     var shown by remember { mutableIntStateOf(0) }
-    var toastVisible by remember { mutableStateOf(false) }
     LaunchedEffect(refused != null) { if (refused != null) shown++ }
-    LaunchedEffect(shown, refused) {
-        toastVisible = refused != null && shown > 0
-        if (toastVisible) {
-            delay(TOAST_MILLIS)
-            toastVisible = false
-        }
-    }
     val onRefusedClick: () -> Unit = { shown++ }
     Box(
         modifier =
@@ -520,42 +507,9 @@ private fun ExportActionRow(
                 onRefusedClick = onRefusedClick,
             )
         }
-        ReasonToast(text = refused, visible = toastVisible, modifier = Modifier.aboveAnchor(Spacing.s12))
+        ReasonToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
     }
 }
-
-/** A toast in the platform's look, drawn by the screen so it can sit above the actions instead of over them. */
-@Composable
-private fun ReasonToast(
-    text: String?,
-    visible: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    // The last text stays while the toast fades out after the reason has gone
-    var last by remember { mutableStateOf(text) }
-    if (text != null) last = text
-    AnimatedVisibility(visible = visible && last != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            Text(
-                text = last.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = Spacing.s16, vertical = Spacing.s10),
-            )
-        }
-    }
-}
-
-/** Takes no height from its parent and draws [gap] above the parent's top edge. */
-private fun Modifier.aboveAnchor(gap: Dp): Modifier =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        layout(placeable.width, 0) { placeable.place(0, -placeable.height - gap.roundToPx()) }
-    }
 
 /** `components.buttonLarge` with the download icon, which turns into progress while the save runs. */
 @Composable
@@ -568,15 +522,10 @@ private fun SaveButton(
     modifier: Modifier = Modifier,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    // Enabled to the touch either way, so a tap on a refused one can say why
-    val colors =
-        ButtonDefaults.buttonColors().let {
-            if (reason == null) it else it.copy(containerColor = it.disabledContainerColor, contentColor = it.disabledContentColor)
-        }
     Button(
         onClick = if (reason == null) onClick else onRefusedClick,
         modifier = modifier.heightIn(min = Sizes.row).refusedBy(reason),
-        colors = colors,
+        colors = ButtonDefaults.buttonColors().refusedIf(reason != null),
         shape = CircleShape,
         contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
     ) {
@@ -630,10 +579,4 @@ private fun SquareAction(
     }
 }
 
-/** A refused action reads as such to TalkBack, with its reason, while it still takes the tap that shows the reason. */
-private fun Modifier.refusedBy(reason: String?): Modifier = if (reason == null) this else semantics { stateDescription = reason }
-
 private const val MAX_QUALITY = 100f
-
-/** As long as the platform's short toast. */
-private const val TOAST_MILLIS = 2000L
