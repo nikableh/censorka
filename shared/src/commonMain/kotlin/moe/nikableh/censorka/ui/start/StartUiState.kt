@@ -24,7 +24,7 @@ data class StartUiState(
 
 /**
  * The card at the top of the start screen while a draft is kept, after the app was killed with an image open or after
- * back left an image with unexported changes.
+ * back left an image that was not exported since it opened or last changed.
  */
 sealed interface DraftCard {
     /** Frame 15. */
