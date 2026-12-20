@@ -1,14 +1,16 @@
 package moe.nikableh.censorka.ui.start
 
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.ui.message.UserMessage
 
 data class StartUiState(
-    val showPasteImage: Boolean = false,
+    /** Paste image. Unavailable while the clipboard holds no image, and like [openImage] while an image is opening. */
+    val pasteImage: Availability = Availability.Unavailable(UnavailableReason.ClipboardHasNoImage),
     val draftCard: DraftCard? = null,
     val userMessage: UserMessage? = null,
-    /** Open image and Paste. Unavailable while an image is being copied into a new draft. */
+    /** Open image. Unavailable while an image is being copied into a new draft. */
     val openImage: Availability = Availability.Available,
     /** The draft is ready. The app opens the editor and calls [StartViewModel.onEditorOpened]. */
     val openEditor: Boolean = false,

@@ -26,7 +26,7 @@ import moe.nikableh.censorka.theme.Spacing
 
 /**
  * A toast in the platform's look, drawn by the screen so it can sit above its buttons instead of over them. It shows
- * [text] each time [shows] goes up, for as long as the platform's short toast, and hides once [text] is null.
+ * [text] each time [shows] goes up, for as long as the platform's short toast, and hides at once when [text] goes.
  */
 @Composable
 fun ReasonToast(
@@ -34,19 +34,20 @@ fun ReasonToast(
     shows: Int,
     modifier: Modifier = Modifier,
 ) {
-    var visible by remember { mutableStateOf(false) }
-    // Each show restarts the timer, so a tap while the toast is up keeps it up for the full time
-    LaunchedEffect(shows, text) {
-        visible = text != null && shows > 0
-        if (visible) {
+    var timing by remember { mutableStateOf(false) }
+    // Each show restarts the timer, so a tap while the toast is up keeps it up for the full time. A new text alone
+    // shows nothing, so a reason that changes or comes back does not pop up untapped
+    LaunchedEffect(shows) {
+        timing = shows > 0
+        if (timing) {
             delay(TOAST_MILLIS)
-            visible = false
+            timing = false
         }
     }
     // The last text stays while the toast fades out after the reason has gone
     var last by remember { mutableStateOf(text) }
     if (text != null) last = text
-    AnimatedVisibility(visible = visible && last != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(visible = timing && text != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.inverseSurface,

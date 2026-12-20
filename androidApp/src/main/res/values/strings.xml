@@ -168,6 +168,7 @@
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
+    <string name="reason_clipboard_has_no_image">No image in the clipboard</string>
     <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_template_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_crop_open">Apply or cancel the crop first</string>

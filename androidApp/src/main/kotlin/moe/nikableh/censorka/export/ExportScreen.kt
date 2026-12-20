@@ -90,6 +90,7 @@ import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.refusedBy
+import moe.nikableh.censorka.ui.refusedIf
 import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
@@ -529,15 +530,10 @@ private fun SaveButton(
     modifier: Modifier = Modifier,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    // Enabled to the touch either way, so a tap on a refused one can say why
-    val colors =
-        ButtonDefaults.buttonColors().let {
-            if (reason == null) it else it.copy(containerColor = it.disabledContainerColor, contentColor = it.disabledContentColor)
-        }
     Button(
         onClick = if (reason == null) onClick else onRefusedClick,
         modifier = modifier.heightIn(min = Sizes.row).refusedBy(reason),
-        colors = colors,
+        colors = ButtonDefaults.buttonColors().refusedIf(reason != null),
         shape = CircleShape,
         contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
     ) {

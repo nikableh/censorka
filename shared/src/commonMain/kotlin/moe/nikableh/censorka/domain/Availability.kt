@@ -50,6 +50,9 @@ enum class UnavailableReason {
     /** Open image or Paste while another image is still being copied into a new draft. */
     ImageOpening,
 
+    /** Paste image while the clipboard holds no image. */
+    ClipboardHasNoImage,
+
     /** The rename field holds more than [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] characters. */
     LayerNameTooLong,
 

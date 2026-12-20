@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.start
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -49,13 +53,15 @@ import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.ReasonToast
+import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
 
-/** Frames 1, 15, 28, 29 and 46. Paste image shows only while the clipboard holds an image. */
+/** Frames 1, 15, 28, 29 and 46. Paste image is greyed while the clipboard holds no image. */
 @Composable
 fun StartScreen(
     state: StartUiState,
@@ -123,39 +129,53 @@ fun StartScreen(
                             bottom = Spacing.s32,
                         ),
                 )
-                Column(
-                    modifier = Modifier.padding(horizontal = Layout.screenMargin),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s8),
-                ) {
-                    val openReason = (state.openImage as? Availability.Unavailable)?.reason
-                    if (state.showPasteImage) {
-                        LargeButton(
-                            text = stringResource(R.string.start_paste_image),
-                            icon = R.drawable.ic_content_paste,
-                            onClick = actions.onPasteImageClick,
-                            tonal = true,
-                            enabled = openReason == null,
-                        )
-                    }
-                    LargeButton(
-                        text = stringResource(R.string.start_open_image),
-                        icon = R.drawable.ic_add_photo_alternate,
-                        onClick = actions.onOpenImageClick,
-                        enabled = openReason == null,
-                    )
-                    if (openReason != null) {
-                        Text(
-                            text = openReason.text(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                StartButtons(state = state, actions = actions)
             }
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+/**
+ * Paste image above Open image. While an image opens both are disabled with the reason under them. Otherwise a Paste
+ * with no image in the clipboard draws greyed, and a tap on it says why in a toast above the buttons.
+ */
+@Composable
+private fun StartButtons(
+    state: StartUiState,
+    actions: StartActions,
+) {
+    val openReason = (state.openImage as? Availability.Unavailable)?.reason
+    val pasteRefusal = (state.pasteImage as? Availability.Unavailable)?.reason?.text()
+    var pasteRefusedTaps by remember { mutableIntStateOf(0) }
+    Box(modifier = Modifier.padding(horizontal = Layout.screenMargin), contentAlignment = Alignment.TopCenter) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+            LargeButton(
+                text = stringResource(R.string.start_paste_image),
+                icon = R.drawable.ic_content_paste,
+                onClick = actions.onPasteImageClick,
+                tonal = true,
+                enabled = openReason == null,
+                refusal = pasteRefusal,
+                onRefusedClick = { pasteRefusedTaps++ },
+            )
+            LargeButton(
+                text = stringResource(R.string.start_open_image),
+                icon = R.drawable.ic_add_photo_alternate,
+                onClick = actions.onOpenImageClick,
+                enabled = openReason == null,
+            )
+            if (openReason != null) {
+                Text(
+                    text = openReason.text(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        ReasonToast(text = pasteRefusal, shows = pasteRefusedTaps, modifier = Modifier.aboveAnchor(Spacing.s12))
     }
 }
 
@@ -241,11 +261,11 @@ private fun EmptyState(
 internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
     override val values =
         sequenceOf(
-            StartUiState(showPasteImage = true),
-            StartUiState(showPasteImage = false),
-            StartUiState(showPasteImage = true, draftCard = DraftCard.Restore(layerCount = 3)),
-            StartUiState(showPasteImage = true, draftCard = DraftCard.Damaged),
-            StartUiState(showPasteImage = true, crashCard = true),
+            StartUiState(pasteImage = Availability.Available),
+            StartUiState(),
+            StartUiState(pasteImage = Availability.Available, draftCard = DraftCard.Restore(layerCount = 3)),
+            StartUiState(pasteImage = Availability.Available, draftCard = DraftCard.Damaged),
+            StartUiState(pasteImage = Availability.Available, crashCard = true),
         )
 }
 

@@ -145,6 +145,7 @@ class StartViewModelTest {
             viewModel.onImageChosen(FakeSourceImporter.URI)
             advanceUntilIdle()
             assertEquals(Availability.Unavailable(UnavailableReason.ImageOpening), viewModel.uiState.value.openImage)
+            assertEquals(Availability.Unavailable(UnavailableReason.ImageOpening), viewModel.uiState.value.pasteImage)
 
             viewModel.onImageChosen("content://images/2")
             advanceUntilIdle()
@@ -282,16 +283,31 @@ class StartViewModelTest {
     fun pasteImageFollowsClipboard() =
         runTest(dispatcher) {
             val viewModel = startViewModel(FakeDraftRepository())
+            val noImage = Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
 
             viewModel.uiState.test {
-                assertEquals(StartUiState(showPasteImage = false), awaitItem())
+                assertEquals(StartUiState(pasteImage = noImage), awaitItem())
 
                 viewModel.onClipboardChanged(hasImage = true)
-                assertEquals(StartUiState(showPasteImage = true), awaitItem())
+                assertEquals(StartUiState(pasteImage = Availability.Available), awaitItem())
 
                 viewModel.onClipboardChanged(hasImage = false)
-                assertEquals(StartUiState(showPasteImage = false), awaitItem())
+                assertEquals(StartUiState(pasteImage = noImage), awaitItem())
             }
+        }
+
+    @Test
+    fun pasteSaysAnImageIsOpeningOverAnEmptyClipboard() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.gates += CompletableDeferred()
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertEquals(Availability.Unavailable(UnavailableReason.ImageOpening), viewModel.uiState.value.pasteImage)
         }
 
     @Test

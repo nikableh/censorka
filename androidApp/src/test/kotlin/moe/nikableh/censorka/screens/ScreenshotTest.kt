@@ -127,6 +127,16 @@ class ScreenshotTest(
     fun startWithoutPaste() = shoot("start", { StartContent(false) })
 
     @Test
+    fun startPasteRefused() {
+        compose.mainClock.autoAdvance = false
+        shoot("start_paste_refused", { StartContent(false) }) {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            compose.onNodeWithText(context.getString(R.string.start_paste_image)).performClick()
+            compose.mainClock.advanceTimeBy(1_000)
+        }
+    }
+
+    @Test
     fun startOpening() = shoot("start_opening", { StartContent(true, opening = true) })
 
     @Test
@@ -700,7 +710,12 @@ class ScreenshotTest(
         StartScreen(
             state =
                 StartUiState(
-                    showPasteImage = paste,
+                    pasteImage =
+                        when {
+                            opening -> Availability.Unavailable(UnavailableReason.ImageOpening)
+                            paste -> Availability.Available
+                            else -> Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
+                        },
                     draftCard = card,
                     userMessage = message,
                     openImage =

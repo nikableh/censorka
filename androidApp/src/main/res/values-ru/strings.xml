@@ -155,6 +155,7 @@
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
+    <string name="reason_clipboard_has_no_image">В буфере обмена нет изображения</string>
     <string name="reason_layer_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_template_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_crop_open">Сначала примените или отмените обрезку</string>

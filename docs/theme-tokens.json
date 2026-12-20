@@ -698,7 +698,7 @@
       "contentGap": 16,
       "actionsBottom": "{size.bottomInset}",
       "actionsGap": 8,
-      "note": "Paste image shows only when the clipboard holds an image. With it the button stack is 120 high, without it 56"
+      "note": "Paste image always shows, greyed while the clipboard holds no image, so the button stack is 120 high. A tap on a greyed Paste shows its reason in a toast 12 above the stack"
     },
     "marginRule": "Full pages use screenMargin 16. Sheets and the snackbar use pageMargin 20 because their 28 corner needs the extra inset"
   },
@@ -978,7 +978,7 @@
     "startActions": {
       "button": "{components.buttonLarge}",
       "width": "full, {layout.screenMargin} from each side",
-      "paste": "tonal, {color.secondaryContainer}, only with an image in the clipboard",
+      "paste": "tonal, {color.secondaryContainer}, greyed in the disabled colours while the clipboard holds no image",
       "open": "filled, {color.primary}",
       "gap": "{spacing.8}"
     },
