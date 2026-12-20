@@ -49,7 +49,7 @@ import moe.nikableh.censorka.ui.export.EditorRequest
  * [leaveRequested] is set once a share arrives. The editor then leaves as back does and calls [onLeaveRequestConsume].
  * When the draft cannot be deleted it stays open and says so, as after back, and the share waits on the start screen.
  *
- * [editorRequest] is Show or Review from Export. The editor applies it once it is ready and calls
+ * [editorRequest] is Show from Export. The editor applies it once it is ready and calls
  * [onEditorRequestConsume].
  */
 @Composable
@@ -190,14 +190,14 @@ fun EditorRoute(
 
                 override suspend fun layerPatch(
                     without: ImageBitmap,
-                    layer: Layer,
+                    style: RedactionStyle,
                     shape: LayerShape,
                     imageSize: ImageSize,
                     transform: ImageTransform,
                     screenStep: Float,
                 ): EffectPatch? =
                     previewRendering
-                        .layerPatch(without.asAndroidBitmap(), layer, shape, imageSize, transform, screenStep)
+                        .layerPatch(without.asAndroidBitmap(), style, shape, imageSize, transform, screenStep)
                         ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
             }
         }
@@ -255,7 +255,6 @@ fun EditorRoute(
         if (editorRequest == null || ready == null) return@LaunchedEffect
         when (editorRequest) {
             EditorRequest.ShowHiddenLayers -> viewModel.onShowHiddenLayersRequested()
-            EditorRequest.ReviewTemplateLayers -> viewModel.onReviewTemplateLayersRequested()
         }
         currentOnEditorRequestConsume()
     }
@@ -309,9 +308,9 @@ internal fun editorActions(
         onSheetDismiss = viewModel::onSheetDismissed,
         onSnapToLayersClick = viewModel::onSnapToLayersToggled,
         onLoupeClick = viewModel::onLoupeToggled,
+        onNewLayerClick = viewModel::onNewLayerClicked,
         onDialogDismiss = viewModel::onDialogDismissed,
         onUserMessageShown = viewModel::onUserMessageShown,
-        onUserMessageAction = viewModel::onUserMessageActionClicked,
         onCompareChange = onCompareChange,
         onLeave = onLeave,
         onBrushStep = viewModel::onBrushStepped,
@@ -322,7 +321,6 @@ internal fun editorActions(
                 onKindSelect = viewModel::onStyleKindSelected,
                 onStrengthChange = viewModel::onStyleStrengthChanged,
                 onColourSelect = viewModel::onStyleColourSelected,
-                onWidthChange = viewModel::onLayerWidthChanged,
                 onBrushSizeChange = viewModel::onBrushSizeChanged,
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
@@ -356,7 +354,6 @@ internal fun editorActions(
             ),
         layers =
             LayerActions(
-                onStyleClick = viewModel::onLayerStyleClicked,
                 onAdjustClick = viewModel::onLayerAdjustClicked,
                 onNudge = { viewModel.onLayerNudged(it) },
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
@@ -374,19 +371,9 @@ internal fun editorActions(
                 onLocateClick = viewModel::onLayerLocateClicked,
                 onLocated = viewModel::onLayerLocated,
                 onCheck = viewModel::onLayerChecked,
+                onSelect = viewModel::onLayerSelected,
                 onReorder = viewModel::onLayerReordered,
                 onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
-                onSaveTemplateClick = viewModel::onSaveTemplateClicked,
-            ),
-        templates =
-            TemplateActions(
-                onTemplatesClick = viewModel::onTemplatesClicked,
-                onApplyClick = viewModel::onTemplateApplyClicked,
-                onOfferDismiss = viewModel::onTemplateOfferDismissed,
-                onReviewUndoClick = viewModel::onTemplateReviewUndoClicked,
-                onReviewDoneClick = viewModel::onTemplateReviewDoneClicked,
-                onRenameClick = viewModel::onTemplateRenameClicked,
-                onDeleteClick = viewModel::onTemplateDeleteClicked,
             ),
         crop =
             CropActions(

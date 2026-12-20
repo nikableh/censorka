@@ -24,7 +24,7 @@ import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
 
 /*
- * settings.json, written the way draft.json and templates.json write styles and colours. Version 6 added lastColour,
+ * settings.json, written the way draft.json writes styles and colours. Version 6 added lastColour,
  * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 8 dropped
  * version 7's alwaysRemovedSeen. Older versions are not read, see SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this
  * build cannot read never resets the rest of the file.

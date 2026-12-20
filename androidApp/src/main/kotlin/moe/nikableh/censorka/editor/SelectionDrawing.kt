@@ -185,22 +185,6 @@ fun DrawScope.drawLayerOutline(
     handles.forEach { knob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
 }
 
-/** Frame 23's outline on a layer a template added: a dashed accent line with an ink keyline outside it. */
-fun DrawScope.drawReviewOutline(
-    corners: List<Offset>,
-    keyline: List<Offset>,
-) {
-    val overlay = OverlayColors
-    closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(Strokes.overlayKeyline.toPx())) }
-    closedPath(corners)?.let {
-        drawPath(
-            it,
-            overlay.accent,
-            style = Stroke(Strokes.regular.toPx(), pathEffect = dashes(ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap)),
-        )
-    }
-}
-
 private fun closedPath(corners: List<Offset>): Path? {
     if (corners.size < 2) return null
     return Path().apply {
@@ -247,9 +231,9 @@ fun DrawScope.drawLiveLayer(
     clipPath(imageOutline(outputSize, outputToScreen)) {
         when (shape) {
             is LayerShape.Stroke -> {
-                drawStroke(
-                    shape.points,
-                    StrokeLook(shape.width, shape.caps, paint, shape.ruler),
+                drawStrokeShape(
+                    shape,
+                    paint,
                     sourceToScreen,
                     outputSize,
                     outputToScreen,

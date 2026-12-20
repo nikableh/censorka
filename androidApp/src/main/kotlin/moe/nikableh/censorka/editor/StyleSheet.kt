@@ -49,16 +49,14 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
-/** Callbacks of the style sheets, frames 3, 4, 32 and 35. */
+/** Callbacks of the Redaction style sheet, frames 3, 4 and 32. */
 data class StyleSheetActions(
     val onKindSelect: (StyleKind) -> Unit = {},
     val onStrengthChange: (Float) -> Unit = {},
     val onColourSelect: (Int) -> Unit = {},
-    val onWidthChange: (Float) -> Unit = {},
     /** The brush size in whole percent. */
     val onBrushSizeChange: (Float) -> Unit = {},
     val onBrushCapsSelect: (EndCaps) -> Unit = {},
@@ -70,9 +68,8 @@ data class StyleSheetActions(
 )
 
 /**
- * Frames 3, 4 and 32 for the new layer style and the brush, frame 35 for one layer. Solid shows the colour row, blur
- * and pixelate the strength slider and the hint, smart fill nothing more. The brush size and end caps come under them.
- * A locked layer shows why and every control stays still.
+ * Frames 3, 4 and 32, the style the next stroke or shape gets and the brush. Solid shows the colour row, blur and
+ * pixelate the strength slider and the hint, smart fill nothing more. The brush size and end caps come under them.
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
@@ -89,10 +86,8 @@ fun StyleSheet(
     val hint = showHint && (state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate)
     if (inPanel) {
         EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = true) {
-            StyleHeading(state.target)
-            StylePicker(state, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
-            LockedReason(state.edit)
-            WidthControl(state, actions.onWidthChange)
+            SheetTitle(stringResource(R.string.style_title))
+            StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
             StyleControls(state, recentColours, actions)
             if (hint) StyleHint(actions.onHintDismiss)
             BrushRows(state.brush, actions)
@@ -101,85 +96,14 @@ fun StyleSheet(
         EditorBottomSheet(
             onDismiss = actions.onDismiss,
             modifier = modifier,
-            footer = {
-                WidthControl(state, actions.onWidthChange)
-                LockedReason(state.edit)
-                StylePicker(state, actions.onKindSelect, Modifier.padding(top = Spacing.s20))
-            },
+            footer = { StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s20)) },
         ) {
-            StyleHeading(state.target)
+            SheetTitle(stringResource(R.string.style_title))
             if (hint) StyleHint(actions.onHintDismiss)
             StyleControls(state, recentColours, actions)
             BrushRows(state.brush, actions)
         }
     }
-}
-
-@Composable
-private fun ColumnScope.StyleHeading(target: StyleTarget) {
-    when (target) {
-        StyleTarget.NewLayers -> {
-            SheetTitle(stringResource(R.string.style_title))
-        }
-
-        is StyleTarget.Layer -> {
-            SheetTitle(target.layer.displayName())
-            Text(
-                text = stringResource(R.string.layer_style_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.s4),
-            )
-        }
-    }
-}
-
-/** Cards for the new layer style, a segmented row for one layer. */
-@Composable
-private fun StylePicker(
-    state: StyleSheetState,
-    onSelect: (StyleKind) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val selected = state.style.kind
-    val enabled = state.edit.isAvailable
-    when (state.target) {
-        StyleTarget.NewLayers -> {
-            StyleCards(selected, enabled, onSelect, modifier)
-        }
-
-        is StyleTarget.Layer -> {
-            SegmentedRow(
-                options = StyleKind.entries.map { it.title() },
-                selected = StyleKind.entries.indexOf(selected),
-                onSelect = { onSelect(StyleKind.entries[it]) },
-                enabled = enabled,
-                modifier = modifier,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LockedReason(edit: Availability) {
-    (edit as? Availability.Unavailable)?.let { ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8)) }
-}
-
-@Composable
-private fun ColumnScope.WidthControl(
-    state: StyleSheetState,
-    onWidthChange: (Float) -> Unit,
-) {
-    val (width, scale) = state.strokeWidth ?: return
-    val label = stringResource(R.string.style_width)
-    ValueLabel(label, stringResource(R.string.editor_pixels, width.roundToInt()), Modifier.padding(top = Spacing.s20))
-    SheetSlider(
-        value = scale.position(width),
-        onValueChange = { onWidthChange(scale.valueAt(it).roundToInt().toFloat()) },
-        label = label,
-        enabled = state.edit.isAvailable,
-        modifier = Modifier.padding(top = Spacing.s6),
-    )
 }
 
 /** What only the selected style has: a colour, a strength or nothing. */
@@ -189,7 +113,6 @@ private fun ColumnScope.StyleControls(
     recentColours: List<Int>,
     actions: StyleSheetActions,
 ) {
-    val enabled = state.edit.isAvailable
     when (val style = state.style) {
         is RedactionStyle.Solid -> {
             ValueLabel(stringResource(R.string.style_colour), colourLabel(style.rgb), Modifier.padding(top = Spacing.s20))
@@ -199,17 +122,16 @@ private fun ColumnScope.StyleControls(
                 onColourSelect = actions.onColourSelect,
                 onCustomClick = actions.onCustomColourClick,
                 onEyedropperClick = actions.onEyedropperClick,
-                enabled = enabled,
                 modifier = Modifier.padding(top = Spacing.s12),
             )
         }
 
         is RedactionStyle.Blur -> {
-            StrengthControl(style.strength, enabled, actions.onStrengthChange)
+            StrengthControl(style.strength, actions.onStrengthChange)
         }
 
         is RedactionStyle.Pixelate -> {
-            StrengthControl(style.strength, enabled, actions.onStrengthChange)
+            StrengthControl(style.strength, actions.onStrengthChange)
         }
 
         RedactionStyle.SmartFill -> {
@@ -260,7 +182,6 @@ private fun ColumnScope.BrushRows(
 @Composable
 private fun ColumnScope.StrengthControl(
     strength: Float,
-    enabled: Boolean,
     onStrengthChange: (Float) -> Unit,
 ) {
     val label = stringResource(R.string.style_strength)
@@ -273,7 +194,6 @@ private fun ColumnScope.StrengthControl(
         value = strength,
         onValueChange = onStrengthChange,
         label = label,
-        enabled = enabled,
         modifier = Modifier.padding(top = Spacing.s8),
     )
 }
@@ -292,7 +212,6 @@ private fun StyleHint(onDismiss: () -> Unit) {
 @Composable
 private fun StyleCards(
     selected: StyleKind,
-    enabled: Boolean,
     onSelect: (StyleKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -300,7 +219,7 @@ private fun StyleCards(
         StyleKind.entries.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
                 pair.forEach { kind ->
-                    StyleCard(kind, kind == selected, enabled, { onSelect(kind) }, Modifier.weight(1f))
+                    StyleCard(kind, kind == selected, { onSelect(kind) }, Modifier.weight(1f))
                 }
             }
         }
@@ -312,7 +231,6 @@ private fun StyleCards(
 private fun StyleCard(
     kind: StyleKind,
     selected: Boolean,
-    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -321,7 +239,7 @@ private fun StyleCard(
             modifier
                 .height(ComponentSizes.styleCardHeight)
                 .clip(CensorkaTheme.extras.panel)
-                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = CensorkaTheme.extras.panel,
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,

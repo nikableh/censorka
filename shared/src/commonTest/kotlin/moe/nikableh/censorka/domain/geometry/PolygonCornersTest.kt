@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import kotlin.test.Test
@@ -18,7 +19,7 @@ class PolygonCornersTest {
     @Test
     fun onlyOneAddPolygonPartIsASinglePolygon() {
         val polygon = RegionPrimitive.Polygon(square)
-        assertEquals(polygon, polygonRegion(square).singlePolygon())
+        assertEquals(polygon, polygonRegion(square, RedactionStyle.Solid()).singlePolygon())
         val hole = RegionPart(CombineOp.Subtract, rectangle(120f, 120f, 140f, 140f))
         assertNull(LayerShape.Region(listOf(RegionPart(CombineOp.Add, polygon), hole)).singlePolygon())
         assertNull(LayerShape.Region(listOf(RegionPart(CombineOp.Add, polygon), RegionPart(CombineOp.Add, polygon))).singlePolygon())

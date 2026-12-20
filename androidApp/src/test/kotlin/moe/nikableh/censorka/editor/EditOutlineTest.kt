@@ -22,7 +22,7 @@ class EditOutlineTest {
         val transforms = listOf(ImageTransform(), ImageTransform(straightenDegrees = 20f), ImageTransform(quarterTurns = 1))
         for (transform in transforms) {
             for (caps in EndCaps.entries) {
-                val stroke = LayerShape.Stroke(curve, width = 40f, caps = caps)
+                val stroke = LayerShape.Stroke.single(curve, width = 40f, caps = caps)
                 val corners = editOutline(stroke, Document(size, transform), gap = 0f)!!.corners
                 assertSame(stroke.shownBounds(size, transform)!!, Rect.of(corners.map { sourceToOutput(it, size, transform) }))
             }
@@ -32,17 +32,21 @@ class EditOutlineTest {
     @Test
     fun flatCapsEndTheOutlineWithWholeSquares() {
         val level = listOf(Point(100f, 100f), Point(150f, 100f), Point(200f, 140f), Point(250f, 140f))
-        val stroke = LayerShape.Stroke(level, width = 40f, caps = EndCaps.Flat)
+        val stroke = LayerShape.Stroke.single(level, width = 40f, caps = EndCaps.Flat)
         assertSame(Rect(80f, 80f, 270f, 160f), Rect.of(editOutline(stroke, Document(size), gap = 0f)!!.corners))
-        val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(250f, 100f)), width = 40f, caps = EndCaps.Flat, ruler = true)
+        val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(250f, 100f)), width = 40f, caps = EndCaps.Flat, ruler = true)
         assertSame(Rect(100f, 80f, 250f, 120f), Rect.of(editOutline(bar, Document(size), gap = 0f)!!.corners))
     }
 
     @Test
-    fun onlyABarTheRulerDrewHasHandles() {
+    fun aBarHasEndAndSideHandlesAndAFreehandLayerScalesFromItsCorners() {
         val level = listOf(Point(100f, 100f), Point(250f, 100f))
-        assertEquals(emptyList<EditHandle>(), editOutline(LayerShape.Stroke(level, 20f, EndCaps.Flat), Document(size), gap = 0f)!!.handles)
-        val handles = editOutline(LayerShape.Stroke(level, 20f, EndCaps.Flat, ruler = true), Document(size), gap = 2f)!!.handles
+        val freehand = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Round), Document(size), gap = 0f)!!.handles
+        val corners = listOf(Point(90f, 90f), Point(260f, 90f), Point(260f, 110f), Point(90f, 110f))
+        assertEquals(corners, freehand.map { it.knob })
+        assertEquals(corners, freehand.filterIsInstance<EditHandle.Scale>().map { it.corner })
+        assertEquals(corners.drop(2) + corners.take(2), freehand.filterIsInstance<EditHandle.Scale>().map { it.anchor })
+        val handles = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Flat, ruler = true), Document(size), gap = 2f)!!.handles
         assertEquals(listOf(Point(98f, 100f), Point(252f, 100f)), handles.filterIsInstance<EditHandle.End>().map { it.knob })
         val sides = handles.filterIsInstance<EditHandle.Side>()
         // The bar runs right, so its right side is the lower one on screen

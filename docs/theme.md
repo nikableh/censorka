@@ -33,7 +33,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | floatingSurface | rgba(252,248,255,0.96) | rgba(32,31,37,0.94) | ext.floatingSurface | S.chip | Chips and the zoom chip that float over the photo | Own role: near opaque so labels stay legible over any photo |
 | onSurface | #1B1B20 | #E5E1E8 | onSurface | S.on | Main text and icons |  |
 | onSurfaceVariant | #47454F | #C8C5D0 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
-| onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, templates that do not fit | Own role: still readable, unlike disabled |
+| onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #77767F | #928F99 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
 | outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
@@ -61,11 +61,11 @@ The same in both themes, because the photo under them does not change with the t
 <!-- overlay:start -->
 | Token | Value | Was | Use |
 |---|---|---|---|
-| accent | #C3C0FF | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts |
+| accent | #C3C0FF | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, snap and match angle readouts |
 | onAccent | #241C88 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
 | ink | #131318 | hard-coded | Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(19,19,24,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them |
+| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer thumbnails until the preview renders them |
 | mask | rgba(19,19,24,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing in the editor, eyedropper readout |
 | paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
@@ -102,7 +102,7 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | titleLarge | 22 / 28 | 600 | 0 | titleLarge | Top app bar title when collapsed, crop bar title, About bar title | 600 instead of 400 to match the heavier headings |
 | titleLargeEmphasized | 22 / 28 | 650 | 0 | titleLargeEmphasized | App name in the start screen header | 650 instead of the M3 emphasized 500, matching our heavier titles |
 | titleMedium | 16 / 24 | 650 | 0 | titleMedium | Card titles including start cards, labels on 56 dp buttons (Save copy, Paste image, Open image) | 650 instead of 500 |
-| titleSmall | 15 / 20 | 600 | 0 | titleSmall | Row titles inside sheets and panels: layer names, template names, style card names, switch rows, history steps | 15/20 at 600 instead of 14/20 at 500 so the title holds its own over a 13 sp second line |
+| titleSmall | 15 / 20 | 600 | 0 | titleSmall | Row titles inside sheets and panels: layer names, style card names, switch rows, history steps | 15/20 at 600 instead of 14/20 at 500 so the title holds its own over a 13 sp second line |
 | bodyLarge | 16 / 24 | 400 | 0 | bodyLarge | Settings and About list titles, radio labels, menu items, field input, start screen supporting text | Tracking 0 instead of 0.5, matching every frame |
 | bodyMedium | 14 / 20 | 400 | 0 | bodyMedium | Supporting text in lists and dialogs, snackbar text, banners, start card text | Tracking 0 instead of 0.25 |
 | bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions | Own style between bodyMedium and bodySmall for dense sheet rows |
@@ -147,7 +147,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | 4 | Gap between rows in a sheet and between crop ratio chips, gap before the form dots |
 | 6 | Editor top bar gap, options row gap for the layer row, slider gap, gap inside segments |
 | 8 | Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size |
-| 10 | Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips |
+| 10 | Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards |
 | 12 | Gap between a leading icon and text in banners and strips, between style cards, side padding of crop ratio chips |
 | 14 | Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon |
 | 16 | Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding |
@@ -166,7 +166,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | control | 44 | Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget |
 | controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet |
 | row | 56 | One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows |
-| bar | 64 | Floating toolbar and its style button, strips, template rows, start screen header |
+| bar | 64 | Floating toolbar and its style button, strips, start screen header |
 | rowTwoLine | 72 | Two line settings and About rows |
 | touchTarget | 48 | Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area |
 
@@ -175,7 +175,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | xsmall | 18 | Chevron on the ruler menu's Step row, Add and Subtract segments, orientation mark in crop ratio chips, Original pill |
 | small | 20 | Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards |
 | medium | 22 | Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the ruler menu's steps |
-| large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler |
+| large | 24 | Round editor buttons, toolbar tools, list leading icons, banners, layer menu items, grip on the ruler |
 
 Icon stroke 2, check marks 2.5. Icons are drawn on a 24 grid with round ends and round corners. Every icon is drawn in this style, never taken from Material Symbols or another icon set.
 
@@ -229,7 +229,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | canvas | 390 by 844 | Frame size |
 | screenMargin | 16 | Editor chrome, settings and About lists, Export, start screen |
 | pageMargin | 20 | Bottom sheets and snackbar sides only |
-| sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush, history and template sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
+| sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
 | pageMaxWidth | 640 | Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window |
 | statusBarInset | 44 | Top of every screen |
 | bottomInset | 28 | Bottom padding on pages, sheets and the start screen, and below the toolbar |
@@ -269,12 +269,12 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | sheetRow | height: `size.row`; shape: `shape.large`; container: `color.surfaceContainerHigh`; gap: `spacing.4` between rows; title: `typography.titleSmall`; supporting: `typography.bodyCompact` `color.onSurfaceVariant`; thumbnail: 40, `shape.medium`; selected: `color.secondaryContainer`; history uses a `stroke.regular` `color.primary` ring |
 | listItem | height: `size.row` one line, `size.rowTwoLine` two lines; paddingX: `spacing.16`; gap: `spacing.16`; groupGap: `spacing.2`; shape: `shape.largeIncreased` at group ends, `shape.extraSmall` inside; container: `color.surfaceContainer`; title: `typography.bodyLarge`; supporting: `typography.bodyMedium` `color.onSurfaceVariant`; sectionHeader: `typography.labelLarge` `color.primary`, margin 0 `spacing.16` `spacing.6`; sectionGap: `spacing.24` |
 | imageSwap | use: the start screen's shared image sheet; thumbnail: `components.exportThumbnail.width` by `components.exportThumbnail.height`, `shape.medium`; gap: `spacing.16` around the arrow; arrow: `icon.large` `color.onSurfaceVariant`; replacedAlpha: 0.55; title: `typography.headlineSmallEmphasized`, centred, `spacing.16` below the images; supporting: `typography.bodyMedium` `color.onSurfaceVariant`, centred, `spacing.4` below the title; actions: outlined and filled `components.button` of equal width, `spacing.8` apart, `spacing.20` below the text |
-| menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge`; room: `oneOffSizes.menuShadowRoom` of clear room on each side inside its popup; note: EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider and the template menu width, both fixed |
+| menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge`; room: `oneOffSizes.menuShadowRoom` of clear room on each side inside its popup; note: EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider, fixed |
 | dialog | width: 328; padding: `spacing.24` `spacing.24` `spacing.20`; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4`; title: `typography.headlineSmallEmphasized`; body: `typography.bodyMedium` `color.onSurfaceVariant`; actionsGap: `spacing.24` after text, `spacing.12` after a radio list because each radio row carries its own 16; actions: text buttons, gap `spacing.8`, end aligned |
 | snackbar | shape: `shape.small`; padding: 6 4 6 16; container: `color.inverseSurface`; text: `typography.bodyMedium` `color.inverseOnSurface`; action: `typography.labelLargeEmphasized` `color.inversePrimary`; elevation: 6 dp, Material's default, the Compose value of `elevation.level3` |
 | banner | shape: `shape.largeIncreased`; padding: 14 8 14 16; gap: `spacing.12`; variants: info `color.tertiaryContainer`, warning `color.errorContainer`; text: `typography.bodyMedium` |
 | panel | shape: `shape.panel`; padding: 12 14; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
-| strip | height: `size.bar` with text and a button, `size.row` for the template offer; shape: `shape.full`; padding: 0 `spacing.8` 0 `spacing.20`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
+| strip | height: `size.bar` with text and a button; shape: `shape.full`; padding: 0 `spacing.8` 0 `spacing.20`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4` plus `elevation.edge` |
 | card | shape: `shape.extraLarge`; padding: `spacing.14`; gap: `spacing.10`; container: `color.surfaceContainer`; title: `typography.titleMedium` |
 | styleCard | height: 100; padding: `spacing.8`; shape: `shape.panel`; tile: 52 high, `shape.large`; selected: `color.secondaryContainer` with a `stroke.regular` `color.primary` ring |
 | field | height: `size.row`; shape: `shape.extraSmall`; border: `stroke.regular` `color.primary` when focused; paddingX: `spacing.16`; label: `typography.bodySmall` `color.primary`, box at 12 from the edge; input: `typography.bodyLarge` |
@@ -294,8 +294,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `shape.full`, `color.primary`; note: StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as `motion.zeroDetent` says |
 | cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame; sideShape: `shape.glyph` |
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer |
-| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
-| templateThumbnail | width: 40; height: 52; shape: `shape.small` |
+| editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, and the match angle line. layerGap is how far a selected layer's outline sits outside it |
 | exportThumbnail | width: 72; height: 96; shape: `shape.small` |
 | bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Metadata removed list on Export |
 <!-- components:end -->

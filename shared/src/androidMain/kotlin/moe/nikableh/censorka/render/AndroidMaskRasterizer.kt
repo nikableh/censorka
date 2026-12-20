@@ -71,19 +71,21 @@ class AndroidMaskRasterizer : MaskRasterizer {
         canvas: Canvas,
         stroke: LayerShape.Stroke,
     ) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        when (val geometry = stroke.geometry()) {
-            is StrokeGeometry.Fill -> {
-                canvas.drawPath(geometry.path, paint)
-            }
+        for (geometry in stroke.geometry()) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            when (geometry) {
+                is StrokeGeometry.Fill -> {
+                    canvas.drawPath(geometry.path, paint)
+                }
 
-            is StrokeGeometry.Line -> {
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = stroke.width
-                // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
-                paint.strokeJoin = Paint.Join.ROUND
-                paint.strokeCap = geometry.cap
-                canvas.drawPath(geometry.path, paint)
+                is StrokeGeometry.Line -> {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = geometry.width
+                    // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
+                    paint.strokeJoin = Paint.Join.ROUND
+                    paint.strokeCap = geometry.cap
+                    canvas.drawPath(geometry.path, paint)
+                }
             }
         }
     }

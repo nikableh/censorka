@@ -40,11 +40,6 @@ fun UserMessage.text(): String =
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
-        MessageKey.TemplateNotSaved -> stringResource(R.string.message_template_not_saved)
-        MessageKey.TemplateNotRenamed -> stringResource(R.string.message_template_not_renamed)
-        MessageKey.TemplateNotDeleted -> stringResource(R.string.message_template_not_deleted)
-        MessageKey.TemplateDeleted -> stringResource(R.string.message_template_deleted, *args.toTypedArray())
-        MessageKey.TemplateNotRestored -> stringResource(R.string.message_template_not_restored)
         MessageKey.SavedTo -> stringResource(R.string.message_saved_to, *args.toTypedArray())
         MessageKey.SaveFailed -> stringResource(R.string.message_save_failed)
         MessageKey.ShareFailed -> stringResource(R.string.message_share_failed)
@@ -73,9 +68,6 @@ fun UnavailableReason.text(): String =
         when (this) {
             UnavailableReason.NothingToUndo -> R.string.reason_nothing_to_undo
             UnavailableReason.NothingToRedo -> R.string.reason_nothing_to_redo
-            UnavailableReason.TemplateSizeMismatch -> R.string.reason_template_size_mismatch
-            UnavailableReason.TemplateNameEmpty -> R.string.reason_template_name_empty
-            UnavailableReason.TemplateHasNoLayers -> R.string.reason_template_has_no_layers
             UnavailableReason.LayerAtMinimumSize -> R.string.reason_layer_at_minimum_size
             UnavailableReason.OutlineTooTight -> R.string.reason_outline_too_tight
             UnavailableReason.LayerHasNoArea -> R.string.reason_layer_has_no_area
@@ -84,17 +76,18 @@ fun UnavailableReason.text(): String =
             UnavailableReason.StrokeHasNoDirection -> R.string.reason_stroke_has_no_direction
             UnavailableReason.NoLayersChecked -> R.string.reason_no_layers_checked
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
+            UnavailableReason.LayerHidden -> R.string.reason_layer_hidden
             UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid
             UnavailableReason.GrowStepInvalid -> R.string.reason_grow_step_invalid
             UnavailableReason.MatchAnglePointsTooClose -> R.string.reason_match_angle_too_close
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
             UnavailableReason.ImageOpening -> R.string.reason_image_opening
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
-            UnavailableReason.TemplateNameTooLong -> R.string.reason_template_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running
             UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
             UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners
+            UnavailableReason.LayerStillEmpty -> R.string.reason_layer_still_empty
         },
     )
 
@@ -131,7 +124,6 @@ fun MessageEffect(
 @Composable
 private fun MessageAction.label(): String =
     when (this) {
-        MessageAction.Undo -> stringResource(R.string.editor_undo)
         MessageAction.Open -> stringResource(R.string.action_open)
     }
 

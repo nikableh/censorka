@@ -34,8 +34,8 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.strokeWidthScale
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -56,11 +56,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
-import moe.nikableh.censorka.ui.editor.StrokeWidth
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
-import moe.nikableh.censorka.ui.editor.TemplateReview
-import moe.nikableh.censorka.ui.editor.TemplatesState
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -225,34 +221,6 @@ class ScreenshotTest(
                 ),
             )
         })
-
-    @Test
-    fun editorStrokeStyle() {
-        val history = EditorFixtures.fiveLayers
-        val layer = history.document.layers[2]
-        shoot("editor_stroke_style", {
-            EditorContent(
-                EditorFixtures.ready(
-                    history,
-                    sheet = EditorSheet.LayerStyle(layer.id),
-                    tool = EditorTool.Pointer,
-                    selection = EditorFixtures.layerSelection(history.document, layer.id),
-                    brush = FlatBrush,
-                    styleSheet =
-                        StyleSheetState(
-                            StyleTarget.Layer(layer.id, layer.ref),
-                            layer.style,
-                            strokeWidth =
-                                StrokeWidth(
-                                    (layer.shape as LayerShape.Stroke).width,
-                                    strokeWidthScale(history.document.imageSize),
-                                ),
-                        ),
-                    recentColours = RecentColours,
-                ),
-            )
-        })
-    }
 
     @Test
     fun editorLoupe() =
@@ -471,6 +439,52 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorNewLayer() =
+        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory)) }) {
+            compose.onNodeWithText(string(R.string.editor_new_layer)).performTouchInput { longClick() }
+        }
+
+    @Test
+    fun editorBrushOnAShapeLayer() =
+        shoot("editor_brush_shape_layer", {
+            val history = EditorFixtures.fourLayers
+            EditorContent(
+                EditorFixtures.ready(
+                    history,
+                    currentLayer =
+                        history.document.layers
+                            .last()
+                            .id,
+                ),
+            )
+        })
+
+    @Test
+    fun editorPaintingLayers() =
+        shoot("editor_painting_layers", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.paintedHistory,
+                    sheet = EditorSheet.Layers,
+                    currentLayer = EditorFixtures.paintedLayer,
+                ),
+            )
+        })
+
+    @Test
+    fun editorPaintedLayerSelect() =
+        shoot("editor_painted_layer_select", {
+            val document = EditorFixtures.paintedHistory.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.paintedHistory,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, EditorFixtures.paintedLayer),
+                ),
+            )
+        })
+
+    @Test
     fun editorLayers() =
         shoot("editor_layers", {
             val document = EditorFixtures.fiveLayers.document
@@ -514,70 +528,6 @@ class ScreenshotTest(
                     sheet = EditorSheet.Layers,
                     dialog = EditorDialog.RenameLayer(layer.id, layer.ref, "Account number"),
                     layersPanel = EditorFixtures.layersPanel(document, checked = setOf(layer.id)),
-                ),
-            )
-        })
-
-    @Test
-    fun editorTemplates() =
-        shoot("editor_templates", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
-        })
-
-    @Test
-    fun editorTemplateMenu() =
-        shoot("editor_template_menu", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = EditorFixtures.templates))
-        }) {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, "Chat screenshot")).performClick()
-        }
-
-    @Test
-    fun editorTemplateDeleted() =
-        shoot("editor_template_deleted", {
-            val message = UserMessage(MessageKey.TemplateDeleted, listOf("Shipping label"), action = MessageAction.Undo)
-            EditorContent(
-                EditorFixtures
-                    .ready(EditorFixtures.empty, sheet = EditorSheet.Templates, templates = TemplatesState())
-                    .copy(userMessage = message),
-            )
-        })
-
-    @Test
-    fun editorTemplateOffer() =
-        shoot("editor_template_offer", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.empty, brush = FlatBrush, templates = EditorFixtures.templates))
-        })
-
-    @Test
-    fun editorTemplateApplied() =
-        shoot("editor_template_applied", {
-            val review = TemplateReview("Shipping label", layerCount = 4)
-            EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.templateApplied,
-                    brush = FlatBrush,
-                    templates = EditorFixtures.templates.copy(offer = null, review = review),
-                ),
-            )
-        })
-
-    @Test
-    fun editorTemplateSave() =
-        shoot("editor_template_save", {
-            val document = EditorFixtures.fiveLayers.document
-            EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.fiveLayers,
-                    sheet = EditorSheet.Layers,
-                    dialog =
-                        EditorDialog.SaveTemplate(
-                            document.imageSize,
-                            layerCount = 4,
-                            text = "Shipping label",
-                            confirm = Availability.Available,
-                        ),
                 ),
             )
         })

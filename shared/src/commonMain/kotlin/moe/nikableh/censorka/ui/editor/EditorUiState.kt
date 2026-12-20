@@ -1,12 +1,15 @@
 package moe.nikableh.censorka.ui.editor
 
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.ui.message.UserMessage
 
 /**
@@ -23,8 +26,8 @@ sealed interface EditorUiState {
 
     data class Ready(
         /**
-         * Everything the canvas draws: image size, transform and layers, bottom first. While a Change style sheet has
-         * changes, this already shows them, and history records them when the sheet closes.
+         * Everything the canvas draws: image size, transform and layers, bottom first. While a preview opacity slider is
+         * held, this already shows it, and history records it on release.
          */
         val document: Document,
         /**
@@ -40,14 +43,19 @@ sealed interface EditorUiState {
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
         val snapToLayers: Boolean = true,
+        /** The current layer's name, for the brush options row. A new empty layer is named as the stroke layer it becomes. */
+        val currentLayer: LayerRef = LayerRef(LayerKind.Stroke, 1, null),
+        /** Whether a brush stroke with the ruler off goes into the current layer. The canvas does not draw one that is refused. */
+        val draw: Availability = Availability.Available,
+        /** New layer, which makes a new empty layer above the current one. */
+        val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
         val selection: SelectionState = SelectionState(),
         val layersPanel: LayersPanelState,
-        val templates: TemplatesState = TemplatesState(),
         /** Non-null while crop and straighten is open. The toolbar gives way to frame 12's controls. */
         val crop: CropState? = null,
         /** The eyedropper of frame 34 is aiming. The sheet it came from stays in [sheet] and returns on pick. */
         val pickingColour: Boolean = false,
-        /** Set while [sheet] is [EditorSheet.Style] or [EditorSheet.LayerStyle]. */
+        /** Set while [sheet] is [EditorSheet.Style]. */
         val styleSheet: StyleSheetState? = null,
         /**
          * The recent swatches after [moe.nikableh.censorka.domain.document.PaletteColour]'s fixed ones in every colour
@@ -57,11 +65,11 @@ sealed interface EditorUiState {
         val history: HistoryState,
         val sheet: EditorSheet? = null,
         /**
-         * The layer whose sliders change [document] on every move: the open Change style sheet's, or the one whose
-         * preview opacity slider is held. A preview render can land while only this layer changes.
+         * The layer whose preview opacity slider is held, which changes [document] on every move. A preview render can
+         * land while only this layer changes.
          */
         val slidingLayer: LayerId? = null,
-        /** A dialog can sit over a sheet, as frames 33, 39 and 40 draw. */
+        /** A dialog can sit over a sheet, as frames 33 and 39 draw. */
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
         /** Back keeps the draft for the restore card only while this is set. */
@@ -101,14 +109,6 @@ sealed interface EditorSheet {
 
     /** Frame 11. */
     data object Layers : EditorSheet
-
-    /** Frame 21. */
-    data object Templates : EditorSheet
-
-    /** Frame 35, Change style on one layer. Every change shows at once and the whole sheet is one undo step. */
-    data class LayerStyle(
-        val layerId: LayerId,
-    ) : EditorSheet
 }
 
 /**
@@ -139,21 +139,6 @@ sealed interface EditorDialog {
         val layer: LayerRef,
         override val text: String,
         override val confirm: Availability = Availability.Available,
-    ) : TextDialog
-
-    /** Frame 40. [layerCount] counts the visible layers that will be saved. */
-    data class SaveTemplate(
-        val imageSize: ImageSize,
-        val layerCount: Int,
-        override val text: String,
-        override val confirm: Availability,
-    ) : TextDialog
-
-    /** Rename from the template row menu, frame 41. */
-    data class RenameTemplate(
-        val templateId: String,
-        override val text: String,
-        override val confirm: Availability,
     ) : TextDialog
 
     /**

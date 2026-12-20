@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
@@ -127,9 +128,9 @@ data class EditorActions(
     val onSheetDismiss: () -> Unit = {},
     val onSnapToLayersClick: () -> Unit = {},
     val onLoupeClick: () -> Unit = {},
+    val onNewLayerClick: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
-    val onUserMessageAction: () -> Unit = {},
     val onCompareChange: (Boolean) -> Unit = {},
     /** Back from the failed state, where there is no draft to close. */
     val onLeave: () -> Unit = {},
@@ -147,7 +148,6 @@ data class EditorActions(
     val onLayersClick: () -> Unit = {},
     val selection: SelectionActions = SelectionActions(),
     val layers: LayerActions = LayerActions(),
-    val templates: TemplateActions = TemplateActions(),
     val crop: CropActions = CropActions(),
 )
 
@@ -167,7 +167,6 @@ data class SelectionActions(
 
 /** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
 data class LayerActions(
-    val onStyleClick: (LayerId) -> Unit = {},
     val onAdjustClick: () -> Unit = {},
     /** Pixels in the image as shown. */
     val onNudge: (Point) -> Unit = {},
@@ -191,16 +190,16 @@ data class LayerActions(
     /** The view has taken the locate request in [EditorUiState.Ready.locateLayer]. */
     val onLocated: () -> Unit = {},
     val onCheck: (LayerId) -> Unit = {},
+    /** A tap on a row outside checking, which makes the layer current. */
+    val onSelect: (LayerId) -> Unit = {},
     /** [index] counts from the bottom layer. */
     val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
     val onCheckedDeleteClick: () -> Unit = {},
-    val onSaveTemplateClick: () -> Unit = {},
 )
 
 /** The options row and adjust panel callbacks for the layer [id]. */
 fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
-        onStyleClick = { onStyleClick(id) },
         onAdjustClick = onAdjustClick,
         onRemoveCornerClick = onRemoveCornerClick,
         onDuplicateClick = { onDuplicateClick(id) },
@@ -268,13 +267,13 @@ interface EditorPixels {
     ): EffectPatch?
 
     /**
-     * [layer] at [shape] over [without], the preview rendered without it, as the renderer draws it, made for the
-     * shape's box alone so it follows a drag. [screenStep] is preview pixels per screen pixel. Null for solid and smart
-     * fill.
+     * [shape], the part of a layer in [style], over [without], the preview rendered without the layer, as the renderer
+     * draws it, made for the shape's box alone so it follows a drag. [screenStep] is preview pixels per screen pixel.
+     * Null for solid and smart fill.
      */
     suspend fun layerPatch(
         without: ImageBitmap,
-        layer: Layer,
+        style: RedactionStyle,
         shape: LayerShape,
         imageSize: ImageSize,
         transform: ImageTransform,
@@ -303,7 +302,7 @@ interface EditorPixels {
 
         override suspend fun layerPatch(
             without: ImageBitmap,
-            layer: Layer,
+            style: RedactionStyle,
             shape: LayerShape,
             imageSize: ImageSize,
             transform: ImageTransform,
@@ -350,7 +349,6 @@ private data class WideChrome(
  * ruler. Only the pointer selects a layer, by a tap. [comparing] is the Original button or Space held, which shows the
  * original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply
  * or Cancel.
- * Frames 21 to 23, 40 and 41 offer, apply and manage templates.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
  * shows the layers whenever no other sheet is open.
@@ -379,12 +377,10 @@ fun EditorScreen(
         message = ready?.userMessage,
         hostState = snackbar,
         onConsume = actions.onUserMessageShown,
-        onAction = actions.onUserMessageAction,
     )
-    // On a phone these sheets are their own windows over this one and template messages arrive while they are open, so
-    // they host the snackbar
-    val sheetHostsMessages =
-        !wide && ready != null && !ready.pickingColour && (ready.sheet == EditorSheet.Templates || ready.sheet == EditorSheet.Layers)
+    // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
+    // the snackbar
+    val sheetHostsMessages = !wide && ready != null && !ready.pickingColour && ready.sheet == EditorSheet.Layers
     val keys = Modifier.editorKeys(ready, actions, onLockedNudge = { editState.lockedDrag = true })
     Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
         when (state) {
@@ -615,11 +611,18 @@ private fun ReadyCanvas(
     val tool =
         when {
             state.pickingColour -> CanvasTool.Eyedropper
+
             matching -> CanvasTool.MatchAngle
+
             state.crop != null -> CanvasTool.None
-            state.tool == EditorTool.Brush -> CanvasTool.Brush
+
+            // A brush stroke the current layer would refuse is never drawn, and the options row says why
+            state.tool == EditorTool.Brush -> if (state.ruler.isOn || state.draw.isAvailable) CanvasTool.Brush else CanvasTool.View
+
             state.tool == EditorTool.Select -> CanvasTool.Select
+
             state.tool == EditorTool.Pointer -> CanvasTool.Pointer
+
             else -> CanvasTool.View
         }
     LaunchedEffect(state.tool, state.selection.shape) {
@@ -668,7 +671,7 @@ private fun ReadyCanvas(
             ?.takeIf { it > 0f } ?: brushWidth
     val dragged = images.draggedLayer(document, state.selection.layer?.id)
     val paints = rememberBrushPaints(state, images, effectWidth, pixels, mark, screenScale)
-    val layerPaint = rememberLayerPaint(images, dragged, document, editState, pixels, screenScale)
+    val layerPaints = rememberLayerPaints(images, dragged, document, editState, pixels, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =
@@ -720,7 +723,7 @@ private fun ReadyCanvas(
             selection = state.selection,
             editState = editState,
             images = images,
-            layerPaint = layerPaint,
+            layerPaints = layerPaints,
             areaPaint = paints.live,
             sourceToScreen = sourceToScreen,
             outputToScreen = viewState.outputToScreenMatrix(fit),
@@ -966,25 +969,15 @@ private fun ReadySheets(
                     document = state.document,
                     original = original,
                     actions = actions.layers,
-                    onTemplatesClick = actions.templates.onTemplatesClick,
+                    newLayer = state.newLayer,
+                    onNewLayerClick = actions.onNewLayerClick,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
                     inPanel = wide,
                 )
             }
 
-            EditorSheet.Templates -> {
-                TemplatesSheet(
-                    templates = state.templates,
-                    imageSize = state.document.imageSize,
-                    actions = actions.templates,
-                    onDismiss = actions.onSheetDismiss,
-                    snackbar = snackbar,
-                    inPanel = wide,
-                )
-            }
-
-            EditorSheet.Style, is EditorSheet.LayerStyle -> {
+            EditorSheet.Style -> {
                 state.styleSheet?.let { sheet ->
                     StyleSheet(
                         state = sheet,
@@ -1024,14 +1017,6 @@ private fun ReadyDialogs(
 
         is EditorDialog.RenameLayer -> {
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
-        }
-
-        is EditorDialog.SaveTemplate -> {
-            SaveTemplateDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
-        }
-
-        is EditorDialog.RenameTemplate -> {
-            RenameTemplateDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
         else -> {
@@ -1156,58 +1141,53 @@ private fun ReadyChrome(
                 if (layer != null && layerActions != null && layer.adjustOpen) {
                     AdjustPanel(layer, layerActions, strip)
                 }
-                // Frames 22 and 23 put the chip 6 above the options row, closer than the row is to the toolbar
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s6),
-                ) {
-                    val review = state.templates.review
-                    val offer = state.templates.offer
-                    when {
-                        comparing -> Unit
-                        review != null -> TemplateReviewStrip(review, actions.templates, strip)
-                        offer != null -> TemplateOfferStrip(offer, actions.templates, strip)
+                // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
+                val rulerButton: (@Composable () -> Unit)? =
+                    if (ruler.isOn && !ruler.matchingAngle) {
+                        { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+                    } else {
+                        null
                     }
-                    // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
-                    val rulerButton: (@Composable () -> Unit)? =
-                        if (ruler.isOn && !ruler.matchingAngle) {
-                            { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
-                        } else {
-                            null
-                        }
-                    when {
-                        layer != null && layerActions != null -> {
-                            LayerOptionsRow(
-                                selection = layer,
-                                actions = layerActions,
-                                lockedDrag = editState.lockedDrag,
-                                onLockedDragShow = { editState.lockedDrag = false },
-                                end = rulerButton,
-                            )
-                        }
+                when {
+                    layer != null && layerActions != null -> {
+                        LayerOptionsRow(
+                            selection = layer,
+                            actions = layerActions,
+                            lockedDrag = editState.lockedDrag,
+                            onLockedDragShow = { editState.lockedDrag = false },
+                            end = rulerButton,
+                        )
+                    }
 
-                        state.tool == EditorTool.Select -> {
-                            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
-                        }
+                    state.tool == EditorTool.Select -> {
+                        SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
+                    }
 
-                        state.tool == EditorTool.Pointer -> {
-                            OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
-                        }
+                    state.tool == EditorTool.Pointer -> {
+                        OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
+                    }
 
-                        // The row stays while compare is held, since the finger holding it is on its button
-                        state.tool == EditorTool.None -> {
-                            OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
-                        }
+                    // The row stays while compare is held, since the finger holding it is on its button
+                    state.tool == EditorTool.None -> {
+                        OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
+                    }
 
-                        else -> {
-                            BrushOptionsRow(
-                                snapToLayers = state.snapToLayers,
-                                onSnapToLayersClick = actions.onSnapToLayersClick,
-                                loupe = state.loupe,
-                                onLoupeClick = actions.onLoupeClick,
-                                end = rulerButton,
-                            )
-                        }
+                    else -> {
+                        BrushOptionsRow(
+                            currentLayer = state.currentLayer,
+                            draw = if (ruler.isOn) Availability.Available else state.draw,
+                            newLayer = state.newLayer,
+                            loupe = state.loupe,
+                            actions =
+                                BrushOptionsActions(
+                                    onLayersClick = actions.onLayersClick,
+                                    onNewLayerClick = actions.onNewLayerClick,
+                                    onSnapToLayersClick = actions.onSnapToLayersClick,
+                                    onLoupeClick = actions.onLoupeClick,
+                                ),
+                            snapToLayers = state.snapToLayers.takeIf { ruler.isOn },
+                            end = rulerButton,
+                        )
                     }
                 }
                 if (wide == null) toolbar()

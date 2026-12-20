@@ -68,11 +68,6 @@
     <string name="message_draft_not_saved">Izmene nisu sačuvane</string>
     <string name="message_image_not_opened">Slika nije mogla da se otvori</string>
     <string name="message_image_not_supported">Ovaj format slike nije podržan</string>
-    <string name="message_template_not_saved">Šablon nije mogao da se sačuva</string>
-    <string name="message_template_not_renamed">Šablon nije mogao da se preimenuje</string>
-    <string name="message_template_not_deleted">Šablon nije mogao da se obriše</string>
-    <string name="message_template_deleted">Šablon „%1$s“ je obrisan</string>
-    <string name="message_template_not_restored">Šablon nije mogao da se vrati</string>
     <!-- editor -->
     <string name="editor_close_image">Zatvori sliku</string>
     <string name="editor_undo">Opozovi</string>
@@ -113,8 +108,6 @@
     <string name="history_delete">Brisanje: %1$s</string>
     <string name="history_layer_removed">Sloj je uklonjen</string>
     <string name="history_duplicate">Duplikat: %1$s</string>
-    <string name="history_style">Stil: %1$s</string>
-    <string name="history_style_change">%1$s → %2$s</string>
     <string name="history_rename">Preimenovanje: %1$s</string>
     <string name="history_default_name">Podrazumevano ime</string>
     <string name="history_hide">Sakrij: %1$s</string>
@@ -134,8 +127,6 @@
     <string name="aspect_free">slobodno</string>
     <string name="aspect_original">originalni odnos</string>
     <string name="aspect_square">kvadrat</string>
-    <string name="history_apply_template">Šablon: %1$s</string>
-    <string name="history_review_template">Provera slojeva šablona</string>
     <string name="history_show_hidden">Prikaz skrivenih slojeva</string>
     <string name="editor_failed_title">Slika nije mogla da se otvori</string>
     <string name="editor_failed_not_found">Sačuvane kopije više nema. Ponovo otvorite sliku.</string>
@@ -143,26 +134,23 @@
     <string name="editor_failed_unreadable">Sačuvana kopija slike ne može da se pročita. Originalna slika nije promenjena.</string>
     <string name="reason_nothing_to_undo">Nema šta da se opozove</string>
     <string name="reason_nothing_to_redo">Nema šta da se ponovi</string>
-    <string name="reason_template_size_mismatch">Sačuvan sa slike druge veličine</string>
-    <string name="reason_template_name_empty">Unesite naziv</string>
-    <string name="reason_template_has_no_layers">Nema vidljivih slojeva za čuvanje</string>
     <string name="reason_layer_at_minimum_size">Sloj je već najmanji mogući</string>
     <string name="reason_no_corner_marked">Prvo dodirnite ugao</string>
     <string name="reason_polygon_min_corners">Mnogougao zadržava bar 3 ugla</string>
     <string name="reason_outline_too_tight">Obris je preuzak za toliko pomeranje</string>
     <string name="reason_layer_has_no_area">Sloj nema površinu</string>
     <string name="reason_layer_out_of_range">Sloj bi izašao iz dozvoljenog opsega</string>
-    <string name="reason_layer_is_not_a_stroke">Samo potezi imaju širinu</string>
+    <string name="reason_layer_is_not_a_stroke">Četkica ne crta po oblicima</string>
     <string name="reason_stroke_has_no_direction">Potez nema smer</string>
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
+    <string name="reason_layer_hidden">Sloj je sakriven</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
     <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
     <string name="reason_layer_name_too_long">Naziv je duži od 64 znaka</string>
-    <string name="reason_template_name_too_long">Naziv je duži od 64 znaka</string>
     <string name="reason_crop_open">Prvo primenite ili otkažite opsecanje</string>
     <plurals name="history_delete_many">
         <item quantity="one">Brisanje %d sloja</item>
@@ -173,16 +161,6 @@
         <item quantity="one">%d sloj je uklonjen</item>
         <item quantity="few">%d sloja su uklonjena</item>
         <item quantity="other">%d slojeva je uklonjeno</item>
-    </plurals>
-    <plurals name="history_layers_to_check">
-        <item quantity="one">%d sloj treba proveriti</item>
-        <item quantity="few">%d sloja treba proveriti</item>
-        <item quantity="other">%d slojeva treba proveriti</item>
-    </plurals>
-    <plurals name="history_layers_checked">
-        <item quantity="one">%d sloj je proveren</item>
-        <item quantity="few">%d sloja su proverena</item>
-        <item quantity="other">%d slojeva je provereno</item>
     </plurals>
     <plurals name="history_layers_shown">
         <item quantity="one">Prikazan %d sloj</item>
@@ -198,8 +176,6 @@
     <string name="style_hint">Zamućenje i pikselizacija preko teksta ponekad mogu da se ponište. Za tekst koristite punu boju ili pametno popunjavanje.</string>
     <string name="style_hint_dismiss">Važi</string>
     <string name="style_colour">Boja</string>
-    <string name="style_width">Širina</string>
-    <string name="layer_style_subtitle">Izmene se vide odmah. Opoziv ih vraća u jednom koraku.</string>
     <string name="colour_grey">siva</string>
     <string name="palette_black">Crna</string>
     <string name="palette_white">Bela</string>
@@ -232,7 +208,6 @@
     <string name="ruler_angle_field">Ugao</string>
     <string name="ruler_angle_supporting">U odnosu na sliku, od 0 do 359</string>
     <string name="action_set">Postavi</string>
-    <string name="layer_change_style">Promeni stil</string>
     <string name="layer_adjust">Položaj, veličina i providnost u uređivaču</string>
     <string name="layer_duplicate">Dupliraj</string>
     <string name="layer_duplicate_layer">Dupliraj sloj</string>
@@ -255,9 +230,17 @@
     <string name="preview_opacity_of">Providnost u uređivaču: %1$s</string>
     <string name="preview_opacity_note">Samo u uređivaču. Izvoz ostaje potpuno neprovidan.</string>
     <string name="layer_hidden">Sakriven</string>
+    <string name="editor_new_layer">Novi sloj</string>
+    <string name="reason_layer_still_empty">Ovaj sloj je još prazan</string>
+    <string name="layer_empty">Prazan</string>
+    <plurals name="layer_strokes">
+        <item quantity="one">%1$d potez</item>
+        <item quantity="few">%1$d poteza</item>
+        <item quantity="other">%1$d poteza</item>
+    </plurals>
+    <string name="history_add_to_stroke">Dodavanje u %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% u uređivaču</string>
     <string name="layers_title">Slojevi</string>
-    <string name="layers_save_template">Sačuvaj kao šablon</string>
     <string name="layers_row_hide">Sakrij: %1$s</string>
     <string name="layers_row_show">Prikaži: %1$s</string>
     <string name="layers_row_lock">Zaključaj: %1$s</string>
@@ -269,6 +252,7 @@
     <string name="layers_always_locked">Uvek zaključano</string>
     <string name="layers_delete">Obriši</string>
     <string name="layer_locate">Pronađi</string>
+    <string name="layer_select">Izaberi</string>
     <string name="layer_rename">Preimenuj</string>
     <string name="rename_layer_title">Preimenuj sloj</string>
     <string name="rename_layer_field">Naziv</string>
@@ -293,19 +277,6 @@
         <item quantity="few">Izabrana %1$d</item>
         <item quantity="other">Izabrano %1$d</item>
     </plurals>
-    <string name="templates_title">Šabloni</string>
-    <string name="templates_fits">Odgovara ovoj slici, %1$d × %2$d</string>
-    <string name="templates_other_sizes">Druge veličine</string>
-    <string name="templates_empty">Nema sačuvanih šablona. Sačuvajte šablon sa table slojeva.</string>
-    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
-    <string name="template_apply">Primeni</string>
-    <string name="template_apply_named">Primeni „%1$s“</string>
-    <string name="template_offer_subtitle">Šablon odgovara ovoj slici</string>
-    <string name="template_offer_open">%1$s, otvori šablone</string>
-    <string name="template_applied">Šablon „%1$s“ je primenjen</string>
-    <string name="template_save_for">Za slike %1$d × %2$d</string>
-    <string name="template_save">Sačuvaj</string>
-    <string name="template_rename_title">Preimenuj šablon</string>
     <string name="crop_title">Opsecanje</string>
     <string name="crop_cancel">Otkaži opsecanje</string>
     <string name="crop_reset">Resetuj</string>
@@ -319,21 +290,6 @@
     <string name="crop_turn_right">Okreni udesno za 90 stepeni</string>
     <string name="crop_flip_horizontal">Prevrni horizontalno</string>
     <string name="crop_flip_vertical">Prevrni vertikalno</string>
-    <plurals name="template_layers">
-        <item quantity="one">%1$d sloj</item>
-        <item quantity="few">%1$d sloja</item>
-        <item quantity="other">%1$d slojeva</item>
-    </plurals>
-    <plurals name="template_check">
-        <item quantity="one">Proverite %1$d sloj</item>
-        <item quantity="few">Proverite ova %1$d sloja</item>
-        <item quantity="other">Proverite ovih %1$d slojeva</item>
-    </plurals>
-    <plurals name="template_save_body">
-        <item quantity="one">Čuva položaj i stil %1$d vidljivog sloja. Sadržaj slike se ne čuva.</item>
-        <item quantity="few">Čuva položaj i stilove %1$d vidljiva sloja. Sadržaj slike se ne čuva.</item>
-        <item quantity="other">Čuva položaj i stilove %1$d vidljivih slojeva. Sadržaj slike se ne čuva.</item>
-    </plurals>
     <string name="message_saved_to">Sačuvano u %1$s</string>
     <string name="message_save_failed">Čuvanje nije uspelo.</string>
     <string name="message_share_failed">Deljenje nije uspelo.</string>
@@ -360,12 +316,6 @@
         <item quantity="other">%1$d skrivenih slojeva ostavljaju svoje oblasti otkrivenim</item>
     </plurals>
     <string name="export_show">Prikaži</string>
-    <plurals name="export_review_layers">
-        <item quantity="one">%1$d sloj iz šablona nije pregledan</item>
-        <item quantity="few">%1$d sloja iz šablona nisu pregledana</item>
-        <item quantity="other">%1$d slojeva iz šablona nije pregledano</item>
-    </plurals>
-    <string name="export_review">Pregledaj</string>
     <string name="export_saves_as">Čuva se kao</string>
     <string name="export_file_detail">Jedan spojeni sloj, prekriveno potpuno neprovidno</string>
     <string name="export_format">Format</string>

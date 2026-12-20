@@ -15,11 +15,11 @@ import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
@@ -83,7 +83,7 @@ class LiveLayerTest {
 
             override suspend fun layerPatch(
                 without: ImageBitmap,
-                layer: Layer,
+                style: RedactionStyle,
                 shape: LayerShape,
                 imageSize: ImageSize,
                 transform: ImageTransform,
@@ -127,7 +127,7 @@ class LiveLayerTest {
     fun aDragAsksForAPatchWhereTheLayerIsNow() {
         val moved = whole.translated(Point(30f, 20f))
         drag(RedactionStyle.Blur(0.5f), to = moved)
-        assertEquals(moved, asked.last())
+        assertEquals(moved.withStyle(RedactionStyle.Blur(0.5f)), asked.last())
     }
 
     @Test
@@ -168,7 +168,7 @@ class LiveLayerTest {
         holdAfterFirst: Boolean = false,
     ) {
         val shape = from
-        val (document, layer) = Document(size).addLayer(shape, style)
+        val (document, layer) = Document(size).addLayer(shape.withStyle(style))
         val editState = CanvasEditState()
         val photo = EditorFixtures.photo().asImageBitmap()
         compose.setContent {
@@ -195,7 +195,8 @@ class LiveLayerTest {
             compose.waitForIdle()
             patchRunning = CompletableDeferred()
         }
-        editState.layer = LiveLayer(layer.id, to)
+        // The pointer drags the layer with the style it was drawn in
+        editState.layer = LiveLayer(layer.id, to.withStyle(style))
         compose.waitForIdle()
     }
 

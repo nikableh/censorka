@@ -12,16 +12,13 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class DocumentTest {
-    private val stroke = LayerShape.Stroke(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
     private val region =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(5f, 5f), 4f, 4f))))
     private val solid = RedactionStyle.Solid()
     private val empty = Document(ImageSize(100, 80))
 
-    private fun Document.add(
-        shape: LayerShape,
-        inReview: Boolean = false,
-    ): Document = addLayer(shape, solid, inReview).first
+    private fun Document.add(shape: LayerShape): Document = addLayer(shape).first
 
     private fun Document.ids(): List<LayerId> = layers.map { it.id }
 
@@ -33,7 +30,7 @@ class DocumentTest {
 
     @Test
     fun addLayerReturnsTheLayerItAdded() {
-        val (document, layer) = empty.addLayer(stroke, solid)
+        val (document, layer) = empty.addLayer(stroke.withStyle(solid))
         assertEquals(layer, document.layers.single())
         assertEquals(layer, document.layer(layer.id))
     }
@@ -71,13 +68,13 @@ class DocumentTest {
     @Test
     fun undoOfAnAddPutsTheCountersBack() {
         val opened = empty.add(stroke)
-        val (added, layer) = opened.addLayer(stroke, solid)
+        val (added, layer) = opened.addLayer(stroke.withStyle(solid))
         val history = History.start(opened).record(HistoryLabel.AddStroke(layer.ref), added).undo()
         assertEquals(opened, history.document)
         assertEquals(
             2,
             history.document
-                .addLayer(stroke, solid)
+                .addLayer(stroke.withStyle(solid))
                 .second.number,
         )
     }
@@ -111,17 +108,15 @@ class DocumentTest {
     }
 
     @Test
-    fun duplicateKeepsShapeAndStyleButClearsNameAndReview() {
+    fun duplicateKeepsShapeAndStyleButClearsTheName() {
         val blur = RedactionStyle.Blur(0.5f)
-        val added = empty.addLayer(stroke, blur, inReview = true).first
+        val added = empty.addLayer(stroke.withStyle(blur)).first
         val source = added.layers.single().id
         val named = added.updateLayer(source) { it.copy(name = "Face", hidden = true) }
         val (_, copy) = named.duplicate(source)!!
-        assertEquals(stroke, copy.shape)
-        assertEquals(blur, copy.style)
+        assertEquals(stroke.withStyle(blur), copy.shape)
         assertTrue(copy.hidden)
         assertNull(copy.name)
-        assertFalse(copy.inReview)
     }
 
     @Test
@@ -157,20 +152,6 @@ class DocumentTest {
     }
 
     @Test
-    fun markReviewedClearsReviewOnTheGivenLayersOnly() {
-        val document = empty.add(stroke, inReview = true).add(region, inReview = true).add(stroke, inReview = true)
-        val (a, b, c) = document.ids()
-        val reviewed = document.markReviewed(setOf(a, c))
-        assertEquals(listOf(b), reviewed.layersInReview.map { it.id })
-    }
-
-    @Test
-    fun markReviewedLeavesLayersThatWereNeverInReview() {
-        val document = empty.add(stroke).add(region, inReview = true)
-        assertEquals(document.layers[0], document.markReviewed(document.ids().toSet()).layers[0])
-    }
-
-    @Test
     fun removeLayersRemovesTheGivenLayersAndKeepsTheOrderOfTheRest() {
         val document =
             empty
@@ -202,5 +183,16 @@ class DocumentTest {
         val updated = document.updateLayer(b) { it.copy(locked = true) }
         assertFalse(updated.layer(a)!!.locked)
         assertTrue(updated.layer(b)!!.locked)
+    }
+
+    @Test
+    fun aShapeInOneStyleKeepsOnlyThatStylesPaths() {
+        val blur = RedactionStyle.Blur(0.4f)
+        val mixed = LayerShape.Stroke(stroke.paths + (stroke.withStyle(blur) as LayerShape.Stroke).paths + stroke.paths)
+        assertEquals(LayerShape.Stroke(stroke.paths + stroke.paths), mixed.inStyle(solid))
+        assertEquals(stroke.withStyle(blur), mixed.inStyle(blur))
+        assertNull(stroke.inStyle(blur))
+        assertSame(region, region.inStyle(region.style))
+        assertNull(region.inStyle(blur))
     }
 }

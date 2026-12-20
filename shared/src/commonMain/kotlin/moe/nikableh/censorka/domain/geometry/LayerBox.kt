@@ -6,6 +6,7 @@ import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -36,11 +37,17 @@ fun LayerShape.shownBounds(
  * The box of what a stroke covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
  * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke.
  */
-fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
+fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? = paths.mapNotNull { pathBox(it, toFrame) }.reduceOrNull(Rect::union)
+
+private fun LayerShape.Stroke.pathBox(
+    path: StrokePath,
+    toFrame: (Point) -> Point,
+): Rect? {
+    val points = path.points
     if (points.isEmpty()) return null
-    val half = width / 2f
+    val half = path.width / 2f
     // The square's sides follow the source, so a straightened frame tilts it
-    if (sweepsSquare()) return Rect.of(squareSweep(points, width).flatMap { it.corners() }.map(toFrame))
+    if (path.sweepsSquare(ruler)) return Rect.of(squareSweep(points, path.width).flatMap { it.corners() }.map(toFrame))
     val at = points.map(toFrame)
     // A stroke that goes nowhere draws a dot with either cap
     if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)
@@ -51,7 +58,7 @@ fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
         }
     val round =
         at.filterIndexed { i, _ ->
-            caps == EndCaps.Round || (i != 0 && i != at.lastIndex)
+            path.caps == EndCaps.Round || (i != 0 && i != at.lastIndex)
         }
     val box = Rect.of(segments)
     return if (round.isEmpty()) box else box.union(Rect.of(round).inflate(half))
@@ -72,10 +79,26 @@ fun LayerShape.translationTo(other: LayerShape): Point? =
     when (this) {
         is LayerShape.Stroke -> {
             val stroke = other as? LayerShape.Stroke
+            val first = paths.first().points.firstOrNull()
             when {
-                stroke == null || stroke.points.size != points.size || points.isEmpty() -> null
-                stroke.width != width || stroke.caps != caps -> null
-                else -> (stroke.points.first() - points.first()).takeIf { delta -> sameMoved(points, stroke.points, delta) }
+                stroke == null || first == null || stroke.paths.map { it.points.size } != paths.map { it.points.size } -> {
+                    null
+                }
+
+                stroke.paths.map { it.width to it.caps } != paths.map { it.width to it.caps } -> {
+                    null
+                }
+
+                else -> {
+                    (
+                        stroke.paths
+                            .first()
+                            .points
+                            .first() - first
+                    ).takeIf { delta ->
+                        paths.zip(stroke.paths).all { (a, b) -> sameMoved(a.points, b.points, delta) }
+                    }
+                }
             }
         }
 

@@ -64,7 +64,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -78,11 +77,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -367,22 +368,90 @@ fun ComparePill(modifier: Modifier = Modifier) {
     }
 }
 
+/** What the brush options row calls. */
+data class BrushOptionsActions(
+    val onLayersClick: () -> Unit = {},
+    val onNewLayerClick: () -> Unit = {},
+    val onSnapToLayersClick: () -> Unit = {},
+    val onLoupeClick: () -> Unit = {},
+)
+
 /**
- * The options row above the toolbar for the brush: the Snap and Loupe toggles, with [end] pinned at its right end. The
+ * The options row above the toolbar for the brush: the current layer, which opens the layers sheet, New layer and the
+ * Loupe toggle. When the current layer takes no brush strokes, a note says why in its place and New layer stands out,
+ * since it is the way on. [snapToLayers] is null while the ruler is off, since snapping acts only on ruler strokes. The
  * brush size lives in the Redaction style sheet, which the style button opens.
  */
 @Composable
 fun BrushOptionsRow(
-    snapToLayers: Boolean,
-    onSnapToLayersClick: () -> Unit,
+    currentLayer: LayerRef,
+    draw: Availability,
+    newLayer: Availability,
     loupe: Boolean,
-    onLoupeClick: () -> Unit,
+    actions: BrushOptionsActions,
     modifier: Modifier = Modifier,
+    snapToLayers: Boolean? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
     OptionsRow(modifier, end = end) {
-        ToggleChip(R.drawable.ic_magnet, stringResource(R.string.editor_snap), snapToLayers, onSnapToLayersClick)
-        ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, onLoupeClick)
+        if (snapToLayers !=
+            null
+        ) {
+            ToggleChip(R.drawable.ic_magnet, stringResource(R.string.editor_snap), snapToLayers, actions.onSnapToLayersClick)
+        }
+        val refusal = (draw as? Availability.Unavailable)?.reason?.text()
+        if (refusal != null) {
+            RefusalNote(refusal)
+        } else {
+            OptionChip(onClick = actions.onLayersClick) {
+                Icon(painterResource(R.drawable.ic_layers), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                Text(
+                    text = currentLayer.displayName(),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        NewLayerChip(newLayer, actions.onNewLayerClick, standOut = refusal != null)
+        ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick)
+    }
+}
+
+/** Why a brush stroke would go nowhere, in the inverse colours of a snackbar so it reads as a note, not a control. */
+@Composable
+private fun RefusalNote(text: String) {
+    Surface(
+        modifier = Modifier.height(Sizes.control).semantics { liveRegion = LiveRegionMode.Polite },
+        shape = CensorkaTheme.extras.chip,
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = level1(),
+    ) {
+        Box(Modifier.padding(horizontal = Spacing.s14), contentAlignment = Alignment.Center) {
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+        }
+    }
+}
+
+/** Makes a new empty layer above the current one. While the current layer is empty already, it is greyed and says why. */
+@Composable
+private fun NewLayerChip(
+    availability: Availability,
+    onClick: () -> Unit,
+    standOut: Boolean,
+) {
+    val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    ReasonTooltip(reason) { showReason ->
+        OptionChip(
+            onClick = if (reason == null) onClick else showReason,
+            on = standOut && reason == null,
+            disabled = reason != null,
+            modifier = Modifier.semantics { if (reason != null) stateDescription = reason },
+        ) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+            Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
@@ -585,6 +654,7 @@ private fun OptionChip(
     modifier: Modifier = Modifier,
     on: Boolean = false,
     square: Boolean = false,
+    disabled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val borderColor =
@@ -600,7 +670,12 @@ private fun OptionChip(
             .then(if (square) Modifier.width(Sizes.control) else Modifier)
     val shape = CensorkaTheme.extras.chip
     val color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface
-    val contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    val contentColor =
+        when {
+            disabled -> CensorkaTheme.colors.onSurfaceDisabled
+            on -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        }
     val border = BorderStroke(Strokes.hairline, borderColor)
     val row: @Composable () -> Unit = {
         Row(

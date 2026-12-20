@@ -15,9 +15,6 @@ sealed interface Availability {
 enum class UnavailableReason {
     NothingToUndo,
     NothingToRedo,
-    TemplateSizeMismatch,
-    TemplateNameEmpty,
-    TemplateHasNoLayers,
     LayerAtMinimumSize,
 
     /** A lasso or polygon has a neck or crossing too narrow to move the asked amount without uncovering pixels. */
@@ -26,14 +23,19 @@ enum class UnavailableReason {
 
     /** A coordinate or size would stop being a finite float. */
     LayerOutOfRange,
+
+    /** A brush stroke into a region or a ruler bar. */
     LayerIsNotAStroke,
     StrokeHasNoDirection,
 
     /** Delete in the layers panel with no row checked. */
     NoLayersChecked,
 
-    /** Move, resize, restyle or delete on a locked layer. */
+    /** Move, resize, a brush stroke or delete on a locked layer. */
     LayerLocked,
+
+    /** A brush stroke into a hidden layer. */
+    LayerHidden,
 
     /** The ruler angle field does not hold a whole number from 0 to 359. */
     RulerAngleInvalid,
@@ -53,9 +55,6 @@ enum class UnavailableReason {
     /** The rename field holds more than [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] characters. */
     LayerNameTooLong,
 
-    /** The template name field holds more than [moe.nikableh.censorka.domain.template.Template.MAX_NAME_LENGTH] characters. */
-    TemplateNameTooLong,
-
     /** Undo, redo and history jumps while crop and straighten is open. Apply or Cancel first. */
     CropOpen,
 
@@ -67,4 +66,7 @@ enum class UnavailableReason {
 
     /** Remove corner on a polygon with [moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS] corners. */
     PolygonAtMinimumCorners,
+
+    /** New layer while the current layer is a new empty one. */
+    LayerStillEmpty,
 }

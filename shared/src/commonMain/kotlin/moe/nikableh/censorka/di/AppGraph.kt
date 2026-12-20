@@ -41,8 +41,6 @@ import moe.nikableh.censorka.data.image.SourceImporter
 import moe.nikableh.censorka.data.settings.DataStoreSettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsSerializer
-import moe.nikableh.censorka.data.template.FileTemplateRepository
-import moe.nikableh.censorka.data.template.TemplateRepository
 import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.id.RandomIdGenerator
 import moe.nikableh.censorka.domain.render.MaskRasterizer
@@ -153,14 +151,6 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     val FileCrashReportRepository.bind: CrashReportRepository
-
-    @Provides
-    @SingleIn(AppScope::class)
-    fun templateRepository(
-        fileSystem: FileSystem,
-        paths: AppPaths,
-        dispatchers: AppDispatchers,
-    ): TemplateRepository = FileTemplateRepository(fileSystem, paths, dispatchers)
 
     @Provides
     @SingleIn(AppScope::class)

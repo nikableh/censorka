@@ -49,10 +49,10 @@ class HitTestTest {
 
     @Test
     fun aFlatFreehandStrokeIsHitOnItsSquaresCorners() {
-        val flat = stroke(Point(0f, 0f), Point(100f, 60f), width = 10f).copy(caps = EndCaps.Flat)
+        val flat = stroke(Point(0f, 0f), Point(100f, 60f), width = 10f).withCaps(EndCaps.Flat)
         // Behind the start, where the round reach and a butt end both stop short
         assertTrue(flat.isHit(Point(-4.9f, 4.9f), 0f))
-        assertFalse(flat.copy(caps = EndCaps.Round).isHit(Point(-4.9f, 4.9f), 0f))
+        assertFalse(flat.withCaps(EndCaps.Round).isHit(Point(-4.9f, 4.9f), 0f))
         assertTrue(flat.isHit(Point(-5.9f, 5.9f), 1f))
         assertFalse(flat.isHit(Point(-6.1f, 0f), 1f))
         assertFalse(flat.copy(ruler = true).isHit(Point(-4.9f, 4.9f), 0f))

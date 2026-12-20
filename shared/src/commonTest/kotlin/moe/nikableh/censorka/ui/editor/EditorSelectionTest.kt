@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -21,6 +20,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.style
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -28,7 +28,6 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -72,7 +71,7 @@ class EditorSelectionTest {
     ): Editor {
         var history = History.start(Document(size))
         for (shape in layers) {
-            val (document, layer) = history.document.addLayer(shape, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(shape)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val drafts = FakeDraftRepository()
@@ -82,9 +81,7 @@ class EditorSelectionTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(emptyList()),
                 FakeSettingsRepository(settings),
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -104,8 +101,7 @@ class EditorSelectionTest {
 
             val ready = editor.ready()
             val layer = ready.document.layers.single()
-            assertEquals(LayerShape.Region(listOf(RegionPart(CombineOp.Add, box))), layer.shape)
-            assertEquals(style, layer.style)
+            assertEquals(LayerShape.Region(listOf(RegionPart(CombineOp.Add, box)), style), layer.shape)
             assertEquals(listOf(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle)), ready.history.rows.map { it.label })
             assertEquals(layer.id, ready.selection.layer?.id)
             assertEquals(EditorTool.Pointer, ready.tool)

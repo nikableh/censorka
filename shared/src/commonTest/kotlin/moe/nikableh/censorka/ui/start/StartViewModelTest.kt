@@ -31,6 +31,7 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -77,7 +78,9 @@ class StartViewModelTest {
     private fun oneStroke(): History {
         val start = History.start(Document(ImageSize(10, 10)))
         val (document, layer) =
-            start.document.addLayer(LayerShape.Stroke(listOf(Point(1f, 1f), Point(5f, 1f)), 2f, EndCaps.Round), RedactionStyle.Solid())
+            start.document.addLayer(
+                LayerShape.Stroke.single(listOf(Point(1f, 1f), Point(5f, 1f)), 2f, EndCaps.Round).withStyle(RedactionStyle.Solid()),
+            )
         return start.record(HistoryLabel.AddStroke(layer.ref), document)
     }
 

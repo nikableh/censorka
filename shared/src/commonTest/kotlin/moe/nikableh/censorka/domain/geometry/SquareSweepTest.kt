@@ -26,11 +26,15 @@ class SquareSweepTest {
 
     @Test
     fun onlyFlatCapsOffTheRulerSweepASquare() {
-        assertTrue(LayerShape.Stroke(diagonal, 10f, EndCaps.Flat).sweepsSquare())
-        assertFalse(LayerShape.Stroke(diagonal, 10f, EndCaps.Round).sweepsSquare())
-        assertFalse(LayerShape.Stroke(diagonal.take(2), 10f, EndCaps.Flat, ruler = true).sweepsSquare())
+        assertTrue(LayerShape.Stroke.single(diagonal, 10f, EndCaps.Flat).let { it.paths.single().sweepsSquare(it.ruler) })
+        assertFalse(LayerShape.Stroke.single(diagonal, 10f, EndCaps.Round).let { it.paths.single().sweepsSquare(it.ruler) })
+        assertFalse(
+            LayerShape.Stroke.single(diagonal.take(2), 10f, EndCaps.Flat, ruler = true).let { it.paths.single().sweepsSquare(it.ruler) },
+        )
         // A ruler tap has no direction for butt ends, so it is a square as before
-        assertTrue(LayerShape.Stroke(diagonal.take(1), 10f, EndCaps.Flat, ruler = true).sweepsSquare())
+        assertTrue(
+            LayerShape.Stroke.single(diagonal.take(1), 10f, EndCaps.Flat, ruler = true).let { it.paths.single().sweepsSquare(it.ruler) },
+        )
     }
 
     @Test
@@ -93,8 +97,8 @@ class SquareSweepTest {
     @Test
     fun theFillStaysInsideTheBoxTheMaskIsSizedTo() {
         for (width in listOf(16f, 40f)) {
-            val stroke = LayerShape.Stroke(jittered(60), width, EndCaps.Flat)
-            assertEquals(stroke.bounds(), Rect.of(squareSweep(stroke.points, width).flatMap { it.corners() }))
+            val stroke = LayerShape.Stroke.single(jittered(60), width, EndCaps.Flat)
+            assertEquals(stroke.bounds(), Rect.of(squareSweep(stroke.lines.single(), width).flatMap { it.corners() }))
         }
     }
 

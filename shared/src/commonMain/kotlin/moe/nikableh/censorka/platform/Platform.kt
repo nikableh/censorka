@@ -7,7 +7,6 @@ class AppPaths(
     val settingsFile: String,
     /** Folder of the autosaved draft. A damaged draft is moved aside next to it. */
     val draftDir: String,
-    val templatesFile: String,
     /** Encoded files for a save in progress and for Share and Copy. Cleared when the image closes and at app start. */
     val exportCacheDir: String,
     /** The report of the last crash, written by the platform's uncaught exception handler. */

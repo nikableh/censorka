@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
@@ -25,9 +24,9 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.math.abs
@@ -46,7 +45,7 @@ class EditorRulerTest {
     private val size = ImageSize(1000, 800)
 
     /** A bar whose right end sits at x = 400, y = 100. */
-    private val bar = LayerShape.Stroke(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {
@@ -75,7 +74,7 @@ class EditorRulerTest {
     ): Editor {
         var history = History.start(Document(size, transform))
         if (withBar) {
-            val (document, layer) = history.document.addLayer(bar, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(bar)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val drafts = FakeDraftRepository()
@@ -86,9 +85,7 @@ class EditorRulerTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(emptyList()),
                 settingsRepository,
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -358,7 +355,7 @@ class EditorRulerTest {
                         .single()
                         .shape,
                 )
-            val points = stroke.points
+            val points = stroke.lines.single()
             assertTrue(stroke.ruler, "A stroke the ruler drew is a bar")
             assertEquals(2, points.size)
             assertEquals(Point(500f, 600f), points[0])
@@ -386,7 +383,7 @@ class EditorRulerTest {
                         .document.layers
                         .single()
                         .shape,
-                ).points
+                ).lines.single()
             assertTrue(abs(points[1].x - 400f) < 1e-2f && abs(points[1].y - 400f) < 1e-2f, "${points[1]}")
         }
 
@@ -405,7 +402,7 @@ class EditorRulerTest {
                         .document.layers
                         .single()
                         .shape,
-                ).points
+                ).lines.single()
             assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 600f) < 1e-2f, "${points[1]}")
         }
 
@@ -424,7 +421,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points
+                ).lines.single()
             assertEquals(listOf(Point(150f, 300f), Point(400f, 300f)), points)
 
             editor.viewModel.onStrokeDrawn(listOf(Point(150f, 600f), Point(396f, 600f)), viewScale = 1f)
@@ -436,7 +433,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points
+                ).lines.single()
             assertEquals(400f, loose[1].x)
         }
 
@@ -454,7 +451,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points
+                ).lines.single()
             assertEquals(listOf(Point(150f, 300f), Point(397f, 300f)), points)
         }
 
@@ -473,7 +470,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).points,
+                ).lines.single(),
             )
         }
 }

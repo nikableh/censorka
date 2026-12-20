@@ -70,11 +70,6 @@
     <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_image_not_supported">Этот формат изображений не поддерживается</string>
-    <string name="message_template_not_saved">Не удалось сохранить шаблон</string>
-    <string name="message_template_not_renamed">Не удалось переименовать шаблон</string>
-    <string name="message_template_not_deleted">Не удалось удалить шаблон</string>
-    <string name="message_template_deleted">Шаблон «%1$s» удалён</string>
-    <string name="message_template_not_restored">Не удалось вернуть шаблон</string>
     <!-- editor -->
     <string name="editor_close_image">Закрыть изображение</string>
     <string name="editor_undo">Отменить</string>
@@ -115,8 +110,6 @@
     <string name="history_delete">Удаление: %1$s</string>
     <string name="history_layer_removed">Слой удалён</string>
     <string name="history_duplicate">Дубликат: %1$s</string>
-    <string name="history_style">Стиль: %1$s</string>
-    <string name="history_style_change">%1$s → %2$s</string>
     <string name="history_rename">Переименование: %1$s</string>
     <string name="history_default_name">Имя по умолчанию</string>
     <string name="history_hide">Скрыть: %1$s</string>
@@ -136,8 +129,6 @@
     <string name="aspect_free">свободно</string>
     <string name="aspect_original">исходные пропорции</string>
     <string name="aspect_square">квадрат</string>
-    <string name="history_apply_template">Шаблон: %1$s</string>
-    <string name="history_review_template">Проверка слоёв шаблона</string>
     <string name="history_show_hidden">Показ скрытых слоёв</string>
     <string name="editor_failed_title">Не удалось открыть изображение</string>
     <string name="editor_failed_not_found">Сохранённой копии больше нет. Откройте изображение снова.</string>
@@ -145,26 +136,23 @@
     <string name="editor_failed_unreadable">Сохранённую копию изображения не удаётся прочитать. Исходное изображение не изменено.</string>
     <string name="reason_nothing_to_undo">Нечего отменять</string>
     <string name="reason_nothing_to_redo">Нечего повторять</string>
-    <string name="reason_template_size_mismatch">Сохранён с изображения другого размера</string>
-    <string name="reason_template_name_empty">Введите название</string>
-    <string name="reason_template_has_no_layers">Нет видимых слоёв для сохранения</string>
     <string name="reason_layer_at_minimum_size">Слой уже минимального размера</string>
     <string name="reason_no_corner_marked">Сначала нажмите на угол</string>
     <string name="reason_polygon_min_corners">У многоугольника остаётся не меньше 3 углов</string>
     <string name="reason_outline_too_tight">Контур слишком узкий для такого сдвига</string>
     <string name="reason_layer_has_no_area">У слоя нет площади</string>
     <string name="reason_layer_out_of_range">Слой выйдет за допустимые пределы</string>
-    <string name="reason_layer_is_not_a_stroke">Ширина есть только у штрихов</string>
+    <string name="reason_layer_is_not_a_stroke">Кисть не рисует на фигурах</string>
     <string name="reason_stroke_has_no_direction">У штриха нет направления</string>
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
+    <string name="reason_layer_hidden">Слой скрыт</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
     <string name="reason_grow_step_invalid">Введите целое число от 1 до 999</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
     <string name="reason_layer_name_too_long">Название длиннее 64 символов</string>
-    <string name="reason_template_name_too_long">Название длиннее 64 символов</string>
     <string name="reason_crop_open">Сначала примените или отмените обрезку</string>
     <plurals name="history_delete_many">
         <item quantity="one">Удаление %d слоя</item>
@@ -177,18 +165,6 @@
         <item quantity="few">%d слоя удалено</item>
         <item quantity="many">%d слоёв удалено</item>
         <item quantity="other">%d слоя удалено</item>
-    </plurals>
-    <plurals name="history_layers_to_check">
-        <item quantity="one">%d слой нужно проверить</item>
-        <item quantity="few">%d слоя нужно проверить</item>
-        <item quantity="many">%d слоёв нужно проверить</item>
-        <item quantity="other">%d слоя нужно проверить</item>
-    </plurals>
-    <plurals name="history_layers_checked">
-        <item quantity="one">%d слой проверен</item>
-        <item quantity="few">%d слоя проверено</item>
-        <item quantity="many">%d слоёв проверено</item>
-        <item quantity="other">%d слоя проверено</item>
     </plurals>
     <plurals name="history_layers_shown">
         <item quantity="one">Показан %d слой</item>
@@ -205,8 +181,6 @@
     <string name="style_hint">Размытие и пикселизацию поверх текста иногда можно обратить. Для текста используйте заливку или умную заливку.</string>
     <string name="style_hint_dismiss">Понятно</string>
     <string name="style_colour">Цвет</string>
-    <string name="style_width">Толщина</string>
-    <string name="layer_style_subtitle">Изменения видны сразу. Отмена возвращает их одним шагом.</string>
     <string name="colour_grey">серый</string>
     <string name="palette_black">Чёрный</string>
     <string name="palette_white">Белый</string>
@@ -239,7 +213,6 @@
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
-    <string name="layer_change_style">Изменить стиль</string>
     <string name="layer_adjust">Положение, размер и прозрачность в редакторе</string>
     <string name="layer_duplicate">Дублировать</string>
     <string name="layer_duplicate_layer">Дублировать слой</string>
@@ -262,9 +235,18 @@
     <string name="preview_opacity_of">Прозрачность в редакторе: %1$s</string>
     <string name="preview_opacity_note">Только в редакторе. При экспорте слой непрозрачен.</string>
     <string name="layer_hidden">Скрыт</string>
+    <string name="editor_new_layer">Новый слой</string>
+    <string name="reason_layer_still_empty">Этот слой ещё пуст</string>
+    <string name="layer_empty">Пустой</string>
+    <plurals name="layer_strokes">
+        <item quantity="one">%1$d штрих</item>
+        <item quantity="few">%1$d штриха</item>
+        <item quantity="many">%1$d штрихов</item>
+        <item quantity="other">%1$d штриха</item>
+    </plurals>
+    <string name="history_add_to_stroke">Добавление в %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% в редакторе</string>
     <string name="layers_title">Слои</string>
-    <string name="layers_save_template">Сохранить как шаблон</string>
     <string name="layers_row_hide">Скрыть: %1$s</string>
     <string name="layers_row_show">Показать: %1$s</string>
     <string name="layers_row_lock">Закрепить: %1$s</string>
@@ -276,6 +258,7 @@
     <string name="layers_always_locked">Всегда закреплено</string>
     <string name="layers_delete">Удалить</string>
     <string name="layer_locate">Найти</string>
+    <string name="layer_select">Выбрать</string>
     <string name="layer_rename">Переименовать</string>
     <string name="rename_layer_title">Переименовать слой</string>
     <string name="rename_layer_field">Название</string>
@@ -304,19 +287,6 @@
         <item quantity="many">Выбрано %1$d</item>
         <item quantity="other">Выбрано %1$d</item>
     </plurals>
-    <string name="templates_title">Шаблоны</string>
-    <string name="templates_fits">Подходят к этому изображению, %1$d × %2$d</string>
-    <string name="templates_other_sizes">Другие размеры</string>
-    <string name="templates_empty">Нет сохранённых шаблонов. Сохраните шаблон из панели слоёв.</string>
-    <string name="template_layers_size">%1$s, %2$d × %3$d</string>
-    <string name="template_apply">Применить</string>
-    <string name="template_apply_named">Применить «%1$s»</string>
-    <string name="template_offer_subtitle">Шаблон подходит к этому изображению</string>
-    <string name="template_offer_open">%1$s, открыть шаблоны</string>
-    <string name="template_applied">Шаблон «%1$s» применён</string>
-    <string name="template_save_for">Для изображений %1$d × %2$d</string>
-    <string name="template_save">Сохранить</string>
-    <string name="template_rename_title">Переименовать шаблон</string>
     <string name="crop_title">Обрезка</string>
     <string name="crop_cancel">Отменить обрезку</string>
     <string name="crop_reset">Сбросить</string>
@@ -330,24 +300,6 @@
     <string name="crop_turn_right">Повернуть вправо на 90 градусов</string>
     <string name="crop_flip_horizontal">Отразить по горизонтали</string>
     <string name="crop_flip_vertical">Отразить по вертикали</string>
-    <plurals name="template_layers">
-        <item quantity="one">%1$d слой</item>
-        <item quantity="few">%1$d слоя</item>
-        <item quantity="many">%1$d слоёв</item>
-        <item quantity="other">%1$d слоя</item>
-    </plurals>
-    <plurals name="template_check">
-        <item quantity="one">Проверьте %1$d слой</item>
-        <item quantity="few">Проверьте эти %1$d слоя</item>
-        <item quantity="many">Проверьте эти %1$d слоёв</item>
-        <item quantity="other">Проверьте эти %1$d слоя</item>
-    </plurals>
-    <plurals name="template_save_body">
-        <item quantity="one">Сохраняет положение и стиль %1$d видимого слоя. Содержимое изображения не сохраняется.</item>
-        <item quantity="few">Сохраняет положение и стили %1$d видимых слоёв. Содержимое изображения не сохраняется.</item>
-        <item quantity="many">Сохраняет положение и стили %1$d видимых слоёв. Содержимое изображения не сохраняется.</item>
-        <item quantity="other">Сохраняет положение и стили %1$d видимого слоя. Содержимое изображения не сохраняется.</item>
-    </plurals>
     <string name="message_saved_to">Сохранено в %1$s</string>
     <string name="message_save_failed">Не удалось сохранить.</string>
     <string name="message_share_failed">Не удалось поделиться.</string>
@@ -375,13 +327,6 @@
         <item quantity="other">%1$d скрытого слоя оставляют свои области открытыми</item>
     </plurals>
     <string name="export_show">Показать</string>
-    <plurals name="export_review_layers">
-        <item quantity="one">%1$d слой из шаблона не проверен</item>
-        <item quantity="few">%1$d слоя из шаблона не проверены</item>
-        <item quantity="many">%1$d слоёв из шаблона не проверены</item>
-        <item quantity="other">%1$d слоя из шаблона не проверены</item>
-    </plurals>
-    <string name="export_review">Проверить</string>
     <string name="export_saves_as">Сохранится как</string>
     <string name="export_file_detail">Один сведённый слой, цензура полностью непрозрачна</string>
     <string name="export_format">Формат</string>

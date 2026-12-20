@@ -86,7 +86,7 @@ fun DrawScope.drawOutputImage(
     )
 }
 
-/** Draws [points] as the mask rasterizer will, through the same [geometry], at [alpha]. */
+/** Draws one path, such as the stroke under the finger, as [drawStrokeShape] does. */
 fun DrawScope.drawStroke(
     points: List<Point>,
     look: StrokeLook,
@@ -95,24 +95,38 @@ fun DrawScope.drawStroke(
     outputToScreen: Matrix,
     alpha: Float = 1f,
 ) {
-    if (points.isEmpty()) return
-    val geometry = LayerShape.Stroke(points, look.width, look.caps, look.ruler).geometry()
-    val path = geometry.path.asComposePath()
-    val style =
-        when (geometry) {
-            is StrokeGeometry.Fill -> {
-                Fill
-            }
+    if (points.isNotEmpty()) {
+        val stroke = LayerShape.Stroke.single(points, look.width, look.caps, look.ruler)
+        drawStrokeShape(stroke, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
+    }
+}
 
-            is StrokeGeometry.Line -> {
-                Stroke(
-                    width = look.width,
-                    cap = if (geometry.cap == android.graphics.Paint.Cap.ROUND) StrokeCap.Round else StrokeCap.Butt,
-                    join = StrokeJoin.Round,
-                )
+/** Draws [stroke] as the mask rasterizer will, through the same [geometry], with [paint] at [alpha]. */
+fun DrawScope.drawStrokeShape(
+    stroke: LayerShape.Stroke,
+    paint: StrokePaint,
+    sourceToScreen: Matrix,
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+    alpha: Float = 1f,
+) {
+    for (geometry in stroke.geometry()) {
+        val style =
+            when (geometry) {
+                is StrokeGeometry.Fill -> {
+                    Fill
+                }
+
+                is StrokeGeometry.Line -> {
+                    Stroke(
+                        width = geometry.width,
+                        cap = if (geometry.cap == android.graphics.Paint.Cap.ROUND) StrokeCap.Round else StrokeCap.Butt,
+                        join = StrokeJoin.Round,
+                    )
+                }
             }
-        }
-    drawPainted(path, style, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
+        drawPainted(geometry.path.asComposePath(), style, paint, sourceToScreen, outputSize, outputToScreen, alpha)
+    }
 }
 
 /**

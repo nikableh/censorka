@@ -2,7 +2,6 @@ package moe.nikableh.censorka.domain.history
 
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.StyleKind
 
 /**
  * A typed label for one history step, so the history list reads in any language. Layers are named as they were at
@@ -14,6 +13,11 @@ sealed interface HistoryLabel {
     data object Opened : HistoryLabel
 
     data class AddStroke(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
+    /** A brush stroke added to the open stroke layer as one more path. */
+    data class AddToStroke(
         val layer: LayerRef,
     ) : HistoryLabel
 
@@ -31,13 +35,6 @@ sealed interface HistoryLabel {
     data class Duplicate(
         val source: LayerRef,
         val copy: LayerRef,
-    ) : HistoryLabel
-
-    /** One Change style sheet, however many fields it changed. */
-    data class ChangeStyle(
-        val layer: LayerRef,
-        val from: StyleKind,
-        val to: StyleKind,
     ) : HistoryLabel
 
     data class Rename(
@@ -81,16 +78,6 @@ sealed interface HistoryLabel {
 
     /** One crop session: crop, straighten, turns and flips applied together. */
     data object Crop : HistoryLabel
-
-    data class ApplyTemplate(
-        val templateName: String,
-        val layerCount: Int,
-    ) : HistoryLabel
-
-    /** Done on the template chip. */
-    data class ReviewTemplateLayers(
-        val layerCount: Int,
-    ) : HistoryLabel
 
     /** Show on Export's hidden layer warning, frame 13. Every hidden layer becomes visible in one step. */
     data class ShowHiddenLayers(

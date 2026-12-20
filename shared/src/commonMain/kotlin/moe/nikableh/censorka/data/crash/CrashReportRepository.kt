@@ -15,7 +15,7 @@ import okio.Path.Companion.toPath
 
 /**
  * The text of a crash report: the exception type, message and stack trace, the app version and commit, the Android
- * version and the device model. Never anything from the image, its name or path, layer names or template names.
+ * version and the device model. Never anything from the image, its name or path or layer names.
  */
 data class CrashReport(
     val text: String,

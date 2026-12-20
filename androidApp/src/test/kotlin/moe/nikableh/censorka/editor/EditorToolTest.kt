@@ -16,7 +16,6 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -30,7 +29,6 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -271,7 +269,7 @@ class EditorToolTest {
 
                 override suspend fun layerPatch(
                     without: ImageBitmap,
-                    layer: Layer,
+                    style: RedactionStyle,
                     shape: LayerShape,
                     imageSize: ImageSize,
                     transform: ImageTransform,
@@ -323,7 +321,7 @@ class EditorToolTest {
 
             override suspend fun layerPatch(
                 without: ImageBitmap,
-                layer: Layer,
+                style: RedactionStyle,
                 shape: LayerShape,
                 imageSize: ImageSize,
                 transform: ImageTransform,

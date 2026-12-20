@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
@@ -34,9 +33,9 @@ import moe.nikableh.censorka.domain.geometry.assertClose
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
+import moe.nikableh.censorka.domain.geometry.withWidth
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -57,7 +56,7 @@ class EditorLayersTest {
     private val wide = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(100f, 100f, 500f, 400f))))
 
     /** Layer 2, a bar across the middle of layer 1. */
-    private val bar = LayerShape.Stroke(listOf(Point(150f, 250f), Point(450f, 250f)), 20f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(150f, 250f), Point(450f, 250f)), 20f, EndCaps.Round)
 
     /** Layer 3, the top, a small region inside layer 1 away from the bar. */
     private val small = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 260f, 160f))))
@@ -98,7 +97,7 @@ class EditorLayersTest {
         change: (Document) -> Document = { it },
     ): Editor {
         var document = Document(size, transform)
-        for (shape in listOf(wide, bar, small)) document = document.addLayer(shape, RedactionStyle.Solid()).first
+        for (shape in listOf(wide, bar, small)) document = document.addLayer(shape).first
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), History.start(change(document)), hasUnexportedChanges = false))
         drafts.saved.clear()
@@ -106,9 +105,7 @@ class EditorLayersTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(emptyList()),
                 FakeSettingsRepository(Settings()),
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -127,7 +124,7 @@ class EditorLayersTest {
     }
 
     @Test
-    fun aTapSelectsTheTopmostVisibleLayerAndAMissClears() =
+    fun aTapSelectsTheTopmostVisibleLayerAndAMissKeepsIt() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
@@ -141,7 +138,7 @@ class EditorLayersTest {
 
             editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
             advanceUntilIdle()
-            assertNull(editor.selected())
+            assertEquals(two, editor.selected()?.id)
         }
 
     @Test
@@ -203,13 +200,23 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aLayerPickedInTheSheetPicksThePointer() =
+    fun aLayerPickedInTheSheetKeepsTheTool() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onToolSelected(EditorTool.Brush)
             editor.viewModel.onLayerSelected(two)
             advanceUntilIdle()
-            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(EditorTool.Brush, editor.ready().tool)
+            assertNull(editor.selected())
+            assertTrue(
+                editor
+                    .ready()
+                    .layersPanel.rows
+                    .single { it.layer.id == two }
+                    .current,
+            )
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
             assertEquals(two, editor.selected()?.id)
         }
 
@@ -288,7 +295,7 @@ class EditorLayersTest {
 
             val resized = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 300f, 160f))))
             editor.viewModel.onLayerChanged(three, resized)
-            editor.viewModel.onLayerChanged(two, bar.copy(width = 30f))
+            editor.viewModel.onLayerChanged(two, bar.withWidth(30f))
             advanceUntilIdle()
             assertEquals(resized, editor.layer(three).shape)
             assertEquals(HistoryLabel.Resize(editor.layer(two).ref), editor.lastLabel())
@@ -313,9 +320,12 @@ class EditorLayersTest {
 
     private val corners = listOf(Point(200f, 120f), Point(260f, 120f), Point(260f, 160f), Point(200f, 160f))
 
+    // Not the default style, so a reshape that rebuilt the region in the default style would show
+    private val polygonStyle = RedactionStyle.Blur(0.4f)
+
     /** Layer 3 as a polygon over the same box. */
     private suspend fun TestScope.polygonEditor(locked: Boolean = false): Editor =
-        editor { document -> document.updateLayer(three) { it.copy(shape = polygonRegion(corners), locked = locked) } }
+        editor { document -> document.updateLayer(three) { it.copy(shape = polygonRegion(corners, polygonStyle), locked = locked) } }
 
     private suspend fun TestScope.tap(editor: Editor) {
         editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
@@ -349,7 +359,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun anotherSelectionOrToolLeavesTheCorners() =
+    fun anotherLayerOrToolLeavesTheCornersAndATapOnNothingKeepsThem() =
         runTest(dispatcher) {
             val editor = polygonEditor()
             tap(editor)
@@ -360,14 +370,27 @@ class EditorLayersTest {
 
             tap(editor)
             editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
-            tap(editor)
-            assertFalse(editor.selected()!!.corners, "A tap on nothing kept the corners")
+            advanceUntilIdle()
+            assertTrue(editor.selected()!!.corners, "A tap on nothing changed the current layer")
 
-            tap(editor)
             editor.viewModel.onToolSelected(EditorTool.Brush)
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             select(editor, three)
             assertFalse(editor.selected()!!.corners, "Another tool kept the corners")
+        }
+
+    @Test
+    fun aPolygonThatADeleteTookAwayComesBackWithItsBox() =
+        runTest(dispatcher) {
+            val editor = polygonEditor()
+            tap(editor)
+            tap(editor)
+            editor.viewModel.onLayerDeleteClicked(three)
+            advanceUntilIdle()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id)
+            assertFalse(editor.selected()!!.corners, "The corners came back with the layer")
         }
 
     @Test
@@ -388,7 +411,7 @@ class EditorLayersTest {
             val added = corners + Point(180f, 140f)
             editor.viewModel.onLayerReshaped(three, added, corner = 4)
             advanceUntilIdle()
-            assertEquals(polygonRegion(added), editor.layer(three).shape)
+            assertEquals(polygonRegion(added, polygonStyle), editor.layer(three).shape)
             assertEquals(HistoryLabel.Reshape(editor.layer(three).ref), editor.lastLabel())
             assertEquals(4, editor.selected()!!.markedCorner)
             val rows =
@@ -437,7 +460,7 @@ class EditorLayersTest {
             assertEquals(Availability.Available, editor.selected()!!.removeCorner)
             editor.viewModel.onCornerRemoveClicked()
             advanceUntilIdle()
-            assertEquals(polygonRegion(corners - corners[1]), editor.layer(three).shape)
+            assertEquals(polygonRegion(corners - corners[1], polygonStyle), editor.layer(three).shape)
             assertEquals(HistoryLabel.Reshape(editor.layer(three).ref), editor.lastLabel())
             assertNull(editor.selected()!!.markedCorner)
             assertTrue(editor.selected()!!.corners)
@@ -447,7 +470,7 @@ class EditorLayersTest {
             assertEquals(Availability.Unavailable(UnavailableReason.PolygonAtMinimumCorners), editor.selected()!!.removeCorner)
             editor.viewModel.onCornerRemoveClicked()
             advanceUntilIdle()
-            assertEquals(polygonRegion(corners - corners[1]), editor.layer(three).shape)
+            assertEquals(polygonRegion(corners - corners[1], polygonStyle), editor.layer(three).shape)
         }
 
     @Test
@@ -589,7 +612,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun duplicateSelectsTheCopyWhenTheLayerWasSelected() =
+    fun aCopyIsCurrent() =
         runTest(dispatcher) {
             val editor = editor()
             select(editor, three)
@@ -607,7 +630,7 @@ class EditorLayersTest {
 
             editor.viewModel.onLayerDuplicateClicked(one)
             advanceUntilIdle()
-            assertEquals(copy.id, editor.selected()?.id)
+            assertEquals(LayerId(5), editor.selected()?.id)
         }
 
     @Test
@@ -738,7 +761,7 @@ class EditorLayersTest {
             advanceUntilIdle()
             assertNull(editor.ready().dialog)
             assertEquals("Card number", editor.layer(two).name)
-            assertEquals(HistoryLabel.Rename(Layer(two, 1, bar, RedactionStyle.Solid()).ref, "Card number"), editor.lastLabel())
+            assertEquals(HistoryLabel.Rename(Layer(two, 1, bar).ref, "Card number"), editor.lastLabel())
 
             editor.viewModel.onLayerRenameClicked(two)
             advanceUntilIdle()
@@ -837,29 +860,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun styleOpensTheWidthSheetForStrokesAndTheStyleSheetForRegions() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(three)
-            advanceUntilIdle()
-            assertEquals(EditorSheet.LayerStyle(three), editor.ready().sheet)
-            assertNull(editor.ready().styleSheet!!.strokeWidth)
-
-            editor.viewModel.onLayerStyleClicked(two)
-            advanceUntilIdle()
-            assertEquals(EditorSheet.LayerStyle(two), editor.ready().sheet)
-            assertEquals(
-                20f,
-                editor
-                    .ready()
-                    .styleSheet!!
-                    .strokeWidth!!
-                    .width,
-            )
-        }
-
-    @Test
-    fun undoingASelectedLayerAwayClearsTheSelection() =
+    fun aLayerAnUndoTookAwayIsCurrentAgainAfterTheRedo() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onLayerDuplicateClicked(three)
@@ -871,7 +872,7 @@ class EditorLayersTest {
             assertNull(editor.selected())
             editor.viewModel.onRedoClicked()
             advanceUntilIdle()
-            assertNull(editor.selected())
+            assertEquals(LayerId(4), editor.selected()?.id)
         }
 
     @Test

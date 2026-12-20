@@ -14,6 +14,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
@@ -79,7 +80,7 @@ class LayerPatchTest {
     @Test
     fun aLongThinStrokeKeepsItsBlur() {
         val size = ImageSize(1800, 1350)
-        val stroke = LayerShape.Stroke(listOf(Point(200f, 200f), Point(1600f, 1150f)), 50f, EndCaps.Round)
+        val stroke = LayerShape.Stroke.single(listOf(Point(200f, 200f), Point(1600f, 1150f)), 50f, EndCaps.Round)
         assertMatches(size, stroke, RedactionStyle.Blur(1f), ImageTransform(), screenStep = 2.5f, tolerance = 16)
     }
 
@@ -87,7 +88,7 @@ class LayerPatchTest {
     @Test
     fun theWholePreviewBlurredDoesNotMatchTheLayer() {
         val shape = ellipse(Point(90f, 110f), 90f, 90f)
-        val (document, _) = Document(small).addLayer(shape, RedactionStyle.Blur(1f))
+        val (document, _) = Document(small).addLayer(shape.withStyle(RedactionStyle.Blur(1f)))
         val expected = render(document, shape)
         val without = render(Document(small), shape)
         val whole = runBlocking { rendering.effect(without, RedactionStyle.Blur(1f), RedactionStrength.referenceSize(shape), 1f) }!!
@@ -103,14 +104,14 @@ class LayerPatchTest {
         tolerance: Int,
     ) {
         val blank = Document(size, transform)
-        val (document, layer) = blank.addLayer(shape, style)
+        val (document, layer) = blank.addLayer(shape.withStyle(style))
         val expected = render(document, shape)
         val without = render(blank, shape)
-        val patch = runBlocking { rendering.layerPatch(without, layer, shape, size, transform, screenStep) }
+        val patch = runBlocking { rendering.layerPatch(without, style, layer.shape, size, transform, screenStep) }
         assertNotNull("$style $transform", patch)
         patch!!
         // Compared inside the layer, away from its edge, where the patch's coarse pixels and the renderer's agree
-        val inside = render(blank.addLayer(shape.shrunk(), RedactionStyle.Solid(0xFFFFFF)).first, shape)
+        val inside = render(blank.addLayer(shape.shrunk().withStyle(RedactionStyle.Solid(0xFFFFFF))).first, shape)
         var largest = 0
         var compared = 0
         for (y in 0 until patch.area.height) {
@@ -147,8 +148,9 @@ class LayerPatchTest {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(230, 190, 120) }
             when (subject) {
                 is LayerShape.Stroke -> {
-                    paint.strokeWidth = subject.width * 0.6f
-                    val (a, b) = subject.points
+                    val path = subject.paths.single()
+                    paint.strokeWidth = path.width * 0.6f
+                    val (a, b) = path.points
                     Canvas(this).drawLine(a.x, a.y, b.x, b.y, paint)
                 }
 
@@ -168,7 +170,7 @@ class LayerPatchTest {
     private fun LayerShape.shrunk(): LayerShape =
         when (this) {
             is LayerShape.Stroke -> {
-                copy(width = width - EDGE * 2)
+                copy(paths = paths.map { it.copy(width = it.width - EDGE * 2) })
             }
 
             is LayerShape.Region -> {

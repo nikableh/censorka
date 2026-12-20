@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import okio.FileSystem
@@ -24,51 +25,24 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class DraftCodecTest {
-    // Written by the encoder before shapes and styles moved to the shared format, so that move cannot change a byte.
-    private val encodedFixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v1-encoded.json".toPath()) { readUtf8() }
-
-    // Version 2 adds templateOfferClosed and changes nothing else, so it is the version 1 bytes plus that key
-    private val encodedV2Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v2-encoded.json".toPath()) { readUtf8() }
-
-    // Version 3 adds the export choices and the showHiddenLayers label
-    private val encodedV3Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v3-encoded.json".toPath()) { readUtf8() }
-
-    // Version 4 adds the source's volume
-    private val encodedV4Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v4-encoded.json".toPath()) { readUtf8() }
-
-    // Version 5 drops the tip of each stroke
-    private val encodedV5Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v5-encoded.json".toPath()) { readUtf8() }
-
-    // Version 6 drops the save target and the original's name, URI, folder and volume
-    private val encodedV6Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v6-encoded.json".toPath()) { readUtf8() }
-
-    // Version 7 adds whether the ruler drew a stroke and whether a rectangle or ellipse is square
-    private val encodedV7Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v7-encoded.json".toPath()) { readUtf8() }
-
-    // Version 9 dropped the live selection version 8 kept in each step and its labels, and version 10 adds the reshape
-    // label, so it is the version 7 bytes
-    private val encodedV10Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v10-encoded.json".toPath()) { readUtf8() }
+    // Written by the encoder, so a change that moves a byte of the format shows here
+    private val encodedFixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-encoded.json".toPath()) { readUtf8() }
 
     @Test
-    fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV10Fixture, DraftCodec.encode(DraftFixtures.v3))
+    fun encodingTheFixtureDraftGivesTheFixtureBytes() {
+        assertEquals(encodedFixture, DraftCodec.encode(DraftFixtures.draft))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV10Fixture))
+        assertEquals(DraftFixtures.draft, DraftCodec.decode(encodedFixture))
     }
 
     @Test
     fun aReshapeStepReadsBack() {
         val triangle = listOf(Point(10f, 10f), Point(90f, 10f), Point(50f, 80f))
-        val polygon = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Polygon(triangle))))
-        val (drawn, layer) = Document(ImageSize(400, 300)).addLayer(polygon, RedactionStyle.Solid())
-        val square = triangle + Point(10f, 80f)
-        val reshaped =
-            drawn.updateLayer(layer.id) {
-                it.copy(shape = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Polygon(square)))))
-            }
+        val (drawn, layer) = Document(ImageSize(400, 300)).addLayer(polygonRegion(triangle, RedactionStyle.Blur(0.4f)))
+        val reshaped = drawn.updateLayer(layer.id) { it.copy(shape = polygonRegion(triangle + Point(10f, 80f), RedactionStyle.Blur(0.4f))) }
         val history =
             History
                 .start(Document(ImageSize(400, 300)))
@@ -79,31 +53,24 @@ class DraftCodecTest {
     }
 
     @Test
-    fun aVersion7DraftReads() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV7Fixture))
-    }
-
-    @Test
-    fun aLiveSelectionStepOfVersion8IsDamaged() {
-        val version8 = encodedV7Fixture.replace(""""formatVersion":7""", """"formatVersion":8""")
-        val text = version8.replace(""""label":{"type":"crop"}""", """"label":{"type":"deselect"}""")
-        assertNotEquals(version8, text)
+    fun anOlderVersionIsDamaged() {
+        val text =
+            encodedFixture.replace(
+                """"formatVersion":${DraftCodec.FORMAT_VERSION}""",
+                """"formatVersion":${DraftCodec.FORMAT_VERSION - 1}""",
+            )
+        assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }
 
     @Test
-    fun aVersion6DraftReadsWithNoRulerStrokesOrSquares() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV6Fixture))
-    }
-
-    @Test
     fun rulerStrokesSquaresAndCirclesReadBack() {
-        val bar = LayerShape.Stroke(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
         val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, 15f, square = true)
         val circle = RegionPrimitive.Ellipse(Point(200f, 100f), 40f, 40f, square = true)
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, square), RegionPart(CombineOp.Add, circle)))
-        val (withBar, barLayer) = Document(ImageSize(400, 300)).addLayer(bar, RedactionStyle.Solid())
-        val (document, regionLayer) = withBar.addLayer(region, RedactionStyle.Solid())
+        val (withBar, barLayer) = Document(ImageSize(400, 300)).addLayer(bar)
+        val (document, regionLayer) = withBar.addLayer(region)
         val history =
             History
                 .start(Document(ImageSize(400, 300)))
@@ -114,45 +81,46 @@ class DraftCodecTest {
     }
 
     @Test
-    fun aVersion5DraftReadsWithoutItsSaveTargetAndTheOriginalsPlace() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV5Fixture))
-    }
-
-    @Test
-    fun aVersion4DraftReadsWithoutItsTips() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV4Fixture))
-    }
-
-    @Test
-    fun aVersion3DraftReads() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV3Fixture))
-    }
-
-    @Test
-    fun aVersion2DraftReadsWithExportChoicesFollowingSettings() {
-        assertEquals(DraftFixtures.v2, DraftCodec.decode(encodedV2Fixture))
-    }
-
-    @Test
     fun anExportQualityOutOfRangeIsClamped() {
-        val text = encodedV4Fixture.replace(""""quality":75""", """"quality":250""")
-        assertNotEquals(encodedV4Fixture, text)
+        val text = encodedFixture.replace(""""quality":75""", """"quality":250""")
+        assertNotEquals(encodedFixture, text)
         assertEquals(100, DraftCodec.decode(text)?.export?.quality)
     }
 
     @Test
-    fun aVersion1DraftReadsWithTheTemplateOfferOpen() {
-        assertEquals(DraftFixtures.v1, DraftCodec.decode(encodedFixture))
+    fun aStrokeWithoutPointsIsRefused() {
+        val stroke = LayerShape.Stroke.single(emptyList(), 8f, EndCaps.Round)
+        val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke)
+        val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
+        assertFailsWith<FormatException> { DraftCodec.encode(draft) }
+        val text = encodedFixture.replaceFirst(""""2":{"points":[[300.0,700.0],[700.0,700.0]]""", """"2":{"points":[]""")
+        assertNotEquals(encodedFixture, text)
+        assertNull(DraftCodec.decode(text))
     }
 
     @Test
-    fun aStrokeWithoutPointsIsRefused() {
-        val stroke = LayerShape.Stroke(emptyList(), 8f, EndCaps.Round)
-        val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke, RedactionStyle.Solid())
-        val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
-        assertFailsWith<FormatException> { DraftCodec.encode(draft) }
-        val text = encodedFixture.replaceFirst(""""points":[[300.0,700.0],[700.0,700.0]]""", """"points":[]""")
-        assertNotEquals(encodedFixture, text)
-        assertNull(DraftCodec.decode(text))
+    fun aPathSeveralRevisionsShareIsWrittenOnce() {
+        assertEquals(1, Regex(Regex.escape("[[100.0,800.0],[400.0,800.0]]")).findAll(encodedFixture).count())
+    }
+
+    @Test
+    fun aStrokeWithoutPathsOrWithAMissingPathIsDamaged() {
+        val none = encodedFixture.replaceFirst(""""paths":["4","5"]""", """"paths":[]""")
+        val missing = encodedFixture.replaceFirst(""""paths":["4","5"]""", """"paths":["4","9"]""")
+        assertNotEquals(encodedFixture, none)
+        assertNotEquals(encodedFixture, missing)
+        assertNull(DraftCodec.decode(none))
+        assertNull(DraftCodec.decode(missing))
+    }
+
+    @Test
+    fun aBarOfTwoPathsIsDamaged() {
+        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val (document, layer) = Document(ImageSize(400, 300)).addLayer(bar)
+        val history = History.start(Document(ImageSize(400, 300))).record(HistoryLabel.AddStroke(layer.ref), document)
+        val text = DraftCodec.encode(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
+        val twoPaths = text.replaceFirst(""""paths":["1"]""", """"paths":["1","1"]""")
+        assertNotEquals(text, twoPaths)
+        assertNull(DraftCodec.decode(twoPaths))
     }
 }

@@ -11,18 +11,11 @@ data class UserMessage(
     val args: List<String> = emptyList(),
     val kind: MessageKind = MessageKind.Transient,
     val action: MessageAction? = null,
-    /**
-     * Not shown. It tells apart two messages with the same text, such as deletes of two templates of one name, so the
-     * second gets its own snackbar and its full time.
-     */
-    val subject: String? = null,
     /** Why an export failed. The app says it after the message, as frame 30 does after "Couldn't save.". */
     val reason: ExportFailure? = null,
 )
 
 enum class MessageAction {
-    Undo,
-
     /** Views a saved file, frame 26. */
     Open,
 }
@@ -40,17 +33,6 @@ enum class MessageKey {
 
     /** The image does not decode, for example a format the platform cannot read. */
     ImageNotSupported,
-
-    /** Save as template failed to write `templates.json`. */
-    TemplateNotSaved,
-    TemplateNotRenamed,
-    TemplateNotDeleted,
-
-    /** A template was deleted. Args: its name. Comes with [MessageAction.Undo], frame 41. */
-    TemplateDeleted,
-
-    /** Undo on [TemplateDeleted] failed to write the template back. */
-    TemplateNotRestored,
 
     /** Save copy finished, frame 26. Args: the folder, "Pictures/Censorka". Comes with Open. */
     SavedTo,

@@ -4,13 +4,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.data.format.ImageSizeDto
 import moe.nikableh.censorka.data.format.ShapeDto
-import moe.nikableh.censorka.data.format.StyleDto
+import moe.nikableh.censorka.data.format.StrokePathDto
 
 /**
  * The draft.json format. These classes are the file and nothing else. A Kotlin rename must never change the format, so
  * every class, subtype and enum constant carries its own serial name.
  *
  * Each layer revision is stored once in [layers], keyed "id:revision". A step lists the keys of its layers bottom first.
+ * Each stroke path is stored once in [paths], since every stroke added to a layer makes a revision that repeats the
+ * paths before it.
  */
 @Serializable
 @SerialName("draft")
@@ -19,16 +21,13 @@ internal data class DraftFileDto(
     @SerialName("imageSize") val imageSize: ImageSizeDto,
     @SerialName("source") val source: SourceInfoDto,
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
-    // Version 1 has no such key and reads as false
-    @SerialName("templateOfferClosed") val templateOfferClosed: Boolean = false,
-    // Versions 1 and 2 have no such key and follow Settings
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
+    @SerialName("paths") val paths: Map<String, StrokePathDto> = emptyMap(),
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,
 )
 
-/** Version 6 dropped the original's name, URI, folder and volume. */
 @Serializable
 @SerialName("source")
 internal data class SourceInfoDto(
@@ -91,12 +90,10 @@ internal enum class AspectDto {
 internal data class LayerDto(
     @SerialName("number") val number: Int,
     @SerialName("shape") val shape: ShapeDto,
-    @SerialName("style") val style: StyleDto,
     @SerialName("name") val name: String? = null,
     @SerialName("hidden") val hidden: Boolean = false,
     @SerialName("locked") val locked: Boolean = false,
     @SerialName("previewOpacity") val previewOpacity: Float = 1f,
-    @SerialName("inReview") val inReview: Boolean = false,
 )
 
 @Serializable
@@ -126,22 +123,6 @@ internal enum class SelectionShapeDto {
 }
 
 @Serializable
-@SerialName("styleKind")
-internal enum class StyleKindDto {
-    @SerialName("solid")
-    Solid,
-
-    @SerialName("blur")
-    Blur,
-
-    @SerialName("pixelate")
-    Pixelate,
-
-    @SerialName("smartFill")
-    SmartFill,
-}
-
-@Serializable
 @SerialName("layerRef")
 internal data class LayerRefDto(
     @SerialName("kind") val kind: LayerKindDto,
@@ -159,6 +140,12 @@ internal sealed interface LabelDto {
     @Serializable
     @SerialName("addStroke")
     data class AddStroke(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
+    @Serializable
+    @SerialName("addToStroke")
+    data class AddToStroke(
         @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 
@@ -181,14 +168,6 @@ internal sealed interface LabelDto {
     data class Duplicate(
         @SerialName("source") val source: LayerRefDto,
         @SerialName("copy") val copy: LayerRefDto,
-    ) : LabelDto
-
-    @Serializable
-    @SerialName("changeStyle")
-    data class ChangeStyle(
-        @SerialName("layer") val layer: LayerRefDto,
-        @SerialName("from") val from: StyleKindDto,
-        @SerialName("to") val to: StyleKindDto,
     ) : LabelDto
 
     @Serializable
@@ -230,7 +209,7 @@ internal sealed interface LabelDto {
         @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 
-    /** Added in version 10. */
+    /** Added in version 16. */
     @Serializable
     @SerialName("reshape")
     data class Reshape(
@@ -249,26 +228,13 @@ internal sealed interface LabelDto {
     data object Crop : LabelDto
 
     @Serializable
-    @SerialName("applyTemplate")
-    data class ApplyTemplate(
-        @SerialName("templateName") val templateName: String,
-        @SerialName("layerCount") val layerCount: Int,
-    ) : LabelDto
-
-    @Serializable
-    @SerialName("reviewTemplateLayers")
-    data class ReviewTemplateLayers(
-        @SerialName("layerCount") val layerCount: Int,
-    ) : LabelDto
-
-    @Serializable
     @SerialName("showHiddenLayers")
     data class ShowHiddenLayers(
         @SerialName("layerCount") val layerCount: Int,
     ) : LabelDto
 }
 
-/** Null follows Settings. Added in version 3. Version 6 dropped saveTarget. */
+/** Null follows Settings. */
 @Serializable
 @SerialName("export")
 internal data class ExportChoicesDto(

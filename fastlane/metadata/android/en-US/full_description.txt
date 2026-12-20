@@ -11,9 +11,8 @@ The app has no internet permission, so your images cannot leave the device throu
 
 <b>Change</b>
 
-• Every stroke and region is a layer you can move, resize, restyle, hide, lock or delete
+• Brush strokes collect in one layer until you start a new one, and every region is a layer of its own. Move, resize, restyle, hide, lock or delete any layer
 • Undo any step from the history
-• Save a set of layers as a template for screenshots that hide the same places every time
 • Crop, turn, flip and straighten
 
 <b>Export</b>

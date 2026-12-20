@@ -33,6 +33,7 @@ import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -175,10 +176,76 @@ class SelectionGestureTest {
         compose.waitForIdle()
         val (layer, shape) = changes.single()
         assertEquals(id, layer)
-        val before = (document.layer(id)!!.shape as LayerShape.Stroke).points.first()
-        val after = (shape as LayerShape.Stroke).points.first()
+        val before =
+            (document.layer(id)!!.shape as LayerShape.Stroke)
+                .paths
+                .single()
+                .points
+                .first()
+        val after =
+            (shape as LayerShape.Stroke)
+                .paths
+                .single()
+                .points
+                .first()
         // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
+    }
+
+    @Test
+    fun aCornerOfAStrokeLayerScalesItWholeAboutTheCornerAcross() {
+        val history = EditorFixtures.paintedHistory
+        val document = history.document
+        val id = EditorFixtures.paintedLayer
+        val before = document.layer(id)!!.shape as LayerShape.Stroke
+        val changes = mutableListOf<LayerShape>()
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
+        }
+        // The fit shows half a dp per source pixel
+        val handles =
+            editOutline(
+                before,
+                document,
+                ComponentSizes.editOutlineLayerGap.value * 2,
+            )!!.handles.filterIsInstance<EditHandle.Scale>()
+        assertEquals(4, handles.size)
+        val handle = handles.maxBy { it.knob.x + it.knob.y }
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(handle.knob.x / 2 to handle.knob.y / 2)))
+            repeat(10) { moveBy(0, Offset(15f, 15f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        val after = changes.single() as LayerShape.Stroke
+        val factor = after.paths.first().width / before.paths.first().width
+        assertTrue("factor $factor", factor > 1.2f)
+        before.paths.zip(after.paths).forEach { (old, new) ->
+            assertEquals(old.width * factor, new.width, 0.01f)
+            old.points.zip(new.points).forEach { (p, q) ->
+                val expected = handle.anchor + (p - handle.anchor) * factor
+                assertEquals(expected.x, q.x, 0.01f)
+                assertEquals(expected.y, q.y, 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun draggingARegionKeepsItsStyle() {
+        val history = EditorFixtures.fourLayers
+        val document = history.document
+        val id = document.layers.last().id
+        val changes = mutableListOf<LayerShape>()
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
+        }
+        compose.onRoot().performTouchInput {
+            down(0, dp(onBar(REGION)))
+            repeat(10) { moveBy(0, Offset(15f, 0f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(RedactionStyle.SmartFill, (changes.single() as LayerShape.Region).style)
     }
 
     @Test
@@ -219,7 +286,7 @@ class SelectionGestureTest {
         val document = history.document
         val edits = mutableListOf<String>()
         val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
-        show(EditorFixtures.ready(history, tool = tool, selection = selection)) { _, _ ->
+        show(EditorFixtures.ready(history, tool = tool, selection = selection, currentLayer = null)) { _, _ ->
             EditorActions(
                 onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =
@@ -319,7 +386,7 @@ class SelectionGestureTest {
      * source (x, y) is at image dp (x / 2, y / 2).
      */
     private fun showCorners(corners: List<Point>): CornerEdits {
-        val (document, layer) = Document(EditorFixtures.imageSize).addLayer(polygonRegion(corners), RedactionStyle.Solid())
+        val (document, layer) = Document(EditorFixtures.imageSize).addLayer(polygonRegion(corners, RedactionStyle.Solid()))
         val edits = CornerEdits()
         val selection = EditorFixtures.layerSelection(document, layer.id, corners = true)
         show(EditorFixtures.ready(History.start(document), tool = EditorTool.Pointer, selection = selection)) { _, _ ->
@@ -479,5 +546,8 @@ class SelectionGestureTest {
 
         /** Stroke 3, the bar from x 16 to 128 at y 124 to 136 on the receipt. */
         val STROKE_3 = 72f to 132.5f
+
+        /** The middle of the smart fill region of [EditorFixtures.fourLayers]. */
+        val REGION = 82f to 231f
     }
 }

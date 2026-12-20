@@ -68,8 +68,8 @@ class ExportPreviewViewModelTest {
 
     private suspend fun TestScope.preview(): Preview {
         var history = History.start(Document(ImageSize(400, 300)))
-        val shape = LayerShape.Stroke(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Round)
-        val (document, layer) = history.document.addLayer(shape, RedactionStyle.Solid())
+        val shape = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Round)
+        val (document, layer) = history.document.addLayer(shape)
         history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo("image/jpeg"), history, hasUnexportedChanges = true)) }
         val autosaver = Autosaver(drafts, backgroundScope).also { it.load() }

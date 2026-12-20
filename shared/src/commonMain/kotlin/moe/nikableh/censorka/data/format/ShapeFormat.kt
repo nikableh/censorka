@@ -15,11 +15,12 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 
-// Shapes, styles, points and image size as draft.json and templates.json both write them, so a client that reads one
-// file reads the other. Every class carries its own serial name, because a Kotlin rename must never change the format.
+// Shapes, styles, points and image size as draft.json writes them, and styles as settings.json writes them too. Every
+// class carries its own serial name, because a Kotlin rename must never change the format.
 
 /** Thrown for a value one of the files cannot hold or a file that cannot be read as it stands. */
 internal class FormatException(
@@ -62,12 +63,11 @@ internal object PointSerializer : KSerializer<PointDto> {
 @Serializable
 @SerialName("shape")
 internal sealed interface ShapeDto {
+    /** [paths] are keys into the file's own map of paths, so a path several revisions share is written once. */
     @Serializable
     @SerialName("stroke")
     data class Stroke(
-        @SerialName("points") val points: List<PointDto>,
-        @SerialName("width") val width: Float,
-        @SerialName("caps") val caps: CapsDto,
+        @SerialName("paths") val paths: List<String>,
         @SerialName("ruler") val ruler: Boolean = false,
     ) : ShapeDto
 
@@ -75,8 +75,19 @@ internal sealed interface ShapeDto {
     @SerialName("region")
     data class Region(
         @SerialName("parts") val parts: List<RegionPartDto>,
+        @SerialName("style") val style: StyleDto,
     ) : ShapeDto
 }
+
+/** One stroke path. [width] is in image pixels. */
+@Serializable
+@SerialName("strokePath")
+internal data class StrokePathDto(
+    @SerialName("points") val points: List<PointDto>,
+    @SerialName("width") val width: Float,
+    @SerialName("caps") val caps: CapsDto,
+    @SerialName("style") val style: StyleDto,
+)
 
 @Serializable
 @SerialName("caps")
@@ -196,8 +207,40 @@ internal fun Point.toDto() = PointDto(finite(x), finite(y))
 
 internal fun PointDto.toDomain() = Point(finite(x), finite(y))
 
-private fun checkStrokePoints(count: Int) {
-    if (count == 0) throw FormatException("A stroke has no points")
+internal fun StrokePath.toDto(): StrokePathDto {
+    if (points.isEmpty()) throw FormatException("A stroke path has no points")
+    return StrokePathDto(
+        points = points.map { it.toDto() },
+        width = finite(width),
+        caps =
+            when (caps) {
+                EndCaps.Round -> CapsDto.Round
+                EndCaps.Flat -> CapsDto.Flat
+            },
+        style = style.toDto(),
+    )
+}
+
+internal fun StrokePathDto.toDomain(): StrokePath {
+    if (points.isEmpty()) throw FormatException("A stroke path has no points")
+    return StrokePath(
+        points = points.map { it.toDomain() },
+        width = finite(width),
+        caps =
+            when (caps) {
+                CapsDto.Round -> EndCaps.Round
+                CapsDto.Flat -> EndCaps.Flat
+            },
+        style = style.toDomain(),
+    )
+}
+
+private fun checkStrokePaths(
+    count: Int,
+    ruler: Boolean,
+) {
+    if (count == 0) throw FormatException("A stroke has no paths")
+    if (ruler && count != 1) throw FormatException("A bar has one path")
 }
 
 // The domain names a region by its first part, so a region without one cannot exist.
@@ -205,47 +248,31 @@ private fun checkRegionStart(firstIsAdd: Boolean?) {
     if (firstIsAdd != true) throw FormatException("A region starts with an added part")
 }
 
-internal fun LayerShape.toDto(): ShapeDto =
+/** [pathKey] stores a path and gives its key. */
+internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
     when (this) {
         is LayerShape.Stroke -> {
-            checkStrokePoints(points.size)
-            ShapeDto.Stroke(
-                points = points.map { it.toDto() },
-                width = finite(width),
-                caps =
-                    when (caps) {
-                        EndCaps.Round -> CapsDto.Round
-                        EndCaps.Flat -> CapsDto.Flat
-                    },
-                ruler = ruler,
-            )
+            checkStrokePaths(paths.size, ruler)
+            ShapeDto.Stroke(paths = paths.map(pathKey), ruler = ruler)
         }
 
         is LayerShape.Region -> {
             checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOp.Add })
-            ShapeDto.Region(parts.map { it.toDto() })
+            ShapeDto.Region(parts.map { it.toDto() }, style.toDto())
         }
     }
 
-internal fun ShapeDto.toDomain(): LayerShape =
+/** [pathOf] gives the path a key names. */
+internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
     when (this) {
         is ShapeDto.Stroke -> {
-            checkStrokePoints(points.size)
-            LayerShape.Stroke(
-                points = points.map { it.toDomain() },
-                width = finite(width),
-                caps =
-                    when (caps) {
-                        CapsDto.Round -> EndCaps.Round
-                        CapsDto.Flat -> EndCaps.Flat
-                    },
-                ruler = ruler,
-            )
+            checkStrokePaths(paths.size, ruler)
+            LayerShape.Stroke(paths = paths.map(pathOf), ruler = ruler)
         }
 
         is ShapeDto.Region -> {
             checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOpDto.Add })
-            LayerShape.Region(parts.map { it.toDomain() })
+            LayerShape.Region(parts.map { it.toDomain() }, style.toDomain())
         }
     }
 

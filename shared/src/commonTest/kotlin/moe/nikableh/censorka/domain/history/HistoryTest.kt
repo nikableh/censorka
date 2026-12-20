@@ -7,24 +7,27 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.style
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.withWidth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class HistoryTest {
-    private val stroke = LayerShape.Stroke(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
     private val opened = Document(ImageSize(100, 80))
 
-    private fun Document.add(inReview: Boolean = false): Document = addLayer(stroke, RedactionStyle.Solid(), inReview).first
+    private fun Document.add(): Document = addLayer(stroke).first
 
     /** Opened plus three recorded strokes, sitting on the last one. */
     private fun threeSteps(): History {
         var history = History.start(opened)
         repeat(3) {
-            val (document, layer) = history.document.addLayer(stroke, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(stroke)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         return history
@@ -40,7 +43,7 @@ class HistoryTest {
 
     @Test
     fun recordAddsAStepAndMovesToIt() {
-        val (document, layer) = opened.addLayer(stroke, RedactionStyle.Solid())
+        val (document, layer) = opened.addLayer(stroke)
         val label = HistoryLabel.AddStroke(layer.ref)
         val history = History.start(opened).record(label, document)
         assertEquals(1, history.current)
@@ -128,7 +131,7 @@ class HistoryTest {
     @Test
     fun aNewEditAfterJumpingBackDropsTheLaterSteps() {
         val jumped = threeSteps().jumpTo(1)
-        val (document, layer) = jumped.document.addLayer(stroke, RedactionStyle.Blur())
+        val (document, layer) = jumped.document.addLayer(stroke.withStyle(RedactionStyle.Blur()))
         val history = jumped.record(HistoryLabel.AddStroke(layer.ref), document)
         assertEquals(3, history.steps.size)
         assertEquals(2, history.current)
@@ -140,105 +143,5 @@ class HistoryTest {
         val history = threeSteps()
         assertSame(history, history.jumpTo(-1))
         assertSame(history, history.jumpTo(4))
-    }
-
-    @Test
-    fun oneStyleSheetRecordsOneStep() {
-        val start = threeSteps()
-        val id =
-            start.document.layers
-                .last()
-                .id
-        val session =
-            StyleSession(start.document, id)
-                .edit { it.copy(style = RedactionStyle.Blur()) }
-                .edit { it.copy(style = RedactionStyle.Solid(0xFF0000)) }
-                .edit { it.copy(shape = stroke.copy(width = 24f)) }
-                .edit { it.copy(style = RedactionStyle.Solid(0x00FF00)) }
-        val history = session.commit(start)
-        assertEquals(start.steps.size + 1, history.steps.size)
-        assertEquals(RedactionStyle.Solid(0x00FF00), history.document.layer(id)!!.style)
-        assertEquals(24f, (history.document.layer(id)!!.shape as LayerShape.Stroke).width)
-    }
-
-    @Test
-    fun oneUndoRevertsTheWholeStyleSheet() {
-        val start = threeSteps()
-        val id =
-            start.document.layers
-                .last()
-                .id
-        val history =
-            StyleSession(start.document, id)
-                .edit { it.copy(style = RedactionStyle.Pixelate(0.8f)) }
-                .edit { it.copy(shape = stroke.copy(width = 2f)) }
-                .commit(start)
-        assertEquals(start.document, history.undo().document)
-    }
-
-    @Test
-    fun aStyleSheetIsLabelledWithTheKindItOpenedWithAndTheKindItClosedWith() {
-        val start = threeSteps()
-        val layer = start.document.layers.last()
-        val history =
-            StyleSession(start.document, layer.id)
-                .edit { it.copy(style = RedactionStyle.Blur()) }
-                .edit { it.copy(style = RedactionStyle.SmartFill) }
-                .commit(start)
-        assertEquals(HistoryLabel.ChangeStyle(layer.ref, StyleKind.Solid, StyleKind.SmartFill), history.steps.last().label)
-    }
-
-    @Test
-    fun aStyleSheetThatEndsWhereItStartedRecordsNothing() {
-        val start = threeSteps()
-        val id =
-            start.document.layers
-                .last()
-                .id
-        val session =
-            StyleSession(start.document, id)
-                .edit { it.copy(style = RedactionStyle.Blur()) }
-                .edit { it.copy(style = RedactionStyle.Solid()) }
-        assertSame(start, session.commit(start))
-    }
-
-    @Test
-    fun aStyleSheetOnAMissingLayerRecordsNothing() {
-        val start = threeSteps()
-        val missing = start.document.copy(layers = emptyList())
-        val session =
-            StyleSession(
-                missing,
-                start.document.layers
-                    .last()
-                    .id,
-            )
-        assertSame(start, session.commit(start))
-    }
-
-    @Test
-    fun oneTemplateApplyRecordsOneStep() {
-        val start = threeSteps()
-        val applied =
-            start.document
-                .add(inReview = true)
-                .add(inReview = true)
-                .add(inReview = true)
-        val history = start.record(HistoryLabel.ApplyTemplate("Receipt", 3), applied)
-        assertEquals(start.steps.size + 1, history.steps.size)
-        assertEquals(3, history.document.layersInReview.size)
-    }
-
-    @Test
-    fun oneUndoRemovesEveryLayerOfATemplateApply() {
-        val start = threeSteps()
-        val applied =
-            start.document
-                .add(inReview = true)
-                .add(inReview = true)
-                .add(inReview = true)
-        val undone = start.record(HistoryLabel.ApplyTemplate("Receipt", 3), applied).undo()
-        assertEquals(start.document, undone.document)
-        assertTrue(undone.document.layersInReview.isEmpty())
     }
 }

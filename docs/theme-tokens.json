@@ -81,7 +81,7 @@
       "dark": "#A09DA7",
       "compose": "ext.onSurfaceMuted",
       "gen": "S.dim",
-      "use": "Hidden layers, undone history steps, templates that do not fit",
+      "use": "Hidden layers, undone history steps",
       "override": "Own role: still readable, unlike disabled"
     },
     "onSurfaceDisabled": {
@@ -219,7 +219,7 @@
     "accent": {
       "value": "#C3C0FF",
       "gen": "LIME",
-      "use": "Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, dashed outline on layers a template added, snap and match angle readouts"
+      "use": "Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, snap and match angle readouts"
     },
     "onAccent": {
       "value": "#241C88",
@@ -239,7 +239,7 @@
     "inkSoft": {
       "value": "rgba(19,19,24,0.3)",
       "gen": "touchAt",
-      "use": "The stand-in for blur and pixelate in live strokes, layer edits and layer and template thumbnails until the preview renders them"
+      "use": "The stand-in for blur and pixelate in live strokes, layer edits and layer thumbnails until the preview renders them"
     },
     "mask": {
       "value": "rgba(19,19,24,0.62)",
@@ -369,7 +369,7 @@
         "weight": 600,
         "tracking": 0,
         "compose": "titleSmall",
-        "use": "Row titles inside sheets and panels: layer names, template names, style card names, switch rows, history steps",
+        "use": "Row titles inside sheets and panels: layer names, style card names, switch rows, history steps",
         "override": "15/20 at 600 instead of 14/20 at 500 so the title holds its own over a 13 sp second line"
       },
       "bodyLarge": {
@@ -431,7 +431,7 @@
         "weight": 650,
         "tracking": 0,
         "compose": "labelSmall",
-        "use": "Layer count badge, Now tag in history",
+        "use": "Layer count badge, Now tag in history, Painting tag on the open layer",
         "override": "12 sp at 650 instead of 11 sp at 500"
       },
       "monoSmall": {
@@ -558,7 +558,7 @@
       "4": "Gap between rows in a sheet and between crop ratio chips, gap before the form dots",
       "6": "Editor top bar gap, options row gap for the layer row, slider gap, gap inside segments",
       "8": "Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size",
-      "10": "Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards and template strips",
+      "10": "Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards",
       "12": "Gap between a leading icon and text in banners and strips, between style cards, side padding of crop ratio chips",
       "14": "Chip and card side padding, Export page column gap, menu icon gap, leading padding of buttons with an icon",
       "16": "Screen edge in the editor, lists, Export and the start screen, list row side padding, gap in list rows, start card padding",
@@ -581,7 +581,7 @@
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
       "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
-      "bar": "Floating toolbar and its style button, strips, template rows, start screen header",
+      "bar": "Floating toolbar and its style button, strips, start screen header",
       "rowTwoLine": "Two line settings and About rows",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
     },
@@ -600,7 +600,7 @@
       "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
       "small": "Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards",
       "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps",
-      "large": "Round editor buttons, toolbar tools, list leading icons, banners, layer and template menu items, grip on the ruler"
+      "large": "Round editor buttons, toolbar tools, list leading icons, banners, layer menu items, grip on the ruler"
     }
   },
   "stroke": {
@@ -686,7 +686,7 @@
     "use": {
       "screenMargin": "Editor chrome, settings and About lists, Export, start screen",
       "pageMargin": "Bottom sheets and snackbar sides only",
-      "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush, history and template sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
+      "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
       "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
       "editor.bottomInset": "Below the toolbar. The app takes it from {size.bottomInset} or the navigation bar, whichever is taller, and does not read this value"
     },
@@ -886,7 +886,7 @@
       "elevation": "{elevation.level4} plus {elevation.edge}",
       "item": "{size.controlLarge}, {shape.medium}, padding 0 {spacing.12}, icon gap {spacing.14}, {typography.bodyLarge}",
       "room": "{oneOffSizes.menuShadowRoom} of clear room on each side inside its popup",
-      "note": "EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider and the template menu width, both fixed"
+      "note": "EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider, fixed"
     },
     "dialog": {
       "width": 328,
@@ -921,7 +921,7 @@
       "elevation": "{elevation.level4} plus {elevation.edge}"
     },
     "strip": {
-      "height": "{size.bar} with text and a button, {size.row} for the template offer",
+      "height": "{size.bar} with text and a button",
       "shape": "{shape.full}",
       "padding": "0 {spacing.8} 0 {spacing.20}",
       "container": "{color.surfaceContainerHigh}",
@@ -1098,12 +1098,7 @@
       "gap": 5,
       "layerGap": 3,
       "pending": "{spacing.2} dash with the same gap",
-      "use": "Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it"
-    },
-    "templateThumbnail": {
-      "width": 40,
-      "height": 52,
-      "shape": "{shape.small}"
+      "use": "Dashes on an area being drawn, and the match angle line. layerGap is how far a selected layer's outline sits outside it"
     },
     "exportThumbnail": {
       "width": 72,

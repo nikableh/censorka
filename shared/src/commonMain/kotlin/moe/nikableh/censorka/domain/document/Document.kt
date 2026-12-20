@@ -18,21 +18,22 @@ data class Document(
 ) {
     fun layer(id: LayerId): Layer? = layers.firstOrNull { it.id == id }
 
-    /** Adds a layer on top and returns it with the new document. */
+    /**
+     * Adds a layer just above [above], or on top when [above] is null or gone, and returns it with the new document.
+     */
     fun addLayer(
         shape: LayerShape,
-        style: RedactionStyle,
-        inReview: Boolean = false,
+        above: LayerId? = null,
     ): Pair<Document, Layer> {
         val layer =
             Layer(
                 id = LayerId(nextLayerId),
                 number = nextNumber(shape),
                 shape = shape,
-                style = style,
-                inReview = inReview,
             )
-        return withCounters(layer).copy(layers = layers + layer) to layer
+        val index = layers.indexOfFirst { it.id == above }.takeIf { it >= 0 } ?: layers.lastIndex
+        val list = layers.toMutableList().apply { add(index + 1, layer) }
+        return withCounters(layer).copy(layers = list) to layer
     }
 
     /** Puts a copy of the layer just above it, with a new id and number and the default name. */
@@ -45,7 +46,6 @@ data class Document(
                 id = LayerId(nextLayerId),
                 number = nextNumber(source.shape),
                 name = null,
-                inReview = false,
             )
         val list = layers.toMutableList().apply { add(index + 1, copy) }
         return withCounters(copy).copy(layers = list) to copy
@@ -70,10 +70,6 @@ data class Document(
         list.add(index.coerceIn(0, list.size), layer)
         return copy(layers = list)
     }
-
-    fun markReviewed(ids: Set<LayerId>): Document = copy(layers = layers.map { if (it.id in ids) it.copy(inReview = false) else it })
-
-    val layersInReview: List<Layer> get() = layers.filter { it.inReview }
 
     private fun nextNumber(shape: LayerShape): Int =
         when (shape) {

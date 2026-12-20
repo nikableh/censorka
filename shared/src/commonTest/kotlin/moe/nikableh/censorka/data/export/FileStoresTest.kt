@@ -43,7 +43,6 @@ class FileStoresTest {
         AppPaths(
             settingsFile = "",
             draftDir = "",
-            templatesFile = "",
             exportCacheDir = exports.toString(),
             crashReportFile = crashFile.toString(),
         )

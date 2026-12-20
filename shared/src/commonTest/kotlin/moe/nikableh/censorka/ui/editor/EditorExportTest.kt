@@ -15,12 +15,12 @@ import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.style
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -29,7 +29,6 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -56,19 +55,17 @@ class EditorExportTest {
         Dispatchers.resetMain()
     }
 
-    private fun stroke(y: Float) = LayerShape.Stroke(listOf(Point(10f, y), Point(200f, y)), 24f, EndCaps.Round)
+    private fun stroke(y: Float) = LayerShape.Stroke.single(listOf(Point(10f, y), Point(200f, y)), 24f, EndCaps.Round)
 
-    /** Three strokes. The first is hidden, the second and third came from a template and wait for review. */
+    /** Three strokes. The first is hidden. */
     private fun history(): History {
         var history = History.start(Document(size))
         repeat(3) { i ->
-            val (document, layer) = history.document.addLayer(stroke(10f + i * 40f), RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(stroke(10f + i * 40f))
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val ids = history.document.layers.map { it.id }
-        var document = history.document.updateLayer(ids[0]) { it.copy(hidden = true) }
-        document = document.updateLayer(ids[1]) { it.copy(inReview = true) }
-        document = document.updateLayer(ids[2]) { it.copy(inReview = true) }
+        val document = history.document.updateLayer(ids[0]) { it.copy(hidden = true) }
         return history.record(HistoryLabel.Crop, document)
     }
 
@@ -89,9 +86,7 @@ class EditorExportTest {
             EditorViewModel(
                 drafts,
                 autosaver,
-                FakeTemplateRepository(emptyList()),
                 FakeSettingsRepository(Settings()),
-                CountingIds(),
                 cache,
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -100,41 +95,6 @@ class EditorExportTest {
     }
 
     private fun Editor.ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
-
-    @Test
-    fun exportOpensOnceAndRecordsAnOpenStyleSheetFirst() =
-        runTest(dispatcher) {
-            val editor = editor()
-            val layer = editor.ready().document.layers[1]
-            editor.viewModel.onLayerStyleClicked(layer.id)
-            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
-            val steps =
-                editor
-                    .ready()
-                    .history.rows.size
-
-            editor.viewModel.onExportClicked()
-            advanceUntilIdle()
-
-            assertTrue(editor.ready().openExport)
-            assertNull(editor.ready().sheet)
-            assertEquals(
-                steps + 1,
-                editor
-                    .ready()
-                    .history.rows.size,
-                "The style sheet's step is recorded before Export reads",
-            )
-            assertIs<RedactionStyle.Blur>(
-                editor.autosaver.draft.value!!
-                    .history.document.layers[1]
-                    .style,
-            )
-
-            editor.viewModel.onExportOpened()
-            advanceUntilIdle()
-            assertFalse(editor.ready().openExport)
-        }
 
     @Test
     fun exportChoicesMadeOnExportSurviveTheNextEdit() =
@@ -226,24 +186,5 @@ class EditorExportTest {
                     .history.rows.size,
                 "Nothing hidden records nothing",
             )
-        }
-
-    @Test
-    fun reviewOpensTheLayersSheetWithTheLayersUnderReviewChecked() =
-        runTest(dispatcher) {
-            val editor = editor()
-            val inReview =
-                editor
-                    .ready()
-                    .document.layers
-                    .filter { it.inReview }
-                    .map { it.id }
-                    .toSet()
-
-            editor.viewModel.onReviewTemplateLayersRequested()
-            advanceUntilIdle()
-
-            assertEquals(EditorSheet.Layers, editor.ready().sheet)
-            assertEquals(inReview, editor.ready().layersPanel.checked)
         }
 }

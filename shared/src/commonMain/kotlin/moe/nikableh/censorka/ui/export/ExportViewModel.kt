@@ -40,7 +40,7 @@ import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
- * Export, frames 13, 26, 30 and 47. Saves, shares and copies run in the app scope, so leaving the screen never
+ * Export, frames 13, 26 and 30. Saves, shares and copies run in the app scope, so leaving the screen never
  * cuts a write in half. The draft is kept after every export, so editing can go on.
  */
 @Inject
@@ -159,10 +159,6 @@ class ExportViewModel(
         controls.update { it.copy(editorRequest = EditorRequest.ShowHiddenLayers) }
     }
 
-    fun onReviewTemplateLayersClicked() {
-        controls.update { it.copy(editorRequest = EditorRequest.ReviewTemplateLayers) }
-    }
-
     fun onEditorRequestHandled() {
         controls.update { it.copy(editorRequest = null) }
     }
@@ -277,7 +273,6 @@ class ExportViewModel(
             preview = DraftPreview(draft.history.document, drafts.sourcePath),
             fileName = neutralName(format),
             hiddenLayerCount = layers.count { it.hidden },
-            reviewLayerCount = layers.count { it.inReview },
             format = format,
             quality = choices.qualityFor(format),
             save = action,

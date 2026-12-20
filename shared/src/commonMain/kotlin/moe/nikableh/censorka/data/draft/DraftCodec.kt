@@ -6,6 +6,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.data.format.StrokePathDto
 import moe.nikableh.censorka.data.format.finite
 import moe.nikableh.censorka.data.format.toDomain
 import moe.nikableh.censorka.data.format.toDto
@@ -17,23 +18,24 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
+import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
 
 /**
- * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged, and an older
- * version reads with defaults for what it lacks.
+ * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged. Before v1.0.0 that
+ * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 10
+    const val FORMAT_VERSION: Int = 16
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -54,7 +56,7 @@ internal object DraftCodec {
         try {
             val element = json.parseToJsonElement(text)
             val version = element.jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull
-            if (version == null || version !in 1..FORMAT_VERSION) {
+            if (version != FORMAT_VERSION) {
                 null
             } else {
                 json.decodeFromJsonElement(DraftFileDto.serializer(), element).toDomain()
@@ -71,7 +73,8 @@ internal object DraftCodec {
                 .first()
                 .document.imageSize
         val imageSizeDto = imageSize.toDto()
-        val keys = LayerKeys()
+        val paths = PathKeys()
+        val keys = LayerKeys(paths)
         val steps =
             history.steps.map { step ->
                 val document = step.document
@@ -91,16 +94,32 @@ internal object DraftCodec {
             imageSize = imageSizeDto,
             source = SourceInfoDto(source.mimeType),
             hasUnexportedChanges = hasUnexportedChanges,
-            templateOfferClosed = templateOfferClosed,
             export = export.toDto(),
             current = history.current,
+            paths = paths.paths,
             layers = keys.layers,
             steps = steps,
         )
     }
 
+    /** Gives each distinct path the next number as its key. */
+    private class PathKeys {
+        private val keyByPath = HashMap<StrokePath, String>()
+        val paths = LinkedHashMap<String, StrokePathDto>()
+
+        fun keyOf(path: StrokePath): String =
+            keyByPath.getOrPut(path) {
+                val dto = path.toDto()
+                val key = (paths.size + 1).toString()
+                paths[key] = dto
+                key
+            }
+    }
+
     /** Gives each distinct content of a layer id the next revision, so one key never names two contents. */
-    private class LayerKeys {
+    private class LayerKeys(
+        private val paths: PathKeys,
+    ) {
         private val keyByContent = HashMap<Layer, String>()
         private val revisionsById = HashMap<Long, Int>()
         val layers = LinkedHashMap<String, LayerDto>()
@@ -110,14 +129,17 @@ internal object DraftCodec {
                 val revision = (revisionsById[layer.id.value] ?: 0) + 1
                 revisionsById[layer.id.value] = revision
                 val key = "${layer.id.value}:$revision"
-                layers[key] = layer.toDto()
+                layers[key] = layer.toDto(paths::keyOf)
                 key
             }
     }
 
     private fun DraftFileDto.toDomain(): Draft {
         val size = imageSize.toDomain()
-        val decoded = layers.mapValues { (key, layer) -> layer.toDomain(parseKey(key)) }
+        val decodedPaths =
+            paths.mapValues { (_, path) -> path.toDomain() }
+        val pathOf = { key: String -> decodedPaths[key] ?: throw FormatException("No path $key") }
+        val decoded = layers.mapValues { (key, layer) -> layer.toDomain(parseKey(key), pathOf) }
         val historySteps =
             steps.map { step ->
                 val stepLayers = step.layers.map { key -> decoded[key] ?: throw FormatException("No layer $key") }
@@ -139,7 +161,6 @@ internal object DraftCodec {
             source = SourceInfo(source.mimeType),
             history = History(historySteps, current),
             hasUnexportedChanges = hasUnexportedChanges,
-            templateOfferClosed = templateOfferClosed,
             export = export.toDomain(),
         )
     }
@@ -156,30 +177,28 @@ internal object DraftCodec {
         if (layers.map { it.id }.toSet().size != layers.size) throw FormatException("A step holds one layer id twice")
     }
 
-    private fun Layer.toDto() =
+    private fun Layer.toDto(pathKey: (StrokePath) -> String) =
         LayerDto(
             number = number,
-            shape = shape.toDto(),
-            style = style.toDto(),
+            shape = shape.toDto(pathKey),
             name = name,
             hidden = hidden,
             locked = locked,
             previewOpacity = finite(previewOpacity),
-            inReview = inReview,
         )
 
-    private fun LayerDto.toDomain(id: LayerId) =
-        Layer(
-            id = id,
-            number = number,
-            shape = shape.toDomain(),
-            style = style.toDomain(),
-            name = name,
-            hidden = hidden,
-            locked = locked,
-            previewOpacity = finite(previewOpacity),
-            inReview = inReview,
-        )
+    private fun LayerDto.toDomain(
+        id: LayerId,
+        pathOf: (String) -> StrokePath,
+    ) = Layer(
+        id = id,
+        number = number,
+        shape = shape.toDomain(pathOf),
+        name = name,
+        hidden = hidden,
+        locked = locked,
+        previewOpacity = finite(previewOpacity),
+    )
 
     private fun Rect.toDto() = RectDto(finite(left), finite(top), finite(right), finite(bottom))
 
@@ -257,30 +276,14 @@ internal object DraftCodec {
             SelectionShapeDto.Polygon -> SelectionShape.Polygon
         }
 
-    private fun StyleKind.toDto() =
-        when (this) {
-            StyleKind.Solid -> StyleKindDto.Solid
-            StyleKind.Blur -> StyleKindDto.Blur
-            StyleKind.Pixelate -> StyleKindDto.Pixelate
-            StyleKind.SmartFill -> StyleKindDto.SmartFill
-        }
-
-    private fun StyleKindDto.toDomain() =
-        when (this) {
-            StyleKindDto.Solid -> StyleKind.Solid
-            StyleKindDto.Blur -> StyleKind.Blur
-            StyleKindDto.Pixelate -> StyleKind.Pixelate
-            StyleKindDto.SmartFill -> StyleKind.SmartFill
-        }
-
     private fun HistoryLabel.toDto(): LabelDto =
         when (this) {
             HistoryLabel.Opened -> LabelDto.Opened
             is HistoryLabel.AddStroke -> LabelDto.AddStroke(layer.toDto())
+            is HistoryLabel.AddToStroke -> LabelDto.AddToStroke(layer.toDto())
             is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto(), square)
             is HistoryLabel.DeleteLayers -> LabelDto.DeleteLayers(layers.map { it.toDto() })
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
-            is HistoryLabel.ChangeStyle -> LabelDto.ChangeStyle(layer.toDto(), from.toDto(), to.toDto())
             is HistoryLabel.Rename -> LabelDto.Rename(layer.toDto(), newName)
             is HistoryLabel.SetHidden -> LabelDto.SetHidden(layer.toDto(), hidden)
             is HistoryLabel.SetLocked -> LabelDto.SetLocked(layer.toDto(), locked)
@@ -290,8 +293,6 @@ internal object DraftCodec {
             is HistoryLabel.Reshape -> LabelDto.Reshape(layer.toDto())
             is HistoryLabel.PreviewOpacity -> LabelDto.PreviewOpacity(layer.toDto(), finite(opacity))
             HistoryLabel.Crop -> LabelDto.Crop
-            is HistoryLabel.ApplyTemplate -> LabelDto.ApplyTemplate(templateName, layerCount)
-            is HistoryLabel.ReviewTemplateLayers -> LabelDto.ReviewTemplateLayers(layerCount)
             is HistoryLabel.ShowHiddenLayers -> LabelDto.ShowHiddenLayers(layerCount)
         }
 
@@ -299,10 +300,10 @@ internal object DraftCodec {
         when (this) {
             LabelDto.Opened -> HistoryLabel.Opened
             is LabelDto.AddStroke -> HistoryLabel.AddStroke(layer.toDomain())
+            is LabelDto.AddToStroke -> HistoryLabel.AddToStroke(layer.toDomain())
             is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain(), square)
             is LabelDto.DeleteLayers -> HistoryLabel.DeleteLayers(layers.map { it.toDomain() })
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
-            is LabelDto.ChangeStyle -> HistoryLabel.ChangeStyle(layer.toDomain(), from.toDomain(), to.toDomain())
             is LabelDto.Rename -> HistoryLabel.Rename(layer.toDomain(), newName)
             is LabelDto.SetHidden -> HistoryLabel.SetHidden(layer.toDomain(), hidden)
             is LabelDto.SetLocked -> HistoryLabel.SetLocked(layer.toDomain(), locked)
@@ -312,8 +313,6 @@ internal object DraftCodec {
             is LabelDto.Reshape -> HistoryLabel.Reshape(layer.toDomain())
             is LabelDto.PreviewOpacity -> HistoryLabel.PreviewOpacity(layer.toDomain(), finite(opacity))
             LabelDto.Crop -> HistoryLabel.Crop
-            is LabelDto.ApplyTemplate -> HistoryLabel.ApplyTemplate(templateName, layerCount)
-            is LabelDto.ReviewTemplateLayers -> HistoryLabel.ReviewTemplateLayers(layerCount)
             is LabelDto.ShowHiddenLayers -> HistoryLabel.ShowHiddenLayers(layerCount)
         }
 

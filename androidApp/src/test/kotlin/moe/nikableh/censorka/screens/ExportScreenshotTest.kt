@@ -33,7 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Export's frames 13, 26, 30 and 47 and a copy that runs, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
+/** Export's frames 13, 26 and 30 and a copy that runs, at 390 by 844 dp with the frames' status bar. Recorded like ScreenshotTest. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -78,9 +78,6 @@ class ExportScreenshotTest(
     fun exportMetadataRemovedOpen() = shoot("export_removed_open", ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true))
 
     @Test
-    fun exportTemplateReview() = shoot("export_review", ready(reviewLayerCount = 4))
-
-    @Test
     fun exportSaved() =
         shoot(
             "export_saved",
@@ -108,9 +105,8 @@ class ExportScreenshotTest(
 
     private fun ready(
         hiddenLayerCount: Int = 0,
-        reviewLayerCount: Int = 0,
         userMessage: UserMessage? = null,
-    ) = ExportFixtures.ready(hiddenLayerCount, reviewLayerCount, userMessage = userMessage)
+    ) = ExportFixtures.ready(hiddenLayerCount, userMessage = userMessage)
 
     companion object {
         @JvmStatic

@@ -15,6 +15,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -22,11 +23,12 @@ import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.strokeOf
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
 
-/** The Draft that fixtures/draft-v1/draft.json holds, written out by hand so it does not lean on the encoder. */
+/** The Draft that fixtures/draft/draft.json holds, written out by hand so it does not lean on the encoder. */
 object DraftFixtures {
     private val size = ImageSize(1200, 900)
 
@@ -46,8 +48,7 @@ object DraftFixtures {
         Layer(
             id = LayerId(1),
             number = 1,
-            shape = LayerShape.Stroke(brushPoints, 24f, EndCaps.Round),
-            style = RedactionStyle.Solid(0x3366CC),
+            shape = (LayerShape.Stroke.single(brushPoints, 24f, EndCaps.Round)).withStyle(RedactionStyle.Solid(0x3366CC)),
         )
     private val stroke1Named = stroke1.copy(name = "Card number")
 
@@ -55,13 +56,25 @@ object DraftFixtures {
         Layer(
             id = LayerId(2),
             number = 2,
-            shape = LayerShape.Stroke(listOf(Point(300f, 700f), Point(700f, 700f)), 12f, EndCaps.Flat),
-            style = RedactionStyle.Blur(0.5f),
+            shape =
+                (
+                    LayerShape.Stroke.single(
+                        listOf(Point(300f, 700f), Point(700f, 700f)),
+                        12f,
+                        EndCaps.Flat,
+                    )
+                ).withStyle(RedactionStyle.Blur(0.5f)),
         )
     private val stroke2Locked = stroke2.copy(locked = true)
     private val stroke2Moved =
         stroke2Locked.copy(
-            shape = LayerShape.Stroke(listOf(Point(320f, 690f), Point(720f, 690f)), 12f, EndCaps.Flat),
+            shape =
+                LayerShape.Stroke.single(
+                    listOf(Point(320f, 690f), Point(720f, 690f)),
+                    12f,
+                    EndCaps.Flat,
+                    style = RedactionStyle.Blur(0.5f),
+                ),
         )
 
     private val regionShape =
@@ -71,9 +84,30 @@ object DraftFixtures {
                 RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(620f, 450f), 80f, 40f, -30f)),
             ),
         )
-    private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape, style = RedactionStyle.Pixelate(0.25f))
-    private val region1Blur = region1.copy(style = RedactionStyle.Blur(0.75f))
-    private val region1Faded = region1Blur.copy(previewOpacity = 0.5f)
+
+    private val stroke3 =
+        Layer(
+            id = LayerId(7),
+            number = 3,
+            shape =
+                (
+                    LayerShape.Stroke.single(
+                        listOf(Point(100f, 800f), Point(400f, 800f)),
+                        12f,
+                        EndCaps.Round,
+                    )
+                ).withStyle(RedactionStyle.Solid()),
+        )
+
+    // A second stroke painted into stroke 3. Its first path, which both revisions hold, is stored once
+    private val stroke3Painted =
+        stroke3.copy(
+            shape =
+                strokeOf(listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))), 12f),
+        )
+
+    private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape.withStyle(RedactionStyle.Pixelate(0.25f)))
+    private val region1Faded = region1.copy(previewOpacity = 0.5f)
     private val region4 = region1Faded.copy(id = LayerId(6), number = 4)
 
     private val region2 =
@@ -90,8 +124,8 @@ object DraftFixtures {
                             ),
                         ),
                     ),
+                    RedactionStyle.SmartFill,
                 ),
-            style = RedactionStyle.SmartFill,
         )
     private val region2Hidden = region2.copy(hidden = true)
 
@@ -102,13 +136,10 @@ object DraftFixtures {
         Layer(
             id = LayerId(5),
             number = 3,
-            shape = polygon(Point(100f, 700f), Point(260f, 700f), Point(260f, 820f), Point(100f, 820f)),
-            style = RedactionStyle.Solid(),
-            inReview = true,
+            shape = (polygon(Point(100f, 700f), Point(260f, 700f), Point(260f, 820f), Point(100f, 820f))).withStyle(RedactionStyle.Solid()),
         )
-    private val region3Reviewed = region3.copy(inReview = false)
     private val region3Resized =
-        region3Reviewed.copy(shape = polygon(Point(90f, 690f), Point(270f, 690f), Point(270f, 830f), Point(90f, 830f)))
+        region3.copy(shape = polygon(Point(90f, 690f), Point(270f, 690f), Point(270f, 830f), Point(90f, 830f)))
 
     private val cropped =
         ImageTransform(
@@ -133,7 +164,7 @@ object DraftFixtures {
         Document(size, transform, layers, counters.first, counters.second, counters.third),
     )
 
-    val v1: Draft =
+    val draft: Draft =
         Draft(
             source = SourceInfo("image/jpeg"),
             history =
@@ -154,43 +185,33 @@ object DraftFixtures {
                                 Triple(5, 3, 3),
                             ),
                             step(
-                                HistoryLabel.ApplyTemplate("Receipt header", 1),
+                                HistoryLabel.AddRegion(region(3), SelectionShape.Polygon),
                                 listOf(stroke1, stroke2, region1, region2, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
-                                HistoryLabel.ReviewTemplateLayers(1),
-                                listOf(stroke1, stroke2, region1, region2, region3Reviewed),
-                                Triple(6, 3, 4),
-                            ),
-                            step(
                                 HistoryLabel.Rename(stroke(1), "Card number"),
-                                listOf(stroke1Named, stroke2, region1, region2, region3Reviewed),
-                                Triple(6, 3, 4),
-                            ),
-                            step(
-                                HistoryLabel.ChangeStyle(region(1), StyleKind.Pixelate, StyleKind.Blur),
-                                listOf(stroke1Named, stroke2, region1Blur, region2, region3Reviewed),
+                                listOf(stroke1Named, stroke2, region1, region2, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.SetHidden(region(2), true),
-                                listOf(stroke1Named, stroke2, region1Blur, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2, region1, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.SetLocked(stroke(2), true),
-                                listOf(stroke1Named, stroke2Locked, region1Blur, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2Locked, region1, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.PreviewOpacity(region(1), 0.5f),
-                                listOf(stroke1Named, stroke2Locked, region1Faded, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2Locked, region1Faded, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
                                 HistoryLabel.Move(stroke(2)),
-                                listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3Reviewed),
+                                listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
                             step(
@@ -220,34 +241,28 @@ object DraftFixtures {
                                 Triple(7, 3, 5),
                                 cropped,
                             ),
-                        ),
-                    current = 15,
-                ),
-            hasUnexportedChanges = true,
-        )
-
-    /** The Draft that fixtures/draft-v2-encoded.json holds: [v1] with the template offer closed. */
-    val v2: Draft = v1.copy(templateOfferClosed = true)
-
-    /**
-     * The Draft that fixtures/draft-v3-encoded.json holds: [v2] with per-image export choices and one more step, Show on
-     * Export's hidden layer warning, which shows region 2 again. Versions 4 to 6 hold the same Draft, since they only
-     * added or dropped keys that nothing reads any more.
-     */
-    val v3: Draft =
-        v2.copy(
-            history =
-                v2.history.copy(
-                    steps =
-                        v2.history.steps +
                             step(
                                 HistoryLabel.ShowHiddenLayers(1),
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized),
                                 Triple(7, 3, 5),
                                 cropped,
                             ),
-                    current = 16,
+                            step(
+                                HistoryLabel.AddStroke(stroke(3)),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3),
+                                Triple(8, 4, 5),
+                                cropped,
+                            ),
+                            step(
+                                HistoryLabel.AddToStroke(stroke(3)),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Painted),
+                                Triple(8, 4, 5),
+                                cropped,
+                            ),
+                        ),
+                    current = 14,
                 ),
+            hasUnexportedChanges = true,
             export = ExportChoices(ExportFormat.Webp, 75),
         )
 }

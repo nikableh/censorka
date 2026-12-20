@@ -1,7 +1,7 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.EndCaps
-import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.sqrt
 
 /**
@@ -9,7 +9,7 @@ import kotlin.math.sqrt
  * side the stroke's width, so the ends are whole squares and a tap is one square. A bar the ruler drew keeps butt
  * ends across the ruler instead, a rectangle along it.
  */
-fun LayerShape.Stroke.sweepsSquare(): Boolean = caps == EndCaps.Flat && !(ruler && points.size > 1)
+fun StrokePath.sweepsSquare(ruler: Boolean): Boolean = caps == EndCaps.Flat && !(ruler && points.size > 1)
 
 /**
  * How far the outline of a flat freehand stroke may reach past its squares to fill the steps finger jitter leaves in

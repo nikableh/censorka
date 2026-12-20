@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -96,7 +95,7 @@ class BrushEffectTest {
 
             override suspend fun layerPatch(
                 without: ImageBitmap,
-                layer: Layer,
+                style: RedactionStyle,
                 shape: LayerShape,
                 imageSize: ImageSize,
                 transform: ImageTransform,

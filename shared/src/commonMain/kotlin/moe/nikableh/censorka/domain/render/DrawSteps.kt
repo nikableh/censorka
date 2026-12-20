@@ -1,9 +1,11 @@
 package moe.nikableh.censorka.domain.render
 
 import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.styleRuns
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
 import kotlin.concurrent.Volatile
@@ -21,16 +23,18 @@ internal class DrawSteps(
     @Volatile private var kept: GridMasks? = null
 
     /**
-     * [layers], visible and bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
-     * pixelate strength". A solid or smart fill layer is a step of its own. Blur layers that overlap or touch form one
-     * step, a group, and so do pixelate layers, which draws at its top member's place. A layer of another style ends
-     * every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the preview, the export and a
-     * region read group alike.
+     * [visible] layers, bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
+     * pixelate strength". A stroke layer counts as one layer per run of strokes in one style, and a blur or pixelate run
+     * whose paths differ in width as one per width, so each takes the strength of its own width. A solid or smart fill
+     * layer is a step of its own. Blur layers that overlap or touch form one step, a group, and so do pixelate layers,
+     * which draws at its top member's place. A layer of another style ends every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the
+     * preview, the export and a region read group alike.
      */
     fun of(
-        layers: List<Layer>,
+        visible: List<Layer>,
         imageSize: ImageSize,
-    ): List<List<Layer>> {
+    ): List<List<Paint>> {
+        val layers = visible.flatMap { it.paints() }
         if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
         val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
         val grid = TouchGrid(layers, imageSize, rasterizer, known)
@@ -46,9 +50,9 @@ private class GridMasks(
 )
 
 private fun drawSteps(
-    layers: List<Layer>,
+    layers: List<Paint>,
     grid: TouchGrid,
-): List<List<Layer>> {
+): List<List<Paint>> {
     val open = mutableListOf<Group>()
     val groupOf = arrayOfNulls<Group>(layers.size)
     layers.forEachIndexed { index, layer ->
@@ -77,6 +81,24 @@ private class Group(
     val members: List<Int>,
 )
 
+/** One shape in one style, what the renderer draws as one. A layer draws as one or more. [layer] owns it. */
+internal data class Paint(
+    val layer: LayerId,
+    val shape: LayerShape,
+    val style: RedactionStyle,
+    val previewOpacity: Float,
+)
+
+/** One paint per part of [styleRuns], and an effect run one per width. */
+private fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
+
+private fun Paint.byWidth(): List<Paint> {
+    val stroke = shape as? LayerShape.Stroke
+    if (stroke == null || !style.isEffect) return listOf(this)
+    val widths = stroke.paths.groupBy { it.width }
+    return if (widths.size < 2) listOf(this) else widths.values.map { copy(shape = stroke.copy(paths = it)) }
+}
+
 private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
 
 /**
@@ -85,7 +107,7 @@ private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur
  * group for a layer of another style.
  */
 private class TouchGrid(
-    private val layers: List<Layer>,
+    private val layers: List<Paint>,
     imageSize: ImageSize,
     private val rasterizer: MaskRasterizer,
     private val known: Map<LayerShape, Mask?>,
@@ -102,8 +124,8 @@ private class TouchGrid(
         b: Int,
     ): Boolean {
         val slack = 2f / scale
-        val first = layers[a].bounds()?.inflate(slack) ?: return false
-        val second = layers[b].bounds() ?: return false
+        val first = layers[a].shape.bounds()?.inflate(slack) ?: return false
+        val second = layers[b].shape.bounds() ?: return false
         if (first.right < second.left || second.right < first.left || first.bottom < second.top || second.bottom < first.top) return false
         val one = mask(a) ?: return false
         val other = mask(b) ?: return false

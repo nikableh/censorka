@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 
@@ -23,9 +24,11 @@ fun LayerShape.singlePolygon(): RegionPrimitive.Polygon? {
     return if (part.op == CombineOp.Add) part.primitive as? RegionPrimitive.Polygon else null
 }
 
-/** A region of one Add polygon part with [points] as its corners. */
-fun polygonRegion(points: List<Point>): LayerShape.Region =
-    LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Polygon(points))))
+/** A region of one Add polygon part with [points] as its corners, drawn in [style]. */
+fun polygonRegion(
+    points: List<Point>,
+    style: RedactionStyle,
+): LayerShape.Region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Polygon(points))), style)
 
 /** The middle of each side, the side from corner i to the next first. */
 fun sideMiddles(points: List<Point>): List<Point> =

@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
@@ -25,6 +24,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -35,7 +35,6 @@ import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -50,7 +49,7 @@ import kotlin.test.assertTrue
 class EditorCropTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val bar = LayerShape.Stroke(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 200f), Point(500f, 200f)), 24f, EndCaps.Round)
     private val box = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(300f, 600f, 700f, 900f))))
 
     @BeforeTest
@@ -73,17 +72,15 @@ class EditorCropTest {
 
     private suspend fun TestScope.editor(transform: ImageTransform = ImageTransform()): Editor {
         var document = Document(size, transform)
-        document = document.addLayer(bar, RedactionStyle.Solid()).first
-        document = document.addLayer(box, RedactionStyle.Blur()).first
+        document = document.addLayer(bar).first
+        document = document.addLayer(box.withStyle(RedactionStyle.Blur())).first
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
         val viewModel =
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(),
                 FakeSettingsRepository(Settings()),
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }

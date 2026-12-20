@@ -13,7 +13,6 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
@@ -27,13 +26,15 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.Strength
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.style
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -49,7 +50,7 @@ import kotlin.test.assertTrue
 class EditorStyleTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
     private val region =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(300f, 300f), 100f, 40f))))
     private val strokeId = LayerId(1)
@@ -75,9 +76,9 @@ class EditorStyleTest {
 
     private fun history(lockedStroke: Boolean = false): History {
         var history = History.start(Document(size))
-        val (withStroke, strokeLayer) = history.document.addLayer(stroke, RedactionStyle.Solid())
+        val (withStroke, strokeLayer) = history.document.addLayer(stroke)
         history = history.record(HistoryLabel.AddStroke(strokeLayer.ref), withStroke)
-        val (withRegion, regionLayer) = history.document.addLayer(region, RedactionStyle.Blur(0.5f))
+        val (withRegion, regionLayer) = history.document.addLayer(region.withStyle(RedactionStyle.Blur(0.5f)))
         history = history.record(HistoryLabel.AddRegion(regionLayer.ref, region.firstShape), withRegion)
         if (lockedStroke) {
             history =
@@ -101,9 +102,7 @@ class EditorStyleTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(emptyList()),
                 settingsRepository,
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -126,8 +125,7 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             val layer = ready.document.layers.last()
-            assertEquals(LayerShape.Stroke(line, 324f, EndCaps.Flat), layer.shape)
-            assertEquals(RedactionStyle.Pixelate(0.2f), layer.style)
+            assertEquals(LayerShape.Stroke.single(line, 324f, EndCaps.Flat, style = RedactionStyle.Pixelate(0.2f)), layer.shape)
             assertEquals(3, ready.history.current)
             assertIs<HistoryLabel.AddStroke>(
                 ready.history.rows
@@ -144,6 +142,7 @@ class EditorStyleTest {
             val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 6f)))
             for (scale in listOf(4f, 0.5f, Float.NaN)) {
                 editor.viewModel.onStrokeDrawn(line, viewScale = scale)
+                editor.viewModel.onNewLayerClicked()
                 advanceUntilIdle()
             }
 
@@ -152,7 +151,7 @@ class EditorStyleTest {
                     .ready()
                     .document.layers
                     .drop(2)
-                    .map { (it.shape as LayerShape.Stroke).width }
+                    .map { (it.shape as LayerShape.Stroke).widest }
             // 6 percent of the image's shorter side, 1080 px
             assertEquals(listOf(64.8f, 64.8f, 64.8f), widths)
             assertEquals(3, editor.drafts.saved.size)
@@ -185,7 +184,7 @@ class EditorStyleTest {
                         .document.layers
                         .last()
                         .shape as LayerShape.Stroke
-                ).points,
+                ).lines.single(),
             )
         }
 
@@ -265,7 +264,7 @@ class EditorStyleTest {
             val ready = editor.ready()
             assertEquals(RedactionStyle.Blur(0.8f), ready.newLayerStyle)
             assertEquals(
-                StyleSheetState(StyleTarget.NewLayers, RedactionStyle.Blur(0.8f), brush = BrushControls(Brush(), ready.document.imageSize)),
+                StyleSheetState(RedactionStyle.Blur(0.8f), BrushControls(Brush(), ready.document.imageSize)),
                 ready.styleSheet,
             )
             assertEquals(2, ready.history.current)
@@ -361,39 +360,6 @@ class EditorStyleTest {
         }
 
     @Test
-    fun aChangeStyleSheetsColourComesBackAfterARestart() =
-        runTest(dispatcher) {
-            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.4f), lastColour = 0x123456))
-            // Layer 1 is solid black
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            editor.viewModel.onSheetDismissed()
-            advanceUntilIdle()
-            assertEquals(RedactionStyle.BLACK, editor.settings.state.value.lastColour)
-            assertEquals(RedactionStyle.Pixelate(0.4f), editor.settings.state.value.defaultStyle)
-
-            val restarted = editor(settings = editor.settings.state.value)
-            restarted.viewModel.onStyleClicked()
-            restarted.viewModel.onStyleKindSelected(StyleKind.Solid)
-            advanceUntilIdle()
-            assertEquals(RedactionStyle.Solid(RedactionStyle.BLACK), restarted.ready().newLayerStyle)
-        }
-
-    @Test
-    fun aChangeStyleSheetSetsTheColourTheNextSheetKeeps() =
-        runTest(dispatcher) {
-            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Solid(0x123456)))
-            editor.viewModel.onStyleClicked()
-            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
-            // Layer 1 is solid black
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            editor.viewModel.onSheetDismissed()
-            editor.viewModel.onStyleClicked()
-            editor.viewModel.onStyleKindSelected(StyleKind.Solid)
-            advanceUntilIdle()
-            assertEquals(RedactionStyle.Solid(), editor.ready().newLayerStyle)
-        }
-
-    @Test
     fun strengthOutsideTheSliderIsClampedAndIgnoredForSolid() =
         runTest(dispatcher) {
             val editor = editor()
@@ -421,195 +387,6 @@ class EditorStyleTest {
             assertEquals(RedactionStyle.Solid(), ready.newLayerStyle)
             assertFalse(ready.pickingColour)
             assertNull(ready.dialog)
-        }
-
-    @Test
-    fun aChangeStyleSheetIsOneUndoStepHoweverManyFieldsItChanged() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            advanceUntilIdle()
-            assertEquals(EditorSheet.LayerStyle(strokeId), editor.ready().sheet)
-            assertEquals(
-                24f,
-                editor
-                    .ready()
-                    .styleSheet
-                    ?.strokeWidth
-                    ?.width,
-            )
-
-            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
-            editor.viewModel.onStyleStrengthChanged(0.6f)
-            editor.viewModel.onLayerWidthChanged(48f)
-            editor.viewModel.onStyleKindSelected(StyleKind.Solid)
-            editor.viewModel.onStyleColourSelected(0xFFFFFF)
-            advanceUntilIdle()
-
-            val during = editor.ready()
-            val layer = during.document.layer(strokeId)!!
-            assertEquals(RedactionStyle.Solid(0xFFFFFF), layer.style)
-            assertEquals(48f, (layer.shape as LayerShape.Stroke).width)
-            assertEquals(StyleTarget.Layer(strokeId, layer.ref), during.styleSheet?.target)
-            assertEquals(2, during.history.current)
-            assertTrue(editor.drafts.saved.isEmpty())
-            // The new layer style is a different target and stays as it was
-            assertEquals(RedactionStyle.Solid(), during.newLayerStyle)
-
-            editor.viewModel.onSheetDismissed()
-            advanceUntilIdle()
-            val after = editor.ready()
-            assertEquals(3, after.history.current)
-            assertEquals(
-                HistoryLabel.ChangeStyle(layer.ref, StyleKind.Solid, StyleKind.Solid),
-                after.history.rows
-                    .first()
-                    .label,
-            )
-            assertEquals(1, editor.drafts.saved.size)
-
-            editor.viewModel.onUndoClicked()
-            advanceUntilIdle()
-            val undone = editor.ready().document.layer(strokeId)!!
-            assertEquals(RedactionStyle.Solid(), undone.style)
-            assertEquals(24f, (undone.shape as LayerShape.Stroke).width)
-        }
-
-    @Test
-    fun aChangeStyleSheetThatChangedNothingRecordsNothing() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(regionId)
-            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
-            editor.viewModel.onSheetDismissed()
-            advanceUntilIdle()
-
-            assertEquals(2, editor.ready().history.current)
-            assertTrue(editor.drafts.saved.isEmpty())
-        }
-
-    @Test
-    fun aLayerCanBeAsWideAsTheImageIsLong() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            editor.viewModel.onLayerWidthChanged(1e6f)
-            advanceUntilIdle()
-
-            val size = editor.ready().document.imageSize
-            val longSide = maxOf(size.width, size.height).toFloat()
-            assertTrue(longSide > 400f)
-            assertEquals(
-                longSide,
-                editor
-                    .ready()
-                    .styleSheet
-                    ?.strokeWidth
-                    ?.width,
-            )
-            assertEquals(
-                longSide,
-                editor
-                    .ready()
-                    .styleSheet
-                    ?.strokeWidth
-                    ?.scale
-                    ?.max,
-            )
-        }
-
-    @Test
-    fun regionsHaveNoWidthRow() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(regionId)
-            editor.viewModel.onLayerWidthChanged(80f)
-            advanceUntilIdle()
-
-            assertNull(editor.ready().styleSheet?.strokeWidth)
-            assertEquals(
-                region,
-                editor
-                    .ready()
-                    .document
-                    .layer(regionId)
-                    ?.shape,
-            )
-        }
-
-    @Test
-    fun aStrokeDrawnWhileTheSheetHasChangesRecordsTheSheetFirst() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(regionId)
-            editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
-            editor.viewModel.onStrokeDrawn(line, viewScale = 1f)
-            advanceUntilIdle()
-
-            val labels =
-                editor
-                    .ready()
-                    .history.rows
-                    .map { it.label }
-            assertIs<HistoryLabel.AddStroke>(labels[0])
-            assertIs<HistoryLabel.ChangeStyle>(labels[1])
-            assertEquals(
-                RedactionStyle.SmartFill,
-                editor
-                    .ready()
-                    .document
-                    .layer(regionId)
-                    ?.style,
-            )
-        }
-
-    @Test
-    fun redoIsUnavailableOnceTheOpenSheetHasChangesItWillRecord() =
-        runTest(dispatcher) {
-            val editor = editor(history = history().undo())
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            advanceUntilIdle()
-            assertEquals(Availability.Available, editor.ready().history.redo, "An unchanged sheet records nothing")
-
-            editor.viewModel.onStyleColourSelected(0xFFFFFF)
-            advanceUntilIdle()
-            assertEquals(Availability.Unavailable(UnavailableReason.NothingToRedo), editor.ready().history.redo)
-        }
-
-    @Test
-    fun undoWithTheSheetOpenRecordsTheSheetAndUndoesIt() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(regionId)
-            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
-            editor.viewModel.onUndoClicked()
-            advanceUntilIdle()
-
-            assertEquals(
-                RedactionStyle.Blur(0.5f),
-                editor
-                    .ready()
-                    .document
-                    .layer(regionId)
-                    ?.style,
-            )
-            assertEquals(Availability.Available, editor.ready().history.redo)
-        }
-
-    @Test
-    fun aLockedLayerRefusesChangeStyle() =
-        runTest(dispatcher) {
-            val editor = editor(history = history(lockedStroke = true))
-            val row =
-                editor
-                    .ready()
-                    .layersPanel.rows
-                    .first { it.layer.id == strokeId }
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.changeStyle)
-
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            advanceUntilIdle()
-            assertNull(editor.ready().sheet)
         }
 
     @Test
@@ -641,10 +418,10 @@ class EditorStyleTest {
         }
 
     @Test
-    fun theCustomColourDialogStartsFromTheLayersColour() =
+    fun theCustomColourDialogStartsFromTheSheetsColour() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onLayerStyleClicked(strokeId)
+            editor.viewModel.onStyleClicked()
             editor.viewModel.onStyleColourSelected(0x6E6B62)
             editor.viewModel.onCustomColourClicked()
             advanceUntilIdle()
@@ -658,20 +435,19 @@ class EditorStyleTest {
     fun theEyedropperAppliesThePickedColourAndReturnsToTheSheet() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onLayerStyleClicked(regionId)
+            editor.viewModel.onStyleClicked()
             editor.viewModel.onEyedropperClicked()
             advanceUntilIdle()
             assertTrue(editor.ready().pickingColour)
-            assertEquals(EditorSheet.LayerStyle(regionId), editor.ready().sheet)
+            assertEquals(EditorSheet.Style, editor.ready().sheet)
 
             editor.viewModel.onColourPicked(0xFFEDEBE3.toInt())
             advanceUntilIdle()
             val ready = editor.ready()
             assertFalse(ready.pickingColour)
-            assertEquals(EditorSheet.LayerStyle(regionId), ready.sheet)
-            assertEquals(RedactionStyle.Solid(0xEDEBE3), ready.document.layer(regionId)?.style)
+            assertEquals(EditorSheet.Style, ready.sheet)
+            assertEquals(RedactionStyle.Solid(0xEDEBE3), ready.newLayerStyle)
             assertEquals(listOf(0xEDEBE3), ready.recentColours)
-            // Still one session, recorded when the sheet closes
             assertEquals(2, ready.history.current)
         }
 
@@ -708,24 +484,6 @@ class EditorStyleTest {
         }
 
     @Test
-    fun backKeepsAStyleChangeStillInItsSheet() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
-            editor.viewModel.onCloseClicked()
-            advanceUntilIdle()
-            assertTrue(editor.ready().closed)
-            assertEquals(
-                3,
-                editor.drafts
-                    .load()!!
-                    .history.current,
-            )
-            assertNull(editor.ready().sheet)
-        }
-
-    @Test
     fun closingKeepsTheNewLayerStyleFromAnOpenSheet() =
         runTest(dispatcher) {
             val editor = editor()
@@ -735,21 +493,5 @@ class EditorStyleTest {
             advanceUntilIdle()
             assertTrue(editor.ready().closed)
             assertEquals(RedactionStyle.Solid(0xFFFFFF), editor.settings.state.value.defaultStyle)
-        }
-
-    @Test
-    fun selectingAnotherLayerRecordsAndClosesTheOpenChangeStyleSheet() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onLayerSelected(strokeId)
-            editor.viewModel.onLayerStyleClicked(strokeId)
-            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
-            editor.viewModel.onLayerSelected(strokeId)
-            advanceUntilIdle()
-            assertEquals(EditorSheet.LayerStyle(strokeId), editor.ready().sheet)
-            editor.viewModel.onLayerSelected(regionId)
-            advanceUntilIdle()
-            assertNull(editor.ready().sheet)
-            assertEquals(3, editor.ready().history.current)
         }
 }

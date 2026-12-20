@@ -121,7 +121,7 @@ class PreviewRendering(
         previewScale: Float,
     ): Bitmap? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
+            val shape = LayerShape.Stroke.single(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val pixels = Pixels(redacted.width, redacted.height)
             redacted.getPixels(pixels.argb, 0, redacted.width, 0, 0, redacted.width, redacted.height)
             val mask = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { FULL }))
@@ -163,7 +163,7 @@ class PreviewRendering(
         screenStep: Float,
     ): RenderedPatch? =
         withContext(compute) {
-            val shape = LayerShape.Stroke(listOf(Point(0f, 0f)), reference, EndCaps.Round)
+            val shape = LayerShape.Stroke.single(listOf(Point(0f, 0f)), reference, EndCaps.Round)
             val size = EffectSize.of(shape, style, previewScale) ?: return@withContext null
             patch(redacted, size, area, screenStep, insideSpan = null) { read, _ ->
                 Coverage(Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { FULL }))
@@ -171,14 +171,15 @@ class PreviewRendering(
         }
 
     /**
-     * [layer] at [shape] drawn over [without], the preview rendered without it, as the renderer draws it: blur and
+     * [shape], the part of a layer in [style], drawn over [without], the preview rendered without the layer, as the
+     * renderer draws it: blur and
      * pixelate read only the pixels inside the shape. Only the shape's box is made and read, at about the screen's
      * resolution as [brushPatch] is, so it takes milliseconds and can follow a finger. Null for solid and smart fill,
      * or a shape off the preview.
      */
     suspend fun layerPatch(
         without: Bitmap,
-        layer: Layer,
+        style: RedactionStyle,
         shape: LayerShape,
         imageSize: ImageSize,
         transform: ImageTransform,
@@ -186,7 +187,7 @@ class PreviewRendering(
     ): RenderedPatch? =
         withContext(compute) {
             val previewScale = without.width / outputSize(imageSize, transform).width.toFloat()
-            val size = EffectSize.of(shape, layer.style, previewScale) ?: return@withContext null
+            val size = EffectSize.of(shape, style, previewScale) ?: return@withContext null
             val toPreview = sourceToPreview(imageSize, transform, previewScale)
             val bounds = shape.bounds() ?: return@withContext null
             val box = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom).also(toPreview::mapRect)

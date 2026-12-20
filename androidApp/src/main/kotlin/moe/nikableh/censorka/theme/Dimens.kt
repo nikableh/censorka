@@ -181,8 +181,6 @@ object ComponentSizes {
     val editOutlineDash = 6.dp
     val editOutlineGap = 5.dp
     val editOutlineLayerGap = 3.dp
-    val templateThumbnailWidth = 40.dp
-    val templateThumbnailHeight = 52.dp
     val exportThumbnailWidth = 72.dp
     val exportThumbnailHeight = 96.dp
     val bullet = 6.dp
@@ -231,8 +229,6 @@ object ComponentSizes {
                 "editOutline.dash" to editOutlineDash,
                 "editOutline.gap" to editOutlineGap,
                 "editOutline.layerGap" to editOutlineLayerGap,
-                "templateThumbnail.width" to templateThumbnailWidth,
-                "templateThumbnail.height" to templateThumbnailHeight,
                 "exportThumbnail.width" to exportThumbnailWidth,
                 "exportThumbnail.height" to exportThumbnailHeight,
                 "bullet.size" to bullet,

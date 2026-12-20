@@ -18,7 +18,6 @@ import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
-import moe.nikableh.censorka.data.template.FakeTemplateRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
@@ -31,10 +30,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
-import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.domain.settings.Settings
-import moe.nikableh.censorka.domain.template.Template
-import moe.nikableh.censorka.domain.template.TemplateLayer
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -51,7 +47,7 @@ import kotlin.test.assertTrue
 class EditorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
+    private val stroke = LayerShape.Stroke.single(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {
@@ -66,7 +62,7 @@ class EditorViewModelTest {
     private fun twoStrokes(): History {
         var history = History.start(Document(size))
         repeat(2) {
-            val (document, layer) = history.document.addLayer(stroke, RedactionStyle.Solid())
+            val (document, layer) = history.document.addLayer(stroke)
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         return history
@@ -80,7 +76,6 @@ class EditorViewModelTest {
 
     private suspend fun TestScope.editor(
         draft: Draft? = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = true),
-        templates: List<Template> = emptyList(),
         status: DraftStatus = DraftStatus.None,
         settings: Settings = Settings(),
     ): Editor {
@@ -92,9 +87,7 @@ class EditorViewModelTest {
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
-                FakeTemplateRepository(templates),
                 settingsRepository,
-                CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.collect(viewModel)
@@ -270,30 +263,6 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun templatesSplitByImageSizeAndTheFirstFittingOneIsOffered() =
-        runTest(dispatcher) {
-            val bar =
-                TemplateLayer(
-                    LayerShape.Stroke(listOf(Point(0.1f, 0.2f), Point(0.5f, 0.2f)), 0.02f, EndCaps.Flat),
-                    RedactionStyle.Solid(),
-                )
-            val fits = Template("a", "Shipping label", size, listOf(bar))
-            val other = Template("b", "Chat screenshot", ImageSize(1080, 2400), emptyList())
-            val editor = editor(templates = listOf(other, fits))
-            advanceUntilIdle()
-
-            val templates = editor.ready().templates
-            assertEquals(listOf("a"), templates.fitting.map { it.id })
-            assertEquals(listOf(bar), templates.fitting.single().layers)
-            assertEquals(Availability.Unavailable(UnavailableReason.TemplateSizeMismatch), templates.otherSizes.single().apply)
-            assertEquals(TemplateOffer("a", "Shipping label"), templates.offer)
-
-            editor.viewModel.onTemplateOfferDismissed()
-            advanceUntilIdle()
-            assertNull(editor.ready().templates.offer)
-        }
-
-    @Test
     fun dialogTextIsCheckedAsTyped() =
         runTest(dispatcher) {
             val editor = editor()
@@ -442,7 +411,7 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun lockedLayersRefuseStyleAndDelete() =
+    fun lockedLayersRefuseDelete() =
         runTest(dispatcher) {
             var history = twoStrokes()
             val top = history.document.layers.last()
@@ -456,7 +425,6 @@ class EditorViewModelTest {
                     .layersPanel.rows
                     .first()
             assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.delete)
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), row.changeStyle)
             assertEquals(
                 Availability.Available,
                 editor

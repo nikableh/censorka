@@ -17,6 +17,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.label
+import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.ui.editor.EditorLoadFailure
 import moe.nikableh.censorka.ui.editor.HistoryRow
@@ -72,17 +73,28 @@ fun SelectionShape.text(square: Boolean = false): String =
         },
     )
 
-/** "Solid, black, 24 px" for a stroke, "Rectangle, solid" for a region with no colour, as frame 31 draws them. */
+/**
+ * "Solid, black, 24 px" for a stroke, "Solid, blur, 24 px" for strokes in several styles, "Rectangle, solid" for a
+ * region with no colour, as frame 31 draws them.
+ */
 @Composable
 fun Layer.detail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
-        is LayerShape.Region -> listOf(shape.firstShape.text(shape.firstSquare), style.kind.text())
+        is LayerShape.Stroke -> {
+            listOf(
+                shape.styles.singleOrNull()?.text() ?: shape.kindsText(),
+                stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
+            )
+        }
+
+        is LayerShape.Region -> {
+            listOf(shape.firstShape.text(shape.firstSquare), shape.style.kind.text())
+        }
     }.joinToString(", ").capitalized()
 
 /**
  * The short subtitle of frames 10 and 11: hidden or a preview opacity first, since those explain what the user sees,
- * then the style kind and a stroke's width.
+ * then a stroke's count of strokes and width, or a region's style kind.
  */
 @Composable
 fun Layer.rowDetail(): String =
@@ -96,16 +108,42 @@ fun Layer.rowDetail(): String =
         }
 
         else -> {
-            styleDetail()
+            when (val shape = shape) {
+                is LayerShape.Stroke -> {
+                    val count = shape.paths.size
+                    listOf(
+                        pluralStringResource(R.plurals.layer_strokes, count, count),
+                        stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
+                    ).joinToString(", ")
+                }
+
+                is LayerShape.Region -> {
+                    styleDetail()
+                }
+            }
         }
     }
 
-/** The style kind and a stroke's width, as frame 10's name pill shows them under the name. */
+/** Each style kind the strokes use once, in the order they were first drawn. */
+@Composable
+private fun LayerShape.Stroke.kindsText(): String =
+    styles
+        .map { it.kind }
+        .distinct()
+        .map { it.text() }
+        .joinToString(", ")
+
+/** The style kinds and a stroke's width, as frame 10's name pill shows them under the name. */
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
-        is LayerShape.Region -> listOf(style.kind.text())
+        is LayerShape.Stroke -> {
+            listOf(shape.kindsText(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
+        }
+
+        is LayerShape.Region -> {
+            listOf(shape.style.kind.text())
+        }
     }.joinToString(", ").capitalized()
 
 @Composable
@@ -155,6 +193,10 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(label.layer.displayName(), layerDetail)
         }
 
+        is HistoryLabel.AddToStroke -> {
+            HistoryRowText(stringResource(R.string.history_add_to_stroke, label.layer.displayName()), layerDetail)
+        }
+
         is HistoryLabel.AddRegion -> {
             HistoryRowText(label.layer.displayName(), layerDetail)
         }
@@ -177,13 +219,6 @@ fun HistoryRow.text(): HistoryRowText {
 
         is HistoryLabel.Duplicate -> {
             HistoryRowText(stringResource(R.string.history_duplicate, label.source.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.ChangeStyle -> {
-            HistoryRowText(
-                stringResource(R.string.history_style, label.layer.displayName()),
-                stringResource(R.string.history_style_change, label.from.text(), label.to.text()).capitalized(),
-            )
         }
 
         is HistoryLabel.Rename -> {
@@ -234,20 +269,6 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(stringResource(R.string.history_crop), transform.detail())
         }
 
-        is HistoryLabel.ApplyTemplate -> {
-            HistoryRowText(
-                stringResource(R.string.history_apply_template, label.templateName),
-                pluralStringResource(R.plurals.history_layers_to_check, label.layerCount, label.layerCount),
-            )
-        }
-
-        is HistoryLabel.ReviewTemplateLayers -> {
-            HistoryRowText(
-                stringResource(R.string.history_review_template),
-                pluralStringResource(R.plurals.history_layers_checked, label.layerCount, label.layerCount),
-            )
-        }
-
         is HistoryLabel.ShowHiddenLayers -> {
             HistoryRowText(
                 stringResource(R.string.history_show_hidden),
@@ -261,21 +282,33 @@ fun HistoryRow.text(): HistoryRowText {
 @DrawableRes
 fun HistoryLabel.icon(): Int =
     when (this) {
-        is HistoryLabel.AddStroke -> R.drawable.ic_brush
+        is HistoryLabel.AddStroke, is HistoryLabel.AddToStroke -> {
+            R.drawable.ic_brush
+        }
 
-        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize, is HistoryLabel.Reshape -> R.drawable.ic_select
+        is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize, is HistoryLabel.Reshape -> {
+            R.drawable.ic_select
+        }
 
-        is HistoryLabel.DeleteLayers -> R.drawable.ic_delete
+        is HistoryLabel.DeleteLayers -> {
+            R.drawable.ic_delete
+        }
 
-        is HistoryLabel.ChangeStyle, is HistoryLabel.PreviewOpacity -> R.drawable.ic_drop
+        is HistoryLabel.PreviewOpacity -> {
+            R.drawable.ic_drop
+        }
 
-        is HistoryLabel.SetHidden, is HistoryLabel.ShowHiddenLayers -> R.drawable.ic_visibility
+        is HistoryLabel.SetHidden, is HistoryLabel.ShowHiddenLayers -> {
+            R.drawable.ic_visibility
+        }
 
-        HistoryLabel.Crop -> R.drawable.ic_crop
+        HistoryLabel.Crop -> {
+            R.drawable.ic_crop
+        }
 
-        HistoryLabel.Opened, is HistoryLabel.Duplicate, is HistoryLabel.Rename, is HistoryLabel.SetLocked, is HistoryLabel.Reorder,
-        is HistoryLabel.ApplyTemplate, is HistoryLabel.ReviewTemplateLayers,
-        -> R.drawable.ic_layers
+        HistoryLabel.Opened, is HistoryLabel.Duplicate, is HistoryLabel.Rename, is HistoryLabel.SetLocked, is HistoryLabel.Reorder -> {
+            R.drawable.ic_layers
+        }
     }
 
 @Composable

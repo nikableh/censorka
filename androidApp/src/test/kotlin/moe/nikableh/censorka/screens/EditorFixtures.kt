@@ -13,18 +13,23 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.PaintTarget
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.paintTarget
+import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -38,12 +43,6 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
-import moe.nikableh.censorka.domain.template.Template
-import moe.nikableh.censorka.domain.template.TemplateApplied
-import moe.nikableh.censorka.domain.template.TemplateFromDocument
-import moe.nikableh.censorka.domain.template.applyTo
-import moe.nikableh.censorka.domain.template.availabilityFor
-import moe.nikableh.censorka.domain.template.toTemplate
 import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EffectPatch
@@ -60,13 +59,10 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.editor.PendingRow
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
-import moe.nikableh.censorka.ui.editor.TemplateOffer
-import moe.nikableh.censorka.ui.editor.TemplateRow
-import moe.nikableh.censorka.ui.editor.TemplatesState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -141,11 +137,31 @@ object EditorFixtures {
         History.start(Document(imageSize)).let { history ->
             val (doc, layer) =
                 history.document.addLayer(
-                    stroke(listOf(20f to 90f, 70f to 95f, 138f to 86f), width = 18f, round = true),
-                    RedactionStyle.Solid(),
+                    stroke(listOf(20f to 90f, 70f to 95f, 138f to 86f), width = 18f, round = true).withStyle(RedactionStyle.Solid()),
                 )
             history.record(HistoryLabel.AddStroke(layer.ref), doc)
         }
+
+    /** The multi-stroke draft's main frame: Stroke 1, then Stroke 2 painted with three strokes, the brush still in it. */
+    val paintedHistory: History by lazy {
+        var history = idleHistory
+        val lines =
+            listOf(108f, 130f, 166f).map { y ->
+                stroke(listOf(22f to y + 3f, 90f to y + 6f, 150f to y + 2f), width = 12f, round = true)
+            }
+        val (started, layer) = history.document.addLayer(lines.first().withStyle(RedactionStyle.Solid()))
+        history = history.record(HistoryLabel.AddStroke(layer.ref), started)
+        for (line in lines.drop(1)) {
+            history = history.record(HistoryLabel.AddToStroke(layer.ref), history.document.addPath(layer.id, line.paths.single()))
+        }
+        history
+    }
+
+    /** The layer [paintedHistory] paints into. */
+    val paintedLayer: LayerId get() =
+        paintedHistory.document.layers
+            .last()
+            .id
 
     /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
     val history31: History by lazy {
@@ -153,16 +169,13 @@ object EditorFixtures {
         val crop = ImageTransform(straightenDegrees = 2f, aspect = AspectPreset.FourThree, crop = cropFourThree())
         var doc = history.document.copy(transform = crop)
         history = history.record(HistoryLabel.Crop, doc)
-        val (d1, s1) = doc.addLayer(bar(80f, 124f), RedactionStyle.Solid())
+        val (d1, s1) = doc.addLayer(bar(80f, 124f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s1.ref), d1)
-        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.Solid())
+        val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history = history.record(HistoryLabel.AddRegion(r1.ref, r1.shape.let { (it as LayerShape.Region).firstShape }), d2)
-        doc = d2.updateLayer(r1.id) { it.copy(style = RedactionStyle.SmartFill) }
-        history =
-            history.record(HistoryLabel.ChangeStyle(r1.ref, from = RedactionStyle.Solid().kind, to = RedactionStyle.SmartFill.kind), doc)
-        val (d3, s2) = doc.addLayer(bar(102f, 156f), RedactionStyle.Solid())
+        val (d3, s2) = d2.addLayer(bar(102f, 156f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s2.ref), d3)
-        val (d4, s3) = d3.addLayer(bar(124f, 112f), RedactionStyle.Solid())
+        val (d4, s3) = d3.addLayer(bar(124f, 112f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s3.ref), d4)
         // Frame 31 deletes a Stroke 4 that its list never shows being drawn
         val deleted = LayerRef(LayerKind.Stroke, number = 4, name = null)
@@ -175,18 +188,18 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).forEach { shape ->
-            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
-        val (next, region) = doc.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+        val (next, region) = doc.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
     }
 
     /** Frame 15's thumbnail: three bars on the receipt. */
     val restoreDocument: Document by lazy {
         listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).fold(Document(imageSize)) { doc, shape ->
-            doc.addLayer(shape, RedactionStyle.Solid()).first
+            doc.addLayer(shape.withStyle(RedactionStyle.Solid())).first
         }
     }
 
@@ -207,7 +220,7 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f)).forEach { shape ->
-            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
@@ -221,7 +234,7 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f), bar(124f, 112f, height = 17f)).forEach { shape ->
-            val (next, layer) = doc.addLayer(shape, RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
@@ -257,7 +270,7 @@ object EditorFixtures {
 
             override suspend fun layerPatch(
                 without: ImageBitmap,
-                layer: Layer,
+                style: RedactionStyle,
                 shape: LayerShape,
                 imageSize: ImageSize,
                 transform: ImageTransform,
@@ -269,7 +282,7 @@ object EditorFixtures {
     fun newLayersSheet(
         style: RedactionStyle,
         brush: Brush = Brush(),
-    ) = StyleSheetState(StyleTarget.NewLayers, style, brush = BrushControls(brush, imageSize))
+    ) = StyleSheetState(style, BrushControls(brush, imageSize))
 
     fun ready(
         history: History,
@@ -284,11 +297,17 @@ object EditorFixtures {
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
         selection: SelectionState = SelectionState(),
-        layersPanel: LayersPanelState = layersPanel(history.document),
-        templates: TemplatesState = TemplatesState(),
+        currentLayer: LayerId? = selection.layer?.id,
+        layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
         crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
+        currentLayer = currentLayer?.let { history.document.layer(it)?.ref } ?: pendingRef(history.document),
+        draw =
+            current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
+                if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available
+            },
+        newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
         brush = brush,
         newLayerStyle = newLayerStyle,
@@ -303,23 +322,30 @@ object EditorFixtures {
         history = history.toHistoryState(),
         sheet = sheet,
         dialog = dialog,
-        templates = templates,
         crop = crop,
     )
 
-    /** Frame 11's panel: rows top first, a locked row refusing style and delete, as the ViewModel builds it. */
+    private fun current(id: LayerId?): CurrentLayer = id?.let { CurrentLayer.Existing(it) } ?: CurrentLayer.Pending()
+
+    private fun pendingRef(document: Document) = LayerRef(LayerKind.Stroke, document.nextStrokeNumber, null)
+
+    /**
+     * Frame 11's panel: rows top first, a locked row refusing delete, as the ViewModel builds it. With no [currentLayer],
+     * the current layer is a new empty one on top.
+     */
     fun layersPanel(
         document: Document,
         checked: Set<LayerId> = emptySet(),
+        currentLayer: LayerId? = null,
     ) = LayersPanelState(
         rows =
             document.layers.reversed().map { layer ->
                 val edit = if (layer.locked) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
-                LayerRow(layer, changeStyle = edit, delete = edit)
+                LayerRow(layer, delete = edit, current = layer.id == currentLayer)
             },
         checked = checked,
         deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
-        saveAsTemplate = Availability.Available,
+        pending = if (currentLayer == null) PendingRow(pendingRef(document), 0) else null,
     )
 
     /** Frames 10 and 19: the layer [id] selected on the image, with [corners] after a second tap on a polygon. */
@@ -351,38 +377,6 @@ object EditorFixtures {
         )
     }
 
-    /** Frame 23's layers, three bars and the smart fill region, which Shipping label saves. */
-    private val shippingLayers: Document by lazy {
-        listOf(bar(80f, 124f), bar(102f, 156f), bar(160f, 124f, height = 17f))
-            .fold(Document(imageSize)) { doc, shape ->
-                doc.addLayer(shape, RedactionStyle.Solid()).first
-            }.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
-            .first
-    }
-
-    val shippingLabel: Template by lazy { shippingLayers.template("shipping", "Shipping label") }
-
-    /** Frames 21 and 41: Shipping label fits the image, three templates from other sizes do not. */
-    val templates: TemplatesState by lazy {
-        val others =
-            listOf(
-                bars("chat", "Chat screenshot", ImageSize(1080, 2400), 2),
-                bars("order", "Order confirmation", ImageSize(1240, 1754), 5),
-                bars("boarding", "Boarding pass", ImageSize(1920, 1080), 3),
-            )
-        TemplatesState(
-            fitting = listOf(shippingLabel.row()),
-            otherSizes = others.map { it.row() },
-            offer = TemplateOffer(shippingLabel.id, shippingLabel.name),
-        )
-    }
-
-    /** Frame 23: Shipping label applied to the receipt, its four layers waiting for Done. */
-    val templateApplied: History by lazy {
-        val applied = shippingLabel.applyTo(empty.document) as TemplateApplied.Applied
-        empty.record(HistoryLabel.ApplyTemplate(shippingLabel.name, applied.layers.size), applied.document)
-    }
-
     /** Frame 12: the receipt straightened 2.5 degrees anticlockwise under a frame inset from the edges. */
     val crop: CropState by lazy {
         CropState(CropEdit(imageSize, straightenDegrees = -2.5f, frame = Rect(60f, 80f, 656f, 876f)))
@@ -393,36 +387,6 @@ object EditorFixtures {
         CropState(CropEdit(imageSize).withAspect(AspectPreset.FourThree))
     }
 
-    private fun Document.template(
-        id: String,
-        name: String,
-    ) = (toTemplate(name, id) as TemplateFromDocument.Created).template
-
-    /** A template of [count] bars down the left of an image of [size]. */
-    private fun bars(
-        id: String,
-        name: String,
-        size: ImageSize,
-        count: Int,
-    ): Template {
-        val w = size.width.toFloat()
-        val h = size.height.toFloat()
-        return (0 until count)
-            .fold(Document(size)) { doc, i ->
-                val y = h * (0.12f + i * 0.1f)
-                val shape =
-                    LayerShape.Stroke(
-                        points = listOf(Point(w * 0.12f, y), Point(w * (0.55f + 0.08f * (i % 2)), y)),
-                        width = size.shorterSide * 0.05f,
-                        caps = EndCaps.Flat,
-                        ruler = true,
-                    )
-                doc.addLayer(shape, RedactionStyle.Solid()).first
-            }.template(id, name)
-    }
-
-    private fun Template.row() = TemplateRow(id, name, imageSize, layers, availabilityFor(EditorFixtures.imageSize))
-
     /** Frames 8 and 9: the receipt's four lines under 17 high bars. */
     val fourBars: History by lazy { bars(17f) }
 
@@ -432,7 +396,7 @@ object EditorFixtures {
      */
     val fiveLayers: History by lazy {
         var history = bars(12f)
-        val (next, region) = history.document.addLayer(region(16f, 194f, 132f, 74f), RedactionStyle.SmartFill)
+        val (next, region) = history.document.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history = history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
         val layers = history.document.layers
         val doc =
@@ -454,7 +418,7 @@ object EditorFixtures {
                     ),
                 ),
             )
-        val (next, layer) = history.document.addLayer(circle, RedactionStyle.Solid())
+        val (next, layer) = history.document.addLayer(circle.withStyle(RedactionStyle.Solid()))
         history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Ellipse, square = true), next)
     }
 
@@ -462,7 +426,7 @@ object EditorFixtures {
     val polygonLayer: History by lazy {
         val history = bars(17f)
         val corners = listOf(16f to 196f, 150f to 190f, 156f to 262f, 70f to 278f, 60f to 270f).map { (x, y) -> paperToImage(x, y) }
-        val (next, layer) = history.document.addLayer(polygonRegion(corners), RedactionStyle.Solid())
+        val (next, layer) = history.document.addLayer(polygonRegion(corners, RedactionStyle.Solid()))
         history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Polygon), next)
     }
 
@@ -470,7 +434,7 @@ object EditorFixtures {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(80f to 124f, 102f to 156f, 124f to 112f, 160f to 124f).forEach { (top, width) ->
-            val (next, layer) = doc.addLayer(bar(top, width, height), RedactionStyle.Solid())
+            val (next, layer) = doc.addLayer(bar(top, width, height).withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
@@ -489,7 +453,7 @@ object EditorFixtures {
         width: Float,
         round: Boolean,
         ruler: Boolean = false,
-    ) = LayerShape.Stroke(
+    ) = LayerShape.Stroke.single(
         points = points.map { (x, y) -> paperToImage(x, y) },
         width = width * SCALE,
         caps = if (round) EndCaps.Round else EndCaps.Flat,
