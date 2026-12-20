@@ -87,7 +87,6 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.GroupPosition
-import moe.nikableh.censorka.ui.LeadingIcon
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -326,7 +325,7 @@ private fun FileCard(
         ListRow(
             title = stringResource(R.string.export_preview_row),
             position = GroupPosition.Last,
-            leading = { LeadingIcon(R.drawable.ic_open_in_full) },
+            leadingIcon = R.drawable.ic_open_in_full,
             outerRadius = Radii.panel,
             interactionModifier = Modifier.clickable(onClick = onPreviewClick),
         ) {
@@ -421,7 +420,8 @@ private fun AlwaysRemovedCard(
             supporting = summary.takeUnless { open },
             supportingStyle = MaterialTheme.typography.bodyMedium,
             titleStyle = MaterialTheme.typography.titleMedium,
-            leading = { LeadingIcon(R.drawable.ic_verified_user, tint = MaterialTheme.colorScheme.primary) },
+            leadingIcon = R.drawable.ic_verified_user,
+            leadingTint = MaterialTheme.colorScheme.primary,
             minHeight = Sizes.rowTwoLine,
             outerRadius = Radii.panel,
             interactionModifier =

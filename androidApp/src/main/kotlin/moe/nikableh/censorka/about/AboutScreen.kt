@@ -37,7 +37,6 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.GroupPosition
-import moe.nikableh.censorka.ui.LeadingIcon
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -109,7 +108,7 @@ fun AboutScreen(
                 ListRow(
                     title = stringResource(R.string.about_source_code),
                     supporting = SOURCE_URL.removePrefix("https://"),
-                    leading = { LeadingIcon(R.drawable.ic_code) },
+                    leadingIcon = R.drawable.ic_code,
                     position = GroupPosition.First,
                     interactionModifier = Modifier.clickable(onClick = onSourceCodeClick),
                 ) { TrailingIcon(R.drawable.ic_open_in_new) }
@@ -117,14 +116,14 @@ fun AboutScreen(
                     title = stringResource(R.string.about_commit),
                     supporting = state.commit,
                     supportingStyle = CensorkaTheme.extras.monoMedium,
-                    leading = { LeadingIcon(R.drawable.ic_commit) },
+                    leadingIcon = R.drawable.ic_commit,
                     position = GroupPosition.Middle,
                     interactionModifier = Modifier.clickable(onClick = onCommitClick),
                 ) { TrailingIcon(R.drawable.ic_content_copy) }
                 ListRow(
                     title = stringResource(R.string.about_send_feedback),
                     supporting = stringResource(R.string.about_send_feedback_supporting),
-                    leading = { LeadingIcon(R.drawable.ic_feedback) },
+                    leadingIcon = R.drawable.ic_feedback,
                     position = GroupPosition.Last,
                     interactionModifier = Modifier.clickable(onClick = onFeedbackClick),
                 ) { TrailingIcon(R.drawable.ic_open_in_new) }
