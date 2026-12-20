@@ -17,6 +17,7 @@ import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.CensorkaNavigation
 import moe.nikableh.censorka.shell.OutsideRequest
+import moe.nikableh.censorka.shell.opensSettings
 import moe.nikableh.censorka.shell.outsideRequest
 import moe.nikableh.censorka.shell.setThemedContent
 import moe.nikableh.censorka.theme.SplashMotion
@@ -55,8 +56,7 @@ class MainActivity : ComponentActivity() {
         setThemedContent(shell.uiState, viewModelFactory) {
             val request by outsideRequest.collectAsStateWithLifecycle()
             CensorkaNavigation(
-                // Up from the Settings that App info opens, which restarts this task
-                openSettings = intent.action == Intent.ACTION_APPLICATION_PREFERENCES,
+                openSettings = intent.opensSettings(),
                 outsideRequest = request,
                 onOutsideRequestTake = { outsideRequest.value = null },
                 previewRendering = previewRendering,

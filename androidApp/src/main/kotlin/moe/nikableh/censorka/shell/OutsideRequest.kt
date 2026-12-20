@@ -49,7 +49,7 @@ sealed interface OutsideRequest {
 /** The request this intent carries, or null for a plain launch or a relaunch from Recents. */
 fun Intent.outsideRequest(): OutsideRequest? {
     // Recents relaunches a killed task with its first intent, and a share taken back then would replace the draft
-    if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    if (launchedFromHistory()) return null
     return when (action) {
         Intent.ACTION_SEND -> {
             imageRequest(
@@ -78,6 +78,11 @@ fun Intent.outsideRequest(): OutsideRequest? {
         }
     }
 }
+
+/** Whether this intent is Up from the Settings that App info opens, which starts the app on Settings above Start. */
+fun Intent.opensSettings(): Boolean = action == Intent.ACTION_APPLICATION_PREFERENCES && !launchedFromHistory()
+
+private fun Intent.launchedFromHistory() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
 // Only content URIs: a file URI from another app could point into this app's own storage
 private fun imageRequest(uri: Uri?): OutsideRequest? =
