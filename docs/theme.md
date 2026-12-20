@@ -124,7 +124,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | Token | Radius | Compose | Use | Why it differs from M3 |
 |---|---|---|---|---|
 | none | 0 | RectangleShape |  |  |
-| glyph | 2 | ext.glyph | Small marks: Always removed bullets, crop side handle ends, slider inner corners | Own token for tiny marks |
+| glyph | 2 | ext.glyph | Small marks: Metadata removed bullets, crop side handle ends, slider inner corners | Own token for tiny marks |
 | extraSmall | 4 | extraSmall | Text field, tooltip, inner corners of settings groups |  |
 | small | 8 | small | Snackbar, inner corners of segmented groups, document thumbnails |  |
 | medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card |  |
@@ -296,7 +296,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, the match angle line and template layers under review. layerGap is how far a selected layer's outline sits outside it |
 | templateThumbnail | width: 40; height: 52; shape: `shape.small` |
 | exportThumbnail | width: 72; height: 96; shape: `shape.small` |
-| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Always removed list on Export |
+| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Metadata removed list on Export |
 <!-- components:end -->
 
 ### One-off sizes
@@ -440,13 +440,13 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | T1 | 22/28 at 400, About bar title | `typography.titleLarge` (22/28 at 600) | value | 44 About bar | About, AboutCopied | 4 |
 | T2 | 20/28 at 650, Crop title | `typography.titleLarge` | value, grows. Check fit | 12 Crop and straighten bar | Crop | 2 |
 | T3 | 22/28 at 600, Save to sheet title | `typography.headlineSmallEmphasized` | value, grows. Check fit | 24 Export, save to sheet | ExportSaveTo |  |
-| T5 | 15/24 at 650, Always removed heading | `typography.titleMedium` | value, grows. Check fit | exportPage | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
+| T5 | 15/24 at 650, Metadata removed heading | `typography.bodyLarge`, as the other list rows | value, grows. Check fit | exportPage | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
 | T6 | 15 at 650 (Export, Apply) and 15 at 600 (Reset) in 48 dp bars | `typography.labelLargeEmphasized` | value, shrinks | topBar Export button, 12 Crop bar | Brush, CloseConfirm, Compare, Crop, CustomColour, Editor, Eyedropper, History, LayerAdjust, LayerMenu, LayerRename, LayerSelect, Layers, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SnapLayers, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateMenu, TemplateOffer, TemplateSave, Templates | 64 |
 | T7 | 15 at 400, layer menu items | `typography.bodyLarge` | value, grows. Check fit | Layers block, item() | LayerMenu | 8 |
 | T8 | 14/18 at 650, layer pill and strip titles | `typography.labelLargeEmphasized` | value, grows. Check fit | layerRow, stripText | LayerAdjust, LayerSelect, TemplateApplied, TemplateOffer | 8 |
 | T9 | 12/20 at 700, layer count badge | `typography.labelSmall`, badge box stays 20 | value | topBar badge | Brush, CloseConfirm, Compare, CustomColour, Editor, Eyedropper, History, LayerAdjust, LayerMenu, LayerRename, LayerSelect, Layers, RulerStroke, SelectDraw, SelectEdit, SnapLayers, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateSave | 42 |
 | T10 | 13/20 at 600, Snap caption | `typography.labelLarge` | value, grows. Check fit: Ruler chips row measured at 352 of 358 px after the change | snapCap | CloseConfirm, Compare, Editor, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SnapLayers, TemplateApplied, TemplateOffer | 26 |
-| T11 | 13/20 at 400, Always removed list | `typography.bodyMedium` | value, grows. Check fit: Two column list still fits. Adds 0 px on its own; see P10 for the banner frame | exportPage removed list | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
+| T11 | 13/20 at 400, Metadata removed list | `typography.bodyMedium` | value, grows. Check fit: Two column list still fits. Adds 0 px on its own; see P10 for the banner frame | exportPage removed list | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |
 | T12 | Chip, segment and button labels with tracking 0 | `typography.labelLarge` and `typography.labelLargeEmphasized`, tracking 0.1 | value | chip(), group(), seg, LABEL (slider and value labels), every button helper | Brush, CloseConfirm, Compare, Crop, CustomColour, Editor, Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved, Eyedropper, LayerAdjust, LayerMenu, LayerRename, Layers, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SettingsFormat, SettingsSave, SettingsSnap, SettingsTheme, SnapLayers, StartCrash, StartRestore, StartRestoreFailed, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateMenu, TemplateOffer, TemplateSave, Templates |  |
 | T17 | Mono 15 (ruler angle chip, crop angle, match readout, hex input) | `typography.monoLarge` | value, grows. Check fit | ruler() ctl, Crop angle, MatchAngle readout, CustomColour pair | Crop, CustomColour, MatchAngle, RulerAngle, RulerPlace, RulerSnapMenu, RulerStroke, SnapLayers | 18 |
 | T18 | Mono 16/22, file name | `typography.monoLarge` | value, grows. Check fit | exportPage file card | Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved | 12 |

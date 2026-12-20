@@ -25,9 +25,8 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
 
 /*
  * settings.json, written the way draft.json and templates.json write styles and colours. Version 6 added lastColour,
- * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 7 added
- * alwaysRemovedSeen. Older versions are not
- * read, see SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this
+ * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 8 dropped
+ * version 7's alwaysRemovedSeen. Older versions are not read, see SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this
  * build cannot read never resets the rest of the file.
  */
 
@@ -46,7 +45,6 @@ internal data class SettingsDto(
     @SerialName("lastColour") val lastColour: JsonElement? = null,
     @SerialName("blurStrength") val blurStrength: JsonElement? = null,
     @SerialName("pixelateStrength") val pixelateStrength: JsonElement? = null,
-    @SerialName("alwaysRemovedSeen") val alwaysRemovedSeen: Boolean = false,
 )
 
 @Serializable
@@ -74,7 +72,6 @@ internal fun Settings.toDto(json: Json): SettingsDto =
         lastColour = json.encodeToJsonElement(String.serializer(), formatColor(lastColour and RGB)),
         blurStrength = json.encodeToJsonElement(Float.serializer(), Strength.coerce(blurStrength)),
         pixelateStrength = json.encodeToJsonElement(Float.serializer(), Strength.coerce(pixelateStrength)),
-        alwaysRemovedSeen = alwaysRemovedSeen,
     )
 
 internal fun SettingsDto.toDomain(json: Json): Settings =
@@ -99,7 +96,6 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
                 ?: RedactionStyle.BLACK,
         blurStrength = readOrNull(blurStrength) { readStrength(json, it) } ?: Strength.DEFAULT,
         pixelateStrength = readOrNull(pixelateStrength) { readStrength(json, it) } ?: Strength.DEFAULT,
-        alwaysRemovedSeen = alwaysRemovedSeen,
     )
 
 private fun readStrength(

@@ -66,10 +66,8 @@ data class Settings(
     val pixelateStrength: Float = Strength.DEFAULT,
     /** Picked and custom solid colours, newest first, at most [RecentColours.MAX]. */
     val recentColours: List<Int> = emptyList(),
-    /** Export has shown its Always removed list open once, so it starts folded from then on. */
-    val alwaysRemovedSeen: Boolean = false,
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 7
+        const val FORMAT_VERSION: Int = 8
     }
 }

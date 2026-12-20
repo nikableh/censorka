@@ -102,7 +102,7 @@ import kotlin.math.roundToInt
 data class ExportActions(
     val onBack: () -> Unit = {},
     val onPreviewClick: () -> Unit = {},
-    val onAlwaysRemovedToggle: () -> Unit = {},
+    val onMetadataRemovedToggle: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
     val onReviewTemplateLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
@@ -228,7 +228,7 @@ private fun ExportContent(
         FileCard(state, thumbnail, actions.onPreviewClick)
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
-        AlwaysRemovedCard(state.alwaysRemovedOpen, actions.onAlwaysRemovedToggle)
+        MetadataRemovedCard(state.metadataRemovedOpen, actions.onMetadataRemovedToggle)
     }
 }
 
@@ -370,7 +370,6 @@ private fun QualitySlider(
     }
 }
 
-/** The items Always removed lists. The summary names the first [removedSummaryNames] by shorter names and counts the rest. */
 private val removedItems =
     listOf(
         R.string.export_removed_location,
@@ -384,28 +383,13 @@ private val removedItems =
         R.string.export_removed_hdr,
     )
 
-private val removedSummaryNames =
-    listOf(
-        R.string.export_removed_summary_location,
-        R.string.export_removed_summary_camera,
-        R.string.export_removed_summary_dates,
-    )
-
-/** What export always drops, folded to one line of it until opened. The chevron turns as it opens. */
+/** What export always drops, folded to its title until opened. The chevron turns as it opens. */
 @Composable
-private fun AlwaysRemovedCard(
+private fun MetadataRemovedCard(
     open: Boolean,
     onToggle: () -> Unit,
 ) {
     val turn by animateFloatAsState(if (open) HALF_TURN else 0f, label = "chevron")
-    val more = removedItems.size - removedSummaryNames.size
-    val summary =
-        pluralStringResource(
-            R.plurals.export_removed_summary,
-            more,
-            removedSummaryNames.map { stringResource(it) }.joinToString(", "),
-            more,
-        )
     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
     Column(
         modifier =
@@ -415,14 +399,9 @@ private fun AlwaysRemovedCard(
                 .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         ListRow(
-            title = stringResource(R.string.export_always_removed),
+            title = stringResource(R.string.export_metadata_removed),
             position = GroupPosition.Single,
-            supporting = summary.takeUnless { open },
-            supportingStyle = MaterialTheme.typography.bodyMedium,
-            titleStyle = MaterialTheme.typography.titleMedium,
             leadingIcon = R.drawable.ic_verified_user,
-            leadingTint = MaterialTheme.colorScheme.primary,
-            minHeight = Sizes.rowTwoLine,
             outerRadius = Radii.panel,
             interactionModifier =
                 Modifier
@@ -443,7 +422,7 @@ private fun AlwaysRemovedCard(
                         }
                     },
         ) {
-            TrailingIcon(R.drawable.ic_expand_more, size = IconSizes.large, modifier = Modifier.rotate(turn))
+            TrailingIcon(R.drawable.ic_expand_more, modifier = Modifier.rotate(turn))
         }
         AnimatedVisibility(visible = open, enter = expandVertically(), exit = shrinkVertically()) {
             Column(

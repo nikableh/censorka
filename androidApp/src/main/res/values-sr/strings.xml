@@ -364,7 +364,7 @@
     <string name="export_format">Формат</string>
     <string name="export_quality">Квалитет</string>
     <string name="export_quality_label">Квалитет %1$s</string>
-    <string name="export_always_removed">Увек се уклања</string>
+    <string name="export_metadata_removed">Метаподаци се уклањају</string>
     <string name="export_removed_location">Локација</string>
     <string name="export_removed_device">Уређај и камера</string>
     <string name="export_removed_dates">Датуми и време</string>
@@ -374,14 +374,6 @@
     <string name="export_removed_credentials">Акредитиви садржаја</string>
     <string name="export_removed_file_name">Оригинални назив датотеке</string>
     <string name="export_removed_hdr">HDR мапа појачања и подаци о дубини</string>
-    <string name="export_removed_summary_location">Локација</string>
-    <string name="export_removed_summary_camera">камера</string>
-    <string name="export_removed_summary_dates">датуми</string>
-    <plurals name="export_removed_summary">
-        <item quantity="one">%1$s и још %2$d</item>
-        <item quantity="few">%1$s и још %2$d</item>
-        <item quantity="other">%1$s и још %2$d</item>
-    </plurals>
     <string name="state_expanded">Проширено</string>
     <string name="state_collapsed">Скупљено</string>
     <string name="export_srgb">Профил боја постаје sRGB</string>

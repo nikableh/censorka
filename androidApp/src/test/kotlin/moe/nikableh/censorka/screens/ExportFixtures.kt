@@ -12,7 +12,7 @@ object ExportFixtures {
         hiddenLayerCount: Int = 0,
         reviewLayerCount: Int = 0,
         save: Availability = Availability.Available,
-        alwaysRemovedOpen: Boolean = false,
+        metadataRemovedOpen: Boolean = false,
         userMessage: UserMessage? = null,
     ) = ExportUiState.Ready(
         preview = DraftPreview(EditorFixtures.restoreDocument, "/draft/source"),
@@ -24,7 +24,7 @@ object ExportFixtures {
         save = save,
         share = Availability.Available,
         copy = Availability.Available,
-        alwaysRemovedOpen = alwaysRemovedOpen,
+        metadataRemovedOpen = metadataRemovedOpen,
         userMessage = userMessage,
     )
 }

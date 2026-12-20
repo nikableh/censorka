@@ -100,7 +100,6 @@ class ExportViewModelTest {
     private suspend fun TestScope.export(
         source: SourceInfo = jpeg,
         settings: Settings = Settings(),
-        settingsStore: FakeSettingsRepository = FakeSettingsRepository(settings),
         draft: Draft = Draft(source, history(), hasUnexportedChanges = true),
         given: FakeDraftRepository? = null,
         saver: FakePhotoSaver = FakePhotoSaver(),
@@ -116,7 +115,7 @@ class ExportViewModelTest {
             ExportViewModel(
                 drafts,
                 autosaver,
-                settingsStore,
+                FakeSettingsRepository(settings),
                 ExportEncoding(drafts, flattener, encoder, cache),
                 saver,
                 cache,
@@ -180,21 +179,16 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun alwaysRemovedStartsOpenOnlyTheFirstTimeAndToggles() =
+    fun metadataRemovedStartsFoldedAndToggles() =
         runTest(dispatcher) {
-            val store = FakeSettingsRepository()
-            val first = export(settingsStore = store)
-            assertTrue(first.ready().alwaysRemovedOpen, "Open the first time Export opens")
-            assertTrue(store.state.value.alwaysRemovedSeen)
-            first.viewModel.onAlwaysRemovedToggled()
+            val export = export()
+            assertFalse(export.ready().metadataRemovedOpen, "Folded on the first visit too")
+            export.viewModel.onMetadataRemovedToggled()
             advanceUntilIdle()
-            assertFalse(first.ready().alwaysRemovedOpen)
-
-            val later = export(settingsStore = store)
-            assertFalse(later.ready().alwaysRemovedOpen, "Folded once seen")
-            later.viewModel.onAlwaysRemovedToggled()
+            assertTrue(export.ready().metadataRemovedOpen)
+            export.viewModel.onMetadataRemovedToggled()
             advanceUntilIdle()
-            assertTrue(later.ready().alwaysRemovedOpen, "The user can open it any time")
+            assertFalse(export.ready().metadataRemovedOpen)
         }
 
     @Test
