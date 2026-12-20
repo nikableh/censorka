@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * With the ruler on, every tool's options row on a 360 dp phone keeps the ruler button inside the right margin. The
- * brush row, the Original button and the pointer hint fit left of it. The Select shapes, about 20 dp too wide, and the selected layer's row
+ * Original button and the pointer hint fit left of it. The brush row, the Select shapes and the current layer's row
  * scroll under the pinned button instead, so their last control is reachable.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -45,9 +45,9 @@ class OptionsRowFitTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun theBrushRowFits() {
+    fun theBrushRowScrollsUnderThePinnedButton() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertFits(listOf(node(text(R.string.editor_snap))))
+        assertReachable(compose.onNodeWithText(text(R.string.editor_new_layer)))
     }
 
     @Test
@@ -84,9 +84,9 @@ class OptionsRowFitTest {
 
     @Test
     @Config(qualifiers = "+ru")
-    fun inRussianTheBrushRowFits() {
+    fun inRussianTheBrushRowScrolls() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertFits(listOf(node(text(R.string.editor_snap))))
+        assertReachable(compose.onNodeWithText(text(R.string.editor_new_layer)))
     }
 
     @Test

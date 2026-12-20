@@ -115,6 +115,26 @@ val LayerShape.styles: List<RedactionStyle>
             is LayerShape.Region -> listOf(style)
         }
 
+/**
+ * The shape cut into parts of one style each, in drawing order: a region whole, a stroke layer one part per run of
+ * paths in one style, so a solid stroke drawn after a blur one stays on top of it.
+ */
+fun LayerShape.styleRuns(): List<Pair<RedactionStyle, LayerShape>> =
+    when (this) {
+        is LayerShape.Region -> {
+            listOf(style to this)
+        }
+
+        is LayerShape.Stroke -> {
+            val runs = mutableListOf<MutableList<StrokePath>>()
+            for (path in paths) {
+                val last = runs.lastOrNull()
+                if (last != null && last.last().style == path.style) last += path else runs += mutableListOf(path)
+            }
+            runs.map { run -> run.first().style to copy(paths = run) }
+        }
+    }
+
 /** The same shape with every stroke and region in [style]. */
 fun LayerShape.withStyle(style: RedactionStyle): LayerShape =
     when (this) {

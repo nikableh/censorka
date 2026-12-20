@@ -19,13 +19,12 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
-import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerKind
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -43,7 +42,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Brush strokes collect in the open stroke layer until New layer, a style change or opening another row. */
+/** Brush strokes go into the current layer, and new shapes go above it and become current. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorPaintingTest {
     private val dispatcher = StandardTestDispatcher()
@@ -70,11 +69,15 @@ class EditorPaintingTest {
 
         fun paths(index: Int): List<List<Point>> = (ready().document.layers[index].shape as LayerShape.Stroke).lines
 
-        fun openLayer(): Layer? =
+        fun current(): Layer? =
             ready()
                 .layersPanel.rows
-                .firstOrNull { it.painting }
+                .firstOrNull { it.current }
                 ?.layer
+
+        fun pending(): PendingRow? = ready().layersPanel.pending
+
+        fun layer(index: Int): Layer = ready().document.layers[index]
     }
 
     private suspend fun TestScope.editor(history: History = History.start(Document(size))): Editor {
@@ -114,40 +117,7 @@ class EditorPaintingTest {
         }
 
     @Test
-    fun theOpenRowIsMarkedAndNewLayerIsAvailable() =
-        runTest(dispatcher) {
-            val editor = editor()
-            assertNull(editor.openLayer())
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), editor.ready().newLayer)
-
-            draw(editor, first, second)
-
-            assertEquals(1, editor.openLayer()?.number)
-            assertEquals(Availability.Available, editor.ready().newLayer)
-        }
-
-    @Test
-    fun newLayerMakesTheNextStrokeStartOne() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first, second)
-            editor.viewModel.onNewLayerClicked()
-            advanceUntilIdle()
-
-            val waiting = editor.ready()
-            assertNull(editor.openLayer())
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), waiting.newLayer)
-            // New layer changes no history
-            assertEquals(2, waiting.history.current)
-
-            draw(editor, third)
-            assertEquals(2, editor.ready().layerCount)
-            assertEquals(listOf(third), editor.paths(1))
-            assertEquals(2, editor.openLayer()?.number)
-        }
-
-    @Test
-    fun undoTakesOffOneStrokeAndTheLayerStaysOpen() =
+    fun undoTakesOffOneStrokeAndTheLayerStaysCurrent() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first, second)
@@ -184,191 +154,301 @@ class EditorPaintingTest {
         }
 
     @Test
-    fun aStyleChangeStartsANewLayerAndChangingBackContinues() =
+    fun aFreshImageStartsWithAnEmptyLayerOnTop() =
+        runTest(dispatcher) {
+            val editor = editor()
+            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 1, null), 0), editor.pending())
+            assertEquals(LayerRef(LayerKind.Stroke, 1, null), editor.ready().currentLayer)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), editor.ready().newLayer)
+            assertEquals(Availability.Available, editor.ready().draw)
+
+            draw(editor, first, second)
+
+            assertNull(editor.pending())
+            assertEquals(1, editor.current()?.number)
+            assertEquals(Availability.Available, editor.ready().newLayer)
+        }
+
+    @Test
+    fun newLayerAddsAnEmptyLayerAboveTheCurrentOne() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first)
-            val solid = editor.ready().newLayerStyle
-            editor.viewModel.onStyleClicked()
-            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            editor.viewModel.onNewLayerClicked()
+            draw(editor, second)
+            editor.viewModel.onLayerSelected(editor.layer(0).id)
+            editor.viewModel.onNewLayerClicked()
             advanceUntilIdle()
-            assertNull(editor.openLayer())
 
-            editor.viewModel.onStyleKindSelected(solid.kind)
+            val waiting = editor.ready()
+            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 3, null), 1), editor.pending())
+            assertNull(editor.current())
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), waiting.newLayer)
+            // New layer changes no history
+            assertEquals(2, waiting.history.current)
+
+            draw(editor, third)
+            assertEquals(
+                listOf(1, 3, 2),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.number },
+            )
+            assertEquals(listOf(third), editor.paths(1))
+            assertEquals(3, editor.current()?.number)
+        }
+
+    @Test
+    fun makingAnotherLayerCurrentDropsTheEmptyOne() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onNewLayerClicked()
+            editor.viewModel.onLayerSelected(editor.layer(0).id)
             advanceUntilIdle()
+
+            assertNull(editor.pending())
+            assertEquals(1, editor.current()?.number)
             draw(editor, second)
             assertEquals(listOf(first, second), editor.paths(0))
         }
 
     @Test
-    fun aBarIsItsOwnLayerAndTheOpenOneWaits() =
+    fun undoingTheFirstStrokeBringsTheEmptyLayerBack() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first)
-            editor.viewModel.onRulerToggled()
+            editor.viewModel.onUndoClicked()
             advanceUntilIdle()
-            assertNull(editor.openLayer())
 
-            draw(editor, second, third)
-            assertEquals(3, editor.ready().layerCount)
-            editor.viewModel.onRulerToggled()
-            draw(editor, first)
-            assertEquals(3, editor.ready().layerCount)
-            assertEquals(listOf(first, first), editor.paths(0))
+            assertEquals(0, editor.ready().layerCount)
+            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 1, null), 0), editor.pending())
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), editor.ready().newLayer)
+            draw(editor, second)
+            assertEquals(listOf(second), editor.paths(0))
         }
 
     @Test
-    fun aRegionAboveTheOpenLayerLeavesItOpen() =
+    fun aRedoBringsTheCurrentLayerBack() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first)
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            draw(editor, second)
+
+            assertEquals(1, editor.ready().layerCount)
+            assertEquals(listOf(first, second), editor.paths(0))
+        }
+
+    @Test
+    fun strokesInAnotherStyleJoinTheSameLayerAndKeepTheirStyle() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+            draw(editor, second)
+
+            val stroke = editor.layer(0).shape as LayerShape.Stroke
+            assertEquals(1, editor.ready().layerCount)
+            assertEquals(listOf(StyleKind.Solid, StyleKind.Blur), stroke.paths.map { it.style.kind })
+            assertEquals(
+                1,
+                editor
+                    .ready()
+                    .history.rows
+                    .count { it.label is HistoryLabel.AddToStroke },
+            )
+        }
+
+    @Test
+    fun aBarGoesAboveTheCurrentLayerAndTheBrushThenSaysWhy() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onNewLayerClicked()
+            draw(editor, second)
+            editor.viewModel.onLayerSelected(editor.layer(0).id)
+            editor.viewModel.onRulerToggled()
+            draw(editor, third)
+
+            assertEquals(
+                listOf(false, true, false),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { (it.shape as LayerShape.Stroke).ruler },
+            )
+            assertEquals(editor.layer(1).id, editor.current()?.id)
+
+            editor.viewModel.onRulerToggled()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
+            draw(editor, first)
+            assertEquals(3, editor.ready().layerCount)
+        }
+
+    @Test
+    fun aRegionGoesAboveTheCurrentLayerAndBecomesCurrent() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onNewLayerClicked()
+            draw(editor, second)
+            editor.viewModel.onLayerSelected(editor.layer(0).id)
             editor.viewModel.onRegionDrawn(RegionPrimitive.Rectangle(Point(400f, 400f), 100f, 50f))
             advanceUntilIdle()
 
-            assertEquals(1, editor.openLayer()?.number)
-            draw(editor, second)
-            assertEquals(2, editor.ready().layerCount)
-            assertEquals(listOf(first, second), editor.paths(0))
+            assertIs<LayerShape.Region>(editor.layer(1).shape)
+            assertEquals(editor.layer(1).id, editor.current()?.id)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
         }
 
     @Test
-    fun aRowTapOpensALowerStrokeLayerAndPicksTheBrush() =
+    fun aRegionTakesThePlaceOfTheEmptyLayer() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onNewLayerClicked()
+            draw(editor, second)
+            editor.viewModel.onLayerSelected(editor.layer(0).id)
+            editor.viewModel.onNewLayerClicked()
+            editor.viewModel.onRegionDrawn(RegionPrimitive.Rectangle(Point(400f, 400f), 100f, 50f))
+            advanceUntilIdle()
+
+            assertIs<LayerShape.Region>(editor.layer(1).shape)
+            assertNull(editor.pending())
+        }
+
+    @Test
+    fun aRowTapMakesALayerCurrentAndKeepsTheTool() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first)
             editor.viewModel.onNewLayerClicked()
             draw(editor, second)
             editor.viewModel.onToolSelected(EditorTool.Pointer)
-            val lower = editor.ready().document.layers[0]
+            val lower = editor.layer(0)
 
-            editor.viewModel.onLayerRowClicked(lower.id)
+            editor.viewModel.onLayerSelected(lower.id)
             advanceUntilIdle()
 
-            assertEquals(EditorTool.Brush, editor.ready().tool)
-            assertEquals(lower.id, editor.openLayer()?.id)
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(lower.id, editor.current()?.id)
+            assertEquals(
+                lower.id,
+                editor
+                    .ready()
+                    .selection.layer
+                    ?.id,
+            )
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            advanceUntilIdle()
+            assertNull(editor.ready().selection.layer)
             draw(editor, third)
             assertEquals(listOf(first, third), editor.paths(0))
             assertEquals(listOf(second), editor.paths(1))
         }
 
     @Test
-    fun openingARowTakesItsStyleSoTheNextStrokeJoins() =
-        runTest(dispatcher) {
-            val stroke = LayerShape.Stroke.single(first, 24f, EndCaps.Round)
-            val (document, layer) = Document(size).addLayer(stroke.withStyle(RedactionStyle.Blur(0.3f)))
-            val editor = editor(History.start(Document(size)).record(HistoryLabel.AddStroke(layer.ref), document))
-
-            editor.viewModel.onLayerRowClicked(layer.id)
-            advanceUntilIdle()
-
-            assertEquals(RedactionStyle.Blur(0.3f), editor.ready().newLayerStyle)
-            draw(editor, second)
-            assertEquals(listOf(first, second), editor.paths(0))
-        }
-
-    @Test
-    fun aHiddenOrLockedStrokeRowSaysWhyAndStaysClosed() =
-        runTest(dispatcher) {
-            val stroke = LayerShape.Stroke.single(first, 24f, EndCaps.Round)
-            val (one, hidden) = Document(size).addLayer(stroke)
-            val (two, locked) = one.addLayer(stroke)
-            val document = two.updateLayer(hidden.id) { it.copy(hidden = true) }.updateLayer(locked.id) { it.copy(locked = true) }
-            val editor = editor(History.start(Document(size)).record(HistoryLabel.AddStroke(locked.ref), document))
-
-            val rows = editor.ready().layersPanel.rows
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerHidden), rows.single { it.layer.id == hidden.id }.open)
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), rows.single { it.layer.id == locked.id }.open)
-            editor.viewModel.onLayerRowClicked(hidden.id)
-            editor.viewModel.onLayerRowClicked(locked.id)
-            advanceUntilIdle()
-            assertNull(editor.openLayer())
-        }
-
-    @Test
-    fun openingARowTurnsTheRulerOffSoTheNextStrokeJoins() =
+    fun aPointerTapOnNothingKeepsTheCurrentLayer() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first)
-            editor.viewModel.onRulerToggled()
-            advanceUntilIdle()
-            val layer = editor.ready().document.layers[0]
-
-            editor.viewModel.onLayerRowClicked(layer.id)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            editor.viewModel.onImageTapped(Point(900f, 1300f), viewScale = 1f)
             advanceUntilIdle()
 
-            assertEquals(layer.id, editor.openLayer()?.id)
-            draw(editor, second)
-            assertEquals(listOf(first, second), editor.paths(0))
-        }
-
-    @Test
-    fun hidingLockingOrDeletingTheOpenLayerClosesIt() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first)
-            val id =
-                editor
-                    .ready()
-                    .document.layers[0]
-                    .id
-            for (close in listOf<(LayerId) -> Unit>(editor.viewModel::onLayerHiddenToggled, editor.viewModel::onLayerLockedToggled)) {
-                close(id)
-                advanceUntilIdle()
-                close(id)
-                advanceUntilIdle()
-                assertNull(editor.openLayer())
-                editor.viewModel.onLayerRowClicked(id)
-                advanceUntilIdle()
-                assertEquals(id, editor.openLayer()?.id)
-            }
-            editor.viewModel.onLayerDeleteClicked(id)
-            editor.viewModel.onUndoClicked()
-            advanceUntilIdle()
-            assertNull(editor.openLayer())
-        }
-
-    @Test
-    fun aRegionRowTapSelectsItForThePointer() =
-        runTest(dispatcher) {
-            val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
-            val (document, layer) = Document(size).addLayer(region)
-            val editor = editor(History.start(Document(size)).record(HistoryLabel.AddRegion(layer.ref, region.firstShape), document))
-
-            editor.viewModel.onLayerRowClicked(layer.id)
-            advanceUntilIdle()
-
-            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(1, editor.current()?.number)
             assertEquals(
-                layer.id,
+                editor.layer(0).id,
                 editor
                     .ready()
                     .selection.layer
                     ?.id,
             )
-            assertNull(editor.openLayer())
         }
 
     @Test
-    fun aRestoredDraftStartsWithNothingOpen() =
+    fun aHiddenOrLockedCurrentLayerRefusesStrokesWithTheReason() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            val id = editor.layer(0).id
+            for ((toggle, reason) in listOf(
+                editor.viewModel::onLayerHiddenToggled to UnavailableReason.LayerHidden,
+                editor.viewModel::onLayerLockedToggled to UnavailableReason.LayerLocked,
+            )) {
+                toggle(id)
+                advanceUntilIdle()
+                assertEquals(Availability.Unavailable(reason), editor.ready().draw)
+                draw(editor, second)
+                assertEquals(listOf(first), editor.paths(0))
+                toggle(id)
+                advanceUntilIdle()
+                assertEquals(id, editor.current()?.id)
+            }
+            draw(editor, second)
+            assertEquals(listOf(first, second), editor.paths(0))
+        }
+
+    @Test
+    fun deletingTheCurrentLayerLeavesAnEmptyLayerOnTop() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onNewLayerClicked()
+            draw(editor, second)
+            editor.viewModel.onLayerSelected(editor.layer(0).id)
+            editor.viewModel.onLayerDeleteClicked(editor.layer(0).id)
+            advanceUntilIdle()
+
+            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 3, null), 0), editor.pending())
+        }
+
+    @Test
+    fun aDuplicateIsCurrent() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onLayerDuplicateClicked(editor.layer(0).id)
+            advanceUntilIdle()
+
+            assertEquals(editor.layer(1).id, editor.current()?.id)
+        }
+
+    @Test
+    fun aRegionRowTapMakesItCurrentAndTheBrushSaysWhy() =
+        runTest(dispatcher) {
+            val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
+            val (document, layer) = Document(size).addLayer(region)
+            val editor = editor(History.start(Document(size)).record(HistoryLabel.AddRegion(layer.ref, region.firstShape), document))
+
+            editor.viewModel.onLayerSelected(layer.id)
+            advanceUntilIdle()
+
+            assertEquals(EditorTool.Brush, editor.ready().tool)
+            assertEquals(layer.id, editor.current()?.id)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
+            draw(editor, first)
+            assertEquals(1, editor.ready().layerCount)
+        }
+
+    @Test
+    fun aRestoredDraftStartsWithAnEmptyLayerOnTop() =
         runTest(dispatcher) {
             val stroke = LayerShape.Stroke.single(first, 64.8f, EndCaps.Round)
             val (document, layer) = Document(size).addLayer(stroke)
             val editor = editor(History.start(Document(size)).record(HistoryLabel.AddStroke(layer.ref), document))
-            assertNull(editor.openLayer())
+            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 2, null), 0), editor.pending())
 
             draw(editor, second)
             assertEquals(2, editor.ready().layerCount)
-        }
-
-    @Test
-    fun aRegionLayerIsNeverPaintedInto() =
-        runTest(dispatcher) {
-            val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(0f, 0f), 10f, 10f))))
-            val (document, layer) = Document(size).addLayer(region)
-            val editor = editor(History.start(Document(size)).record(HistoryLabel.AddRegion(layer.ref, region.firstShape), document))
-            draw(editor, first, second)
-
-            assertEquals(2, editor.ready().layerCount)
-            assertEquals(listOf(first, second), editor.paths(1))
+            assertEquals(listOf(second), editor.paths(1))
         }
 }

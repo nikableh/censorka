@@ -132,7 +132,7 @@
     <string name="reason_outline_too_tight">Контур надто вузький для такого зсуву</string>
     <string name="reason_layer_has_no_area">Шар не має площі</string>
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
-    <string name="reason_layer_is_not_a_stroke">Ширину мають лише штрихи</string>
+    <string name="reason_layer_is_not_a_stroke">Пензель не малює на фігурах</string>
     <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
     <string name="reason_no_layers_checked">Спершу позначте шар</string>
     <string name="reason_layer_locked">Шар закріплено</string>
@@ -226,7 +226,7 @@
     <string name="layer_hidden">Сховано</string>
     <string name="editor_new_layer">Новий шар</string>
     <string name="reason_layer_still_empty">Цей шар ще порожній</string>
-    <string name="layer_painting">Малювання</string>
+    <string name="layer_empty">Порожній</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>
         <item quantity="few">%1$d штрихи</item>

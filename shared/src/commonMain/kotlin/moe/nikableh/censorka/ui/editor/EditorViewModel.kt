@@ -23,10 +23,13 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerKind
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.PaintTarget
 import moe.nikableh.censorka.domain.document.RecentColours
@@ -37,7 +40,9 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.anchor
 import moe.nikableh.censorka.domain.document.paintTarget
+import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -211,14 +216,10 @@ class EditorViewModel(
 
     // Toolbar
 
-    /**
-     * A tap on the picked tool puts it down and leaves [EditorTool.None]. Anything but Pointer drops the selected
-     * layer, which only Pointer edits.
-     */
+    /** A tap on the picked tool puts it down and leaves [EditorTool.None]. The current layer stays. */
     fun onToolSelected(tool: EditorTool) {
         val picked = if (tool == controls.value.tool) EditorTool.None else tool
-        controls.update { it.copy(tool = picked) }
-        if (picked != EditorTool.Pointer) selectLayer(null)
+        controls.update { it.copy(tool = picked, adjustOpen = it.adjustOpen && picked == EditorTool.Pointer) }
     }
 
     fun onRulerToggled() {
@@ -226,17 +227,17 @@ class EditorViewModel(
     }
 
     /**
-     * Opens frame 12 on the document's transform. The open sheet closes, and the selected layer, match angle and the
+     * Opens frame 12 on the document's transform. The open sheet closes, and the adjust panel, match angle and the
      * eyedropper end, since the crop has the canvas to itself.
      */
     fun onCropClicked() {
         if (!canEdit() || controls.value.crop != null) return
         leaveSheet()
-        selectLayer(null)
         val document = openDraft()?.history?.document ?: return
         controls.update {
             it.copy(
                 crop = CropState(CropEdit.from(document.imageSize, document.transform)),
+                adjustOpen = false,
                 ruler = it.ruler.leavingMatch(),
                 pickingColour = false,
                 dialog = null,
@@ -304,11 +305,13 @@ class EditorViewModel(
     // Drawing
 
     /**
-     * A brush or ruler stroke ended, and becomes one layer and one history step. Points are in source image pixels.
-     * [viewScale] is how many dp one image pixel spans on screen at the end of the gesture, and sets the snap distance.
-     * The brush's size turns into image pixels by the image's shorter side. With the ruler on, the stroke is locked to it
-     * through [rulerStroke], and its ends snap to other layers while snap to layers is on. The app may pass the raw
-     * finger points or what [rulerStroke] gave its live bar, since both lock to the same two points.
+     * A brush or ruler stroke ended. Points are in source image pixels. [viewScale] is how many dp one image pixel spans
+     * on screen at the end of the gesture, and sets the snap distance. The brush's size turns into image pixels by the
+     * image's shorter side. A brush stroke goes into the current layer as [paintTarget] says, and one it refuses, as
+     * [EditorUiState.Ready.draw] says, records nothing. With the ruler on, the stroke is locked to it through
+     * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
+     * just above the current layer, which it then is. The app may pass the raw finger points or what [rulerStroke] gave
+     * its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
         points: List<Point>,
@@ -331,56 +334,36 @@ class EditorViewModel(
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
         val width = brush.imageWidth(ready.document.imageSize)
-        var painting: LayerId? = null
-        changeHistory { history ->
-            when (val target = history.document.paintTarget(controls.value.paintingLayer, style, ruler.isOn)) {
-                is PaintTarget.Join -> {
-                    painting = target.layer.id
-                    history.record(
-                        HistoryLabel.AddToStroke(target.layer.ref),
-                        history.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps, style)),
-                    )
-                }
-
-                is PaintTarget.Start -> {
-                    val shape = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
-                    val (document, layer) = history.document.addLayer(shape)
-                    if (!ruler.isOn) painting = layer.id
-                    history.record(HistoryLabel.AddStroke(layer.ref), document)
-                }
-            }
-        }
-        painting?.let { id -> controls.update { it.copy(paintingLayer = id) } }
-    }
-
-    /** Closes the open layer, so the next brush stroke starts a new one. With none open it changes nothing. */
-    fun onNewLayerClicked() {
-        controls.update { it.copy(paintingLayer = null) }
-    }
-
-    /**
-     * A tap on a layer's row. A brush stroke layer opens for the brush, which is picked, and the new layer style takes
-     * the layer's style so the next stroke joins it. A region or a bar is selected for the pointer instead, as
-     * [LayerRow.open] says. A hidden or locked stroke layer is refused.
-     */
-    fun onLayerRowClicked(id: LayerId) {
-        val layer = openDraft()?.history?.document?.layer(id) ?: return
-        val stroke = layer.shape as? LayerShape.Stroke
-        if (stroke == null || stroke.ruler) {
-            selectLayer(id)
+        if (ruler.isOn) {
+            addLayer(LayerShape.Stroke.single(drawn, width, brush.caps, ruler = true, style = style)) { HistoryLabel.AddStroke(it.ref) }
             return
         }
-        if (!canEdit() || layer.hidden || layer.locked) return
-        selectLayer(null)
-        controls.update {
-            it.copy(
-                paintingLayer = id,
-                tool = EditorTool.Brush,
-                ruler = it.ruler.copy(isOn = false).leavingMatch(),
-                newLayerStyle = layer.shape.styles.first(),
-                styleMemory = styleMemory().remember(layer.shape.styles.first()),
-            )
+        val document = openDraft()?.history?.document ?: return
+        when (val target = document.paintTarget(controls.value.current)) {
+            is PaintTarget.Join -> {
+                changeHistory {
+                    it.record(
+                        HistoryLabel.AddToStroke(target.layer.ref),
+                        it.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps, style)),
+                    )
+                }
+            }
+
+            is PaintTarget.Start -> {
+                addLayer(LayerShape.Stroke.single(drawn, width, brush.caps, style = style)) { HistoryLabel.AddStroke(it.ref) }
+            }
+
+            is PaintTarget.Refused -> {
+                Unit
+            }
         }
+    }
+
+    /** Makes a new empty layer just above the current one, and current. Refused while the current layer is empty already. */
+    fun onNewLayerClicked() {
+        val document = openDraft()?.history?.document ?: return
+        val current = document.resolve(controls.value.current) as? CurrentLayer.Existing ?: return
+        makeCurrent(CurrentLayer.Pending(below = current.id))
     }
 
     /**
@@ -416,7 +399,7 @@ class EditorViewModel(
 
     /**
      * An area drag, or a closed polygon, ended. The primitive is in source image pixels and becomes one region layer
-     * in the new layer style, as one step. The new layer is not selected, since only Pointer selects. A primitive with
+     * in the new layer style just above the current layer, as one step, and the new layer is current. A primitive with
      * no area, like a drag that never moved, adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
      * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
      */
@@ -424,9 +407,8 @@ class EditorViewModel(
         if (!canEdit() || !primitive.hasArea()) return
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
-        changeHistory { history ->
-            val (document, layer) = history.document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style))
-            history.record(HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square), document)
+        addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)) { layer ->
+            HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square)
         }
     }
 
@@ -514,9 +496,9 @@ class EditorViewModel(
     // Layers on the image, frames 10 and 19
 
     /**
-     * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it
-     * selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and a tap that hits
-     * nothing clears the layer selection. Other tools ignore taps.
+     * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it makes
+     * the topmost visible layer within [HIT_SLOP_DP] of the finger current, locked ones too. A tap that hits nothing
+     * changes nothing. Other tools ignore taps.
      */
     fun onImageTapped(
         point: Point,
@@ -524,13 +506,13 @@ class EditorViewModel(
     ) {
         if (controls.value.tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
-        selectLayer(hitTest(document, point, hitSlop(viewScale)))
+        hitTest(document, point, hitSlop(viewScale))?.let(::onLayerSelected)
     }
 
-    /** Selects a layer, for example from its row, which picks Pointer. Null clears the layer selection. */
-    fun onLayerSelected(id: LayerId?) {
-        if (id != null && openDraft()?.history?.document?.layer(id) == null) return
-        selectLayer(id)
+    /** Makes the layer [id] current, from a tap on its row or on the image. A tap never changes the tool. */
+    fun onLayerSelected(id: LayerId) {
+        if (openDraft()?.history?.document?.layer(id) == null) return
+        makeCurrent(CurrentLayer.Existing(id))
     }
 
     /**
@@ -548,14 +530,14 @@ class EditorViewModel(
         changeHistory { it.record(label, it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
     }
 
-    /** Opens or closes frame 19's panel for the selected layer. */
+    /** Opens or closes frame 19's panel for the current layer. */
     fun onLayerAdjustClicked() {
-        if (controls.value.selectedLayer == null) return
+        if (pointerLayer() == null) return
         controls.update { it.copy(adjustOpen = !it.adjustOpen) }
     }
 
     /**
-     * An arrow of frame 19 moved the selected layer by [delta] pixels in the image as shown, after flips, turns and
+     * An arrow of frame 19 moved the current layer by [delta] pixels in the image as shown, after flips, turns and
      * straighten, so Left moves it left on screen while the view is not turned. 1 per tap, [LayerSelection.LONG_NUDGE]
      * on long press. Each nudge is one step. One that [continues] a held arrow key grows the key's step instead.
      */
@@ -564,7 +546,7 @@ class EditorViewModel(
         continues: Boolean = false,
     ) {
         val document = openDraft()?.history?.document ?: return
-        val layer = controls.value.selectedLayer?.let(::editableLayer) ?: return
+        val layer = pointerLayer()?.let(::editableLayer) ?: return
         if (!delta.isFinite) return
         val move = shownDeltaToSource(delta, document.imageSize, document.transform)
         val moved = nudge(layer, move.x, move.y)
@@ -577,10 +559,10 @@ class EditorViewModel(
         }
     }
 
-    /** Grows the selected layer by [LayerSelection.growStep] image pixels, or as far as it safely goes. */
+    /** Grows the current layer by [LayerSelection.growStep] image pixels, or as far as it safely goes. */
     fun onLayerGrowClicked() = growSelected(controls.value.growStep.toFloat())
 
-    /** Shrinks the selected layer by [LayerSelection.growStep], stopping at the 1 pixel floor. */
+    /** Shrinks the current layer by [LayerSelection.growStep], stopping at the 1 pixel floor. */
     fun onLayerShrinkClicked() = growSelected(-controls.value.growStep.toFloat())
 
     /** The step between Shrink and Grow opens a dialog to type another. It changes the open image only. */
@@ -588,7 +570,10 @@ class EditorViewModel(
         controls.update { it.copy(dialog = EditorDialog.GrowStep(it.growStep.toString(), Availability.Available)) }
     }
 
-    /** The copy goes just above the layer. When the layer was selected on the image, the copy is selected instead. */
+    /**
+     * The copy goes just above the layer and is current, as every new layer is. An undo restores the id counter, so a
+     * current layer an undo took away could otherwise name the copy.
+     */
     fun onLayerDuplicateClicked(id: LayerId) {
         if (!canEdit()) return
         val source = openDraft()?.history?.document?.layer(id) ?: return
@@ -598,24 +583,21 @@ class EditorViewModel(
             copy = layer.id
             history.record(HistoryLabel.Duplicate(source.ref, layer.ref), document)
         }
-        if (controls.value.selectedLayer == id) copy?.let(::selectLayer)
+        copy?.let { makeCurrent(CurrentLayer.Existing(it)) }
     }
 
     fun onLayerHiddenToggled(id: LayerId) {
         changeLayer(id) { layer -> HistoryLabel.SetHidden(layer.ref, !layer.hidden) to layer.copy(hidden = !layer.hidden) }
-        closeUnusableOpenLayer()
     }
 
     fun onLayerLockedToggled(id: LayerId) {
         changeLayer(id) { layer -> HistoryLabel.SetLocked(layer.ref, !layer.locked) to layer.copy(locked = !layer.locked) }
-        closeUnusableOpenLayer()
     }
 
     /** A locked layer refuses, as [LayerRow.delete] and [LayerSelection.delete] say. */
     fun onLayerDeleteClicked(id: LayerId) {
         val layer = editableLayer(id) ?: return
         changeHistory { it.record(HistoryLabel.DeleteLayers(listOf(layer.ref)), it.document.removeLayers(setOf(id))) }
-        closeUnusableOpenLayer()
     }
 
     /**
@@ -681,7 +663,6 @@ class EditorViewModel(
             )
         }
         controls.update { it.copy(checked = emptySet()) }
-        closeUnusableOpenLayer()
     }
 
     // Crop, frame 12. Nothing here is history until Apply.
@@ -806,15 +787,31 @@ class EditorViewModel(
 
     private fun hitSlop(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) HIT_SLOP_DP / viewScale else 0f
 
-    /** Only Pointer edits layers, so selecting one picks it. */
-    private fun selectLayer(id: LayerId?) {
-        controls.update {
-            when {
-                id == null -> it.copy(selectedLayer = null, adjustOpen = false)
-                id == it.selectedLayer -> it.copy(tool = EditorTool.Pointer)
-                else -> it.copy(tool = EditorTool.Pointer, selectedLayer = id, adjustOpen = false)
-            }
+    /** The adjust panel belongs to one layer, so it closes when another becomes current. */
+    private fun makeCurrent(current: CurrentLayer) {
+        controls.update { if (it.current == current) it else it.copy(current = current, adjustOpen = false) }
+    }
+
+    /** The current layer while Pointer edits it, as [SelectionState.layer] shows it. */
+    private fun pointerLayer(): LayerId? {
+        val controls = controls.value
+        if (controls.tool != EditorTool.Pointer || controls.crop != null) return null
+        val document = openDraft()?.history?.document ?: return null
+        return (document.resolve(controls.current) as? CurrentLayer.Existing)?.id
+    }
+
+    /** Adds [shape] just above the current layer as one step, and makes it current. */
+    private fun addLayer(
+        shape: LayerShape,
+        label: (Layer) -> HistoryLabel,
+    ) {
+        var added: LayerId? = null
+        changeHistory { history ->
+            val (document, layer) = history.document.addLayer(shape, above = history.document.anchor(controls.value.current))
+            added = layer.id
+            history.record(label(layer), document)
         }
+        added?.let { makeCurrent(CurrentLayer.Existing(it)) }
     }
 
     /** The layer when a lock does not stop it from changing shape or going away. */
@@ -828,13 +825,6 @@ class EditorViewModel(
         } else {
             null
         }
-
-    // Showing or unlocking the layer again, or an undo, does not reopen it
-    private fun closeUnusableOpenLayer() {
-        val id = controls.value.paintingLayer ?: return
-        val layer = openDraft()?.history?.document?.layer(id)
-        if (layer == null || layer.hidden || layer.locked) controls.update { it.copy(paintingLayer = null) }
-    }
 
     /** One step on one layer, for the changes a lock does not refuse. */
     private fun changeLayer(
@@ -850,7 +840,7 @@ class EditorViewModel(
     }
 
     private fun growSelected(amount: Float) {
-        val layer = controls.value.selectedLayer?.let(::editableLayer) ?: return
+        val layer = pointerLayer()?.let(::editableLayer) ?: return
         val grown = growShrink(layer, amount)
         if (grown.reach is EditReach.None) return
         changeHistory {
@@ -887,12 +877,10 @@ class EditorViewModel(
         val updated =
             autosaver.update { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) } ?: return
         session.value = Session.Open(updated)
-        // A selected or checked layer that an undo or delete took away stays unselected when a redo brings it back
+        // A checked layer that an undo or delete took away stays unchecked when a redo brings it back
         controls.update {
-            val selected = it.selectedLayer
             val checked = it.checked.filterTo(mutableSetOf()) { id -> history.document.layer(id) != null }
-            val kept = if (checked.size == it.checked.size) it else it.copy(checked = checked)
-            if (selected != null && history.document.layer(selected) == null) kept.copy(selectedLayer = null, adjustOpen = false) else kept
+            if (checked.size == it.checked.size) it else it.copy(checked = checked)
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
@@ -1008,7 +996,8 @@ class EditorViewModel(
         val brush = controls.brush ?: settings.defaultBrush
         val sheet = controls.sheet
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
-        val painting = (document.paintTarget(controls.paintingLayer, newLayerStyle, controls.ruler.isOn) as? PaintTarget.Join)?.layer
+        val current = document.resolve(controls.current)
+        val pending = current as? CurrentLayer.Pending
         return EditorUiState.Ready(
             document = document,
             sourcePath = drafts.sourcePath,
@@ -1017,18 +1006,15 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
-            newLayer = if (painting == null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
-            selection = controls.selection(document),
+            currentLayer = (current as? CurrentLayer.Existing)?.let { document.layer(it.id)?.ref } ?: pendingRef(document),
+            draw = (document.paintTarget(current) as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available,
+            newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
+            selection = controls.selection(document, current),
             layersPanel =
                 LayersPanelState(
                     rows =
                         layers.asReversed().map {
-                            LayerRow(
-                                it,
-                                delete = it.lockable(),
-                                painting = it.id == painting?.id,
-                                open = it.openable(),
-                            )
+                            LayerRow(it, delete = it.lockable(), current = it.id == (current as? CurrentLayer.Existing)?.id)
                         },
                     checked = checked,
                     deleteChecked =
@@ -1037,6 +1023,7 @@ class EditorViewModel(
                             layers.any { it.id in checked && it.locked } -> unavailable(UnavailableReason.LayerLocked)
                             else -> Availability.Available
                         },
+                    pending = pending?.let { PendingRow(pendingRef(document), pendingRowIndex(layers, it.below)) },
                 ),
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
@@ -1075,8 +1062,16 @@ class EditorViewModel(
         brush: Brush,
     ): StyleSheetState? = if (sheet == EditorSheet.Style) StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize)) else null
 
-    private fun Controls.selection(document: Document): SelectionState {
-        val layer = selectedLayer?.let(document::layer)
+    private fun Controls.selection(
+        document: Document,
+        current: CurrentLayer,
+    ): SelectionState {
+        val layer =
+            (current as? CurrentLayer.Existing)?.takeIf { tool == EditorTool.Pointer && crop == null }?.let {
+                document.layer(
+                    it.id,
+                )
+            }
         val lockable = layer?.lockable() ?: Availability.Available
         val adjust = adjustOpen && layer != null
 
@@ -1143,9 +1138,8 @@ class EditorViewModel(
         val snapToLayers: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
         val squareForms: Set<SelectionShape> = emptySet(),
-        val selectedLayer: LayerId? = null,
-        /** The layer the brush last drew into. [paintTarget] decides whether the next stroke still joins it. */
-        val paintingLayer: LayerId? = null,
+        /** Read through [Document.resolve], since an undo may have taken the layer away. */
+        val current: CurrentLayer = CurrentLayer.Pending(),
         val adjustOpen: Boolean = false,
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
         val checked: Set<LayerId> = emptySet(),
@@ -1202,15 +1196,14 @@ private fun LayerShape.isKeepable(): Boolean =
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 
-/** A brush stroke layer opens unless hidden or locked. A region or a bar is selected, which nothing refuses. */
-private fun Layer.openable(): Availability {
-    val stroke = shape as? LayerShape.Stroke
-    return when {
-        stroke == null || stroke.ruler -> Availability.Available
-        hidden -> unavailable(UnavailableReason.LayerHidden)
-        else -> lockable()
-    }
-}
+/** The name a new empty layer shows, which is the one the stroke layer it becomes takes. */
+private fun pendingRef(document: Document): LayerRef = LayerRef(LayerKind.Stroke, document.nextStrokeNumber, null)
+
+/** Where the empty layer's row goes in the top-first panel: just above [below], or first. */
+private fun pendingRowIndex(
+    layers: List<Layer>,
+    below: LayerId?,
+): Int = below?.let { id -> layers.size - 1 - layers.indexOfFirst { it.id == id } } ?: 0
 
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 

@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -174,8 +175,8 @@ data class LayerActions(
     val onOpacityRelease: (LayerId) -> Unit = {},
     val onRenameClick: (LayerId) -> Unit = {},
     val onCheck: (LayerId) -> Unit = {},
-    /** A tap on a row outside checking, which opens a stroke layer or selects a region or a bar. */
-    val onOpen: (LayerId) -> Unit = {},
+    /** A tap on a row outside checking, which makes the layer current. */
+    val onSelect: (LayerId) -> Unit = {},
     /** [index] counts from the bottom layer. */
     val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
     val onCheckedDeleteClick: () -> Unit = {},
@@ -533,11 +534,18 @@ private fun ReadyCanvas(
     val tool =
         when {
             state.pickingColour -> CanvasTool.Eyedropper
+
             matching -> CanvasTool.MatchAngle
+
             state.crop != null -> CanvasTool.None
-            state.tool == EditorTool.Brush -> CanvasTool.Brush
+
+            // A brush stroke the current layer would refuse is never drawn, and the options row says why
+            state.tool == EditorTool.Brush -> if (state.ruler.isOn || state.draw.isAvailable) CanvasTool.Brush else CanvasTool.View
+
             state.tool == EditorTool.Select -> CanvasTool.Select
+
             state.tool == EditorTool.Pointer -> CanvasTool.Pointer
+
             else -> CanvasTool.View
         }
     LaunchedEffect(state.tool, state.selection.shape) {
@@ -586,7 +594,7 @@ private fun ReadyCanvas(
             ?.takeIf { it > 0f } ?: brushWidth
     val dragged = images.draggedLayer(document, state.selection.layer?.id)
     val paints = rememberBrushPaints(state, images, effectWidth, pixels, mark, screenScale, dragged)
-    val layerPaint = rememberLayerPaint(images, dragged, document, editState, pixels)
+    val layerPaints = rememberLayerPaints(images, dragged, document, editState, pixels)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val edits =
@@ -638,7 +646,7 @@ private fun ReadyCanvas(
             selection = state.selection,
             editState = editState,
             images = images,
-            layerPaint = layerPaint,
+            layerPaints = layerPaints,
             areaPaint = paints.live,
             sourceToScreen = sourceToScreen,
             outputToScreen = viewState.outputToScreenMatrix(fit),
@@ -1089,10 +1097,16 @@ private fun ReadyChrome(
 
                     else -> {
                         BrushOptionsRow(
-                            snapToLayers = state.snapToLayers,
-                            onSnapToLayersClick = actions.onSnapToLayersClick,
+                            currentLayer = state.currentLayer,
+                            draw = if (ruler.isOn) Availability.Available else state.draw,
                             newLayer = state.newLayer,
-                            onNewLayerClick = actions.onNewLayerClick,
+                            actions =
+                                BrushOptionsActions(
+                                    onLayersClick = actions.onLayersClick,
+                                    onNewLayerClick = actions.onNewLayerClick,
+                                    onSnapToLayersClick = actions.onSnapToLayersClick,
+                                ),
+                            snapToLayers = state.snapToLayers.takeIf { ruler.isOn },
                             end = rulerButton,
                         )
                     }

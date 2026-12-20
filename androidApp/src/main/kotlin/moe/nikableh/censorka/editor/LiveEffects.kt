@@ -138,13 +138,13 @@ internal fun EditorImages?.draggedLayer(
  * kind lands, the stand-in shows.
  */
 @Composable
-internal fun rememberLayerPaint(
+internal fun rememberLayerPaints(
     images: EditorImages?,
     layer: Layer?,
     document: Document,
     editState: CanvasEditState,
     pixels: EditorPixels,
-): LivePaint? {
+): Map<RedactionStyle, LivePaint> {
     val stand = CensorkaTheme.colors.overlay.inkSoft
     // A resize changes the reference size of a region on every frame, so only a new quarter octave recomposes
     val reference by remember(layer) {
@@ -153,17 +153,28 @@ internal fun rememberLayerPaint(
             shape?.let { quarterOctave(RedactionStrength.referenceSize(it)) }
         }
     }
-    val style = layer?.shape?.styles?.first()
-    val wanted = style?.let { reference?.let { size -> effectInput(images?.withoutLayer, it, size, document) } }
+    val styles = layer?.shape?.styles.orEmpty()
+    // The editor keeps one effect of the whole preview, so a second blur or pixelate style shows the stand-in
+    val effect = styles.firstOrNull { it.drawsAnEffect }
+    val wanted = effect?.let { reference?.let { size -> effectInput(images?.withoutLayer, it, size, document) } }
     val whole =
         rememberWholeEffect(rememberEffectRequest(wanted), pixels)?.takeIf {
-            it.frame == wanted?.frame && it.pixelated == style is RedactionStyle.Pixelate
+            it.frame == wanted?.frame && it.pixelated == effect is RedactionStyle.Pixelate
         }
-    return when (style) {
-        null -> null
-        is RedactionStyle.Solid -> LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
-        is RedactionStyle.Blur, is RedactionStyle.Pixelate -> LivePaint.Fixed(whole?.paint() ?: StrokePaint.Pending(stand))
-        RedactionStyle.SmartFill -> LivePaint.SmartFill(images?.original, stand)
+    return styles.associateWith { style ->
+        when (style) {
+            is RedactionStyle.Solid -> {
+                LivePaint.Fixed(StrokePaint.Solid(Color(OPAQUE or style.rgb)))
+            }
+
+            is RedactionStyle.Blur, is RedactionStyle.Pixelate -> {
+                LivePaint.Fixed(whole?.takeIf { style == effect }?.paint() ?: StrokePaint.Pending(stand))
+            }
+
+            RedactionStyle.SmartFill -> {
+                LivePaint.SmartFill(images?.original, stand)
+            }
+        }
     }
 }
 

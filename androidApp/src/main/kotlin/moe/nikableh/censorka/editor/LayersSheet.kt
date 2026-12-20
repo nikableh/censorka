@@ -71,6 +71,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.styles
@@ -91,11 +92,11 @@ import moe.nikableh.censorka.ui.text
 import kotlin.math.abs
 
 /**
- * Frame 11: every layer top first, then the original image. A row tap opens a brush stroke layer for the brush, marked
- * Painting, or selects a region or a bar. A long press, or Select in frame 20's menu, checks the row for Delete, and
- * while any row is checked a tap checks or unchecks. The handle drags a row to a new place and More opens the menu.
- * New layer in the header closes the open layer. [snackbar] shows in the sheet, so a message shows while the sheet
- * stays open.
+ * Frame 11: every layer top first, then the original image. A row tap makes the layer current, and the current row
+ * has a ring. A long press, or Select in frame 20's menu, checks the row for Delete, and while any row is checked a
+ * tap checks or unchecks. The handle drags a row to a new place and More opens the menu. New layer in the header adds
+ * an empty layer above the current one, which shows as a row of its own until a stroke goes into it. [snackbar] shows
+ * in the sheet, so a message shows while the sheet stays open.
  */
 @Composable
 fun LayersSheet(
@@ -122,7 +123,9 @@ fun LayersSheet(
         val checking = panel.checked.isNotEmpty()
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
             val rowHeights = rows.map { heights[it.layer.id]?.toFloat() ?: fallbackHeight }
+            val pending = panel.pending
             rows.forEachIndexed { index, row ->
+                if (pending?.index == index) PendingLayerRow(pending.ref)
                 val from = dragging
                 val target = from?.let { reorderTarget(it, dragOffset, rowHeights, gap) }
                 // Rows between the dragged one and its target make room for it
@@ -163,6 +166,7 @@ fun LayersSheet(
                             .graphicsLayer { translationY = if (index == dragging) dragOffset else shift },
                 )
             }
+            if (pending != null && pending.index >= rows.size) PendingLayerRow(pending.ref)
             OriginalImageRow(document, original)
         }
         // Shown with nothing checked too, so checking the first row moves no rows
@@ -214,22 +218,49 @@ private fun LayersHeader(
     )
 }
 
-/** The tag beside the open layer's name, in the badge's size and colours. */
+/** The ring on the current layer's row, in the primary colour. */
 @Composable
-private fun PaintingTag() {
-    Box(
+private fun Modifier.currentRing(): Modifier = border(Strokes.regular, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large)
+
+/**
+ * The current layer while it is a new empty one, named as the stroke layer it becomes. It is no document layer yet, so
+ * it has nothing to hide, lock, move or delete.
+ */
+@Composable
+private fun PendingLayerRow(ref: LayerRef) {
+    Row(
         modifier =
             Modifier
-                .defaultMinSize(minHeight = ComponentSizes.badgeMin)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                .padding(horizontal = Spacing.s6),
-        contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .heightIn(min = Sizes.row)
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .currentRing()
+                .semantics { selected = true }
+                .padding(start = Spacing.s8, end = Spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.layer_painting),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
+        Box(
+            Modifier
+                .size(ComponentSizes.sheetRowThumbnail)
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .border(Strokes.hairline, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
         )
+        Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
+            Text(
+                text = ref.displayName(),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.layer_empty),
+                style = CensorkaTheme.extras.bodyCompact,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -253,9 +284,8 @@ private fun LayerPanelRow(
     val muted = CensorkaTheme.colors.onSurfaceMuted
     val iconTint = if (layer.hidden) muted else content
     val trailingTint = if (checked) content else MaterialTheme.colorScheme.onSurfaceVariant
-    val reason = (row.open as? Availability.Unavailable)?.reason?.text()?.takeUnless { checking }
     val select = stringResource(R.string.layer_select)
-    ReasonTooltip(reason, modifier) { showReason ->
+    Box(modifier) {
         Row(
             modifier =
                 Modifier
@@ -264,49 +294,25 @@ private fun LayerPanelRow(
                     .clip(MaterialTheme.shapes.large)
                     .background(
                         if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ).then(
-                        if (row.painting) {
-                            Modifier.border(
-                                Strokes.regular,
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.shapes.large,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ).combinedClickable(
+                    ).then(if (row.current) Modifier.currentRing() else Modifier)
+                    .combinedClickable(
                         role = if (checking) Role.Checkbox else Role.Button,
                         onLongClickLabel = select,
                         onLongClick = { actions.onCheck(layer.id) },
-                        onClick = {
-                            when {
-                                checking -> actions.onCheck(layer.id)
-                                reason != null -> showReason()
-                                else -> actions.onOpen(layer.id)
-                            }
-                        },
-                    ).semantics {
-                        if (checking) selected = checked
-                        if (reason != null) stateDescription = reason
-                    }.padding(start = Spacing.s8, end = Spacing.s2),
+                        onClick = { if (checking) actions.onCheck(layer.id) else actions.onSelect(layer.id) },
+                    ).semantics { selected = if (checking) checked else row.current }
+                    .padding(start = Spacing.s8, end = Spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LayerThumbnail(layer, document, original, checked)
             Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
-                // The tag wraps under the name in a narrow row rather than cutting the name short
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (layer.hidden) muted else content,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (row.painting) PaintingTag()
-                }
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (layer.hidden) muted else content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     text = layer.rowDetail(),
                     style = CensorkaTheme.extras.bodyCompact,
@@ -444,7 +450,7 @@ private fun LayerThumbnail(
         } else {
             BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outline)
         }
-    val ink = layer.thumbnailColour()
+    val soft = CensorkaTheme.colors.overlay.inkSoft
     val box = layer.shape.shownBounds(document.imageSize, document.transform)
     Canvas(
         modifier =
@@ -472,7 +478,8 @@ private fun LayerThumbnail(
                 val output = sourceToOutput(Point(x, y), document.imageSize, document.transform)
                 outputToThumbnail.map(Offset(output.x, output.y))
             }
-        val colour = ink.copy(alpha = ink.alpha * alpha)
+
+        fun inkOf(style: RedactionStyle): Color = style.thumbnailColour(soft).let { it.copy(alpha = it.alpha * alpha) }
         when (val s = layer.shape) {
             is LayerShape.Stroke -> {
                 for (stroke in s.paths) {
@@ -482,12 +489,12 @@ private fun LayerThumbnail(
                             stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
                         }
                     path.transform(sourceToThumbnail)
-                    drawPath(path, colour, style = Stroke(stroke.width * scale))
+                    drawPath(path, inkOf(stroke.style), style = Stroke(stroke.width * scale))
                 }
             }
 
             is LayerShape.Region -> {
-                drawPath(regionPath(s.parts).also { it.transform(sourceToThumbnail) }, colour)
+                drawPath(regionPath(s.parts).also { it.transform(sourceToThumbnail) }, inkOf(s.style))
             }
         }
     }
@@ -508,12 +515,7 @@ private fun affine(map: (Float, Float) -> Offset): Matrix {
     }
 }
 
-@Composable
-private fun Layer.thumbnailColour(): Color =
-    when (val style = shape.styles.first()) {
-        is RedactionStyle.Solid -> Color(OPAQUE or style.rgb)
-        else -> CensorkaTheme.colors.overlay.inkSoft
-    }
+private fun RedactionStyle.thumbnailColour(soft: Color): Color = if (this is RedactionStyle.Solid) Color(OPAQUE or rgb) else soft
 
 @Composable
 private fun OriginalImageRow(

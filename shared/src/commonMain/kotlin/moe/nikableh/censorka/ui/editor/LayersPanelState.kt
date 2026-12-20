@@ -3,6 +3,7 @@ package moe.nikableh.censorka.ui.editor
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerRef
 
 /**
  * The layers panel, frames 11 and 20. Filled whenever the editor is ready, because wide layouts keep the panel
@@ -13,17 +14,20 @@ data class LayersPanelState(
     val rows: List<LayerRow>,
     val checked: Set<LayerId> = emptySet(),
     val deleteChecked: Availability,
+    /** The current layer while it is a new empty one, which is no document layer and so not in [rows]. */
+    val pending: PendingRow? = null,
 )
 
 /** One row, with what its row menu may refuse. Hide, lock, rename, reorder and preview opacity are never refused. */
 data class LayerRow(
     val layer: Layer,
     val delete: Availability,
-    /** The brush's open layer, which the next brush stroke joins. */
-    val painting: Boolean = false,
-    /**
-     * A tap on the row: a brush stroke layer opens for the brush, refused while hidden or locked, and a region or a bar
-     * is selected for the pointer.
-     */
-    val open: Availability = Availability.Available,
+    /** The current layer, which brush strokes go into and new shapes go above. A tap on any row makes it current. */
+    val current: Boolean = false,
+)
+
+/** The empty current layer's row. It goes before `rows[index]`, or after the last row for an index past them. */
+data class PendingRow(
+    val ref: LayerRef,
+    val index: Int,
 )

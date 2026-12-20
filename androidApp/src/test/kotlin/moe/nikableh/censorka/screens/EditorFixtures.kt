@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
@@ -20,11 +21,13 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.PaintTarget
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -55,6 +58,7 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.LayersPanelState
+import moe.nikableh.censorka.ui.editor.PendingRow
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
@@ -267,12 +271,17 @@ object EditorFixtures {
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
         selection: SelectionState = SelectionState(),
-        paintingLayer: LayerId? = null,
-        layersPanel: LayersPanelState = layersPanel(history.document, paintingLayer = paintingLayer),
+        currentLayer: LayerId? = selection.layer?.id,
+        layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
         crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
-        newLayer = if (paintingLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
+        currentLayer = currentLayer?.let { history.document.layer(it)?.ref } ?: pendingRef(history.document),
+        draw =
+            current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
+                if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available
+            },
+        newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
         brush = brush,
         newLayerStyle = newLayerStyle,
@@ -290,19 +299,27 @@ object EditorFixtures {
         crop = crop,
     )
 
-    /** Frame 11's panel: rows top first, a locked row refusing delete, as the ViewModel builds it. */
+    private fun current(id: LayerId?): CurrentLayer = id?.let { CurrentLayer.Existing(it) } ?: CurrentLayer.Pending()
+
+    private fun pendingRef(document: Document) = LayerRef(LayerKind.Stroke, document.nextStrokeNumber, null)
+
+    /**
+     * Frame 11's panel: rows top first, a locked row refusing delete, as the ViewModel builds it. With no [currentLayer],
+     * the current layer is a new empty one on top.
+     */
     fun layersPanel(
         document: Document,
         checked: Set<LayerId> = emptySet(),
-        paintingLayer: LayerId? = null,
+        currentLayer: LayerId? = null,
     ) = LayersPanelState(
         rows =
             document.layers.reversed().map { layer ->
                 val edit = if (layer.locked) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
-                LayerRow(layer, delete = edit, painting = layer.id == paintingLayer)
+                LayerRow(layer, delete = edit, current = layer.id == currentLayer)
             },
         checked = checked,
         deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
+        pending = if (currentLayer == null) PendingRow(pendingRef(document), 0) else null,
     )
 
     /** Frames 10 and 19: the layer [id] selected on the image. */

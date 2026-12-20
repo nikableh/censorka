@@ -123,7 +123,7 @@ class EditorLayersTest {
     }
 
     @Test
-    fun aTapSelectsTheTopmostVisibleLayerAndAMissClears() =
+    fun aTapSelectsTheTopmostVisibleLayerAndAMissKeepsIt() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
@@ -137,7 +137,7 @@ class EditorLayersTest {
 
             editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
             advanceUntilIdle()
-            assertNull(editor.selected())
+            assertEquals(two, editor.selected()?.id)
         }
 
     @Test
@@ -199,13 +199,23 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aLayerPickedInTheSheetPicksThePointer() =
+    fun aLayerPickedInTheSheetKeepsTheTool() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onToolSelected(EditorTool.Brush)
             editor.viewModel.onLayerSelected(two)
             advanceUntilIdle()
-            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(EditorTool.Brush, editor.ready().tool)
+            assertNull(editor.selected())
+            assertTrue(
+                editor
+                    .ready()
+                    .layersPanel.rows
+                    .single { it.layer.id == two }
+                    .current,
+            )
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
             assertEquals(two, editor.selected()?.id)
         }
 
@@ -364,7 +374,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun duplicateSelectsTheCopyWhenTheLayerWasSelected() =
+    fun aCopyIsCurrent() =
         runTest(dispatcher) {
             val editor = editor()
             select(editor, three)
@@ -382,7 +392,7 @@ class EditorLayersTest {
 
             editor.viewModel.onLayerDuplicateClicked(one)
             advanceUntilIdle()
-            assertEquals(copy.id, editor.selected()?.id)
+            assertEquals(LayerId(5), editor.selected()?.id)
         }
 
     @Test
@@ -612,7 +622,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun undoingASelectedLayerAwayClearsTheSelection() =
+    fun aLayerAnUndoTookAwayIsCurrentAgainAfterTheRedo() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onLayerDuplicateClicked(three)
@@ -624,7 +634,7 @@ class EditorLayersTest {
             assertNull(editor.selected())
             editor.viewModel.onRedoClicked()
             advanceUntilIdle()
-            assertNull(editor.selected())
+            assertEquals(LayerId(4), editor.selected()?.id)
         }
 
     @Test

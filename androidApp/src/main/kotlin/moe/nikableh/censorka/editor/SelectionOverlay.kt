@@ -19,8 +19,10 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.styleRuns
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -31,7 +33,7 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 
 /**
  * The area Select draws, frame 8, and the selected layer of frame 10, drawn over the canvas. The area fills with
- * [areaPaint] as a stroke in progress does. A layer being dragged draws in [layerPaint] over [images]'s render
+ * [areaPaint] as a stroke in progress does. A layer being dragged draws each style in its paint from [layerPaints] over [images]'s render
  * without it. Both stay drawn after lift until the preview shows the change.
  */
 @Composable
@@ -40,7 +42,7 @@ fun EditOverlay(
     selection: SelectionState,
     editState: CanvasEditState,
     images: EditorImages?,
-    layerPaint: LivePaint?,
+    layerPaints: Map<RedactionStyle, LivePaint>,
     areaPaint: LivePaint,
     sourceToScreen: Matrix,
     outputToScreen: Matrix,
@@ -78,9 +80,12 @@ fun EditOverlay(
         if (live != null && without != null && layer != null) {
             drawOutputImage(without, outputSize, outputToScreen, if (screenScale < 1f) FilterQuality.Medium else FilterQuality.Low)
             if (!layer.hidden) {
-                val paint =
-                    layerPaint?.resolve(live.shape.samplePoints(), document.imageSize, document.transform) ?: StrokePaint.Pending(stand)
-                drawLiveLayer(live.shape, paint, layer.previewOpacity, sourceToScreen, outputSize, outputToScreen)
+                for ((style, part) in live.shape.styleRuns()) {
+                    val paint =
+                        layerPaints[style]?.resolve(part.samplePoints(), document.imageSize, document.transform)
+                            ?: StrokePaint.Pending(stand)
+                    drawLiveLayer(part, paint, layer.previewOpacity, sourceToScreen, outputSize, outputToScreen)
+                }
             }
         }
 

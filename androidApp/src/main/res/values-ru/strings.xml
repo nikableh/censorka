@@ -132,7 +132,7 @@
     <string name="reason_outline_too_tight">Контур слишком узкий для такого сдвига</string>
     <string name="reason_layer_has_no_area">У слоя нет площади</string>
     <string name="reason_layer_out_of_range">Слой выйдет за допустимые пределы</string>
-    <string name="reason_layer_is_not_a_stroke">Ширина есть только у штрихов</string>
+    <string name="reason_layer_is_not_a_stroke">Кисть не рисует на фигурах</string>
     <string name="reason_stroke_has_no_direction">У штриха нет направления</string>
     <string name="reason_no_layers_checked">Сначала отметьте слой</string>
     <string name="reason_layer_locked">Слой закреплён</string>
@@ -226,7 +226,7 @@
     <string name="layer_hidden">Скрыт</string>
     <string name="editor_new_layer">Новый слой</string>
     <string name="reason_layer_still_empty">Этот слой ещё пуст</string>
-    <string name="layer_painting">Рисование</string>
+    <string name="layer_empty">Пустой</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>
         <item quantity="few">%1$d штриха</item>

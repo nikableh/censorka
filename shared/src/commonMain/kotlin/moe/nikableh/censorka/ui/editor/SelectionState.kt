@@ -7,24 +7,25 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Rect
 
 /**
- * What the Select tool draws next, frame 8, and the layer selected on the image, frames 10 and 19. Select draws areas
- * that become region layers on lift, and only Pointer selects a layer.
+ * What the Select tool draws next, frame 8, and the current layer while Pointer edits it, frames 10 and 19. Select
+ * draws areas that become region layers on lift.
  */
 data class SelectionState(
     /** The shape the next drag draws. */
     val shape: SelectionShape = SelectionShape.Rectangle,
     /** The shapes switched to their second form, Square for Rectangle and Circle for Ellipse. Each keeps its own. */
     val squareForms: Set<SelectionShape> = emptySet(),
+    /** The current layer while Pointer is picked and crop is closed. */
     val layer: LayerSelection? = null,
 ) {
     /** The next drag draws a square or a circle. */
     val drawsSquare: Boolean get() = shape in squareForms
 }
 
-/** One layer selected by a tap with Pointer or from its row. */
+/** The current layer as Pointer edits it. */
 data class LayerSelection(
     val id: LayerId,
-    /** Move, resize, nudge and Change style. */
+    /** Move, resize and nudge. */
     val edit: Availability,
     val delete: Availability,
     val grow: Availability,

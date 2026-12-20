@@ -245,7 +245,7 @@ class SelectionGestureTest {
         val document = history.document
         val edits = mutableListOf<String>()
         val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
-        show(EditorFixtures.ready(history, tool = tool, selection = selection)) { _, _ ->
+        show(EditorFixtures.ready(history, tool = tool, selection = selection, currentLayer = null)) { _, _ ->
             EditorActions(
                 onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =

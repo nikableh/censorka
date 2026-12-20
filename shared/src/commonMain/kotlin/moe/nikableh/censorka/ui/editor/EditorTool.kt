@@ -9,7 +9,7 @@ enum class EditorTool {
     Brush,
     Select,
 
-    /** Selects and edits existing layers, the only tool that does. A selected layer always means this tool is picked. */
+    /** Moves and resizes the current layer, and a tap on a layer makes it current. The only tool that edits layers. */
     Pointer,
 
     /** A second tap on the picked tool put it down. */

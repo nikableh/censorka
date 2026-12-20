@@ -431,13 +431,28 @@ class ScreenshotTest(
         }
 
     @Test
+    fun editorBrushOnAShapeLayer() =
+        shoot("editor_brush_shape_layer", {
+            val history = EditorFixtures.fourLayers
+            EditorContent(
+                EditorFixtures.ready(
+                    history,
+                    currentLayer =
+                        history.document.layers
+                            .last()
+                            .id,
+                ),
+            )
+        })
+
+    @Test
     fun editorPaintingLayers() =
         shoot("editor_painting_layers", {
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.paintedHistory,
                     sheet = EditorSheet.Layers,
-                    paintingLayer = EditorFixtures.paintedLayer,
+                    currentLayer = EditorFixtures.paintedLayer,
                 ),
             )
         })

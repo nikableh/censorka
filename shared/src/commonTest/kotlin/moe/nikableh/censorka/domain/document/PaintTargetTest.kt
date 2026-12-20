@@ -1,76 +1,76 @@
 package moe.nikableh.censorka.domain.document
 
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 class PaintTargetTest {
     private val path = listOf(Point(10f, 10f), Point(200f, 10f))
     private val style = RedactionStyle.Solid()
     private val opened = Document(ImageSize(400, 300)).addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round).withStyle(style))
     private val document = opened.first
-    private val open = opened.second.id
-
-    private fun Document.target(
-        style: RedactionStyle = this@PaintTargetTest.style,
-        ruler: Boolean = false,
-        layer: LayerId? = open,
-    ) = paintTarget(layer, style, ruler)
+    private val stroke = opened.second.id
+    private val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
 
     @Test
-    fun theOpenStrokeTakesTheNextStroke() {
-        assertEquals(PaintTarget.Join(document.layers.single()), document.target())
+    fun aStrokeLayerTakesTheStrokeWhateverStylesItsPathsHave() {
+        val mixed = document.addPath(stroke, StrokePath(path, 12f, EndCaps.Flat, RedactionStyle.Blur(0.5f)))
+        assertEquals(PaintTarget.Join(mixed.layer(stroke)!!), mixed.paintTarget(CurrentLayer.Existing(stroke)))
     }
 
     @Test
-    fun nothingOpenStartsTheNextNumber() {
-        assertEquals(PaintTarget.Start(2), document.target(layer = null))
+    fun anEmptyLayerStartsOneAboveItsPlace() {
+        assertEquals(PaintTarget.Start(stroke), document.paintTarget(CurrentLayer.Pending(below = stroke)))
+        assertEquals(PaintTarget.Start(null), document.paintTarget(CurrentLayer.Pending()))
     }
 
     @Test
-    fun aStyleChangeStartsANewLayer() {
-        assertIs<PaintTarget.Start>(document.target(style = RedactionStyle.Blur(0.5f)))
+    fun aRegionOrABarIsRefused() {
+        val (withRegion, regionLayer) = document.addLayer(region)
+        val (withBar, bar) = withRegion.addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round, ruler = true))
+        val refused = PaintTarget.Refused(UnavailableReason.LayerIsNotAStroke)
+        assertEquals(refused, withBar.paintTarget(CurrentLayer.Existing(regionLayer.id)))
+        assertEquals(refused, withBar.paintTarget(CurrentLayer.Existing(bar.id)))
     }
 
     @Test
-    fun theRulerAlwaysStartsItsOwnLayer() {
-        assertIs<PaintTarget.Start>(document.target(ruler = true))
+    fun aHiddenOrLockedLayerIsRefusedWithItsReason() {
+        val current = CurrentLayer.Existing(stroke)
+        assertEquals(
+            PaintTarget.Refused(UnavailableReason.LayerHidden),
+            document.updateLayer(stroke) { it.copy(hidden = true) }.paintTarget(current),
+        )
+        assertEquals(
+            PaintTarget.Refused(UnavailableReason.LayerLocked),
+            document.updateLayer(stroke) { it.copy(locked = true) }.paintTarget(current),
+        )
     }
 
     @Test
-    fun aHiddenLockedOrDeletedLayerTakesNoStroke() {
-        assertIs<PaintTarget.Start>(document.updateLayer(open) { it.copy(hidden = true) }.target())
-        assertIs<PaintTarget.Start>(document.updateLayer(open) { it.copy(locked = true) }.target())
-        assertIs<PaintTarget.Start>(document.removeLayers(setOf(open)).target())
+    fun aLayerTheDocumentLostIsAnEmptyLayerOnTop() {
+        val gone = document.removeLayers(setOf(stroke))
+        assertEquals(CurrentLayer.Pending(), gone.resolve(CurrentLayer.Existing(stroke)))
+        assertEquals(CurrentLayer.Pending(), gone.resolve(CurrentLayer.Pending(below = stroke)))
+        assertEquals(PaintTarget.Start(null), gone.paintTarget(CurrentLayer.Existing(stroke)))
+        assertEquals(CurrentLayer.Existing(stroke), document.resolve(CurrentLayer.Existing(stroke)))
     }
 
     @Test
-    fun layersAboveTheOpenLayerLeaveItOpen() {
-        val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(50f, 50f), 10f, 10f))))
-        val covered = document.addLayer(region.withStyle(style)).first
-        assertEquals(PaintTarget.Join(covered.layer(open)!!), covered.target())
-    }
-
-    @Test
-    fun aBarIsNeverJoined() {
-        val (withBar, bar) =
-            Document(
-                ImageSize(400, 300),
-            ).addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round, ruler = true).withStyle(style))
-        assertIs<PaintTarget.Start>(withBar.target(layer = bar.id))
+    fun newLayersGoAboveTheCurrentLayerOrWhereTheEmptyOneSits() {
+        assertEquals(stroke, document.anchor(CurrentLayer.Existing(stroke)))
+        assertEquals(stroke, document.anchor(CurrentLayer.Pending(below = stroke)))
+        assertEquals(null, document.anchor(CurrentLayer.Pending()))
+        assertEquals(null, document.removeLayers(setOf(stroke)).anchor(CurrentLayer.Existing(stroke)))
     }
 
     @Test
     fun addPathPutsThePathLastAndLeavesOtherLayers() {
-        val (both, region) =
-            document.addLayer(
-                LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(0f, 0f), 5f, 5f)))).withStyle(style),
-            )
+        val (both, regionLayer) = document.addLayer(region.withStyle(style))
         val next = StrokePath(listOf(Point(10f, 50f), Point(200f, 50f)), 12f, EndCaps.Flat)
-        val added = both.addPath(open, next).addPath(region.id, next)
-        assertEquals(listOf(StrokePath(path, 24f, EndCaps.Round), next), (added.layer(open)!!.shape as LayerShape.Stroke).paths)
-        assertEquals(region, added.layer(region.id))
+        val added = both.addPath(stroke, next).addPath(regionLayer.id, next)
+        assertEquals(listOf(StrokePath(path, 24f, EndCaps.Round), next), (added.layer(stroke)!!.shape as LayerShape.Stroke).paths)
+        assertEquals(regionLayer, added.layer(regionLayer.id))
     }
 }

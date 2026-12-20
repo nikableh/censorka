@@ -18,6 +18,8 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.LayerKind
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.theme.CensorkaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,10 +45,11 @@ class SnapMenuTest {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     BrushOptionsRow(
-                        snapToLayers = snapToLayers,
-                        onSnapToLayersClick = { snapToLayers = !snapToLayers },
+                        currentLayer = LayerRef(LayerKind.Stroke, 1, null),
+                        draw = Availability.Available,
                         newLayer = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
-                        onNewLayerClick = {},
+                        actions = BrushOptionsActions(onSnapToLayersClick = { snapToLayers = !snapToLayers }),
+                        snapToLayers = snapToLayers,
                         end = { RulerMenuButton(snapStep, RulerActions(onSnapStepSelect = { steps += it })) },
                     )
                 }

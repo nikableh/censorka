@@ -73,12 +73,23 @@ fun SelectionShape.text(square: Boolean = false): String =
         },
     )
 
-/** "Solid, black, 24 px" for a stroke, "Rectangle, solid" for a region with no colour, as frame 31 draws them. */
+/**
+ * "Solid, black, 24 px" for a stroke, "Solid, blur, 24 px" for strokes in several styles, "Rectangle, solid" for a
+ * region with no colour, as frame 31 draws them.
+ */
 @Composable
 fun Layer.detail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(shape.styles.first().text(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
-        is LayerShape.Region -> listOf(shape.firstShape.text(shape.firstSquare), shape.style.kind.text())
+        is LayerShape.Stroke -> {
+            listOf(
+                shape.styles.singleOrNull()?.text() ?: shape.kindsText(),
+                stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
+            )
+        }
+
+        is LayerShape.Region -> {
+            listOf(shape.firstShape.text(shape.firstSquare), shape.style.kind.text())
+        }
     }.joinToString(", ").capitalized()
 
 /**
@@ -113,18 +124,21 @@ fun Layer.rowDetail(): String =
         }
     }
 
-/** The style kind and a stroke's width, as frame 10's name pill shows them under the name. */
+/** Each style kind the strokes use once, in the order they were first drawn. */
+@Composable
+private fun LayerShape.Stroke.kindsText(): String =
+    styles
+        .map { it.kind }
+        .distinct()
+        .map { it.text() }
+        .joinToString(", ")
+
+/** The style kinds and a stroke's width, as frame 10's name pill shows them under the name. */
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
         is LayerShape.Stroke -> {
-            listOf(
-                shape.styles
-                    .first()
-                    .kind
-                    .text(),
-                stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
-            )
+            listOf(shape.kindsText(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
         }
 
         is LayerShape.Region -> {

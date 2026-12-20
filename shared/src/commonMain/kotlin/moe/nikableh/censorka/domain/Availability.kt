@@ -23,16 +23,18 @@ enum class UnavailableReason {
 
     /** A coordinate or size would stop being a finite float. */
     LayerOutOfRange,
+
+    /** A brush stroke into a region or a ruler bar. */
     LayerIsNotAStroke,
     StrokeHasNoDirection,
 
     /** Delete in the layers panel with no row checked. */
     NoLayersChecked,
 
-    /** Move, resize, restyle or delete on a locked layer. */
+    /** Move, resize, a brush stroke or delete on a locked layer. */
     LayerLocked,
 
-    /** Painting into a hidden layer from its row. */
+    /** A brush stroke into a hidden layer. */
     LayerHidden,
 
     /** The ruler angle field does not hold a whole number from 0 to 359. */
@@ -59,6 +61,6 @@ enum class UnavailableReason {
     /** Save copy, Share or Copy while another export of this image is still running. */
     ExportRunning,
 
-    /** New layer while the next brush stroke already starts a layer of its own. */
+    /** New layer while the current layer is a new empty one. */
     LayerStillEmpty,
 }

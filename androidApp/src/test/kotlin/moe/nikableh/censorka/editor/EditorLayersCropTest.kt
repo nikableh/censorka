@@ -34,6 +34,8 @@ import kotlinx.coroutines.cancel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.export.ExportCache
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
@@ -125,7 +127,7 @@ class EditorLayersCropTest {
     }
 
     @Test
-    fun aRowTapOpensABrushLayer() {
+    fun aRowTapMakesALayerCurrentAndKeepsTheTool() {
         show(EditorFixtures.paintedHistory)
         viewModel.onLayersClicked()
         compose.waitForIdle()
@@ -138,7 +140,7 @@ class EditorLayersCropTest {
         assertEquals(
             painted.id,
             ready.layersPanel.rows
-                .single { it.painting }
+                .single { it.current }
                 .layer.id,
         )
         assertEquals(EditorTool.Brush, ready.tool)
@@ -146,15 +148,20 @@ class EditorLayersCropTest {
     }
 
     @Test
-    fun aRowTapSelectsABar() {
+    fun aBarRowTapMakesTheBrushSayWhy() {
         show(EditorFixtures.fourLayers)
         viewModel.onLayersClicked()
         compose.waitForIdle()
         compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
         compose.waitForIdle()
-        assertEquals(EditorTool.Pointer, ready.tool)
-        assertEquals(1, ready.document.layer(ready.selection.layer!!.id)?.number)
-        assertTrue(ready.layersPanel.rows.none { it.painting })
+        assertEquals(EditorTool.Brush, ready.tool)
+        assertEquals(
+            1,
+            ready.layersPanel.rows
+                .single { it.current }
+                .layer.number,
+        )
+        assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), ready.draw)
     }
 
     @Test

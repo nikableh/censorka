@@ -82,7 +82,7 @@ class WideScreenshotTest(
     /** The panel beside the canvas marks the open layer while the brush row says where the next stroke goes. */
     @Test
     fun editorPainting() =
-        editor("editor_painting", EditorFixtures.ready(EditorFixtures.paintedHistory, paintingLayer = EditorFixtures.paintedLayer))
+        editor("editor_painting", EditorFixtures.ready(EditorFixtures.paintedHistory, currentLayer = EditorFixtures.paintedLayer))
 
     /** Zoomed and turned, so the zoom chip is near its widest beside the Original pill. */
     @Test

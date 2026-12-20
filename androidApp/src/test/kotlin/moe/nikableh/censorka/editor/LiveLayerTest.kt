@@ -120,7 +120,8 @@ class LiveLayerTest {
             }
         }
         compose.waitForIdle()
-        editState.layer = LiveLayer(layer.id, shape)
+        // The pointer drags the layer with the style it was drawn in
+        editState.layer = LiveLayer(layer.id, layer.shape)
         compose.waitForIdle()
     }
 

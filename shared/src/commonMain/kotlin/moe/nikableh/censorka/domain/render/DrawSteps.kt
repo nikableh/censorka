@@ -4,8 +4,8 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.styleRuns
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
 import kotlin.concurrent.Volatile
@@ -89,29 +89,8 @@ internal data class Paint(
     val previewOpacity: Float,
 )
 
-/**
- * A region is one paint. A stroke layer is one paint per run of strokes in one style, in drawing order, so a solid stroke
- * drawn after a blur one stays on top of it.
- */
-private fun Layer.paints(): List<Paint> =
-    when (val shape = shape) {
-        is LayerShape.Region -> {
-            listOf(Paint(id, shape, shape.style, previewOpacity))
-        }
-
-        is LayerShape.Stroke -> {
-            shape.styleRuns().flatMap { run -> Paint(id, shape.copy(paths = run), run.first().style, previewOpacity).byWidth() }
-        }
-    }
-
-private fun LayerShape.Stroke.styleRuns(): List<List<StrokePath>> {
-    val runs = mutableListOf<MutableList<StrokePath>>()
-    for (path in paths) {
-        val last = runs.lastOrNull()
-        if (last != null && last.last().style == path.style) last += path else runs += mutableListOf(path)
-    }
-    return runs
-}
+/** One paint per part of [styleRuns], and an effect run one per width. */
+private fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
 
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
