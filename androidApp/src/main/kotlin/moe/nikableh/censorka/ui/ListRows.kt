@@ -83,6 +83,7 @@ fun ListSection(
  * A grouped list row: 56 dp with one line, 72 dp with a second line.
  * [interactionModifier] carries the click or toggle, so the whole row is one target.
  * Export's rows round their group ends by [outerRadius] and lead with a heading in [titleStyle].
+ * [leading] is usually a [LeadingIcon].
  */
 @Composable
 fun ListRow(
@@ -93,8 +94,7 @@ fun ListRow(
     supporting: String? = null,
     supportingStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
-    @DrawableRes leadingIcon: Int? = null,
-    leadingTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    leading: (@Composable () -> Unit)? = null,
     minHeight: Dp = if (supporting == null) Sizes.row else Sizes.rowTwoLine,
     outerRadius: Dp = Radii.largeIncreased,
     trailing: @Composable RowScope.() -> Unit = {},
@@ -111,14 +111,7 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
     ) {
-        if (leadingIcon != null) {
-            Icon(
-                painter = painterResource(leadingIcon),
-                contentDescription = null,
-                tint = leadingTint,
-                modifier = Modifier.size(IconSizes.large),
-            )
-        }
+        leading?.invoke()
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -181,6 +174,20 @@ fun SwitchRow(
     ) {
         Switch(checked = checked, onCheckedChange = null)
     }
+}
+
+@Composable
+fun LeadingIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(IconSizes.large),
+    )
 }
 
 @Composable
