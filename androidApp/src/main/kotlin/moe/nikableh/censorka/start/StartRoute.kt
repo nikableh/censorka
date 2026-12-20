@@ -20,7 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
@@ -36,7 +36,7 @@ fun StartRoute(
     onAboutClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onOpenEditor: () -> Unit,
-    viewModel: StartViewModel = metroViewModel(),
+    viewModel: StartViewModel = assistedMetroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

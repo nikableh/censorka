@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import androidx.core.graphics.createBitmap
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -46,7 +47,7 @@ fun Bitmap.toOutputFrame(
     val scale = width / imageSize.width.toFloat()
     val output = outputSize(imageSize, transform)
     val target =
-        Bitmap.createBitmap(
+        createBitmap(
             max(1, (output.width * scale).roundToInt()),
             max(1, (output.height * scale).roundToInt()),
             Bitmap.Config.ARGB_8888,

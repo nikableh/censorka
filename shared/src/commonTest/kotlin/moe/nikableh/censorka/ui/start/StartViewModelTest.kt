@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.ui.start
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,9 @@ class StartViewModelTest {
         exits: FakeProcessExits = FakeProcessExits(),
         importer: FakeSourceImporter = FakeSourceImporter(),
         autosaver: Autosaver = Autosaver(drafts, backgroundScope),
-    ): StartViewModel = StartViewModel(drafts, ImageOpener(importer, decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ): StartViewModel =
+        StartViewModel(savedState, drafts, ImageOpener(importer, decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
 
     private fun oneStroke(): History {
         val start = History.start(Document(ImageSize(10, 10)))
@@ -218,6 +221,27 @@ class StartViewModelTest {
                     ?.layers
                     ?.size,
             )
+        }
+
+    @Test
+    fun aWaitingShareComesBackWithTheSavedStateAndDoesNotOpenOnItsOwn() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            val savedState = SavedStateHandle()
+            val first = startViewModel(drafts, savedState = savedState)
+            backgroundScope.launch { first.uiState.collect {} }
+            first.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            val importer = FakeSourceImporter()
+            val restored = startViewModel(drafts, importer = importer, savedState = savedState)
+            backgroundScope.launch { restored.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertEquals(SharedImageCard(replacesDraft = true), restored.uiState.value.sharedImageCard)
+            assertFalse(restored.uiState.value.openEditor)
+            assertTrue(importer.opened.isEmpty())
         }
 
     @Test

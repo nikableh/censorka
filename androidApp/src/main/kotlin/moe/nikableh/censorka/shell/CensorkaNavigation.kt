@@ -41,10 +41,15 @@ fun CensorkaNavigation(
     val backStack = rememberNavBackStack(StartKey)
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     var editorRequest by rememberSaveable { mutableStateOf<EditorRequest?>(null) }
-    // One request per share, so an editor that stays after a failed delete is not closed again on its next return
+    // One request per share, so an editor that stays after a failed delete is not closed again on its next return or
+    // after the activity is recreated
     var editorLeave by rememberSaveable { mutableStateOf(false) }
+    var leaveAskedFor by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(sharedImage) {
-        if (sharedImage != null) {
+        // Cleared once Start takes the share, so the same file shared again later asks again
+        if (sharedImage == null) leaveAskedFor = null
+        if (sharedImage != null && sharedImage != leaveAskedFor) {
+            leaveAskedFor = sharedImage
             while (backStack.size > 1 && backStack.last() !is EditorKey) backStack.removeAt(backStack.lastIndex)
             editorLeave = backStack.last() is EditorKey
         }

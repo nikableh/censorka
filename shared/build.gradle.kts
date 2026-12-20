@@ -12,6 +12,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.androidx.lifecycle.viewmodel)
+            api(libs.androidx.lifecycle.viewmodel.savedstate)
             api(libs.metrox.viewmodel)
             api(libs.kotlinx.coroutines.core)
             implementation(libs.androidx.datastore.core)

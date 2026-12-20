@@ -1,8 +1,10 @@
 package moe.nikableh.censorka.ui.start
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,8 +33,9 @@ import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Inject
+@AssistedInject
 class StartViewModel(
+    @Assisted savedState: SavedStateHandle,
     private val drafts: DraftRepository,
     private val opener: ImageOpener,
     private val autosaver: Autosaver,
@@ -45,8 +48,8 @@ class StartViewModel(
     private val opening = MutableStateFlow(Opening.Idle)
     private val crashShare = MutableStateFlow<String?>(null)
 
-    // Lives as long as this ViewModel, so a rotation keeps it and a killed process loses it
-    private val pendingShare = MutableStateFlow<String?>(null)
+    // Saved state comes back with the task, as the share's read grant does, so a restore from Recents shows the card again
+    private val pendingShare = savedState.getMutableStateFlow<String?>(PENDING_SHARE, null)
     private var startChecked = false
 
     val uiState: StateFlow<StartUiState> =
@@ -193,6 +196,10 @@ class StartViewModel(
     }
 
     private enum class Opening { Idle, Running, Done }
+
+    private companion object {
+        const val PENDING_SHARE = "pendingShare"
+    }
 
     private fun OpenFailure.toMessageKey(): MessageKey =
         when (this) {
