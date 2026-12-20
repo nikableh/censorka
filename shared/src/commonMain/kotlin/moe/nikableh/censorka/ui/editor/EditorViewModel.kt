@@ -296,6 +296,13 @@ class EditorViewModel(
         controls.update { it.copy(snapToLayers = !shown) }
     }
 
+    // The loupe applies to every image, so Settings keep it at once. A failed write still turns it for this editor
+    fun onLoupeToggled() {
+        val loupe = !((uiState.value as? EditorUiState.Ready)?.loupe ?: return)
+        controls.update { it.copy(loupe = loupe) }
+        writeSettings { it.copy(loupe = loupe) }
+    }
+
     // Brush, frame 4, in the Redaction style sheet. Settings get the brush when that sheet closes, or at once for a
     // change made outside it.
 
@@ -1390,7 +1397,7 @@ class EditorViewModel(
             openExport = controls.openExport,
             // An undo or delete before the app moved the view leaves nothing to move to
             locateLayer = controls.locateLayer?.takeIf { document.layer(it) != null },
-            loupe = settings.loupe,
+            loupe = controls.loupe ?: settings.loupe,
             hapticTickOnSnap = settings.hapticTickOnSnap,
             closed = controls.closed,
         )
@@ -1523,6 +1530,8 @@ class EditorViewModel(
         val snapStepDegrees: Int? = null,
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
+        /** Null follows Settings until the loupe button turns it, which keeps it if the write fails. */
+        val loupe: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
         val squareForms: Set<SelectionShape> = emptySet(),
         val selectedLayer: LayerId? = null,

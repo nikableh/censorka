@@ -102,8 +102,6 @@ class SettingsViewModel(
 
     fun onSnapToLayersChanged(enabled: Boolean) = write { it.copy(snapToLayers = enabled) }
 
-    fun onLoupeChanged(enabled: Boolean) = write { it.copy(loupe = enabled) }
-
     fun onUserMessageShown() {
         userMessage.value = null
     }

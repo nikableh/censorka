@@ -311,6 +311,7 @@ internal fun editorActions(
         onHistoryStepClick = viewModel::onHistoryStepClicked,
         onSheetDismiss = viewModel::onSheetDismissed,
         onSnapToLayersClick = viewModel::onSnapToLayersToggled,
+        onLoupeClick = viewModel::onLoupeToggled,
         onDialogDismiss = viewModel::onDialogDismissed,
         onUserMessageShown = viewModel::onUserMessageShown,
         onUserMessageAction = viewModel::onUserMessageActionClicked,

@@ -75,6 +75,7 @@ class EditorViewModelTest {
     private class Editor(
         val viewModel: EditorViewModel,
         val drafts: FakeDraftRepository,
+        val settings: FakeSettingsRepository,
     )
 
     private suspend fun TestScope.editor(
@@ -86,17 +87,18 @@ class EditorViewModelTest {
         val drafts = FakeDraftRepository(status)
         if (draft != null) drafts.save(draft)
         drafts.saved.clear()
+        val settingsRepository = FakeSettingsRepository(settings)
         val viewModel =
             EditorViewModel(
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeTemplateRepository(templates),
-                FakeSettingsRepository(settings),
+                settingsRepository,
                 CountingIds(),
                 FakeExportCache(),
             )
         backgroundScope.collect(viewModel)
-        return Editor(viewModel, drafts)
+        return Editor(viewModel, drafts, settingsRepository)
     }
 
     private fun CoroutineScope.collect(viewModel: EditorViewModel) {
@@ -329,6 +331,37 @@ class EditorViewModelTest {
             editor.viewModel.onSnapToLayersToggled()
             advanceUntilIdle()
             assertEquals(true, editor.ready().snapToLayers)
+        }
+
+    @Test
+    fun theLoupeButtonTurnsTheLoupeAndSettingsKeepIt() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(loupe = true))
+            advanceUntilIdle()
+            assertEquals(true, editor.ready().loupe)
+
+            editor.viewModel.onLoupeToggled()
+            advanceUntilIdle()
+            assertEquals(false, editor.ready().loupe)
+            assertEquals(false, editor.settings.state.value.loupe)
+
+            editor.viewModel.onLoupeToggled()
+            advanceUntilIdle()
+            assertEquals(true, editor.ready().loupe)
+            assertEquals(true, editor.settings.state.value.loupe)
+        }
+
+    @Test
+    fun aLoupeThatFailsToSaveStillTurnsForTheOpenImage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.settings.failWrites = true
+            advanceUntilIdle()
+            editor.viewModel.onLoupeToggled()
+            advanceUntilIdle()
+            assertEquals(false, editor.ready().loupe)
+            assertEquals(MessageKey.SettingsNotSaved, editor.ready().userMessage?.key)
+            assertEquals(true, editor.settings.state.value.loupe)
         }
 
     @Test

@@ -48,7 +48,6 @@ fun SettingsRoute(
                 onDefaultFormatSelect = viewModel::onDefaultFormatSelected,
                 onHapticTickChange = viewModel::onHapticTickChanged,
                 onSnapToLayersChange = viewModel::onSnapToLayersChanged,
-                onLoupeChange = viewModel::onLoupeChanged,
                 onDialogDismiss = viewModel::onDialogDismissed,
                 onUserMessageShown = viewModel::onUserMessageShown,
             )
