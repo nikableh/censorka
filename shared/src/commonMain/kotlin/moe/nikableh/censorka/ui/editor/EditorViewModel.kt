@@ -389,6 +389,7 @@ class EditorViewModel(
             it.copy(
                 paintingLayer = id,
                 tool = EditorTool.Brush,
+                ruler = it.ruler.copy(isOn = false).leavingMatch(),
                 newLayerStyle = layer.style,
                 styleMemory = styleMemory().remember(layer.style),
             )
@@ -621,16 +622,21 @@ class EditorViewModel(
         if (controls.value.selectedLayer == id) copy?.let(::selectLayer)
     }
 
-    fun onLayerHiddenToggled(id: LayerId) =
+    fun onLayerHiddenToggled(id: LayerId) {
         changeLayer(id) { layer -> HistoryLabel.SetHidden(layer.ref, !layer.hidden) to layer.copy(hidden = !layer.hidden) }
+        closeUnusableOpenLayer()
+    }
 
-    fun onLayerLockedToggled(id: LayerId) =
+    fun onLayerLockedToggled(id: LayerId) {
         changeLayer(id) { layer -> HistoryLabel.SetLocked(layer.ref, !layer.locked) to layer.copy(locked = !layer.locked) }
+        closeUnusableOpenLayer()
+    }
 
     /** A locked layer refuses, as [LayerRow.delete] and [LayerSelection.delete] say. */
     fun onLayerDeleteClicked(id: LayerId) {
         val layer = editableLayer(id) ?: return
         changeHistory { it.record(HistoryLabel.DeleteLayers(listOf(layer.ref)), it.document.removeLayers(setOf(id))) }
+        closeUnusableOpenLayer()
     }
 
     /**
@@ -696,6 +702,7 @@ class EditorViewModel(
             )
         }
         controls.update { it.copy(checked = emptySet()) }
+        closeUnusableOpenLayer()
     }
 
     // Crop, frame 12. Nothing here is history until Apply.
@@ -845,6 +852,13 @@ class EditorViewModel(
         } else {
             null
         }
+
+    // Showing or unlocking the layer again, or an undo, does not reopen it
+    private fun closeUnusableOpenLayer() {
+        val id = controls.value.paintingLayer ?: return
+        val layer = openDraft()?.history?.document?.layer(id)
+        if (layer == null || layer.hidden || layer.locked) controls.update { it.copy(paintingLayer = null) }
+    }
 
     /** One step on one layer, for the changes a lock does not refuse. */
     private fun changeLayer(

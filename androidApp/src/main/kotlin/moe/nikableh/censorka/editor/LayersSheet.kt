@@ -395,7 +395,7 @@ private fun LayerPanelRow(
                         modifier = Modifier.size(IconSizes.medium),
                     )
                 }
-                LayerMenu(expanded = menuOpen, row = row, actions = actions, onDismiss = { menuOpen = false })
+                LayerMenu(expanded = menuOpen, row = row, checked = checked, actions = actions, onDismiss = { menuOpen = false })
             }
         }
     }
@@ -612,6 +612,7 @@ private fun CheckedBar(
 private fun LayerMenu(
     expanded: Boolean,
     row: LayerRow,
+    checked: Boolean,
     actions: LayerActions,
     onDismiss: () -> Unit,
 ) {
@@ -630,7 +631,7 @@ private fun LayerMenu(
         )
         MenuItem(R.drawable.ic_check, stringResource(R.string.layer_select)) {
             onDismiss()
-            actions.onCheck(layer.id)
+            if (!checked) actions.onCheck(layer.id)
         }
         MenuItem(R.drawable.ic_edit, stringResource(R.string.layer_rename)) {
             onDismiss()

@@ -19,6 +19,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -278,6 +279,49 @@ class EditorPaintingTest {
             assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), rows.single { it.layer.id == locked.id }.open)
             editor.viewModel.onLayerRowClicked(hidden.id)
             editor.viewModel.onLayerRowClicked(locked.id)
+            advanceUntilIdle()
+            assertNull(editor.openLayer())
+        }
+
+    @Test
+    fun openingARowTurnsTheRulerOffSoTheNextStrokeJoins() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            editor.viewModel.onRulerToggled()
+            advanceUntilIdle()
+            val layer = editor.ready().document.layers[0]
+
+            editor.viewModel.onLayerRowClicked(layer.id)
+            advanceUntilIdle()
+
+            assertEquals(layer.id, editor.openLayer()?.id)
+            draw(editor, second)
+            assertEquals(listOf(first, second), editor.paths(0))
+        }
+
+    @Test
+    fun hidingLockingOrDeletingTheOpenLayerClosesIt() =
+        runTest(dispatcher) {
+            val editor = editor()
+            draw(editor, first)
+            val id =
+                editor
+                    .ready()
+                    .document.layers[0]
+                    .id
+            for (close in listOf<(LayerId) -> Unit>(editor.viewModel::onLayerHiddenToggled, editor.viewModel::onLayerLockedToggled)) {
+                close(id)
+                advanceUntilIdle()
+                close(id)
+                advanceUntilIdle()
+                assertNull(editor.openLayer())
+                editor.viewModel.onLayerRowClicked(id)
+                advanceUntilIdle()
+                assertEquals(id, editor.openLayer()?.id)
+            }
+            editor.viewModel.onLayerDeleteClicked(id)
+            editor.viewModel.onUndoClicked()
             advanceUntilIdle()
             assertNull(editor.openLayer())
         }
