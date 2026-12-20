@@ -9,6 +9,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.withWidth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -153,12 +154,12 @@ class HistoryTest {
             StyleSession(start.document, id)
                 .edit { it.copy(style = RedactionStyle.Blur()) }
                 .edit { it.copy(style = RedactionStyle.Solid(0xFF0000)) }
-                .edit { it.copy(shape = stroke.copy(width = 24f)) }
+                .edit { it.copy(shape = stroke.withWidth(24f)) }
                 .edit { it.copy(style = RedactionStyle.Solid(0x00FF00)) }
         val history = session.commit(start)
         assertEquals(start.steps.size + 1, history.steps.size)
         assertEquals(RedactionStyle.Solid(0x00FF00), history.document.layer(id)!!.style)
-        assertEquals(24f, (history.document.layer(id)!!.shape as LayerShape.Stroke).width)
+        assertEquals(24f, (history.document.layer(id)!!.shape as LayerShape.Stroke).widest)
     }
 
     @Test
@@ -171,7 +172,7 @@ class HistoryTest {
         val history =
             StyleSession(start.document, id)
                 .edit { it.copy(style = RedactionStyle.Pixelate(0.8f)) }
-                .edit { it.copy(shape = stroke.copy(width = 2f)) }
+                .edit { it.copy(shape = stroke.withWidth(2f)) }
                 .commit(start)
         assertEquals(start.document, history.undo().document)
     }

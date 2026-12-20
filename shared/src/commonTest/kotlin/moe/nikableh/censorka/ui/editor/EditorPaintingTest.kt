@@ -26,6 +26,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
@@ -62,7 +63,7 @@ class EditorPaintingTest {
     ) {
         fun ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
 
-        fun paths(index: Int): List<List<Point>> = (ready().document.layers[index].shape as LayerShape.Stroke).paths
+        fun paths(index: Int): List<List<Point>> = (ready().document.layers[index].shape as LayerShape.Stroke).lines
     }
 
     private suspend fun TestScope.editor(history: History = History.start(Document(size))): Editor {

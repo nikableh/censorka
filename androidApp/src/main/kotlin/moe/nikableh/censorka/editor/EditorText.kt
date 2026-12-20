@@ -76,7 +76,7 @@ fun SelectionShape.text(square: Boolean = false): String =
 @Composable
 fun Layer.detail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
+        is LayerShape.Stroke -> listOf(style.text(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
         is LayerShape.Region -> listOf(shape.firstShape.text(shape.firstSquare), style.kind.text())
     }.joinToString(", ").capitalized()
 
@@ -101,7 +101,7 @@ fun Layer.rowDetail(): String =
                     val count = shape.paths.size
                     listOf(
                         pluralStringResource(R.plurals.layer_strokes, count, count),
-                        stringResource(R.string.editor_pixels, shape.width.roundToInt()),
+                        stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
                     ).joinToString(", ")
                 }
 
@@ -116,7 +116,7 @@ fun Layer.rowDetail(): String =
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
-        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_pixels, shape.width.roundToInt()))
+        is LayerShape.Stroke -> listOf(style.kind.text(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
         is LayerShape.Region -> listOf(style.kind.text())
     }.joinToString(", ").capitalized()
 

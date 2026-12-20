@@ -22,11 +22,11 @@ object RedactionStrength {
     const val MIN_BLUR_SIGMA: Float = 0.5f
     const val MIN_PIXELATE_BLOCK: Float = 2f
 
-    /** A stroke's width, or the shorter side of a region's bounding box. */
+    /** A stroke's widest path, or the shorter side of a region's bounding box. */
     fun referenceSize(shape: LayerShape): Float =
         when (shape) {
             is LayerShape.Stroke -> {
-                shape.width
+                shape.widest
             }
 
             is LayerShape.Region -> {

@@ -1,25 +1,23 @@
 {
-  "formatVersion": 12,
+  "formatVersion": 13,
   "imageSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
   "export": { "format": "webp", "quality": 75 },
   "current": 15,
   "paths": {
-    "1": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]],
-    "2": [[300, 700], [700, 700]],
-    "3": [[320, 690], [720, 690]],
-    "4": [[100, 800], [400, 800]],
-    "5": [[100, 850], [400, 850]]
+    "1": { "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]], "width": 24, "caps": "round" },
+    "2": { "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat" },
+    "3": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat" },
+    "4": { "points": [[100, 800], [400, 800]], "width": 12, "caps": "round" },
+    "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round" }
   },
   "layers": {
     "1:1": {
       "number": 1,
       "shape": {
         "type": "stroke",
-        "paths": ["1"],
-        "width": 24,
-        "caps": "round"
+        "paths": ["1"]
       },
       "style": { "type": "solid", "color": "#3366CC" },
       "name": null,
@@ -29,7 +27,7 @@
     },
     "2:1": {
       "number": 2,
-      "shape": { "type": "stroke", "paths": ["2"], "width": 12, "caps": "flat" },
+      "shape": { "type": "stroke", "paths": ["2"] },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
@@ -95,9 +93,7 @@
       "number": 1,
       "shape": {
         "type": "stroke",
-        "paths": ["1"],
-        "width": 24,
-        "caps": "round"
+        "paths": ["1"]
       },
       "style": { "type": "solid", "color": "#3366CC" },
       "name": "Card number",
@@ -145,7 +141,7 @@
     },
     "2:2": {
       "number": 2,
-      "shape": { "type": "stroke", "paths": ["2"], "width": 12, "caps": "flat" },
+      "shape": { "type": "stroke", "paths": ["2"] },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
@@ -175,7 +171,7 @@
     },
     "2:3": {
       "number": 2,
-      "shape": { "type": "stroke", "paths": ["3"], "width": 12, "caps": "flat" },
+      "shape": { "type": "stroke", "paths": ["3"] },
       "style": { "type": "blur", "strength": 0.5 },
       "name": null,
       "hidden": false,
@@ -222,7 +218,7 @@
     },
     "7:1": {
       "number": 3,
-      "shape": { "type": "stroke", "paths": ["4"], "width": 12, "caps": "round" },
+      "shape": { "type": "stroke", "paths": ["4"] },
       "style": { "type": "solid", "color": "#000000" },
       "name": null,
       "hidden": false,
@@ -231,7 +227,7 @@
     },
     "7:2": {
       "number": 3,
-      "shape": { "type": "stroke", "paths": ["4", "5"], "width": 12, "caps": "round" },
+      "shape": { "type": "stroke", "paths": ["4", "5"] },
       "style": { "type": "solid", "color": "#000000" },
       "name": null,
       "hidden": false,

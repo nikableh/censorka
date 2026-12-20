@@ -75,9 +75,7 @@ fun snapTargets(
         // Each path of a stroke offers its own box, so the gap between two paths is no edge
         val boxes =
             if (shape is LayerShape.Stroke) {
-                shape.paths.mapNotNull {
-                    LayerShape.Stroke.single(it, shape.width, shape.caps).bounds()
-                }
+                shape.paths.mapNotNull { LayerShape.Stroke(listOf(it)).bounds() }
             } else {
                 listOfNotNull(layer.bounds())
             }
@@ -93,7 +91,7 @@ fun snapTargets(
             }
         }
         if (shape is LayerShape.Stroke) {
-            for (path in shape.paths.filter { it.isNotEmpty() }) {
+            for (path in shape.paths.map { it.points }.filter { it.isNotEmpty() }) {
                 for (end in listOf(path.first(), path.last()).distinct()) {
                     x += SnapLine(end.x, end.y, end.y)
                     y += SnapLine(end.y, end.x, end.x)

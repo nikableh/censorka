@@ -39,7 +39,7 @@ class DraftCodecTest {
 
     @Test
     fun anOlderVersionIsDamaged() {
-        val text = encodedFixture.replace(""""formatVersion":12""", """"formatVersion":11""")
+        val text = encodedFixture.replace(""""formatVersion":13""", """"formatVersion":12""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }
@@ -74,7 +74,7 @@ class DraftCodecTest {
         val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke, RedactionStyle.Solid())
         val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
         assertFailsWith<FormatException> { DraftCodec.encode(draft) }
-        val text = encodedFixture.replaceFirst(""""2":[[300.0,700.0],[700.0,700.0]]""", """"2":[]""")
+        val text = encodedFixture.replaceFirst(""""2":{"points":[[300.0,700.0],[700.0,700.0]]""", """"2":{"points":[]""")
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))
     }

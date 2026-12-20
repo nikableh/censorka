@@ -22,6 +22,7 @@ import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.strokeOf
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
@@ -84,11 +85,7 @@ object DraftFixtures {
     private val stroke3Painted =
         stroke3.copy(
             shape =
-                LayerShape.Stroke(
-                    listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))),
-                    12f,
-                    EndCaps.Round,
-                ),
+                strokeOf(listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))), 12f),
         )
 
     private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape, style = RedactionStyle.Pixelate(0.25f))

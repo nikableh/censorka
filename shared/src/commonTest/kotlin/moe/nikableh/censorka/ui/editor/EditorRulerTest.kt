@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
@@ -354,7 +355,7 @@ class EditorRulerTest {
                         .single()
                         .shape,
                 )
-            val points = stroke.paths.single()
+            val points = stroke.lines.single()
             assertTrue(stroke.ruler, "A stroke the ruler drew is a bar")
             assertEquals(2, points.size)
             assertEquals(Point(500f, 600f), points[0])
@@ -382,7 +383,7 @@ class EditorRulerTest {
                         .document.layers
                         .single()
                         .shape,
-                ).paths.single()
+                ).lines.single()
             assertTrue(abs(points[1].x - 400f) < 1e-2f && abs(points[1].y - 400f) < 1e-2f, "${points[1]}")
         }
 
@@ -401,7 +402,7 @@ class EditorRulerTest {
                         .document.layers
                         .single()
                         .shape,
-                ).paths.single()
+                ).lines.single()
             assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 600f) < 1e-2f, "${points[1]}")
         }
 
@@ -420,7 +421,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).paths.single()
+                ).lines.single()
             assertEquals(listOf(Point(150f, 300f), Point(400f, 300f)), points)
 
             editor.viewModel.onStrokeDrawn(listOf(Point(150f, 600f), Point(396f, 600f)), viewScale = 1f)
@@ -432,7 +433,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).paths.single()
+                ).lines.single()
             assertEquals(400f, loose[1].x)
         }
 
@@ -450,7 +451,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).paths.single()
+                ).lines.single()
             assertEquals(listOf(Point(150f, 300f), Point(397f, 300f)), points)
         }
 
@@ -469,7 +470,7 @@ class EditorRulerTest {
                         .document.layers
                         .last()
                         .shape,
-                ).paths.single(),
+                ).lines.single(),
             )
         }
 }

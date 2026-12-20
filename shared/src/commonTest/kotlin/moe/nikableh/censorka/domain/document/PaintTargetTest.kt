@@ -70,9 +70,9 @@ class PaintTargetTest {
     fun addPathPutsThePathLastAndLeavesOtherLayers() {
         val (both, region) =
             document.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(0f, 0f), 5f, 5f)))), style)
-        val next = listOf(Point(10f, 50f), Point(200f, 50f))
+        val next = StrokePath(listOf(Point(10f, 50f), Point(200f, 50f)), 12f, EndCaps.Flat)
         val added = both.addPath(open, next).addPath(region.id, next)
-        assertEquals(listOf(path, next), (added.layer(open)!!.shape as LayerShape.Stroke).paths)
+        assertEquals(listOf(StrokePath(path, 24f, EndCaps.Round), next), (added.layer(open)!!.shape as LayerShape.Stroke).paths)
         assertEquals(region, added.layer(region.id))
     }
 }

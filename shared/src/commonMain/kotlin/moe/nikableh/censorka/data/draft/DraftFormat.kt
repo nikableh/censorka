@@ -3,8 +3,8 @@ package moe.nikableh.censorka.data.draft
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.data.format.ImageSizeDto
-import moe.nikableh.censorka.data.format.PointDto
 import moe.nikableh.censorka.data.format.ShapeDto
+import moe.nikableh.censorka.data.format.StrokePathDto
 import moe.nikableh.censorka.data.format.StyleDto
 
 /**
@@ -24,7 +24,7 @@ internal data class DraftFileDto(
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
-    @SerialName("paths") val paths: Map<String, List<PointDto>> = emptyMap(),
+    @SerialName("paths") val paths: Map<String, StrokePathDto> = emptyMap(),
     @SerialName("layers") val layers: Map<String, LayerDto>,
     @SerialName("steps") val steps: List<StepDto>,
 )

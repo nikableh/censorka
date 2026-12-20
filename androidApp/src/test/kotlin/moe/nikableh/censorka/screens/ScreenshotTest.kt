@@ -241,7 +241,7 @@ class ScreenshotTest(
                             layer.style,
                             strokeWidth =
                                 StrokeWidth(
-                                    (layer.shape as LayerShape.Stroke).width,
+                                    (layer.shape as LayerShape.Stroke).widest,
                                     strokeWidthScale(history.document.imageSize),
                                 ),
                         ),

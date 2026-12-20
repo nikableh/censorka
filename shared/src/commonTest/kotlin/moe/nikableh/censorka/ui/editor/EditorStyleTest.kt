@@ -30,6 +30,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
@@ -149,7 +150,7 @@ class EditorStyleTest {
                     .ready()
                     .document.layers
                     .drop(2)
-                    .map { (it.shape as LayerShape.Stroke).width }
+                    .map { (it.shape as LayerShape.Stroke).widest }
             // 6 percent of the image's shorter side, 1080 px
             assertEquals(listOf(64.8f, 64.8f, 64.8f), widths)
             assertEquals(3, editor.drafts.saved.size)
@@ -182,7 +183,7 @@ class EditorStyleTest {
                         .document.layers
                         .last()
                         .shape as LayerShape.Stroke
-                ).paths.single(),
+                ).lines.single(),
             )
         }
 
@@ -446,7 +447,7 @@ class EditorStyleTest {
             val during = editor.ready()
             val layer = during.document.layer(strokeId)!!
             assertEquals(RedactionStyle.Solid(0xFFFFFF), layer.style)
-            assertEquals(48f, (layer.shape as LayerShape.Stroke).width)
+            assertEquals(48f, (layer.shape as LayerShape.Stroke).widest)
             assertEquals(StyleTarget.Layer(strokeId, layer.ref), during.styleSheet?.target)
             assertEquals(2, during.history.current)
             assertTrue(editor.drafts.saved.isEmpty())
@@ -469,7 +470,7 @@ class EditorStyleTest {
             advanceUntilIdle()
             val undone = editor.ready().document.layer(strokeId)!!
             assertEquals(RedactionStyle.Solid(), undone.style)
-            assertEquals(24f, (undone.shape as LayerShape.Stroke).width)
+            assertEquals(24f, (undone.shape as LayerShape.Stroke).widest)
         }
 
     @Test

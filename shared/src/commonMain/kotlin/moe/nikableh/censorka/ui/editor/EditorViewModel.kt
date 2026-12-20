@@ -34,6 +34,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.paintTarget
@@ -348,7 +349,10 @@ class EditorViewModel(
             when (val target = history.document.paintTarget(controls.value.paintingLayer, width, brush.caps, style, ruler.isOn)) {
                 is PaintTarget.Join -> {
                     painting = target.layer.id
-                    history.record(HistoryLabel.AddToStroke(target.layer.ref), history.document.addPath(target.layer.id, drawn))
+                    history.record(
+                        HistoryLabel.AddToStroke(target.layer.ref),
+                        history.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps)),
+                    )
                 }
 
                 is PaintTarget.Start -> {
@@ -1150,7 +1154,7 @@ class EditorViewModel(
                         style = it.style,
                         strokeWidth =
                             (it.shape as? LayerShape.Stroke)?.let { stroke ->
-                                StrokeWidth(stroke.width, strokeWidthScale(document.imageSize))
+                                StrokeWidth(stroke.widest, strokeWidthScale(document.imageSize))
                             },
                         edit = it.lockable(),
                     )
@@ -1273,12 +1277,15 @@ private fun snapDistance(viewScale: Float): Float = if (viewScale.isFinite() && 
 
 private const val RGB = 0xFFFFFF
 
-/** A shape a layer can keep: paths of finite points, a width of at least 1 pixel, or a valid region. */
+/** A shape a layer can keep: paths of finite points each at least 1 pixel wide, or a valid region. */
 private fun LayerShape.isKeepable(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.isNotEmpty() && paths.all { points -> points.isNotEmpty() && points.all { it.isFinite } } && width.isFinite() &&
-                width >= MIN_LAYER_SIZE
+            paths.isNotEmpty() &&
+                paths.all { path ->
+                    path.points.isNotEmpty() && path.points.all { it.isFinite } && path.width.isFinite() &&
+                        path.width >= MIN_LAYER_SIZE
+                }
         }
 
         is LayerShape.Region -> {

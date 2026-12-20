@@ -16,29 +16,55 @@ sealed interface StrokeGeometry {
         override val path: Path,
     ) : StrokeGeometry
 
-    /** Stroke the centre line [path] at the stroke's width with [cap] and round joins. */
+    /** Stroke the centre line [path] at [width] with [cap] and round joins. */
     class Line(
         override val path: Path,
+        val width: Float,
         val cap: Paint.Cap,
     ) : StrokeGeometry
 }
 
-fun LayerShape.Stroke.geometry(): StrokeGeometry {
-    val path = Path()
-    if (sweepsSquare()) {
-        for (polygon in paths.flatMap { squareSweep(it, width) }) {
-            path.moveTo(polygon[0], polygon[1])
-            for (i in 2 until polygon.size step 2) path.lineTo(polygon[i], polygon[i + 1])
-            path.close()
+/**
+ * One piece for each run of paths that draw alike, in order. Paths of one piece share a contour set, so a piece paints
+ * each path once and overlaps stay one coat. A layer whose paths share width and caps is one piece.
+ */
+fun LayerShape.Stroke.geometry(): List<StrokeGeometry> {
+    val pieces = mutableListOf<StrokeGeometry>()
+    var run = mutableListOf(paths.first())
+
+    fun close() {
+        val first = run.first()
+        val path = Path()
+        if (first.sweepsSquare(ruler)) {
+            for (polygon in run.flatMap { squareSweep(it.points, it.width) }) {
+                path.moveTo(polygon[0], polygon[1])
+                for (i in 2 until polygon.size step 2) path.lineTo(polygon[i], polygon[i + 1])
+                path.close()
+            }
+            pieces += StrokeGeometry.Fill(path)
+            return
         }
-        return StrokeGeometry.Fill(path)
+        for (stroke in run) {
+            val points = stroke.points
+            points.firstOrNull()?.let { path.moveTo(it.x, it.y) }
+            // A round cap on a single point draws a dot only with a segment to cap
+            if (points.size == 1) path.lineTo(points[0].x, points[0].y)
+            for (i in 1 until points.size) path.lineTo(points[i].x, points[i].y)
+        }
+        pieces += StrokeGeometry.Line(path, first.width, if (first.caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
     }
-    // One contour per path, so a stroke paints each path once and overlaps stay one coat
-    for (points in paths) {
-        points.firstOrNull()?.let { path.moveTo(it.x, it.y) }
-        // A round cap on a single point draws a dot only with a segment to cap
-        if (points.size == 1) path.lineTo(points[0].x, points[0].y)
-        for (i in 1 until points.size) path.lineTo(points[i].x, points[i].y)
+    for (next in paths.drop(1)) {
+        val last = run.first()
+        val alike =
+            next.caps == last.caps && next.sweepsSquare(ruler) == last.sweepsSquare(ruler) &&
+                (next.width == last.width || next.sweepsSquare(ruler))
+        if (alike) {
+            run += next
+        } else {
+            close()
+            run = mutableListOf(next)
+        }
     }
-    return StrokeGeometry.Line(path, if (caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
+    close()
+    return pieces
 }

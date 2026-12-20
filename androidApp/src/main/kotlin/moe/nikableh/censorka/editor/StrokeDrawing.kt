@@ -85,7 +85,7 @@ fun DrawScope.drawOutputImage(
     )
 }
 
-/** Draws one path, such as the stroke under the finger, as [drawStrokePaths] does. */
+/** Draws one path, such as the stroke under the finger, as [drawStrokeShape] does. */
 fun DrawScope.drawStroke(
     points: List<Point>,
     look: StrokeLook,
@@ -94,35 +94,38 @@ fun DrawScope.drawStroke(
     outputToScreen: Matrix,
     alpha: Float = 1f,
 ) {
-    if (points.isNotEmpty()) drawStrokePaths(listOf(points), look, sourceToScreen, outputSize, outputToScreen, alpha)
+    if (points.isNotEmpty()) {
+        val stroke = LayerShape.Stroke.single(points, look.width, look.caps, look.ruler)
+        drawStrokeShape(stroke, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
+    }
 }
 
-/** Draws [paths] as the mask rasterizer will, through the same [geometry], at [alpha]. */
-fun DrawScope.drawStrokePaths(
-    paths: List<List<Point>>,
-    look: StrokeLook,
+/** Draws [stroke] as the mask rasterizer will, through the same [geometry], with [paint] at [alpha]. */
+fun DrawScope.drawStrokeShape(
+    stroke: LayerShape.Stroke,
+    paint: StrokePaint,
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
     alpha: Float = 1f,
 ) {
-    val geometry = LayerShape.Stroke(paths, look.width, look.caps, look.ruler).geometry()
-    val path = geometry.path.asComposePath()
-    val style =
-        when (geometry) {
-            is StrokeGeometry.Fill -> {
-                Fill
-            }
+    for (geometry in stroke.geometry()) {
+        val style =
+            when (geometry) {
+                is StrokeGeometry.Fill -> {
+                    Fill
+                }
 
-            is StrokeGeometry.Line -> {
-                Stroke(
-                    width = look.width,
-                    cap = if (geometry.cap == android.graphics.Paint.Cap.ROUND) StrokeCap.Round else StrokeCap.Butt,
-                    join = StrokeJoin.Round,
-                )
+                is StrokeGeometry.Line -> {
+                    Stroke(
+                        width = geometry.width,
+                        cap = if (geometry.cap == android.graphics.Paint.Cap.ROUND) StrokeCap.Round else StrokeCap.Butt,
+                        join = StrokeJoin.Round,
+                    )
+                }
             }
-        }
-    drawPainted(path, style, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
+        drawPainted(geometry.path.asComposePath(), style, paint, sourceToScreen, outputSize, outputToScreen, alpha)
+    }
 }
 
 /**

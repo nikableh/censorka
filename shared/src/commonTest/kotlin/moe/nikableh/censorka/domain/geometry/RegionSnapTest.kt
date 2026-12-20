@@ -410,19 +410,19 @@ class RegionSnapTest {
         val moved = moveStroke(moving, Point.Zero, targets, 8f)
         assertTrue(moved.snapped)
         // Along, its end meets the end of the bar above. Across, its top edge meets that bar's bottom edge
-        assertEquals(listOf(Point(104f, 110f), Point(300f, 110f)), moved.stroke.paths.single())
+        assertEquals(listOf(Point(104f, 110f), Point(300f, 110f)), moved.stroke.lines.single())
 
         val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(296f, 140f), targets = targets, tolerance = 8f)
         assertTrue(dragged.snapped)
         assertClose(
             Point(300f, 108f),
-            dragged.stroke.paths
+            dragged.stroke.lines
                 .single()
                 .last(),
         )
         assertEquals(
             Point(103f, 108f),
-            dragged.stroke.paths
+            dragged.stroke.lines
                 .single()
                 .first(),
         )
@@ -440,16 +440,16 @@ class RegionSnapTest {
         // The bar runs right, so its right side is the one below it on screen, at y 5
         val level = bar(Point(0f, 0f), Point(100f, 0f), width = 10f)
         val wider = dragBarSide(level, right = true, finger = Point(40f, 20f))
-        assertClose(25f, wider.width)
-        assertEquals(listOf(Point(0f, 7.5f), Point(100f, 7.5f)), wider.paths.single())
+        assertClose(25f, wider.widest)
+        assertEquals(listOf(Point(0f, 7.5f), Point(100f, 7.5f)), wider.lines.single())
         val narrower = dragBarSide(level, right = false, finger = Point(60f, -1f))
-        assertClose(6f, narrower.width)
-        assertEquals(listOf(Point(0f, 2f), Point(100f, 2f)), narrower.paths.single())
+        assertClose(6f, narrower.widest)
+        assertEquals(listOf(Point(0f, 2f), Point(100f, 2f)), narrower.lines.single())
         // Past the other side the width stops at 1 pixel against it
         val thinnest = dragBarSide(level, right = true, finger = Point(50f, -30f))
-        assertClose(MIN_LAYER_SIZE, thinnest.width)
-        assertClose(Point(0f, -4.5f), thinnest.paths.single().first())
-        assertEquals(level.caps, thinnest.caps)
+        assertClose(MIN_LAYER_SIZE, thinnest.widest)
+        assertClose(Point(0f, -4.5f), thinnest.lines.single().first())
+        assertEquals(level.paths.single().caps, thinnest.paths.single().caps)
         assertTrue(thinnest.ruler)
     }
 
@@ -460,9 +460,9 @@ class RegionSnapTest {
         val across = Point(0.8f, -0.6f)
         val finger = Point(30f, 40f) + across * 15f
         val wider = dragBarSide(tilted, right = false, finger = finger)
-        assertClose(20f, wider.width)
-        assertClose(across * 5f, wider.paths.single().first())
-        assertClose(Point(60f, 80f) + across * 5f, wider.paths.single().last())
+        assertClose(20f, wider.widest)
+        assertClose(across * 5f, wider.lines.single().first())
+        assertClose(Point(60f, 80f) + across * 5f, wider.lines.single().last())
     }
 
     @Test
@@ -489,7 +489,7 @@ class RegionSnapTest {
         val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(135f, 40f), targets = targets, tolerance = 8f)
         assertClose(
             Point(128f, 40f),
-            dragged.stroke.paths
+            dragged.stroke.lines
                 .single()
                 .last(),
         )

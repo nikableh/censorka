@@ -451,15 +451,15 @@ private fun LayerThumbnail(
         val colour = ink.copy(alpha = ink.alpha * alpha)
         when (val s = layer.shape) {
             is LayerShape.Stroke -> {
-                val path =
-                    Path().apply {
-                        for (points in s.paths) {
-                            points.firstOrNull()?.let { moveTo(it.x, it.y) }
-                            points.drop(1).forEach { lineTo(it.x, it.y) }
+                for (stroke in s.paths) {
+                    val path =
+                        Path().apply {
+                            stroke.points.firstOrNull()?.let { moveTo(it.x, it.y) }
+                            stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
                         }
-                    }
-                path.transform(sourceToThumbnail)
-                drawPath(path, colour, style = Stroke(s.width * scale))
+                    path.transform(sourceToThumbnail)
+                    drawPath(path, colour, style = Stroke(stroke.width * scale))
+                }
             }
 
             is LayerShape.Region -> {

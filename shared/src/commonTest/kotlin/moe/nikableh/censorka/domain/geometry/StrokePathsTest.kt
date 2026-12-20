@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class StrokePathsTest {
     private val upper = listOf(Point(0f, 0f), Point(100f, 0f))
     private val lower = listOf(Point(0f, 100f), Point(100f, 100f))
-    private val twoPaths = LayerShape.Stroke(listOf(upper, lower), 10f, EndCaps.Round)
+    private val twoPaths = strokeOf(listOf(upper, lower), 10f)
 
     @Test
     fun boundsCoverBothPaths() {
@@ -33,7 +33,7 @@ class StrokePathsTest {
 
     @Test
     fun flatCapsSweepEachPathOnItsOwn() {
-        val flat = twoPaths.copy(caps = EndCaps.Flat)
+        val flat = twoPaths.withCaps(EndCaps.Flat)
         assertTrue(flat.isHit(Point(103f, 0f), slop = 0f))
         assertFalse(flat.isHit(Point(50f, 50f), slop = 0f))
         assertEquals(Rect(-5f, -5f, 105f, 105f), flat.strokeBox { it })
@@ -42,10 +42,10 @@ class StrokePathsTest {
     @Test
     fun aMoveTakesEveryPathAndIsFoundAgain() {
         val moved = twoPaths.translated(Point(3f, 4f))
-        assertEquals(listOf(Point(3f, 4f), Point(103f, 4f)), moved.paths[0])
-        assertEquals(listOf(Point(3f, 104f), Point(103f, 104f)), moved.paths[1])
+        assertEquals(listOf(Point(3f, 4f), Point(103f, 4f)), moved.lines[0])
+        assertEquals(listOf(Point(3f, 104f), Point(103f, 104f)), moved.lines[1])
         assertEquals(Point(3f, 4f), twoPaths.translationTo(moved))
-        val oneMoved = twoPaths.copy(paths = listOf(upper, lower.map { it + Point(3f, 4f) }))
+        val oneMoved = twoPaths.withPoints(listOf(upper, lower.map { it + Point(3f, 4f) }))
         assertNull(twoPaths.translationTo(oneMoved))
     }
 
@@ -54,14 +54,14 @@ class StrokePathsTest {
         val grown = twoPaths.grow(2f)
         assertEquals(EditReach.Full, grown.reach)
         val stroke = grown.value as LayerShape.Stroke
-        assertEquals(14f, stroke.width)
-        assertEquals(listOf(Point(-2f, 0f), Point(102f, 0f)), stroke.paths[0])
-        assertEquals(listOf(Point(-2f, 100f), Point(102f, 100f)), stroke.paths[1])
+        assertEquals(14f, stroke.widest)
+        assertEquals(listOf(Point(-2f, 0f), Point(102f, 0f)), stroke.lines[0])
+        assertEquals(listOf(Point(-2f, 100f), Point(102f, 100f)), stroke.lines[1])
 
-        val short = twoPaths.copy(paths = listOf(upper, listOf(Point(0f, 100f), Point(2f, 100f))))
+        val short = twoPaths.withPoints(listOf(upper, listOf(Point(0f, 100f), Point(2f, 100f))))
         val shrunk = short.grow(-2f)
         assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
-        assertEquals(listOf(Point(2f, 0f), Point(98f, 0f)), (shrunk.value as LayerShape.Stroke).paths[0])
+        assertEquals(listOf(Point(2f, 0f), Point(98f, 0f)), (shrunk.value as LayerShape.Stroke).lines[0])
     }
 
     @Test

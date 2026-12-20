@@ -1,7 +1,5 @@
 package moe.nikableh.censorka.domain.document
 
-import moe.nikableh.censorka.domain.geometry.Point
-
 /** Where the next brush stroke goes. */
 sealed interface PaintTarget {
     /** Into [layer], as one more path. */
@@ -32,14 +30,14 @@ fun Document.paintTarget(
     val stroke = top?.shape as? LayerShape.Stroke
     val joins =
         !ruler && top != null && stroke != null && top.id == open && !top.hidden && !top.locked && top.style == style &&
-            !stroke.ruler && stroke.width == width && stroke.caps == caps
+            !stroke.ruler && stroke.paths.all { it.width == width && it.caps == caps }
     return if (joins) PaintTarget.Join(top) else PaintTarget.Start(nextStrokeNumber)
 }
 
 /** Adds [path] to the stroke layer [id] as its newest path. Any other layer stays as it is. */
 fun Document.addPath(
     id: LayerId,
-    path: List<Point>,
+    path: StrokePath,
 ): Document =
     updateLayer(id) { layer ->
         val stroke = layer.shape as? LayerShape.Stroke ?: return@updateLayer layer

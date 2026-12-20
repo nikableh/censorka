@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.get
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.squareSweepCovers
@@ -87,7 +88,7 @@ class StrokeShapeTest {
         ) {
             drawRect(Color.White)
             drawStroke(
-                bar.paths.single(),
+                bar.paths.single().points,
                 StrokeLook(30f, EndCaps.Flat, StrokePaint.Solid(Color.Black), ruler = true),
                 Matrix(),
                 imageSize,
@@ -104,7 +105,7 @@ class StrokeShapeTest {
         val upper = listOf(Point(30f, 40f), Point(170f, 40f))
         val lower = listOf(Point(30f, 120f), Point(170f, 120f))
         for (caps in EndCaps.entries) {
-            val stroke = LayerShape.Stroke(listOf(upper, lower), 20f, caps)
+            val stroke = LayerShape.Stroke(listOf(StrokePath(upper, 20f, caps), StrokePath(lower, 20f, caps)))
             val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
             val image = ImageBitmap(imageSize.width, imageSize.height)
             CanvasDrawScope().draw(
@@ -114,7 +115,7 @@ class StrokeShapeTest {
                 Size(imageSize.width.toFloat(), imageSize.height.toFloat()),
             ) {
                 drawRect(Color.White)
-                drawStrokePaths(stroke.paths, StrokeLook(20f, caps, StrokePaint.Solid(Color.Black)), Matrix(), imageSize, Matrix())
+                drawStrokeShape(stroke, StrokePaint.Solid(Color.Black), Matrix(), imageSize, Matrix())
             }
             val bitmap = image.asAndroidBitmap()
             for (on in listOf(Point(100f, 40f), Point(100f, 120f), Point(32f, 44f), Point(168f, 116f))) {

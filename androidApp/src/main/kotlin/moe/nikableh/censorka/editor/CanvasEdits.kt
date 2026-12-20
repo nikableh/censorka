@@ -184,8 +184,7 @@ private fun strokeOutline(
     gap: Float,
     ring: Float,
 ): EditOutline? {
-    if (stroke.paths.all { it.isEmpty() }) return null
-    val half = stroke.width / 2f
+    if (stroke.paths.all { it.points.isEmpty() }) return null
     val bar = barFrame(stroke)
     if (bar == null) {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
@@ -193,10 +192,12 @@ private fun strokeOutline(
         return EditOutline(box.inflate(gap).corners(frame), box.inflate(gap + ring).corners(frame), emptyList())
     }
     // The bar's frame runs from its first point to its last, so the first point has the smaller x
-    val points = stroke.paths.single()
+    val path = stroke.paths.single()
+    val points = path.points
+    val half = path.width / 2f
     val along = points.map(bar::toFrame)
     val line = along.first().y
-    val cap = if (stroke.caps == EndCaps.Round) half else 0f
+    val cap = if (path.caps == EndCaps.Round) half else 0f
     val start = along.first().x - cap
     val end = along.last().x + cap
     val box = Rect(start, line - half, end, line + half)

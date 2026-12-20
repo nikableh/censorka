@@ -62,7 +62,19 @@ fun LayerShape.translated(delta: Point): LayerShape =
         is LayerShape.Region -> copy(parts = parts.map { it.copy(primitive = it.primitive.translated(delta)) })
     }
 
-fun LayerShape.Stroke.translated(delta: Point): LayerShape.Stroke = copy(paths = paths.map { points -> points.map { it + delta } })
+fun LayerShape.Stroke.translated(delta: Point): LayerShape.Stroke =
+    copy(
+        paths =
+            paths.map { path ->
+                path.copy(
+                    points =
+                        path.points.map {
+                            it +
+                                delta
+                        },
+                )
+            },
+    )
 
 fun RegionPrimitive.translated(delta: Point): RegionPrimitive =
     when (this) {
@@ -132,7 +144,10 @@ fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
 fun strokeWidthScale(imageSize: ImageSize): LogScale =
     LogScale(MIN_LAYER_SIZE, maxOf(imageSize.width, imageSize.height).toFloat().coerceAtLeast(MIN_LAYER_SIZE + 1))
 
-/** The width stays at least [MIN_LAYER_SIZE]. Anything that is not a stroke comes back as it is. */
+/**
+ * Sets the widest path to [width] and scales the others by the same factor, each staying at least [MIN_LAYER_SIZE].
+ * Anything that is not a stroke comes back as it is.
+ */
 fun setStrokeWidth(
     layer: Layer,
     width: Float,
@@ -143,10 +158,26 @@ fun setStrokeWidth(
     val reach =
         when (clamped) {
             width -> EditReach.Full
-            shape.width -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
+            shape.widest -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
             else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
         }
-    return EditResult(layer.copy(shape = shape.copy(width = clamped)), reach)
+    return EditResult(layer.copy(shape = shape.widestSetTo(clamped)), reach)
+}
+
+/**
+ * The widest paths take [width] exactly and the others scale by the same factor, each at least [MIN_LAYER_SIZE] unless
+ * it was thinner already.
+ */
+private fun LayerShape.Stroke.widestSetTo(width: Float): LayerShape.Stroke {
+    val widest = widest
+    if (width == widest) return this
+    return copy(
+        paths =
+            paths.map {
+                val scaled = if (it.width == widest) width else (it.width * width / widest).coerceAtLeast(minOf(it.width, MIN_LAYER_SIZE))
+                it.copy(width = scaled)
+            },
+    )
 }
 
 /**
@@ -161,7 +192,7 @@ fun extendStrokeEnd(
 ): EditResult<LayerShape.Stroke> {
     val points = stroke.onlyPath
     val end =
-        points?.let { strokeEnd(it, atStart) } ?: return EditResult(stroke, EditReach.None(UnavailableReason.StrokeHasNoDirection))
+        points?.let { strokeEnd(it.points, atStart) } ?: return EditResult(stroke, EditReach.None(UnavailableReason.StrokeHasNoDirection))
     val wanted = (newEnd.x - end.neighbour.x) * end.ux + (newEnd.y - end.neighbour.y) * end.uy
     val along = wanted.coerceAtLeast(MIN_LAYER_SIZE.toDouble())
     val moved = end.neighbour.offset(end.ux, end.uy, along)
@@ -172,7 +203,7 @@ fun extendStrokeEnd(
             moved == end.tip -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
             else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
         }
-    return EditResult(stroke.copy(paths = listOf(end.replace(points, moved))), reach)
+    return EditResult(stroke.copy(paths = listOf(stroke.paths.single().copy(points = end.replace(points.points, moved)))), reach)
 }
 
 private fun grownSize(
@@ -190,7 +221,7 @@ private fun grownSize(
 }
 
 /**
- * Width changes by twice [amount], and each path changes at its ends. A growing end moves out by [amount] along its end
+ * The widest path's width changes by twice [amount] and the others scale with it, and each path changes at its ends. A growing end moves out by [amount] along its end
  * direction. A shrinking end is cut back along the path, because a freehand stroke has points closer together than one
  * step, until [MIN_LAYER_SIZE] of the path is left. What is left is part of the old path, so it covers nothing new.
  */
@@ -198,11 +229,13 @@ private fun grownStroke(
     stroke: LayerShape.Stroke,
     amount: Float,
 ): EditResult<LayerShape.Stroke> {
-    val width = grownSize(stroke.width, amount)
-    val paths = stroke.paths.map { grownPath(it, amount) }
+    val widest = stroke.widest
+    val width = grownSize(widest, amount)
+    val paths = stroke.paths.map { grownPath(it.points, amount) }
     if (paths.any { path -> path.points.any { !it.isFinite } }) return EditResult(stroke, EditReach.None(UnavailableReason.LayerOutOfRange))
     val reach = combineReaches(listOf(width.reach) + paths.mapNotNull { it.cutReach })
-    return EditResult(stroke.copy(paths = paths.map { it.points }, width = width.value), reach)
+    val moved = stroke.copy(paths = stroke.paths.zip(paths) { path, grown -> path.copy(points = grown.points) })
+    return EditResult(moved.widestSetTo(width.value), reach)
 }
 
 /** A path after a grow. Only a cut can fall short, so [cutReach] is null when the path grew or has no ends to move. */
@@ -294,7 +327,7 @@ private fun strokeEnd(
 private fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.all { points -> points.all { it.isFinite } }
+            paths.all { path -> path.points.all { it.isFinite } && path.width.isFinite() }
         }
 
         is LayerShape.Region -> {

@@ -32,6 +32,7 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.assertClose
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
+import moe.nikableh.censorka.domain.geometry.withWidth
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
@@ -233,7 +234,7 @@ class EditorLayersTest {
 
             val resized = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 300f, 160f))))
             editor.viewModel.onLayerChanged(three, resized)
-            editor.viewModel.onLayerChanged(two, bar.copy(width = 30f))
+            editor.viewModel.onLayerChanged(two, bar.withWidth(30f))
             advanceUntilIdle()
             assertEquals(resized, editor.layer(three).shape)
             assertEquals(HistoryLabel.Resize(editor.layer(two).ref), editor.lastLabel())

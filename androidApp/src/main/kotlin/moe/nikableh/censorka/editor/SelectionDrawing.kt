@@ -217,9 +217,9 @@ fun DrawScope.drawLiveLayer(
     clipPath(imageOutline(outputSize, outputToScreen)) {
         when (shape) {
             is LayerShape.Stroke -> {
-                drawStrokePaths(
-                    shape.paths,
-                    StrokeLook(shape.width, shape.caps, paint, shape.ruler),
+                drawStrokeShape(
+                    shape,
+                    paint,
                     sourceToScreen,
                     outputSize,
                     outputToScreen,
