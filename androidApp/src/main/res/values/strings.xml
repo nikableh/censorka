@@ -74,7 +74,7 @@
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
-    <string name="message_clipboard_has_no_image">The clipboard holds no image</string>
+    <string name="message_clipboard_has_no_image">No image in the clipboard</string>
     <string name="message_image_not_supported">This image format is not supported</string>
     <string name="message_template_not_saved">The template could not be saved</string>
     <string name="message_template_not_renamed">The template could not be renamed</string>
