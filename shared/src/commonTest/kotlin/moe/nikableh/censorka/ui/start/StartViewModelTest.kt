@@ -576,7 +576,7 @@ class StartViewModelTest {
             viewModel.onClipboardImageMissing()
             advanceUntilIdle()
 
-            assertEquals(UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+            assertEquals(UserMessage(MessageKey.ClipboardHasNoImage), viewModel.uiState.value.userMessage)
             assertFalse(viewModel.uiState.value.openEditor)
         }
 

@@ -10,6 +10,8 @@
     <string name="start_body">Прекријте имена, лица и бројеве, па сачувајте или поделите резултат</string>
     <string name="start_paste_image">Налепи слику</string>
     <string name="start_open_image">Отвори слику</string>
+    <string name="shortcut_open_image_short">Отвори</string>
+    <string name="shortcut_paste_image_short">Налепи</string>
     <string name="settings_title">Подешавања</string>
     <string name="settings_section_redaction">Цензура</string>
     <string name="settings_brush_round_ends">%1$s, округли крајеви</string>
@@ -67,6 +69,7 @@
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
+    <string name="message_clipboard_has_no_image">У привременој меморији нема слике</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
     <string name="message_template_not_saved">Шаблон није могао да се сачува</string>
     <string name="message_template_not_renamed">Шаблон није могао да се преименује</string>

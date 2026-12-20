@@ -39,8 +39,8 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
 | primary | #6E6BD3 | #C3C0FF | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #241C88 | onPrimary | S.onPri | Content on primary |  |
-| secondaryContainer | #DEDBFF | #45445D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track |  |
-| onSecondaryContainer | #181737 | #E2DFFD | onSecondaryContainer | S.onSecC | Content on secondaryContainer |  |
+| secondaryContainer | #DEDBFF | #45445D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track, launcher shortcut icon background |  |
+| onSecondaryContainer | #181737 | #E2DFFD | onSecondaryContainer | S.onSecC | Content on secondaryContainer, launcher shortcut icon glyph |  |
 | tertiaryFixed | #FFD8EA | #EBB9D2 | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
 | onTertiaryFixed | #2A1421 | #2A1421 | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
 | tertiaryContainer | #FFDFED | #603B50 | tertiaryContainer | S.terC | Info banner in the style sheet |  |

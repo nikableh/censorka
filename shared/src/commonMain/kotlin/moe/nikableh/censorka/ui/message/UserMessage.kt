@@ -38,6 +38,9 @@ enum class MessageKey {
     /** An opened, pasted or shared image could not be read or copied into app storage. */
     ImageNotOpened,
 
+    /** Paste, the button or the launcher shortcut, found no image in the clipboard. */
+    ClipboardHasNoImage,
+
     /** The image does not decode, for example a format the platform cannot read. */
     ImageNotSupported,
 
