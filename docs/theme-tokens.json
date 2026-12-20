@@ -210,7 +210,7 @@
       "dark": "rgba(0,0,0,0.5)",
       "compose": "ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000",
       "gen": "SCRIM",
-      "use": "Behind dialogs",
+      "use": "Behind dialogs, and behind the start screen's shared image sheet",
       "override": "Dark uses 50% so the dialog separates from a busy photo"
     }
   },
@@ -842,7 +842,8 @@
       "elevation": "{elevation.sheet}",
       "handle": "32 by 4, {shape.full}, {color.outline}, margin {spacing.12} 0",
       "title": "{typography.headlineSmallEmphasized}",
-      "sectionGap": "{spacing.20}"
+      "sectionGap": "{spacing.20}",
+      "scrim": "none over an image, so it stays true to colour; {color.scrim} over the start screen"
     },
     "sheetRow": {
       "height": "{size.row}",
@@ -864,7 +865,8 @@
       "title": "{typography.bodyLarge}",
       "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}",
       "sectionHeader": "{typography.labelLarge} {color.primary}, margin 0 {spacing.16} {spacing.6}",
-      "sectionGap": "{spacing.24}"
+      "sectionGap": "{spacing.24}",
+      "imageChoice": "the start screen's shared image sheet: {typography.titleMedium} title, the restore card's 52 by 70 thumbnail leading, padding {spacing.8} {spacing.16}, a chevron trailing"
     },
     "menu": {
       "width": 200,

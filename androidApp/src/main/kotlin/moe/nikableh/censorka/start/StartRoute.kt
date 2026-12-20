@@ -15,8 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,9 +43,9 @@ fun StartRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its card
+    // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its sheet
     val passesThrough = remember { sharedImage != null }
-    ReportDrawnWhen { !passesThrough || state.sharedImageCard != null }
+    ReportDrawnWhen { !passesThrough || state.waitingShare != null }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
     val currentOnSharedImageTaken by rememberUpdatedState(onSharedImageTake)
@@ -73,10 +76,16 @@ fun StartRoute(
             if (uri != null) viewModel.onImageChosen(uri.toString())
         }
     val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
+    val sharedThumbnail by produceState<ImageBitmap?>(null, state.waitingShare) {
+        value = null
+        val share = state.waitingShare ?: return@produceState
+        value = previewRendering.decodeShared(context.contentResolver, share, THUMBNAIL_SIDE)?.asImageBitmap()
+    }
 
     StartScreen(
         state = state,
         restoreThumbnail = thumbnail,
+        sharedThumbnail = sharedThumbnail,
         actions =
             StartActions(
                 onAboutClick = onAboutClick,
@@ -127,7 +136,7 @@ private const val IMAGE_TYPE = "image/*"
 
 private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
 
-// The 52 by 70 dp slot of frame 15 at up to 4 pixels a dp
+// The 52 by 70 dp slot of frame 15, which the shared image sheet uses too, at up to 4 pixels a dp
 private const val THUMBNAIL_SIDE = 512
 
 @Composable

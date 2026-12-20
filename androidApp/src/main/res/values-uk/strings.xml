@@ -56,10 +56,10 @@
         <item quantity="other">%d шару цензури</item>
     </plurals>
     <string name="start_restore_meta">Збережено автоматично</string>
+    <string name="start_share_choice_title">Яке зображення відкрити?</string>
     <string name="start_shared_title">Надіслане зображення</string>
-    <string name="start_shared_body">Чекає на відкриття</string>
-    <string name="start_shared_body_replaces">Якщо відкрити його, збережену копію буде видалено</string>
-    <string name="action_discard_and_open">Видалити й відкрити</string>
+    <string name="start_share_open">Відкрити надіслане зображення</string>
+    <string name="start_share_discards">Ваші правки буде видалено</string>
     <string name="start_damaged_title">Не вдалося відновити останнє редагування</string>
     <string name="start_damaged_body">Автозбережена чернетка пошкоджена. Оригінальне зображення не змінено.</string>
     <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>

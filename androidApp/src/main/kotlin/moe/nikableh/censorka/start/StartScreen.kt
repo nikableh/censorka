@@ -52,17 +52,20 @@ import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.start.DraftCard
-import moe.nikableh.censorka.ui.start.SharedImageCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
 
-/** Frames 1, 15, 28, 29 and 46, and the shared image card. Paste image shows only while the clipboard holds an image. */
+/**
+ * Frames 1, 15, 28, 29 and 46, and the shared image sheet over them. Paste image shows only while the clipboard holds
+ * an image.
+ */
 @Composable
 fun StartScreen(
     state: StartUiState,
     actions: StartActions,
     modifier: Modifier = Modifier,
     restoreThumbnail: ImageBitmap? = null,
+    sharedThumbnail: ImageBitmap? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(message = state.userMessage, hostState = snackbar, onConsume = actions.onUserMessageConsume)
@@ -83,7 +86,7 @@ fun StartScreen(
                         ).pageWidth(WindowInsets.barsAndCutout),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                val withCard = card != null || state.crashCard || state.sharedImageCard != null
+                val withCard = card != null || state.crashCard
                 Column {
                     StartHeader(onAboutClick = actions.onAboutClick, onSettingsClick = actions.onSettingsClick)
                     if (withCard) {
@@ -100,14 +103,6 @@ fun StartScreen(
                                 CrashCardView(
                                     onNotNowClick = actions.onDismissCrashReportClick,
                                     onShareClick = actions.onShareCrashReportClick,
-                                )
-                            }
-                            state.sharedImageCard?.let { shared ->
-                                SharedImageCardView(
-                                    card = shared,
-                                    openEnabled = state.openImage == Availability.Available,
-                                    onNotNowClick = actions.onDismissSharedImageClick,
-                                    onOpenClick = actions.onOpenSharedImageClick,
                                 )
                             }
                             if (card != null) {
@@ -165,6 +160,17 @@ fun StartScreen(
             }
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+    if (state.waitingShare != null) {
+        SharedImageSheet(
+            draft = state.draftCard as? DraftCard.Restore,
+            draftThumbnail = restoreThumbnail,
+            sharedThumbnail = sharedThumbnail,
+            snackbar = snackbar,
+            onContinueClick = actions.onRestoreDraftClick,
+            onOpenClick = actions.onOpenSharedImageClick,
+            onDismiss = actions.onDismissSharedImageClick,
+        )
     }
 }
 
@@ -260,7 +266,7 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             StartUiState(
                 showPasteImage = true,
                 draftCard = DraftCard.Restore(layerCount = 3),
-                sharedImageCard = SharedImageCard(replacesDraft = true),
+                waitingShare = "content://preview/shared",
             ),
         )
 }

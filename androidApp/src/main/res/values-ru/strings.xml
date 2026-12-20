@@ -56,10 +56,10 @@
         <item quantity="other">%d слоя цензуры</item>
     </plurals>
     <string name="start_restore_meta">Сохранено автоматически</string>
+    <string name="start_share_choice_title">Какое изображение открыть?</string>
     <string name="start_shared_title">Присланное изображение</string>
-    <string name="start_shared_body">Ждёт открытия</string>
-    <string name="start_shared_body_replaces">Если открыть его, сохранённая копия будет удалена</string>
-    <string name="action_discard_and_open">Удалить и открыть</string>
+    <string name="start_share_open">Открыть присланное изображение</string>
+    <string name="start_share_discards">Ваши правки будут удалены</string>
     <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
     <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>

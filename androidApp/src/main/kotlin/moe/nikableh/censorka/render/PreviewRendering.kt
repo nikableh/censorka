@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.render
 
+import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.RectF
@@ -39,8 +40,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Decodes the draft's source and renders it for the editor preview and the restore card, and opens encoded exports
- * for Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the
+ * Decodes the draft's source and renders it for the editor preview and the restore card, decodes a waiting share for
+ * the shared image sheet, and opens encoded exports for Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the
  * graph.
  */
 class PreviewRendering(
@@ -55,6 +56,13 @@ class PreviewRendering(
         path: String,
         maxSide: Int,
     ): Bitmap? = decoder.decode(path, maxSide)
+
+    /** The image a waiting share points at, for the start screen's shared image sheet. Null when it does not decode. */
+    suspend fun decodeShared(
+        resolver: ContentResolver,
+        uri: String,
+        maxSide: Int,
+    ): Bitmap? = decoder.decode(resolver, uri, maxSide)
 
     /** An encoded export for the full screen preview, sampled to [screen] with sharper parts on demand. */
     suspend fun openPicture(

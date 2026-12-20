@@ -63,7 +63,7 @@ class StartViewModel(
             StartUiState(
                 showPasteImage = hasImage,
                 draftCard = card,
-                sharedImageCard = share?.let { SharedImageCard(replacesDraft = card is DraftCard.Restore) },
+                waitingShare = share.takeIf { opening == Opening.Idle },
                 userMessage = message,
                 openImage =
                     if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
@@ -81,23 +81,24 @@ class StartViewModel(
 
     /**
      * A share intent. Open image sits beside the restore card, but a share comes from another app, where the card was
-     * not in sight, so it never replaces a draft with unexported changes on its own. It waits in the shared image card
-     * instead, as it does while another image is opening. The draft in memory is read first, since the file can lag
-     * behind it. A second share while one waits takes its place.
+     * not in sight, so it never replaces a draft with unexported changes on its own. It waits in the shared image
+     * sheet instead. The draft in memory is read first, since the file can lag behind it. A share that comes while
+     * another image opens follows it, as that image has no edits yet. A second share takes the place of the first.
      */
     fun onImageShared(uri: String) {
+        pendingShare.value = uri
         viewModelScope.launch {
-            val waits = autosaver.load()?.hasUnexportedChanges == true || opening.value == Opening.Running
-            if (waits) pendingShare.value = uri else open(uri)
+            val waits = autosaver.load()?.hasUnexportedChanges == true
+            if (!waits && pendingShare.value == uri) open(uri, shared = true)
         }
     }
 
-    /** Open, or Discard and open, on the shared image card. */
+    /** The shared image's row in the sheet. It discards the draft the other row offers. */
     fun onSharedImageOpenClicked() {
         pendingShare.value?.let { open(it, shared = true) }
     }
 
-    /** Not now on the shared image card, the only way a waiting share goes without being opened. */
+    /** Swiping the sheet away or back, the only ways a waiting share goes without being opened. */
     fun onSharedImageDismissed() {
         pendingShare.value = null
     }
@@ -106,7 +107,7 @@ class StartViewModel(
         uri: String,
         shared: Boolean = false,
     ) {
-        // Every way in is unavailable meanwhile, and the state says why
+        // Every way in is unavailable meanwhile, and the state says why. A share opens once this one is done
         if (opening.value == Opening.Running) return
         opening.value = Opening.Running
         viewModelScope.launch {
@@ -116,7 +117,9 @@ class StartViewModel(
             if (shared && !keepsShare) pendingShare.compareAndSet(uri, null)
             when (result) {
                 OpenResult.Opened -> {
-                    opening.value = Opening.Done
+                    val next = pendingShare.value
+                    opening.value = if (next == null) Opening.Done else Opening.Idle
+                    if (next != null) open(next, shared = true)
                 }
 
                 is OpenResult.Failed -> {

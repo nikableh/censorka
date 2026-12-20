@@ -7,10 +7,13 @@ import moe.nikableh.censorka.ui.message.UserMessage
 data class StartUiState(
     val showPasteImage: Boolean = false,
     val draftCard: DraftCard? = null,
-    /** A shared image waiting to be opened. Shown above the restore or damaged draft card. */
-    val sharedImageCard: SharedImageCard? = null,
+    /**
+     * The content URI of a share waiting in the shared image sheet, beside the draft of [draftCard] when it is a
+     * [DraftCard.Restore]. Null while an image opens, so the sheet does not show between a tap and the editor.
+     */
+    val waitingShare: String? = null,
     val userMessage: UserMessage? = null,
-    /** Open image, Paste and the shared image card's Open. Unavailable while an image is being copied into a new draft. */
+    /** Open image and Paste. Unavailable while an image is being copied into a new draft. */
     val openImage: Availability = Availability.Available,
     /** The draft is ready. The app opens the editor and calls [StartViewModel.onEditorOpened]. */
     val openEditor: Boolean = false,
@@ -39,15 +42,6 @@ sealed interface DraftCard {
     /** Frame 29. */
     data object Damaged : DraftCard
 }
-
-/**
- * A share that arrived while a draft with unexported changes was kept, or while another image was opening. It waits
- * until the user opens it or taps Not now.
- */
-data class SharedImageCard(
-    /** Opening it discards the draft the restore card offers. */
-    val replacesDraft: Boolean,
-)
 
 /** The current document of the draft and its copy of the source, for the restore card's redacted thumbnail. */
 data class DraftPreview(

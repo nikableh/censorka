@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -67,7 +68,6 @@ import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
-import moe.nikableh.censorka.ui.start.SharedImageCard
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Rule
 import org.junit.Test
@@ -637,18 +637,18 @@ class ScreenshotTest(
     }
 
     @Test
-    fun startShareOverDraft() =
-        shoot("start_share_over_draft", {
+    fun startShareChoice() =
+        shoot("start_share_choice", {
             StartContent(
                 true,
                 DraftCard.Restore(layerCount = 3),
                 thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                shared = SharedImageCard(replacesDraft = true),
+                shared = EditorFixtures.photo().asImageBitmap(),
             )
         })
 
     @Test
-    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = SharedImageCard(replacesDraft = false)) })
+    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = EditorFixtures.photo().asImageBitmap()) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
@@ -702,14 +702,14 @@ class ScreenshotTest(
         thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
         crash: Boolean = false,
-        shared: SharedImageCard? = null,
+        shared: ImageBitmap? = null,
     ) {
         StartScreen(
             state =
                 StartUiState(
                     showPasteImage = paste,
                     draftCard = card,
-                    sharedImageCard = shared,
+                    waitingShare = shared?.let { "content://test/shared" },
                     userMessage = message,
                     openImage =
                         if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
@@ -717,6 +717,7 @@ class ScreenshotTest(
                 ),
             actions = StartActions(),
             restoreThumbnail = thumbnail,
+            sharedThumbnail = shared,
         )
     }
 
