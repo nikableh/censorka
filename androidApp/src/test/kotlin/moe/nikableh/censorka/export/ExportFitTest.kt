@@ -25,8 +25,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * On a 390 by 844 dp phone under the frames' 44 dp status bar, Export with the hidden layer warning shows everything
- * down to the folded Always removed row above the action row, as option E draws it. Open, the list runs under the
- * action row by less than its own height, a short scroll.
+ * down to the folded Metadata removed row above the action row. Open, the list runs under the action row by less
+ * than its own height at most, a short scroll.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,12 +46,11 @@ class ExportFitTest {
 
     @Test
     fun openItScrollsALittle() {
-        show(ExportFixtures.ready(hiddenLayerCount = 1, alwaysRemovedOpen = true))
+        show(ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true))
         val actions = bounds(R.string.export_save_copy)
         val srgb = bounds(R.string.export_srgb)
         val list = bounds(R.string.export_removed_location)
         val overflow = srgb.bottom - actions.top
-        assertTrue("The open list runs ${overflow.dp} dp under the actions", overflow > 0f)
         assertTrue("A scroll of ${overflow.dp} dp is longer than the list", overflow < srgb.bottom - list.top)
     }
 
@@ -59,10 +58,10 @@ class ExportFitTest {
         show(ExportFixtures.ready(hiddenLayerCount = 1))
         val actions = bounds(R.string.export_save_copy)
         val quality = bounds(R.string.export_quality)
-        val removed = bounds(R.string.export_always_removed)
+        val removed = bounds(R.string.export_metadata_removed)
         assertTrue("Quality ends at ${quality.bottom.dp} dp, the actions start at ${actions.top.dp} dp", quality.bottom < actions.top)
         assertTrue(
-            "Always removed ends at ${removed.bottom.dp} dp, the actions start at ${actions.top.dp} dp",
+            "Metadata removed ends at ${removed.bottom.dp} dp, the actions start at ${actions.top.dp} dp",
             removed.bottom <= actions.top,
         )
     }

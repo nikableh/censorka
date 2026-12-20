@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -88,8 +87,8 @@ class ExportViewModel(
         autosaver.update { it.copy(export = it.export.copy(quality = ExportQuality.coerce(quality))) }
     }
 
-    fun onAlwaysRemovedToggled() {
-        controls.update { it.copy(alwaysRemovedOpen = !it.alwaysRemovedOpen) }
+    fun onMetadataRemovedToggled() {
+        controls.update { it.copy(metadataRemovedOpen = !it.metadataRemovedOpen) }
     }
 
     // Save, Share and Copy
@@ -185,13 +184,7 @@ class ExportViewModel(
 
     private suspend fun load() {
         if (load.value != Load.NotLoaded) return
-        val draft = autosaver.load()
-        if (draft != null && !settings.settings.first().alwaysRemovedSeen) {
-            controls.update { it.copy(alwaysRemovedOpen = true) }
-            // Failing to write this only shows the list open once more
-            settings.update { it.copy(alwaysRemovedSeen = true) }
-        }
-        load.value = if (draft == null) Load.Missing else Load.Loaded
+        load.value = if (autosaver.load() == null) Load.Missing else Load.Loaded
     }
 
     /** Hands the request to the saver and puts its result in state. */
@@ -290,7 +283,7 @@ class ExportViewModel(
             save = action,
             share = action,
             copy = action,
-            alwaysRemovedOpen = controls.alwaysRemovedOpen,
+            metadataRemovedOpen = controls.metadataRemovedOpen,
             working = controls.working,
             handOff = controls.handOff?.handOff,
             openSaved = controls.openSaved,
@@ -317,6 +310,6 @@ class ExportViewModel(
         val savedUri: String? = null,
         val openSaved: String? = null,
         val editorRequest: EditorRequest? = null,
-        val alwaysRemovedOpen: Boolean = false,
+        val metadataRemovedOpen: Boolean = false,
     )
 }

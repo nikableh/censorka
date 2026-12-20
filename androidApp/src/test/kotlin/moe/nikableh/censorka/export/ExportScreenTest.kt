@@ -48,7 +48,7 @@ class ExportScreenTest {
             onSaveClick = { calls += "save" },
             onFormatSelect = { calls += "format:$it" },
             onPreviewClick = { calls += "preview" },
-            onAlwaysRemovedToggle = { calls += "removed" },
+            onMetadataRemovedToggle = { calls += "removed" },
         )
 
     private fun show(initial: ExportUiState.Ready) {
@@ -84,21 +84,17 @@ class ExportScreenTest {
     }
 
     @Test
-    fun alwaysRemovedFoldsWithItsStateSaid() {
+    fun metadataRemovedFoldsWithItsStateSaid() {
         show(ready())
-        val title = compose.onNodeWithText(text(R.string.export_always_removed))
+        val title = compose.onNodeWithText(text(R.string.export_metadata_removed))
         title.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.state_collapsed)))
         title.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
         compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertDoesNotExist()
-        compose
-            .onNodeWithText(
-                context.resources.getQuantityString(R.plurals.export_removed_summary, 6, "Location, camera, dates", 6),
-            ).assertExists()
         title.performClick()
         compose.waitForIdle()
         assertEquals(listOf("removed"), calls)
 
-        state = ExportFixtures.ready(alwaysRemovedOpen = true)
+        state = ExportFixtures.ready(metadataRemovedOpen = true)
         compose.waitForIdle()
         title.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.state_expanded)))
         title.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))

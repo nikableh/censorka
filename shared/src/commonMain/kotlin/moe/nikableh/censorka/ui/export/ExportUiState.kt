@@ -32,11 +32,8 @@ sealed interface ExportUiState {
         val save: Availability,
         val share: Availability,
         val copy: Availability,
-        /**
-         * Whether the Always removed list is open. It starts open the first time Export opens and folded after that,
-         * and the user can open it any time.
-         */
-        val alwaysRemovedOpen: Boolean = false,
+        /** Whether the Metadata removed list is open. It starts folded on every visit. */
+        val metadataRemovedOpen: Boolean = false,
         /** Non-null while an export of this image runs. The button that started it shows progress. */
         val working: ExportWork? = null,
         /**

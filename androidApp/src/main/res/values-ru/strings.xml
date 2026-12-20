@@ -380,7 +380,7 @@
     <string name="export_format">Формат</string>
     <string name="export_quality">Качество</string>
     <string name="export_quality_label">Качество %1$s</string>
-    <string name="export_always_removed">Всегда удаляется</string>
+    <string name="export_metadata_removed">Метаданные удаляются</string>
     <string name="export_removed_location">Местоположение</string>
     <string name="export_removed_device">Устройство и камера</string>
     <string name="export_removed_dates">Дата и время</string>
@@ -390,15 +390,6 @@
     <string name="export_removed_credentials">Учётные данные контента</string>
     <string name="export_removed_file_name">Исходное имя файла</string>
     <string name="export_removed_hdr">Карта усиления HDR и данные глубины</string>
-    <string name="export_removed_summary_location">Местоположение</string>
-    <string name="export_removed_summary_camera">камера</string>
-    <string name="export_removed_summary_dates">даты</string>
-    <plurals name="export_removed_summary">
-        <item quantity="one">%1$s и ещё %2$d</item>
-        <item quantity="few">%1$s и ещё %2$d</item>
-        <item quantity="many">%1$s и ещё %2$d</item>
-        <item quantity="other">%1$s и ещё %2$d</item>
-    </plurals>
     <string name="state_expanded">Развёрнуто</string>
     <string name="state_collapsed">Свёрнуто</string>
     <string name="export_srgb">Цветовой профиль становится sRGB</string>

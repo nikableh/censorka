@@ -380,7 +380,7 @@
     <string name="export_format">Формат</string>
     <string name="export_quality">Якість</string>
     <string name="export_quality_label">Якість %1$s</string>
-    <string name="export_always_removed">Завжди видаляється</string>
+    <string name="export_metadata_removed">Метадані видаляються</string>
     <string name="export_removed_location">Місцезнаходження</string>
     <string name="export_removed_device">Пристрій і камера</string>
     <string name="export_removed_dates">Дата й час</string>
@@ -390,15 +390,6 @@
     <string name="export_removed_credentials">Облікові дані вмісту</string>
     <string name="export_removed_file_name">Оригінальна назва файлу</string>
     <string name="export_removed_hdr">Карта посилення HDR і дані глибини</string>
-    <string name="export_removed_summary_location">Місцезнаходження</string>
-    <string name="export_removed_summary_camera">камера</string>
-    <string name="export_removed_summary_dates">дати</string>
-    <plurals name="export_removed_summary">
-        <item quantity="one">%1$s і ще %2$d</item>
-        <item quantity="few">%1$s і ще %2$d</item>
-        <item quantity="many">%1$s і ще %2$d</item>
-        <item quantity="other">%1$s і ще %2$d</item>
-    </plurals>
     <string name="state_expanded">Розгорнуто</string>
     <string name="state_collapsed">Згорнуто</string>
     <string name="export_srgb">Колірний профіль стає sRGB</string>

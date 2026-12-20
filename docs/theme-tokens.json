@@ -482,7 +482,7 @@
     "glyph": {
       "value": 2,
       "compose": "ext.glyph",
-      "use": "Small marks: Always removed bullets, crop side handle ends, slider inner corners",
+      "use": "Small marks: Metadata removed bullets, crop side handle ends, slider inner corners",
       "override": "Own token for tiny marks"
     },
     "extraSmall": {
@@ -1104,7 +1104,7 @@
       "shape": "{shape.glyph}",
       "color": "{color.primary}",
       "gap": "{spacing.8}",
-      "use": "Always removed list on Export"
+      "use": "Metadata removed list on Export"
     }
   },
   "oneOffSizes": {
@@ -1702,8 +1702,8 @@
     {
       "id": "T5",
       "area": "type",
-      "from": "15/24 at 650, Always removed heading",
-      "to": "{typography.titleMedium}",
+      "from": "15/24 at 650, Metadata removed heading",
+      "to": "{typography.bodyLarge}, as the other list rows",
       "change": "value",
       "grows": true,
       "where": "exportPage",
@@ -1890,7 +1890,7 @@
     {
       "id": "T11",
       "area": "type",
-      "from": "13/20 at 400, Always removed list",
+      "from": "13/20 at 400, Metadata removed list",
       "to": "{typography.bodyMedium}",
       "change": "value",
       "grows": true,
