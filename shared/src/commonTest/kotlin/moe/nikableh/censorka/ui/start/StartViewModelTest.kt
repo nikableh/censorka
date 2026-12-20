@@ -38,6 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
+import okio.ByteString.Companion.encodeUtf8
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -261,6 +262,28 @@ class StartViewModelTest {
             assertFalse(viewModel.uiState.value.openEditor)
             assertTrue(importer.opened.isEmpty())
             assertEquals(kept, drafts.load()?.history)
+        }
+
+    @Test
+    fun aShareNeverReplacesAnImageLeftWithNoEdit() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val importer = FakeSourceImporter()
+            importer.images["content://images/2"] = "other bytes".encodeUtf8()
+            val viewModel = startViewModel(drafts, importer = importer)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            viewModel.onEditorOpened()
+
+            viewModel.onImageShared("content://images/2")
+            advanceUntilIdle()
+
+            assertEquals(
+                UserMessage(MessageKey.SharedImageNotOpenedOverDraft, kind = MessageKind.Sticky),
+                viewModel.uiState.value.userMessage,
+            )
+            assertEquals(listOf(FakeSourceImporter.URI), importer.opened)
         }
 
     @Test
