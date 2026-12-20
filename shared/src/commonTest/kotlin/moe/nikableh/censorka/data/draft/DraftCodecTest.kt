@@ -24,6 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DraftCodecTest {
     // Written by the encoder, so a change that moves a byte of the format shows here
@@ -51,6 +52,33 @@ class DraftCodecTest {
                 .record(HistoryLabel.Reshape(layer.ref), reshaped)
         val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
         assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
+    }
+
+    @Test
+    fun aRotateStepReadsBack() {
+        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val (withBar, layer) = Document(ImageSize(400, 300)).addLayer(bar)
+        val turned =
+            withBar.updateLayer(layer.id) {
+                it.copy(
+                    shape =
+                        bar.copy(
+                            paths =
+                                bar.paths.map { path ->
+                                    path.copy(stampDegrees = 30f)
+                                },
+                        ),
+                )
+            }
+        val history =
+            History
+                .start(Document(ImageSize(400, 300)))
+                .record(HistoryLabel.AddStroke(layer.ref), withBar)
+                .record(HistoryLabel.Rotate(layer.ref), turned)
+        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val text = DraftCodec.encode(draft)
+        assertTrue(""""type":"rotate"""" in text)
+        assertEquals(draft, DraftCodec.decode(text))
     }
 
     @Test

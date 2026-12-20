@@ -27,6 +27,7 @@ import moe.nikableh.censorka.domain.geometry.barFrame
 import moe.nikableh.censorka.domain.geometry.dragBarSide
 import moe.nikableh.censorka.domain.geometry.dragStrokeEnd
 import moe.nikableh.censorka.domain.geometry.drawnPrimitive
+import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.insertCorner
 import moe.nikableh.censorka.domain.geometry.isHit
@@ -37,6 +38,8 @@ import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.regionBox
 import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.domain.geometry.resizeRegion
+import moe.nikableh.censorka.domain.geometry.rotated
+import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.geometry.sideMiddles
 import moe.nikableh.censorka.domain.geometry.singlePolygon
@@ -70,6 +73,12 @@ data class LiveLayer(
     val shape: LayerShape,
 )
 
+/** A rotate drag so far: [degrees] clockwise in source pixels about [pivot]. */
+data class LiveTurn(
+    val pivot: Point,
+    val degrees: Float,
+)
+
 /** A layer change handed to the ViewModel, drawn until the preview stops being [over]. */
 class CommittedLayer(
     val layer: LiveLayer,
@@ -95,6 +104,8 @@ class CanvasEditState {
     var layer by mutableStateOf<LiveLayer?>(null)
     var committedLayer by mutableStateOf<CommittedLayer?>(null)
 
+    var turn by mutableStateOf<LiveTurn?>(null)
+
     var guides by mutableStateOf(emptyList<Segment>())
     val polygon = mutableStateListOf<Point>()
     var polygonFinger by mutableStateOf<Point?>(null)
@@ -112,6 +123,7 @@ class CanvasEditState {
     fun clearDrag() {
         area = null
         layer = null
+        turn = null
         guides = emptyList()
         polygonFinger = null
     }
@@ -165,6 +177,16 @@ sealed interface EditHandle {
         val anchor: Point,
         override val knob: Point,
     ) : EditHandle
+
+    /**
+     * The rotate handle on a stem out from the middle of the outline's top side at [base]. Dragging it turns the layer
+     * about [pivot], its [rotationPivot].
+     */
+    data class Rotate(
+        val pivot: Point,
+        val base: Point,
+        override val knob: Point,
+    ) : EditHandle
 }
 
 /**
@@ -175,15 +197,63 @@ data class EditOutline(
     val corners: List<Point>,
     val keyline: List<Point>,
     val handles: List<EditHandle>,
-)
+) {
+    /** The outline turned [degrees] clockwise about [pivot], which a rotate drag draws so the knob stays under the finger. */
+    fun turned(
+        pivot: Point,
+        degrees: Float,
+    ): EditOutline {
+        fun Point.turn() = turnedAbout(pivot, degrees)
+        return EditOutline(
+            corners.map { it.turn() },
+            keyline.map { it.turn() },
+            handles.map { handle ->
+                when (handle) {
+                    is EditHandle.Edges -> {
+                        handle.copy(knob = handle.knob.turn())
+                    }
+
+                    is EditHandle.End -> {
+                        handle.copy(end = handle.end.turn(), knob = handle.knob.turn())
+                    }
+
+                    is EditHandle.Side -> {
+                        handle.copy(edge = handle.edge.turn(), knob = handle.knob.turn())
+                    }
+
+                    is EditHandle.Corner -> {
+                        handle.copy(knob = handle.knob.turn())
+                    }
+
+                    is EditHandle.Middle -> {
+                        handle.copy(knob = handle.knob.turn())
+                    }
+
+                    is EditHandle.Scale -> {
+                        handle.copy(
+                            corner = handle.corner.turn(),
+                            anchor = handle.anchor.turn(),
+                            knob = handle.knob.turn(),
+                        )
+                    }
+
+                    is EditHandle.Rotate -> {
+                        handle.copy(base = handle.base.turn(), knob = handle.knob.turn())
+                    }
+                }
+            },
+        )
+    }
+}
 
 /**
  * The outline and handles of [shape]. [gap] is frame 10's distance from the layer to its white line and [ring] the
- * further distance to its ink ring, both in source pixels. Regions get the handles [regionHandles] gives. A bar, a
- * stroke the ruler drew, gets a handle on each of its four sides, and a freehand stroke layer one on each corner that
- * scales it whole, since moving one end would kink it. With [middleSide], a polygon shows its corners in place of the
- * box, with a middle handle on each side at least that many source pixels long, so short sides do not pile handles on
- * top of each other.
+ * further distance to its ink ring, and [stem] the distance from the white line to the rotate knob, all in source
+ * pixels. Regions get the handles [regionHandles] gives. A bar, a stroke the ruler drew, gets a handle on each of its
+ * four sides, and a freehand stroke layer one on each corner that scales it whole, since moving one end would kink it.
+ * Each of these gets the rotate handle too. With [middleSide], a polygon shows its corners in place of the box, with a
+ * middle handle on each side at least that many source pixels long, so short sides do not pile handles on top of each
+ * other, and no rotate handle.
  */
 fun editOutline(
     shape: LayerShape,
@@ -191,8 +261,10 @@ fun editOutline(
     gap: Float,
     ring: Float = 0f,
     middleSide: Float? = null,
-): EditOutline? =
-    when (shape) {
+    stem: Float = 0f,
+): EditOutline? {
+    val pivot = shape.rotationPivot() ?: return null
+    return when (shape) {
         is LayerShape.Region -> {
             val polygon = shape.singlePolygon()
             if (middleSide != null && polygon != null) {
@@ -203,16 +275,28 @@ fun editOutline(
                     EditOutline(
                         box.inflate(gap).corners(frame),
                         box.inflate(gap + ring).corners(frame),
-                        regionHandles(shape.parts, frame).map { EditHandle.Edges(it.edges, it.position) },
+                        regionHandles(shape.parts, frame).map { EditHandle.Edges(it.edges, it.position) } +
+                            rotateHandle(pivot, box.inflate(gap), frame, stem),
                     )
                 }
             }
         }
 
         is LayerShape.Stroke -> {
-            strokeOutline(shape, document, gap, ring)
+            strokeOutline(shape, document, pivot, gap, ring, stem)
         }
     }
+}
+
+private fun rotateHandle(
+    pivot: Point,
+    outline: Rect,
+    frame: SnapFrame,
+    stem: Float,
+): EditHandle.Rotate {
+    val middle = (outline.left + outline.right) / 2f
+    return EditHandle.Rotate(pivot, frame.fromFrame(Point(middle, outline.top)), frame.fromFrame(Point(middle, outline.top - stem)))
+}
 
 /**
  * The shortest polygon side, in source pixels, that takes a middle handle: one touch target on screen, so handles do
@@ -234,10 +318,11 @@ private fun cornerOutline(
 private fun strokeOutline(
     stroke: LayerShape.Stroke,
     document: Document,
+    pivot: Point,
     gap: Float,
     ring: Float,
+    stem: Float,
 ): EditOutline? {
-    if (stroke.paths.all { it.points.isEmpty() }) return null
     val bar = barFrame(stroke)
     if (bar == null) {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
@@ -250,7 +335,7 @@ private fun strokeOutline(
             } else {
                 emptyList()
             }
-        return EditOutline(knobs, box.inflate(gap + ring).corners(frame), handles)
+        return EditOutline(knobs, box.inflate(gap + ring).corners(frame), handles + rotateHandle(pivot, box.inflate(gap), frame, stem))
     }
     // The bar's frame runs from its first point to its last, so the first point has the smaller x
     val path = stroke.paths.single()
@@ -291,6 +376,7 @@ private fun strokeOutline(
                         ),
                     ),
             ),
+            rotateHandle(pivot, box.inflate(gap), bar, stem),
         ),
     )
 }
@@ -349,10 +435,15 @@ class CanvasEdits(
         val shape = layer.shape
         if (selected.edit != Availability.Available) return if (shape.isHit(source, slop)) LockedDrag() else null
         val middleSide = if (selected.corners) shortestMiddleSide(viewScale) else null
-        val outline = editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / viewScale, middleSide = middleSide)
+        val gap = ComponentSizes.editOutlineLayerGap.value / viewScale
+        val outline = editOutline(shape, document, gap, middleSide = middleSide, stem = rotateStem(viewScale))
         val handle = outline?.handles?.nearestTo(screen, inside = shape.isHit(source, 0f))
         if (handle != null) {
             return when (handle) {
+                is EditHandle.Rotate -> {
+                    TurnDrag(layer.id, shape, handle.pivot, source)
+                }
+
                 is EditHandle.Edges -> {
                     val region = shape as LayerShape.Region
                     val frame = SnapFrame.of(region.parts, document.imageSize, document.transform)
@@ -506,6 +597,42 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
+    /**
+     * Turns a layer about [pivot] by the angle the finger has swept since [grab], with no snap. The live shape is the
+     * one [onLayerRotate][SelectionActions.onLayerRotate] records, since both turn [start] about the same pivot.
+     */
+    private inner class TurnDrag(
+        private val id: LayerId,
+        private val start: LayerShape,
+        private val pivot: Point,
+        grab: Point,
+    ) : CanvasDrag {
+        private val from = (grab - pivot).degrees()
+
+        override fun moveTo(source: Point) {
+            val degrees = halfTurnRange((source - pivot).degrees() - from)
+            editState.turn = LiveTurn(pivot, degrees)
+            editState.layer = LiveLayer(id, start.rotated(pivot, degrees))
+        }
+
+        override fun end() {
+            val turn = editState.turn
+            val shape = editState.layer?.shape
+            editState.clearDrag()
+            if (turn == null || shape == null || turn.degrees == 0f) return
+            editState.committedLayer = CommittedLayer(LiveLayer(id, shape), image)
+            actions.selection.onLayerRotate(id, turn.degrees)
+        }
+
+        // The knob sits off the layer, so a tap passed on would clear the selection
+        override fun tap(): Boolean {
+            editState.clearDrag()
+            return true
+        }
+
+        override fun cancel() = editState.clearDrag()
+    }
+
     /** Takes a drag on a locked layer, which would move it if it were unlocked, so it neither pans nor refuses silently. */
     private inner class LockedDrag : CanvasDrag {
         override fun moveTo(source: Point) = Unit
@@ -622,6 +749,14 @@ class CanvasEdits(
 
 /** A polygon closes, and fills while it is drawn, from this many corners. */
 private const val MIN_CORNERS = 3
+
+/**
+ * The stem from the outline to the rotate knob in source pixels, at [viewScale] dp per source pixel. A touch target
+ * long, so the knob's hit area ends where the hit area of the side handle under it starts.
+ */
+fun rotateStem(viewScale: Float): Float = if (viewScale > 0f) Sizes.touchTarget.value / viewScale else 0f
+
+private fun Point.degrees(): Float = atan2(y, x) * 180f / PI.toFloat()
 
 /** The snapped line a guide lies on, so a box sliding along one edge keeps the same key and ticks only once. */
 fun Segment.lineKey(): Pair<Int, Int> {

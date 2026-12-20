@@ -66,6 +66,11 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    /** A drag of the rotate handle. */
+    data class Rotate(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     /** A polygon corner moved, added or removed. */
     data class Reshape(
         val layer: LayerRef,

@@ -57,6 +57,7 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
+import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.isValidRegion
@@ -66,6 +67,8 @@ import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
 import moe.nikableh.censorka.domain.geometry.nudge
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.removeCorner
+import moe.nikableh.censorka.domain.geometry.rotate
+import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
@@ -553,6 +556,24 @@ class EditorViewModel(
         if (!shape.isKeepable() || shape::class != layer.shape::class) return
         val label = if (layer.shape.translationTo(shape) != null) HistoryLabel.Move(layer.ref) else HistoryLabel.Resize(layer.ref)
         changeHistory { it.record(label, it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
+    }
+
+    /**
+     * A drag of the rotate handle ended, turning the layer [degrees] clockwise in source pixels about its
+     * [rotationPivot]. The app drew the same turn of the same shape live, so nothing moves on lift. A locked layer and
+     * a turn of nothing are ignored.
+     */
+    fun onLayerRotated(
+        id: LayerId,
+        degrees: Float,
+    ) {
+        val layer = editableLayer(id) ?: return
+        if (halfTurnRange(degrees) == 0f) return
+        val turned = rotate(layer, degrees)
+        if (turned.reach is EditReach.None) return
+        changeHistory {
+            it.record(HistoryLabel.Rotate(layer.ref), it.document.updateLayer(id) { old -> old.copy(shape = turned.value.shape) })
+        }
     }
 
     /**

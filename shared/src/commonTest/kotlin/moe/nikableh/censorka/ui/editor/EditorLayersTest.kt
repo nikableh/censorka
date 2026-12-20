@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -139,6 +140,47 @@ class EditorLayersTest {
             editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
             advanceUntilIdle()
             assertEquals(two, editor.selected()?.id)
+        }
+
+    @Test
+    fun aHandleTurnIsOneRotateStepThatUndoes() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            editor.viewModel.onLayerRotated(three, 90f)
+            advanceUntilIdle()
+            val turned = editor.layer(three).shape as LayerShape.Region
+            val rectangle = turned.parts.single().primitive as RegionPrimitive.Rectangle
+            assertEquals(Point(230f, 140f), rectangle.center)
+            assertEquals(90f, rectangle.rotationDegrees)
+            assertEquals(HistoryLabel.Rotate(editor.layer(three).ref), editor.lastLabel())
+
+            // A turn of nothing, or of a whole turn, records nothing
+            editor.viewModel.onLayerRotated(three, 0f)
+            editor.viewModel.onLayerRotated(three, 360f)
+            advanceUntilIdle()
+            assertEquals(
+                1,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(small, editor.layer(three).shape)
+        }
+
+    @Test
+    fun aLockedLayerRefusesATurn() =
+        runTest(dispatcher) {
+            val editor = editor { it.updateLayer(three) { layer -> layer.copy(locked = true) } }
+            select(editor, three)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), editor.selected()!!.edit)
+            editor.viewModel.onLayerRotated(three, 45f)
+            advanceUntilIdle()
+            assertEquals(small, editor.layer(three).shape)
+            assertEquals(0, editor.drafts.saved.size)
         }
 
     @Test

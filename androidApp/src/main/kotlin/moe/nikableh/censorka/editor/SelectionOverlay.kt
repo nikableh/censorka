@@ -98,11 +98,14 @@ fun EditOverlay(
 
         val scale = screenScale / density
         if (selectedLayer != null) {
-            val shape = live?.takeIf { it.id == selectedLayer.id }?.shape ?: selectedLayer.shape
+            // A turn draws the outline it started from, turned, so the knob stays under the finger
+            val turn = editState.turn
+            val shape = if (turn != null) selectedLayer.shape else live?.takeIf { it.id == selectedLayer.id }?.shape ?: selectedLayer.shape
             val cornerEdit = selection.layer?.corners == true
             val middleSide = if (cornerEdit) shortestMiddleSide(scale) else null
             val gap = ComponentSizes.editOutlineLayerGap.value / scale
-            editOutline(shape, document, gap, Strokes.regular.value / scale, middleSide)?.let { outline ->
+            editOutline(shape, document, gap, Strokes.regular.value / scale, middleSide, rotateStem(scale))?.let { start ->
+                val outline = if (turn != null) start.turned(turn.pivot, turn.degrees) else start
                 if (cornerEdit) {
                     drawCornerOutline(
                         corners = outline.corners.map(sourceToScreen::map),
@@ -112,10 +115,15 @@ fun EditOverlay(
                     )
                 } else {
                     val editable = selection.layer?.edit == Availability.Available
+                    val (rotate, resize) = outline.handles.partition { it is EditHandle.Rotate }
                     drawLayerOutline(
                         corners = outline.corners.map(sourceToScreen::map),
                         keyline = outline.keyline.map(sourceToScreen::map),
-                        handles = if (editable) outline.handles.map { sourceToScreen.map(it.knob) } else emptyList(),
+                        handles = if (editable) resize.map { sourceToScreen.map(it.knob) } else emptyList(),
+                        rotate =
+                            (rotate.firstOrNull() as? EditHandle.Rotate)?.takeIf { editable }?.let {
+                                sourceToScreen.map(it.base) to sourceToScreen.map(it.knob)
+                            },
                     )
                 }
             }

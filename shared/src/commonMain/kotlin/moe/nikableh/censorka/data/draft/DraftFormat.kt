@@ -209,6 +209,12 @@ internal sealed interface LabelDto {
         @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 
+    @Serializable
+    @SerialName("rotate")
+    data class Rotate(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
     /** Added in version 16. */
     @Serializable
     @SerialName("reshape")

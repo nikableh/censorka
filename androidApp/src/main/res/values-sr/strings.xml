@@ -120,6 +120,7 @@
     <string name="history_reorder">Редослед: %1$s</string>
     <string name="history_move">Померање: %1$s</string>
     <string name="history_resize">Величина: %1$s</string>
+    <string name="history_rotate">Окретање: %1$s</string>
     <string name="history_reshape">Облик: %1$s</string>
     <string name="history_opacity">Провидност: %1$s</string>
     <string name="history_opacity_value">%1$d%% у уређивачу</string>

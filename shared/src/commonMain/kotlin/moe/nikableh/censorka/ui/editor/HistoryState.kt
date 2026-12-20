@@ -76,6 +76,7 @@ private fun HistoryLabel.namedLayer(): LayerRef? =
         is HistoryLabel.Reorder -> layer
         is HistoryLabel.Move -> layer
         is HistoryLabel.Resize -> layer
+        is HistoryLabel.Rotate -> layer
         is HistoryLabel.Reshape -> layer
         is HistoryLabel.PreviewOpacity -> layer
         else -> null

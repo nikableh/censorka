@@ -31,7 +31,7 @@ enum class UnavailableReason {
     /** Delete in the layers panel with no row checked. */
     NoLayersChecked,
 
-    /** Move, resize, a brush stroke or delete on a locked layer. */
+    /** Move, resize, turn, a brush stroke or delete on a locked layer. */
     LayerLocked,
 
     /** A brush stroke into a hidden layer. */

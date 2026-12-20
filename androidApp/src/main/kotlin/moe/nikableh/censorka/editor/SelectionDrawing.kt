@@ -171,18 +171,25 @@ fun DrawScope.drawPolygonDraft(
 
 /**
  * Frame 10's outline around a selected layer: a white line at [corners] with an ink line at [keyline] just outside
- * it, and accent knobs on the handles. Both outlines are four corners on screen.
+ * it, and accent knobs on the handles. Both outlines are four corners on screen. [rotate] runs from the outline to the
+ * rotate knob, which is white like the ruler's rotate handle, so it reads apart from the accent handles that resize.
  */
 fun DrawScope.drawLayerOutline(
     corners: List<Offset>,
     keyline: List<Offset>,
     handles: List<Offset>,
+    rotate: Pair<Offset, Offset>? = null,
 ) {
     val overlay = OverlayColors
     val line = Strokes.regular.toPx()
     closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(line)) }
     closedPath(corners)?.let { drawPath(it, overlay.paper, style = Stroke(line)) }
+    rotate?.let { (base, end) ->
+        drawLine(overlay.ink, base, end, Strokes.thick.toPx())
+        drawLine(overlay.paper, base, end, line)
+    }
     handles.forEach { knob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
+    rotate?.let { (_, end) -> knob(end, ComponentSizes.editHandleCorner.toPx() / 2, overlay.paper, line) }
 }
 
 private fun closedPath(corners: List<Offset>): Path? {
