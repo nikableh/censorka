@@ -118,6 +118,7 @@
     <string name="history_reorder">Redosled: %1$s</string>
     <string name="history_move">Pomeranje: %1$s</string>
     <string name="history_resize">Veličina: %1$s</string>
+    <string name="history_reshape">Oblik: %1$s</string>
     <string name="history_opacity">Providnost: %1$s</string>
     <string name="history_opacity_value">%1$d%% u uređivaču</string>
     <string name="history_crop">Opsecanje</string>
@@ -140,6 +141,8 @@
     <string name="reason_template_name_empty">Unesite naziv</string>
     <string name="reason_template_has_no_layers">Nema vidljivih slojeva za čuvanje</string>
     <string name="reason_layer_at_minimum_size">Sloj je već najmanji mogući</string>
+    <string name="reason_no_corner_marked">Prvo dodirnite ugao</string>
+    <string name="reason_polygon_min_corners">Mnogougao zadržava bar 3 ugla</string>
     <string name="reason_outline_too_tight">Obris je preuzak za toliko pomeranje</string>
     <string name="reason_layer_has_no_area">Sloj nema površinu</string>
     <string name="reason_layer_out_of_range">Sloj bi izašao iz dozvoljenog opsega</string>
@@ -230,6 +233,7 @@
     <string name="layer_hide">Sakrij sloj</string>
     <string name="layer_show">Prikaži sloj</string>
     <string name="layer_delete">Obriši sloj</string>
+    <string name="layer_remove_corner">Obriši ugao</string>
     <string name="adjust_move">Pomak, 1 px po dodiru</string>
     <string name="adjust_left">Pomeri levo za 1 piksel</string>
     <string name="adjust_up">Pomeri gore za 1 piksel</string>

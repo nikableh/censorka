@@ -95,6 +95,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.TemplateNameTooLong -> R.string.reason_template_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running
+            UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
+            UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners
         },
     )
 

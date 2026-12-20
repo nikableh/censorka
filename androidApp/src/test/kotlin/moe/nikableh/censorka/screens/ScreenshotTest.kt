@@ -400,6 +400,19 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorPolygonCorners() =
+        shoot("editor_polygon_corners", {
+            val document = EditorFixtures.polygonLayer.document
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.polygonLayer,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, document.layers.last().id, corners = true, markedCorner = 2),
+                ),
+            )
+        })
+
+    @Test
     fun editorLayerSelect() =
         shoot("editor_layer_select", {
             val document = EditorFixtures.fiveLayers.document

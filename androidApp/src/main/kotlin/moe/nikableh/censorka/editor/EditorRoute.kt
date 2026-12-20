@@ -353,6 +353,8 @@ internal fun editorActions(
                 onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
+                onLayerReshape = viewModel::onLayerReshaped,
+                onCornerMark = viewModel::onCornerMarked,
             ),
         layers =
             LayerActions(
@@ -363,6 +365,7 @@ internal fun editorActions(
                 onGrowClick = viewModel::onLayerGrowClicked,
                 onShrinkClick = viewModel::onLayerShrinkClicked,
                 onGrowStepClick = viewModel::onGrowStepClicked,
+                onRemoveCornerClick = viewModel::onCornerRemoveClicked,
                 onDuplicateClick = viewModel::onLayerDuplicateClicked,
                 onHiddenToggle = viewModel::onLayerHiddenToggled,
                 onLockedToggle = viewModel::onLayerLockedToggled,

@@ -42,6 +42,7 @@ import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
+import moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
@@ -54,10 +55,13 @@ import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
 import moe.nikableh.censorka.domain.geometry.nudge
+import moe.nikableh.censorka.domain.geometry.polygonRegion
+import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.setStrokeWidth
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
+import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.geometry.strokeWidthScale
@@ -517,7 +521,8 @@ class EditorViewModel(
     /**
      * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it
      * selects the topmost visible layer within [HIT_SLOP_DP] of the finger, locked ones too, and a tap that hits
-     * nothing clears the layer selection. Other tools ignore taps.
+     * nothing clears the layer selection. A tap on the selected layer, when it is an unlocked polygon, switches
+     * between its box handles and its corners. Other tools ignore taps.
      */
     fun onImageTapped(
         point: Point,
@@ -525,7 +530,13 @@ class EditorViewModel(
     ) {
         if (controls.value.tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
-        selectLayer(hitTest(document, point, hitSlop(viewScale)))
+        val hit = hitTest(document, point, hitSlop(viewScale))
+        val selected = controls.value.selectedLayer
+        if (hit != null && hit == selected && document.layer(hit)?.cornersEditable() == true) {
+            controls.update { it.copy(cornerEdit = if (it.cornerEdit == null) CornerEdit() else null) }
+        } else {
+            selectLayer(hit)
+        }
     }
 
     /** Selects a layer, for example from its row, which picks Pointer. Null clears the layer selection. */
@@ -547,6 +558,61 @@ class EditorViewModel(
         if (!shape.isKeepable() || shape::class != layer.shape::class) return
         val label = if (layer.shape.translationTo(shape) != null) HistoryLabel.Move(layer.ref) else HistoryLabel.Resize(layer.ref)
         changeHistory { it.record(label, it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
+    }
+
+    /**
+     * A corner drag on a polygon layer ended with [points] as its corners, in source image pixels, as the app showed
+     * them live, and [corner] the one it moved or added, which becomes the marked corner. Records Reshape. A locked
+     * layer, a layer that is not one polygon and corners with no area are ignored.
+     */
+    fun onLayerReshaped(
+        id: LayerId,
+        points: List<Point>,
+        corner: Int,
+    ) {
+        val layer = editableLayer(id) ?: return
+        val polygon = layer.shape.singlePolygon() ?: return
+        val shape = polygonRegion(points)
+        if (polygon.points == points || !shape.isKeepable()) return
+        changeHistory { it.record(HistoryLabel.Reshape(layer.ref), it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
+        markCorner(id, corner)
+    }
+
+    /** A tap on corner [index] of the selected polygon while its corners show marks it for Remove corner. */
+    fun onCornerMarked(index: Int) {
+        val id = controls.value.selectedLayer ?: return
+        markCorner(id, index)
+    }
+
+    /**
+     * Remove corner takes the marked corner off the selected polygon, as one Reshape step, and leaves no corner marked.
+     * It refuses with no corner marked and at 3 corners, as [LayerSelection.removeCorner] says.
+     */
+    fun onCornerRemoveClicked() {
+        val marked = controls.value.cornerEdit?.marked ?: return
+        val layer = controls.value.selectedLayer?.let(::editableLayer) ?: return
+        val polygon = layer.shape.singlePolygon() ?: return
+        val rest = removeCorner(polygon.points, marked) ?: return
+        changeHistory {
+            it.record(HistoryLabel.Reshape(layer.ref), it.document.updateLayer(layer.id) { old -> old.copy(shape = polygonRegion(rest)) })
+        }
+        controls.update { it.copy(cornerEdit = it.cornerEdit?.copy(marked = null)) }
+    }
+
+    private fun markCorner(
+        id: LayerId,
+        index: Int,
+    ) {
+        val corners =
+            openDraft()
+                ?.history
+                ?.document
+                ?.layer(id)
+                ?.shape
+                ?.singlePolygon()
+                ?.points ?: return
+        if (index !in corners.indices) return
+        controls.update { if (it.selectedLayer == id && it.cornerEdit != null) it.copy(cornerEdit = CornerEdit(marked = index)) else it }
     }
 
     /** Change style on a layer opens frame 35. A locked layer refuses, as its [LayerRow.changeStyle] says. */
@@ -956,12 +1022,15 @@ class EditorViewModel(
         if (id != null && styled != null && id != styled) leaveSheet()
         controls.update {
             when {
-                id == null -> it.copy(selectedLayer = null, adjustOpen = false)
+                id == null -> it.copy(selectedLayer = null, adjustOpen = false, cornerEdit = null)
                 id == it.selectedLayer -> it.copy(tool = EditorTool.Pointer)
-                else -> it.copy(tool = EditorTool.Pointer, selectedLayer = id, adjustOpen = false)
+                else -> it.copy(tool = EditorTool.Pointer, selectedLayer = id, adjustOpen = false, cornerEdit = null)
             }
         }
     }
+
+    /** Only an unlocked layer that is one polygon has corners to edit. */
+    private fun Layer.cornersEditable(): Boolean = !locked && shape.singlePolygon() != null
 
     /** The layer when a lock does not stop it from changing shape or going away. */
     private fun editableLayer(id: LayerId): Layer? =
@@ -1036,7 +1105,11 @@ class EditorViewModel(
             val selected = it.selectedLayer
             val checked = it.checked.filterTo(mutableSetOf()) { id -> history.document.layer(id) != null }
             val kept = if (checked.size == it.checked.size) it else it.copy(checked = checked)
-            if (selected != null && history.document.layer(selected) == null) kept.copy(selectedLayer = null, adjustOpen = false) else kept
+            if (selected != null && history.document.layer(selected) == null) {
+                kept.copy(selectedLayer = null, adjustOpen = false, cornerEdit = null)
+            } else {
+                kept
+            }
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
@@ -1366,6 +1439,21 @@ class EditorViewModel(
                 else -> Availability.Available
             }
         }
+        val corners =
+            layer
+                ?.takeIf { cornerEdit != null && it.cornersEditable() }
+                ?.shape
+                ?.singlePolygon()
+                ?.points
+        // An undo can take away the corner the mark was on
+        val marked = cornerEdit?.marked?.takeIf { corners != null && it in corners.indices }
+        val remove =
+            when {
+                corners == null || marked == null -> unavailable(UnavailableReason.NoCornerMarked)
+                corners.size <= MIN_POLYGON_CORNERS -> unavailable(UnavailableReason.PolygonAtMinimumCorners)
+                removeCorner(corners, marked) == null -> unavailable(UnavailableReason.LayerHasNoArea)
+                else -> Availability.Available
+            }
         return SelectionState(
             shape = selectionShape,
             squareForms = squareForms,
@@ -1379,12 +1467,20 @@ class EditorViewModel(
                         shrink = reach(-growStep.toFloat()),
                         growStep = growStep,
                         adjustOpen = adjust,
+                        corners = corners != null,
+                        markedCorner = marked,
+                        removeCorner = remove,
                         layer = it,
                         box = it.shape.shownBounds(document.imageSize, document.transform),
                     )
                 },
         )
     }
+
+    /** The selected polygon's corners show, and [marked] is the one Remove corner takes. */
+    private data class CornerEdit(
+        val marked: Int? = null,
+    )
 
     /** [index] is where it was in the whole saved list, so Undo puts it back in the same place. */
     private data class DeletedTemplate(
@@ -1431,6 +1527,8 @@ class EditorViewModel(
         val squareForms: Set<SelectionShape> = emptySet(),
         val selectedLayer: LayerId? = null,
         val adjustOpen: Boolean = false,
+        /** A second tap on the selected polygon shows its corners in place of the box handles. Null shows the box. */
+        val cornerEdit: CornerEdit? = null,
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
         val checked: Set<LayerId> = emptySet(),
         val crop: CropState? = null,

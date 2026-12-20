@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.ui.editor
 
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.SelectionShape
@@ -33,6 +34,15 @@ data class LayerSelection(
     val growStep: Int = DEFAULT_GROW_STEP,
     /** The adjust panel of frame 19 is open above the options row. */
     val adjustOpen: Boolean = false,
+    /**
+     * A second tap switched an unlocked polygon to its corners, which move, add and remove one by one in place of the
+     * box handles. Another tap switches back.
+     */
+    val corners: Boolean = false,
+    /** The corner a tap or a drag marked last, which Remove corner takes. Only while [corners] is on. */
+    val markedCorner: Int? = null,
+    /** Remove corner, which shows only while [corners] is on. */
+    val removeCorner: Availability = Availability.Unavailable(UnavailableReason.NoCornerMarked),
     /** The layer as it is now, for the name, style and preview opacity frames 10 and 19 draw. */
     val layer: Layer? = null,
     /**

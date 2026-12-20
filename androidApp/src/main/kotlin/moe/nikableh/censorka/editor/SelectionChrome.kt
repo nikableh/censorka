@@ -278,6 +278,8 @@ private fun ReasonTooltipBox(
 data class LayerOptionsActions(
     val onStyleClick: () -> Unit = {},
     val onAdjustClick: () -> Unit = {},
+    /** Shows only while a polygon's corners do. */
+    val onRemoveCornerClick: () -> Unit = {},
     val onDuplicateClick: () -> Unit = {},
     val onHiddenToggle: () -> Unit = {},
     val onDeleteClick: () -> Unit = {},
@@ -293,7 +295,8 @@ data class LayerOptionsActions(
 )
 
 /**
- * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, duplicate, hide and delete.
+ * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, Remove corner while a polygon's
+ * corners show, duplicate, hide and delete.
  * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it centred over
  * the row.
  */
@@ -361,6 +364,14 @@ fun LayerOptionsRow(
                 actions.onAdjustClick,
                 pressed = selection.adjustOpen,
             )
+            if (selection.corners) {
+                RowIconButton(
+                    R.drawable.ic_remove,
+                    stringResource(R.string.layer_remove_corner),
+                    actions.onRemoveCornerClick,
+                    availability = selection.removeCorner,
+                )
+            }
             RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
             if (layer.hidden) {
                 RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)

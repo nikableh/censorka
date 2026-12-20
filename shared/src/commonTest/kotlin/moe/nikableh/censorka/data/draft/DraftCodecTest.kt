@@ -45,17 +45,37 @@ class DraftCodecTest {
     // Version 7 adds whether the ruler drew a stroke and whether a rectangle or ellipse is square
     private val encodedV7Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v7-encoded.json".toPath()) { readUtf8() }
 
-    // Version 9 drops the live selection version 8 kept in each step and its labels, so it is the version 7 bytes
-    private val encodedV9Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v9-encoded.json".toPath()) { readUtf8() }
+    // Version 9 dropped the live selection version 8 kept in each step and its labels, and version 10 adds the reshape
+    // label, so it is the version 7 bytes
+    private val encodedV10Fixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/draft-v10-encoded.json".toPath()) { readUtf8() }
 
     @Test
     fun encodingTheFixtureDraftGivesTheSameBytesAsBefore() {
-        assertEquals(encodedV9Fixture, DraftCodec.encode(DraftFixtures.v3))
+        assertEquals(encodedV10Fixture, DraftCodec.encode(DraftFixtures.v3))
     }
 
     @Test
     fun theEncodedFixtureReadsBack() {
-        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV9Fixture))
+        assertEquals(DraftFixtures.v3, DraftCodec.decode(encodedV10Fixture))
+    }
+
+    @Test
+    fun aReshapeStepReadsBack() {
+        val triangle = listOf(Point(10f, 10f), Point(90f, 10f), Point(50f, 80f))
+        val polygon = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Polygon(triangle))))
+        val (drawn, layer) = Document(ImageSize(400, 300)).addLayer(polygon, RedactionStyle.Solid())
+        val square = triangle + Point(10f, 80f)
+        val reshaped =
+            drawn.updateLayer(layer.id) {
+                it.copy(shape = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Polygon(square)))))
+            }
+        val history =
+            History
+                .start(Document(ImageSize(400, 300)))
+                .record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Polygon), drawn)
+                .record(HistoryLabel.Reshape(layer.ref), reshaped)
+        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
     }
 
     @Test

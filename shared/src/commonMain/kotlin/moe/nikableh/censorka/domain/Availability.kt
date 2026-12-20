@@ -61,4 +61,10 @@ enum class UnavailableReason {
 
     /** Save copy, Share or Copy while another export of this image is still running. */
     ExportRunning,
+
+    /** Remove corner before a tap on a polygon's corner has marked one. */
+    NoCornerMarked,
+
+    /** Remove corner on a polygon with [moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS] corners. */
+    PolygonAtMinimumCorners,
 }

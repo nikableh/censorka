@@ -69,6 +69,11 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    /** A polygon corner moved, added or removed. */
+    data class Reshape(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     data class PreviewOpacity(
         val layer: LayerRef,
         val opacity: Float,

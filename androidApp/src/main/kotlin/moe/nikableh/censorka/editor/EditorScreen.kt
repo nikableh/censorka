@@ -158,6 +158,10 @@ data class SelectionActions(
     val onImageTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     /** A move or resize ended. Called once per gesture. */
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
+    /** A polygon's corners after [corner] was moved or added. Called once per gesture. */
+    val onLayerReshape: (LayerId, List<Point>, corner: Int) -> Unit = { _, _, _ -> },
+    /** A tap on a polygon's corner, which marks it for Remove corner. */
+    val onCornerMark: (Int) -> Unit = {},
 )
 
 /** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
@@ -171,6 +175,7 @@ data class LayerActions(
     val onGrowClick: () -> Unit = {},
     val onShrinkClick: () -> Unit = {},
     val onGrowStepClick: () -> Unit = {},
+    val onRemoveCornerClick: () -> Unit = {},
     val onDuplicateClick: (LayerId) -> Unit = {},
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
@@ -196,6 +201,7 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
         onStyleClick = { onStyleClick(id) },
         onAdjustClick = onAdjustClick,
+        onRemoveCornerClick = onRemoveCornerClick,
         onDuplicateClick = { onDuplicateClick(id) },
         onHiddenToggle = { onHiddenToggle(id) },
         onDeleteClick = { onDeleteClick(id) },

@@ -103,13 +103,25 @@ fun EditOverlay(
 
         if (selectedLayer != null) {
             val shape = live?.takeIf { it.id == selectedLayer.id }?.shape ?: selectedLayer.shape
-            editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / scale, Strokes.regular.value / scale)?.let { outline ->
-                val editable = selection.layer?.edit == Availability.Available
-                drawLayerOutline(
-                    corners = outline.corners.map(sourceToScreen::map),
-                    keyline = outline.keyline.map(sourceToScreen::map),
-                    handles = if (editable) outline.handles.map { sourceToScreen.map(it.knob) } else emptyList(),
-                )
+            val cornerEdit = selection.layer?.corners == true
+            val middleSide = if (cornerEdit) shortestMiddleSide(scale) else null
+            val gap = ComponentSizes.editOutlineLayerGap.value / scale
+            editOutline(shape, document, gap, Strokes.regular.value / scale, middleSide)?.let { outline ->
+                if (cornerEdit) {
+                    drawCornerOutline(
+                        corners = outline.corners.map(sourceToScreen::map),
+                        middles = outline.handles.filterIsInstance<EditHandle.Middle>().map { sourceToScreen.map(it.knob) },
+                        // A drag can add a corner, which shifts the marked index until the drag is recorded
+                        marked = selection.layer?.markedCorner?.takeIf { shape == selectedLayer.shape },
+                    )
+                } else {
+                    val editable = selection.layer?.edit == Availability.Available
+                    drawLayerOutline(
+                        corners = outline.corners.map(sourceToScreen::map),
+                        keyline = outline.keyline.map(sourceToScreen::map),
+                        handles = if (editable) outline.handles.map { sourceToScreen.map(it.knob) } else emptyList(),
+                    )
+                }
             }
         }
 
