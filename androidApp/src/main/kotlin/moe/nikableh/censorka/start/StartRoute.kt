@@ -65,9 +65,18 @@ fun StartRoute(
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(outsideRequest, windowFocused) {
         when (outsideRequest) {
-            null -> return@LaunchedEffect
-            is OutsideRequest.Image -> viewModel.onImageShared(outsideRequest.uri)
-            OutsideRequest.PickImage -> shortcutPicker.launch(IMAGES_ONLY)
+            null -> {
+                return@LaunchedEffect
+            }
+
+            is OutsideRequest.Image -> {
+                viewModel.onImageShared(outsideRequest.uri)
+            }
+
+            OutsideRequest.PickImage -> {
+                shortcutPicker.launch(IMAGES_ONLY)
+            }
+
             OutsideRequest.PasteImage -> {
                 // Android lets only the focused app read the clipboard
                 if (!windowFocused) return@LaunchedEffect

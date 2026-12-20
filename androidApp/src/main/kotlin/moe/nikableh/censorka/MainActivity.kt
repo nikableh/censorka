@@ -50,8 +50,8 @@ class MainActivity : ComponentActivity() {
         letSplashAnimationFinish()
         // A recreated activity still holds the launching intent, and importing it again would replace the draft. A
         // request still waiting for the editor to close comes back from the saved state instead
-        outsideRequest.value =
-            if (savedInstanceState == null) intent.outsideRequest() else OutsideRequest.decode(savedInstanceState.getString(OUTSIDE_REQUEST))
+        val waiting = savedInstanceState?.let { OutsideRequest.decode(it.getString(OUTSIDE_REQUEST)) }
+        outsideRequest.value = if (savedInstanceState == null) intent.outsideRequest() else waiting
         setThemedContent(shell.uiState, viewModelFactory) {
             val request by outsideRequest.collectAsStateWithLifecycle()
             CensorkaNavigation(

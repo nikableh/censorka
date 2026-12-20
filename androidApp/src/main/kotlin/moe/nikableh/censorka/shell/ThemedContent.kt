@@ -16,9 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
+import kotlinx.coroutines.flow.StateFlow
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.theme.CensorkaTheme
-import kotlinx.coroutines.flow.StateFlow
 import moe.nikableh.censorka.ui.shell.ShellUiState
 
 /**

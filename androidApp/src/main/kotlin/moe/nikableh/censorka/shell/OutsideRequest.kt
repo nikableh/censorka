@@ -51,7 +51,7 @@ fun Intent.outsideRequest(): OutsideRequest? {
     // Recents relaunches a killed task with its first intent, and a share taken back then would replace the draft
     if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     return when (action) {
-        Intent.ACTION_SEND ->
+        Intent.ACTION_SEND -> {
             imageRequest(
                 getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                     ?: clipData
@@ -59,11 +59,23 @@ fun Intent.outsideRequest(): OutsideRequest? {
                         ?.getItemAt(0)
                         ?.uri,
             )
+        }
 
-        Intent.ACTION_EDIT -> imageRequest(data)
-        OutsideRequest.ACTION_OPEN_IMAGE -> OutsideRequest.PickImage
-        OutsideRequest.ACTION_PASTE_IMAGE -> OutsideRequest.PasteImage
-        else -> null
+        Intent.ACTION_EDIT -> {
+            imageRequest(data)
+        }
+
+        OutsideRequest.ACTION_OPEN_IMAGE -> {
+            OutsideRequest.PickImage
+        }
+
+        OutsideRequest.ACTION_PASTE_IMAGE -> {
+            OutsideRequest.PasteImage
+        }
+
+        else -> {
+            null
+        }
     }
 }
 
