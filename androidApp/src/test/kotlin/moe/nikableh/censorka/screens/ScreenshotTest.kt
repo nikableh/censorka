@@ -137,6 +137,18 @@ class ScreenshotTest(
     }
 
     @Test
+    fun startPasteRefusedWithCards() =
+        shoot("start_paste_refused_cards", { StartContent(false, DraftCard.Restore(layerCount = 3), crash = true) }) {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val paste = compose.onNodeWithText(context.getString(R.string.start_paste_image))
+            // Scrolling needs the clock running, and the toast needs it stopped before it times out
+            paste.performScrollTo()
+            compose.mainClock.autoAdvance = false
+            paste.performClick()
+            compose.mainClock.advanceTimeBy(1_000)
+        }
+
+    @Test
     fun startOpening() = shoot("start_opening", { StartContent(true, opening = true) })
 
     @Test
