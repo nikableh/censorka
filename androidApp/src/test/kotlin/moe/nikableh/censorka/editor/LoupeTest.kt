@@ -3,9 +3,12 @@ package moe.nikableh.censorka.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Strokes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,8 +43,20 @@ class LoupeTest {
     }
 
     @Test
-    fun theBrushLoupeZoomsOutBelowOneForAHugeBrush() {
-        assertEquals(104f / 600f, brushLoupeZoom(brushScreenWidth = 600f, radius = RADIUS, inset = INSET), 1e-6f)
+    fun theBrushLoupeHidesOnceItWouldShowTheBrushNoLarger() {
+        with(Density(1f)) {
+            // The loupe can show a brush 59 dp wide, so one that wide on screen gains nothing from it
+            val widest = (ComponentSizes.loupeDiameter - brushLoupeInset * 2).toPx()
+            assertTrue(brushLoupeShows(0f))
+            assertTrue(brushLoupeShows(widest - 0.1f))
+            assertFalse(brushLoupeShows(widest))
+            assertFalse(brushLoupeShows(widest + 0.1f))
+        }
+        // The brush width comes in pixels
+        with(Density(3f)) {
+            assertTrue(brushLoupeShows(58.9.dp.toPx()))
+            assertFalse(brushLoupeShows(59.1.dp.toPx()))
+        }
     }
 
     @Test

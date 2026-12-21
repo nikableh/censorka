@@ -749,7 +749,9 @@ private fun ReadyCanvas(
             outputToScreen = outputToScreen,
         )
     }
-    val loupeShown = state.loupe && toolState.drawing && !state.pickingColour
+    val brushScreenWidth = brushWidth * screenScale
+    val loupeShown =
+        state.loupe && toolState.drawing && !state.pickingColour && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }
     val raw = toolState.livePoints.toList()
     val locked = if (rulerFrame == null || raw.isEmpty()) null else lockToRuler(raw, state, targets, screenScale / density)
     if (rulerFrame != null) {
@@ -782,7 +784,7 @@ private fun ReadyCanvas(
         BrushLoupe(
             focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch,
             top = loupeTop,
-            brushScreenWidth = brushWidth * screenScale,
+            brushScreenWidth = brushScreenWidth,
             drawScene = {
                 drawScene(
                     image = image,
