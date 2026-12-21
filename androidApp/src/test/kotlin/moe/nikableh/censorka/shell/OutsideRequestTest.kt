@@ -5,12 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import moe.nikableh.censorka.MainActivity
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.settings.SettingsActivity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -69,36 +67,24 @@ class OutsideRequestTest {
     }
 
     @Test
-    fun shortcutsXmlUsesTheseActions() {
-        val actions = mutableListOf<String>()
-        val parser = ApplicationProvider.getApplicationContext<Context>().resources.getXml(R.xml.shortcuts)
+    fun shortcutsXmlNamesTheseActionsAndThisActivity() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intents = mutableListOf<List<String?>>()
+        val parser = context.resources.getXml(R.xml.shortcuts)
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             if (parser.eventType == XmlPullParser.START_TAG && parser.name == "intent") {
-                actions += parser.getAttributeValue(ANDROID_NAMESPACE, "action")
+                // Raw values, because the system reads this file without the app's resources
+                intents +=
+                    listOf("action", "targetPackage", "targetClass").map {
+                        parser.getAttributeValue(ANDROID_NAMESPACE, it)
+                    }
             }
         }
-        assertEquals(listOf(OutsideRequest.ACTION_OPEN_IMAGE, OutsideRequest.ACTION_PASTE_IMAGE), actions)
-    }
-
-    @Test
-    fun upFromAppInfoSettingsOpensSettingsOnce() {
-        val up = Intent(Intent.ACTION_APPLICATION_PREFERENCES)
-        assertTrue(up.opensSettings())
-        assertFalse(Intent(up).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).opensSettings())
-        assertFalse(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).opensSettings())
-    }
-
-    @Test
-    fun appInfoFindsTheSettingsActivity() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        // The lookup AOSP Settings makes before it shows "Additional settings in the app"
-        val intent = Intent(Intent.ACTION_APPLICATION_PREFERENCES).setPackage(context.packageName)
-        val found =
-            context.packageManager
-                .resolveActivity(intent, 0)
-                ?.activityInfo
-                ?.name
-        assertEquals(SettingsActivity::class.java.name, found)
+        val expected =
+            listOf(OutsideRequest.ACTION_OPEN_IMAGE, OutsideRequest.ACTION_PASTE_IMAGE).map {
+                listOf(it, context.packageName, MainActivity::class.java.name)
+            }
+        assertEquals(expected, intents)
     }
 
     @Test

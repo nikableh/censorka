@@ -242,7 +242,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
-| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Paste image above Open image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
+| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Open image above Paste image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
 
 ## Components
 

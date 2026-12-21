@@ -39,7 +39,6 @@ fun UserMessage.text(): String =
         MessageKey.DraftNotDeleted -> stringResource(R.string.message_draft_not_deleted)
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
-        MessageKey.ClipboardHasNoImage -> stringResource(R.string.message_clipboard_has_no_image)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
         MessageKey.SavedTo -> stringResource(R.string.message_saved_to, *args.toTypedArray())
         MessageKey.SaveFailed -> stringResource(R.string.message_save_failed)

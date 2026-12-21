@@ -1,5 +1,3 @@
-import com.android.build.api.variant.ResValue
-
 plugins {
     alias(libs.plugins.censorka.android.application)
     alias(libs.plugins.censorka.android.compose)
@@ -30,7 +28,6 @@ android {
 
     buildFeatures {
         buildConfig = true
-        resValues = true
     }
 
     signingConfigs {
@@ -75,13 +72,6 @@ android {
     androidResources {
         generateLocaleConfig = true
         localeFilters += listOf("en", "ru", "uk", "sr", "b+sr+Latn")
-    }
-}
-
-androidComponents {
-    onVariants { variant ->
-        // Launcher shortcut intents name their package, which the debug suffix changes
-        variant.resValues.put(variant.makeResValueKey("string", "application_id"), variant.applicationId.map { ResValue(it) })
     }
 }
 

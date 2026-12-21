@@ -26,8 +26,8 @@ import moe.nikableh.censorka.theme.Spacing
 private val LargePadding = PaddingValues(start = Spacing.s20, end = Spacing.s24)
 
 /**
- * `components.buttonLarge`, 56 dp, filled or tonal. With a [refusal] it draws greyed but still takes the tap, which
- * calls [onRefusedClick] so the screen can say why.
+ * `components.buttonLarge`, 56 dp, filled or tonal. With a [refusal] it draws greyed but still takes the tap, so the
+ * screen can say why.
  */
 @Composable
 fun LargeButton(
@@ -38,10 +38,8 @@ fun LargeButton(
     tonal: Boolean = false,
     enabled: Boolean = true,
     refusal: String? = null,
-    onRefusedClick: () -> Unit = {},
 ) {
     val sized = modifier.fillMaxWidth().heightIn(min = Sizes.row).refusedBy(refusal)
-    val click = if (refusal == null) onClick else onRefusedClick
     val content: @Composable RowScope.() -> Unit = {
         Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large))
         Spacer(Modifier.width(Spacing.s8))
@@ -49,7 +47,7 @@ fun LargeButton(
     }
     if (tonal) {
         FilledTonalButton(
-            onClick = click,
+            onClick = onClick,
             modifier = sized,
             enabled = enabled,
             shape = CircleShape,
@@ -59,7 +57,7 @@ fun LargeButton(
         )
     } else {
         Button(
-            onClick = click,
+            onClick = onClick,
             modifier = sized,
             enabled = enabled,
             shape = CircleShape,

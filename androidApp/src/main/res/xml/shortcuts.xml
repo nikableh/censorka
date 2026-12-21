@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The system reads the intents without the app's resources, so their values have to be literal -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:icon="@drawable/shortcut_open_image"
@@ -8,7 +9,7 @@
         <intent
             android:action="moe.nikableh.censorka.action.OPEN_IMAGE"
             android:targetClass="moe.nikableh.censorka.MainActivity"
-            android:targetPackage="@string/application_id" />
+            android:targetPackage="moe.nikableh.censorka" />
     </shortcut>
     <shortcut
         android:icon="@drawable/shortcut_paste_image"
@@ -18,6 +19,6 @@
         <intent
             android:action="moe.nikableh.censorka.action.PASTE_IMAGE"
             android:targetClass="moe.nikableh.censorka.MainActivity"
-            android:targetPackage="@string/application_id" />
+            android:targetPackage="moe.nikableh.censorka" />
     </shortcut>
 </shortcuts>

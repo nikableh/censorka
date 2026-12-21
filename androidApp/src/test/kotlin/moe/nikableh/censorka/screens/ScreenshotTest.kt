@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
@@ -747,6 +750,7 @@ class ScreenshotTest(
         crash: Boolean = false,
         shared: ImageBitmap? = null,
     ) {
+        var pasteRefused by remember { mutableStateOf(false) }
         StartScreen(
             state =
                 StartUiState(
@@ -757,13 +761,14 @@ class ScreenshotTest(
                             else -> Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
                         },
                     draftCard = card,
+                    pasteRefused = pasteRefused,
                     waitingShare = shared?.let { "content://test/shared" },
                     userMessage = message,
                     openImage =
                         if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
                     crashCard = crash,
                 ),
-            actions = StartActions(),
+            actions = StartActions(onPasteImageClick = { pasteRefused = true }, onPasteRefusalShow = { pasteRefused = false }),
             restoreThumbnail = thumbnail,
             sharedThumbnail = shared,
         )
