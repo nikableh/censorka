@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.setFrom
@@ -84,6 +85,17 @@ fun DrawScope.drawOutputImage(
         blendMode = blendMode,
         alpha = alpha,
     )
+}
+
+/** Clips [draw] to the image's edge on screen, since the renderer draws nothing past it. */
+fun DrawScope.clipToImage(
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+    draw: DrawScope.() -> Unit,
+) {
+    val edge = Path().apply { addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())) }
+    edge.transform(outputToScreen)
+    clipPath(edge) { draw() }
 }
 
 /** Draws one path, such as the stroke under the finger, as [drawStrokeShape] does. */
