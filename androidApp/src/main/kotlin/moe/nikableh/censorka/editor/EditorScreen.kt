@@ -36,7 +36,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -375,7 +374,6 @@ fun EditorScreen(
     val ready = state as? EditorUiState.Ready
     // The sheet is its own window, so the image under it learns its height from here
     var styleSheetHeight by remember { mutableIntStateOf(0) }
-    var hintDismissed by rememberSaveable { mutableStateOf(false) }
     MessageEffect(
         message = ready?.userMessage,
         hostState = snackbar,
@@ -435,8 +433,6 @@ fun EditorScreen(
                     ReadySheets(
                         state = state,
                         original = images?.original,
-                        showHint = !hintDismissed,
-                        onHintDismiss = { hintDismissed = true },
                         actions = actions,
                         snackbar = snackbar,
                         wide = wide,
@@ -951,8 +947,6 @@ private fun EyedropperSampling(
 private fun ReadySheets(
     state: EditorUiState.Ready,
     original: ImageBitmap?,
-    showHint: Boolean,
-    onHintDismiss: () -> Unit,
     actions: EditorActions,
     snackbar: SnackbarHostState,
     wide: Boolean,
@@ -985,8 +979,8 @@ private fun ReadySheets(
                     StyleSheet(
                         state = sheet,
                         recentColours = state.recentColours,
-                        showHint = showHint,
-                        actions = actions.style.copy(onHintDismiss = onHintDismiss, onDismiss = actions.onSheetDismiss),
+                        showHint = state.showStyleHint,
+                        actions = actions.style.copy(onDismiss = actions.onSheetDismiss),
                         modifier = Modifier.onSizeChanged { onStyleSheetHeightChange(it.height) },
                         inPanel = wide,
                     )

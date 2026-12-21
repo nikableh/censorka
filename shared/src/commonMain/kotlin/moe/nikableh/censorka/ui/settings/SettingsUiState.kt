@@ -9,6 +9,8 @@ import moe.nikableh.censorka.ui.message.UserMessage
 data class SettingsUiState(
     val settings: Settings = Settings(),
     val dialog: SettingsDialog? = null,
+    /** The blur and pixelate hint in the style sheet, until "Got it" hides it for good. */
+    val showStyleHint: Boolean = true,
     val userMessage: UserMessage? = null,
 )
 

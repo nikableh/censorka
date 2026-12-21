@@ -57,6 +57,8 @@ sealed interface EditorUiState {
         val pickingColour: Boolean = false,
         /** Set while [sheet] is [EditorSheet.Style]. */
         val styleSheet: StyleSheetState? = null,
+        /** The blur and pixelate hint in the style sheet. From Settings, until "Got it" hides it for good. */
+        val showStyleHint: Boolean = true,
         /**
          * The recent swatches after [moe.nikableh.censorka.domain.document.PaletteColour]'s fixed ones in every colour
          * row, newest first. From Settings.

@@ -295,6 +295,12 @@ class EditorViewModel(
     /** Slider position from 0 to 1, see [moe.nikableh.censorka.domain.document.Strength]. Only blur and pixelate have one. */
     fun onStyleStrengthChanged(strength: Float) = editStyle { style, _ -> style.withStrength(strength) }
 
+    // The hint goes for every image, so Settings keep it at once. A failed write still hides it in this editor
+    fun onStyleHintDismissed() {
+        controls.update { it.copy(styleHintDismissed = true) }
+        writeSettings { it.copy(styleHintDismissed = true) }
+    }
+
     /** A swatch in the colour row. [rgb] is opaque 0xRRGGBB. The row's own colours do not join the recent ones. */
     fun onStyleColourSelected(rgb: Int) = editStyle { _, _ -> RedactionStyle.Solid(rgb and RGB) }
 
@@ -1158,6 +1164,7 @@ class EditorViewModel(
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
             styleSheet = styleSheetState(sheet, document, newLayerStyle, brush),
+            showStyleHint = !(controls.styleHintDismissed || settings.styleHintDismissed),
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
                 history.toHistoryState().let {
@@ -1284,6 +1291,8 @@ class EditorViewModel(
          * Null follows Settings until a style sheet opens.
          */
         val styleMemory: StyleMemory? = null,
+        /** Set by "Got it", so the hint stays hidden if the write fails. */
+        val styleHintDismissed: Boolean = false,
         /** A preview opacity slider being dragged, shown on the canvas and recorded on release. */
         val opacityDrag: OpacityDrag? = null,
         val ruler: RulerState = RulerState(),
