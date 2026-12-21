@@ -549,6 +549,15 @@ class SelectionGestureTest {
     }
 
     @Test
+    fun holdingOnAPolygonCornerOrMiddleStaysWithIt() {
+        val edits = showCorners(square)
+        holdThenDrag(source(square[0]), Offset(15f, 0f))
+        holdThenDrag(source(Point(350f, 300f)), Offset(0f, -15f))
+        assertEquals(listOf(0, 1), edits.reshapes.map { it.second })
+        assertTrue(edits.others.isEmpty())
+    }
+
+    @Test
     fun aDragBeforeTheHoldPansAndNeverFrames() {
         val viewState = CanvasViewState()
         val edits = showPointer(viewState = viewState)

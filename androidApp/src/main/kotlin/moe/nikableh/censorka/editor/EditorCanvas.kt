@@ -139,7 +139,7 @@ fun EditorCanvas(
                                 mayHold = false
                                 drag?.cancel()
                                 drag = edits?.hold(toSource(down.position))
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (drag != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 continue
                             }
                             event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }

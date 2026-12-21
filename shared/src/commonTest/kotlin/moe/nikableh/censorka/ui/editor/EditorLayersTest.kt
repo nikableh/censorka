@@ -1192,6 +1192,16 @@ class EditorLayersTest {
             assertEquals(CurrentLayer.Existing(three), editor.ready().current)
         }
 
+    /** The rectangle starts in the margin round the image, past its left and top edges and past the crop. */
+    @Test
+    fun aFrameMayStartOffTheImage() =
+        runTest(dispatcher) {
+            val editor = editor(ImageTransform(crop = Rect(80f, 80f, 600f, 500f)))
+            editor.viewModel.onLayersFramed(frame(-300f, -200f, 520f, 420f))
+            advanceUntilIdle()
+            assertEquals(listOf(one, two, three), editor.ready().selection.group)
+        }
+
     @Test
     fun onlyThePointerFramesLayers() =
         runTest(dispatcher) {

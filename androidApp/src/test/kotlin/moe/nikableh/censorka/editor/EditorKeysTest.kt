@@ -123,6 +123,8 @@ class EditorKeysTest {
                         .map { it.id },
             ),
         )
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        compose.onNodeWithText(resources.getQuantityString(R.plurals.layers_selected, 3, 3)).assertExists()
         compose.onRoot().performKeyInput {
             pressKey(Key.DirectionLeft)
             pressKey(Key.Delete)
