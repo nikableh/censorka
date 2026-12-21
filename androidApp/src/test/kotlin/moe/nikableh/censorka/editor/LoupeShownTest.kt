@@ -95,6 +95,10 @@ class LoupeShownTest {
         compose.waitForIdle()
         assertFalse(toolState.drawing)
         assertEquals(1f, viewState.zoom, 0f)
+        compose.onRoot().performTouchInput { moveTo(1, finger() + Offset(120.dp.toPx(), 0f)) }
+        compose.waitForIdle()
+        assertTrue(viewState.zoom > 1f)
+        assertFalse(toolState.drawing)
     }
 
     private fun show(
