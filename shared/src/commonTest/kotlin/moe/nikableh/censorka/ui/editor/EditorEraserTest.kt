@@ -16,22 +16,14 @@ import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
-import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
-import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
-import moe.nikableh.censorka.domain.document.LayerKind
-import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RegionPart
-import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -41,9 +33,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** The second tap on Brush makes it the eraser, which takes strokes off the current layer. */
 @OptIn(ExperimentalCoroutinesApi::class)
