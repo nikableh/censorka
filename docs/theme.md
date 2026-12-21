@@ -363,7 +363,7 @@ The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xm
 
 | Token | Value | File | Use |
 |---|---|---|---|
-| cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
+| cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropCanvas.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
 | formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
 

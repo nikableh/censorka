@@ -1242,7 +1242,7 @@
     },
     "cropTurn": {
       "millis": 240,
-      "file": "editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt",
+      "file": "editor/CropMotion.kt (TURN_MILLIS), run by editor/CropCanvas.kt",
       "easing": "{motion.easing.standard} for a quarter turn, {motion.easing.flip} for a flip",
       "use": "The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0"
     },
