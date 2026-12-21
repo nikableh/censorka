@@ -47,7 +47,7 @@
     <string name="about_send_feedback_supporting">Пријавите грешке и идеје на GitHub-у</string>
     <string name="message_commit_copied">Комит %1$s је копиран</string>
     <string name="action_discard">Обриши</string>
-    <string name="action_restore">Врати</string>
+    <string name="action_continue">Настави</string>
     <string name="start_restore_title">Наставите где сте стали</string>
     <plurals name="start_restore_layers">
         <item quantity="one">%d слој цензуре</item>
