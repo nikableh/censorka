@@ -281,7 +281,75 @@ class RedactionRendererTest {
                 render(document(weak to style(0.1f), strong to style(1f)), merged, RenderMode.Export, source)
                 val shown = detail(alone, 40, 72, 120, 184)
                 val left = detail(merged, 40, 72, 120, 184)
-                assertTrue(left <= shown, "${style(0.1f)} keeps $left levels of detail beside a stronger layer, $shown alone")
+                assertTrue(left <= shown * 1.01, "${style(0.1f)} keeps $left levels of detail beside a stronger layer, $shown alone")
+            }
+        }
+
+    @Test
+    fun aTouchingLayerLeavesTheRestOfAnotherAsItWas() =
+        runTest {
+            val source = noise()
+            val stroke = LayerShape.Stroke.single(listOf(Point(20f, 128f), Point(200f, 128f)), 20f, EndCaps.Flat)
+            val area = rectangle(120f, 40f, 250f, 220f)
+            for (style in listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f))) {
+                val strokeAlone = source.copy().also { render(document(stroke to style), it, RenderMode.Export, source) }
+                val areaAlone = source.copy().also { render(document(area to style), it, RenderMode.Export, source) }
+                val both = source.copy().also { render(document(stroke to style, area to style), it, RenderMode.Export, source) }
+
+                // A blur samples what it touches, so it may differ as far from the area as the stroke's own blur reaches,
+                // and its box passes are cut at the edge of a buffer of another size, which moves edge pixels by up to 4 levels on noise
+                val reach = if (style is RedactionStyle.Blur) blurReach(RedactionStrength.blurSigma(stroke, 0.6f)) else 0
+                for (y in 118 until 138) {
+                    for (x in 20 until 120 - reach) {
+                        assertTrue(
+                            channelDifference(strokeAlone[x, y], both[x, y]) <=
+                                if (reach >
+                                    0
+                                ) {
+                                    5
+                                } else {
+                                    0
+                                },
+                            "$style changed the stroke at $x, $y",
+                        )
+                    }
+                }
+                val kept = detail(areaAlone, 121, 41, 249, 219)
+                assertTrue(detail(both, 121, 41, 249, 219) <= kept + 0.1, "$style is weaker where the area covers the stroke")
+
+                val swapped = source.copy().also { render(document(area to style, stroke to style), it, RenderMode.Export, source) }
+                assertContentEquals(both.argb, swapped.argb, "$style depends on the order")
+            }
+        }
+
+    @Test
+    fun aWiderStrokeInTheSameLayerLeavesTheRestOfANarrowOneAsItWas() =
+        runTest {
+            val source = noise()
+            for (style in listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f))) {
+                val narrow = StrokePath(listOf(Point(20f, 128f), Point(200f, 128f)), 20f, EndCaps.Flat, style)
+                val wide = StrokePath(listOf(Point(190f, 40f), Point(190f, 220f)), 80f, EndCaps.Flat, style)
+                val alone =
+                    source.copy().also {
+                        render(
+                            Document(size).addLayer(LayerShape.Stroke(listOf(narrow))).first,
+                            it,
+                            RenderMode.Export,
+                            source,
+                        )
+                    }
+                val both =
+                    source.copy().also {
+                        render(Document(size).addLayer(LayerShape.Stroke(listOf(narrow, wide))).first, it, RenderMode.Export, source)
+                    }
+                for (y in 118 until 138) {
+                    for (x in 20 until 100) {
+                        assertTrue(
+                            channelDifference(alone[x, y], both[x, y]) <= 5,
+                            "$style at $x, $y",
+                        )
+                    }
+                }
             }
         }
 

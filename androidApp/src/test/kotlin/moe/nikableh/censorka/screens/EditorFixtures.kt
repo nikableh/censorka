@@ -47,7 +47,9 @@ import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EffectPatch
 import moe.nikableh.censorka.editor.EyedropperReads
+import moe.nikableh.censorka.editor.HeldLook
 import moe.nikableh.censorka.editor.LivePatch
+import moe.nikableh.censorka.editor.toHeldLook
 import moe.nikableh.censorka.editor.toLivePatch
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
@@ -284,6 +286,21 @@ object EditorFixtures {
                 val bitmap = photo()
                 val size = PixelRect(0, 0, bitmap.width, bitmap.height)
                 return renderer.renderChange(from, to, LiveSource(bitmap, 1f), size, sampler)?.toLivePatch(to.imageSize)
+            }
+
+            override suspend fun heldLook(
+                images: EditorImages,
+                to: Document,
+                held: LayerId,
+                visible: PixelRect,
+                screenScale: Float,
+                kept: HeldLook?,
+            ): HeldLook? {
+                val bitmap = photo()
+                val size = PixelRect(0, 0, bitmap.width, bitmap.height)
+                return renderer
+                    .renderHeld(images.document, to, held, LiveSource(bitmap, 1f), size, sampler, kept?.render)
+                    ?.toHeldLook(images, to, held, kept)
             }
         }
 

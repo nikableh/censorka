@@ -59,7 +59,7 @@ internal fun shownDocument(
 class LivePatch(
     val image: ImageBitmap,
     val area: Rect,
-)
+) : LiveLook
 
 internal fun RenderedChange.toLivePatch(imageSize: ImageSize): LivePatch {
     val x = imageSize.width.toFloat() / frame.width
@@ -75,7 +75,7 @@ internal fun RenderedChange.toLivePatch(imageSize: ImageSize): LivePatch {
  * the preview of it lands. The renderer that makes the preview makes this too, for the changed part alone, one render at
  * a time. The last patch stays until the next lands, over a newer preview as well, and goes once the preview shows
  * [target]. [visible] is the part of the image on screen in source pixels, and [screenScale] screen pixels per source
- * pixel.
+ * pixel. [rememberLiveLook] draws a layer that is being dragged without waiting for one.
  */
 @Composable
 internal fun rememberLivePatch(

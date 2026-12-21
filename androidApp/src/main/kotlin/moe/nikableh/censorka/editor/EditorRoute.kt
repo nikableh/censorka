@@ -165,12 +165,35 @@ fun EditorRoute(
                     visible: PixelRect,
                     screenScale: Float,
                 ): LivePatch? {
-                    val bitmap = currentBase ?: return null
+                    val source = liveSource(to, screenScale) ?: return null
                     val sampled = currentSampler ?: return null
-                    val scale = LiveSource.scaleFor(screenScale * to.imageSize.width / bitmap.width)
+                    return previewRendering.change(from, to, source, visible, sampled)?.toLivePatch(to.imageSize)
+                }
+
+                override suspend fun heldLook(
+                    images: EditorImages,
+                    to: Document,
+                    held: LayerId,
+                    visible: PixelRect,
+                    screenScale: Float,
+                    kept: HeldLook?,
+                ): HeldLook? {
+                    val source = liveSource(to, screenScale) ?: return null
+                    val sampled = currentSampler ?: return null
+                    return previewRendering.held(images.document, to, held, source, visible, sampled, kept?.render) {
+                        it.toHeldLook(images, to, held, kept)
+                    }
+                }
+
+                private fun liveSource(
+                    document: Document,
+                    screenScale: Float,
+                ): LiveSource? {
+                    val bitmap = currentBase ?: return null
+                    val scale = LiveSource.scaleFor(screenScale * document.imageSize.width / bitmap.width)
                     val source = liveSource?.takeIf { it.base === bitmap && it.scale == scale } ?: LiveSource(bitmap, scale)
                     liveSource = source
-                    return previewRendering.change(from, to, source, visible, sampled)?.toLivePatch(to.imageSize)
+                    return source
                 }
             }
         }

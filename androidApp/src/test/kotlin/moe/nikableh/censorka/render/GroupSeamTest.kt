@@ -43,10 +43,25 @@ class GroupSeamTest {
         }
     }
 
+    @Test
+    fun barsOfTwoStrengthsThatMeetInsideAPixelLeaveNoneOfItBare() {
+        for (style in listOf(RedactionStyle.Blur(1f), RedactionStyle.Pixelate(1f))) {
+            val met = render(listOf(bar(20f, 100.5f), bar(100.5f, 180f, width = 60f)), style)
+            for (y in 24 until 56) {
+                for (shift in listOf(0, 8, 16)) {
+                    val (left, middle, right) = (99..101).map { met[it, y] shr shift and 0xFF }
+                    val between = minOf(left, right) - 3..maxOf(left, right) + 3
+                    assertTrue("$style shows $middle between $left and $right at row $y", middle in between)
+                }
+            }
+        }
+    }
+
     private fun bar(
         from: Float,
         to: Float,
-    ) = LayerShape.Stroke.single(listOf(Point(from, 40f), Point(to, 40f)), 40f, EndCaps.Flat, ruler = true)
+        width: Float = 40f,
+    ) = LayerShape.Stroke.single(listOf(Point(from, 40f), Point(to, 40f)), width, EndCaps.Flat, ruler = true)
 
     private fun render(
         shapes: List<LayerShape>,

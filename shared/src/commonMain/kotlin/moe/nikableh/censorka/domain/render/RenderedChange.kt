@@ -98,7 +98,7 @@ internal fun changeSource(
         if (over.isEmpty) continue
         val reached =
             if (step.first().style is RedactionStyle.Blur) {
-                blurSource(over, step.blurSigma() * scale, image.width, image.height).intersect(box)
+                blurSource(over, step.maxOf { it.effect } * scale, image.width, image.height).intersect(box)
             } else {
                 box
             }
@@ -109,7 +109,7 @@ internal fun changeSource(
 
 private val List<Paint>.isEffect: Boolean get() = first().style.let { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
 
-private fun Paint.meets(other: Paint): Boolean {
+internal fun Paint.meets(other: Paint): Boolean {
     val a = shape.bounds()?.inflate(1f) ?: return false
     val b = other.shape.bounds() ?: return false
     return a.meets(b)

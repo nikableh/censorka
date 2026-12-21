@@ -35,8 +35,13 @@ internal class DrawSteps(
     fun of(
         visible: List<Layer>,
         imageSize: ImageSize,
+    ): List<List<Paint>> = ofPaints(visible.flatMap { it.paints() }, imageSize)
+
+    /** [of] the paints of some layers, bottom first. */
+    fun ofPaints(
+        layers: List<Paint>,
+        imageSize: ImageSize,
     ): List<List<Paint>> {
-        val layers = visible.flatMap { it.paints() }
         if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
         val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
         val grid = TouchGrid(layers, imageSize, rasterizer, known)
@@ -98,7 +103,7 @@ internal data class Paint(
 }
 
 /** One paint per part of [styleRuns], and an effect run one per width. */
-private fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
+internal fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
 
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
@@ -106,6 +111,8 @@ private fun Paint.byWidth(): List<Paint> {
     val parts = stroke.partsBy { it.width }
     return if (parts.size < 2) listOf(this) else parts.map { copy(shape = it) }
 }
+
+internal val Paint.isEffect: Boolean get() = style.isEffect
 
 private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
 

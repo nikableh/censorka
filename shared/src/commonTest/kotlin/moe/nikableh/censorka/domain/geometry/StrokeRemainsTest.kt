@@ -1,6 +1,5 @@
 package moe.nikableh.censorka.domain.geometry
 
-import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -15,7 +14,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** What is left of a stroke layer after erases, for its box, hits, snapping and the edits that change it. */
+/** What is left of a stroke layer after erases, for its box, hits and the edits that change it. */
 class StrokeRemainsTest {
     private val line = stroke(Point(50f, 100f), Point(350f, 100f), width = 20f)
     private val size = ImageSize(400, 300)
@@ -50,15 +49,6 @@ class StrokeRemainsTest {
         assertTrue(gap.isHit(Point(200f, 100f), 32f))
         assertTrue(gap.isHit(Point(100f, 115f), 8f))
         assertFalse(gap.isHit(Point(100f, 125f), 8f))
-    }
-
-    @Test
-    fun nothingSnapsToWhatWasErased() {
-        val low = line.then(StrokePath(listOf(Point(50f, 200f), Point(350f, 200f)), 20f, EndCaps.Round))
-        val erased = low.then(eraser(Point(20f, 200f), Point(380f, 200f), width = 60f), eraser(Point(350f, 100f), width = 60f))
-        val targets = snapTargets(Document(size).addLayer(erased).first, exclude = null)
-        assertEquals(listOf(Point(50f, 100f)), targets.points)
-        assertTrue(targets.y.none { it.position in 180f..220f }, "${targets.y}")
     }
 
     @Test

@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.translated
@@ -23,7 +24,9 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** A preview with the change from one document to another laid over it shows what a preview of the other would. */
@@ -160,6 +163,100 @@ class RenderedChangeTest {
                 assertTrue(total / (980.0 * 980) < 3, "$style is off by ${total / (980.0 * 980)} levels")
             }
         }
+
+    @Test
+    fun aHeldLayerAmongOthersPutsTogetherToThePreview() =
+        runTest {
+            val held = box(60f, 70f, 170f, 150f, blur)
+            for (style in styles) {
+                val moving = held.withStyle(style)
+                assertHeld("alone $style", empty, empty.plus(moving), LayerId(1))
+                for (other in styles + listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f), RedactionStyle.Blur(0.1f))) {
+                    val beside = box(120f, 30f, 200f, 240f, other)
+                    for (opacity in listOf(1f, 0.5f)) {
+                        val over = empty.plus(moving).plus(beside)
+                        assertHeld(
+                            "$style $opacity under $other",
+                            empty,
+                            over.updateLayer(LayerId(1)) { it.copy(previewOpacity = opacity) },
+                            LayerId(1),
+                        )
+                        assertHeld(
+                            "$style under $other $opacity",
+                            empty,
+                            over.updateLayer(LayerId(2)) { it.copy(previewOpacity = opacity) },
+                            LayerId(1),
+                        )
+                    }
+                    assertHeld("$style over $other", empty, empty.plus(beside).plus(moving), LayerId(2))
+                }
+            }
+        }
+
+    @Test
+    fun aHeldLayerLeavesNothingWhereThePreviewHadIt() =
+        runTest {
+            for (style in styles) {
+                val from = empty.plus(line(60f, blur)).plus(box(40f, 40f, 120f, 110f, style)).plus(line(170f, RedactionStyle.Solid()))
+                val to = from.updateLayer(LayerId(2)) { it.copy(shape = it.shape.translated(Point(37f, 51f))) }
+                assertHeld("$style", from, to, LayerId(2))
+            }
+        }
+
+    @Test
+    fun theOtherLayersAreRenderedOnce() =
+        runTest {
+            val from = empty.plus(box(40f, 40f, 120f, 110f, blur)).plus(line(170f, RedactionStyle.Solid()))
+            val first = assertNotNull(held(from, from, LayerId(1), null))
+            val moved = from.updateLayer(LayerId(1)) { it.copy(shape = it.shape.translated(Point(37f, 51f))) }
+            assertSame(first.rest, held(from, moved, LayerId(1), first)?.rest)
+            val changed = moved.updateLayer(LayerId(2)) { it.copy(previewOpacity = 0.5f) }
+            assertNotSame(first.rest, held(from, changed, LayerId(1), first)?.rest)
+            assertNull(held(from, from.updateLayer(LayerId(1)) { it.copy(hidden = true) }, LayerId(1), null))
+        }
+
+    private suspend fun TestScope.held(
+        from: Document,
+        to: Document,
+        layer: LayerId,
+        kept: HeldRender?,
+    ) = renderer().renderHeld(from, to, layer, Halves(noise), PixelRect.of(size), sampler(noise), kept)
+
+    /** Checks that the parts of [layer]'s render, drawn as [HeldRender] says over the preview of [from], give that of [to]. */
+    private suspend fun TestScope.assertHeld(
+        what: String,
+        from: Document,
+        to: Document,
+        layer: LayerId,
+    ) {
+        val made = assertNotNull(held(from, to, layer, null), what)
+        val shown = preview(from, noise)
+        made.rest.under?.let { shown.lay(it) }
+        made.near?.let { shown.lay(it) }
+        val fill = assertNotNull(made.fill, what)
+        val mask = FakeMaskRasterizer().rasterize(made.shape, 1f, size.width, size.height)!!
+        shown.drawFill(fill.pixels, fill.area.left, fill.area.top, mask, to.layer(layer)!!.previewOpacity)
+        made.rest.over?.let { shown.lay(it, except = made.over?.area) }
+        made.over?.let { shown.lay(it) }
+        val expected = preview(to, noise)
+        for (i in shown.argb.indices) {
+            val off = (0..16 step 8).maxOf { abs((shown.argb[i] shr it and 0xFF) - (expected.argb[i] shr it and 0xFF)) }
+            assertTrue(off <= 3, "$what is off by $off at ${i % size.width}, ${i / size.width}")
+        }
+    }
+
+    private fun Pixels.lay(
+        change: RenderedChange,
+        except: PixelRect? = null,
+    ) {
+        for (i in change.pixels.argb.indices) {
+            val pixel = change.pixels.argb[i]
+            val x = change.area.left + i % change.area.width
+            val y = change.area.top + i / change.area.width
+            if (pixel == 0 || (except != null && x in except.left until except.right && y in except.top until except.bottom)) continue
+            argb[y * width + x] = blend(this[x, y], pixel, (pixel ushr 24) / 255f)
+        }
+    }
 
     /** Checks that the change laid over the preview of [from] is the preview of [to] inside [within], and returns it. */
     private suspend fun TestScope.assertSame(

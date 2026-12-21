@@ -89,13 +89,24 @@ class MedianAccumulator {
 }
 
 /**
- * Averages covered pixels in square blocks of [block] pixels and paints each block its average. The grid starts at
- * ([originX], [originY]), the image's origin, so blocks line up across layers and stay put when another layer moves.
+ * Averages covered pixels in square blocks and paints each block its average. The grid starts at ([originX],
+ * [originY]), the image's origin, so blocks line up across layers and stay put when another layer moves.
  * A block at the edge of what [coverage] covers that is half a block wide or less joins the one next to it, so an edge
- * never shows a thin strip of nearly unchanged pixels. [block] may be fractional, which keeps a downsampled preview
- * on the same grid as the full image. Blocks are worked out a tile of whole blocks at a time.
+ * never shows a thin strip of nearly unchanged pixels. A block's size may be fractional, which keeps a downsampled
+ * preview on the same grid as the full image. Blocks are worked out a tile of whole blocks at a time. Each strength
+ * averages only what its own members cover, since blocks of two sizes line up nowhere.
  */
 fun pixelate(
+    pixels: Pixels,
+    coverage: Coverage,
+    originX: Float,
+    originY: Float,
+) {
+    // Weakest first, so a stronger one reads nothing a weaker one wrote but edges and erased parts of its own
+    for (block in coverage.effects.asReversed()) pixelateBlocks(pixels, coverage, block, originX, originY)
+}
+
+private fun pixelateBlocks(
     pixels: Pixels,
     coverage: Coverage,
     block: Float,
@@ -104,8 +115,9 @@ fun pixelate(
 ) {
     val size = max(block, 1f)
     val image = PixelRect(0, 0, pixels.width, pixels.height)
-    val covered = coverage.coveredBox(image) ?: return
-    val boxes = coverage.boxes(image)
+    val own = coverage.of(block)
+    val covered = own.coveredBox(image) ?: return
+    val boxes = own.boxes(image)
     val columns = GridAxis(covered.left, covered.right, originX, size)
     val rows = GridAxis(covered.top, covered.bottom, originY, size)
     val step = max(1, (PIXELATE_TILE / size).toInt())
@@ -117,15 +129,23 @@ fun pixelate(
             val top = rows.start(row)
             val rect = PixelRect(left, top, columns.start(lastColumn) - left, rows.start(lastRow) - top)
             if (boxes.none { !it.intersect(rect).isEmpty }) continue
-            pixelateTile(pixels, coverage.tile(rect), rect, columns, rows, column, row, lastColumn - column)
+            val tile = own.tile(rect)
+            val shares = if (own === coverage) tile.shares else coverage.tile(rect).shares
+            val at = shares.indexOfFirst { it.effect == block }
+            if (at < 0) continue
+            pixelateTile(pixels, tile, shares.subList(0, at + 1), rect, columns, rows, column, row, lastColumn - column)
         }
     }
 }
 
-/** Pixelates [rect], which holds whole cells from [column] and [row] of the grid, [across] cells wide. */
+/**
+ * Pixelates [rect], which holds whole cells from [column] and [row] of the grid, [across] cells wide. The last of
+ * [shares] is what this block size shows, and the others are the stronger ones, drawn over it later.
+ */
 private fun pixelateTile(
     pixels: Pixels,
     tile: CoverageTile,
+    shares: List<CoverageShare>,
     rect: PixelRect,
     columns: GridAxis,
     rows: GridAxis,
@@ -150,6 +170,8 @@ private fun pixelateTile(
         val cellRow = (rows.of(y) - row) * across
         for (x in rect.left until rect.right) {
             if (tile.at(x, y) == 0) continue
+            val amount = shares.amountUnder(x, y)
+            if (amount == 0f) continue
             val target = cellRow + columns.of(x) - column
             val count = counts[target]
             var average = 0
@@ -158,9 +180,21 @@ private fun pixelateTile(
                 average = average or (level shl (channel * BITS))
             }
             val index = y * pixels.width + x
-            pixels.argb[index] = blend(pixels.argb[index], average, tile.amount(x, y))
+            pixels.argb[index] = blend(pixels.argb[index], average, amount)
         }
     }
+}
+
+/** What the last share has to draw so its own amount is left once the ones before it are drawn over it. */
+private fun List<CoverageShare>.amountUnder(
+    x: Int,
+    y: Int,
+): Float {
+    val amount = last().amount(x, y)
+    if (size == 1 || amount == 0f) return amount
+    var over = 0f
+    for (i in 0 until lastIndex) over += this[i].amount(x, y)
+    return if (over >= 1f) 0f else min(1f, amount / (1f - over))
 }
 
 /**
@@ -263,37 +297,30 @@ internal fun blurReach(sigma: Float): Int =
     }
 
 /**
- * A Gaussian blur of [sigma] pixels that samples only covered pixels: the blur of the masked image divided by the
- * blur of the mask. Three box passes each way stand in for the Gaussian, so the cost does not grow with [sigma]. A
- * small [sigma] takes an exact kernel, since a preview scales sigma down and boxes would show it blurrier than the
+ * A Gaussian blur that samples only covered pixels: the blur of the masked image divided by the blur of the mask. Its
+ * sigma at a pixel is the effect [coverage] gives there. All strengths sample everything covered, as it was before any
+ * of them, so strokes of nearly the same width show no line where they meet. Three box passes each way stand in for
+ * the Gaussian, so the cost does not grow with sigma. A small sigma takes an exact kernel, since a preview scales sigma down and boxes would show it blurrier than the
  * export. Results are rounded to 8 bits per channel. The work goes in the windows of [blurPlan], so its buffers follow
- * the members' own boxes rather than the box round all of them. With a [cell] over 1 it blurs the averages of cells of
- * that many pixels a side and reads between them, which is close for a [sigma] of a few cells and takes a fraction of
- * the time.
+ * the members' own boxes rather than the box round all of them. A [coarse] blur works on the averages of cells of
+ * [blurCell] pixels a side and reads between them, which is close and takes a fraction of the time.
  */
 fun blur(
     pixels: Pixels,
     coverage: Coverage,
-    sigma: Float,
-    cell: Int = 1,
+    coarse: Boolean = false,
 ) {
-    // Cells next to the ones a pixel lies between still count, so a window reads that much further
-    val plan = blurPlan(coverage.boxes(PixelRect(0, 0, pixels.width, pixels.height)), blurReach(sigma) + (cell - 1) * 2)
-    val inCells = sigma / cell
-    val kernel = if (inCells < EXACT_GAUSS_BELOW) gaussKernel(inCells) else null
-    val boxes = boxesForGauss(inCells)
-    val smooth = { data: FloatArray, width: Int, height: Int ->
-        if (kernel != null) blurKernel(data, width, height, kernel) else blurBoxes(data, width, height, boxes)
-    }
+    val passes = coverage.effects.associateWith { BlurPass(it, if (coarse) blurCell(it) else 1) }
+    val plan = blurPlan(coverage.boxes(PixelRect(0, 0, pixels.width, pixels.height)), passes.values.maxOfOrNull { it.reach } ?: return)
     val single = plan.singleOrNull()?.singleOrNull()
     if (single != null) {
-        blurWindow(pixels, coverage.tile(single.read), single, cell, smooth, inPlace = true)
+        blurWindow(pixels, coverage.tile(single.read), single, passes, inPlace = true).forEach { it.writeTo(pixels) }
         return
     }
     // A window reads up to its reach into the row above, so a row is written once the row below it is worked out
     var held = emptyList<BlurredPixels>()
     for (row in plan) {
-        val blurred = row.mapNotNull { blurWindow(pixels, coverage.tile(it.read), it, cell, smooth, inPlace = false) }
+        val blurred = row.flatMap { blurWindow(pixels, coverage.tile(it.read), it, passes, inPlace = false) }
         held.forEach { it.writeTo(pixels) }
         held = blurred
     }
@@ -345,37 +372,95 @@ internal fun blurCell(sigma: Float): Int {
     return cell
 }
 
-/** New colours for the pixels at [indexes]. */
+/** One strength of a blur, worked on cells of [cell] pixels a side. */
+private class BlurPass(
+    sigma: Float,
+    val cell: Int,
+) {
+    private val inCells = sigma / cell
+    private val kernel = if (inCells < EXACT_GAUSS_BELOW) gaussKernel(inCells) else null
+    private val boxes = boxesForGauss(inCells)
+
+    /** Cells next to the ones a pixel lies between still count, so it reads that much further. */
+    val reach: Int = blurReach(sigma) + (cell - 1) * 2
+
+    fun smooth(
+        data: FloatArray,
+        width: Int,
+        height: Int,
+    ) = if (kernel != null) blurKernel(data, width, height, kernel) else blurBoxes(data, width, height, boxes)
+}
+
+/** New colours for the pixels at [indexes]. With [before], the colours they were made from, they add to what is there. */
 private class BlurredPixels(
     val indexes: IntArray,
     val argb: IntArray,
+    val before: IntArray?,
 ) {
     fun writeTo(pixels: Pixels) {
-        for (i in indexes.indices) pixels.argb[indexes[i]] = argb[i]
+        for (i in indexes.indices) {
+            val at = indexes[i]
+            pixels.argb[at] = if (before == null) argb[i] else pixels.argb[at].plusChange(before[i], argb[i])
+        }
     }
 }
 
+private fun Int.plusChange(
+    from: Int,
+    to: Int,
+): Int {
+    if (this == from) return to
+    var result = 0
+    for (channel in 0 until CHANNELS) {
+        val level = (channel(channel) + to.channel(channel) - from.channel(channel)).coerceIn(0, LEVELS - 1)
+        result = result or (level shl (channel * BITS))
+    }
+    return result
+}
+
 /**
- * Blurs [window], or null when [tile] covers none of its target. With [inPlace] it writes [pixels] as it goes, which
- * only a window no other reads may do, and returns no pixels. Only the box round the covered pixels is worked on.
+ * Blurs what each strength shows in [window], in the order to write it. With [inPlace] the strongest one is written as
+ * it goes, once nothing else reads [pixels] any more, which only a window no other reads may do. That one is often a
+ * large area, and the others the strokes it touches.
  */
 private fun blurWindow(
     pixels: Pixels,
     tile: CoverageTile,
     window: BlurWindow,
-    cell: Int,
-    smooth: (FloatArray, Int, Int) -> Unit,
+    passes: Map<Float, BlurPass>,
+    inPlace: Boolean,
+): List<BlurredPixels> =
+    tile.shares.indices
+        .reversed()
+        .mapNotNull { i ->
+            val share = tile.shares[i]
+            blurShare(pixels, tile, share, window, passes.getValue(share.effect), strongest = i == 0, inPlace = inPlace && i == 0)
+        }.asReversed()
+
+/**
+ * Blurs the pixels of [window] that [share] shows in, or null when it shows in none or was written in place. Only the
+ * box round those pixels, and what the blur reaches round it, is worked on.
+ */
+private fun blurShare(
+    pixels: Pixels,
+    tile: CoverageTile,
+    share: CoverageShare,
+    window: BlurWindow,
+    pass: BlurPass,
+    strongest: Boolean,
     inPlace: Boolean,
 ): BlurredPixels? {
-    val target = tile.coveredBox(window.target)
+    val target = share.coveredBox(window.target)
     if (target.isEmpty) return null
-    val read = tile.coveredBox(window.read)
+    val reach = pass.reach
+    val near = PixelRect(target.left - reach, target.top - reach, target.width + reach * 2, target.height + reach * 2)
+    val read = tile.coveredBox(near.intersect(window.read))
+    val cell = pass.cell
     // Cells line up across windows, so two windows read the same ones
     val left = read.left / cell
     val top = read.top / cell
     val width = (read.right - 1) / cell - left + 1
     val height = (read.bottom - 1) / cell - top + 1
-    var count = 0
     var opaque = true
     val weight = FloatArray(width * height)
     for (y in read.top until read.bottom) {
@@ -384,19 +469,13 @@ private fun blurWindow(
             if (tile.at(x, y) == 0) continue
             weight[row + x / cell] += 1f
             if (pixels[x, y].channel(ALPHA) != LEVELS - 1) opaque = false
-            if (target.contains(x, y)) count++
         }
     }
-    smooth(weight, width, height)
-    // Held apart from the image until every window that reads these pixels is done, unless none other does
-    val indexes = if (inPlace) null else IntArray(count)
-    if (indexes != null) {
-        var next = 0
-        for (y in target.top until target.bottom) {
-            for (x in target.left until target.right) if (tile.at(x, y) > 0) indexes[next++] = y * pixels.width + x
-        }
-    }
-    val argb = if (indexes == null) pixels.argb else IntArray(count) { pixels.argb[indexes[it]] }
+    pass.smooth(weight, width, height)
+    // Held apart from the image until every window and strength that reads these pixels is done, unless none other does
+    val indexes = if (inPlace) null else share.indexes(target, pixels.width)
+    val argb = if (indexes == null) pixels.argb else IntArray(indexes.size) { pixels.argb[indexes[it]] }
+    val before = if (strongest || indexes == null) null else argb.copyOf()
     val between = CellSample(width, height)
     val values = FloatArray(width * height)
     // A blur of opaque pixels stays opaque
@@ -408,23 +487,39 @@ private fun blurWindow(
                 if (tile.at(x, y) > 0) values[row + x / cell] += pixels[x, y].channel(channel).toFloat()
             }
         }
-        smooth(values, width, height)
+        pass.smooth(values, width, height)
         var i = 0
         for (y in target.top until target.bottom) {
             for (x in target.left until target.right) {
-                if (tile.at(x, y) == 0) continue
+                val amount = share.amount(x, y)
+                if (amount == 0f) continue
                 val slot = if (indexes == null) y * pixels.width + x else i++
                 if (cell == 1) between.at((y - top) * width + x - left) else between.at((x + 0.5f) / cell - left, (y + 0.5f) / cell - top)
                 val total = between.of(weight)
                 if (total <= 0f) continue
                 val source = argb[slot].channel(channel)
                 val blurred = (between.of(values) / total).roundToInt().coerceIn(0, LEVELS - 1)
-                val level = (source + (blurred - source) * tile.amount(x, y)).roundToInt().coerceIn(0, LEVELS - 1)
+                val level = (source + (blurred - source) * amount).roundToInt().coerceIn(0, LEVELS - 1)
                 argb[slot] = argb[slot].withChannel(channel, level)
             }
         }
     }
-    return indexes?.let { BlurredPixels(it, argb) }
+    return indexes?.let { BlurredPixels(it, argb, before) }
+}
+
+/** Where in rows of [width] pixels the pixels of [rect] lie that take any of this share. */
+private fun CoverageShare.indexes(
+    rect: PixelRect,
+    width: Int,
+): IntArray {
+    var count = 0
+    for (y in rect.top until rect.bottom) for (x in rect.left until rect.right) if (amount(x, y) > 0f) count++
+    val indexes = IntArray(count)
+    var next = 0
+    for (y in rect.top until rect.bottom) {
+        for (x in rect.left until rect.right) if (amount(x, y) > 0f) indexes[next++] = y * width + x
+    }
+    return indexes
 }
 
 /** A value of a grid [width] by [height] at one cell, or between the four cells round a point. */
@@ -623,7 +718,7 @@ private class Area(
     val bottom: Int,
 )
 
-private fun PixelRect.contains(
+internal fun PixelRect.contains(
     x: Int,
     y: Int,
 ): Boolean = x in left until right && y in top until bottom
@@ -648,13 +743,13 @@ private inline fun forEachCovered(
 }
 
 /** The cell index of pixel [position] in a grid from [origin], measured at the pixel's centre. */
-private fun cell(
+internal fun cell(
     position: Int,
     origin: Float,
     size: Float,
 ): Int = floor((position + 0.5f - origin) / size).toInt()
 
-private fun blend(
+internal fun blend(
     under: Int,
     over: Int,
     amount: Float,
