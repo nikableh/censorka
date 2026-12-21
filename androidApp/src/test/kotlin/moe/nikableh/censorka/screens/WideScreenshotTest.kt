@@ -19,6 +19,7 @@ import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
@@ -84,6 +85,66 @@ class WideScreenshotTest(
     @Test
     fun editorPainting() =
         editor("editor_painting", EditorFixtures.ready(EditorFixtures.paintedHistory, currentLayer = EditorFixtures.paintedLayer))
+
+    @Test
+    fun editorEraserWithTheRuler() =
+        editor(
+            "editor_eraser_ruler",
+            EditorFixtures.ready(
+                EditorFixtures.erasedHistory,
+                erasing = true,
+                ruler = RulerState(isOn = true),
+                currentLayer = EditorFixtures.paintedLayer,
+            ),
+        )
+
+    /** The bar says why the brush draws nothing here, with New layer as the way on. */
+    @Test
+    fun editorRefused() {
+        val history = EditorFixtures.fourLayers
+        editor(
+            "editor_refused",
+            EditorFixtures.ready(
+                history,
+                currentLayer =
+                    history.document.layers
+                        .last()
+                        .id,
+            ),
+        )
+    }
+
+    @Test
+    fun editorEraserRefusedWithTheRuler() {
+        val history = EditorFixtures.fourLayers
+        editor(
+            "editor_eraser_refused",
+            EditorFixtures.ready(
+                history,
+                erasing = true,
+                ruler = RulerState(isOn = true),
+                currentLayer =
+                    history.document.layers
+                        .last()
+                        .id,
+            ),
+        )
+    }
+
+    /** The options of a tool other than the brush float with no bar under them. */
+    @Test
+    fun editorLayer() {
+        val document = EditorFixtures.fourLayers.document
+        editor(
+            "editor_layer",
+            EditorFixtures.ready(
+                EditorFixtures.fourLayers,
+                tool = EditorTool.Pointer,
+                ruler = RulerState(isOn = true),
+                selection = EditorFixtures.layerSelection(document, document.layers.last().id),
+            ),
+        )
+    }
 
     /** Zoomed and turned, so the zoom chip is near its widest beside the Original pill. */
     @Test

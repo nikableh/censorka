@@ -1193,7 +1193,7 @@ class EditorViewModel(
             pickingColour = controls.pickingColour && sheet != null,
             styleSheet =
                 if (sheet == EditorSheet.Style) {
-                    StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize, controls.erasing))
+                    StyleSheetState(newLayerStyle, brush)
                 } else {
                     null
                 },

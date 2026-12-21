@@ -305,7 +305,7 @@ class EditorStyleTest {
             val ready = editor.ready()
             assertEquals(RedactionStyle.Blur(0.8f), ready.newLayerStyle)
             assertEquals(
-                StyleSheetState(RedactionStyle.Blur(0.8f), BrushControls(Brush(), ready.document.imageSize)),
+                StyleSheetState(RedactionStyle.Blur(0.8f), Brush()),
                 ready.styleSheet,
             )
             assertEquals(2, ready.history.current)

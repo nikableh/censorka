@@ -141,6 +141,7 @@ object ComponentSizes {
     val tooltipHeight = 24.dp
     val toolbarDividerHeight = 24.dp
     val toolbarShade = 24.dp
+    val brushBarMaxWidth = 480.dp
     val styleGlyph = 28.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
@@ -235,6 +236,7 @@ object ComponentSizes {
                 "exportThumbnail.width" to exportThumbnailWidth,
                 "exportThumbnail.height" to exportThumbnailHeight,
                 "bullet.size" to bullet,
+                "brushBar.maxWidth" to brushBarMaxWidth,
             )
 }
 

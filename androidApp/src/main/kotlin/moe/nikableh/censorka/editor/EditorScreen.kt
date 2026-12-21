@@ -292,7 +292,7 @@ private val ImageAreaBottom = PanelHeight + Spacing.s8
 
 // A wide window has the zoom chip in the top bar and the toolbar at the left, so the image starts and ends closer
 private val WideImageAreaTop = Spacing.s8 + Sizes.controlLarge + Spacing.s8
-private val WideImageAreaBottom = Sizes.control + Spacing.s8
+private val WideImageAreaBottom = BrushBarHeight + Spacing.s8
 
 // The widest reading, at 1600% and turned past 100 degrees
 private val ZoomChipRoom = Sizes.controlLarge * 3
@@ -399,7 +399,17 @@ fun EditorScreen(
                             wide = wide,
                             styleSheetHeight = styleSheetHeight,
                         )
-                        if (wide) MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+                        if (wide) {
+                            MessageHost(
+                                hostState = snackbar,
+                                modifier =
+                                    Modifier
+                                        .align(
+                                            Alignment.BottomCenter,
+                                        ).windowInsetsPadding(brushBarInsets.only(WindowInsetsSides.Bottom)),
+                                bottomOffset = BrushBarHeight + Spacing.s8,
+                            )
+                        }
                     }
                     ReadySheets(
                         state = state,
@@ -445,12 +455,8 @@ private fun ReadyEditor(
         val bars = WindowInsets.barsAndCutout
         val top = (if (wide) bars else WindowInsets.statusBars).getTop(density)
         val bottomInset =
-            if (wide) {
-                maxOf(WindowInsets.navigationBars.getBottom(density).toFloat(), with(density) { Sizes.bottomInset.toPx() })
-            } else {
-                panelInsets.getBottom(density).toFloat()
-            }
-        // A finger on the panel's size slider
+            (if (wide) brushBarInsets else panelInsets).getBottom(density).toFloat()
+        // A finger on the brush row's size slider
         var sizing by remember { mutableStateOf(false) }
         val chrome =
             if (wide) {
@@ -961,8 +967,6 @@ private fun ReadySheets(
                         actions = actions.style.copy(onDismiss = actions.onSheetDismiss),
                         modifier = Modifier.onSizeChanged { onStyleSheetHeightChange(it.height) },
                         inPanel = wide,
-                        // The docked panel has the size on a phone
-                        brushSize = wide,
                     )
                 }
             }
@@ -1103,7 +1107,16 @@ private fun ReadyChrome(
                 contentAlignment = Alignment.BottomCenter,
             ) { EditorPanel(state, rulerState, editState, matchAngle, actions, onSizeHold) }
         } else {
-            FloatingOptions(state, comparing, rulerState, editState, matchAngle, actions, Modifier.align(Alignment.BottomCenter))
+            FloatingOptions(
+                state = state,
+                comparing = comparing,
+                rulerState = rulerState,
+                editState = editState,
+                matchAngle = matchAngle,
+                actions = actions,
+                onSizeHold = onSizeHold,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }
@@ -1162,16 +1175,7 @@ private fun EditorPanel(
                                 }
 
                                 EditorTool.Brush -> {
-                                    BrushPanelOptions(
-                                        brush = state.brush,
-                                        imageSize = state.document.imageSize,
-                                        draw = state.draw,
-                                        loupe = state.loupe,
-                                        actions = actions.brush,
-                                        onSizeHold = onSizeHold,
-                                        erasing = state.erasing,
-                                        end = end,
-                                    )
+                                    BrushOptions(state, actions, onSizeHold, end)
                                 }
 
                                 EditorTool.Select, EditorTool.Pointer -> {
@@ -1194,7 +1198,30 @@ private fun EditorPanel(
     }
 }
 
-/** What floats at the bottom of a wide window: match angle's strip, the adjust panel and the options row. */
+@Composable
+private fun BrushOptions(
+    state: EditorUiState.Ready,
+    actions: EditorActions,
+    onSizeHold: (Boolean) -> Unit,
+    end: (@Composable () -> Unit)?,
+) {
+    BrushOptionsRow(
+        brush = state.brush,
+        imageSize = state.document.imageSize,
+        draw = state.draw,
+        loupe = state.loupe,
+        actions = actions.brush,
+        onSizeHold = onSizeHold,
+        erasing = state.erasing,
+        end = end,
+    )
+}
+
+/** What the brush's bar keeps clear at the bottom of a wide window: the navigation bar, or the margin it has at its sides. */
+private val brushBarInsets: WindowInsets
+    @Composable get() = WindowInsets.navigationBars.union(WindowInsets(bottom = Layout.screenMargin))
+
+/** What floats at the bottom of a wide window: match angle's strip, the adjust panel, and the options row or the brush's bar. */
 @Composable
 private fun FloatingOptions(
     state: EditorUiState.Ready,
@@ -1203,16 +1230,16 @@ private fun FloatingOptions(
     editState: CanvasEditState,
     matchAngle: Int?,
     actions: EditorActions,
+    onSizeHold: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val hasBar = state.tool == EditorTool.Brush && !state.pickingColour
+    val insets = if (hasBar) brushBarInsets else WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset))
     val bottom =
         modifier
             .fillMaxWidth()
-            .windowInsetsPadding(
-                WindowInsets.navigationBars
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                    .union(WindowInsets(bottom = Sizes.bottomInset)),
-            ).padding(start = SideToolbarSpace - Layout.screenMargin)
+            .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(start = SideToolbarSpace - Layout.screenMargin)
     val strip = Modifier.padding(horizontal = Layout.screenMargin).widthIn(max = Layout.editorContentWidth)
     if (state.pickingColour) {
         Box(bottom, contentAlignment = Alignment.Center) { EyedropperStrip(onCancel = actions.onColourPickCancel, modifier = strip) }
@@ -1235,7 +1262,7 @@ private fun FloatingOptions(
         state.selection.layer?.takeIf { it.layer != null && it.adjustOpen }?.let { layer ->
             AdjustPanel(layer, actions.layers.forLayer(layer.id), strip)
         }
-        val end = rulerMenu(state, actions, raised = true)
+        val end = rulerMenu(state, actions, raised = !hasBar)
         when (state.tool) {
             // The row stays while compare is held, since the finger holding it is on its button
             EditorTool.Hand -> {
@@ -1243,7 +1270,7 @@ private fun FloatingOptions(
             }
 
             EditorTool.Brush -> {
-                BrushOptionsRow(state.draw, state.loupe, actions.brush, erasing = state.erasing, end = end)
+                BrushBar(Modifier.padding(horizontal = Layout.screenMargin)) { BrushOptions(state, actions, onSizeHold, end) }
             }
 
             EditorTool.Select, EditorTool.Pointer -> {

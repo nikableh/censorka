@@ -53,7 +53,6 @@ import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.renderPreview
-import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
@@ -292,7 +291,7 @@ object EditorFixtures {
     fun newLayersSheet(
         style: RedactionStyle,
         brush: Brush = Brush(),
-    ) = StyleSheetState(style, BrushControls(brush, imageSize))
+    ) = StyleSheetState(style, brush)
 
     fun ready(
         history: History,

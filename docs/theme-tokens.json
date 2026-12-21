@@ -525,7 +525,7 @@
     "extraLarge": {
       "value": 28,
       "compose": "extraLarge",
-      "use": "Dialogs, start screen cards, About icon"
+      "use": "Dialogs, start screen cards, About icon, a wide window's brush bar"
     },
     "extraLargeIncreased": {
       "value": 32,
@@ -599,7 +599,7 @@
     "use": {
       "xsmall": "Chevron on the ruler menu's Step row, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
       "small": "Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards",
-      "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps",
+      "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the ruler menu's steps",
       "large": "Round editor buttons, toolbar tools, list leading icons, banners, layer menu items, grip on the ruler"
     }
   },
@@ -633,7 +633,7 @@
       "light": "0 6px 16px rgba(0,0,0,0.4)",
       "dark": "0 6px 16px rgba(0,0,0,0.4)",
       "compose": "6 dp",
-      "use": "A wide window's toolbar and redaction style button. The snackbar gets the same 6 dp from Material's default"
+      "use": "A wide window's toolbar, redaction style button and brush bar. The snackbar gets the same 6 dp from Material's default"
     },
     "level4": {
       "light": "0 8px 24px rgba(0,0,0,0.25)",
@@ -805,6 +805,17 @@
       "styleButton": "{shape.large}, {color.tertiaryFixed}, glyph {icon.large} with a corner a quarter of its size, no shadow",
       "adjust": "Grows the panel upwards, {spacing.12} from its edge",
       "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the Loupe button"
+    },
+    "brushBar": {
+      "use": "The brush's options row in a wide window. A phone has it in components.editorPanel",
+      "maxWidth": 480,
+      "width": "The free space between the toolbar and the side panel, {layout.screenMargin} from both, up to maxWidth",
+      "bottom": "{layout.screenMargin} from the bottom edge, or on the navigation bar where that is taller. The image ends {spacing.8} above the bar",
+      "padding": "{spacing.8} {layout.screenMargin}, around {size.control} controls with no shadow of their own",
+      "shape": "{shape.extraLarge}",
+      "container": "{color.surfaceContainerHigh}",
+      "elevation": "{elevation.level3}",
+      "size": "As in components.editorPanel, with the ruler menu's button at the end while the ruler is on"
     },
     "toolbar": {
       "_note": "The side toolbar of a wide window. A phone has components.editorPanel",

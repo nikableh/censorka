@@ -2,8 +2,12 @@ package moe.nikableh.censorka.editor
 
 import android.content.Context
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +19,8 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.RulerState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -39,6 +45,7 @@ class BrushOptionsRowTest {
     private val painted = EditorFixtures.paintedHistory.document
     private val shapes = EditorFixtures.fourLayers.document
     private var newLayers = 0
+    private var layout = WindowLayout.Phone
 
     @Test
     fun aStrokeLayerShowsItsOptions() {
@@ -119,6 +126,30 @@ class BrushOptionsRowTest {
         assertRow(R.string.reason_layer_is_not_a_stroke, rulerOn = false)
     }
 
+    @Test
+    @Config(qualifiers = "w786dp-h360dp-xhdpi")
+    fun aWideWindowShowsWhyAndNewLayer() {
+        layout = WindowLayout.Wide
+        show(shapes, shapes.layers.last().id)
+        assertRow(R.string.reason_layer_is_not_a_stroke, rulerOn = false)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w786dp-h360dp-xhdpi")
+    fun inRussianAWideWindowShowsWhyAndNewLayer() {
+        layout = WindowLayout.Wide
+        show(shapes, shapes.layers.last().id)
+        assertRow(R.string.reason_layer_is_not_a_stroke, rulerOn = false)
+    }
+
+    @Test
+    @Config(qualifiers = "w786dp-h360dp-xhdpi")
+    fun theEraserInAWideWindowShowsWhyWithoutNewLayer() {
+        layout = WindowLayout.Wide
+        show(shapes, shapes.layers.last().id, rulerOn = true, erasing = true)
+        assertRow(R.string.reason_only_strokes_erase, rulerOn = true, newLayerShows = false)
+    }
+
     private fun Document.withPainted(change: (Layer) -> Layer): Document = updateLayer(EditorFixtures.paintedLayer, change)
 
     private fun show(
@@ -137,6 +168,7 @@ class BrushOptionsRowTest {
                     comparing = false,
                     viewState = remember { CanvasViewState() },
                     actions = EditorActions(brush = BrushOptionsActions(onNewLayerClick = { newLayers++ })),
+                    layout = layout,
                 )
             }
         }
@@ -152,14 +184,17 @@ class BrushOptionsRowTest {
             val note = compose.onNodeWithText(text(id))
             if (id == reason) note.assertIsDisplayed() else note.assertDoesNotExist()
         }
-        val newLayer = compose.onNodeWithText(text(R.string.editor_new_layer))
+        // The layers panel of a wide window has a New layer button too, right of the row's
+        val buttons = compose.onAllNodesWithText(text(R.string.editor_new_layer))
+        val newLayer = if (layout == WindowLayout.Wide) buttons.filterToOne(leftOfThePanel()) else buttons.filterToOne(hasClickAction())
         if (!newLayerShows) {
             newLayer.assertDoesNotExist()
         } else {
             newLayer.assertIsDisplayed().performClick()
             assertEquals(1, newLayers)
         }
-        compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).assertDoesNotExist()
+        // The layers panel of a wide window names the layers
+        if (layout == WindowLayout.Phone) compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).assertDoesNotExist()
         // The size and the loupe are of no use to a brush that draws nothing
         val loupe = compose.onNodeWithContentDescription(text(R.string.editor_loupe))
         if (reason == null) loupe.assertIsDisplayed() else loupe.assertDoesNotExist()
@@ -167,9 +202,15 @@ class BrushOptionsRowTest {
         if (rulerOn) ruler.assertIsDisplayed() else ruler.assertDoesNotExist()
     }
 
+    private fun leftOfThePanel() =
+        SemanticsMatcher("left of the side panel") {
+            it.boundsInRoot.right / compose.density.density < WIDE_WIDTH - Layout.sidePanelWidth.value
+        }
+
     private fun text(id: Int): String = context.getString(id)
 
     private companion object {
+        const val WIDE_WIDTH = 786f
         val REASONS =
             listOf(
                 R.string.reason_layer_is_not_a_stroke,

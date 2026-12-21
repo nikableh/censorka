@@ -45,7 +45,6 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
-import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
@@ -55,8 +54,8 @@ data class StyleSheetActions(
     val onKindSelect: (StyleKind) -> Unit = {},
     val onStrengthChange: (Float) -> Unit = {},
     val onColourSelect: (Int) -> Unit = {},
-    /** The brush size in whole percent. */
-    val onBrushSizeChange: (Float) -> Unit = {},
+    /** The brush size in whole percent. Null leaves the size out, as in the editor, whose brush row has it. */
+    val onBrushSizeChange: ((Float) -> Unit)? = null,
     val onBrushCapsSelect: (EndCaps) -> Unit = {},
     val onCustomColourClick: () -> Unit = {},
     /** Null leaves the eyedropper out. */
@@ -67,8 +66,8 @@ data class StyleSheetActions(
 
 /**
  * Frames 3, 4 and 32, the style the next stroke or shape gets and the brush. Solid shows the colour row, blur and
- * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them, with the brush
- * size over them where [brushSize] is on. The editor's docked panel has the size, so there the sheet leaves it out.
+ * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them, in Settings with the
+ * brush size over them.
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
@@ -81,7 +80,6 @@ fun StyleSheet(
     actions: StyleSheetActions,
     modifier: Modifier = Modifier,
     inPanel: Boolean = false,
-    brushSize: Boolean = true,
 ) {
     val hint = showHint && (state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate)
     if (inPanel) {
@@ -90,7 +88,7 @@ fun StyleSheet(
             StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
             StyleControls(state, recentColours, actions)
             if (hint) StyleHint(actions.onHintDismiss)
-            BrushRows(state.brush, brushSize, actions)
+            BrushRows(state.brush, actions)
         }
     } else {
         EditorBottomSheet(
@@ -101,7 +99,7 @@ fun StyleSheet(
             SheetTitle(stringResource(R.string.style_title))
             if (hint) StyleHint(actions.onHintDismiss)
             StyleControls(state, recentColours, actions)
-            BrushRows(state.brush, brushSize, actions)
+            BrushRows(state.brush, actions)
         }
     }
 }
@@ -140,20 +138,18 @@ private fun ColumnScope.StyleControls(
     }
 }
 
-/** Frame 4's rows. The size reads in image pixels in the editor and as a share of the image in Settings. */
+/** Frame 4's rows. */
 @Composable
 private fun ColumnScope.BrushRows(
-    controls: BrushControls?,
-    showSize: Boolean,
+    brush: Brush,
     actions: StyleSheetActions,
 ) {
-    if (controls == null) return
-    if (showSize) BrushSizeRow(controls, actions)
+    actions.onBrushSizeChange?.let { BrushSizeRow(brush, it) }
     Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         ValueLabel(stringResource(R.string.brush_caps), null)
         SegmentedRow(
             options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
-            selected = EndCaps.entries.indexOf(controls.brush.caps),
+            selected = EndCaps.entries.indexOf(brush.caps),
             onSelect = { actions.onBrushCapsSelect(EndCaps.entries[it]) },
         )
     }
@@ -161,23 +157,15 @@ private fun ColumnScope.BrushRows(
 
 @Composable
 private fun ColumnScope.BrushSizeRow(
-    controls: BrushControls,
-    actions: StyleSheetActions,
+    brush: Brush,
+    onSizeChange: (Float) -> Unit,
 ) {
-    val (brush, imageSize, erasing) = controls
-    val sizeLabel = stringResource(if (erasing) R.string.eraser_size else R.string.brush_size)
-    val percent = brush.sizePercent.roundToInt()
-    val size =
-        if (imageSize == null) {
-            stringResource(R.string.brush_size_of_image, percent)
-        } else {
-            stringResource(R.string.editor_pixels, brush.imageWidth(imageSize).roundToInt())
-        }
-    ValueLabel(sizeLabel, size, Modifier.padding(top = Spacing.s20))
+    val sizeLabel = stringResource(R.string.brush_size)
+    ValueLabel(sizeLabel, stringResource(R.string.brush_size_of_image, brush.sizePercent.roundToInt()), Modifier.padding(top = Spacing.s20))
     SheetSlider(
         value = Brush.sizeScale.position(brush.sizePercent),
         onValueChange = {
-            actions.onBrushSizeChange(
+            onSizeChange(
                 Brush.sizeScale
                     .valueAt(it)
                     .roundToInt()
