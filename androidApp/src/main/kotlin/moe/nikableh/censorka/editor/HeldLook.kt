@@ -189,9 +189,7 @@ internal fun rememberLiveLook(
     val last = remember { LastShown() }
     val outdated = images != null && target != null && target != images.document
     val fits =
-        if (outdated &&
-            (held?.moving == true || target == last.document)
-        ) {
+        if (outdated && (held?.moving == true || target == last.document)) {
             listOfNotNull(look, last.look).find { it.shows(target!!) }
         } else {
             null
@@ -276,9 +274,7 @@ private fun DrawScope.drawHeldLayer(
     val opacity = Paint().apply { alpha = (frame.layer.previewOpacity.coerceIn(0f, 1f) * 255f + 0.5f).toInt() }
     val colours = Paint().apply { blendMode = BlendMode.SRC_IN }
     val solid = shape.styles.singleOrNull() as? RedactionStyle.Solid
-    if (solid !=
-        null
-    ) {
+    if (solid != null) {
         colours.color = OPAQUE or solid.rgb
     } else {
         colours.shader = frame.look.shader(shape, sourceToScreen, outputSize, outputToScreen)

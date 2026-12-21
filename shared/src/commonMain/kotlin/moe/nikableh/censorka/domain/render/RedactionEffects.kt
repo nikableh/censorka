@@ -300,10 +300,11 @@ internal fun blurReach(sigma: Float): Int =
  * A Gaussian blur that samples only covered pixels: the blur of the masked image divided by the blur of the mask. Its
  * sigma at a pixel is the effect [coverage] gives there. All strengths sample everything covered, as it was before any
  * of them, so strokes of nearly the same width show no line where they meet. Three box passes each way stand in for
- * the Gaussian, so the cost does not grow with sigma. A small sigma takes an exact kernel, since a preview scales sigma down and boxes would show it blurrier than the
- * export. Results are rounded to 8 bits per channel. The work goes in the windows of [blurPlan], so its buffers follow
- * the members' own boxes rather than the box round all of them. A [coarse] blur works on the averages of cells of
- * [blurCell] pixels a side and reads between them, which is close and takes a fraction of the time.
+ * the Gaussian, so the cost does not grow with sigma. A small sigma takes an exact kernel, since a preview scales
+ * sigma down and boxes would show it blurrier than the export. Results are rounded to 8 bits per channel. The work
+ * goes in the windows of [blurPlan], so its buffers follow the members' own boxes rather than the box round all of
+ * them. A [coarse] blur works on the averages of cells of [blurCell] pixels a side and reads between them, which is
+ * close and takes a fraction of the time.
  */
 fun blur(
     pixels: Pixels,
