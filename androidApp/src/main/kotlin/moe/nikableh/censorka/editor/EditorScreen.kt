@@ -572,7 +572,7 @@ private fun LocateEffect(
     }
 }
 
-/** The canvas, the stroke or aim in progress, the ruler and the loupe over it. */
+/** The canvas, the stroke or aim in progress, the ruler, the brush's outline under the finger and the loupe over it. */
 @Composable
 private fun ReadyCanvas(
     state: EditorUiState.Ready,
@@ -744,8 +744,6 @@ private fun ReadyCanvas(
         )
     }
     val brushScreenWidth = brushWidth * screenScale
-    val loupeShown =
-        state.loupe && toolState.drawing && !state.pickingColour && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }
     val locked = if (livePoints.isEmpty()) null else strokeRuler?.lock(livePoints, document)
     if (rulerFrame != null) {
         RulerOverlay(
@@ -773,23 +771,27 @@ private fun ReadyCanvas(
             sourceToScreen = sourceToScreen,
             screenScale = screenScale,
         )
-    } else if (loupeShown) {
-        BrushLoupe(
-            focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch,
-            top = loupeTop,
-            brushScreenWidth = brushScreenWidth,
-            drawScene = {
-                drawScene(
-                    image = image,
-                    outputSize = outputSize,
-                    imageSize = document.imageSize,
-                    transform = document.transform,
-                    fit = fit,
-                    viewState = viewState,
-                    livePatch = livePatch,
-                )
-            },
-        )
+    } else if (toolState.drawing) {
+        val focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch
+        BrushOutline(focus, brushScreenWidth)
+        if (state.loupe && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }) {
+            BrushLoupe(
+                focus = focus,
+                top = loupeTop,
+                brushScreenWidth = brushScreenWidth,
+                drawScene = {
+                    drawScene(
+                        image = image,
+                        outputSize = outputSize,
+                        imageSize = document.imageSize,
+                        transform = document.transform,
+                        fit = fit,
+                        viewState = viewState,
+                        livePatch = livePatch,
+                    )
+                },
+            )
+        }
     }
 }
 

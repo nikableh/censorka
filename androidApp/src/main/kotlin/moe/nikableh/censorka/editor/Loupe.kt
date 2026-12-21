@@ -118,7 +118,6 @@ fun BrushLoupe(
     drawScene: DrawScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val overlay = CensorkaTheme.colors.overlay
     val background = CensorkaTheme.colors.canvas
     Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
@@ -131,10 +130,26 @@ fun BrushLoupe(
                 translate(-focus.x, -focus.y)
             }) { drawScene() }
         }
-        val outline = brushScreenWidth * zoom / 2
-        drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
-        drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
+        drawBrushOutline(centre, brushScreenWidth * zoom / 2)
     }
+}
+
+/** The brush's outline at its size on screen, round [focus], which is the same point [BrushLoupe] shows. */
+@Composable
+fun BrushOutline(
+    focus: Offset,
+    brushScreenWidth: Float,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier.fillMaxSize()) { drawBrushOutline(focus, brushScreenWidth / 2) }
+}
+
+private fun DrawScope.drawBrushOutline(
+    centre: Offset,
+    radius: Float,
+) {
+    drawCircle(OverlayPalette.ink, radius + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
+    drawCircle(OverlayPalette.paper, radius, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
 }
 
 /**
