@@ -65,7 +65,7 @@ The same in both themes, because the photo under them does not change with the t
 | onAccent | #241C88 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
 | ink | #131318 | hard-coded | Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(19,19,24,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer thumbnails until the preview renders them |
+| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in the brush size preview until its effect is made, and in layer thumbnails |
 | mask | rgba(19,19,24,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing in the editor, eyedropper readout |
 | paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |

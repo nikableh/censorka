@@ -3,6 +3,7 @@ package moe.nikableh.censorka.ui.editor
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
@@ -43,6 +44,8 @@ sealed interface EditorUiState {
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
         val snapToLayers: Boolean = true,
+        /** The layer the editor works on, which says where a new stroke or area goes. */
+        val current: CurrentLayer = CurrentLayer.Pending(),
         /** The current layer's name, for the brush options row. A new empty layer is named as the stroke layer it becomes. */
         val currentLayer: LayerRef = LayerRef(LayerKind.Stroke, 1, null),
         /** Whether a brush stroke with the ruler off goes into the current layer. The canvas does not draw one that is refused. */

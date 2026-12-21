@@ -17,12 +17,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.geometry.ImageSize
-import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -56,43 +52,17 @@ class ImageClipTest {
     private val fit = CanvasFit.of(Rect(0f, 0f, SIDE.toFloat(), SIDE.toFloat()), outputSize)
     private val viewState = CanvasViewState().apply { transformBy(Offset(20f, 10f), Offset(15f, -20f), 0.6f, 25f) }
     private val preview = flat(Color.White)
-    private val paints =
-        listOf(StrokePaint.Solid(MARK), StrokePaint.Pending(MARK), StrokePaint.Effect(flat(MARK), pixelated = false))
-
-    // Through the middle of the image and out past both sides
-    private val across = listOf(Point(-100f, 80f), Point(300f, 80f))
 
     @Test
-    fun aStrokeUnderTheFingerEndsAtTheEdge() {
-        for (look in looks()) {
-            val toolState = CanvasToolState().apply { show(across, at = null) }
-            assertInsideOnly("$look") { scene(toolState, look) }
-        }
-    }
-
-    @Test
-    fun aStrokeWaitingForItsPreviewEndsAtTheEdge() {
-        for (look in looks()) {
-            val toolState = CanvasToolState().apply { committed = CommittedStroke(across, look, preview) }
-            assertInsideOnly("$look") { scene(toolState, look) }
-        }
-    }
-
-    @Test
-    fun anAreaAndADraggedLayerEndAtTheEdge() {
-        val sourceToScreen = sourceToScreenMatrix(viewState, fit, imageSize, transform)
-        val outputToScreen = viewState.outputToScreenMatrix(fit)
-        val area = RegionPrimitive.Rectangle(Point(100f, 80f), 400f, 30f)
-        val layer = LayerShape.Stroke.single(across, 30f, EndCaps.Round)
-        for (paint in paints) {
-            assertInsideOnly("area $paint") { drawLiveArea(area, paint, sourceToScreen, outputSize, outputToScreen) }
-            assertInsideOnly("layer $paint") { drawLiveLayer(layer, paint, 1f, sourceToScreen, outputSize, outputToScreen) }
-        }
+    fun whatAFingerDrawsEndsAtTheEdge() {
+        // Over the whole source, which the crop cuts on every side
+        val patch = LivePatch(flat(MARK), Rect(0f, 0f, imageSize.width.toFloat(), imageSize.height.toFloat()))
+        assertInsideOnly { drawScene(preview, outputSize, imageSize, transform, fit, viewState, patch) }
     }
 
     @Test
     fun aStrokeOffTheImageIsNotHeldForAPreview() {
-        val toolState = CanvasToolState()
+        val editState = CanvasEditState()
         val screenView = CanvasViewState().apply { transformBy(Offset.Zero, Offset(0f, 5000f), 1f, 0f) }
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
@@ -102,7 +72,7 @@ class ImageClipTest {
                     comparing = false,
                     viewState = screenView,
                     actions = EditorActions(),
-                    toolState = toolState,
+                    editState = editState,
                 )
             }
         }
@@ -117,24 +87,14 @@ class ImageClipTest {
         // The committed stroke would go after its timeout, which waiting for idle runs through
         compose.mainClock.autoAdvance = false
         draw()
-        assertNull(toolState.committed)
+        assertNull(editState.committed)
         screenView.reset()
         compose.mainClock.advanceTimeByFrame()
         draw()
-        assertNotNull(toolState.committed)
+        assertNotNull(editState.committed)
     }
 
-    private fun looks(): List<StrokeLook> = paints.flatMap { paint -> EndCaps.entries.map { StrokeLook(30f, it, paint) } }
-
-    private fun DrawScope.scene(
-        toolState: CanvasToolState,
-        look: StrokeLook,
-    ) = drawScene(preview, outputSize, imageSize, transform, fit, viewState, toolState, look = { look })
-
-    private fun assertInsideOnly(
-        what: String,
-        draw: DrawScope.() -> Unit,
-    ) {
+    private fun assertInsideOnly(draw: DrawScope.() -> Unit) {
         val canvas = ImageBitmap(SIDE, SIDE)
         val size = Size(SIDE.toFloat(), SIDE.toFloat())
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(canvas), size) {
@@ -151,8 +111,8 @@ class ImageClipTest {
                 val at = toOutput.map(Offset(i % SIDE + 0.5f, i / SIDE + 0.5f))
                 image.inflate(1f / viewState.screenScale(fit)).contains(at)
             }
-        assertEquals("$what past the edge", 0, outside.size)
-        assertTrue("$what drew no mark", inside.count { pixels[it] == MARK.toArgb() } > SIDE)
+        assertEquals("past the edge", 0, outside.size)
+        assertTrue("drew no mark", inside.count { pixels[it] == MARK.toArgb() } > SIDE)
     }
 
     private fun flat(color: Color): ImageBitmap =

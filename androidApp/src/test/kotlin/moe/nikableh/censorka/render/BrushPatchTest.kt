@@ -3,10 +3,19 @@ package moe.nikableh.censorka.render
 import android.graphics.Bitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.render.Coverage
+import moe.nikableh.censorka.domain.render.Mask
 import moe.nikableh.censorka.domain.render.PixelRect
+import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.blur
+import moe.nikableh.censorka.domain.render.pixelate
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
 import moe.nikableh.censorka.platform.AppDispatchers
@@ -34,7 +43,6 @@ class BrushPatchTest {
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
             SourceSamplers(AndroidSourceRegionReaders(dispatchers), AndroidMaskRasterizer(), dispatchers),
             AndroidPhotoDecoder(dispatchers),
-            AndroidMaskRasterizer(),
             Dispatchers.Unconfined,
         )
 
@@ -42,7 +50,7 @@ class BrushPatchTest {
     fun aPatchAtFullResolutionMatchesTheWholeEffect() {
         val preview = noise(400, 300)
         for (style in listOf(RedactionStyle.Blur(0.3f), RedactionStyle.Pixelate(0.3f))) {
-            val whole = runBlocking { rendering.effect(preview, style, 40f, 1f) }!!
+            val whole = effect(preview, style, 40f, 1f)
             for (area in listOf(PixelRect(150, 100, 70, 60), PixelRect(0, 0, 50, 45), PixelRect(360, 250, 70, 70))) {
                 val patch = runBlocking { rendering.brushPatch(preview, style, 40f, 1f, area, screenStep = 1f) }
                 assertNotNull(patch)
@@ -64,7 +72,7 @@ class BrushPatchTest {
             RedactionStyle.Pixelate(0f),
             RedactionStyle.Pixelate(0.75f),
         )) {
-            val whole = runBlocking { rendering.effect(preview, style, 300f, 1.5f) }!!
+            val whole = effect(preview, style, 300f, 1.5f)
             val patch = runBlocking { rendering.brushPatch(preview, style, 300f, 1.5f, area, screenStep = 2.5f) }!!
             if (style is RedactionStyle.Blur) {
                 assertTrue("$style", largestDifference(whole, patch) <= 4)
@@ -84,6 +92,31 @@ class BrushPatchTest {
             }!!
         assertEquals(PixelRect(0, 0, 1800, 1350), patch.area.intersect(PixelRect(0, 0, 1800, 1350)))
         assertTrue(max(patch.bitmap.width, patch.bitmap.height) <= 384)
+    }
+
+    /** The whole [preview] in the effect a stroke [width] source pixels wide takes, by the renderer's own effects. */
+    private fun effect(
+        preview: Bitmap,
+        style: RedactionStyle,
+        width: Float,
+        previewScale: Float,
+    ): Bitmap {
+        val stroke = LayerShape.Stroke.single(listOf(Point(0f, 0f)), width, EndCaps.Round)
+        val pixels = Pixels(preview.width, preview.height)
+        preview.getPixels(pixels.argb, 0, preview.width, 0, 0, preview.width, preview.height)
+        val all = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { -1 }))
+        if (style is RedactionStyle.Blur) {
+            blur(pixels, all, RedactionStrength.blurSigma(stroke, style.strength) * previewScale)
+        } else {
+            pixelate(
+                pixels,
+                all,
+                RedactionStrength.pixelateBlock(stroke, (style as RedactionStyle.Pixelate).strength) * previewScale,
+                0f,
+                0f,
+            )
+        }
+        return Bitmap.createBitmap(pixels.argb, pixels.width, pixels.height, Bitmap.Config.ARGB_8888)
     }
 
     private fun largestDifference(

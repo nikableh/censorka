@@ -44,6 +44,7 @@ class EditorRulerTest {
     val compose = createComposeRule()
 
     private val toolState = CanvasToolState()
+    private val editState = CanvasEditState()
     private val viewState = CanvasViewState()
     private val strokes = mutableListOf<List<Point>>()
     private val rotations = mutableListOf<Float>()
@@ -89,6 +90,7 @@ class EditorRulerTest {
                                     ),
                             ),
                         toolState = toolState,
+                        editState = editState,
                         rulerState = rulerState,
                     )
                 }
@@ -371,7 +373,7 @@ class EditorRulerTest {
         }
         compose.waitForIdle()
         assertEquals(1, strokes.size)
-        val locked = toolState.committed!!.points
+        val locked = editState.drawnStroke()!!.points
         assertEquals(2, locked.size)
         val (from, to) = locked
         val degrees = Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble()))

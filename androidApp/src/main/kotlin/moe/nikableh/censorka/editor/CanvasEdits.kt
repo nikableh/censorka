@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.CombineOp
@@ -17,6 +16,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.geometry.BoxEdge
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
@@ -43,7 +43,6 @@ import moe.nikableh.censorka.domain.geometry.resizeRegion
 import moe.nikableh.censorka.domain.geometry.rotated
 import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.scaled
-import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.sideMiddles
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapCorner
@@ -82,18 +81,6 @@ data class LiveTurn(
     val degrees: Float,
 )
 
-/** A layer change handed to the ViewModel, drawn until the preview stops being [over]. */
-class CommittedLayer(
-    val layer: LiveLayer,
-    val over: ImageBitmap?,
-)
-
-/** A new area handed to the ViewModel, drawn until the preview stops being [over]. */
-class CommittedArea(
-    val area: RegionPrimitive,
-    val over: ImageBitmap?,
-)
-
 /**
  * Areas and layer edits in progress: Compose state only, so a drag is drawn at frame rate and reaches the ViewModel
  * once, on lift. Polygon corners stay here between taps until the polygon closes.
@@ -102,10 +89,11 @@ class CommittedArea(
 class CanvasEditState {
     /** A new area being dragged out. */
     var area by mutableStateOf<RegionPrimitive?>(null)
-    var committedArea by mutableStateOf<CommittedArea?>(null)
 
     var layer by mutableStateOf<LiveLayer?>(null)
-    var committedLayer by mutableStateOf<CommittedLayer?>(null)
+
+    /** The last edit handed to the ViewModel, a brush stroke too, until the ViewModel's document has it. */
+    var committed by mutableStateOf<CommittedEdit?>(null)
 
     var turn by mutableStateOf<LiveTurn?>(null)
 
@@ -399,7 +387,6 @@ class CanvasEdits(
     private val density: Float,
     private val sourceToScreen: Matrix,
     private val actions: EditorActions,
-    private val image: ImageBitmap?,
 ) {
     private val document = state.document
     private val tolerance = if (viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f
@@ -582,7 +569,7 @@ class CanvasEdits(
             editState.clearDrag()
             if (shape == null || shape == start) return
             val corners = if (reshapedCorner != null) shape.singlePolygon()?.points ?: return else null
-            editState.committedLayer = CommittedLayer(LiveLayer(id, shape), image)
+            editState.committed = CommittedEdit(document.with(LiveLayer(id, shape)), document)
             if (corners != null && reshapedCorner != null) {
                 actions.selection.onLayerReshape(id, corners, reshapedCorner)
             } else {
@@ -623,7 +610,7 @@ class CanvasEdits(
             val shape = editState.layer?.shape
             editState.clearDrag()
             if (turn == null || shape == null || turn.degrees == 0f) return
-            editState.committedLayer = CommittedLayer(LiveLayer(id, shape), image)
+            editState.committed = CommittedEdit(document.with(LiveLayer(id, shape)), document)
             actions.selection.onLayerRotate(id, turn.degrees)
         }
 
@@ -687,14 +674,11 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
-    /** Hands an area with some area to the ViewModel, and keeps it drawn until the preview has the new layer. */
+    /** Hands an area with some area to the ViewModel, and keeps it drawn until it is recorded. */
     private fun finish(primitive: RegionPrimitive?) {
         editState.clearDrag()
         if (primitive == null || !primitive.hasArea()) return
-        // The ViewModel drops an area off the image, so no preview would replace it here
-        if (LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive))).showsOnImage(document.imageSize, document.transform)) {
-            editState.committedArea = CommittedArea(primitive, image)
-        }
+        editState.committed = document.draw(state.areaShape(primitive), state.current)?.let { CommittedEdit(it.document, document) }
         actions.selection.onRegionDraw(primitive)
     }
 
@@ -752,6 +736,13 @@ class CanvasEdits(
         const val LASSO_STEP_DP = 2f
     }
 }
+
+/** A new area as the layer it becomes, in the style picked for new layers. */
+internal fun EditorUiState.Ready.areaShape(area: RegionPrimitive): LayerShape =
+    LayerShape.Region(listOf(RegionPart(CombineOp.Add, area)), newLayerStyle)
+
+/** This document with [layer]'s shape as a drag has it. */
+internal fun Document.with(layer: LiveLayer): Document = updateLayer(layer.id) { it.copy(shape = layer.shape) }
 
 /** A polygon closes, and fills while it is drawn, from this many corners. */
 private const val MIN_CORNERS = 3

@@ -13,7 +13,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
-import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.CensorkaNavigation
 import moe.nikableh.censorka.shell.OutsideRequest
@@ -34,7 +33,6 @@ class MainActivity : ComponentActivity() {
             app.graph.redactionRenderer,
             app.graph.sourceSamplers,
             app.photoDecoder,
-            AndroidMaskRasterizer(),
             app.dispatchers.compute,
         )
     }

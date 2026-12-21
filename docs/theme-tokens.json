@@ -239,7 +239,7 @@
     "inkSoft": {
       "value": "rgba(19,19,24,0.3)",
       "gen": "touchAt",
-      "use": "The stand-in for blur and pixelate in live strokes, layer edits and layer thumbnails until the preview renders them"
+      "use": "The stand-in for blur and pixelate in the brush size preview until its effect is made, and in layer thumbnails"
     },
     "mask": {
       "value": "rgba(19,19,24,0.62)",
