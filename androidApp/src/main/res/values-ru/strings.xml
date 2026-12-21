@@ -233,7 +233,6 @@
     <string name="action_set">Задать</string>
     <string name="layer_adjust">Положение, размер и прозрачность в редакторе</string>
     <string name="layer_duplicate">Дублировать</string>
-    <string name="layer_duplicate_layer">Дублировать слой</string>
     <string name="layer_hide">Скрыть слой</string>
     <string name="layer_show">Показать слой</string>
     <string name="layer_delete">Удалить слой</string>

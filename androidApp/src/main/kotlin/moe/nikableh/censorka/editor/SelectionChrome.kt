@@ -277,7 +277,6 @@ data class LayerOptionsActions(
     val onAdjustClick: () -> Unit = {},
     /** Shows only while a polygon's corners do. */
     val onRemoveCornerClick: () -> Unit = {},
-    val onDuplicateClick: () -> Unit = {},
     val onHiddenToggle: () -> Unit = {},
     val onDeleteClick: () -> Unit = {},
     /** Pixels in the image as shown, 1 on tap and [LayerSelection.LONG_NUDGE] on long press. */
@@ -363,7 +362,6 @@ fun LayerOptionsRow(
                     availability = selection.removeCorner,
                 )
             }
-            RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
             if (layer.hidden) {
                 RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)
             } else {

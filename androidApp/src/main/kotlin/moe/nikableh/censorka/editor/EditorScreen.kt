@@ -199,7 +199,6 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
         onAdjustClick = onAdjustClick,
         onRemoveCornerClick = onRemoveCornerClick,
-        onDuplicateClick = { onDuplicateClick(id) },
         onHiddenToggle = { onHiddenToggle(id) },
         onDeleteClick = { onDeleteClick(id) },
         onNudge = onNudge,

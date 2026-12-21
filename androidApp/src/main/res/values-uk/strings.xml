@@ -233,7 +233,6 @@
     <string name="action_set">Задати</string>
     <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
     <string name="layer_duplicate">Дублювати</string>
-    <string name="layer_duplicate_layer">Дублювати шар</string>
     <string name="layer_hide">Сховати шар</string>
     <string name="layer_show">Показати шар</string>
     <string name="layer_delete">Видалити шар</string>

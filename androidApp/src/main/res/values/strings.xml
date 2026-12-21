@@ -240,7 +240,6 @@
     <string name="action_set">Set</string>
     <string name="layer_adjust">Adjust position, size and preview opacity</string>
     <string name="layer_duplicate">Duplicate</string>
-    <string name="layer_duplicate_layer">Duplicate layer</string>
     <string name="layer_hide">Hide layer</string>
     <string name="layer_show">Show layer</string>
     <string name="layer_delete">Delete layer</string>

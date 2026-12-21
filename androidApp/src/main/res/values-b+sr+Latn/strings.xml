@@ -227,7 +227,6 @@
     <string name="action_set">Postavi</string>
     <string name="layer_adjust">Položaj, veličina i providnost u uređivaču</string>
     <string name="layer_duplicate">Dupliraj</string>
-    <string name="layer_duplicate_layer">Dupliraj sloj</string>
     <string name="layer_hide">Sakrij sloj</string>
     <string name="layer_show">Prikaži sloj</string>
     <string name="layer_delete">Obriši sloj</string>

@@ -227,7 +227,6 @@
     <string name="action_set">Постави</string>
     <string name="layer_adjust">Положај, величина и провидност у уређивачу</string>
     <string name="layer_duplicate">Дуплирај</string>
-    <string name="layer_duplicate_layer">Дуплирај слој</string>
     <string name="layer_hide">Сакриј слој</string>
     <string name="layer_show">Прикажи слој</string>
     <string name="layer_delete">Обриши слој</string>
