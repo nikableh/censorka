@@ -46,6 +46,7 @@ import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
+import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -809,11 +810,11 @@ class EditorViewModel(
 
     fun onCropAspectSelected(aspect: AspectPreset) = editCrop { it.withAspect(aspect) }
 
-    /**
-     * A crop frame drag ended. [rect] is in oriented image pixels, the frame of [CropState.rect]. It is kept inside the
-     * image, cut to the aspect preset and fitted inside the straightened image, as [CropEdit.constrained] showed it.
-     */
-    fun onCropRectChanged(rect: Rect) = editCrop { it.withFrame(rect) }
+    /** A crop frame drag ended after [delta] in the pixels of [CropState.rect], as [CropEdit.dragged] drew it live. */
+    fun onCropDragged(
+        grab: CropGrab,
+        delta: Point,
+    ) = editCrop { it.dragged(grab, delta) }
 
     /** Back to the image as opened: no crop, straighten, turns or flips, and Free. Apply still records it. */
     fun onCropResetClicked() = editCrop { it.reset() }

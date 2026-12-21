@@ -101,9 +101,11 @@ class CropMotionTest {
     @Test
     fun theFrameMovesFromWhereItStoodToItsNewPlace() {
         val portrait =
-            CropEdit(ImageSize(900, 1600)).withFrame(
-                moe.nikableh.censorka.domain.geometry
-                    .Rect(100f, 200f, 700f, 1400f),
+            CropEdit(
+                ImageSize(900, 1600),
+                frame =
+                    moe.nikableh.censorka.domain.geometry
+                        .Rect(100f, 200f, 700f, 1400f),
             )
         val motion = CropMotion()
         motion.area = area

@@ -7,7 +7,7 @@ import moe.nikableh.censorka.domain.geometry.Rect
 
 /**
  * One crop and straighten session, frame 12. Changes stay here until Apply records them as one history step, and
- * Cancel drops them. A crop drag in progress is Compose state, drawn through [CropEdit.constrained] and reported once
+ * Cancel drops them. A crop drag in progress is Compose state, drawn through [CropEdit.dragged] and reported once
  * on gesture end.
  */
 data class CropState(

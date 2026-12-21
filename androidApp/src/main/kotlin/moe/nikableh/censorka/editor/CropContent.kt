@@ -124,8 +124,8 @@ data class CropActions(
     /** Degrees clockwise. Called while the straighten ruler moves, since nothing is recorded until Apply. */
     val onStraightenChange: (Float) -> Unit = {},
     val onAspectSelect: (AspectPreset) -> Unit = {},
-    /** A frame drag ended on this rect in oriented image pixels. Called once per gesture. */
-    val onRectChange: (CropRect) -> Unit = {},
+    /** A frame drag ended this far from where it began, in oriented image pixels. Called once per gesture. */
+    val onDrag: (CropGrab, Point) -> Unit = { _, _ -> },
     val onResetClick: () -> Unit = {},
     val onApplyClick: () -> Unit = {},
     val onCancel: () -> Unit = {},
@@ -155,7 +155,7 @@ fun CropContent(
                     .padding(top = Spacing.s8),
             ) {
                 CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
-                Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, actions.onRectChange) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, actions.onDrag) }
             }
             SidePanel {
                 Column(
@@ -182,7 +182,7 @@ fun CropContent(
         CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
         Spacer(Modifier.height(Spacing.s8))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            CropCanvas(crop, imageSize, source, actions.onRectChange)
+            CropCanvas(crop, imageSize, source, actions.onDrag)
         }
         Spacer(Modifier.height(Spacing.s8))
         CropControls(crop, actions, hapticTick)
@@ -537,38 +537,16 @@ internal fun cropGrab(
 }
 
 /**
- * [start] with the grabbed edges moved by [delta], in oriented image pixels. A move slides the whole frame and stops
- * at the image edge, so it never shrinks the frame. Edges may cross, and the ViewModel puts them in order.
- */
-internal fun cropDragged(
-    start: CropRect,
-    grab: CropGrab,
-    delta: Offset,
-    oriented: ImageSize,
-): CropRect {
-    if (grab == CropGrab.Move) {
-        val dx = delta.x.coerceIn(-start.left, oriented.width - start.right)
-        val dy = delta.y.coerceIn(-start.top, oriented.height - start.bottom)
-        return CropRect(start.left + dx, start.top + dy, start.right + dx, start.bottom + dy)
-    }
-    return CropRect(
-        left = if (grab.left) start.left + delta.x else start.left,
-        top = if (grab.top) start.top + delta.y else start.top,
-        right = if (grab.right) start.right + delta.x else start.right,
-        bottom = if (grab.bottom) start.bottom + delta.y else start.bottom,
-    )
-}
-
-/**
- * The image as the crop session shows it and the frame over it. A drag draws [CropState.edit]'s constrained frame
- * live and reports the dragged rect once on lift. A second finger or a cancelled stream reports nothing.
+ * The image as the crop session shows it and the frame over it. A drag draws [CropState.edit]'s dragged frame
+ * live and reports how far it went once on lift. A second finger, a cancelled stream or a session that changes under the
+ * drag reports nothing.
  */
 @Composable
 private fun CropCanvas(
     crop: CropState,
     imageSize: ImageSize,
     source: ImageBitmap?,
-    onRectChange: (CropRect) -> Unit,
+    onDrag: (CropGrab, Point) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var live by remember { mutableStateOf<CropRect?>(null) }
@@ -580,7 +558,7 @@ private fun CropCanvas(
     val progress = motion.progress
     LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = LinearEasing)) }
     val currentCrop by rememberUpdatedState(crop)
-    val currentOnRectChange by rememberUpdatedState(onRectChange)
+    val currentOnDrag by rememberUpdatedState(onDrag)
     val density = LocalDensity.current
     val inset = with(density) { Layout.screenMargin.toPx() }
     val reach = with(density) { Sizes.touchTarget.toPx() / 2 }
@@ -597,14 +575,13 @@ private fun CropCanvas(
                     val session = currentCrop
                     val area = ScreenRect(inset, inset, size.width - inset, size.height - inset)
                     val fit = CropFit.of(area, session.orientedSize)
-                    val start = session.rect
-                    val grab = cropGrab(fit.toScreen(start), down.position, reach) ?: return@awaitEachGesture
+                    val grab = cropGrab(fit.toScreen(session.rect), down.position, reach) ?: return@awaitEachGesture
                     down.consume()
-                    var dragged: CropRect? = null
+                    var dragged: Point? = null
                     var cancelled = false
                     while (true) {
                         val event = awaitPointerEvent()
-                        if (event.changes.size > 1) {
+                        if (event.changes.size > 1 || currentCrop != session) {
                             cancelled = true
                             event.changes.forEach { it.consume() }
                             break
@@ -614,14 +591,14 @@ private fun CropCanvas(
                             cancelled = change.isConsumed
                             break
                         }
-                        val delta = (change.position - down.position) / fit.scale
-                        dragged = cropDragged(start, grab, delta, session.orientedSize)
-                        if (session.edit.constrained(dragged) != null) live = dragged
+                        val moved = (change.position - down.position) / fit.scale
+                        val delta = Point(moved.x, moved.y)
+                        dragged = delta
+                        live = session.edit.dragged(grab, delta).crop
                         change.consume()
                     }
-                    val shown = live
                     live = null
-                    if (!cancelled && dragged != null && shown != null) currentOnRectChange(shown)
+                    if (!cancelled) dragged?.let { currentOnDrag(grab, it) }
                     if (cancelled) awaitAllUp()
                 }
             },
@@ -629,7 +606,7 @@ private fun CropCanvas(
         val area = ScreenRect(inset, inset, size.width - inset, size.height - inset)
         motion.area = area
         val fit = CropFit.of(area, crop.orientedSize)
-        val shown = live?.let { crop.edit.constrained(it) } ?: crop.rect
+        val shown = live ?: crop.rect
         val frame = motion.frame(fit.toScreen(shown))
         // A squeezed or turning image leaves parts of the frame bare, which must read as the surround, not the canvas
         if (motion.moving) clipRect(frame.left, frame.top, frame.right, frame.bottom) { drawRect(OverlayColors.mask) }

@@ -24,7 +24,7 @@ class CropEditTest {
         val base = CropEdit(size, quarterTurns = turns, flipHorizontal = flipHorizontal)
         val oriented = base.orientedSize
         val frame = Rect(oriented.width * 0.3f, oriented.height * 0.3f, oriented.width * 0.65f, oriented.height * 0.6f)
-        return base.withFrame(frame).straightened(3f)
+        return base.copy(frame = frame).straightened(3f)
     }
 
     private fun output(
@@ -95,17 +95,16 @@ class CropEditTest {
     @Test
     fun straighteningBackToZeroGivesTheAskedFrameAgain() {
         val frame = Rect(100f, 100f, 900f, 1300f)
-        val edit = CropEdit(size).withFrame(frame)
+        val edit = CropEdit(size).copy(frame = frame)
         val back = edit.straightened(20f).straightened(0f)
         assertClose(frame, back.crop)
         assertEquals(frame, back.transform.crop)
     }
 
     @Test
-    fun aFrameDraggedIntoAnEmptyCornerStopsAtTheTurnedEdge() {
+    fun aFrameStraightenedIntoAnEmptyCornerStaysAtTheTurnedEdge() {
         val image = ImageSize(4000, 3000)
-        val edit = CropEdit(image).straightened(30f)
-        val crop = assertNotNull(edit.constrained(Rect(0f, 0f, 100f, 100f)))
+        val crop = CropEdit(image).copy(frame = Rect(0f, 0f, 100f, 100f)).straightened(30f).crop
         assertTrue(crop.center.x < 1000f && crop.center.y < 1500f, "$crop jumped towards the middle")
         assertInsideTurnedImage(crop, image, 30f)
 
@@ -151,7 +150,7 @@ class CropEditTest {
                 CropEdit(size).turnedRight().flippedHorizontally().straightened(7.5f),
                 CropEdit(size).withAspect(AspectPreset.SixteenNine).flippedVertically().straightened(-31f),
                 CropEdit(ImageSize(4000, 3000))
-                    .withFrame(Rect(3870.37f, 2871.73f, 3903.41f, 2889.79f))
+                    .copy(frame = Rect(3870.37f, 2871.73f, 3903.41f, 2889.79f))
                     .withAspect(AspectPreset.SixteenNine)
                     .straightened(0.5f),
             )
@@ -185,7 +184,7 @@ class CropEditTest {
         assertClose(9f / 16f, wide.crop.width / wide.crop.height)
         assertEquals(1440f, wide.crop.height)
 
-        val landscape = CropEdit(size).withFrame(Rect(0f, 0f, 1000f, 500f)).withAspect(AspectPreset.FourThree)
+        val landscape = CropEdit(size).copy(frame = Rect(0f, 0f, 1000f, 500f)).withAspect(AspectPreset.FourThree)
         assertClose(4f / 3f, landscape.crop.width / landscape.crop.height)
         assertEquals(500f, landscape.crop.height)
     }
@@ -193,7 +192,7 @@ class CropEditTest {
     @Test
     fun switchingRatiosNeverShrinksTheFrame() {
         val ratios = listOf(AspectPreset.FourThree, AspectPreset.SixteenNine, AspectPreset.Square, AspectPreset.Original)
-        for (start in listOf(CropEdit(size), CropEdit(size).withFrame(Rect(100f, 200f, 900f, 800f)).straightened(4f))) {
+        for (start in listOf(CropEdit(size), CropEdit(size).copy(frame = Rect(100f, 200f, 900f, 800f)).straightened(4f))) {
             val once = ratios.fold(start) { edit, ratio -> edit.withAspect(ratio) }
             val often = (1..5).fold(start) { edit, _ -> ratios.fold(edit) { next, ratio -> next.withAspect(ratio) } }
             assertEquals(once.crop, often.crop)
@@ -221,7 +220,7 @@ class CropEditTest {
     @Test
     fun repeatedTurnsKeepTheLargestFrameAndStayInside() {
         for (ratio in listOf(AspectPreset.FourThree, AspectPreset.SixteenNine)) {
-            val corner = CropEdit(size).withFrame(Rect(10f, 1200f, 210f, 1400f)).straightened(-6f).withAspect(ratio)
+            val corner = CropEdit(size).copy(frame = Rect(10f, 1200f, 210f, 1400f)).straightened(-6f).withAspect(ratio)
             val taps = (1..8).runningFold(corner) { edit, _ -> edit.withAspect(ratio) }
             for (i in 1 until taps.size) {
                 val asked = taps[i].askedFrame
@@ -249,7 +248,7 @@ class CropEditTest {
     @Test
     fun otherPresetsKeepTheFrameOnASecondTap() {
         for (preset in listOf(AspectPreset.Free, AspectPreset.Original, AspectPreset.Square)) {
-            val once = CropEdit(size).withFrame(Rect(100f, 200f, 900f, 800f)).withAspect(preset)
+            val once = CropEdit(size).copy(frame = Rect(100f, 200f, 900f, 800f)).withAspect(preset)
             assertEquals(once, once.withAspect(preset))
             assertEquals(preset.label(null), preset.label(once.crop))
         }
@@ -264,26 +263,173 @@ class CropEditTest {
         assertEquals(AspectPreset.Original, turned.transform.aspect)
     }
 
-    @Test
-    fun aDragIsKeptInsideTheImageAndCutToTheRatio() {
-        val free = CropEdit(size).withFrame(Rect(-100f, 200f, 600f, 2000f))
-        assertEquals(Rect(0f, 200f, 600f, 1440f), free.crop)
+    /** Drags with every grab: along each axis and both ways at once, a little, far out and past the opposite side. */
+    private fun forEachDrag(
+        edit: CropEdit,
+        check: (CropGrab, Point, CropEdit) -> Unit,
+    ) {
+        val steps = listOf(-3000f, -700f, -40f, 0f, 40f, 700f, 3000f)
+        for (grab in CropGrab.entries) {
+            for (x in steps) for (y in steps) Point(x, y).let { check(grab, it, edit.dragged(grab, it)) }
+        }
+    }
 
-        val square = CropEdit(size).withAspect(AspectPreset.Square)
-        val dragged = square.withFrame(Rect(100f, 100f, 500f, 300f))
-        assertClose(Rect(200f, 100f, 400f, 300f), dragged.crop)
-        assertEquals(square.constrained(Rect(100f, 100f, 500f, 300f)), dragged.crop)
+    private fun dragSessions(preset: AspectPreset): List<CropEdit> =
+        listOf(0f, 0.1f, 10f, -10f, 45f).flatMap { degrees ->
+            (0..1).flatMap { turns ->
+                val whole = CropEdit(size, quarterTurns = turns).withAspect(preset).straightened(degrees)
+                listOf(whole, whole.copy(frame = Rect(400f, 420f, 700f, 640f)))
+            }
+        }
+
+    @Test
+    fun aDragLeavesTheOtherSidesAlone() {
+        for (edit in dragSessions(AspectPreset.Free)) {
+            val start = edit.crop
+            forEachDrag(edit) { grab, delta, after ->
+                val crop = after.crop
+                val message = "$grab by $delta at ${edit.straightenDegrees} from $start to $crop"
+                if (grab == CropGrab.Move) return@forEachDrag
+                // The opposite side is still a side, on the far end when the held one crossed it
+                if (grab.left) assertTrue(isClose(start.right, crop.right) || isClose(start.right, crop.left), message)
+                if (grab.right) assertTrue(isClose(start.left, crop.left) || isClose(start.left, crop.right), message)
+                if (grab.top) assertTrue(isClose(start.bottom, crop.bottom) || isClose(start.bottom, crop.top), message)
+                if (grab.bottom) assertTrue(isClose(start.top, crop.top) || isClose(start.top, crop.bottom), message)
+                if (!grab.left && !grab.right) assertTrue(isClose(start.left, crop.left) && isClose(start.right, crop.right), message)
+                if (!grab.top && !grab.bottom) assertTrue(isClose(start.top, crop.top) && isClose(start.bottom, crop.bottom), message)
+            }
+        }
     }
 
     @Test
-    fun dragsThatKeepNoImageOrAreNotFiniteChangeNothing() {
+    fun aDragWithARatioLeavesTheOppositeSideOrCornerAlone() {
+        for (preset in AspectPreset.entries - AspectPreset.Free) {
+            for (edit in dragSessions(preset)) {
+                val start = edit.crop
+                forEachDrag(edit) { grab, delta, after ->
+                    val crop = after.crop
+                    val message = "$preset $grab by $delta at ${edit.straightenDegrees} from $start to $crop"
+                    if (grab == CropGrab.Move) return@forEachDrag
+                    assertClose(checkNotNull(after.aspectRatio), crop.width / crop.height, 0.01f, message)
+                    if (grab.left) assertTrue(isClose(start.right, crop.right) || isClose(start.right, crop.left), message)
+                    if (grab.right) assertTrue(isClose(start.left, crop.left) || isClose(start.left, crop.right), message)
+                    if (grab.top) assertTrue(isClose(start.bottom, crop.bottom) || isClose(start.bottom, crop.top), message)
+                    if (grab.bottom) assertTrue(isClose(start.top, crop.top) || isClose(start.top, crop.bottom), message)
+                    if (!grab.left && !grab.right) assertClose(start.center.x, crop.center.x, 0.01f, message)
+                    if (!grab.top && !grab.bottom) assertClose(start.center.y, crop.center.y, 0.01f, message)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aDragNeverLeavesTheImageAndIsNotFittedAgain() {
+        for (preset in AspectPreset.entries) {
+            for (edit in dragSessions(preset)) {
+                forEachDrag(edit) { grab, delta, after ->
+                    val message = "$preset $grab by $delta at ${edit.straightenDegrees} from ${edit.crop}"
+                    assertInsideTurnedImage(after.crop, after.orientedSize, after.straightenDegrees)
+                    assertEquals(after.frame, after.crop, message)
+                    // Straightening back to 0 keeps what was dragged
+                    assertClose(after.crop, after.straightened(0f).crop, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aStraightenedSideStopsAtTheEdge() {
+        val edit = CropEdit(size).straightened(10f).copy(frame = Rect(300f, 500f, 700f, 900f))
+        val crop = edit.dragged(CropGrab.Right, Point(3000f, 0f)).crop
+        assertEquals(Rect(300f, 500f, crop.right, 900f), crop)
+        assertTrue(crop.right in 1000f..1080f, "$crop")
+        assertEquals(Rect(300f, 500f, 750f, 900f), edit.dragged(CropGrab.Right, Point(50f, 80f)).crop)
+        // The held corner of a frame that already rests on the edge goes in, and neither side goes back on its own
+        val rests = edit.copy(frame = crop)
+        val shrunk = rests.dragged(CropGrab.BottomRight, Point(-100f, 50f)).crop
+        assertClose(Rect(300f, 500f, crop.right - 100f, 950f), shrunk, 0.01f)
+        val outward = rests.dragged(CropGrab.TopRight, Point(500f, 0f)).crop
+        assertClose(crop, outward, 0.01f)
+    }
+
+    @Test
+    fun movingAFrameKeepsItsSizeAndStopsAtEachEdge() {
+        for (preset in listOf(AspectPreset.Free, AspectPreset.FourThree)) {
+            for (edit in dragSessions(preset)) {
+                forEachDrag(edit) { grab, delta, after ->
+                    if (grab == CropGrab.Move) {
+                        assertClose(edit.crop.width, after.crop.width, 0.01f, "$delta")
+                        assertClose(edit.crop.height, after.crop.height, 0.01f, "$delta")
+                    }
+                }
+            }
+        }
+        val flat = CropEdit(size).copy(frame = Rect(300f, 500f, 700f, 900f))
+        assertEquals(Rect(0f, 500f, 400f, 900f), flat.dragged(CropGrab.Move, Point(-3000f, 0f)).crop)
+        assertEquals(Rect(680f, 500f, 1080f, 900f), flat.dragged(CropGrab.Move, Point(3000f, 0f)).crop)
+        assertEquals(Rect(300f, 0f, 700f, 400f), flat.dragged(CropGrab.Move, Point(0f, -3000f)).crop)
+        assertEquals(Rect(300f, 1040f, 700f, 1440f), flat.dragged(CropGrab.Move, Point(0f, 3000f)).crop)
+        // Into a straightened edge the frame goes most of the way
+        val turned = flat.straightened(10f)
+        assertTrue(turned.dragged(CropGrab.Move, Point(3000f, 0f)).crop.right > 1040f)
+        assertTrue(turned.dragged(CropGrab.Move, Point(-3000f, 0f)).crop.left < 40f)
+        assertTrue(turned.dragged(CropGrab.Move, Point(0f, -3000f)).crop.top < 40f)
+        assertTrue(turned.dragged(CropGrab.Move, Point(0f, 3000f)).crop.bottom > 1400f)
+    }
+
+    @Test
+    fun repeatedDragsAgainstAnEdgeNeverCreep() {
+        for (preset in listOf(AspectPreset.Free, AspectPreset.SixteenNine)) {
+            for (grab in CropGrab.entries) {
+                val delta = Point(if (grab.left) -90f else 90f, if (grab.top) -70f else 70f)
+                val edit = CropEdit(size).withAspect(preset).straightened(7f).copy(frame = Rect(300f, 500f, 700f, 900f))
+                val rests = (1..20).fold(edit) { last, _ -> last.dragged(grab, delta) }
+                val later = (1..100).fold(rests) { last, _ -> last.dragged(grab, delta) }
+                assertClose(rests.crop, later.crop, 0.05f)
+            }
+        }
+    }
+
+    @Test
+    fun aRatioCornerFollowsTheFingerAndASideTakesTheOtherDimensionAlong() {
+        val square = CropEdit(size).withAspect(AspectPreset.Square).copy(frame = Rect(400f, 400f, 600f, 600f))
+        assertClose(Rect(400f, 400f, 700f, 700f), square.dragged(CropGrab.BottomRight, Point(300f, 100f)).crop)
+        assertClose(Rect(350f, 400f, 650f, 700f), square.dragged(CropGrab.Bottom, Point(20f, 100f)).crop)
+        assertClose(Rect(300f, 350f, 600f, 650f), square.dragged(CropGrab.Left, Point(-100f, 20f)).crop)
+
+        val portrait = CropEdit(size).withAspect(AspectPreset.FourThree).copy(frame = Rect(300f, 300f, 600f, 700f))
+        // A corner drawn wider than tall turns the ratio, and a side never does
+        assertClose(Rect(300f, 300f, 900f, 750f), portrait.dragged(CropGrab.BottomRight, Point(300f, 50f)).crop)
+        assertClose(Rect(300f, 100f, 900f, 900f), portrait.dragged(CropGrab.Right, Point(300f, 0f)).crop)
+    }
+
+    @Test
+    fun aHeldSideMayCrossTheOppositeOne() {
+        val free = CropEdit(size).copy(frame = Rect(400f, 400f, 600f, 700f))
+        assertEquals(Rect(200f, 400f, 400f, 700f), free.dragged(CropGrab.Right, Point(-400f, 0f)).crop)
+        assertEquals(Rect(200f, 200f, 400f, 400f), free.dragged(CropGrab.BottomRight, Point(-400f, -500f)).crop)
+        // On the opposite side itself a pixel is left, on the side the frame lay
+        assertEquals(Rect(400f, 400f, 401f, 700f), free.dragged(CropGrab.Right, Point(-200f, 0f)).crop)
+        // No room to cross at the image's edge
+        val edge = CropEdit(size).copy(frame = Rect(0f, 0f, 600f, 700f))
+        assertEquals(Rect(0f, 0f, 1f, 700f), edge.dragged(CropGrab.Right, Point(-900f, 0f)).crop)
+
+        val square = CropEdit(size).withAspect(AspectPreset.Square).copy(frame = Rect(400f, 400f, 600f, 600f))
+        assertClose(Rect(300f, 300f, 400f, 400f), square.dragged(CropGrab.BottomRight, Point(-300f, -350f)).crop)
+    }
+
+    @Test
+    fun aDragThatIsNotFiniteChangesNothing() {
         val edit = CropEdit(size)
-        assertSame(edit, edit.withFrame(Rect(2000f, 0f, 2100f, 100f)))
-        assertSame(edit, edit.withFrame(Rect(10f, 10f, 10.5f, 400f)))
-        assertSame(edit, edit.withFrame(Rect(Float.NaN, 0f, 100f, 100f)))
-        assertNull(edit.constrained(Rect(0f, 0f, Float.POSITIVE_INFINITY, 10f)))
+        assertSame(edit, edit.dragged(CropGrab.Right, Point(Float.NaN, 0f)))
+        assertSame(edit, edit.dragged(CropGrab.Move, Point(0f, Float.POSITIVE_INFINITY)))
         assertSame(edit, edit.straightened(Float.NaN))
     }
+
+    private fun isClose(
+        a: Float,
+        b: Float,
+    ): Boolean = abs(a - b) < 0.01f
 
     @Test
     fun straightenIsClampedAndNeverNegativeZero() {

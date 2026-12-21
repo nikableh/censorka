@@ -138,32 +138,20 @@ data class CropEdit(
         return copy(frame = Rect(left, top, left + w, top + h))
     }
 
-    /** A crop drag ended on [rect]. A rect that is not finite or keeps no image changes nothing. */
-    fun withFrame(rect: Rect): CropEdit = constrainedFrame(rect)?.let { copy(frame = it) } ?: this
-
     /**
-     * What a drag to [rect] would crop, for drawing it live: kept inside the image, cut to the aspect ratio and fitted
-     * inside the straightened image, the same as [withFrame] then [crop]. Null when [rect] keeps no image.
+     * The session after a finger holding [grab] moved by [delta] in oriented image pixels, as [dragCrop] says, from the
+     * [crop] as shown. The live drawing and the lift both use it. A delta that is not finite changes nothing.
      */
-    fun constrained(rect: Rect): Rect? = constrainedFrame(rect)?.let { copy(frame = it).crop }
+    fun dragged(
+        grab: CropGrab,
+        delta: Point,
+    ): CropEdit {
+        if (!delta.x.isFinite() || !delta.y.isFinite()) return this
+        return dragCrop(crop, grab, delta, orientedSize, straightenDegrees, aspect)?.let { copy(frame = it) } ?: this
+    }
 
     /** The image as opened: no turns, flips, straighten or crop. */
     fun reset(): CropEdit = CropEdit(imageSize)
-
-    private fun constrainedFrame(rect: Rect): Rect? {
-        if (!rect.left.isFinite() || !rect.top.isFinite() || !rect.right.isFinite() || !rect.bottom.isFinite()) return null
-        val size = orientedSize
-        val clamped =
-            Rect(
-                max(min(rect.left, rect.right), 0f),
-                max(min(rect.top, rect.bottom), 0f),
-                min(max(rect.left, rect.right), size.width.toFloat()),
-                min(max(rect.top, rect.bottom), size.height.toFloat()),
-            )
-        if (clamped.width < MIN_CROP_SIZE || clamped.height < MIN_CROP_SIZE) return null
-        val ratio = aspect.ratio(size, clamped) ?: return clamped
-        return clamped.centredWithRatio(ratio)
-    }
 
     companion object {
         /** Starts a session from the transform the document has now. */
@@ -213,8 +201,8 @@ fun AspectPreset.ratio(
 /**
  * Shrinks [rect] about its centre, keeping its shape, until every corner lies inside the oriented image of [size]
  * turned clockwise by [degrees] about its centre. When it does not fit, a centre less than [MIN_CROP_SIZE] inside the
- * turned image first moves to the nearest point that far inside, so a frame dragged into an empty corner stops at the
- * edge instead of jumping to the middle.
+ * turned image first moves to the nearest point that far inside, so a frame that straightening leaves in an empty corner
+ * stays at the edge instead of jumping to the middle.
  */
 fun fitCropToImage(
     rect: Rect,
@@ -238,15 +226,20 @@ fun fitCropToImage(
     val halfW = rect.width / 2.0
     val halfH = rect.height / 2.0
 
+    // The corners from the frame's centre, in the image before straighten
+    val turnedCorners =
+        listOf(-halfW to -halfH, halfW to -halfH, halfW to halfH, -halfW to halfH)
+            .map { (dx, dy) -> (dx * c - dy * s) to (dx * s + dy * c) }
+    val withinW = -EDGE_SLACK..w + EDGE_SLACK
+    val withinH = -EDGE_SLACK..h + EDGE_SLACK
+
     // How far the frame can grow about an unturned centre before a corner leaves the image
     fun scaleAt(
         ux: Double,
         uy: Double,
     ): Double {
         var scale = 1.0
-        for ((dx, dy) in listOf(-halfW to -halfH, halfW to -halfH, halfW to halfH, -halfW to halfH)) {
-            val vx = dx * c - dy * s
-            val vy = dx * s + dy * c
+        for ((vx, vy) in turnedCorners) {
             scale = min(scale, limit(ux, vx, w))
             scale = min(scale, limit(uy, vy, h))
         }
@@ -258,7 +251,7 @@ fun fitCropToImage(
     var (ux, uy) = back(centreX - cx, centreY - cy)
     var scale = scaleAt(ux, uy)
     // A crop that already fits comes back unchanged, so reopening a straightened crop and applying records nothing
-    if (scale >= 1.0 - FIT_TOLERANCE) return rect
+    if (scale >= 1.0 - FIT_TOLERANCE || turnedCorners.all { (vx, vy) -> ux + vx in withinW && uy + vy in withinH }) return rect
     // The inset keeps the shrunk crop's minimum size inside the image. An image too small for it keeps its centre.
     val inset = MIN_CROP_SIZE.toDouble()
     if (ux !in inset..w - inset || uy !in inset..h - inset) {
@@ -324,6 +317,9 @@ private const val CUT_TOLERANCE = 1e-2f
 
 /** Float rounding of a stored crop that was fitted before can ask for a shrink this small, which is no shrink. */
 private const val FIT_TOLERANCE = 1e-4
+
+/** Pixels. A frame resting on an edge reads back a few float steps past it, and must still count as inside. */
+internal const val EDGE_SLACK = 2e-3
 
 /** Float noise from the turn and flip arithmetic is far below a pixel. */
 private const val WHOLE_TOLERANCE = 1e-3f
