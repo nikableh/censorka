@@ -16,9 +16,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.setFrom
@@ -33,35 +33,29 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.render.StrokeGeometry
 import moe.nikableh.censorka.render.geometry
 
-/** How a stroke in progress looks. [width] is in source pixels. [ruler] is true for a bar the ruler locks. */
+/** How the brush size preview's mark looks. [width] is in source pixels. */
 data class StrokeLook(
     val width: Float,
     val caps: EndCaps,
     val paint: StrokePaint,
-    val ruler: Boolean = false,
 )
 
-/** What fills a stroke in progress. Solid is exact. The others stand in for the renderer until the finger lifts. */
+/** What fills the brush size preview's mark. */
 sealed interface StrokePaint {
+    /** A plain colour, which also stands in for an effect still being made. */
     data class Solid(
         val color: Color,
     ) : StrokePaint
 
     /**
-     * Blur or pixelate of the preview, which is [frame] pixels over the output frame, shown only inside the stroke.
-     * [image] is stretched over [area] of it, which is the whole preview or a patch round the brush size preview or a
-     * dragged layer.
+     * Blur or pixelate of the preview, which is [frame] pixels over the output frame, shown only inside the mark.
+     * [image] is a patch stretched over [area] of it.
      */
     class Effect(
         val image: ImageBitmap,
         val pixelated: Boolean,
-        val frame: IntSize = IntSize(image.width, image.height),
-        val area: IntRect = IntRect(IntOffset.Zero, frame),
-    ) : StrokePaint
-
-    /** Blur or pixelate whose effect image is still being made. */
-    data class Pending(
-        val color: Color,
+        val frame: IntSize,
+        val area: IntRect,
     ) : StrokePaint
 }
 
@@ -86,31 +80,30 @@ fun DrawScope.drawOutputImage(
     )
 }
 
-/** Draws one path, such as the stroke under the finger, as [drawStrokeShape] does. */
-fun DrawScope.drawStroke(
-    points: List<Point>,
+/** Clips [draw] to the image's edge on screen, since the renderer draws nothing past it. */
+fun DrawScope.clipToImage(
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+    draw: DrawScope.() -> Unit,
+) {
+    val edge = Path().apply { addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())) }
+    edge.transform(outputToScreen)
+    clipPath(edge) { draw() }
+}
+
+/**
+ * Draws the brush's mark at [at], in source pixels, through the [geometry] the mask rasterizer uses. An effect shows its
+ * image only inside the mark.
+ */
+fun DrawScope.drawMark(
+    at: Point,
     look: StrokeLook,
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
-    alpha: Float = 1f,
 ) {
-    if (points.isNotEmpty()) {
-        val stroke = LayerShape.Stroke.single(points, look.width, look.caps, look.ruler)
-        drawStrokeShape(stroke, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
-    }
-}
-
-/** Draws [stroke] as the mask rasterizer will, through the same [geometry], with [paint] at [alpha]. */
-fun DrawScope.drawStrokeShape(
-    stroke: LayerShape.Stroke,
-    paint: StrokePaint,
-    sourceToScreen: Matrix,
-    outputSize: ImageSize,
-    outputToScreen: Matrix,
-    alpha: Float = 1f,
-) {
-    for (geometry in stroke.geometry()) {
+    val paint = look.paint
+    for (geometry in LayerShape.Stroke.single(listOf(at), look.width, look.caps).geometry()) {
         val style =
             when (geometry) {
                 is StrokeGeometry.Fill -> {
@@ -125,52 +118,32 @@ fun DrawScope.drawStrokeShape(
                     )
                 }
             }
-        drawPainted(geometry.path.asComposePath(), style, paint, sourceToScreen, outputSize, outputToScreen, alpha)
-    }
-}
+        val path = geometry.path.asComposePath()
+        when (paint) {
+            is StrokePaint.Solid -> {
+                withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, style = style) }
+            }
 
-/**
- * Draws [path], in source pixels, in [style] with [paint] at [alpha], which scales the paint's own alpha. An effect
- * shows its image only inside the path. The live stroke, the live area and a layer being dragged all draw through here.
- */
-fun DrawScope.drawPainted(
-    path: Path,
-    style: DrawStyle,
-    paint: StrokePaint,
-    sourceToScreen: Matrix,
-    outputSize: ImageSize,
-    outputToScreen: Matrix,
-    alpha: Float = 1f,
-) {
-    when (paint) {
-        is StrokePaint.Solid -> {
-            withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, alpha = alpha, style = style) }
-        }
-
-        is StrokePaint.Pending -> {
-            withTransform({ transform(sourceToScreen) }) { drawPath(path, paint.color, alpha = alpha, style = style) }
-        }
-
-        is StrokePaint.Effect -> {
-            val image =
-                Paint().apply {
-                    shader = paint.shader(outputSize, outputToScreen)
-                    blendMode = BlendMode.SrcIn
-                    filterQuality = if (paint.pixelated) FilterQuality.None else FilterQuality.Low
+            is StrokePaint.Effect -> {
+                val image =
+                    Paint().apply {
+                        shader = paint.shader(outputSize, outputToScreen)
+                        blendMode = BlendMode.SrcIn
+                        filterQuality = if (paint.pixelated) FilterQuality.None else FilterQuality.Low
+                    }
+                drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint()) }
+                withTransform({ transform(sourceToScreen) }) { drawPath(path, Color.Black, style = style) }
+                drawIntoCanvas {
+                    it.drawRect(Rect(Offset.Zero, size), image)
+                    it.restore()
                 }
-            drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { this.alpha = alpha }) }
-            withTransform({ transform(sourceToScreen) }) { drawPath(path, Color.Black, style = style) }
-            drawIntoCanvas {
-                it.drawRect(Rect(Offset.Zero, size), image)
-                it.restore()
             }
         }
     }
 }
 
 /**
- * The effect image placed on screen. Past the image's edges it mirrors, so a path that reaches past them, as the brush
- * size preview of a mark larger than the image does, shows the effect of the image there and never the black it is
+ * The effect image placed on screen. Past the image's edges it mirrors, so a mark larger than the image shows the effect of the image there and never the black it is
  * masked with.
  */
 private fun StrokePaint.Effect.shader(

@@ -90,6 +90,22 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun aStyleHintThatFailsToSaveStillHidesWhileSettingsIsOpen() =
+        runTest(dispatcher) {
+            repository.failWrites = true
+            val viewModel = SettingsViewModel(repository)
+            viewModel.uiState.test {
+                assertEquals(true, awaitItem().showStyleHint)
+                viewModel.onStyleHintDismissed()
+                dispatcher.scheduler.advanceUntilIdle()
+                val state = expectMostRecentItem()
+                assertEquals(false, state.showStyleHint)
+                assertEquals(MessageKey.SettingsNotSaved, state.userMessage?.key)
+            }
+            assertEquals(false, repository.state.value.styleHintDismissed)
+        }
+
+    @Test
     fun theStyleIsWrittenOnceWhenItsSheetCloses() =
         runTest(dispatcher) {
             val viewModel = SettingsViewModel(repository)

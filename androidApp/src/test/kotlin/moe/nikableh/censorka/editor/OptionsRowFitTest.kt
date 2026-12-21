@@ -32,8 +32,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * With the ruler on, every tool's options row on a 360 dp phone keeps the ruler button inside the right margin. The
- * Original button and the pointer hint fit left of it. The brush row, the Select shapes and the current layer's row
- * scroll under the pinned button instead, so their last control is reachable.
+ * Original button, the pointer hint and the brush row fit left of it. The Select shapes and the current layer's row scroll
+ * under the pinned button instead, so their last control is reachable.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,9 +45,9 @@ class OptionsRowFitTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun theBrushRowScrollsUnderThePinnedButton() {
+    fun theBrushRowFits() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertReachable(compose.onNodeWithText(text(R.string.editor_loupe)))
+        assertFits(listOf(node(text(R.string.editor_snap)), node(text(R.string.editor_loupe))))
     }
 
     @Test
@@ -63,8 +63,8 @@ class OptionsRowFitTest {
     }
 
     @Test
-    fun theNoToolRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.None))
+    fun theHandRowFits() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Hand))
         assertFits(listOf(node(text(R.string.editor_original))))
     }
 
@@ -84,9 +84,9 @@ class OptionsRowFitTest {
 
     @Test
     @Config(qualifiers = "+ru")
-    fun inRussianTheBrushRowScrolls() {
+    fun inRussianTheBrushRowFits() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertReachable(compose.onNodeWithText(text(R.string.editor_loupe)))
+        assertFits(listOf(node(text(R.string.editor_snap)), node(text(R.string.editor_loupe))))
     }
 
     @Test
@@ -105,8 +105,8 @@ class OptionsRowFitTest {
 
     @Test
     @Config(qualifiers = "+ru")
-    fun inRussianTheNoToolRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.None))
+    fun inRussianTheHandRowFits() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Hand))
         assertFits(listOf(node(text(R.string.editor_original))))
     }
 

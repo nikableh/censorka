@@ -49,6 +49,16 @@ class EffectSourceTest {
         }
     }
 
+    @Test
+    fun aCoarseBlurStaysCloseToTheFineOne() {
+        for (sigma in listOf(8f, 17f, 45f)) {
+            val fine = small.whole().also { blur(it, covering(it.width, it.height), sigma) }
+            val coarse = small.whole().also { blur(it, covering(it.width, it.height), sigma, blurCell(sigma)) }
+            assertTrue(blurCell(sigma) > 1)
+            assertSame(fine, coarse, small.rect, small.rect, tolerance = 6, "sigma $sigma")
+        }
+    }
+
     private class Source(
         val width: Int,
         val height: Int,

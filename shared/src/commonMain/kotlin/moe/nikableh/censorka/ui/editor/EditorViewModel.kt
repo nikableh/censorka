@@ -25,6 +25,7 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.Drawn
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
@@ -37,15 +38,14 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.addPath
-import moe.nikableh.censorka.domain.document.anchor
+import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
+import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -224,15 +224,11 @@ class EditorViewModel(
     // Toolbar
 
     /**
-     * A tap on the picked tool puts it down and leaves [EditorTool.None]. The current layer stays, while the adjust
-     * panel and polygon corners, which only Pointer shows, close.
+     * A tap on the picked tool does nothing. Another tool keeps the current layer, while the adjust panel and polygon
+     * corners, which only Pointer shows, close.
      */
     fun onToolSelected(tool: EditorTool) {
-        val picked = if (tool == controls.value.tool) EditorTool.None else tool
-        controls.update {
-            val pointer = picked == EditorTool.Pointer
-            it.copy(tool = picked, adjustOpen = it.adjustOpen && pointer, cornerEdit = it.cornerEdit.takeIf { pointer })
-        }
+        controls.update { if (tool == it.tool) it else it.copy(tool = tool, adjustOpen = false, cornerEdit = null) }
     }
 
     fun onRulerToggled() {
@@ -295,6 +291,12 @@ class EditorViewModel(
     /** Slider position from 0 to 1, see [moe.nikableh.censorka.domain.document.Strength]. Only blur and pixelate have one. */
     fun onStyleStrengthChanged(strength: Float) = editStyle { style, _ -> style.withStrength(strength) }
 
+    // The hint goes for every image, so Settings keep it at once. A failed write still hides it in this editor
+    fun onStyleHintDismissed() {
+        controls.update { it.copy(styleHintDismissed = true) }
+        writeSettings { it.copy(styleHintDismissed = true) }
+    }
+
     /** A swatch in the colour row. [rgb] is opaque 0xRRGGBB. The row's own colours do not join the recent ones. */
     fun onStyleColourSelected(rgb: Int) = editStyle { _, _ -> RedactionStyle.Solid(rgb and RGB) }
 
@@ -328,7 +330,8 @@ class EditorViewModel(
      * A brush or ruler stroke ended. Points are in source image pixels. [viewScale] is how many dp one image pixel spans
      * on screen at the end of the gesture, and sets the snap distance. The brush's size turns into image pixels by the
      * image's shorter side. A brush stroke goes into the current layer as [paintTarget] says, and one it refuses, as
-     * [EditorUiState.Ready.draw] says, records nothing. With the ruler on, the stroke is locked to it through
+     * [EditorUiState.Ready.draw] says, records nothing. Neither does a stroke that lies whole off the image as shown, while
+     * one that crosses its edge keeps every point, for when a crop is undone. With the ruler on, the stroke is locked to it through
      * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
      * just above the current layer, which it then is. The app may pass the raw finger points or what [rulerStroke] gave
      * its live bar, since both lock to the same two points.
@@ -354,29 +357,8 @@ class EditorViewModel(
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
         val width = brush.imageWidth(ready.document.imageSize)
-        if (ruler.isOn) {
-            addLayer(LayerShape.Stroke.single(drawn, width, brush.caps, ruler = true, style = style)) { HistoryLabel.AddStroke(it.ref) }
-            return
-        }
-        val document = openDraft()?.history?.document ?: return
-        when (val target = document.paintTarget(controls.value.current)) {
-            is PaintTarget.Join -> {
-                changeHistory {
-                    it.record(
-                        HistoryLabel.AddToStroke(target.layer.ref),
-                        it.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps, style)),
-                    )
-                }
-            }
-
-            is PaintTarget.Start -> {
-                addLayer(LayerShape.Stroke.single(drawn, width, brush.caps, style = style)) { HistoryLabel.AddStroke(it.ref) }
-            }
-
-            is PaintTarget.Refused -> {
-                Unit
-            }
-        }
+        val stroke = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
+        addDrawn(stroke) { if (it.joined) HistoryLabel.AddToStroke(it.layer.ref) else HistoryLabel.AddStroke(it.layer.ref) }
     }
 
     /** Makes a new empty layer just above the current one, and current. Refused while the current layer is empty already. */
@@ -421,17 +403,19 @@ class EditorViewModel(
      * An area drag, or a closed polygon, ended. The primitive is in source image pixels and becomes one region layer
      * in the new layer style just above the current layer, as one step, and the new layer is current and Pointer is
      * picked, so it can be moved or resized at once. A primitive with
-     * no area, like a drag that never moved, adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
+     * no area, like a drag that never moved, or one that lies whole off the image as shown adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
      * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
      */
     fun onRegionDrawn(primitive: RegionPrimitive) {
         if (!canEdit() || !primitive.hasArea()) return
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
-        addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)) { layer ->
-            HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square)
-        }
-        controls.update { it.copy(tool = EditorTool.Pointer) }
+        val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)
+        val added =
+            addDrawn(region) {
+                HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
+            }
+        if (added) controls.update { it.copy(tool = EditorTool.Pointer) }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -809,11 +793,11 @@ class EditorViewModel(
 
     fun onCropAspectSelected(aspect: AspectPreset) = editCrop { it.withAspect(aspect) }
 
-    /**
-     * A crop frame drag ended. [rect] is in oriented image pixels, the frame of [CropState.rect]. It is kept inside the
-     * image, cut to the aspect preset and fitted inside the straightened image, as [CropEdit.constrained] showed it.
-     */
-    fun onCropRectChanged(rect: Rect) = editCrop { it.withFrame(rect) }
+    /** A crop frame drag ended after [delta] in the pixels of [CropState.rect], as [CropEdit.dragged] drew it live. */
+    fun onCropDragged(
+        grab: CropGrab,
+        delta: Point,
+    ) = editCrop { it.dragged(grab, delta) }
 
     /** Back to the image as opened: no crop, straighten, turns or flips, and Free. Apply still records it. */
     fun onCropResetClicked() = editCrop { it.reset() }
@@ -924,18 +908,19 @@ class EditorViewModel(
         return (document.resolve(controls.current) as? CurrentLayer.Existing)?.id
     }
 
-    /** Adds [shape] just above the current layer as one step, and makes it current. */
-    private fun addLayer(
+    /** Draws [shape] where [Document.draw] puts it as one step, and makes its layer current. False when it goes nowhere. */
+    private fun addDrawn(
         shape: LayerShape,
-        label: (Layer) -> HistoryLabel,
-    ) {
+        label: (Drawn) -> HistoryLabel,
+    ): Boolean {
         var added: LayerId? = null
         changeHistory { history ->
-            val (document, layer) = history.document.addLayer(shape, above = history.document.anchor(controls.value.current))
-            added = layer.id
-            history.record(label(layer), document)
+            val drawn = history.document.draw(shape, controls.value.current) ?: return@changeHistory history
+            added = drawn.layer.id
+            history.record(label(drawn), drawn.document)
         }
         added?.let { makeCurrent(CurrentLayer.Existing(it)) }
+        return added != null
     }
 
     /** Only an unlocked layer that is one polygon has corners to edit. */
@@ -1136,7 +1121,7 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
-            currentLayer = (current as? CurrentLayer.Existing)?.let { document.layer(it.id)?.ref } ?: pendingRef(document),
+            current = current,
             draw = (document.paintTarget(current) as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available,
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
             selection = controls.selection(document, current),
@@ -1158,6 +1143,7 @@ class EditorViewModel(
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
             styleSheet = styleSheetState(sheet, document, newLayerStyle, brush),
+            showStyleHint = !(controls.styleHintDismissed || settings.styleHintDismissed),
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
                 history.toHistoryState().let {
@@ -1284,6 +1270,8 @@ class EditorViewModel(
          * Null follows Settings until a style sheet opens.
          */
         val styleMemory: StyleMemory? = null,
+        /** Set by "Got it", so the hint stays hidden if the write fails. */
+        val styleHintDismissed: Boolean = false,
         /** A preview opacity slider being dragged, shown on the canvas and recorded on release. */
         val opacityDrag: OpacityDrag? = null,
         val ruler: RulerState = RulerState(),

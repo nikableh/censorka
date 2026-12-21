@@ -31,7 +31,7 @@ import moe.nikableh.censorka.ui.editor.LayerSelection
 /**
  * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush and the arrows for the selected layer. They do what
  * the buttons do, so they wait while a dialog, crop or the eyedropper has the editor. A focused control gets its keys
- * first, and the arrows move a layer and Space holds to compare with no tool only while no control has the focus.
+ * first, and the arrows move a layer and Space holds to compare with the Hand only while no control has the focus.
  */
 @Composable
 internal fun Modifier.editorKeys(
@@ -65,7 +65,7 @@ internal fun Modifier.editorKeys(
                 return@onKeyEvent true
             }
             val ready = current?.takeIf { it.crop == null && it.dialog == null && !it.pickingColour } ?: return@onKeyEvent false
-            if (event.key == Key.Spacebar && selfFocused && ready.tool == EditorTool.None) {
+            if (event.key == Key.Spacebar && selfFocused && ready.tool == EditorTool.Hand) {
                 if (event.type == KeyEventType.KeyDown && !spaceHeld) {
                     spaceHeld = true
                     actions.onCompareChange(true)

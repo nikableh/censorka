@@ -29,12 +29,6 @@ class CanvasToolState {
     var touch by mutableStateOf<Offset?>(null)
         private set
 
-    /**
-     * A stroke that ended and was handed to the ViewModel. It stays drawn while [CommittedStroke.over] is still on
-     * screen, so the stroke does not blink out until the preview with it arrives.
-     */
-    var committed by mutableStateOf<CommittedStroke?>(null)
-
     /** The source pixel under the eyedropper. */
     var aimPixel by mutableStateOf<IntOffset?>(null)
         private set
@@ -124,13 +118,6 @@ class CanvasToolState {
         this.patch = patch
     }
 }
-
-/** A stroke handed to the ViewModel, drawn until the preview images stop being [over]. */
-class CommittedStroke(
-    val points: List<Point>,
-    val look: StrokeLook,
-    val over: ImageBitmap?,
-)
 
 /** Pixels the eyedropper read around [centre], as a bitmap for the loupe. */
 class ColourPatch(

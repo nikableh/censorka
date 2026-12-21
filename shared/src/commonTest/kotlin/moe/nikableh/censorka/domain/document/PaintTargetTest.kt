@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.document
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.translated
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -72,5 +73,31 @@ class PaintTargetTest {
         val added = both.addPath(stroke, next).addPath(regionLayer.id, next)
         assertEquals(listOf(StrokePath(path, 24f, EndCaps.Round), next), (added.layer(stroke)!!.shape as LayerShape.Stroke).paths)
         assertEquals(regionLayer, added.layer(regionLayer.id))
+    }
+
+    @Test
+    fun aDrawnStrokeJoinsTheCurrentLayerAndAnAreaGoesAboveIt() {
+        val covered = document.addLayer(region.withStyle(style)).first
+        val current = CurrentLayer.Existing(stroke)
+        val line = LayerShape.Stroke.single(path, 12f, EndCaps.Flat, style = RedactionStyle.Blur(0.5f))
+
+        val joined = covered.draw(line, current)!!
+        assertEquals(covered.addPath(stroke, line.paths.single()), joined.document)
+        assertEquals(stroke, joined.layer.id)
+        assertEquals(true, joined.joined)
+
+        for (shape in listOf(region.withStyle(style), line.copy(ruler = true))) {
+            val drawn = covered.draw(shape, current)!!
+            assertEquals(1, drawn.document.layers.indexOf(drawn.layer))
+            assertEquals(shape, drawn.layer.shape)
+            assertEquals(false, drawn.joined)
+        }
+    }
+
+    @Test
+    fun nothingIsDrawnIntoALayerThatRefusesItOrOffTheImage() {
+        val line = LayerShape.Stroke.single(path, 12f, EndCaps.Flat)
+        assertEquals(null, document.updateLayer(stroke) { it.copy(locked = true) }.draw(line, CurrentLayer.Existing(stroke)))
+        assertEquals(null, document.draw(line.translated(Point(0f, -40f)), CurrentLayer.Existing(stroke)))
     }
 }

@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
 
-    private val version8 =
+    private val version9 =
         Settings(
             themeMode = ThemeMode.Light,
             defaultFormat = DefaultFormat.Png,
@@ -34,6 +34,7 @@ class SettingsStoreTest {
             hapticTickOnSnap = true,
             snapToLayers = false,
             loupe = true,
+            styleHintDismissed = true,
             defaultStyle = RedactionStyle.Pixelate(0.5f),
             defaultBrush = Brush(sizePercent = 12f, caps = EndCaps.Flat),
             recentColours = listOf(0xEDEBE3, 0x1C2B3A),
@@ -45,13 +46,13 @@ class SettingsStoreTest {
     private suspend fun decode(text: String): Settings = SettingsSerializer.readFrom(Buffer().writeUtf8(text))
 
     @Test
-    fun version8RoundTrips() =
+    fun version9RoundTrips() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(version8, buffer)
+            SettingsSerializer.writeTo(version9, buffer)
             val text = buffer.readUtf8()
             assertTrue(""""lastColour": "#1C2B3A"""" in text, text)
-            assertEquals(version8, decode(text))
+            assertEquals(version9, decode(text))
             for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
                 val out = Buffer()
                 SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
@@ -62,10 +63,10 @@ class SettingsStoreTest {
     @Test
     fun olderVersionsAreNotRead() =
         runTest {
-            assertFailsWith<CorruptionException> { decode("""{"formatVersion":7,"themeMode":"dark"}""") }
+            assertFailsWith<CorruptionException> { decode("""{"formatVersion":8,"themeMode":"dark"}""") }
             val fileSystem = FakeFileSystem()
             fileSystem.createDirectories(path.parent!!)
-            fileSystem.write(path) { writeUtf8("""{"formatVersion":7,"themeMode":"dark"}""") }
+            fileSystem.write(path) { writeUtf8("""{"formatVersion":8,"themeMode":"dark"}""") }
             assertEquals(Settings(), repository(fileSystem, this).settings.first())
         }
 
@@ -75,7 +76,7 @@ class SettingsStoreTest {
             val settings =
                 decode(
                     """
-                    {"formatVersion":8,"themeMode":"dark",
+                    {"formatVersion":9,"themeMode":"dark",
                      "defaultStyle":{"type":"hologram"},
                      "defaultBrush":{"sizePercent":"wide"},
                      "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"],
@@ -97,7 +98,7 @@ class SettingsStoreTest {
         runTest {
             val settings =
                 decode(
-                    """{"formatVersion":8,"defaultStyle":{"type":"blur","strength":9},""" +
+                    """{"formatVersion":9,"defaultStyle":{"type":"blur","strength":9},""" +
                         """"defaultBrush":{"sizePercent":100000,"caps":"star"},"blurStrength":9,"pixelateStrength":-1}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
@@ -109,13 +110,13 @@ class SettingsStoreTest {
     @Test
     fun missingFieldsTakeDefaults() =
         runTest {
-            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":8,"themeMode":"light"}"""))
+            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":9,"themeMode":"light"}"""))
         }
 
     @Test
     fun unknownFieldsAndValuesFromANewerVersionAreIgnored() =
         runTest {
-            val settings = decode("""{"formatVersion":9,"themeMode":"sepia","snapStepDegrees":7,"newThing":true}""")
+            val settings = decode("""{"formatVersion":10,"themeMode":"sepia","snapStepDegrees":7,"newThing":true}""")
             assertEquals(ThemeMode.System, settings.themeMode)
             assertEquals(15, settings.snapStepDegrees)
         }
@@ -132,7 +133,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 8""" in text, text)
+            assertTrue(""""formatVersion": 9""" in text, text)
             assertEquals(Settings(loupe = false), decode(text))
         }
 

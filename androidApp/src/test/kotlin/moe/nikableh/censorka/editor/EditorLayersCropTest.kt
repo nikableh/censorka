@@ -39,6 +39,7 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
@@ -74,7 +75,7 @@ class EditorLayersCropTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var viewModel: EditorViewModel
-    private val rectChanges = mutableListOf<Rect>()
+    private val cropDrags = mutableListOf<CropGrab>()
     private val view = CanvasViewState()
 
     @After
@@ -92,9 +93,9 @@ class EditorLayersCropTest {
                         editorActions(viewModel, {}, {}).let { bound ->
                             bound.copy(
                                 crop =
-                                    bound.crop.copy(onRectChange = {
-                                        rectChanges += it
-                                        viewModel.onCropRectChanged(it)
+                                    bound.crop.copy(onDrag = { grab, delta ->
+                                        cropDrags += grab
+                                        viewModel.onCropDragged(grab, delta)
                                     }),
                             )
                         }
@@ -194,11 +195,11 @@ class EditorLayersCropTest {
             repeat(10) { moveBy(0, Offset(-15f, -15f)) }
         }
         compose.waitForIdle()
-        assertTrue(rectChanges.isEmpty())
+        assertTrue(cropDrags.isEmpty())
         compose.onRoot().performTouchInput { up(0) }
         compose.waitForIdle()
 
-        assertEquals(1, rectChanges.size)
+        assertEquals(listOf(CropGrab.BottomRight), cropDrags)
         val full = Rect(0f, 0f, EditorFixtures.imageSize.width.toFloat(), EditorFixtures.imageSize.height.toFloat())
         assertNotEquals(full, ready.crop?.rect)
         assertTrue(ready.document.transform.isIdentity)
@@ -253,10 +254,11 @@ class EditorLayersCropTest {
                 .boundsInRoot.width
         val gap = 8 * density
         val inset = 16 * density
-        val canvas = ScreenRect(0f, bar.bottom + gap, width, angle.top - gap)
+        // The angle is centred on the zoom chip's line
+        val canvas = ScreenRect(0f, bar.bottom + gap, width, angle.center.y - 22 * density - gap)
         val area = ScreenRect(inset, canvas.top + inset, width - inset, canvas.bottom - inset)
-        val fit = CropFit.of(area, EditorFixtures.imageSize)
-        return fit.toScreen(Offset(EditorFixtures.imageSize.width.toFloat(), EditorFixtures.imageSize.height.toFloat())) - Offset(2f, 2f)
+        val fit = CanvasFit.of(area, EditorFixtures.imageSize)
+        return fit.centre + fit.outputCentre * fit.fitScale - Offset(2f, 2f)
     }
 }
 

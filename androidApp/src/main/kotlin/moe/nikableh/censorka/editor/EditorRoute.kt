@@ -23,18 +23,14 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
-import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
-import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.PixelRect
-import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.latestRenders
+import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
@@ -84,7 +80,7 @@ fun EditorRoute(
     DisposableEffect(sampler) { onDispose { sampler?.close() } }
     // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas. A slider
     // moving one layer, in the Change style sheet or on preview opacity, lets the running render land, so the canvas
-    // follows it. Any other change cancels it, because a committed stroke stays drawn only until the next preview arrives
+    // follows it. Any other change cancels it, so a preview that an undo made out of date never lands
     val preview by produceState<PreviewImages?>(null, base, sampler) {
         val bitmap = base ?: return@produceState
         val source = sampler ?: return@produceState
@@ -100,27 +96,6 @@ fun EditorRoute(
             }) { previewRendering.render(it.first, bitmap, source) }
             .collect { rendered -> if (rendered == null) viewModel.onImageUnreadable() else value = rendered }
     }
-    // A selected layer is dragged in Compose over the preview rendered without it, so the move shows at frame rate
-    val draggable =
-        ready
-            ?.selection
-            ?.layer
-            ?.takeIf { it.edit == Availability.Available }
-            ?.id
-    // Keyed on the other layers, so restyling the selected layer does not render this again on every slider step
-    val others =
-        remember(ready?.document, draggable) {
-            val document = ready?.document
-            if (document == null || draggable == null) null else document.without(draggable)
-        }
-    val withoutLayer by produceState<Pair<LayerId, ImageBitmap>?>(null, base, sampler, others, draggable) {
-        val bitmap = base ?: return@produceState
-        val source = sampler ?: return@produceState
-        val document = others ?: return@produceState
-        val id = draggable ?: return@produceState
-        val rendered = previewRendering.render(document, bitmap, source)
-        value = rendered?.let { id to it.redacted.asImageBitmap() }
-    }
     // Crop turns and flips the image as it is before any transform, so one render lasts the whole session
     val cropping = ready?.crop != null
     val cropSource by produceState<ImageBitmap?>(null, base, sampler, ready?.document, cropping) {
@@ -132,13 +107,12 @@ fun EditorRoute(
         value = previewRendering.render(document.copy(transform = ImageTransform()), bitmap, source)?.redacted?.asImageBitmap()
     }
     val images =
-        remember(preview, withoutLayer, cropSource) {
+        remember(preview, cropSource) {
             preview?.let {
                 EditorImages(
                     it.original.asImageBitmap(),
                     it.redacted.asImageBitmap(),
-                    withoutLayer?.second,
-                    withoutLayer?.first,
+                    it.document,
                     cropSource,
                 )
             }
@@ -150,9 +124,13 @@ fun EditorRoute(
     val rulerState = remember { RulerViewState() }
     val currentDocument by rememberUpdatedState(ready?.document)
     val currentSampler by rememberUpdatedState(sampler)
+    val currentBase by rememberUpdatedState(base)
     val pixels =
         remember(previewRendering, viewModel) {
             object : EditorPixels {
+                // Kept, so renders while a finger moves do not shrink the preview again
+                private var liveSource: LiveSource? = null
+
                 override fun eyedropperReads(): EyedropperReads {
                     // Small reads are cheap, so only a render that grew over a blur or pixelate layer is kept
                     var kept: RenderedArea? = null
@@ -169,13 +147,6 @@ fun EditorRoute(
                     }
                 }
 
-                override suspend fun effect(
-                    redacted: ImageBitmap,
-                    style: RedactionStyle,
-                    reference: Float,
-                    previewScale: Float,
-                ): ImageBitmap? = previewRendering.effect(redacted.asAndroidBitmap(), style, reference, previewScale)?.asImageBitmap()
-
                 override suspend fun brushPatch(
                     redacted: ImageBitmap,
                     style: RedactionStyle,
@@ -188,17 +159,19 @@ fun EditorRoute(
                         .brushPatch(redacted.asAndroidBitmap(), style, reference, previewScale, area, screenStep)
                         ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
 
-                override suspend fun layerPatch(
-                    without: ImageBitmap,
-                    style: RedactionStyle,
-                    shape: LayerShape,
-                    imageSize: ImageSize,
-                    transform: ImageTransform,
-                    screenStep: Float,
-                ): EffectPatch? =
-                    previewRendering
-                        .layerPatch(without.asAndroidBitmap(), style, shape, imageSize, transform, screenStep)
-                        ?.let { EffectPatch(it.bitmap.asImageBitmap(), it.area) }
+                override suspend fun livePatch(
+                    from: Document,
+                    to: Document,
+                    visible: PixelRect,
+                    screenScale: Float,
+                ): LivePatch? {
+                    val bitmap = currentBase ?: return null
+                    val sampled = currentSampler ?: return null
+                    val scale = LiveSource.scaleFor(screenScale * to.imageSize.width / bitmap.width)
+                    val source = liveSource?.takeIf { it.base === bitmap && it.scale == scale } ?: LiveSource(bitmap, scale)
+                    liveSource = source
+                    return previewRendering.change(from, to, source, visible, sampled)?.toLivePatch(to.imageSize)
+                }
             }
         }
 
@@ -325,6 +298,7 @@ internal fun editorActions(
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,
+                onHintDismiss = viewModel::onStyleHintDismissed,
             ),
         onColourPick = viewModel::onColourPicked,
         onColourPickCancel = viewModel::onColourPickCancelled,
@@ -385,7 +359,7 @@ internal fun editorActions(
                 onFlipVerticalClick = viewModel::onCropFlipVerticalClicked,
                 onStraightenChange = viewModel::onCropStraightenChanged,
                 onAspectSelect = viewModel::onCropAspectSelected,
-                onRectChange = viewModel::onCropRectChanged,
+                onDrag = viewModel::onCropDragged,
                 onResetClick = viewModel::onCropResetClicked,
                 onApplyClick = viewModel::onCropApplyClicked,
                 onCancel = viewModel::onCropCancelled,

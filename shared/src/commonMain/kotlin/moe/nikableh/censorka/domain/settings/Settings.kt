@@ -54,6 +54,8 @@ data class Settings(
     val hapticTickOnSnap: Boolean = true,
     val snapToLayers: Boolean = true,
     val loupe: Boolean = true,
+    /** "Got it" was tapped on the style sheet's blur and pixelate hint, which then never shows again. */
+    val styleHintDismissed: Boolean = false,
     /** The style new layers get, as the Redaction style sheet last left it. */
     val defaultStyle: RedactionStyle = RedactionStyle.Solid(),
     /** The brush last used. */
@@ -68,6 +70,6 @@ data class Settings(
     val recentColours: List<Int> = emptyList(),
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 8
+        const val FORMAT_VERSION: Int = 9
     }
 }

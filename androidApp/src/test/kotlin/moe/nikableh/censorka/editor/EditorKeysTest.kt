@@ -85,7 +85,7 @@ class EditorKeysTest {
     }
 
     @Test
-    fun spaceDoesNothingWithATool() {
+    fun spaceDoesNothingWithTheBrush() {
         show(EditorFixtures.ready(EditorFixtures.fourLayers))
         compose.onRoot().performKeyInput { pressKey(Key.Spacebar) }
         compose.waitForIdle()
@@ -93,8 +93,8 @@ class EditorKeysTest {
     }
 
     @Test
-    fun spaceHoldsToCompareWithNoTool() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.None))
+    fun spaceHoldsToCompareWithTheHand() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Hand))
         compose.onRoot().performKeyInput {
             keyDown(Key.Spacebar)
             keyUp(Key.Spacebar)

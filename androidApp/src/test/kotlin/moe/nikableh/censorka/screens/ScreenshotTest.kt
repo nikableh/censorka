@@ -163,7 +163,7 @@ class ScreenshotTest(
     @Test
     fun editorCompare() =
         shoot("editor_compare", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.None), comparing = true)
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.Hand), comparing = true)
         })
 
     @Test
@@ -184,15 +184,15 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorStyleNoTool() =
-        shoot("editor_style_no_tool", {
-            // A 100 px pixelate brush with no tool picked, as the user reported the mark missing
+    fun editorStyleHand() =
+        shoot("editor_style_hand", {
+            // A 100 px pixelate brush with the Hand picked, as the user reported the mark missing
             val brush = Brush(sizePercent = 100f * 100f / EditorFixtures.imageSize.width)
             val style = RedactionStyle.Pixelate(0.2f)
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
-                    tool = EditorTool.None,
+                    tool = EditorTool.Hand,
                     sheet = EditorSheet.Style,
                     brush = brush,
                     newLayerStyle = style,
@@ -462,7 +462,7 @@ class ScreenshotTest(
 
     @Test
     fun editorNewLayer() =
-        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory)) }) {
+        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory, sheet = EditorSheet.Layers)) }) {
             compose.onNodeWithText(string(R.string.editor_new_layer)).performTouchInput { longClick() }
         }
 
@@ -561,6 +561,25 @@ class ScreenshotTest(
     fun editorCropTurned() =
         shoot("editor_crop_turned", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropTurned)) })
 
+    /** Zoomed onto the frame's bottom right corner, so the handles of its two sides leave their middles. */
+    @Test
+    fun editorCropZoomed() =
+        shoot("editor_crop_zoomed", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop)) }) {
+            compose.onRoot().performTouchInput {
+                val at = percentOffset(0.866f, 0.632f)
+                val spread = Offset(0f, 40f)
+                down(0, at - spread)
+                down(1, at + spread)
+                repeat(10) {
+                    updatePointerBy(0, Offset(-21f, -46f))
+                    updatePointerBy(1, Offset(-21f, -34f))
+                    move()
+                }
+                up(0)
+                up(1)
+            }
+        }
+
     @Test
     fun editorRulerSnapMenu() =
         shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {
@@ -577,9 +596,9 @@ class ScreenshotTest(
         }
 
     @Test
-    fun editorNoTool() =
-        shoot("editor_no_tool", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.None))
+    fun editorHand() =
+        shoot("editor_hand", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.Hand))
         })
 
     @Test
@@ -702,7 +721,7 @@ class ScreenshotTest(
     private fun EditorContent(
         state: EditorUiState.Ready,
         comparing: Boolean = false,
-        pixels: EditorPixels = EditorPixels.None,
+        pixels: EditorPixels = remember { EditorFixtures.pixels(state.document) },
         ruler: RulerViewState? = null,
         view: CanvasViewState.() -> Unit = {},
     ) = EditorScreen(

@@ -140,6 +140,7 @@ object ComponentSizes {
     val badgeMin = 20.dp
     val tooltipHeight = 24.dp
     val toolbarDividerHeight = 24.dp
+    val toolbarShade = 24.dp
     val styleGlyph = 28.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
@@ -261,7 +262,7 @@ object OneOffSizes {
     val layerPillMaxWidth = 160.dp
 
     /**
-     * The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it zoom out, so the
+     * The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it magnify less, so the
      * outline takes at most half the loupe and the area round the stroke stays in view.
      */
     val loupeBrushMargin = 32.dp

@@ -45,7 +45,7 @@ fun BrushSizePreview(
     val overlay = CensorkaTheme.colors.overlay
     Canvas(modifier.zIndex(PREVIEW_Z).fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
         val sourceToScreen = sourceToScreen.shifted(shift)
-        drawStroke(listOf(centre), look, sourceToScreen, outputSize, outputToScreen.shifted(shift))
+        drawMark(centre, look, sourceToScreen, outputSize, outputToScreen.shifted(shift))
         val paper = Strokes.overlayKeyline.toPx() / screenScale
         val ink = Strokes.hairline.toPx() / screenScale
         withTransform({ transform(sourceToScreen) }) {
@@ -77,9 +77,9 @@ private fun DrawScope.drawOutline(
 }
 
 /**
- * The preview shows with the brush, Select, the pointer or no tool picked, since the sheet sets the brush for whichever
- * comes next. It hides while the eyedropper aims, during match angle and crop, and while the canvas is [busy] with a
- * finger or with compare, since beside a wide window's panel it would cover what the finger does.
+ * The preview shows with any tool picked, since the sheet sets the brush for whichever comes next. It hides while the
+ * eyedropper aims, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
+ * beside a wide window's panel it would cover what the finger does.
  */
 internal fun brushPreviewShows(
     tool: CanvasTool,

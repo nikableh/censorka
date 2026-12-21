@@ -15,10 +15,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Brush
-import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -28,7 +26,6 @@ import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
-import moe.nikableh.censorka.ui.editor.StyleSheetState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -117,6 +114,7 @@ class EditorToolTest {
     fun aStrokeDrawsTheWidthItCommits() {
         val brush = Brush(sizePercent = 6f)
         val state = EditorFixtures.ready(EditorFixtures.idleHistory, brush = brush)
+        val editState = CanvasEditState()
         var drawnWidth: Float? = null
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
@@ -129,10 +127,11 @@ class EditorToolTest {
                         EditorActions(
                             onStrokeDrawn = { points, scale ->
                                 strokes += points to scale
-                                drawnWidth = toolState.committed?.look?.width
+                                drawnWidth = editState.drawnStroke()?.width
                             },
                         ),
                     toolState = toolState,
+                    editState = editState,
                 )
             }
         }
@@ -177,11 +176,11 @@ class EditorToolTest {
     }
 
     @Test
-    fun theSizePreviewShowsWithNoToolPicked() {
+    fun theSizePreviewShowsWithTheHandPicked() {
         val state =
             EditorFixtures.ready(
                 EditorFixtures.idleHistory,
-                tool = EditorTool.None,
+                tool = EditorTool.Hand,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             )
@@ -251,13 +250,6 @@ class EditorToolTest {
                 override fun eyedropperReads(): EyedropperReads =
                     EyedropperReads { rect -> Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED }) }
 
-                override suspend fun effect(
-                    redacted: ImageBitmap,
-                    style: RedactionStyle,
-                    reference: Float,
-                    previewScale: Float,
-                ): ImageBitmap? = null
-
                 override suspend fun brushPatch(
                     redacted: ImageBitmap,
                     style: RedactionStyle,
@@ -267,14 +259,12 @@ class EditorToolTest {
                     screenStep: Float,
                 ): EffectPatch? = null
 
-                override suspend fun layerPatch(
-                    without: ImageBitmap,
-                    style: RedactionStyle,
-                    shape: LayerShape,
-                    imageSize: ImageSize,
-                    transform: ImageTransform,
-                    screenStep: Float,
-                ): EffectPatch? = null
+                override suspend fun livePatch(
+                    from: Document,
+                    to: Document,
+                    visible: PixelRect,
+                    screenScale: Float,
+                ): LivePatch? = null
             }
         show({ state }, pixels) { rgb ->
             picked += rgb
@@ -303,13 +293,6 @@ class EditorToolTest {
             override fun eyedropperReads(): EyedropperReads =
                 EyedropperReads { rect -> Pixels(rect.width, rect.height, IntArray(rect.width * rect.height) { PICKED }) }
 
-            override suspend fun effect(
-                redacted: ImageBitmap,
-                style: RedactionStyle,
-                reference: Float,
-                previewScale: Float,
-            ): ImageBitmap? = null
-
             override suspend fun brushPatch(
                 redacted: ImageBitmap,
                 style: RedactionStyle,
@@ -319,14 +302,12 @@ class EditorToolTest {
                 screenStep: Float,
             ): EffectPatch? = null
 
-            override suspend fun layerPatch(
-                without: ImageBitmap,
-                style: RedactionStyle,
-                shape: LayerShape,
-                imageSize: ImageSize,
-                transform: ImageTransform,
-                screenStep: Float,
-            ): EffectPatch? = null
+            override suspend fun livePatch(
+                from: Document,
+                to: Document,
+                visible: PixelRect,
+                screenScale: Float,
+            ): LivePatch? = null
         }
 
     private companion object {

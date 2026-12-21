@@ -9,16 +9,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.domain.document.CombineOp
-import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.OneOffSizes
@@ -222,62 +218,6 @@ fun DrawScope.drawSnapGuide(
         }
     }
 }
-
-/**
- * A layer at [shape] while a drag changes it, over the preview rendered without it, in [paint] at its preview
- * [opacity]. [paint] is the layer's own style, or a translucent stand-in while its effect renders.
- */
-fun DrawScope.drawLiveLayer(
-    shape: LayerShape,
-    paint: StrokePaint,
-    opacity: Float,
-    sourceToScreen: Matrix,
-    outputSize: ImageSize,
-    outputToScreen: Matrix,
-) {
-    clipPath(imageOutline(outputSize, outputToScreen)) {
-        when (shape) {
-            is LayerShape.Stroke -> {
-                drawStrokeShape(
-                    shape,
-                    paint,
-                    sourceToScreen,
-                    outputSize,
-                    outputToScreen,
-                    opacity,
-                )
-            }
-
-            is LayerShape.Region -> {
-                drawPainted(regionPath(shape.parts), Fill, paint, sourceToScreen, outputSize, outputToScreen, opacity)
-            }
-        }
-    }
-}
-
-/**
- * A new area at [area] in source pixels, in [paint] as a stroke in progress shows it, inside the image, since the
- * renderer draws nothing outside it.
- */
-fun DrawScope.drawLiveArea(
-    area: RegionPrimitive,
-    paint: StrokePaint,
-    sourceToScreen: Matrix,
-    outputSize: ImageSize,
-    outputToScreen: Matrix,
-) = clipPath(imageOutline(outputSize, outputToScreen)) {
-    drawPainted(area.path(), Fill, paint, sourceToScreen, outputSize, outputToScreen)
-}
-
-/** The image's edge on screen. */
-private fun imageOutline(
-    outputSize: ImageSize,
-    outputToScreen: Matrix,
-): Path =
-    Path()
-        .apply {
-            addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-        }.also { it.transform(outputToScreen) }
 
 private fun DrawScope.knob(
     centre: Offset,

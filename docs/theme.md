@@ -36,7 +36,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #77767F | #928F99 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
-| outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers, ruler menu dividers, light theme hairline |  |
+| outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers and the shade at a scrolled toolbar's ends, ruler menu dividers, light theme hairline |  |
 | primary | #6E6BD3 | #C3C0FF | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |
 | onPrimary | #FFFFFF | #241C88 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #DEDBFF | #45445D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track, launcher shortcut icon background |  |
@@ -65,7 +65,7 @@ The same in both themes, because the photo under them does not change with the t
 | onAccent | #241C88 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
 | ink | #131318 | hard-coded | Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(19,19,24,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
-| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in live strokes, layer edits and layer thumbnails until the preview renders them |
+| inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in the brush size preview until its effect is made, and in layer thumbnails |
 | mask | rgba(19,19,24,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing in the editor, eyedropper readout |
 | paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
@@ -164,7 +164,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 |---|---|---|
 | pill | 32 | Original pill while comparing, eyedropper and match angle readouts, switch track |
 | control | 44 | Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget |
-| controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet |
+| controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet, ruler band |
 | row | 56 | One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows |
 | bar | 64 | Floating toolbar and its style button, strips, start screen header |
 | rowTwoLine | 72 | Two line settings and About rows |
@@ -259,10 +259,10 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | squareAction | size: `size.row`; shape: `shape.largeIncreased`; container: `color.secondaryContainer`; icon: `icon.large`; use: Share and copy next to Save copy; hitArea: `size.touchTarget` |
 | topBarButton | height: `size.controlLarge`; width: 80; shape: `shape.full`; label: `typography.labelLargeEmphasized`; use: Export, Apply, Reset in 48 dp bars |
 | segmented | height: `size.controlLarge`; heightInOptionsRow: `size.control`; gap: `spacing.2`; paddingX: `spacing.14`; iconGap: `spacing.6`; outerShape: `shape.full`; innerShape: `shape.small`; selectedShape: `shape.full`; container: `color.surfaceContainerHighest`; selected: `color.primary` with `color.onPrimary`; label: `typography.labelLarge`; hitArea: `size.touchTarget` |
-| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone |
+| toolbar | height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone; shade: 24, `color.outlineVariant` fading in to each end that hides something; scroll: a bar longer than its room scrolls, while the style button stays in place |
 | styleButton | size: `size.bar`; shape: `shape.largeIncreased`; container: `color.tertiaryFixed`; elevation: `elevation.level3`; glyph: 28, corner a quarter of the glyph size |
 | editorTopBar | y: `layout.editor.topBarY`; height: `size.controlLarge`; gap: `spacing.6`; actionGroup: three 48 dp buttons in one `shape.full` `color.surfaceContainer` pill |
-| zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface` |
+| zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface`; note: Crop shows the zoom alone, at the start of the straighten angle's line |
 | badge | minSize: 20; paddingX: `spacing.6`; shape: `shape.full`; container: `color.primary`; label: `typography.labelSmall` `color.onPrimary` |
 | tooltip | height: 24; paddingX: `spacing.8`; shape: `shape.extraSmall`; container: `color.inverseSurface`; label: `typography.bodySmall` `color.inverseOnSurface`; note: Material's PlainTooltip, whose own minimum height is the 24 |
 | sheet | shape: `shape.extraLargeIncreased` top corners; padding: 0 `spacing.20` `spacing.28`; container: `color.surfaceContainerLow`; elevation: `elevation.sheet`; handle: 32 by 4, `shape.full`, `color.outline`, margin `spacing.12` 0; title: `typography.headlineSmallEmphasized`; sectionGap: `spacing.20`; scrim: none over an image, so it stays true to colour; `color.scrim` over the start screen |
@@ -289,10 +289,10 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
 | colourPicker | squareHeight: 160; squareShape: `shape.large`; knob: 24; knobRing: `stroke.thick` `overlay.paper` with a `stroke.hairline` `overlay.ink` keyline; hueTrack: `components.slider.track`; pairWidth: 72; pairHeight: `size.controlLarge`; pairShape: `shape.medium` |
 | readoutPill | height: `size.pill`; shape: `shape.full`; container: `overlay.pill`; comparePadding: `spacing.10` start, `spacing.14` end; eyedropperPadding: `spacing.6` start, `spacing.12` end; gap: `spacing.8`; swatch: 20 |
-| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline `oneOffSizes.loupeBrushMargin` inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt) |
-| ruler | height: `size.bar`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong`; edges: `stroke.overlayKeyline` `overlay.paperStrong` along both long sides; grip: `size.control` circle of `overlay.paperFaint` in the middle, with an `icon.large` `overlay.paper` grip icon; rotateHandle: `size.control` circle of `overlay.paper` with an `icon.medium` `overlay.ink` rotate icon, `oneOffSizes.rulerHandleAlong` from the grip |
+| loupe | diameter: 128; offset: 104; offsetWithReadout: 120; readoutGap: `spacing.10`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; note: Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline `oneOffSizes.loupeBrushMargin` inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt) |
+| ruler | height: `size.controlLarge`; minorTick: 7; majorTick: 13; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong`; edges: `stroke.overlayKeyline` `overlay.paperStrong` along both long sides; grip: `size.control` circle of `overlay.paperFaint` in the middle, with an `icon.large` `overlay.paper` grip icon; rotateHandle: `size.control` circle of `overlay.paper` with an `icon.medium` `overlay.ink` rotate icon, `oneOffSizes.rulerHandleAlong` from the grip |
 | straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `shape.full`, `color.primary`; note: StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as `motion.zeroDetent` says |
-| cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame; sideShape: `shape.glyph` |
+| cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame. A side's handle is in the middle of the part between the corners' 24 dp reach that is on screen; sideShape: `shape.glyph` |
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn, and the match angle line. layerGap is how far a selected layer's outline sits outside it |
 | exportThumbnail | width: 72; height: 96; shape: `shape.small` |
@@ -312,7 +312,7 @@ Sizes drawn in one place only. They stay as named constants in the app and need 
 | rulerHandleAlong | 76 along the ruler from the grip in its middle to the centre of the rotate handle | 5 |
 | matchReadoutOffset | 36 from the middle of the line | 38 |
 | layerPillMaxWidth | 160, not drawn in a frame. An app limit for long names | 10 |
-| loupeBrushMargin | 32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at `components.loupe.zoom` makes the brush loupe zoom out | 16 |
+| loupeBrushMargin | 32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at `components.loupe.zoom` makes the brush loupe magnify less, and hide once it would not magnify | 16 |
 | menuShadowRoom | 24 of clear room on each side of a menu inside its popup, as far as the `elevation.level4` shadow reaches, so the shadow fades with the menu. Not drawn in a frame | none |
 
 ## Motion
@@ -363,7 +363,7 @@ The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xm
 
 | Token | Value | File | Use |
 |---|---|---|---|
-| cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropContent.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
+| cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropCanvas.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
 | formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
 
@@ -531,7 +531,7 @@ The 13 open questions are closed. Each line gives the decision, the migration ro
 
 2026-12-18: the tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and the Motion section lists the app's durations and curves.
 
-2026-12-18: the toolbar holds five tools since Pointer joined Brush and Select. The selected tool is a 48 square like the others, and the dividers lose their 6 dp side margins and the gap between items goes from 4 to 2, so the bar and the style button take 346 dp, as wide as the four tools took before. At 64 for the selected tool, 6 dp margins and 4 dp gaps the bar would take 398 dp, wider than the 390 dp canvas. 346 dp fits the 358 dp content width and leaves 7 dp each side on a 360 dp phone, as before. Fitting a 360 dp phone's 328 dp content width would take items under 48 dp. A pressed ruler toggle was already a 48 square in `shape.large`.
+2026-12-21: the toolbar holds six 48 dp items since Hand joined Brush, Select and Pointer. The selected tool is a 48 square like the others, the dividers have no side margins and the gap between items is 2, so the bar and the style button take 396 dp. That is more than the 358 dp content width of a 390 dp phone, so the bar scrolls sideways in 282 dp there and in 252 dp on a 360 dp phone. Items and gaps never shrink to fit. The style button stays in place at the end, and a 24 dp shade shows at each end that hides something.
 
 Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
 

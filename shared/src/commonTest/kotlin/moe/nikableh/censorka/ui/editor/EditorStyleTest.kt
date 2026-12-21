@@ -37,6 +37,7 @@ import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
+import moe.nikableh.censorka.ui.settings.SettingsViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -93,11 +94,11 @@ class EditorStyleTest {
     private suspend fun TestScope.editor(
         settings: Settings = Settings(),
         history: History = history(),
+        settingsRepository: FakeSettingsRepository = FakeSettingsRepository(settings),
     ): Editor {
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
         drafts.saved.clear()
-        val settingsRepository = FakeSettingsRepository(settings)
         val viewModel =
             EditorViewModel(
                 drafts,
@@ -250,6 +251,46 @@ class EditorStyleTest {
 
             assertEquals(MessageKey.SettingsNotSaved, editor.ready().userMessage?.key)
             assertEquals(EndCaps.Flat, editor.ready().brush.caps)
+        }
+
+    @Test
+    fun dismissingTheStyleHintHidesItInSettingsAndOnTheNextImage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            assertTrue(editor.ready().showStyleHint)
+
+            editor.viewModel.onStyleHintDismissed()
+            advanceUntilIdle()
+            assertFalse(editor.ready().showStyleHint)
+            assertTrue(editor.settings.state.value.styleHintDismissed)
+
+            val nextImage = editor(settingsRepository = editor.settings)
+            assertFalse(nextImage.ready().showStyleHint)
+            val settings = SettingsViewModel(editor.settings)
+            backgroundScope.launch { settings.uiState.collect {} }
+            advanceUntilIdle()
+            assertFalse(settings.uiState.value.showStyleHint)
+        }
+
+    @Test
+    fun dismissingTheStyleHintInSettingsHidesItInTheEditor() =
+        runTest(dispatcher) {
+            val editor = editor()
+            SettingsViewModel(editor.settings).onStyleHintDismissed()
+            advanceUntilIdle()
+            assertFalse(editor.ready().showStyleHint)
+        }
+
+    @Test
+    fun aStyleHintThatFailsToSaveStillHidesInTheOpenEditor() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.settings.failWrites = true
+            editor.viewModel.onStyleHintDismissed()
+            advanceUntilIdle()
+            assertFalse(editor.ready().showStyleHint)
+            assertEquals(MessageKey.SettingsNotSaved, editor.ready().userMessage?.key)
+            assertFalse(editor.settings.state.value.styleHintDismissed)
         }
 
     @Test

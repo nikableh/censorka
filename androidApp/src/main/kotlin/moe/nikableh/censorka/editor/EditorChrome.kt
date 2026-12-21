@@ -3,11 +3,13 @@ package moe.nikableh.censorka.editor
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -27,9 +29,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,9 +66,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -77,13 +89,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -276,11 +286,11 @@ internal fun Modifier.reasonOnHover(
     return hoverable(source)
 }
 
-/** `components.zoomChip`. A tap resets the view. */
+/** `components.zoomChip`. A tap resets the view. Crop has no [rotation], since its view does not turn. */
 @Composable
 fun ZoomChip(
     zoomPercent: Int,
-    rotation: Int,
+    rotation: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -299,13 +309,13 @@ fun ZoomChip(
             horizontalArrangement = Arrangement.spacedBy(Spacing.s10),
         ) {
             Text(text = stringResource(R.string.editor_zoom, zoomPercent), style = CensorkaTheme.extras.monoSmall)
-            Text(text = stringResource(R.string.editor_rotation, rotation), style = CensorkaTheme.extras.monoSmall)
+            if (rotation != null) Text(text = stringResource(R.string.editor_rotation, rotation), style = CensorkaTheme.extras.monoSmall)
         }
     }
 }
 
 /**
- * The options row's Original button while no tool is picked (DraftCompareRowChip). A finger held on it shows the original
+ * The options row's Original button while the Hand is picked (DraftCompareRowChip). A finger held on it shows the original
  * until every finger lifts or the gesture is cancelled, and it takes the chip's selected look meanwhile. It is no toggle
  * to touch. TalkBack cannot hold, so its double tap turns [comparing] on and off and the state says when the original
  * shows. Leaving the screen, as picking a tool does, ends the compare. Export's preview shows its original with it too.
@@ -370,23 +380,20 @@ fun ComparePill(modifier: Modifier = Modifier) {
 
 /** What the brush options row calls. */
 data class BrushOptionsActions(
-    val onLayersClick: () -> Unit = {},
     val onNewLayerClick: () -> Unit = {},
     val onSnapToLayersClick: () -> Unit = {},
     val onLoupeClick: () -> Unit = {},
 )
 
 /**
- * The options row above the toolbar for the brush: the current layer, which opens the layers sheet, New layer and the
- * Loupe toggle. When the current layer takes no brush strokes, a note says why in its place and New layer stands out,
- * since it is the way on. [snapToLayers] is null while the ruler is off, since snapping acts only on ruler strokes. The
- * brush size lives in the Redaction style sheet, which the style button opens.
+ * The options row above the toolbar for the brush, with the Loupe toggle. When the current layer takes no brush strokes,
+ * a note says why and New layer stands beside it, since it is the way on. [snapToLayers] is null while the ruler is off,
+ * since snapping acts only on ruler strokes. The brush size lives in the Redaction style sheet, which the style button
+ * opens.
  */
 @Composable
 fun BrushOptionsRow(
-    currentLayer: LayerRef,
     draw: Availability,
-    newLayer: Availability,
     loupe: Boolean,
     actions: BrushOptionsActions,
     modifier: Modifier = Modifier,
@@ -402,18 +409,8 @@ fun BrushOptionsRow(
         val refusal = (draw as? Availability.Unavailable)?.reason?.text()
         if (refusal != null) {
             RefusalNote(refusal)
-        } else {
-            OptionChip(onClick = actions.onLayersClick) {
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-                Text(
-                    text = currentLayer.displayName(),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            NewLayerChip(actions.onNewLayerClick)
         }
-        NewLayerChip(newLayer, actions.onNewLayerClick, standOut = refusal != null)
         ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick)
     }
 }
@@ -434,24 +431,12 @@ private fun RefusalNote(text: String) {
     }
 }
 
-/** Makes a new empty layer above the current one. While the current layer is empty already, it is greyed and says why. */
+/** Makes a new empty layer above the current one, in the chip's selected look so it reads as the way on. */
 @Composable
-private fun NewLayerChip(
-    availability: Availability,
-    onClick: () -> Unit,
-    standOut: Boolean,
-) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    ReasonTooltip(reason) { showReason ->
-        OptionChip(
-            onClick = if (reason == null) onClick else showReason,
-            on = standOut && reason == null,
-            disabled = reason != null,
-            modifier = Modifier.semantics { if (reason != null) stateDescription = reason },
-        ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-            Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
-        }
+private fun NewLayerChip(onClick: () -> Unit) {
+    OptionChip(onClick = onClick, on = true) {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -654,7 +639,6 @@ private fun OptionChip(
     modifier: Modifier = Modifier,
     on: Boolean = false,
     square: Boolean = false,
-    disabled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val borderColor =
@@ -671,11 +655,7 @@ private fun OptionChip(
     val shape = CensorkaTheme.extras.chip
     val color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface
     val contentColor =
-        when {
-            disabled -> CensorkaTheme.colors.onSurfaceDisabled
-            on -> MaterialTheme.colorScheme.onSecondaryContainer
-            else -> MaterialTheme.colorScheme.onSurface
-        }
+        if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val border = BorderStroke(Strokes.hairline, borderColor)
     val row: @Composable () -> Unit = {
         Row(
@@ -695,8 +675,9 @@ private fun OptionChip(
 
 /**
  * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3 and Ruler toggles the
- * ruler, frame 5. Brush, Select and Pointer pick the tool. Crop opens frame 12. [vertical] stands it at the side of a
- * wide window.
+ * ruler, frame 5. Hand, Brush, Select and Pointer pick the tool. Crop opens frame 12. [vertical] stands it at the side of
+ * a wide window. A bar longer than its room scrolls beside the style button, which stays in place, and shades the ends
+ * that hide something.
  */
 @Composable
 fun EditorToolbar(
@@ -710,8 +691,10 @@ fun EditorToolbar(
     onCropClick: () -> Unit = {},
     vertical: Boolean = false,
 ) {
-    Along(vertical = vertical, gap = Spacing.s12, modifier = modifier) {
+    val scroll = rememberScrollState()
+    Along(vertical = vertical, gap = Spacing.s12, modifier = modifier) { shrinking ->
         Surface(
+            modifier = shrinking,
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = Elevations.level3,
@@ -719,9 +702,15 @@ fun EditorToolbar(
             Along(
                 vertical = vertical,
                 gap = Spacing.s2,
-                modifier = (if (vertical) Modifier.width(Sizes.bar) else Modifier.height(Sizes.bar)).padding(Spacing.s8),
+                modifier =
+                    Modifier
+                        .shadedEnds(scroll, vertical, MaterialTheme.colorScheme.outlineVariant)
+                        .then(if (vertical) Modifier.verticalScroll(scroll) else Modifier.horizontalScroll(scroll))
+                        .then(if (vertical) Modifier.width(Sizes.bar) else Modifier.height(Sizes.bar))
+                        .padding(Spacing.s8),
             ) {
                 listOf(
+                    Triple(EditorTool.Hand, R.drawable.ic_hand, R.string.editor_tool_hand),
                     Triple(EditorTool.Brush, R.drawable.ic_brush, R.string.editor_tool_brush),
                     Triple(EditorTool.Select, R.drawable.ic_select, R.string.editor_tool_select),
                     Triple(EditorTool.Pointer, R.drawable.ic_pointer, R.string.editor_tool_pointer),
@@ -731,6 +720,7 @@ fun EditorToolbar(
                         label = stringResource(label),
                         selected = tool == option,
                         onClick = { onToolSelect(option) },
+                        modifier = Modifier.scrolledIntoView(tool == option),
                     )
                 }
                 ToolbarDivider(vertical)
@@ -748,25 +738,69 @@ fun EditorToolbar(
     }
 }
 
-/** A centred row, or a centred column when [vertical]. */
+/** Scrolls the bar until this item is clear of its shaded ends, whenever it becomes the [picked] one. */
+@Composable
+private fun Modifier.scrolledIntoView(picked: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val shade = with(LocalDensity.current) { ComponentSizes.toolbarShade.toPx() }
+    val size = with(LocalDensity.current) { Sizes.controlLarge.toPx() }
+    LaunchedEffect(picked) { if (picked) requester.bringIntoView(Rect(-shade, -shade, size + shade, size + shade)) }
+    return bringIntoViewRequester(requester)
+}
+
+/**
+ * Shades each end the bar can still scroll to, since on a common phone the bar's edge falls between two icons and
+ * nothing looks cut off. The shade grows with the first pixels scrolled, so it never pops in.
+ */
+private fun Modifier.shadedEnds(
+    scroll: ScrollState,
+    vertical: Boolean,
+    shade: Color,
+): Modifier =
+    drawWithContent {
+        drawContent()
+        val length = if (vertical) size.height else size.width
+        val full = ComponentSizes.toolbarShade.toPx()
+        val start = minOf(full, scroll.value.toFloat())
+        val end = minOf(full, (scroll.maxValue - scroll.value).toFloat())
+        val clear = shade.copy(alpha = 0f)
+
+        fun shadeBand(
+            from: Float,
+            to: Float,
+            colors: List<Color>,
+        ) {
+            val topLeft = if (vertical) Offset(0f, from) else Offset(from, 0f)
+            val band = if (vertical) Size(size.width, to - from) else Size(to - from, size.height)
+            val brush = if (vertical) Brush.verticalGradient(colors, from, to) else Brush.horizontalGradient(colors, from, to)
+            drawRect(brush, topLeft, band)
+        }
+        if (start > 0f) shadeBand(0f, start, listOf(shade, clear))
+        if (end > 0f) shadeBand(length - end, length, listOf(clear, shade))
+    }
+
+/**
+ * A centred row, or a centred column when [vertical]. An item with the given modifier takes only the room the others
+ * leave.
+ */
 @Composable
 private fun Along(
     vertical: Boolean,
     gap: Dp,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable (shrinking: Modifier) -> Unit,
 ) {
     val items = remember(content) { movableContentOf(content) }
     if (vertical) {
-        Column(modifier, Arrangement.spacedBy(gap), Alignment.CenterHorizontally) { items() }
+        Column(modifier, Arrangement.spacedBy(gap), Alignment.CenterHorizontally) { items(Modifier.weight(1f, fill = false)) }
     } else {
-        Row(modifier, Arrangement.spacedBy(gap), Alignment.CenterVertically) { items() }
+        Row(modifier, Arrangement.spacedBy(gap), Alignment.CenterVertically) { items(Modifier.weight(1f, fill = false)) }
     }
 }
 
-/** How tall the vertical toolbar is: the bar with its five items and two dividers, and the style button. */
+/** How tall the whole vertical toolbar is: the bar with its six items and two dividers, and the style button. */
 internal val SideToolbarLength =
-    Spacing.s8 * 2 + Sizes.controlLarge * 5 + Spacing.s2 * 6 + Strokes.hairline * 2 + Spacing.s12 + Sizes.bar
+    Spacing.s8 * 2 + Sizes.controlLarge * 6 + Spacing.s2 * 7 + Strokes.hairline * 2 + Spacing.s12 + Sizes.bar
 
 @Composable
 private fun ToolItem(
@@ -774,11 +808,12 @@ private fun ToolItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val shape = if (selected) MaterialTheme.shapes.large else CircleShape
     Box(
         modifier =
-            Modifier
+            modifier
                 .size(Sizes.controlLarge)
                 .clip(shape)
                 .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)

@@ -93,6 +93,13 @@ internal fun brushLoupeZoom(
     return minOf(ComponentSizes.LOUPE_ZOOM, (radius - inset) * 2 / brushScreenWidth)
 }
 
+/**
+ * Whether the brush loupe shows for a brush [brushScreenWidth] wide on screen. It hides when [brushLoupeZoom] would show
+ * the brush no larger than the screen already does.
+ */
+internal fun Density.brushLoupeShows(brushScreenWidth: Float): Boolean =
+    brushLoupeZoom(brushScreenWidth, ComponentSizes.loupeDiameter.toPx() / 2, brushLoupeInset.toPx()) > 1f
+
 /** How far inside the brush loupe's edge the brush's edge stays: its paper and ink outline and the margin beyond them. */
 internal val brushLoupeInset: Dp get() = Strokes.overlayKeyline + Strokes.hairline + OneOffSizes.loupeBrushMargin
 

@@ -44,6 +44,7 @@ class EditorRulerTest {
     val compose = createComposeRule()
 
     private val toolState = CanvasToolState()
+    private val editState = CanvasEditState()
     private val viewState = CanvasViewState()
     private val strokes = mutableListOf<List<Point>>()
     private val rotations = mutableListOf<Float>()
@@ -89,6 +90,7 @@ class EditorRulerTest {
                                     ),
                             ),
                         toolState = toolState,
+                        editState = editState,
                         rulerState = rulerState,
                     )
                 }
@@ -98,18 +100,24 @@ class EditorRulerTest {
 
     private val resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
-    private fun twist(reach: Float = 200f) {
+    /** Two fingers turn 32 degrees counterclockwise about a point [below] pixels under the middle of the screen. */
+    private fun twist(
+        reach: Float = 200f,
+        below: Float = 0f,
+    ) {
         compose.onRoot().performTouchInput {
-            down(0, center - Offset(reach, 0f))
-            down(1, center + Offset(reach, 0f))
+            val middle = center + Offset(0f, below)
+            down(0, middle - Offset(reach, 0f))
+            down(1, middle + Offset(reach, 0f))
         }
         // A frame between moves, as on a device, so each step the twist crosses reaches the state
         for (step in 1..8) {
             val radians = Math.toRadians(32.0 * step / 8)
             compose.onRoot().performTouchInput {
+                val middle = center + Offset(0f, below)
                 val turn = Offset(reach * cos(radians).toFloat(), -reach * sin(radians).toFloat())
-                moveTo(0, center - turn)
-                moveTo(1, center + turn)
+                moveTo(0, middle - turn)
+                moveTo(1, middle + turn)
             }
             compose.waitForIdle()
         }
@@ -133,6 +141,27 @@ class EditorRulerTest {
         assertTrue(strokes.isEmpty())
         // 0 to 15 and 15 to 30, each at the 15 degree step's tick
         assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.SegmentTick), ticks)
+    }
+
+    private fun twistBelowTheGrip(dp: Float) {
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        twist(below = controlCentre(R.string.ruler_move).y - root.center.y + dp * resources.displayMetrics.density)
+    }
+
+    @Test
+    fun theBandReaches24DpFromItsMiddle() {
+        show(ready(RulerState(isOn = true)))
+        twistBelowTheGrip(26f)
+        assertTrue(rotations.isEmpty())
+        assertTrue(viewState.rotationDegrees != 0f)
+    }
+
+    @Test
+    fun aTwistNearTheBandsEdgeStillTurnsTheRuler() {
+        show(ready(RulerState(isOn = true)))
+        twistBelowTheGrip(22f)
+        assertEquals(listOf(30f), rotations)
+        assertEquals(0f, viewState.rotationDegrees, 0f)
     }
 
     @Test
@@ -344,7 +373,7 @@ class EditorRulerTest {
         }
         compose.waitForIdle()
         assertEquals(1, strokes.size)
-        val locked = toolState.committed!!.points
+        val locked = editState.drawnStroke()!!.points
         assertEquals(2, locked.size)
         val (from, to) = locked
         val degrees = Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble()))
@@ -362,7 +391,7 @@ class EditorRulerTest {
     fun matchAngleMeasuresWithThePointerPicked() = measureWith(EditorTool.Pointer)
 
     @Test
-    fun matchAngleMeasuresWithNoToolPicked() = measureWith(EditorTool.None)
+    fun matchAngleMeasuresWithTheHandPicked() = measureWith(EditorTool.Hand)
 
     private fun measureWith(tool: EditorTool) {
         show(ready(RulerState(isOn = true, matchingAngle = true)).copy(tool = tool))
