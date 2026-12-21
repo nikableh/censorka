@@ -1,12 +1,21 @@
 package moe.nikableh.censorka.editor
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -23,11 +32,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Original pill shares the zoom chip's line and never covers the chip. */
+/** The Original button shares the zoom chip's line, across from it, and gives way to the ruler's angle where both do not fit. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "ru-w360dp-h800dp-xxhdpi")
-class ComparePillTest {
+class OriginalButtonPlaceTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -37,7 +46,7 @@ class ComparePillTest {
                 EditorScreen(
                     state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = EditorTool.Hand),
                     images = null,
-                    comparing = true,
+                    comparing = false,
                     viewState = view,
                     actions = EditorActions(),
                 )
@@ -45,8 +54,7 @@ class ComparePillTest {
         }
         val context = ApplicationProvider.getApplicationContext<Context>()
         return compose.onNodeWithContentDescription(context.getString(R.string.editor_reset_view)).getUnclippedBoundsInRoot() to
-            // The Original button in the options row has the same word
-            compose.onNode(hasText(context.getString(R.string.editor_original)) and !hasClickAction()).getUnclippedBoundsInRoot()
+            compose.onNodeWithText(context.getString(R.string.editor_original)).getUnclippedBoundsInRoot()
     }
 
     private fun assertOneLine(
@@ -55,17 +63,50 @@ class ComparePillTest {
     ) = assertEquals((chip.top + chip.bottom).value / 2, (label.top + label.bottom).value / 2, 1f)
 
     @Test
-    fun thePillSharesTheZoomChipsLine() {
+    fun theButtonEndsAtTheMargin() {
         val (chip, label) = bounds(CanvasViewState())
         assertOneLine(chip, label)
+        assertEquals(344f, label.right.value, 0.5f)
     }
 
     @Test
-    fun theWidestZoomChipPushesThePillAside() {
+    fun theWidestZoomChipLeavesTheButtonRoom() {
         val view = CanvasViewState().apply { transformBy(Offset.Zero, Offset.Zero, zoomChange = 40f, rotationChange = -179f) }
         val (chip, label) = bounds(view)
         assertOneLine(chip, label)
-        assertTrue("The pill covers the chip: $chip, $label", label.left >= chip.right + 8.dp)
-        assertTrue("The pill leaves the screen: $label", label.right <= 360.dp)
+        assertTrue("The button covers the chip: $chip, $label", label.left >= chip.right + 8.dp)
+    }
+
+    @Test
+    fun aReadoutThatDoesNotFitTakesItsPlace() {
+        var pill by mutableStateOf(60.dp)
+        compose.setContent {
+            ZoomRow(
+                zoom = { Box(Modifier.size(120.dp, 44.dp)) },
+                pill = { Box(Modifier.size(pill, 32.dp).testTag("pill")) },
+                startInset = 0.dp,
+                modifier = Modifier.width(328.dp),
+                end = { Box(Modifier.size(126.dp, 44.dp).testTag("end")) },
+            )
+        }
+        assertEquals(
+            328f,
+            compose
+                .onNodeWithTag("end")
+                .getUnclippedBoundsInRoot()
+                .right.value,
+            0.5f,
+        )
+        assertTrue(compose.onNodeWithTag("pill").getUnclippedBoundsInRoot().right <= 194.dp)
+        compose.runOnIdle { pill = 88.dp }
+        compose.onNodeWithTag("end").assertIsNotDisplayed()
+        assertEquals(
+            128f,
+            compose
+                .onNodeWithTag("pill")
+                .getUnclippedBoundsInRoot()
+                .left.value,
+            0.5f,
+        )
     }
 }

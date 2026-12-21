@@ -788,7 +788,7 @@ class ScreenshotTest(
         }
     }
 
-    /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 181). */
+    /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 197). */
     private fun imageDp(point: Pair<Float, Float>) = (IMAGE_LEFT + point.first) to (IMAGE_TOP + point.second)
 
     /** Frame 32: solid black with a picked paper colour and a custom navy in the row. */
@@ -827,7 +827,7 @@ class ScreenshotTest(
         private const val DENSITY = 3f
         private val BarBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
         private const val IMAGE_LEFT = 16f
-        private const val IMAGE_TOP = 181f
+        private const val IMAGE_TOP = 197f
         private val RULER_PLACE = 179f to 318f
         private val MATCH_FROM = 85.5f to 246.1f
         private val MATCH_TO = 210.2f to 174.1f

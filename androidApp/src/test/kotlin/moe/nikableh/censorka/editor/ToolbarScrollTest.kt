@@ -18,7 +18,6 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
-import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorTool
 import org.junit.Assert.assertEquals
@@ -31,8 +30,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The toolbar is longer than a phone is wide. Its items keep their size and scroll, the style button stays in place
- * inside the margin, and a picked tool scrolls into view. On its side a phone does the same upwards.
+ * All seven buttons fit a phone, evenly spread. In a narrower window the tools keep their size and scroll, the style
+ * button stays in place, and a picked tool scrolls into view. On its side a phone does the same upwards.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,11 +46,24 @@ class ToolbarScrollTest {
     private var styleName = ""
 
     @Test
-    fun theBarScrollsOnA390DpPhone() = scrollsBesideTheStyleButton()
+    fun everyButtonFitsA390DpPhone() = fits(margin = 16f)
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-xxhdpi")
-    fun theBarScrollsOnA360DpPhone() = scrollsBesideTheStyleButton()
+    fun everyButtonFitsA360DpPhone() = fits(margin = 6f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h740dp-xxhdpi")
+    fun theToolsScrollInANarrowerWindow() {
+        show()
+        val style = bounds(styleLabel())
+        assertEquals(root().width - 6f, style.right, 0.5f)
+        assertTrue(bounds(text(R.string.editor_crop)).right > style.left)
+        compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
+        assertWhole(R.string.editor_crop)
+        assertTrue(bounds(text(R.string.editor_crop)).right <= style.left)
+        assertEquals("The style button moved", style, bounds(styleLabel()))
+    }
 
     @Test
     @Config(qualifiers = "w844dp-h390dp-xxhdpi")
@@ -107,22 +119,19 @@ class ToolbarScrollTest {
         compose.onNodeWithContentDescription(text(R.string.editor_tool_brush)).assertIsSelected()
     }
 
-    private fun scrollsBesideTheStyleButton() {
+    private fun fits(margin: Float) {
         show()
-        val margin = Layout.screenMargin.value
-        val style = bounds(styleLabel())
-        assertEquals(Size(64f, 64f), style.size)
-        assertEquals(root().width - margin, style.right, 0.5f)
-        val items = ITEMS.map { bounds(text(it)) }
-        items.forEach { assertEquals(Size(48f, 48f), it.size) }
-        assertEquals("The gap between tools", 2f, items[1].left - items[0].right, 0.5f)
-        assertEquals("The bar starts at the margin", margin + 8, items[0].left, 0.5f)
-        assertTrue("Crop shows whole without a scroll", items.last().right > style.left - 12)
-
-        compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
-        assertWhole(R.string.editor_crop)
-        assertTrue(bounds(text(R.string.editor_crop)).right <= style.left - 12)
-        assertEquals("The style button moved", style, bounds(styleLabel()))
+        val items = ITEMS.map { bounds(text(it)) } + bounds(styleLabel())
+        items.forEach {
+            assertEquals(48f, it.width, 0.1f)
+            assertEquals(48f, it.height, 0.1f)
+        }
+        assertEquals(margin, items.first().left, 0.5f)
+        assertEquals(root().width - margin, items.last().right, 0.5f)
+        val gaps = items.zipWithNext { a, b -> b.left - a.right }
+        gaps.forEach { assertEquals(gaps.first(), it, 0.7f) }
+        assertTrue("The gaps are $gaps", gaps.first() >= 1.5f)
+        ITEMS.forEach(::assertWhole)
     }
 
     private fun show(layout: WindowLayout = WindowLayout.Phone) {

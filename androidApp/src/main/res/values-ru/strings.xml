@@ -83,7 +83,6 @@
     <string name="editor_layers">Слои: %1$d</string>
     <string name="editor_export">Экспорт</string>
     <string name="editor_reset_view">Сбросить вид</string>
-    <string name="editor_snap">Привязка</string>
     <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Шаг</string>
     <string name="editor_tool_hand">Рука</string>

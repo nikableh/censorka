@@ -105,9 +105,9 @@ object Layout {
     val snackbarBottomOffset = 100.dp
     val editorTopBarY = 44.dp
     val editorZoomChipY = 100.dp
-    val editorOptionsY = 696.dp
-    val editorToolbarY = 752.dp
-    val editorBottomInset = 28.dp
+    val editorOptionsY = 720.dp
+    val editorToolbarY = 772.dp
+    val editorBottomInset = 24.dp
     val editorContentWidth = 358.dp
 
     val byName: Map<String, Dp>

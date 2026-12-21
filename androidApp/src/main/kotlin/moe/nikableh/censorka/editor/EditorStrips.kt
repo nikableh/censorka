@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,13 +36,14 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.text
 
-/** Frame 34's strip in place of the toolbar while the eyedropper aims. */
+/** Frame 34's strip in place of the toolbar while the eyedropper aims. [docked] is without its card, for the panel. */
 @Composable
 fun EyedropperStrip(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    docked: Boolean = false,
 ) {
-    StripCard(modifier) {
+    StripCard(docked, modifier) {
         StripLine(
             icon = R.drawable.ic_colorize,
             title = stringResource(R.string.eyedropper_title),
@@ -53,7 +55,7 @@ fun EyedropperStrip(
 
 /**
  * Frame 38's strip above the options row while match angle waits. The line under the title says what to do, the angle
- * a lift would set, or why the last lift set nothing.
+ * a lift would set, or why the last lift set nothing. [docked] takes the options row's place in the panel instead.
  */
 @Composable
 fun MatchAngleStrip(
@@ -61,9 +63,10 @@ fun MatchAngleStrip(
     lift: Availability,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    docked: Boolean = false,
 ) {
     val reason = (lift as? Availability.Unavailable)?.reason
-    StripCard(modifier) {
+    StripCard(docked, modifier) {
         StripLine(
             icon = R.drawable.ic_match_angle,
             title = stringResource(R.string.match_angle),
@@ -79,12 +82,17 @@ fun MatchAngleStrip(
     }
 }
 
-/** `components.strip` without its content. */
+/** `components.strip` without its content, or the bare content when [docked]. */
 @Composable
 private fun StripCard(
+    docked: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (docked) {
+        Box(modifier) { content() }
+        return
+    }
     Surface(
         modifier = modifier.fillMaxWidth().heightIn(min = Sizes.bar),
         shape = CircleShape,

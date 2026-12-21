@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +35,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.DpOffset
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.settings.SnapSteps
@@ -43,14 +46,16 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.text
 
 /**
- * The ruler button at the end of the options row and its menu: Type angle, Match angle, Reset ruler and a Step row
- * with the current [snapStep]. The Step row swaps the menu's rows for frame 45's step choices.
+ * The ruler button at the end of the options row and its menu: Type angle, Match angle, Reset ruler, a Step row
+ * with the current [snapStep] and the Snap to layers switch. The Step row swaps the menu's rows for frame 45's step choices.
  */
 @Composable
 fun RulerMenuButton(
     snapStep: Int?,
+    snapToLayers: Boolean,
     actions: RulerActions,
     modifier: Modifier = Modifier,
+    raised: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     var steps by remember { mutableStateOf(false) }
@@ -64,13 +69,14 @@ fun RulerMenuButton(
             },
             on = open,
             square = true,
+            raised = raised,
             modifier =
                 Modifier.semantics {
                     contentDescription = description
                     selected = open
                 },
         ) {
-            Icon(painterResource(R.drawable.ic_ruler), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+            Icon(painterResource(R.drawable.ic_tune), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
         }
         EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
             if (steps) {
@@ -112,6 +118,17 @@ fun RulerMenuButton(
                         modifier = Modifier.size(IconSizes.xsmall),
                     )
                 }
+                // The menu stays open, so the switch shows what the tap did
+                MenuRow(
+                    R.drawable.ic_layers,
+                    stringResource(R.string.settings_snap_to_layers),
+                    onClick = actions.onSnapToLayersClick,
+                    modifier =
+                        Modifier.semantics {
+                            role = Role.Switch
+                            toggleableState = ToggleableState(snapToLayers)
+                        },
+                ) { Switch(checked = snapToLayers, onCheckedChange = null) }
             }
         }
     }
@@ -122,12 +139,13 @@ private fun MenuRow(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     DropdownMenuItem(
         text = { Text(text = label, style = MaterialTheme.typography.bodyLarge, maxLines = 1) },
         onClick = onClick,
-        modifier = Modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
+        modifier = modifier.height(Sizes.controlLarge).clip(MaterialTheme.shapes.medium),
         leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small)) },
         trailingIcon =
             trailing?.let {

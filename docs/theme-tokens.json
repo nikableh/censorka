@@ -581,7 +581,7 @@
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
       "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet, ruler band",
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
-      "bar": "Floating toolbar and its style button, strips, start screen header",
+      "bar": "A wide window's toolbar, style button and strips, start screen header",
       "rowTwoLine": "Two line settings and About rows",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
     },
@@ -597,7 +597,7 @@
     "strokeWidth": 2,
     "strokeWidthCheck": 2.5,
     "use": {
-      "xsmall": "Trailing dropdown arrow in chips, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
+      "xsmall": "Chevron on the ruler menu's Step row, Add and Subtract segments, orientation mark in crop ratio chips, Original pill",
       "small": "Icons in chips and 44 dp buttons, trailing chevrons and links, ruler menu items, magnet on the snap readout, checks on swatches and style cards",
       "medium": "Icons in 44 dp row buttons, list rows, strips, stepper keys, the ruler button in the options row, rotate handle on the ruler, check in the Snap menu's steps",
       "large": "Round editor buttons, toolbar tools, list leading icons, banners, layer menu items, grip on the ruler"
@@ -633,19 +633,25 @@
       "light": "0 6px 16px rgba(0,0,0,0.4)",
       "dark": "0 6px 16px rgba(0,0,0,0.4)",
       "compose": "6 dp",
-      "use": "Floating toolbar and the redaction style button. The snackbar gets the same 6 dp from Material's default"
+      "use": "A wide window's toolbar and redaction style button. The snackbar gets the same 6 dp from Material's default"
     },
     "level4": {
       "light": "0 8px 24px rgba(0,0,0,0.25)",
       "dark": "0 8px 24px rgba(0,0,0,0.5)",
       "compose": "8 dp",
-      "use": "Menus, adjust panel, strips, dialogs"
+      "use": "Menus, dialogs, and in a wide window the adjust panel and strips"
     },
     "sheet": {
       "light": "0 -8px 24px rgba(0,0,0,0.45)",
       "dark": "0 -8px 24px rgba(0,0,0,0.45)",
       "compose": "8 dp, cast upward",
       "use": "Bottom sheets"
+    },
+    "dockedPanel": {
+      "light": "0 -3px 12px rgba(0,0,0,0.13)",
+      "dark": "0 -3px 12px rgba(0,0,0,0.13)",
+      "compose": "cast upward",
+      "use": "The editor's docked panel on a phone"
     },
     "edge": {
       "light": "inset 0 0 0 1px {color.outlineVariant}",
@@ -669,9 +675,9 @@
     "editor": {
       "topBarY": 44,
       "zoomChipY": 100,
-      "optionsY": 696,
-      "toolbarY": 752,
-      "bottomInset": 28,
+      "optionsY": 720,
+      "toolbarY": 772,
+      "bottomInset": 24,
       "contentWidth": 358
     },
     "topAppBar": {
@@ -688,7 +694,7 @@
       "pageMargin": "Bottom sheets and snackbar sides only",
       "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
       "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
-      "editor.bottomInset": "Below the toolbar. The app takes it from {size.bottomInset} or the navigation bar, whichever is taller, and does not read this value"
+      "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value"
     },
     "start": {
       "headerY": 44,
@@ -788,7 +794,20 @@
       "label": "{typography.labelLarge}",
       "hitArea": "{size.touchTarget}"
     },
+    "editorPanel": {
+      "_note": "A phone's one panel on the bottom edge, for the tools and what they show, crop's controls and the eyedropper's strip",
+      "shape": "{shape.largeIncreased} top corners",
+      "container": "{color.surfaceContainerHigh}, also under the navigation bar",
+      "elevation": "{elevation.dockedPanel}",
+      "gap": "{spacing.8} above the options row, between it and the tool row, and at least that below",
+      "optionsRow": "{size.control} controls on the screen margins, with no shadow of their own. A tool with no options leaves the tool row alone",
+      "toolRow": "Six {size.controlLarge} tools and a {size.controlLarge} style button, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with the toolbar's shade",
+      "styleButton": "{shape.large}, {color.tertiaryFixed}, glyph {icon.large} with a corner a quarter of its size, no shadow",
+      "adjust": "Grows the panel upwards, {spacing.12} from its edge",
+      "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the Loupe button"
+    },
     "toolbar": {
+      "_note": "The side toolbar of a wide window. A phone has components.editorPanel",
       "height": "{size.bar}",
       "padding": "{spacing.8}",
       "gap": "{spacing.2}",
@@ -918,12 +937,14 @@
       "text": "{typography.bodyMedium}"
     },
     "panel": {
+      "use": "Adjust in a wide window. A phone has it in components.editorPanel",
       "shape": "{shape.panel}",
       "padding": "12 14",
       "container": "{color.surfaceContainerHigh}",
       "elevation": "{elevation.level4} plus {elevation.edge}"
     },
     "strip": {
+      "use": "Match angle and the eyedropper in a wide window. A phone has them in components.editorPanel",
       "height": "{size.bar} with text and a button",
       "shape": "{shape.full}",
       "padding": "0 {spacing.8} 0 {spacing.20}",

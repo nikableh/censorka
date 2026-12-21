@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,7 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -69,7 +67,8 @@ data class StyleSheetActions(
 
 /**
  * Frames 3, 4 and 32, the style the next stroke or shape gets and the brush. Solid shows the colour row, blur and
- * pixelate the strength slider and the hint, smart fill nothing more. The brush size and end caps come under them.
+ * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them, with the brush
+ * size over them where [brushSize] is on. The editor's docked panel has the size, so there the sheet leaves it out.
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
@@ -82,6 +81,7 @@ fun StyleSheet(
     actions: StyleSheetActions,
     modifier: Modifier = Modifier,
     inPanel: Boolean = false,
+    brushSize: Boolean = true,
 ) {
     val hint = showHint && (state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate)
     if (inPanel) {
@@ -90,7 +90,7 @@ fun StyleSheet(
             StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
             StyleControls(state, recentColours, actions)
             if (hint) StyleHint(actions.onHintDismiss)
-            BrushRows(state.brush, actions)
+            BrushRows(state.brush, brushSize, actions)
         }
     } else {
         EditorBottomSheet(
@@ -101,7 +101,7 @@ fun StyleSheet(
             SheetTitle(stringResource(R.string.style_title))
             if (hint) StyleHint(actions.onHintDismiss)
             StyleControls(state, recentColours, actions)
-            BrushRows(state.brush, actions)
+            BrushRows(state.brush, brushSize, actions)
         }
     }
 }
@@ -144,9 +144,27 @@ private fun ColumnScope.StyleControls(
 @Composable
 private fun ColumnScope.BrushRows(
     controls: BrushControls?,
+    showSize: Boolean,
     actions: StyleSheetActions,
 ) {
-    val (brush, imageSize, erasing) = controls ?: return
+    if (controls == null) return
+    if (showSize) BrushSizeRow(controls, actions)
+    Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        ValueLabel(stringResource(R.string.brush_caps), null)
+        SegmentedRow(
+            options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
+            selected = EndCaps.entries.indexOf(controls.brush.caps),
+            onSelect = { actions.onBrushCapsSelect(EndCaps.entries[it]) },
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.BrushSizeRow(
+    controls: BrushControls,
+    actions: StyleSheetActions,
+) {
+    val (brush, imageSize, erasing) = controls
     val sizeLabel = stringResource(if (erasing) R.string.eraser_size else R.string.brush_size)
     val percent = brush.sizePercent.roundToInt()
     val size =
@@ -169,14 +187,6 @@ private fun ColumnScope.BrushRows(
         label = sizeLabel,
         modifier = Modifier.padding(top = Spacing.s6),
     )
-    Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-        ValueLabel(stringResource(R.string.brush_caps), null)
-        SegmentedRow(
-            options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
-            selected = EndCaps.entries.indexOf(brush.caps),
-            onSelect = { actions.onBrushCapsSelect(EndCaps.entries[it]) },
-        )
-    }
 }
 
 @Composable

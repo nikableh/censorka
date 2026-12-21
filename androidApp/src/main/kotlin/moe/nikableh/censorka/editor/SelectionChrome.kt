@@ -439,7 +439,7 @@ fun RowIconButton(
     }
 }
 
-/** Frame 19 above the options row, as `components.panel`. */
+/** Frame 19 as a card over a wide window's options row, `components.panel`. */
 @Composable
 fun AdjustPanel(
     selection: LayerSelection,
@@ -462,7 +462,7 @@ fun AdjustPanel(
  * and the preview opacity slider, which reports once on release.
  */
 @Composable
-private fun AdjustControls(
+internal fun AdjustControls(
     selection: LayerSelection,
     actions: LayerOptionsActions,
     modifier: Modifier = Modifier,

@@ -276,7 +276,8 @@ fun ZoomChip(
 }
 
 /**
- * The options row's Original button while the Hand is picked (DraftCompareRowChip). A finger held on it shows the original
+ * The Original button while the Hand is picked. On a phone it stands across from the zoom chip as a [pill], and in a
+ * wide window in the options row. A finger held on it shows the original
  * until every finger lifts or the gesture is cancelled, and it takes the chip's selected look meanwhile. It is no toggle
  * to touch. TalkBack cannot hold, so its double tap turns [comparing] on and off and the state says when the original
  * shows. Leaving the screen, as picking a tool does, ends the compare. Export's preview shows its original with it too.
@@ -286,6 +287,7 @@ fun OriginalButton(
     comparing: Boolean,
     onCompareChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    pill: Boolean = false,
 ) {
     val current by rememberUpdatedState(onCompareChange)
     DisposableEffect(Unit) { onDispose { current(false) } }
@@ -293,6 +295,7 @@ fun OriginalButton(
     OptionChip(
         onClick = null,
         on = comparing,
+        pill = pill,
         modifier =
             modifier
                 .pointerInput(Unit) {
@@ -321,7 +324,7 @@ fun OriginalButton(
     }
 }
 
-/** The Original pill of frame 17, shown only while compare is held. */
+/** The Original pill of frame 17, shown while compare is held in a wide window, whose button is at the bottom. */
 @Composable
 fun ComparePill(modifier: Modifier = Modifier) {
     Row(

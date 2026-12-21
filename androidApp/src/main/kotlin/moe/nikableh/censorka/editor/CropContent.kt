@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -157,7 +156,7 @@ fun CropContent(
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Sizes.bottomInset),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                ) { CropControls(crop, view, actions, hapticTick) }
+                ) { CropControls(crop, view, actions, hapticTick, wide = true) }
             }
         }
         return
@@ -166,22 +165,20 @@ fun CropContent(
         modifier =
             modifier
                 .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.statusBars.union(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                            .union(WindowInsets(bottom = Sizes.bottomInset)),
-                    ),
-                ),
+                .windowInsetsPadding(WindowInsets.statusBars),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
+        val sides = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+        CropTopBar(actions, sides.padding(horizontal = Layout.screenMargin))
         Spacer(Modifier.height(Spacing.s8))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(sides.weight(1f).fillMaxWidth()) {
             CropCanvas(crop, imageSize, source, view, actions.onDrag)
         }
         Spacer(Modifier.height(Spacing.s8))
-        CropControls(crop, view, actions, hapticTick)
+        DockedPanel {
+            Spacer(Modifier.height(Spacing.s8))
+            CropControls(crop, view, actions, hapticTick)
+        }
     }
 }
 
@@ -243,13 +240,14 @@ private fun CropTopBar(
     )
 }
 
-/** The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn and flip toolbar under the image. */
+/** The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn and flip buttons, in a bar of their own in a [wide] window. */
 @Composable
 private fun ColumnScope.CropControls(
     crop: CropState,
     view: CanvasViewState,
     actions: CropActions,
     hapticTick: Boolean,
+    wide: Boolean = false,
 ) {
     val degrees = crop.edit.straightenDegrees
     ZoomRow(
@@ -268,18 +266,31 @@ private fun ColumnScope.CropControls(
     StraightenDial(degrees, hapticTick, actions.onStraightenChange)
     Spacer(Modifier.height(Spacing.s12))
     AspectRow(crop.edit.aspect, crop.rect, actions.onAspectSelect)
-    Spacer(Modifier.height(Spacing.s14))
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(
-            modifier = Modifier.height(Sizes.bar).padding(Spacing.s8),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
-        ) {
-            CropToolButton(R.drawable.ic_rotate_left, stringResource(R.string.crop_turn_left), actions.onTurnLeftClick)
-            CropToolButton(R.drawable.ic_rotate_right, stringResource(R.string.crop_turn_right), actions.onTurnRightClick)
-            CropToolButton(R.drawable.ic_flip_horizontal, stringResource(R.string.crop_flip_horizontal), actions.onFlipHorizontalClick)
-            CropToolButton(R.drawable.ic_flip_vertical, stringResource(R.string.crop_flip_vertical), actions.onFlipVerticalClick)
+    if (wide) {
+        Spacer(Modifier.height(Spacing.s14))
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            TurnButtons(actions, Modifier.padding(Spacing.s8))
         }
+    } else {
+        Spacer(Modifier.height(Spacing.s6))
+        TurnButtons(actions)
+    }
+}
+
+@Composable
+private fun TurnButtons(
+    actions: CropActions,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.height(Sizes.controlLarge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
+    ) {
+        CropToolButton(R.drawable.ic_rotate_left, stringResource(R.string.crop_turn_left), actions.onTurnLeftClick)
+        CropToolButton(R.drawable.ic_rotate_right, stringResource(R.string.crop_turn_right), actions.onTurnRightClick)
+        CropToolButton(R.drawable.ic_flip_horizontal, stringResource(R.string.crop_flip_horizontal), actions.onFlipHorizontalClick)
+        CropToolButton(R.drawable.ic_flip_vertical, stringResource(R.string.crop_flip_vertical), actions.onFlipVerticalClick)
     }
 }
 

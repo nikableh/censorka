@@ -63,3 +63,10 @@ object SheetShadow {
     val blur = 24.dp
     val color = Color(red = 0, green = 0, blue = 0, alpha = 115)
 }
+
+/** `elevation.dockedPanel`, cast up from the editor's panel. */
+object PanelShadow {
+    val offsetY = (-3).dp
+    val blur = 12.dp
+    val color = Color(red = 0, green = 0, blue = 0, alpha = 33)
+}

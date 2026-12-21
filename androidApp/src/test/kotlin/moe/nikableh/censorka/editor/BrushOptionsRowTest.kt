@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Document
@@ -41,19 +41,19 @@ class BrushOptionsRowTest {
     private var newLayers = 0
 
     @Test
-    fun aStrokeLayerShowsTheLoupeAlone() {
+    fun aStrokeLayerShowsItsOptions() {
         show(painted, EditorFixtures.paintedLayer)
         assertRow(reason = null, rulerOn = false)
     }
 
     @Test
-    fun aNewEmptyLayerShowsTheLoupeAlone() {
+    fun aNewEmptyLayerShowsItsOptions() {
         show(painted, current = null)
         assertRow(reason = null, rulerOn = false)
     }
 
     @Test
-    fun aStrokeLayerShowsSnapAndTheLoupeWithTheRuler() {
+    fun aStrokeLayerShowsItsOptionsWithTheRuler() {
         show(painted, EditorFixtures.paintedLayer, rulerOn = true)
         assertRow(reason = null, rulerOn = true)
     }
@@ -107,7 +107,7 @@ class BrushOptionsRowTest {
     }
 
     @Test
-    fun theEraserOnAStrokeLayerShowsTheLoupeAlone() {
+    fun theEraserOnAStrokeLayerShowsItsOptions() {
         show(painted, EditorFixtures.paintedLayer, erasing = true)
         assertRow(reason = null, rulerOn = false)
     }
@@ -136,7 +136,7 @@ class BrushOptionsRowTest {
                     images = remember { EditorFixtures.images(state.document) },
                     comparing = false,
                     viewState = remember { CanvasViewState() },
-                    actions = EditorActions(onNewLayerClick = { newLayers++ }),
+                    actions = EditorActions(brush = BrushOptionsActions(onNewLayerClick = { newLayers++ })),
                 )
             }
         }
@@ -156,13 +156,15 @@ class BrushOptionsRowTest {
         if (!newLayerShows) {
             newLayer.assertDoesNotExist()
         } else {
-            newLayer.performScrollTo().performClick()
+            newLayer.assertIsDisplayed().performClick()
             assertEquals(1, newLayers)
         }
         compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).assertDoesNotExist()
-        val snap = compose.onNodeWithText(text(R.string.editor_snap))
-        if (rulerOn) snap.assertIsDisplayed() else snap.assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.editor_loupe)).performScrollTo().assertIsDisplayed()
+        // The size and the loupe are of no use to a brush that draws nothing
+        val loupe = compose.onNodeWithContentDescription(text(R.string.editor_loupe))
+        if (reason == null) loupe.assertIsDisplayed() else loupe.assertDoesNotExist()
+        val ruler = compose.onNodeWithContentDescription(text(R.string.ruler_actions))
+        if (rulerOn) ruler.assertIsDisplayed() else ruler.assertDoesNotExist()
     }
 
     private fun text(id: Int): String = context.getString(id)
