@@ -45,7 +45,7 @@ fun BrushSizePreview(
     val overlay = CensorkaTheme.colors.overlay
     Canvas(modifier.zIndex(PREVIEW_Z).fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
         val sourceToScreen = sourceToScreen.shifted(shift)
-        drawStroke(listOf(centre), look, sourceToScreen, outputSize, outputToScreen.shifted(shift))
+        drawMark(centre, look, sourceToScreen, outputSize, outputToScreen.shifted(shift))
         val paper = Strokes.overlayKeyline.toPx() / screenScale
         val ink = Strokes.hairline.toPx() / screenScale
         withTransform({ transform(sourceToScreen) }) {

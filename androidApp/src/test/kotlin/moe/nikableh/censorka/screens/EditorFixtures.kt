@@ -28,7 +28,6 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.paintTarget
-import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -47,8 +46,11 @@ import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EffectPatch
 import moe.nikableh.censorka.editor.EyedropperReads
+import moe.nikableh.censorka.editor.LivePatch
+import moe.nikableh.censorka.editor.toLivePatch
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.renderPreview
 import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.CropState
@@ -207,7 +209,12 @@ object EditorFixtures {
         val preview = runBlocking { renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined) }
         val redacted = preview.redacted.asImageBitmap()
         // With no transform the preview is already in the source frame that crop draws
-        return EditorImages(preview.original.asImageBitmap(), redacted, cropSource = redacted.takeIf { document.transform.isIdentity })
+        return EditorImages(
+            preview.original.asImageBitmap(),
+            redacted,
+            document,
+            cropSource = redacted.takeIf { document.transform.isIdentity },
+        )
     }
 
     fun thumbnail(document: Document) =
@@ -247,17 +254,10 @@ object EditorFixtures {
         y: Float,
     ): Point = paperToImage(x, y)
 
-    /** What the eyedropper reads: the real renderer over the full size photo. */
+    /** What the eyedropper and a finger see: the real renderer over the full size photo. */
     fun pixels(document: Document): EditorPixels =
         object : EditorPixels {
             override fun eyedropperReads(): EyedropperReads = EyedropperReads { rect -> renderer.renderRegion(document, sampler, rect) }
-
-            override suspend fun effect(
-                redacted: ImageBitmap,
-                style: RedactionStyle,
-                reference: Float,
-                previewScale: Float,
-            ): ImageBitmap? = null
 
             override suspend fun brushPatch(
                 redacted: ImageBitmap,
@@ -268,14 +268,16 @@ object EditorFixtures {
                 screenStep: Float,
             ): EffectPatch? = null
 
-            override suspend fun layerPatch(
-                without: ImageBitmap,
-                style: RedactionStyle,
-                shape: LayerShape,
-                imageSize: ImageSize,
-                transform: ImageTransform,
-                screenStep: Float,
-            ): EffectPatch? = null
+            override suspend fun livePatch(
+                from: Document,
+                to: Document,
+                visible: PixelRect,
+                screenScale: Float,
+            ): LivePatch? {
+                val bitmap = photo()
+                val size = PixelRect(0, 0, bitmap.width, bitmap.height)
+                return renderer.renderChange(from, to, LiveSource(bitmap, 1f), size, sampler)?.toLivePatch(to.imageSize)
+            }
         }
 
     /** The Redaction style sheet on [style] and [brush], as the editor builds it. */
@@ -302,6 +304,7 @@ object EditorFixtures {
         crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
+        current = current(currentLayer),
         draw =
             current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
                 if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available

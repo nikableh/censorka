@@ -721,7 +721,7 @@ class ScreenshotTest(
     private fun EditorContent(
         state: EditorUiState.Ready,
         comparing: Boolean = false,
-        pixels: EditorPixels = EditorPixels.None,
+        pixels: EditorPixels = remember { EditorFixtures.pixels(state.document) },
         ruler: RulerViewState? = null,
         view: CanvasViewState.() -> Unit = {},
     ) = EditorScreen(

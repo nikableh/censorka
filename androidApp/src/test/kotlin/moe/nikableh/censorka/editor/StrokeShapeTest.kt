@@ -1,15 +1,5 @@
 package moe.nikableh.censorka.editor
 
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.graphics.get
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.StrokePath
@@ -27,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The mask and the live drawing give a flat-capped stroke the same shape: a square slid along its points. */
+/** The mask of a flat-capped stroke is a square slid along its points. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -66,77 +56,27 @@ class StrokeShapeTest {
     }
 
     @Test
-    fun theLiveDrawingOfAFlatFreehandStrokeIsTheSweptSquare() {
-        for (points in listOf(diagonal, curve, listOf(Point(80f, 70f)))) {
-            val image = ImageBitmap(imageSize.width, imageSize.height)
-            CanvasDrawScope().draw(
-                Density(1f),
-                LayoutDirection.Ltr,
-                Canvas(image),
-                Size(imageSize.width.toFloat(), imageSize.height.toFloat()),
-            ) {
-                drawRect(Color.White)
-                drawStroke(points, StrokeLook(30f, EndCaps.Flat, StrokePaint.Solid(Color.Black)), Matrix(), imageSize, Matrix())
-            }
-            val bitmap = image.asAndroidBitmap()
-            assertSwept(points, 15f) { x, y -> 255 - android.graphics.Color.red(bitmap[x, y]) }
-        }
-    }
-
-    @Test
     fun aBarKeepsButtEndsAcrossTheRuler() {
         val bar = LayerShape.Stroke.single(listOf(Point(50f, 50f), Point(130f, 110f)), 30f, EndCaps.Flat, ruler = true)
         val mask = AndroidMaskRasterizer().rasterize(bar, 1f, imageSize.width, imageSize.height)!!
         // The square's corner past the start is left out, the bar's side next to the start is in
         assertEquals(0, mask.at(37, 40))
         assertTrue(mask.at(58, 40) > 240)
-        val image = ImageBitmap(imageSize.width, imageSize.height)
-        CanvasDrawScope().draw(
-            Density(1f),
-            LayoutDirection.Ltr,
-            Canvas(image),
-            Size(imageSize.width.toFloat(), imageSize.height.toFloat()),
-        ) {
-            drawRect(Color.White)
-            drawStroke(
-                bar.paths.single().points,
-                StrokeLook(30f, EndCaps.Flat, StrokePaint.Solid(Color.Black), ruler = true),
-                Matrix(),
-                imageSize,
-                Matrix(),
-            )
-        }
-        val bitmap = image.asAndroidBitmap()
-        assertEquals(255, android.graphics.Color.red(bitmap[37, 40]))
-        assertTrue(android.graphics.Color.red(bitmap[58, 40]) < 15)
     }
 
     @Test
-    fun twoPathsOfOneLayerStayTwoLinesInTheMaskAndTheLiveDrawing() {
+    fun twoPathsOfOneLayerStayTwoLines() {
         val upper = listOf(Point(30f, 40f), Point(170f, 40f))
         val lower = listOf(Point(30f, 120f), Point(170f, 120f))
         for (caps in EndCaps.entries) {
             val stroke = LayerShape.Stroke(listOf(StrokePath(upper, 20f, caps), StrokePath(lower, 20f, caps)))
             val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
-            val image = ImageBitmap(imageSize.width, imageSize.height)
-            CanvasDrawScope().draw(
-                Density(1f),
-                LayoutDirection.Ltr,
-                Canvas(image),
-                Size(imageSize.width.toFloat(), imageSize.height.toFloat()),
-            ) {
-                drawRect(Color.White)
-                drawStrokeShape(stroke, StrokePaint.Solid(Color.Black), Matrix(), imageSize, Matrix())
-            }
-            val bitmap = image.asAndroidBitmap()
             for (on in listOf(Point(100f, 40f), Point(100f, 120f), Point(32f, 44f), Point(168f, 116f))) {
                 assertTrue("$caps $on", mask.at(on.x.toInt(), on.y.toInt()) > 240)
-                assertTrue("$caps $on", android.graphics.Color.red(bitmap[on.x.toInt(), on.y.toInt()]) < 15)
             }
             // A joined line would run from the upper path's end through the middle to the lower path's start
             for (gap in listOf(Point(100f, 80f), Point(60f, 97f), Point(140f, 63f))) {
                 assertEquals("$caps $gap", 0, mask.at(gap.x.toInt(), gap.y.toInt()))
-                assertEquals("$caps $gap", 255, android.graphics.Color.red(bitmap[gap.x.toInt(), gap.y.toInt()]))
             }
         }
     }

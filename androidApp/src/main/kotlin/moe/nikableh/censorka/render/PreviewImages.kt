@@ -10,8 +10,9 @@ import moe.nikableh.censorka.domain.render.SmartFillColours
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** The image as the user sees it with every layer hidden, and with the visible layers drawn, both in the output frame. */
+/** The image as the user sees it with every layer hidden, and with [document]'s visible layers drawn, both in the output frame. */
 class PreviewImages(
+    val document: Document,
     val original: Bitmap,
     val redacted: Bitmap,
 )
@@ -30,6 +31,7 @@ suspend fun RedactionRenderer.renderPreview(
     render(document, copy, RenderMode.Preview, smartFill)
     return withContext(compute) {
         PreviewImages(
+            document = document,
             original = base.toOutputFrame(document.imageSize, document.transform),
             redacted = copy.toOutputFrame(document.imageSize, document.transform),
         )

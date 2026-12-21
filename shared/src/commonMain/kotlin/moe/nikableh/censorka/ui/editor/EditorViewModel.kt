@@ -25,6 +25,7 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.Drawn
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
@@ -38,8 +39,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
-import moe.nikableh.censorka.domain.document.addPath
-import moe.nikableh.censorka.domain.document.anchor
+import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
@@ -72,7 +72,6 @@ import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
-import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
@@ -359,30 +358,7 @@ class EditorViewModel(
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
         val width = brush.imageWidth(ready.document.imageSize)
         val stroke = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
-        if (!stroke.showsOnImage(ready.document.imageSize, ready.document.transform)) return
-        if (ruler.isOn) {
-            addLayer(stroke) { HistoryLabel.AddStroke(it.ref) }
-            return
-        }
-        val document = openDraft()?.history?.document ?: return
-        when (val target = document.paintTarget(controls.value.current)) {
-            is PaintTarget.Join -> {
-                changeHistory {
-                    it.record(
-                        HistoryLabel.AddToStroke(target.layer.ref),
-                        it.document.addPath(target.layer.id, stroke.paths.single()),
-                    )
-                }
-            }
-
-            is PaintTarget.Start -> {
-                addLayer(stroke) { HistoryLabel.AddStroke(it.ref) }
-            }
-
-            is PaintTarget.Refused -> {
-                Unit
-            }
-        }
+        addDrawn(stroke) { if (it.joined) HistoryLabel.AddToStroke(it.layer.ref) else HistoryLabel.AddStroke(it.layer.ref) }
     }
 
     /** Makes a new empty layer just above the current one, and current. Refused while the current layer is empty already. */
@@ -427,17 +403,19 @@ class EditorViewModel(
      * An area drag, or a closed polygon, ended. The primitive is in source image pixels and becomes one region layer
      * in the new layer style just above the current layer, as one step, and the new layer is current and Pointer is
      * picked, so it can be moved or resized at once. A primitive with
-     * no area, like a drag that never moved, adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
+     * no area, like a drag that never moved, or one that lies whole off the image as shown adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
      * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
      */
     fun onRegionDrawn(primitive: RegionPrimitive) {
         if (!canEdit() || !primitive.hasArea()) return
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
-        addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)) { layer ->
-            HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square)
-        }
-        controls.update { it.copy(tool = EditorTool.Pointer) }
+        val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)
+        val added =
+            addDrawn(region) {
+                HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
+            }
+        if (added) controls.update { it.copy(tool = EditorTool.Pointer) }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -930,18 +908,19 @@ class EditorViewModel(
         return (document.resolve(controls.current) as? CurrentLayer.Existing)?.id
     }
 
-    /** Adds [shape] just above the current layer as one step, and makes it current. */
-    private fun addLayer(
+    /** Draws [shape] where [Document.draw] puts it as one step, and makes its layer current. False when it goes nowhere. */
+    private fun addDrawn(
         shape: LayerShape,
-        label: (Layer) -> HistoryLabel,
-    ) {
+        label: (Drawn) -> HistoryLabel,
+    ): Boolean {
         var added: LayerId? = null
         changeHistory { history ->
-            val (document, layer) = history.document.addLayer(shape, above = history.document.anchor(controls.value.current))
-            added = layer.id
-            history.record(label(layer), document)
+            val drawn = history.document.draw(shape, controls.value.current) ?: return@changeHistory history
+            added = drawn.layer.id
+            history.record(label(drawn), drawn.document)
         }
         added?.let { makeCurrent(CurrentLayer.Existing(it)) }
+        return added != null
     }
 
     /** Only an unlocked layer that is one polygon has corners to edit. */
@@ -1142,6 +1121,7 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
+            current = current,
             draw = (document.paintTarget(current) as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available,
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
             selection = controls.selection(document, current),

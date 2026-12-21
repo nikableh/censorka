@@ -8,30 +8,22 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.IntOffset
-import androidx.core.graphics.get
-import kotlinx.coroutines.delay
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
-import moe.nikableh.censorka.domain.geometry.showsOnImage
-import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import kotlin.math.floor
 import kotlin.math.pow
 
@@ -57,24 +49,11 @@ enum class CanvasTool {
     View,
 }
 
-/** The paint for a stroke in progress, before the view scale turns the brush into a width. */
-sealed interface LivePaint {
-    data class Fixed(
-        val paint: StrokePaint,
-    ) : LivePaint
-
-    /** Smart fill, shown as the median of the preview pixels under the stroke so far. */
-    data class SmartFill(
-        val original: ImageBitmap?,
-        val fallback: Color,
-    ) : LivePaint
-}
-
 /**
  * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
  * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
  * or handle, draws an area or edits a layer through [edits], or with [CanvasTool.View] pans. A second finger landing
- * drops a stroke, aim or measure. [area] is the rectangle, in this composable's pixels, the image fits into when the
+ * drops a stroke, aim or measure. [livePatch] is what the finger has changed so far. [area] is the rectangle, in this composable's pixels, the image fits into when the
  * view is reset.
  */
 @Composable
@@ -87,13 +66,11 @@ fun EditorCanvas(
     toolState: CanvasToolState,
     modifier: Modifier = Modifier,
     tool: CanvasTool = CanvasTool.None,
-    brush: Brush = Brush(),
-    livePaint: LivePaint = LivePaint.Fixed(StrokePaint.Solid(Color.Black)),
+    livePatch: LivePatch? = null,
     onStrokeDraw: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     onAimLift: (IntOffset) -> Unit = {},
     rulerState: RulerViewState = RulerViewState(),
     ruler: RulerFrame? = null,
-    lock: (List<Point>) -> List<Point> = { it },
     onMatchFinish: (from: Point, to: Point, viewScale: Float) -> Unit = { _, _, _ -> },
     edits: CanvasEdits? = null,
     editState: CanvasEditState = CanvasEditState(),
@@ -102,30 +79,13 @@ fun EditorCanvas(
     val fit = CanvasFit.of(area, outputSize)
     val currentFit by rememberUpdatedState(fit)
     val currentTool by rememberUpdatedState(tool)
-    val currentImage by rememberUpdatedState(image)
     val currentImageSize by rememberUpdatedState(imageSize)
     val currentTransform by rememberUpdatedState(transform)
-    val currentLook by rememberUpdatedState { points: List<Point> ->
-        StrokeLook(brush.imageWidth(imageSize), brush.caps, livePaint.resolve(points, imageSize, transform), ruler = ruler != null)
-    }
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDraw)
     val currentOnAimLifted by rememberUpdatedState(onAimLift)
     val currentRuler by rememberUpdatedState(ruler)
-    val currentLock by rememberUpdatedState(lock)
     val currentOnMatchFinish by rememberUpdatedState(onMatchFinish)
     val currentEdits by rememberUpdatedState(edits)
-
-    // The committed stroke gives way to the preview that has it. A refused stroke leaves no new preview, so it times out
-    val committed = toolState.committed
-    LaunchedEffect(committed, image) {
-        if (committed == null) return@LaunchedEffect
-        if (committed.over !== image) {
-            toolState.committed = null
-        } else {
-            delay(COMMITTED_TIMEOUT_MS)
-            toolState.committed = null
-        }
-    }
 
     val onWheelZoom = { at: Offset, zoomChange: Float ->
         viewState.transformBy(at - currentFit.centre, Offset.Zero, zoomChange, rotationChange = 0f)
@@ -276,14 +236,7 @@ fun EditorCanvas(
                     when (gestureTool) {
                         CanvasTool.Brush -> {
                             val viewScale = viewState.screenScale(gestureFit) / density
-                            val points = toolState.endStroke()
-                            val shown = currentLock(points)
-                            val look = currentLook(shown)
-                            // The ViewModel drops a stroke off the image, so no preview would replace it here
-                            if (look.shape(shown).showsOnImage(currentImageSize, currentTransform)) {
-                                toolState.committed = CommittedStroke(shown, look, currentImage)
-                            }
-                            currentOnStrokeDrawn(points, viewScale)
+                            currentOnStrokeDrawn(toolState.endStroke(), viewScale)
                         }
 
                         CanvasTool.Eyedropper -> {
@@ -314,9 +267,7 @@ fun EditorCanvas(
             transform = transform,
             fit = fit,
             viewState = viewState,
-            toolState = toolState,
-            look = { points -> currentLook(points) },
-            lock = lock,
+            livePatch = livePatch,
         )
     }
 }
@@ -342,8 +293,7 @@ internal fun Modifier.wheelZoom(
     }
 
 /**
- * The image with the stroke in progress, or the one waiting for its preview, neither past the image's edge. The brush
- * loupe draws this too.
+ * The [image] under the part of it [livePatch] has newer, neither past the image's edge. The brush loupe draws this too.
  */
 fun DrawScope.drawScene(
     image: ImageBitmap?,
@@ -352,57 +302,15 @@ fun DrawScope.drawScene(
     transform: ImageTransform,
     fit: CanvasFit,
     viewState: CanvasViewState,
-    toolState: CanvasToolState,
-    look: (List<Point>) -> StrokeLook,
-    lock: (List<Point>) -> List<Point> = { it },
+    livePatch: LivePatch?,
 ) {
     if (image == null) return
     val scale = viewState.screenScale(fit)
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     drawOutputImage(image, outputSize, outputToScreen, if (scale < 1f) FilterQuality.Medium else FilterQuality.Low)
+    if (livePatch == null) return
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, imageSize, transform)
-    val points = lock(toolState.livePoints.toList())
-    clipToImage(outputSize, outputToScreen) {
-        toolState.committed?.takeIf { it.over === image }?.let { stroke ->
-            drawStroke(stroke.points, stroke.look, sourceToScreen, outputSize, outputToScreen)
-        }
-        if (points.isNotEmpty()) drawStroke(points, look(points), sourceToScreen, outputSize, outputToScreen)
-    }
-}
-
-internal fun LivePaint.resolve(
-    points: List<Point>,
-    imageSize: ImageSize,
-    transform: ImageTransform,
-): StrokePaint =
-    when (this) {
-        is LivePaint.Fixed -> paint
-        is LivePaint.SmartFill -> StrokePaint.Solid(medianUnder(points, imageSize, transform) ?: fallback)
-    }
-
-/** The per channel median of the preview pixels at up to [MEDIAN_SAMPLES] of the stroke's points. */
-private fun LivePaint.SmartFill.medianUnder(
-    points: List<Point>,
-    imageSize: ImageSize,
-    transform: ImageTransform,
-): Color? {
-    val bitmap = original?.asAndroidBitmap() ?: return null
-    if (points.isEmpty()) return null
-    val output = outputSize(imageSize, transform)
-    val scale = bitmap.width / output.width.toFloat()
-    val step = maxOf(1, points.size / MEDIAN_SAMPLES)
-    val samples =
-        points.indices
-            .step(step)
-            .mapNotNull { i ->
-                val at = sourceToOutput(points[i], imageSize, transform)
-                val x = (at.x * scale).toInt()
-                val y = (at.y * scale).toInt()
-                if (x in 0 until bitmap.width && y in 0 until bitmap.height) bitmap[x, y] else null
-            }
-    if (samples.isEmpty()) return null
-    val channels = (0 until 3).map { shift -> samples.map { (it ushr (shift * 8)) and 0xFF }.sorted()[samples.size / 2] }
-    return Color(red = channels[2], green = channels[1], blue = channels[0])
+    clipToImage(outputSize, outputToScreen) { drawLivePatch(livePatch, sourceToScreen) }
 }
 
 private fun Point.pixel(): IntOffset = IntOffset(floor(x).toInt(), floor(y).toInt())
@@ -411,9 +319,6 @@ private fun IntOffset.inside(size: ImageSize): Boolean = x in 0 until size.width
 
 /** Moves smaller than this do not add a point, so a still finger does not pile up points. */
 private const val MIN_STEP_PX = 1f
-
-private const val MEDIAN_SAMPLES = 64
-private const val COMMITTED_TIMEOUT_MS = 5_000L
 
 // Four notches double the zoom
 private const val WHEEL_ZOOM = 1.19f

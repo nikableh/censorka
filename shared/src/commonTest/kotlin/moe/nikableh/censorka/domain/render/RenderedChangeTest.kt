@@ -1,0 +1,259 @@
+package moe.nikableh.censorka.domain.render
+
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
+import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.translated
+import moe.nikableh.censorka.platform.AppDispatchers
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** A preview with the change from one document to another laid over it shows what a preview of the other would. */
+class RenderedChangeTest {
+    private val size = ImageSize(256, 256)
+    private val noise = Random(7).let { random -> Pixels(256, 256, IntArray(256 * 256) { OPAQUE or random.nextInt(0x1000000) }) }
+    private val empty = Document(size)
+
+    @Test
+    fun aNewLayerShowsAsThePreviewWill() =
+        runTest {
+            for (style in styles) assertSame("$style", empty, empty.plus(box(60f, 70f, 170f, 150f, style)))
+        }
+
+    @Test
+    fun aHigherLayerCoversTheChange() =
+        runTest {
+            val from = empty.plus(line(50f, blur)).plus(box(100f, 20f, 150f, 230f, RedactionStyle.Solid(0xFF0000)))
+            for (style in styles) {
+                val to = from.addPath(LayerId(1), StrokePath(listOf(Point(30f, 120f), Point(220f, 140f)), 30f, EndCaps.Round, style))
+                val shown = assertSame("$style", from, to)
+                assertEquals(OPAQUE or 0xFF0000, shown[125, 130])
+            }
+        }
+
+    @Test
+    fun aChangeUnderABlurChangesTheBlur() =
+        runTest {
+            val from = empty.plus(line(50f, RedactionStyle.Solid())).plus(box(100f, 20f, 200f, 230f, blur))
+            assertSame("under", from, from.addPath(LayerId(1), StrokePath(listOf(Point(30f, 120f), Point(220f, 140f)), 30f, EndCaps.Round)))
+        }
+
+    @Test
+    fun aLayerThatTouchesOthersChangesTheirWholeGroup() =
+        runTest {
+            for (style in listOf(blur, pixelate)) {
+                val stronger = if (style == blur) RedactionStyle.Blur(0.6f) else RedactionStyle.Pixelate(0.6f)
+                val apart = empty.plus(box(20f, 20f, 90f, 230f, style)).plus(box(170f, 20f, 240f, 230f, style))
+                assertSame("join $style", apart, apart.plus(line(120f, stronger)))
+            }
+        }
+
+    @Test
+    fun aLayerThatEndsAGroupChangesBothHalves() =
+        runTest {
+            val one = empty.plus(box(20f, 20f, 130f, 230f, blur))
+            val group = one.plus(box(110f, 20f, 240f, 230f, RedactionStyle.Blur(0.6f)))
+            // Drawn above the lower blur, so the upper one no longer joins it
+            val split = group.addLayer(line(120f, RedactionStyle.Solid()), above = LayerId(1)).first
+            assertSame("split", group, split)
+            assertSame("joined again", split, group)
+        }
+
+    @Test
+    fun aMovedLayerLeavesNothingBehind() =
+        runTest {
+            for (style in styles) {
+                val from = empty.plus(box(40f, 40f, 120f, 110f, style)).plus(line(170f, pixelate))
+                val to = from.updateLayer(LayerId(1)) { it.copy(shape = it.shape.translated(Point(37f, 51f))) }
+                assertSame("$style", from, to)
+            }
+        }
+
+    @Test
+    fun widthsAndOpacitiesShowAsThePreviewWill() =
+        runTest {
+            val faint = empty.plus(line(60f, blur)).updateLayer(LayerId(1)) { it.copy(previewOpacity = 0.4f) }
+            val wide = StrokePath(listOf(Point(40f, 90f), Point(200f, 170f)), 60f, EndCaps.Round, blur)
+            assertSame("wider", faint, faint.addPath(LayerId(1), wide))
+        }
+
+    @Test
+    fun hiddenLayersAndEqualDocumentsChangeNothing() =
+        runTest {
+            val one = empty.plus(line(60f, blur))
+            assertNull(change(one, one.copy()))
+            val hidden = one.updateLayer(LayerId(1)) { it.copy(hidden = true) }
+            assertNull(change(hidden, hidden.addPath(LayerId(1), StrokePath(listOf(Point(1f, 1f)), 60f, EndCaps.Round, blur))))
+            assertNull(change(empty, one, within = PixelRect(0, 200, 256, 56)))
+        }
+
+    @Test
+    fun onlyWhatIsAskedForComesBack() =
+        runTest {
+            val within = PixelRect(90, 80, 40, 30)
+            for (style in styles) {
+                val made = assertNotNull(change(empty, empty.plus(box(60f, 70f, 170f, 150f, style)), within))
+                assertEquals(within, made.area)
+                assertSame("$style", empty, empty.plus(box(60f, 70f, 170f, 150f, style)), within)
+            }
+        }
+
+    /** Past the budget the work is done at half size, so it is close rather than equal. */
+    @Test
+    fun aLargeChangeStaysCloseAtHalfSize() =
+        runTest {
+            val large = ImageSize(1200, 1200)
+            val photo =
+                Pixels(
+                    1200,
+                    1200,
+                    IntArray(1200 * 1200) { i ->
+                        OPAQUE or
+                            (0x010101 * (128 + 100 * sin(i % 1200 / 31f) * sin(i / 1200 / 23f)).toInt())
+                    },
+                )
+            for (style in listOf(RedactionStyle.Blur(0.3f), RedactionStyle.Pixelate(0.3f), RedactionStyle.SmartFill)) {
+                val to = Document(large).plus(box(100f, 100f, 1100f, 1100f, style))
+                val made = assertNotNull(change(Document(large), to, source = photo))
+                assertEquals(600, made.frame.width)
+                val whole = preview(to, photo)
+                var total = 0L
+                for (y in 110 until 1090) {
+                    for (x in 110 until 1090) {
+                        total += abs((whole[x, y] and 0xFF) - (made.pixels[x / 2 - made.area.left, y / 2 - made.area.top] and 0xFF))
+                    }
+                }
+                assertTrue(total / (980.0 * 980) < 3, "$style is off by ${total / (980.0 * 980)} levels")
+            }
+        }
+
+    /** Checks that the change laid over the preview of [from] is the preview of [to] inside [within], and returns it. */
+    private suspend fun TestScope.assertSame(
+        what: String,
+        from: Document,
+        to: Document,
+        within: PixelRect = PixelRect.of(size),
+    ): Pixels {
+        val shown = preview(from, noise)
+        val made = assertNotNull(change(from, to, within), what)
+        for (y in 0 until made.area.height) {
+            for (x in 0 until made.area.width) {
+                val pixel = made.pixels[x, y]
+                if (pixel != 0) shown.argb[(made.area.top + y) * size.width + made.area.left + x] = pixel
+            }
+        }
+        val expected = preview(to, noise)
+        for (y in within.top until within.bottom) {
+            for (x in within.left until within.right) {
+                val off = (0..16 step 8).maxOf { abs((shown[x, y] shr it and 0xFF) - (expected[x, y] shr it and 0xFF)) }
+                assertTrue(off <= 1, "$what is off by $off at $x, $y")
+            }
+        }
+        return shown
+    }
+
+    private suspend fun TestScope.preview(
+        document: Document,
+        source: Pixels,
+    ): Pixels =
+        Pixels(source.width, source.height, source.argb.copyOf()).also {
+            renderer().render(document, it, RenderMode.Preview, sampler(source))
+        }
+
+    private suspend fun TestScope.change(
+        from: Document,
+        to: Document,
+        within: PixelRect? = null,
+        source: Pixels = noise,
+    ): RenderedChange? =
+        renderer().renderChange(from, to, Halves(source), within ?: PixelRect(0, 0, source.width, source.height), sampler(source))
+
+    private fun TestScope.renderer() = RedactionRenderer(FakeMaskRasterizer(), dispatchers())
+
+    private fun TestScope.sampler(source: Pixels) = SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers())
+
+    private fun TestScope.dispatchers() = StandardTestDispatcher(testScheduler).let { AppDispatchers(it, it) }
+
+    private fun Document.plus(shape: LayerShape): Document = addLayer(shape).first
+
+    private fun line(
+        y: Float,
+        style: RedactionStyle,
+    ) = LayerShape.Stroke.single(listOf(Point(30f, y), Point(220f, y + 20f)), 24f, EndCaps.Round, style = style)
+
+    private fun box(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        style: RedactionStyle,
+    ) = LayerShape.Region(
+        listOf(
+            RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point((left + right) / 2, (top + bottom) / 2), right - left, bottom - top)),
+        ),
+        style,
+    )
+
+    /** [full] and its halves, each pixel the average of the four it covers. */
+    private class Halves(
+        full: Pixels,
+    ) : ScaledSource {
+        private val levels = generateSequence(full) { half(it) }.take(3).toList()
+
+        override fun size(halvings: Int) = levels[halvings].let { ImageSize(it.width, it.height) }
+
+        override fun read(
+            rect: PixelRect,
+            halvings: Int,
+        ): Pixels =
+            Pixels(
+                rect.width,
+                rect.height,
+                IntArray(rect.width * rect.height) {
+                    levels[halvings][
+                        rect.left + it % rect.width, rect.top +
+                            it / rect.width,
+                    ]
+                },
+            )
+
+        private fun half(from: Pixels): Pixels {
+            val width = from.width / 2
+            return Pixels(
+                width,
+                from.height / 2,
+                IntArray(width * (from.height / 2)) { i ->
+                    val x = i % width * 2
+                    val y = i / width * 2
+                    val four = listOf(from[x, y], from[x + 1, y], from[x, y + 1], from[x + 1, y + 1])
+                    (0..16 step 8).fold(OPAQUE) { pixel, shift -> pixel or (four.sumOf { it shr shift and 0xFF } / 4 shl shift) }
+                },
+            )
+        }
+    }
+
+    private companion object {
+        const val OPAQUE = -0x1000000
+        val blur = RedactionStyle.Blur(0.3f)
+        val pixelate = RedactionStyle.Pixelate(0.3f)
+        val styles = listOf(blur, pixelate, RedactionStyle.Solid(0x203040), RedactionStyle.SmartFill)
+    }
+}

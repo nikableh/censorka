@@ -123,6 +123,32 @@ class EditorSelectionTest {
         }
 
     @Test
+    fun anAreaOffTheImageAddsNoLayerAndNoStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            editor.viewModel.onRegionDrawn(rectangle(-300f, 100f, -5f, 300f))
+            advanceUntilIdle()
+            assertEquals(0, editor.ready().layerCount)
+            assertEquals(0, editor.ready().history.current)
+            assertEquals(EditorTool.Select, editor.ready().tool)
+
+            val across = rectangle(-300f, 100f, 5f, 300f)
+            editor.viewModel.onRegionDrawn(across)
+            advanceUntilIdle()
+            val region =
+                assertIs<LayerShape.Region>(
+                    editor
+                        .ready()
+                        .document.layers
+                        .single()
+                        .shape,
+                )
+            assertEquals(across, region.parts.single().primitive)
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+        }
+
+    @Test
     fun aShapeWithNoAreaAddsNothing() =
         runTest(dispatcher) {
             val editor = editor()

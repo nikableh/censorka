@@ -82,6 +82,24 @@ class CoverageTile internal constructor(
         y: Int,
     ): Int = mask.at(x, y)
 
+    /** The box of the covered pixels in [rect], which the tile was made for. Empty when it covers none. */
+    fun coveredBox(rect: PixelRect): PixelRect {
+        var left = Int.MAX_VALUE
+        var right = Int.MIN_VALUE
+        var top = Int.MAX_VALUE
+        var bottom = Int.MIN_VALUE
+        for (y in rect.top until rect.bottom) {
+            for (x in rect.left until rect.right) {
+                if (mask.at(x, y) == 0) continue
+                left = min(left, x)
+                right = max(right, x + 1)
+                top = min(top, y)
+                bottom = y + 1
+            }
+        }
+        return if (left < right) PixelRect(left, top, right - left, bottom - top) else PixelRect(0, 0, 0, 0)
+    }
+
     /** How much of the effect a pixel the tile was made for takes, from 0 to 1, given its [coverage]. */
     fun amount(
         x: Int,

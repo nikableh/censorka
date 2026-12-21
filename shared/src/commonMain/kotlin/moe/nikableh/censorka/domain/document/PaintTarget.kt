@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.geometry.showsOnImage
 
 /**
  * The layer the editor works on, picked by a row tap or by the pointer. Brush strokes go into it, and a new shape or
@@ -76,6 +77,41 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
             }
         }
     }
+
+/** This document with a shape drawn into it: the [layer] it is in, which it [joined] or started. */
+data class Drawn(
+    val document: Document,
+    val layer: Layer,
+    val joined: Boolean,
+)
+
+/**
+ * [shape], a new stroke or area, drawn where it goes with [current] picked: a brush stroke as [paintTarget] says, a ruler
+ * bar or an area as a new layer just above the current one. Null when the current layer refuses it or none of it shows on
+ * the image. The canvas shows this while the finger moves, and the ViewModel records it on lift.
+ */
+fun Document.draw(
+    shape: LayerShape,
+    current: CurrentLayer,
+): Drawn? {
+    if (!shape.showsOnImage(imageSize, transform)) return null
+    val target = if (shape is LayerShape.Stroke && !shape.ruler) paintTarget(current) else PaintTarget.Start(anchor(current))
+    return when (target) {
+        is PaintTarget.Join -> {
+            val paths = (shape as LayerShape.Stroke).paths
+            val document = paths.fold(this) { document, path -> document.addPath(target.layer.id, path) }
+            Drawn(document, document.layer(target.layer.id)!!, joined = true)
+        }
+
+        is PaintTarget.Start -> {
+            addLayer(shape, above = target.above).let { (document, layer) -> Drawn(document, layer, joined = false) }
+        }
+
+        is PaintTarget.Refused -> {
+            null
+        }
+    }
+}
 
 /** Adds [path] to the stroke layer [id] as its newest path. Any other layer stays as it is. */
 fun Document.addPath(

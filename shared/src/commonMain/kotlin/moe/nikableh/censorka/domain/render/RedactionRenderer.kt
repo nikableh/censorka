@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.bounds
@@ -46,6 +47,11 @@ class RedactionRenderer(
 ) {
     private val drawSteps = DrawSteps(rasterizer)
 
+    // Apart from [drawSteps], so a change that renders while a preview does keeps its own grid masks
+    private val changeSteps = DrawSteps(rasterizer)
+
+    @Volatile private var shown: Pair<Document, List<List<Paint>>>? = null
+
     /** Reads [target], draws every visible layer into it and writes it back, all on the compute dispatcher. */
     suspend fun render(
         document: Document,
@@ -68,7 +74,7 @@ class RedactionRenderer(
     ) = withContext(dispatchers.compute) {
         if (document.imageSize.width <= 0) return@withContext
         val steps = drawSteps.of(document.layers.filterNot { it.hidden }, document.imageSize)
-        renderAt(steps, pixels, 0, 0, pixels.width.toFloat() / document.imageSize.width, mode, smartFill)
+        renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, smartFill)
     }
 
     /**
@@ -126,7 +132,15 @@ class RedactionRenderer(
                 return@withContext kept
             }
             val pixels = sampler.reader.read(read, step)
-            renderAt(steps, pixels, read.left, read.top, pixels.width.toFloat() / read.width, RenderMode.Preview, sampler)
+            renderAt(
+                steps,
+                pixels,
+                read.left.toFloat(),
+                read.top.toFloat(),
+                pixels.width.toFloat() / read.width,
+                RenderMode.Preview,
+                sampler,
+            )
             RenderedArea(document, sampler, image, read, step, grown, pixels)
         }
 
@@ -170,39 +184,39 @@ class RedactionRenderer(
     private suspend fun renderAt(
         steps: List<List<Paint>>,
         pixels: Pixels,
-        originX: Int,
-        originY: Int,
+        originX: Float,
+        originY: Float,
         scale: Float,
         mode: RenderMode,
         smartFill: SmartFillColours,
+        coarse: Boolean = false,
+        maskOf: (Paint) -> Mask? = { mask(it, originX, originY, scale, pixels.width, pixels.height) },
     ) = withContext(dispatchers.compute) {
         if (pixels.width == 0 || pixels.height == 0) return@withContext
-        val offset = Point(-originX.toFloat(), -originY.toFloat())
-        val shapeOf = { layer: Paint -> if (originX == 0 && originY == 0) layer.shape else layer.shape.translated(offset) }
         for (step in steps) {
             ensureActive()
             val layer = step.first()
             when (val style = layer.style) {
                 is RedactionStyle.Solid -> {
-                    val mask = rasterizer.rasterize(shapeOf(layer), scale, pixels.width, pixels.height) ?: continue
+                    val mask = maskOf(layer) ?: continue
                     fillSolid(pixels, mask, style.rgb, layer.opacityIn(mode))
                 }
 
                 // The median comes from the source before any layer, at full resolution, so a smart fill over a solid
                 // layer still matches what is around it
                 is RedactionStyle.SmartFill -> {
-                    val mask = rasterizer.rasterize(shapeOf(layer), scale, pixels.width, pixels.height) ?: continue
+                    val mask = maskOf(layer) ?: continue
                     smartFill.colourOf(layer.shape)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
                 }
 
                 is RedactionStyle.Blur -> {
-                    val sigma = step.maxOf { RedactionStrength.blurSigma(it.shape, it.style.strengthOrZero()) } * scale
-                    blur(pixels, coverage(step, shapeOf, scale, pixels, mode) ?: continue, sigma)
+                    val sigma = step.blurSigma() * scale
+                    blur(pixels, coverage(step, maskOf, mode) ?: continue, sigma, if (coarse) blurCell(sigma) else 1)
                 }
 
                 is RedactionStyle.Pixelate -> {
                     val block = step.maxOf { RedactionStrength.pixelateBlock(it.shape, it.style.strengthOrZero()) } * scale
-                    pixelate(pixels, coverage(step, shapeOf, scale, pixels, mode) ?: continue, block, -originX * scale, -originY * scale)
+                    pixelate(pixels, coverage(step, maskOf, mode) ?: continue, block, -originX * scale, -originY * scale)
                 }
             }
         }
@@ -211,22 +225,108 @@ class RedactionRenderer(
     /** The masks of [group]'s members, each over its own box, with their opacities in [mode]. */
     private fun coverage(
         group: List<Paint>,
-        shapeOf: (Paint) -> LayerShape,
-        scale: Float,
-        pixels: Pixels,
+        maskOf: (Paint) -> Mask?,
         mode: RenderMode,
     ): Coverage? {
-        val members =
-            group.mapNotNull { layer ->
-                rasterizer.rasterize(shapeOf(layer), scale, pixels.width, pixels.height)?.let {
-                    it to
-                        layer.opacityIn(mode)
-                }
-            }
+        val members = group.mapNotNull { layer -> maskOf(layer)?.let { it to layer.opacityIn(mode) } }
         return if (members.isEmpty()) null else Coverage(members.map { it.first }, members.map { it.second })
     }
 
+    /** [layer]'s mask over [width] by [height] pixels that start at ([originX], [originY]) of the image. */
+    private fun mask(
+        layer: Paint,
+        originX: Float,
+        originY: Float,
+        scale: Float,
+        width: Int,
+        height: Int,
+    ): Mask? {
+        val shape = if (originX == 0f && originY == 0f) layer.shape else layer.shape.translated(Point(-originX, -originY))
+        return rasterizer.rasterize(shape, scale, width, height)
+    }
+
+    /**
+     * Where a preview of [to] differs from one of [from], a document with other shapes added, changed or taken away:
+     * the pixels [render] would give there, close enough to show while a finger moves. A blur of many pixels works on a
+     * coarser grid, see [blurCell], and a change that reads over [CHANGE_BUDGET] pixels is made at half of [source]'s
+     * size, or a quarter, so none takes much longer than another. Only what lies in [within], in [source]'s pixels, comes
+     * back, and a pixel that cannot differ is transparent. [smartFill] gives the colours [from] already shows. A shape
+     * that is new in [to] takes its median from [source] instead, so no frame waits for a full resolution read. Null when
+     * nothing in [within] differs.
+     */
+    suspend fun renderChange(
+        from: Document,
+        to: Document,
+        source: ScaledSource,
+        within: PixelRect,
+        smartFill: SmartFillColours,
+    ): RenderedChange? =
+        withContext(dispatchers.compute) {
+            if (to.imageSize.width <= 0) return@withContext null
+            val before =
+                shown?.takeIf { it.first === from }?.second
+                    ?: changeSteps.of(from.layers.filterNot { it.hidden }, from.imageSize).also { shown = from to it }
+            val after = changeSteps.of(to.layers.filterNot { it.hidden }, to.imageSize)
+            val changed = changedPaints(before, after)
+            var halvings = 0
+            var size = source.size(0)
+            var cut = changeCut(changed, after, size, to.imageSize, within) ?: return@withContext null
+            while (cut.read.area > CHANGE_BUDGET) {
+                halvings++
+                size = source.size(halvings)
+                cut = changeCut(changed, after, size, to.imageSize, within.shrunk(1 shl halvings)) ?: return@withContext null
+            }
+            val (area, needed) = cut
+            val scale = size.width.toFloat() / to.imageSize.width
+            val pixels = source.read(needed, halvings)
+            val masks = HashMap<Paint, Mask?>()
+            val maskOf = { paint: Paint ->
+                if (paint !in masks) {
+                    masks[paint] = mask(paint, needed.left / scale, needed.top / scale, scale, needed.width, needed.height)
+                }
+                masks[paint]
+            }
+            val sampled = before.flatten().filter { it.style is RedactionStyle.SmartFill }.mapTo(HashSet()) { it.shape }
+            val colours = SmartFillColours { if (it in sampled) smartFill.colourOf(it) else medianIn(source, it, to.imageSize) }
+            renderAt(after, pixels, needed.left / scale, needed.top / scale, scale, RenderMode.Preview, colours, coarse = true, maskOf)
+            val shown = Pixels(area.width, area.height)
+            for (paint in changed) maskOf(paint)?.let { pixels.copyUnder(it, shown, area.left - needed.left, area.top - needed.top) }
+            RenderedChange(area, size, shown)
+        }
+
+    /** Near the median [SourceSampler] reads for [shape], from as few pixels as still show it. */
+    private fun medianIn(
+        source: ScaledSource,
+        shape: LayerShape,
+        imageSize: ImageSize,
+    ): Int? {
+        val bounds = shape.bounds() ?: return null
+        var halvings = 0
+        while (true) {
+            val size = source.size(halvings)
+            val scale = size.width.toFloat() / imageSize.width
+            val box =
+                Rect(bounds.left * scale, bounds.top * scale, bounds.right * scale, bounds.bottom * scale)
+                    .inflate(1f)
+                    .covering()
+                    .intersect(PixelRect.of(size))
+            if (box.isEmpty) return null
+            if (box.area <= MEDIAN_BUDGET) {
+                val mask =
+                    rasterizer.rasterize(shape.translated(Point(-box.left / scale, -box.top / scale)), scale, box.width, box.height)
+                        ?: return null
+                return MedianAccumulator().apply { add(source.read(box, halvings), mask) }.median()
+            }
+            halvings++
+        }
+    }
+
     companion object {
+        private const val MEDIAN_BUDGET = 100_000L
+
+        /** About a phone screen's width by 370 pixels. A read half that takes half the time. */
+        internal const val CHANGE_BUDGET: Long = 400_000
+
         /**
          * 16 MB of ARGB. A read holds the decoded bitmap, its pixels, the turned copy and the blur buffers at once, so
          * four or five times this.
@@ -239,6 +339,44 @@ class RedactionRenderer(
 }
 
 private fun Paint.opacityIn(mode: RenderMode): Float = if (mode == RenderMode.Preview) previewOpacity.coerceIn(0f, 1f) else 1f
+
+/**
+ * Copies the pixels [mask] covers, and those next to them, into [target], whose corner is at ([left], [top]) here. The
+ * extra pixel keeps the shown preview from showing through where a stretched [target] fades into its transparent part.
+ */
+private fun Pixels.copyUnder(
+    mask: Mask,
+    target: Pixels,
+    left: Int,
+    top: Int,
+) {
+    fun covers(
+        x: Int,
+        y: Int,
+    ) = x in mask.left until mask.left + mask.width && y in mask.top until mask.top + mask.height && mask.at(x, y) > 0
+
+    fun copy(
+        x: Int,
+        y: Int,
+    ) {
+        if (x - left in 0 until target.width && y - top in 0 until target.height) {
+            target.argb[(y - top) * target.width + x - left] = this[x, y]
+        }
+    }
+    for (y in mask.top until mask.top + mask.height) {
+        for (x in mask.left until mask.left + mask.width) {
+            if (mask.at(x, y) == 0) continue
+            if (covers(x - 1, y) && covers(x + 1, y) && covers(x, y - 1) && covers(x, y + 1)) {
+                copy(x, y)
+            } else {
+                for (dy in -1..1) for (dx in -1..1) copy(x + dx, y + dy)
+            }
+        }
+    }
+}
+
+/** The sigma a blur step takes, in image pixels: its strongest member's. */
+internal fun List<Paint>.blurSigma(): Float = maxOf { RedactionStrength.blurSigma(it.shape, it.style.strengthOrZero()) }
 
 private fun RedactionStyle.strengthOrZero(): Float =
     when (this) {
