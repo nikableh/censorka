@@ -2,6 +2,7 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.CropGrab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

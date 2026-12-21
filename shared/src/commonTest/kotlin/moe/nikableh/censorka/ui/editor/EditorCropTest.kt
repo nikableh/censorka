@@ -27,6 +27,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
@@ -149,7 +150,8 @@ class EditorCropTest {
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onCropClicked()
-            editor.viewModel.onCropRectChanged(Rect(100f, 100f, 900f, 1100f))
+            editor.viewModel.onCropDragged(CropGrab.TopLeft, Point(100f, 100f))
+            editor.viewModel.onCropDragged(CropGrab.BottomRight, Point(-180f, -340f))
             editor.viewModel.onCropTurnRightClicked()
             editor.viewModel.onCropApplyClicked()
             advanceUntilIdle()
@@ -254,6 +256,39 @@ class EditorCropTest {
             val rect = editor.crop().rect
             assertTrue(rect.width < 1080f && rect.height < 1440f)
             assertEquals(rect, editor.crop().transform.crop)
+        }
+
+    @Test
+    fun draggingAStraightenedCropKeepsTheOtherSidesAndApplies() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropTurnRightClicked()
+            editor.viewModel.onCropStraightenChanged(10f)
+            editor.viewModel.onCropDragged(CropGrab.Left, Point(200f, 0f))
+            advanceUntilIdle()
+            val start = editor.crop().rect
+
+            editor.viewModel.onCropDragged(CropGrab.Right, Point(500f, 0f))
+            advanceUntilIdle()
+            val widened = editor.crop().rect
+            assertEquals(Rect(start.left, start.top, widened.right, start.bottom), widened)
+
+            editor.viewModel.onCropDragged(CropGrab.Move, Point(-500f, 0f))
+            advanceUntilIdle()
+            val moved = editor.crop().rect
+            assertTrue(moved.left < widened.left)
+            assertClose(widened.width, moved.width, 0.01f)
+            assertClose(widened.height, moved.height, 0.01f)
+
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+            assertEquals(
+                moved,
+                editor
+                    .ready()
+                    .document.transform.crop,
+            )
         }
 
     @Test

@@ -386,7 +386,7 @@ internal fun editorActions(
                 onFlipVerticalClick = viewModel::onCropFlipVerticalClicked,
                 onStraightenChange = viewModel::onCropStraightenChanged,
                 onAspectSelect = viewModel::onCropAspectSelected,
-                onRectChange = viewModel::onCropRectChanged,
+                onDrag = viewModel::onCropDragged,
                 onResetClick = viewModel::onCropResetClicked,
                 onApplyClick = viewModel::onCropApplyClicked,
                 onCancel = viewModel::onCropCancelled,
