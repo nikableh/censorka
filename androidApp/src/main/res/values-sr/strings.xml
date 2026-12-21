@@ -112,6 +112,7 @@
     <string name="history_delete">Брисање: %1$s</string>
     <string name="history_layer_removed">Слој је уклоњен</string>
     <string name="history_duplicate">Дупликат: %1$s</string>
+    <string name="history_merge_down">Спајање надоле: %1$s</string>
     <string name="history_rename">Преименовање: %1$s</string>
     <string name="history_default_name">Подразумевано име</string>
     <string name="history_hide">Сакриј: %1$s</string>
@@ -148,7 +149,7 @@
     <string name="reason_layer_is_not_a_stroke">Четкица не црта по облицима</string>
     <string name="reason_only_strokes_erase">Бришу се само потези четкице</string>
     <string name="reason_stroke_has_no_direction">Потез нема смер</string>
-    <string name="reason_no_layers_checked">Прво означите слој</string>
+    <string name="reason_no_layers_to_delete">Нема слојева за брисање</string>
     <string name="reason_layer_locked">Слој је закључан</string>
     <string name="reason_layer_hidden">Слој је сакривен</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
@@ -242,6 +243,9 @@
     <string name="layer_hidden">Сакривен</string>
     <string name="editor_new_layer">Нови слој</string>
     <string name="reason_layer_still_empty">Овај слој је још празан</string>
+    <string name="reason_no_layer_below">Испод нема слоја</string>
+    <string name="reason_layer_below_hidden">Слој испод је сакривен</string>
+    <string name="reason_layer_below_locked">Слој испод је закључан</string>
     <string name="layer_empty">Празан</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d потез</item>
@@ -262,6 +266,7 @@
     <string name="layers_bottom">Доњи слој</string>
     <string name="layers_always_locked">Увек закључано</string>
     <string name="layers_delete">Обриши</string>
+    <string name="layers_merge_down">Спој надоле</string>
     <string name="layer_locate">Пронађи</string>
     <string name="layer_select">Изабери</string>
     <string name="layer_rename">Преименуј</string>

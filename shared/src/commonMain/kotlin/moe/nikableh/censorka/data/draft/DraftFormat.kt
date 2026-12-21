@@ -176,6 +176,14 @@ internal sealed interface LabelDto {
         @SerialName("copy") val copy: LayerRefDto,
     ) : LabelDto
 
+    /** Added in version 19. */
+    @Serializable
+    @SerialName("mergeDown")
+    data class MergeDown(
+        @SerialName("upper") val upper: LayerRefDto,
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
     @Serializable
     @SerialName("rename")
     data class Rename(

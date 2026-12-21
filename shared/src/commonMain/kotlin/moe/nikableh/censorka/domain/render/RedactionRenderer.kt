@@ -211,7 +211,7 @@ class RedactionRenderer(
                 // layer still matches what is around it
                 is RedactionStyle.SmartFill -> {
                     val mask = maskOf(layer.shape) ?: continue
-                    smartFill.colourOf(layer.painted)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
+                    smartFill.colourOf(layer.sample)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
                 }
 
                 is RedactionStyle.Blur -> {
@@ -317,7 +317,7 @@ class RedactionRenderer(
         imageSize: ImageSize,
         smartFill: SmartFillColours,
     ): SmartFillColours {
-        val sampled = before.flatten().filter { it.style is RedactionStyle.SmartFill }.mapTo(HashSet()) { it.painted }
+        val sampled = before.flatten().filter { it.style is RedactionStyle.SmartFill }.mapTo(HashSet()) { it.sample }
         return SmartFillColours { if (it in sampled) smartFill.colourOf(it) else medianIn(source, it, imageSize) }
     }
 
@@ -662,9 +662,9 @@ private fun Int.without(
 /** The blur sigma or pixelate block of the paint's style, in image pixels, and 0 for one that has neither. */
 internal val Paint.effect: Float
     get() =
-        when (style) {
-            is RedactionStyle.Blur -> RedactionStrength.blurSigma(shape, style.strength)
-            is RedactionStyle.Pixelate -> RedactionStrength.pixelateBlock(shape, style.strength)
+        sharedEffect ?: when (style) {
+            is RedactionStyle.Blur -> RedactionStrength.blurSigma(painted, style.strength)
+            is RedactionStyle.Pixelate -> RedactionStrength.pixelateBlock(painted, style.strength)
             else -> 0f
         }
 

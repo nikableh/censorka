@@ -3,8 +3,10 @@ package moe.nikableh.censorka.domain.render
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.asShape
 import moe.nikableh.censorka.domain.document.partsBy
 import moe.nikableh.censorka.domain.document.styleRuns
 import moe.nikableh.censorka.domain.document.withoutErases
@@ -94,20 +96,50 @@ internal data class Paint(
     val shape: LayerShape,
     val style: RedactionStyle,
     val previewOpacity: Float,
+    /** The blur sigma or pixelate block, in image pixels, that merged parts share. Null takes the one of its own size. */
+    val sharedEffect: Float? = null,
+    /** What merged smart fills take their one colour from. Null takes it from [painted]. */
+    val sharedSample: LayerShape? = null,
 ) {
     /**
      * [shape] with what its erases took off it. An erase only uncovers, so strength, groups, samples and medians come
      * from this one, and what is left of a layer looks as it did before.
      */
     val painted: LayerShape = shape.withoutErases()
+
+    /** The shape a smart fill takes its colour from. */
+    val sample: LayerShape get() = sharedSample ?: painted
 }
 
-/** One paint per part of [styleRuns], and an effect run one per width. */
-internal fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
+/**
+ * One paint per part of [styleRuns], and an effect run one per width. The merged parts of a layer give the paints they
+ * gave before the merge, so the picture stays, with one strength and one smart fill colour for them all.
+ */
+internal fun Layer.paints(): List<Paint> {
+    val sections =
+        shape.sections.map { part ->
+            part.styleRuns().flatMap { (style, run) -> Paint(id, run, style, previewOpacity).byWidth() }
+        }
+    val merged = (shape as? LayerShape.Stroke)?.merged?.size ?: 0
+    return sections.take(merged).flatten().alike() + sections.drop(merged).flatten()
+}
+
+/** These with the largest effect of each kind among them, and one sample for every smart fill. */
+private fun List<Paint>.alike(): List<Paint> {
+    val effects = filter { it.isEffect }.groupBy { it.style.kind }.mapValues { (_, paints) -> paints.maxOf { it.effect } }
+    val filled = filter { it.style is RedactionStyle.SmartFill }.map { MergedPart(it.painted) }
+    return map { paint ->
+        when {
+            paint.isEffect -> paint.copy(sharedEffect = effects[paint.style.kind])
+            paint.style is RedactionStyle.SmartFill -> paint.copy(sharedSample = filled.asShape())
+            else -> paint
+        }
+    }
+}
 
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
-    if (stroke == null || !style.isEffect) return listOf(this)
+    if (stroke == null || stroke.merged.isNotEmpty() || !style.isEffect) return listOf(this)
     val parts = stroke.partsBy { it.width }
     return if (parts.size < 2) listOf(this) else parts.map { copy(shape = it) }
 }

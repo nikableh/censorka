@@ -34,7 +34,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | onSurface | #1B1B20 | #E5E1E8 | onSurface | S.on | Main text and icons |  |
 | onSurfaceVariant | #47454F | #C8C5D0 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
 | onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps | Own role: still readable, unlike disabled |
-| onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layer selected) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
+| onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layers) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #77767F | #928F99 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
 | outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers and the shade at a scrolled toolbar's ends, ruler menu dividers, light theme hairline |  |
 | primary | #6E6BD3 | #C3C0FF | primary | S.pri | Export, selected tool, filled buttons, selected segment, slider, text buttons, section headers, crop angle, straighten marker |  |

@@ -376,7 +376,8 @@ internal fun editorActions(
                 onCheck = viewModel::onLayerChecked,
                 onSelect = viewModel::onLayerSelected,
                 onReorder = viewModel::onLayerReordered,
-                onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
+                onPanelDeleteClick = viewModel::onPanelDeleteClicked,
+                onMergeDownClick = viewModel::onMergeDownClicked,
             ),
         crop =
             CropActions(

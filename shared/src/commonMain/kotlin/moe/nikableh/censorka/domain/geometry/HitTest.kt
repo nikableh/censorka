@@ -4,6 +4,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
@@ -32,8 +33,9 @@ fun LayerShape.isHit(
     when (this) {
         is LayerShape.Stroke -> {
             when {
+                merged.isNotEmpty() -> sections.any { it.isHit(point, slop) }
                 !hasErases -> paths.any { it.covers(point, slop, ruler) }
-                slop > 0f -> isLeftNear(point, slop)
+                slop > 0f -> sections.single().remains.isAnyNear(point, slop)
                 else -> paths.fold(false) { covered, path -> if (path.covers(point, slop, ruler)) !path.erases else covered }
             }
         }
@@ -44,6 +46,16 @@ fun LayerShape.isHit(
                 if (part.primitive.contains(point, margin)) part.op == CombineOp.Add else inside
             }
         }
+    }
+
+private fun MergedPart.isHit(
+    point: Point,
+    slop: Float,
+): Boolean =
+    when {
+        erases.isEmpty() -> shape.isHit(point, slop)
+        slop > 0f -> remains.isAnyNear(point, slop)
+        else -> shape.isHit(point, slop) && erases.none { it.covers(point, slop, ruler = false) }
     }
 
 private fun StrokePath.covers(

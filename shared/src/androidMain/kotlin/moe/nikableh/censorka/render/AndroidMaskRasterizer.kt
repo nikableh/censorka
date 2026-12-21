@@ -14,6 +14,7 @@ import androidx.core.graphics.withRotation
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.render.Mask
@@ -74,17 +75,27 @@ fun drawCoverage(
     canvas: Canvas,
     shape: LayerShape,
     pixel: Float,
-) = when (shape) {
-    is LayerShape.Stroke -> drawStroke(canvas, shape, pixel)
-    is LayerShape.Region -> drawRegion(canvas, shape)
+) {
+    val sections = shape.sections
+    for (part in sections) {
+        // An erase takes away all it finds on its canvas, so each of several parts has one of its own
+        val saved = if (sections.size > 1) canvas.saveLayer(null, addUp) else canvas.save()
+        when (val plain = part.shape) {
+            is LayerShape.Stroke -> drawPaths(canvas, plain.paths, plain.ruler, pixel)
+            is LayerShape.Region -> drawRegion(canvas, plain)
+        }
+        if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases, ruler = false, pixel)
+        canvas.restoreToCount(saved)
+    }
 }
 
-private fun drawStroke(
+private fun drawPaths(
     canvas: Canvas,
-    stroke: LayerShape.Stroke,
+    paths: List<StrokePath>,
+    ruler: Boolean,
     pixel: Float,
 ) {
-    for (geometry in stroke.geometry()) {
+    for (geometry in paths.geometry(ruler)) {
         if (geometry.erases) subtract(canvas, geometry, pixel) else draw(canvas, geometry, Paint(Paint.ANTI_ALIAS_FLAG))
     }
 }
@@ -189,4 +200,7 @@ private fun outline(points: List<Point>): Path =
 
 private val eraseMode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
 private val addMode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+
+// The coverage of parts that meet adds up, as that of two layers does, so no line shows between them
+private val addUp = Paint().apply { xfermode = addMode }
 private val invert = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.XOR) }

@@ -114,6 +114,7 @@
     <string name="history_delete">Видалення: %1$s</string>
     <string name="history_layer_removed">Шар видалено</string>
     <string name="history_duplicate">Дублікат: %1$s</string>
+    <string name="history_merge_down">Злиття вниз: %1$s</string>
     <string name="history_rename">Перейменування: %1$s</string>
     <string name="history_default_name">Типова назва</string>
     <string name="history_hide">Приховати: %1$s</string>
@@ -150,7 +151,7 @@
     <string name="reason_layer_is_not_a_stroke">Пензель не малює на фігурах</string>
     <string name="reason_only_strokes_erase">Стирати можна лише штрихи пензля</string>
     <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
-    <string name="reason_no_layers_checked">Спершу позначте шар</string>
+    <string name="reason_no_layers_to_delete">Немає шарів для видалення</string>
     <string name="reason_layer_locked">Шар закріплено</string>
     <string name="reason_layer_hidden">Шар сховано</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
@@ -247,6 +248,9 @@
     <string name="layer_hidden">Сховано</string>
     <string name="editor_new_layer">Новий шар</string>
     <string name="reason_layer_still_empty">Цей шар ще порожній</string>
+    <string name="reason_no_layer_below">Нижче немає шару</string>
+    <string name="reason_layer_below_hidden">Шар нижче сховано</string>
+    <string name="reason_layer_below_locked">Шар нижче закріплено</string>
     <string name="layer_empty">Порожній</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>
@@ -268,6 +272,7 @@
     <string name="layers_bottom">Нижній шар</string>
     <string name="layers_always_locked">Завжди закріплено</string>
     <string name="layers_delete">Видалити</string>
+    <string name="layers_merge_down">Злити вниз</string>
     <string name="layer_locate">Знайти</string>
     <string name="layer_select">Вибрати</string>
     <string name="layer_rename">Перейменувати</string>

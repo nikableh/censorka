@@ -44,7 +44,7 @@ fun LayerShape.warpTo(other: LayerShape): Affine {
 private fun LayerShape.marks(): List<Point> =
     when (this) {
         is LayerShape.Stroke -> {
-            painted.flatMap { it.marks() }
+            merged.flatMap { it.shape.marks() } + painted.flatMap { it.marks() }
         }
 
         is LayerShape.Region -> {

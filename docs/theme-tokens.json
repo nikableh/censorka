@@ -89,7 +89,7 @@
       "dark": "#717078",
       "compose": "ext.onSurfaceDisabled",
       "gen": "S.disabled",
-      "use": "Disabled icons and labels (redo with nothing to redo, Delete with no layer selected)",
+      "use": "Disabled icons and labels (redo with nothing to redo, Delete with no layers)",
       "override": "Solid colour instead of onSurface at 38% so it does not tint over the photo"
     },
     "outline": {

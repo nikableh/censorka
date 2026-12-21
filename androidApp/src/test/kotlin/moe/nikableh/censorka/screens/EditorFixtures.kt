@@ -28,6 +28,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.eraseRefusal
+import moe.nikableh.censorka.domain.document.mergeRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -172,6 +173,25 @@ object EditorFixtures {
         val erase = stroke(listOf(84f to 100f, 88f to 178f), width = 30f, round = true).paths.single().copy(style = null)
         val document = paintedHistory.document
         paintedHistory.record(HistoryLabel.Erase(document.layer(paintedLayer)!!.ref), document.addPath(paintedLayer, erase))
+    }
+
+    /** A blurred stroke that runs into a blurred area, which is the top layer. */
+    val touchingHistory: History by lazy {
+        val style = RedactionStyle.Blur(0.7f)
+        val line = stroke(listOf(22f to 88f, 60f to 91f, 100f to 88f, 160f to 90f), width = 16f, round = true)
+        val (drawn, layer) = Document(imageSize).addLayer(line.withStyle(style))
+        val (document, area) = drawn.addLayer(region(100f, 60f, 100f, 90f).withStyle(style))
+        History
+            .start(Document(imageSize))
+            .record(HistoryLabel.AddStroke(layer.ref), drawn)
+            .record(HistoryLabel.AddRegion(area.ref, (area.shape as LayerShape.Region).firstShape), document)
+    }
+
+    /** [touchingHistory] with the area merged into the stroke. */
+    val mergedHistory: History by lazy {
+        val area = touchingHistory.document.layers.last()
+        val (document, layer) = touchingHistory.document.mergeDown(area.id)!!
+        touchingHistory.record(HistoryLabel.MergeDown(area.ref, layer.ref), document)
     }
 
     /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
@@ -374,7 +394,8 @@ object EditorFixtures {
                 LayerRow(layer, delete = edit, current = layer.id == currentLayer)
             },
         checked = checked,
-        deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
+        delete = if (document.layers.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersToDelete) else Availability.Available,
+        merge = document.mergeRefusal(current(currentLayer))?.let { Availability.Unavailable(it) } ?: Availability.Available,
         pending = if (currentLayer == null) PendingRow(pendingRef(document), 0) else null,
     )
 

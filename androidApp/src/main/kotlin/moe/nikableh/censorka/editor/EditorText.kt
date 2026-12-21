@@ -81,10 +81,7 @@ fun SelectionShape.text(square: Boolean = false): String =
 fun Layer.detail(): String =
     when (val shape = shape) {
         is LayerShape.Stroke -> {
-            listOf(
-                shape.styles.singleOrNull()?.text() ?: shape.kindsText(),
-                stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
-            )
+            listOfNotNull(shape.styles.singleOrNull()?.text() ?: shape.kindsText(), shape.widthText())
         }
 
         is LayerShape.Region -> {
@@ -110,11 +107,8 @@ fun Layer.rowDetail(): String =
         else -> {
             when (val shape = shape) {
                 is LayerShape.Stroke -> {
-                    val count = shape.painted.size
-                    listOf(
-                        pluralStringResource(R.plurals.layer_strokes, count, count),
-                        stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
-                    ).joinToString(", ")
+                    val count = shape.strokeCount
+                    listOfNotNull(pluralStringResource(R.plurals.layer_strokes, count, count), shape.widthText()).joinToString(", ")
                 }
 
                 is LayerShape.Region -> {
@@ -123,6 +117,10 @@ fun Layer.rowDetail(): String =
             }
         }
     }
+
+/** The widest stroke's width, or null when the layer holds a merged area, which has none. */
+@Composable
+private fun LayerShape.Stroke.widthText(): String? = if (holdsArea) null else stringResource(R.string.editor_pixels, widest.roundToInt())
 
 /** Each style kind the strokes use once, in the order they were first drawn. */
 @Composable
@@ -138,7 +136,7 @@ private fun LayerShape.Stroke.kindsText(): String =
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
         is LayerShape.Stroke -> {
-            listOf(shape.kindsText(), stringResource(R.string.editor_pixels, shape.widest.roundToInt()))
+            listOfNotNull(shape.kindsText(), shape.widthText())
         }
 
         is LayerShape.Region -> {
@@ -225,6 +223,10 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(stringResource(R.string.history_duplicate, label.source.displayName()), layerDetail)
         }
 
+        is HistoryLabel.MergeDown -> {
+            HistoryRowText(stringResource(R.string.history_merge_down, label.upper.displayName()), layerDetail)
+        }
+
         is HistoryLabel.Rename -> {
             HistoryRowText(
                 stringResource(R.string.history_rename, label.layer.displayName()),
@@ -308,6 +310,10 @@ fun HistoryLabel.icon(): Int =
 
         is HistoryLabel.DeleteLayers -> {
             R.drawable.ic_delete
+        }
+
+        is HistoryLabel.MergeDown -> {
+            R.drawable.ic_merge_down
         }
 
         is HistoryLabel.PreviewOpacity -> {

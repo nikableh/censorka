@@ -4,6 +4,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.sweep
 import moe.nikableh.censorka.domain.geometry.sweepsSquare
 
@@ -33,9 +34,12 @@ sealed interface StrokeGeometry {
  * One piece for each run of paths that draw alike, in order. Paths of one piece share a contour set, so a piece paints
  * each path once and overlaps stay one coat. A layer whose paths share width and caps is one piece.
  */
-fun LayerShape.Stroke.geometry(): List<StrokeGeometry> {
+fun LayerShape.Stroke.geometry(): List<StrokeGeometry> = paths.geometry(ruler)
+
+/** The pieces of these paths, which a [ruler] drew or a finger. */
+internal fun List<StrokePath>.geometry(ruler: Boolean): List<StrokeGeometry> {
     val pieces = mutableListOf<StrokeGeometry>()
-    var run = mutableListOf(paths.first())
+    var run = mutableListOf(first())
 
     fun close() {
         val first = run.first()
@@ -58,7 +62,7 @@ fun LayerShape.Stroke.geometry(): List<StrokeGeometry> {
         }
         pieces += StrokeGeometry.Line(path, first.erases, first.width, if (first.caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
     }
-    for (next in paths.drop(1)) {
+    for (next in drop(1)) {
         val last = run.first()
         val alike =
             next.erases == last.erases && next.caps == last.caps && next.sweepsSquare(ruler) == last.sweepsSquare(ruler) &&

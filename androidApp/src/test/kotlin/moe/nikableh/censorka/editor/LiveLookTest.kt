@@ -147,6 +147,26 @@ class LiveLookTest {
         }
     }
 
+    @Test
+    fun aMergedLayerLooksAsItWillOnLift() {
+        for (style in listOf(blur, pixelate)) {
+            val drawn = empty.addLayer(box(300f, 420f, 300f, 200f, style)).first
+            val (two, upper) = drawn.addLayer(line(440f, style))
+            val (document, layer) = two.mergeDown(upper.id)!!
+            strokeKeepsItsLook(document, null, CurrentLayer.Existing(layer.id))
+            val higher = document.updateLayer(layer.id) { it.copy(shape = it.shape.translated(Point(0f, -170f))) }
+            strokeKeepsItsLook(higher, style, CurrentLayer.Existing(layer.id))
+
+            val moved = layer.shape.translated(Point(40f, 60f))
+            start(document, style, EditorTool.Pointer, CurrentLayer.Existing(layer.id), layer.id)
+            editState.layer = LiveLayer(layer.id, moved)
+            val live = capture()
+            editState.layer = null
+            finish(document.updateLayer(layer.id) { it.copy(shape = moved) }, EditorTool.Pointer, layer.id)
+            assertAlike(live, capture())
+        }
+    }
+
     /** Draws the same stroke, or erase for a null [style], into [document] with the finger down and as the recorded document, and compares the two. */
     private fun strokeKeepsItsLook(
         document: Document,

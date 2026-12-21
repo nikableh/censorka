@@ -190,7 +190,8 @@ data class LayerActions(
     val onSelect: (LayerId) -> Unit = {},
     /** [index] counts from the bottom layer. */
     val onReorder: (LayerId, index: Int) -> Unit = { _, _ -> },
-    val onCheckedDeleteClick: () -> Unit = {},
+    val onPanelDeleteClick: () -> Unit = {},
+    val onMergeDownClick: () -> Unit = {},
 )
 
 /** The options row and adjust panel callbacks for the layer [id]. */

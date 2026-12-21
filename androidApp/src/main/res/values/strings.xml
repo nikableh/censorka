@@ -126,6 +126,7 @@
     <string name="history_delete">Delete %1$s</string>
     <string name="history_layer_removed">Layer removed</string>
     <string name="history_duplicate">Duplicate %1$s</string>
+    <string name="history_merge_down">Merge down: %1$s</string>
     <string name="history_rename">Rename %1$s</string>
     <string name="history_default_name">Default name</string>
     <string name="history_hide">Hide %1$s</string>
@@ -162,7 +163,7 @@
     <string name="reason_layer_is_not_a_stroke">Brush can\'t draw on shapes</string>
     <string name="reason_only_strokes_erase">Only brush strokes can be erased</string>
     <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
-    <string name="reason_no_layers_checked">Check a layer first</string>
+    <string name="reason_no_layers_to_delete">No layers to delete</string>
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
@@ -259,6 +260,9 @@
     <string name="layer_hidden">Hidden</string>
     <string name="editor_new_layer">New layer</string>
     <string name="reason_layer_still_empty">This layer is still empty</string>
+    <string name="reason_no_layer_below">There is no layer below</string>
+    <string name="reason_layer_below_hidden">The layer below is hidden</string>
+    <string name="reason_layer_below_locked">The layer below is locked</string>
     <string name="layer_empty">Empty</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d stroke</item>
@@ -278,6 +282,7 @@
     <string name="layers_bottom">Bottom layer</string>
     <string name="layers_always_locked">Always locked</string>
     <string name="layers_delete">Delete</string>
+    <string name="layers_merge_down">Merge down</string>
     <string name="layer_locate">Locate</string>
     <string name="layer_select">Select</string>
     <string name="layer_rename">Rename</string>
