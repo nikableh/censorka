@@ -68,6 +68,7 @@ private fun HistoryLabel.namedLayer(): LayerRef? =
     when (this) {
         is HistoryLabel.AddStroke -> layer
         is HistoryLabel.AddToStroke -> layer
+        is HistoryLabel.Erase -> layer
         is HistoryLabel.AddRegion -> layer
         is HistoryLabel.Duplicate -> copy
         is HistoryLabel.Rename -> layer

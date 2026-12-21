@@ -11,14 +11,19 @@ import moe.nikableh.censorka.domain.geometry.sweepsSquare
 sealed interface StrokeGeometry {
     val path: Path
 
+    /** Takes away what the pieces before it drew. */
+    val erases: Boolean
+
     /** Fill [path] with the default nonzero rule. */
     class Fill(
         override val path: Path,
+        override val erases: Boolean,
     ) : StrokeGeometry
 
     /** Stroke the centre line [path] at [width] with [cap] and round joins. */
     class Line(
         override val path: Path,
+        override val erases: Boolean,
         val width: Float,
         val cap: Paint.Cap,
     ) : StrokeGeometry
@@ -41,7 +46,7 @@ fun LayerShape.Stroke.geometry(): List<StrokeGeometry> {
                 for (i in 2 until polygon.size step 2) path.lineTo(polygon[i], polygon[i + 1])
                 path.close()
             }
-            pieces += StrokeGeometry.Fill(path)
+            pieces += StrokeGeometry.Fill(path, first.erases)
             return
         }
         for (stroke in run) {
@@ -51,12 +56,12 @@ fun LayerShape.Stroke.geometry(): List<StrokeGeometry> {
             if (points.size == 1) path.lineTo(points[0].x, points[0].y)
             for (i in 1 until points.size) path.lineTo(points[i].x, points[i].y)
         }
-        pieces += StrokeGeometry.Line(path, first.width, if (first.caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
+        pieces += StrokeGeometry.Line(path, first.erases, first.width, if (first.caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
     }
     for (next in paths.drop(1)) {
         val last = run.first()
         val alike =
-            next.caps == last.caps && next.sweepsSquare(ruler) == last.sweepsSquare(ruler) &&
+            next.erases == last.erases && next.caps == last.caps && next.sweepsSquare(ruler) == last.sweepsSquare(ruler) &&
                 (next.width == last.width || next.sweepsSquare(ruler))
         if (alike) {
             run += next

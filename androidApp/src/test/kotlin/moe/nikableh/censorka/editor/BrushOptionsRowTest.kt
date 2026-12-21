@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The brush's options row names no layer. It offers New layer only beside the reason the current layer takes no brush
- * strokes. A ruler stroke makes a layer of its own, so with the ruler on nothing is refused.
+ * strokes. The eraser gives its reason alone. A ruler stroke makes a layer of its own, so with the ruler on nothing is refused.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -95,6 +95,24 @@ class BrushOptionsRowTest {
     }
 
     @Test
+    fun theEraserShowsWhyWithoutNewLayer() {
+        show(shapes, shapes.layers.last().id, rulerOn = true, erasing = true)
+        assertRow(R.string.reason_only_strokes_erase, rulerOn = true, newLayerShows = false)
+    }
+
+    @Test
+    fun theEraserOnANewEmptyLayerShowsWhy() {
+        show(painted, current = null, erasing = true)
+        assertRow(R.string.reason_nothing_to_erase, rulerOn = false, newLayerShows = false)
+    }
+
+    @Test
+    fun theEraserOnAStrokeLayerShowsTheLoupeAlone() {
+        show(painted, EditorFixtures.paintedLayer, erasing = true)
+        assertRow(reason = null, rulerOn = false)
+    }
+
+    @Test
     @Config(qualifiers = "+ru")
     fun inRussianEveryControlOfARefusalIsInReach() {
         show(shapes, shapes.layers.last().id)
@@ -107,8 +125,10 @@ class BrushOptionsRowTest {
         document: Document,
         current: LayerId?,
         rulerOn: Boolean = false,
+        erasing: Boolean = false,
     ) {
-        val state = EditorFixtures.ready(History.start(document), ruler = RulerState(isOn = rulerOn), currentLayer = current)
+        val state =
+            EditorFixtures.ready(History.start(document), ruler = RulerState(isOn = rulerOn), erasing = erasing, currentLayer = current)
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
@@ -126,13 +146,14 @@ class BrushOptionsRowTest {
     private fun assertRow(
         reason: Int?,
         rulerOn: Boolean,
+        newLayerShows: Boolean = reason != null,
     ) {
-        for (id in listOf(R.string.reason_layer_is_not_a_stroke, R.string.reason_layer_hidden, R.string.reason_layer_locked)) {
+        for (id in REASONS) {
             val note = compose.onNodeWithText(text(id))
             if (id == reason) note.assertIsDisplayed() else note.assertDoesNotExist()
         }
         val newLayer = compose.onNodeWithText(text(R.string.editor_new_layer))
-        if (reason == null) {
+        if (!newLayerShows) {
             newLayer.assertDoesNotExist()
         } else {
             newLayer.performScrollTo().performClick()
@@ -145,4 +166,15 @@ class BrushOptionsRowTest {
     }
 
     private fun text(id: Int): String = context.getString(id)
+
+    private companion object {
+        val REASONS =
+            listOf(
+                R.string.reason_layer_is_not_a_stroke,
+                R.string.reason_layer_hidden,
+                R.string.reason_layer_locked,
+                R.string.reason_only_strokes_erase,
+                R.string.reason_nothing_to_erase,
+            )
+    }
 }

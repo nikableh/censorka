@@ -23,6 +23,8 @@ import kotlin.math.floor
 
 /** Draws layer geometry with android.graphics into an ALPHA_8 bitmap the size of the layer's bounds. */
 class AndroidMaskRasterizer : MaskRasterizer {
+    private val eraseMode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+
     override fun rasterize(
         shape: LayerShape,
         scale: Float,
@@ -72,7 +74,7 @@ class AndroidMaskRasterizer : MaskRasterizer {
         stroke: LayerShape.Stroke,
     ) {
         for (geometry in stroke.geometry()) {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { if (geometry.erases) xfermode = eraseMode }
             when (geometry) {
                 is StrokeGeometry.Fill -> {
                     canvas.drawPath(geometry.path, paint)
@@ -95,7 +97,7 @@ class AndroidMaskRasterizer : MaskRasterizer {
         region: LayerShape.Region,
     ) {
         val add = Paint(Paint.ANTI_ALIAS_FLAG)
-        val subtract = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+        val subtract = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = eraseMode }
         for (part in region.parts) {
             val paint = if (part.op == CombineOp.Add) add else subtract
             when (val primitive = part.primitive) {

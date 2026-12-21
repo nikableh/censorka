@@ -86,6 +86,7 @@
     <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_hand">Ruka</string>
     <string name="editor_tool_brush">Četkica</string>
+    <string name="editor_tool_eraser">Gumica</string>
     <string name="editor_tool_select">Izbor</string>
     <string name="editor_tool_pointer">Uređivanje slojeva</string>
     <string name="editor_ruler">Lenjir</string>
@@ -146,6 +147,8 @@
     <string name="reason_layer_has_no_area">Sloj nema površinu</string>
     <string name="reason_layer_out_of_range">Sloj bi izašao iz dozvoljenog opsega</string>
     <string name="reason_layer_is_not_a_stroke">Četkica ne crta po oblicima</string>
+    <string name="reason_only_strokes_erase">Brišu se samo potezi četkice</string>
+    <string name="reason_nothing_to_erase">Na ovom sloju nema šta da se obriše</string>
     <string name="reason_stroke_has_no_direction">Potez nema smer</string>
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
@@ -244,6 +247,7 @@
         <item quantity="other">%1$d poteza</item>
     </plurals>
     <string name="history_add_to_stroke">Dodavanje u %1$s</string>
+    <string name="history_erase">Brisanje: %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% u uređivaču</string>
     <string name="layers_title">Slojevi</string>
     <string name="layers_row_hide">Sakrij: %1$s</string>

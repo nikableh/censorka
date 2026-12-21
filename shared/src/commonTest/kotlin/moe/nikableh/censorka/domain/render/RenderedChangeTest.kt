@@ -96,6 +96,22 @@ class RenderedChangeTest {
         }
 
     @Test
+    fun anEraseShowsAsThePreviewWill() =
+        runTest {
+            for (style in styles) {
+                val wide = StrokePath(listOf(Point(40f, 90f), Point(200f, 100f)), 50f, EndCaps.Flat, style)
+                val from = empty.plus(line(200f, blur)).plus(line(60f, style)).addPath(LayerId(2), wide)
+                val erased = from.addPath(LayerId(2), erase)
+                val shown = assertSame("erase $style", from, erased)
+                assertEquals(noise[130, 90], shown[130, 90])
+                assertSame("undo $style", erased, from)
+                assertSame("cover again $style", erased, erased.addPath(LayerId(2), wide))
+                val above = from.plus(box(100f, 20f, 150f, 230f, pixelate))
+                assertSame("under a layer $style", above, above.addPath(LayerId(2), erase))
+            }
+        }
+
+    @Test
     fun hiddenLayersAndEqualDocumentsChangeNothing() =
         runTest {
             val one = empty.plus(line(60f, blur))
@@ -252,6 +268,7 @@ class RenderedChangeTest {
 
     private companion object {
         const val OPAQUE = -0x1000000
+        val erase = StrokePath(listOf(Point(130f, 20f), Point(130f, 150f)), 30f, EndCaps.Round, style = null)
         val blur = RedactionStyle.Blur(0.3f)
         val pixelate = RedactionStyle.Pixelate(0.3f)
         val styles = listOf(blur, pixelate, RedactionStyle.Solid(0x203040), RedactionStyle.SmartFill)

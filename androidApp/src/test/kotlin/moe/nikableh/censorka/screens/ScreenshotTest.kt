@@ -482,6 +482,33 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorEraser() =
+        shoot("editor_eraser", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.erasedHistory, erasing = true, currentLayer = EditorFixtures.paintedLayer))
+        })
+
+    @Test
+    fun editorEraserOnAShapeLayer() =
+        shoot("editor_eraser_shape_layer", {
+            val history = EditorFixtures.fourLayers
+            val top = history.document.layers.last()
+            EditorContent(EditorFixtures.ready(history, erasing = true, currentLayer = top.id))
+        })
+
+    @Test
+    fun editorErasedLayers() =
+        shoot("editor_erased_layers", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.erasedHistory,
+                    sheet = EditorSheet.Layers,
+                    erasing = true,
+                    currentLayer = EditorFixtures.paintedLayer,
+                ),
+            )
+        })
+
+    @Test
     fun editorPaintingLayers() =
         shoot("editor_painting_layers", {
             EditorContent(

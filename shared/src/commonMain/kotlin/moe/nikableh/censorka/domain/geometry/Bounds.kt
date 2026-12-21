@@ -4,6 +4,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -16,20 +17,12 @@ fun Layer.bounds(): Rect? = shape.bounds()
 /**
  * Each stroke path reaches half its width out on every side of its points, whatever its caps, except that the corners
  * of a turned flat stamp reach further, so that path's box is the box of its sweep. A region covers its Add parts only,
- * since Subtract parts can only remove area.
+ * since Subtract parts can only remove area, and so can the erases of a stroke layer.
  */
 fun LayerShape.bounds(): Rect? =
     when (this) {
         is LayerShape.Stroke -> {
-            paths
-                .filter { it.points.isNotEmpty() }
-                .map { path ->
-                    if (path.stampDegrees != 0f && path.sweepsSquare(ruler)) {
-                        Rect.of(path.sweep().flatMap { it.corners() })
-                    } else {
-                        Rect.of(path.points).inflate(path.width / 2f)
-                    }
-                }.reduceOrNull(Rect::union)
+            painted.mapNotNull { it.bounds(ruler) }.reduceOrNull(Rect::union)
         }
 
         is LayerShape.Region -> {
@@ -38,6 +31,13 @@ fun LayerShape.bounds(): Rect? =
                 .mapNotNull { it.primitive.bounds() }
                 .reduceOrNull(Rect::union)
         }
+    }
+
+internal fun StrokePath.bounds(ruler: Boolean): Rect? =
+    when {
+        points.isEmpty() -> null
+        stampDegrees != 0f && sweepsSquare(ruler) -> Rect.of(sweep().flatMap { it.corners() })
+        else -> Rect.of(points).inflate(width / 2f)
     }
 
 fun RegionPrimitive.bounds(): Rect? =

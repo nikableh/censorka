@@ -42,6 +42,7 @@ import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
+import moe.nikableh.censorka.domain.document.eraseTarget
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
@@ -225,11 +226,18 @@ class EditorViewModel(
     // Toolbar
 
     /**
-     * A tap on the picked tool does nothing. Another tool keeps the current layer, while the adjust panel and polygon
-     * corners, which only Pointer shows, close.
+     * A tap on the picked Brush switches it to the eraser, and the next one back. On any other picked tool it does nothing.
+     * Another tool keeps the current layer, while the adjust panel and polygon corners, which only Pointer shows, close.
+     * Brush always starts as the brush.
      */
     fun onToolSelected(tool: EditorTool) {
-        controls.update { if (tool == it.tool) it else it.copy(tool = tool, adjustOpen = false, cornerEdit = null) }
+        controls.update {
+            when {
+                tool != it.tool -> it.copy(tool = tool, erasing = false, adjustOpen = false, cornerEdit = null)
+                tool == EditorTool.Brush -> it.copy(erasing = !it.erasing)
+                else -> it
+            }
+        }
     }
 
     fun onRulerToggled() {
@@ -334,7 +342,8 @@ class EditorViewModel(
      * [EditorUiState.Ready.draw] says, records nothing. Neither does a stroke that lies whole off the image as shown, while
      * one that crosses its edge keeps every point, for when a crop is undone. With the ruler on, the stroke is locked to it through
      * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
-     * just above the current layer, which it then is. The app may pass the raw finger points or what [rulerStroke] gave
+     * just above the current layer, which it then is. The eraser goes the same way into the current layer, along the ruler
+     * when it is on, as [eraseTarget] says. The app may pass the raw finger points or what [rulerStroke] gave
      * its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
@@ -350,11 +359,15 @@ class EditorViewModel(
         val tool =
             StrokeTool(
                 brush = controls.value.brush ?: ready.brush,
-                style = controls.value.newLayerStyle ?: ready.newLayerStyle,
+                style = if (controls.value.erasing) null else controls.value.newLayerStyle ?: ready.newLayerStyle,
                 ruler = if (ruler.isOn) StrokeTool.Ruler(ruler.angleDegrees, targets, snapDistance(viewScale)) else null,
             )
         addDrawn({ drawStroke(points, tool, it) }) {
-            if (it.joined) HistoryLabel.AddToStroke(it.layer.ref) else HistoryLabel.AddStroke(it.layer.ref)
+            when {
+                tool.style == null -> HistoryLabel.Erase(it.layer.ref)
+                it.joined -> HistoryLabel.AddToStroke(it.layer.ref)
+                else -> HistoryLabel.AddStroke(it.layer.ref)
+            }
         }
     }
 
@@ -412,7 +425,7 @@ class EditorViewModel(
             addDrawn({ draw(region, it) }) {
                 HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
             }
-        if (added) controls.update { it.copy(tool = EditorTool.Pointer) }
+        if (added) controls.update { it.copy(tool = EditorTool.Pointer, erasing = false) }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -1114,6 +1127,7 @@ class EditorViewModel(
             document = document,
             sourcePath = drafts.sourcePath,
             tool = controls.tool,
+            erasing = controls.erasing,
             newLayerStyle = newLayerStyle,
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
@@ -1177,13 +1191,18 @@ class EditorViewModel(
         brush: Brush,
     ): StyleSheetState? = if (sheet == EditorSheet.Style) StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize)) else null
 
-    /** A bar is a layer of its own, so with the ruler on no current layer refuses it. */
+    /** A bar is a layer of its own, so with the ruler on no current layer refuses it. An erase along the ruler makes none. */
     private fun Controls.draw(
         document: Document,
         current: CurrentLayer,
     ): Availability {
-        val refused = if (ruler.isOn) null else document.paintTarget(current) as? PaintTarget.Refused
-        return refused?.let { unavailable(it.reason) } ?: Availability.Available
+        val target =
+            when {
+                erasing -> document.eraseTarget(current)
+                ruler.isOn -> null
+                else -> document.paintTarget(current)
+            }
+        return (target as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available
     }
 
     private fun Controls.selection(
@@ -1265,6 +1284,8 @@ class EditorViewModel(
     /** Editor state that is not the draft. Settings fill the rest when the state is built. */
     private data class Controls(
         val tool: EditorTool = EditorTool.Brush,
+        /** Brush erases. Only ever set while it is the tool. */
+        val erasing: Boolean = false,
         /** Null follows Settings until the style sheet changes it. */
         val newLayerStyle: RedactionStyle? = null,
         /** Null follows Settings until the brush changes. */

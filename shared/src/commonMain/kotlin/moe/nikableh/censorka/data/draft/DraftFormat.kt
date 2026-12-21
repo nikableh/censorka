@@ -150,6 +150,12 @@ internal sealed interface LabelDto {
     ) : LabelDto
 
     @Serializable
+    @SerialName("erase")
+    data class Erase(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
+    @Serializable
     @SerialName("addRegion")
     data class AddRegion(
         @SerialName("layer") val layer: LayerRefDto,

@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -42,6 +43,7 @@ class ToolbarScrollTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var tool by mutableStateOf(EditorTool.Brush)
+    private var erasing by mutableStateOf(false)
     private var styleName = ""
 
     @Test
@@ -95,6 +97,16 @@ class ToolbarScrollTest {
         compose.runOnIdle { assertEquals(EditorTool.Hand, tool) }
     }
 
+    @Test
+    fun theBrushShowsAsTheEraserAndATapReachesIt() {
+        erasing = true
+        show()
+        compose.onNodeWithContentDescription(text(R.string.editor_tool_brush)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.editor_tool_eraser)).assertIsSelected().performClick()
+        compose.onNodeWithContentDescription(text(R.string.editor_tool_eraser)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.editor_tool_brush)).assertIsSelected()
+    }
+
     private fun scrollsBesideTheStyleButton() {
         show()
         val margin = Layout.screenMargin.value
@@ -116,14 +128,17 @@ class ToolbarScrollTest {
     private fun show(layout: WindowLayout = WindowLayout.Phone) {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
-                val state = EditorFixtures.ready(EditorFixtures.fourLayers, tool = tool)
+                val state = EditorFixtures.ready(EditorFixtures.fourLayers, tool = tool, erasing = erasing)
                 styleName = state.newLayerStyle.text()
                 EditorScreen(
                     state = state,
                     images = remember { EditorFixtures.images(state.document) },
                     comparing = false,
                     viewState = remember { CanvasViewState() },
-                    actions = EditorActions(onToolSelect = { tool = it }),
+                    actions =
+                        EditorActions(onToolSelect = {
+                            if (it == tool) erasing = !erasing else tool = it
+                        }),
                     layout = layout,
                 )
             }

@@ -387,7 +387,8 @@ data class BrushOptionsActions(
 
 /**
  * The options row above the toolbar for the brush, with the Loupe toggle. When the current layer takes no brush strokes,
- * a note says why and New layer stands beside it, since it is the way on. [snapToLayers] is null while the ruler is off,
+ * a note says why and New layer stands beside it, since it is the way on. With the eraser on it is not, since a new layer
+ * has nothing to erase, so the note stands alone. [snapToLayers] is null while the ruler is off,
  * since snapping acts only on ruler strokes. The brush size lives in the Redaction style sheet, which the style button
  * opens.
  */
@@ -397,6 +398,7 @@ fun BrushOptionsRow(
     loupe: Boolean,
     actions: BrushOptionsActions,
     modifier: Modifier = Modifier,
+    erasing: Boolean = false,
     snapToLayers: Boolean? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
@@ -409,7 +411,7 @@ fun BrushOptionsRow(
         val refusal = (draw as? Availability.Unavailable)?.reason?.text()
         if (refusal != null) {
             RefusalNote(refusal)
-            NewLayerChip(actions.onNewLayerClick)
+            if (!erasing) NewLayerChip(actions.onNewLayerClick)
         }
         ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick)
     }
@@ -675,7 +677,7 @@ private fun OptionChip(
 
 /**
  * `components.toolbar` and `components.styleButton`, frame 2. The style button opens frame 3 and Ruler toggles the
- * ruler, frame 5. Hand, Brush, Select and Pointer pick the tool. Crop opens frame 12. [vertical] stands it at the side of
+ * ruler, frame 5. Hand, Brush, Select and Pointer pick the tool, and Brush shows as the eraser while [erasing]. Crop opens frame 12. [vertical] stands it at the side of
  * a wide window. A bar longer than its room scrolls beside the style button, which stays in place, and shades the ends
  * that hide something.
  */
@@ -685,6 +687,7 @@ fun EditorToolbar(
     newLayerStyle: RedactionStyle,
     onStyleClick: () -> Unit,
     modifier: Modifier = Modifier,
+    erasing: Boolean = false,
     rulerOn: Boolean = false,
     onRulerClick: () -> Unit = {},
     onToolSelect: (EditorTool) -> Unit = {},
@@ -711,7 +714,11 @@ fun EditorToolbar(
             ) {
                 listOf(
                     Triple(EditorTool.Hand, R.drawable.ic_hand, R.string.editor_tool_hand),
-                    Triple(EditorTool.Brush, R.drawable.ic_brush, R.string.editor_tool_brush),
+                    if (erasing) {
+                        Triple(EditorTool.Brush, R.drawable.ic_eraser, R.string.editor_tool_eraser)
+                    } else {
+                        Triple(EditorTool.Brush, R.drawable.ic_brush, R.string.editor_tool_brush)
+                    },
                     Triple(EditorTool.Select, R.drawable.ic_select, R.string.editor_tool_select),
                     Triple(EditorTool.Pointer, R.drawable.ic_pointer, R.string.editor_tool_pointer),
                 ).forEach { (option, icon, label) ->

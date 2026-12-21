@@ -1,6 +1,9 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.geometry.hasRemains
+import moe.nikableh.censorka.domain.geometry.isLeftUnder
+import moe.nikableh.censorka.domain.geometry.shownOutline
 import moe.nikableh.censorka.domain.geometry.showsOnImage
 
 /**
@@ -78,6 +81,25 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
         }
     }
 
+/**
+ * Where an erase goes: into the [current] layer, as [paintTarget] has it for a brush stroke. It never starts a layer, and
+ * a layer with nothing left to erase refuses it.
+ */
+fun Document.eraseTarget(current: CurrentLayer): PaintTarget =
+    when (val target = paintTarget(current)) {
+        is PaintTarget.Start -> {
+            PaintTarget.Refused(UnavailableReason.NothingToErase)
+        }
+
+        is PaintTarget.Join -> {
+            if ((target.layer.shape as LayerShape.Stroke).hasRemains) target else PaintTarget.Refused(UnavailableReason.NothingToErase)
+        }
+
+        is PaintTarget.Refused -> {
+            if (target.reason == UnavailableReason.LayerIsNotAStroke) PaintTarget.Refused(UnavailableReason.OnlyStrokesErase) else target
+        }
+    }
+
 /** This document with a shape drawn into it: the [layer] it is in, which it [joined] or started. */
 data class Drawn(
     val document: Document,
@@ -111,6 +133,20 @@ fun Document.draw(
             null
         }
     }
+}
+
+/**
+ * [path], an erase, added to the [current] layer. Null when the layer refuses it as [eraseTarget] says, or when it reaches
+ * nothing the layer still shows on the image.
+ */
+fun Document.erase(
+    path: StrokePath,
+    current: CurrentLayer,
+): Drawn? {
+    val layer = (paintTarget(current) as? PaintTarget.Join)?.layer ?: return null
+    if (!(layer.shape as LayerShape.Stroke).isLeftUnder(path, shownOutline(imageSize, transform))) return null
+    val document = addPath(layer.id, path)
+    return Drawn(document, document.layer(layer.id)!!, joined = true)
 }
 
 /** Adds [path] to the stroke layer [id] as its newest path. Any other layer stays as it is. */

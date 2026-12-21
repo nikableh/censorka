@@ -88,6 +88,7 @@
     <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Пензель</string>
+    <string name="editor_tool_eraser">Гумка</string>
     <string name="editor_tool_select">Виділення</string>
     <string name="editor_tool_pointer">Редагування шарів</string>
     <string name="editor_ruler">Лінійка</string>
@@ -148,6 +149,8 @@
     <string name="reason_layer_has_no_area">Шар не має площі</string>
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
     <string name="reason_layer_is_not_a_stroke">Пензель не малює на фігурах</string>
+    <string name="reason_only_strokes_erase">Стирати можна лише штрихи пензля</string>
+    <string name="reason_nothing_to_erase">На цьому шарі нічого стирати</string>
     <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
     <string name="reason_no_layers_checked">Спершу позначте шар</string>
     <string name="reason_layer_locked">Шар закріплено</string>
@@ -250,6 +253,7 @@
         <item quantity="other">%1$d штриха</item>
     </plurals>
     <string name="history_add_to_stroke">Додавання до %1$s</string>
+    <string name="history_erase">Стирання: %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% у редакторі</string>
     <string name="layers_title">Шари</string>
     <string name="layers_row_hide">Сховати: %1$s</string>

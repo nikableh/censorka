@@ -12,9 +12,14 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
+import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.eraser
+import moe.nikableh.censorka.domain.geometry.isHit
+import moe.nikableh.censorka.domain.geometry.stroke
 import moe.nikableh.censorka.platform.AppDispatchers
 import okio.IOException
 import kotlin.math.abs
@@ -132,6 +137,48 @@ class RedactionRendererTest {
         }
         return total.toDouble() / count
     }
+
+    /** Only the erased spot changes, back to the image, so what is left of a blur keeps its look. */
+    @Test
+    fun anEraseUncoversTheImageAndChangesNothingElse() =
+        runTest {
+            val source = noise()
+            val styles = listOf(RedactionStyle.Solid(), RedactionStyle.Blur(0.4f), RedactionStyle.Pixelate(0.4f), RedactionStyle.SmartFill)
+            for (style in styles) {
+                val line = StrokePath(listOf(Point(30f, 100f), Point(220f, 110f)), 40f, EndCaps.Round, style)
+                val shape = LayerShape.Stroke(listOf(line, line.copy(points = listOf(Point(60f, 80f), Point(60f, 200f)), width = 20f)))
+                val erase = eraser(Point(150f, 40f), Point(150f, 180f), width = 30f)
+                // A second layer that touches, so the first is one of a group
+                val beside = LayerShape.Stroke(listOf(line.copy(points = listOf(Point(40f, 200f), Point(220f, 200f)))))
+                val whole = document(shape to style, beside to style)
+                val erased = whole.addPath(whole.layers.first().id, erase)
+                val gone = LayerShape.Stroke(listOf(erase.copy(style = style)))
+                for (mode in RenderMode.entries) {
+                    val before = source.copy().also { render(whole, it, mode, source) }
+                    val after = source.copy().also { render(erased, it, mode, source) }
+                    for (y in 0 until size.height) {
+                        for (x in 0 until size.width) {
+                            val point = Point(x + 0.5f, y + 0.5f)
+                            val uncovered = gone.isHit(point, 0f) && !beside.isHit(point, 0f)
+                            assertEquals(if (uncovered) source[x, y] else before[x, y], after[x, y], "$style $mode at $x, $y")
+                        }
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun anEraseShowsTheRedactionOfTheLayerBelow() =
+        runTest {
+            val source = noise()
+            val line = stroke(Point(30f, 100f), Point(220f, 100f), width = 40f)
+            val below = document(line to RedactionStyle.Solid(0x336699))
+            val (both, top) = below.addLayer(line.withStyle(RedactionStyle.Solid(0xFF0000)))
+            val pixels = source.copy()
+            render(both.addPath(top.id, eraser(Point(130f, 100f), width = 30f)), pixels, RenderMode.Export)
+            assertEquals(OPAQUE or 0x336699, pixels[130, 100])
+            assertEquals(OPAQUE or 0xFF0000, pixels[60, 100])
+        }
 
     @Test
     fun blurSamplesOnlyPixelsInsideTheLayer() =

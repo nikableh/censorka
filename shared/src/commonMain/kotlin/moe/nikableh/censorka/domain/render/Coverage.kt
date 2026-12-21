@@ -4,30 +4,36 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * What one blur or pixelate step covers: the masks of its layers, one or a group from docs/architecture.md "Blur and
- * pixelate strength", each with its opacity. Coverage adds up where members meet, so two antialiased edges that meet
- * leave no seam, and each pixel takes the highest opacity among the members covering it. The union is only ever made
- * for one [tile] at a time, so long layers that cross never make a buffer of their joint box.
+ * What one blur or pixelate step covers: its layers, one or a group from docs/architecture.md "Blur and pixelate
+ * strength". Coverage adds up where members meet, so two antialiased edges that meet leave no seam, and each pixel takes
+ * the highest opacity among the members covering it. The union is only ever made for one [tile] at a time, so long
+ * layers that cross never make a buffer of their joint box.
  */
 class Coverage(
-    private val masks: List<Mask>,
-    private val opacities: List<Float>,
+    private val members: List<Member>,
 ) {
-    constructor(mask: Mask, opacity: Float = 1f) : this(listOf(mask), listOf(opacity))
+    /**
+     * One layer: the mask of its [painted] strokes, which the effect samples, and of what erases [left] of them, which it
+     * shows in. The two are the same mask for a layer with no erases.
+     */
+    class Member(
+        val painted: Mask,
+        val left: Mask = painted,
+        val opacity: Float = 1f,
+    )
 
-    init {
-        require(masks.size == opacities.size) { "Expected an opacity for each of ${masks.size} masks, got ${opacities.size}" }
-    }
+    constructor(mask: Mask, opacity: Float = 1f) : this(listOf(Member(mask, opacity = opacity)))
 
-    private val shared: Float? = opacities.distinct().singleOrNull()
+    private val shared: Float? = members.map { it.opacity }.distinct().singleOrNull()
+    private val erased = members.any { it.left !== it.painted }
 
     /** The members' boxes inside [image], none empty. */
-    fun boxes(image: PixelRect): List<PixelRect> = masks.map { it.box.intersect(image) }.filterNot { it.isEmpty }
+    fun boxes(image: PixelRect): List<PixelRect> = members.map { it.painted.box.intersect(image) }.filterNot { it.isEmpty }
 
     /** The box of the pixels inside [image] that any member covers, or null when none does. */
     fun coveredBox(image: PixelRect): PixelRect? {
         var covered = PixelRect(0, 0, 0, 0)
-        for (mask in masks) {
+        for (mask in members.map { it.painted }) {
             val area = mask.box.intersect(image)
             var left = Int.MAX_VALUE
             var top = Int.MAX_VALUE
@@ -47,36 +53,66 @@ class Coverage(
         return covered.takeUnless { it.isEmpty }
     }
 
-    /** The union over [rect]. A single member's own mask is read in place. */
+    /** The union over [rect]. A single member's own masks are read in place. */
     fun tile(rect: PixelRect): CoverageTile {
-        val single = masks.singleOrNull()
-        if (single != null && single.box.contains(rect)) return CoverageTile(single, null, opacities.single())
+        val single = members.singleOrNull()
+        if (single != null && single.painted.box.contains(rect) && single.left.box.contains(rect)) {
+            return CoverageTile(single.painted, single.left, null, single.opacity)
+        }
+        val painted = union(rect) { it.painted }
+        val left = if (erased) union(rect) { it.left } else painted
+        return CoverageTile(painted, left, if (shared == null) levels(rect) else null, shared ?: 1f)
+    }
+
+    private fun union(
+        rect: PixelRect,
+        maskOf: (Member) -> Mask,
+    ): Mask {
         val union = Mask(rect.left, rect.top, rect.width, rect.height, ByteArray(rect.width * rect.height))
-        val levels = if (shared == null) ByteArray(union.coverage.size) else null
-        masks.forEachIndexed { member, mask ->
-            val level = (opacities[member] * 255f + 0.5f).toInt()
-            val area = mask.box.intersect(rect)
-            for (y in area.top until area.bottom) {
-                for (x in area.left until area.right) {
-                    val coverage = mask.at(x, y)
-                    if (coverage == 0) continue
-                    val index = (y - rect.top) * rect.width + x - rect.left
-                    union.coverage[index] = min(255, (union.coverage[index].toInt() and 0xFF) + coverage).toByte()
-                    if (levels != null) levels[index] = max(levels[index].toInt() and 0xFF, level).toByte()
-                }
+        for (member in members) {
+            maskOf(member).forEachCovered(rect) { index, coverage ->
+                union.coverage[index] = min(255, (union.coverage[index].toInt() and 0xFF) + coverage).toByte()
             }
         }
-        return CoverageTile(union, levels, shared ?: 1f)
+        return union
+    }
+
+    /** The highest opacity among the members left at each pixel of [rect]. */
+    private fun levels(rect: PixelRect): ByteArray {
+        val levels = ByteArray(rect.width * rect.height)
+        for (member in members) {
+            val level = (member.opacity * 255f + 0.5f).toInt()
+            member.left.forEachCovered(rect) { index, _ -> levels[index] = max(levels[index].toInt() and 0xFF, level).toByte() }
+        }
+        return levels
     }
 }
 
-/** A [Coverage] over part of the image: [mask], with [levels] laid out like it when the members' opacities differ. */
+/** Runs [action] for each covered pixel of [rect], with its place in the rows of [rect]. */
+private inline fun Mask.forEachCovered(
+    rect: PixelRect,
+    action: (index: Int, coverage: Int) -> Unit,
+) {
+    val area = box.intersect(rect)
+    for (y in area.top until area.bottom) {
+        for (x in area.left until area.right) {
+            val coverage = at(x, y)
+            if (coverage > 0) action((y - rect.top) * rect.width + x - rect.left, coverage)
+        }
+    }
+}
+
+/**
+ * A [Coverage] over part of the image: what the members painted in [mask], and what erases [left] of it. [levels] is laid
+ * out like them when the members' opacities differ.
+ */
 class CoverageTile internal constructor(
     private val mask: Mask,
+    private val left: Mask,
     private val levels: ByteArray?,
     private val opacity: Float,
 ) {
-    /** Coverage at a pixel the tile was made for, from 0 to 255. */
+    /** Coverage at a pixel the tile was made for, from 0 to 255, before any erase. The effect samples these pixels. */
     fun at(
         x: Int,
         y: Int,
@@ -100,14 +136,13 @@ class CoverageTile internal constructor(
         return if (left < right) PixelRect(left, top, right - left, bottom - top) else PixelRect(0, 0, 0, 0)
     }
 
-    /** How much of the effect a pixel the tile was made for takes, from 0 to 1, given its [coverage]. */
+    /** How much of the effect a pixel the tile was made for takes, from 0 to 1. None where it was erased. */
     fun amount(
         x: Int,
         y: Int,
-        coverage: Int,
     ): Float {
-        val shown = if (levels == null) opacity else (levels[(y - mask.top) * mask.width + x - mask.left].toInt() and 0xFF) / 255f
-        return coverage / 255f * shown
+        val shown = if (levels == null) opacity else (levels[(y - left.top) * left.width + x - left.left].toInt() and 0xFF) / 255f
+        return left.at(x, y) / 255f * shown
     }
 }
 

@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.partsBy
 import kotlin.math.abs
 
 /** How far a feature reaches for a target, in dp on screen. Divide by the view scale for image pixels. */
@@ -75,7 +76,7 @@ fun snapTargets(
         // Each path of a stroke offers its own box, so the gap between two paths is no edge
         val boxes =
             if (shape is LayerShape.Stroke) {
-                shape.paths.mapNotNull { LayerShape.Stroke(listOf(it)).bounds() }
+                shape.pathBoxes()
             } else {
                 listOfNotNull(layer.bounds())
             }
@@ -91,17 +92,31 @@ fun snapTargets(
             }
         }
         if (shape is LayerShape.Stroke) {
-            for (path in shape.paths.map { it.points }.filter { it.isNotEmpty() }) {
-                for (end in listOf(path.first(), path.last()).distinct()) {
-                    x += SnapLine(end.x, end.y, end.y)
-                    y += SnapLine(end.y, end.x, end.x)
-                    points += end
-                }
+            for (end in shape.ends()) {
+                x += SnapLine(end.x, end.y, end.y)
+                y += SnapLine(end.y, end.x, end.x)
+                points += end
             }
         }
     }
     return SnapTargets(x, y, points)
 }
+
+/** The box of what is left of each brush stroke. */
+private fun LayerShape.Stroke.pathBoxes(): List<Rect> {
+    var index = 0
+    return partsBy { index++ }.mapNotNull { path ->
+        val box = path.bounds()
+        if (box == null || !path.hasErases) box else path.remainsBox(box) { it }
+    }
+}
+
+/** Where the brush strokes start and end, without the ends an erase took away. */
+internal fun LayerShape.Stroke.ends(): List<Point> =
+    painted
+        .filter { it.points.isNotEmpty() }
+        .flatMap { listOf(it.points.first(), it.points.last()).distinct() }
+        .filter { !hasErases || isHit(it, 0f) }
 
 /** Snaps a moving point on the source axes. x and y snap independently to the nearest target. */
 fun snapPoint(

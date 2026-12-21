@@ -85,8 +85,8 @@ class DraftCodecTest {
     fun aTurnedStampReadsBack() {
         val text =
             encodedFixture.replaceFirst(
-                """"caps":"flat","style":{"type":"blur","strength":0.5},"stampDegrees":0.0""",
-                """"caps":"flat","style":{"type":"blur","strength":0.5},"stampDegrees":30.0""",
+                """"caps":"flat","style":{"type":"blur","strength":0.5},"erases":false,"stampDegrees":0.0""",
+                """"caps":"flat","style":{"type":"blur","strength":0.5},"erases":false,"stampDegrees":30.0""",
             )
         assertNotEquals(encodedFixture, text)
         val draft = assertNotNull(DraftCodec.decode(text))
@@ -152,6 +152,16 @@ class DraftCodecTest {
         assertNotEquals(encodedFixture, missing)
         assertNull(DraftCodec.decode(none))
         assertNull(DraftCodec.decode(missing))
+    }
+
+    @Test
+    fun aPathThatNeitherHasAStyleNorErasesIsDamaged() {
+        val erase = """"style":null,"erases":true"""
+        assertEquals(1, encodedFixture.split(erase).size - 1)
+        assertNull(DraftCodec.decode(encodedFixture.replace(erase, """"style":null,"erases":false""")))
+        assertNull(DraftCodec.decode(encodedFixture.replace(erase, """"style":{"type":"smartFill"},"erases":true""")))
+        // A layer that starts with an erase would show nothing there
+        assertNull(DraftCodec.decode(encodedFixture.replace(""""paths":["4","5","6"]""", """"paths":["6","4","5"]""")))
     }
 
     @Test

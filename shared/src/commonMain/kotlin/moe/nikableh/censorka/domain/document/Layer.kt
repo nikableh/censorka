@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.bounds
 
 /** Unique within one image's history. */
 data class LayerId(
@@ -63,14 +65,20 @@ sealed interface LayerShape {
     ) : LayerShape {
         init {
             require(paths.isNotEmpty()) { "A stroke has a path" }
+            require(!paths.first().erases) { "A stroke starts with a painted path" }
             require(!ruler || paths.size == 1) { "A bar has one path" }
         }
+
+        val hasErases: Boolean get() = paths.any { it.erases }
+
+        /** The brush strokes, without the erases between them. */
+        val painted: List<StrokePath> get() = if (hasErases) paths.filterNot { it.erases } else paths
 
         /** The path while there is only one, as a bar always has, or null once a second joined it. */
         val onlyPath: StrokePath? get() = paths.singleOrNull()
 
-        /** The widest path's width, which the width slider shows and scales from. */
-        val widest: Float get() = paths.maxOf { it.width }
+        /** The widest brush stroke's width, which the width slider shows and scales from. */
+        val widest: Float get() = painted.maxOf { it.width }
 
         companion object {
             fun single(
@@ -99,27 +107,31 @@ sealed interface LayerShape {
 /**
  * One finger's line. [width] is in image pixels and [caps] shape its start and end. Flat caps on anything but a bar
  * slide a square along the points, see `sweepsSquare`, turned [stampDegrees] clockwise from the source axes. [style]
- * is the one it was drawn in, and nothing changes it.
+ * is the one it was drawn in, and nothing changes it. Null is an erase, which uncovers what the paths before it in its
+ * layer cover and changes nothing else about them. A path after it covers again.
  */
 data class StrokePath(
     val points: List<Point>,
     val width: Float,
     val caps: EndCaps,
-    val style: RedactionStyle = RedactionStyle.Solid(),
+    val style: RedactionStyle? = RedactionStyle.Solid(),
     val stampDegrees: Float = 0f,
-)
+) {
+    val erases: Boolean get() = style == null
+}
 
 /** The styles the shape draws in, each once, in the order they first appear. */
 val LayerShape.styles: List<RedactionStyle>
     get() =
         when (this) {
-            is LayerShape.Stroke -> paths.map { it.style }.distinct()
+            is LayerShape.Stroke -> paths.mapNotNull { it.style }.distinct()
             is LayerShape.Region -> listOf(style)
         }
 
 /**
  * The shape cut into parts of one style each, in drawing order: a region whole, a stroke layer one part per run of
- * paths in one style, so a solid stroke drawn after a blur one stays on top of it.
+ * paths in one style, so a solid stroke drawn after a blur one stays on top of it. An erase breaks no run and is in each
+ * one it reaches.
  */
 fun LayerShape.styleRuns(): List<Pair<RedactionStyle, LayerShape>> =
     when (this) {
@@ -128,14 +140,48 @@ fun LayerShape.styleRuns(): List<Pair<RedactionStyle, LayerShape>> =
         }
 
         is LayerShape.Stroke -> {
-            val runs = mutableListOf<MutableList<StrokePath>>()
-            for (path in paths) {
-                val last = runs.lastOrNull()
-                if (last != null && last.last().style == path.style) last += path else runs += mutableListOf(path)
+            var run = 0
+            var last = paths.first().style
+            partsBy { path ->
+                if (path.style != last) run++
+                last = path.style
+                run
+            }.mapNotNull { part ->
+                part.paths
+                    .first()
+                    .style
+                    ?.let { it to part }
             }
-            runs.map { run -> run.first().style to copy(paths = run) }
         }
     }
+
+/**
+ * The brush strokes in one part per [key], in the order the parts start. An erase goes into every part it reaches that
+ * has a stroke before it, so each part alone shows what is left of its strokes.
+ */
+internal fun <K> LayerShape.Stroke.partsBy(key: (StrokePath) -> K): List<LayerShape.Stroke> {
+    class Part(
+        var reach: Rect?,
+        val paths: MutableList<StrokePath> = mutableListOf(),
+    )
+    val parts = LinkedHashMap<K, Part>()
+    // Only an erase asks how far a part reaches
+    val measured = hasErases
+    for (path in paths) {
+        val reach = if (measured) path.bounds(ruler)?.inflate(1f) else null
+        if (path.erases) {
+            for (part in parts.values) if (reach != null && part.reach?.meets(reach) == true) part.paths += path
+        } else {
+            val part = parts.getOrPut(key(path)) { Part(reach) }
+            part.reach = if (reach == null) part.reach else part.reach?.union(reach) ?: reach
+            part.paths += path
+        }
+    }
+    return parts.values.map { copy(paths = it.paths) }
+}
+
+/** The shape without what erases took off it. A region has no erases. */
+fun LayerShape.withoutErases(): LayerShape = if (this is LayerShape.Stroke && hasErases) copy(paths = painted) else this
 
 /** The part of the shape drawn in [style], or null when nothing of it is. */
 fun LayerShape.inStyle(style: RedactionStyle): LayerShape? =
@@ -147,7 +193,7 @@ fun LayerShape.inStyle(style: RedactionStyle): LayerShape? =
 /** The same shape with every stroke and region in [style]. */
 fun LayerShape.withStyle(style: RedactionStyle): LayerShape =
     when (this) {
-        is LayerShape.Stroke -> copy(paths = paths.map { it.copy(style = style) })
+        is LayerShape.Stroke -> copy(paths = paths.map { if (it.erases) it else it.copy(style = style) })
         is LayerShape.Region -> copy(style = style)
     }
 

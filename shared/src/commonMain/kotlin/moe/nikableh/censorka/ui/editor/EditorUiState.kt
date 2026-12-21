@@ -36,6 +36,8 @@ sealed interface EditorUiState {
          */
         val sourcePath: String,
         val tool: EditorTool = EditorTool.Brush,
+        /** The brush is switched to the eraser, which uses the same size and caps. Only with [EditorTool.Brush]. */
+        val erasing: Boolean = false,
         /** The style new strokes and regions get, shown on the square button beside the toolbar. Starts from Settings. */
         val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
         /** The brush for new strokes. Starts from Settings. */
@@ -45,7 +47,7 @@ sealed interface EditorUiState {
         val snapToLayers: Boolean = true,
         /** The layer the editor works on, which says where a new stroke or area goes. */
         val current: CurrentLayer = CurrentLayer.Pending(),
-        /** Whether the brush draws with the current layer picked. The canvas does not draw a stroke that is refused. */
+        /** Whether the brush draws, or the eraser erases, with the current layer picked. The canvas does not draw a stroke that is refused. */
         val draw: Availability = Availability.Available,
         /** New layer, which makes a new empty layer above the current one. */
         val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),

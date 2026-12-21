@@ -5,6 +5,7 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -16,7 +17,7 @@ const val HIT_SLOP_DP: Float = 12f
 
 /**
  * The topmost visible layer under [point], both in source pixels. Locked layers count, since they can be selected.
- * [slop] widens every hit target by that many pixels, and shrinks the holes that Subtract parts cut.
+ * [slop] widens every hit target by that many pixels, and shrinks the holes that Subtract parts and erases cut.
  */
 fun hitTest(
     document: Document,
@@ -30,12 +31,10 @@ fun LayerShape.isHit(
 ): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.any { path ->
-                when {
-                    path.points.isEmpty() -> false
-                    path.sweepsSquare(ruler) -> squareSweepCovers(path.points, path.width, point, slop, path.stampDegrees)
-                    else -> distanceToPolyline(point, path.points, closed = false) <= path.width / 2.0 + slop
-                }
+            when {
+                !hasErases -> paths.any { it.covers(point, slop, ruler) }
+                slop > 0f -> isLeftNear(point, slop)
+                else -> paths.fold(false) { covered, path -> if (path.covers(point, slop, ruler)) !path.erases else covered }
             }
         }
 
@@ -45,6 +44,17 @@ fun LayerShape.isHit(
                 if (part.primitive.contains(point, margin)) part.op == CombineOp.Add else inside
             }
         }
+    }
+
+private fun StrokePath.covers(
+    point: Point,
+    slop: Float,
+    ruler: Boolean,
+): Boolean =
+    when {
+        points.isEmpty() -> false
+        sweepsSquare(ruler) -> squareSweepCovers(points, width, point, slop, stampDegrees)
+        else -> distanceToPolyline(point, points, closed = false) <= width / 2.0 + slop
     }
 
 /** A positive [margin] grows the primitive by that many pixels and a negative one shrinks it. */

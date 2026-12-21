@@ -130,10 +130,7 @@ fun snapTargetsIn(
     for (shape in shapes) {
         when (shape) {
             is LayerShape.Stroke -> {
-                for (path in shape.paths.map { it.points }.filter { it.isNotEmpty() }) {
-                    point(path.first())
-                    if (path.size > 1) point(path.last())
-                }
+                shape.ends().forEach(::point)
                 if (shape.isStraightAlong(frame)) box(shape.barBox(frame))
             }
 

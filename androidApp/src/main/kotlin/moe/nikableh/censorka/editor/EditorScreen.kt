@@ -588,7 +588,7 @@ private fun ReadyCanvas(
 
             state.crop != null -> CanvasTool.None
 
-            // A brush stroke the current layer would refuse is never drawn, and the options row says why
+            // A stroke or an erase the current layer would refuse is never drawn, and the options row says why
             state.tool == EditorTool.Brush -> if (state.draw.isAvailable) CanvasTool.Brush else CanvasTool.View
 
             state.tool == EditorTool.Select -> CanvasTool.Select
@@ -634,7 +634,7 @@ private fun ReadyCanvas(
     val previewPaint = rememberBrushPreviewPaint(state, images, brushWidth, pixels, mark, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
-    val strokeTool = StrokeTool(state.brush, state.newLayerStyle, strokeRuler)
+    val strokeTool = StrokeTool(state.brush, state.newLayerStyle.takeUnless { state.erasing }, strokeRuler)
     val livePoints = toolState.livePoints.toList()
     val liveArea = editState.shownArea
     val shown =
@@ -1001,6 +1001,7 @@ private fun ReadyChrome(
             tool = state.tool,
             newLayerStyle = state.newLayerStyle,
             onStyleClick = actions.onStyleClick,
+            erasing = state.erasing,
             rulerOn = state.ruler.isOn,
             onRulerClick = actions.ruler.onToggle,
             onToolSelect = actions.onToolSelect,
@@ -1142,6 +1143,7 @@ private fun ReadyChrome(
                                     onSnapToLayersClick = actions.onSnapToLayersClick,
                                     onLoupeClick = actions.onLoupeClick,
                                 ),
+                            erasing = state.erasing,
                             snapToLayers = state.snapToLayers.takeIf { ruler.isOn },
                             end = rulerButton,
                         )
