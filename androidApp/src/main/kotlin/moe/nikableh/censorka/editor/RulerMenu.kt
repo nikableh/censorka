@@ -76,7 +76,7 @@ fun RulerMenuButton(
                     selected = open
                 },
         ) {
-            Icon(painterResource(R.drawable.ic_tune), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+            Icon(painterResource(R.drawable.ic_angle), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
         }
         EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
             if (steps) {
