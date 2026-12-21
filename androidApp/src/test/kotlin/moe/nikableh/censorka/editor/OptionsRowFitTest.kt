@@ -32,8 +32,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * With the ruler on, every tool's options row on a 360 dp phone keeps the ruler button inside the right margin. The
- * pointer hint fits left of it. [EditorPanelTest] has the brush row. The Select shapes and the current layer's row scroll
- * under the pinned button instead, so their last control is reachable.
+ * pointer hint and the current layer's row fit left of it. [EditorPanelTest] has the brush row. The Select shapes scroll
+ * under the pinned button instead, so the last one is reachable.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +57,7 @@ class OptionsRowFitTest {
     }
 
     @Test
-    fun theSelectedLayerRowScrollsUnderThePinnedButton() {
+    fun theSelectedLayerRowFits() {
         val document = EditorFixtures.fiveLayers.document
         show(
             EditorFixtures.ready(
@@ -67,7 +67,7 @@ class OptionsRowFitTest {
                 selection = EditorFixtures.layerSelection(document, document.layers[2].id),
             ),
         )
-        assertReachable(compose.onNodeWithContentDescription(text(R.string.layer_delete)))
+        assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.layer_delete)).fetchSemanticsNode()))
     }
 
     @Test
@@ -86,7 +86,7 @@ class OptionsRowFitTest {
 
     @Test
     @Config(qualifiers = "+ru")
-    fun inRussianTheSelectedLayerRowScrolls() {
+    fun inRussianTheSelectedLayerRowFits() {
         val document = EditorFixtures.fiveLayers.document
         show(
             EditorFixtures.ready(
@@ -96,7 +96,7 @@ class OptionsRowFitTest {
                 selection = EditorFixtures.layerSelection(document, document.layers[2].id),
             ),
         )
-        assertReachable(compose.onNodeWithContentDescription(text(R.string.layer_delete)))
+        assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.layer_delete)).fetchSemanticsNode()))
     }
 
     private fun show(state: EditorUiState.Ready) {

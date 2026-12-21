@@ -786,6 +786,7 @@
       "gap": "{spacing.2}",
       "paddingX": "{spacing.14}",
       "iconGap": "{spacing.6}",
+      "unselectedWidth": "58 in the options row, an icon with the form dots, also for a shape without them. Its icon is centred",
       "outerShape": "{shape.full}",
       "innerShape": "{shape.small}",
       "selectedShape": "{shape.full}",

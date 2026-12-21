@@ -189,6 +189,7 @@ private fun OptionSegment(
             Modifier
                 .minimumInteractiveComponentSize()
                 .height(Sizes.control)
+                .widthIn(min = SegmentWidth)
                 .clip(shape)
                 .background(container)
                 .then(
@@ -205,7 +206,7 @@ private fun OptionSegment(
                     this.selected = selected
                 }.padding(horizontal = Spacing.s14),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+        horizontalArrangement = Arrangement.Center,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
@@ -214,6 +215,9 @@ private fun OptionSegment(
         }
     }
 }
+
+/** An icon with the form dots, so the unselected shapes without dots are as wide as those with them. */
+private val SegmentWidth = Spacing.s14 + IconSizes.medium + FormDotsRoom + Spacing.s14
 
 private fun segmentShape(
     index: Int,
