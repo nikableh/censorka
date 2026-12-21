@@ -263,6 +263,19 @@ interface EditorPixels {
         screenScale: Float,
     ): LivePatch?
 
+    /**
+     * [to] over the preview in [images], taken apart round its layer [held], so the canvas can draw that layer itself.
+     * [kept] is the last one, whose parts are used again where they still fit. Null when it cannot be made.
+     */
+    suspend fun heldLook(
+        images: EditorImages,
+        to: Document,
+        held: LayerId,
+        visible: PixelRect,
+        screenScale: Float,
+        kept: HeldLook?,
+    ): HeldLook? = null
+
     /** Reads nothing, for previews. */
     object None : EditorPixels {
         override fun eyedropperReads(): EyedropperReads = EyedropperReads { null }
@@ -664,10 +677,11 @@ private fun ReadyCanvas(
                 },
             editState = editState,
         )
-    val livePatch =
-        rememberLivePatch(
+    val liveLook =
+        rememberLiveLook(
             images = images,
             target = shown.takeUnless { comparing || state.crop != null },
+            held = state.heldLayer(shown),
             visible = visibleSource(canvasSize, sourceToScreen),
             screenScale = screenScale,
             pixels = pixels,
@@ -702,7 +716,7 @@ private fun ReadyCanvas(
         viewState = viewState,
         toolState = toolState,
         tool = tool,
-        livePatch = livePatch,
+        liveLook = liveLook,
         onStrokeDraw = { points, viewScale ->
             editState.committed = document.drawStroke(points, strokeTool, state.current)?.let { CommittedEdit(it.document, document) }
             actions.onStrokeDrawn(points, viewScale)
@@ -784,7 +798,7 @@ private fun ReadyCanvas(
                     transform = document.transform,
                     fit = fit,
                     viewState = viewState,
-                    livePatch = livePatch,
+                    liveLook = liveLook,
                 )
             },
         )

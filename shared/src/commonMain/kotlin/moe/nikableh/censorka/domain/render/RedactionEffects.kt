@@ -743,13 +743,13 @@ private inline fun forEachCovered(
 }
 
 /** The cell index of pixel [position] in a grid from [origin], measured at the pixel's centre. */
-private fun cell(
+internal fun cell(
     position: Int,
     origin: Float,
     size: Float,
 ): Int = floor((position + 0.5f - origin) / size).toInt()
 
-private fun blend(
+internal fun blend(
     under: Int,
     over: Int,
     amount: Float,
