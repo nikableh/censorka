@@ -169,6 +169,7 @@ object ComponentSizes {
     val rulerMinorTick = 7.dp
     val rulerMajorTick = 13.dp
     val rulerMinorSpacing = 10.dp
+    val rulerControl = 36.dp
     val rulerMajorSpacing = 50.dp
     val straightenWidth = 300.dp
     val straightenHeight = 36.dp
@@ -216,6 +217,7 @@ object ComponentSizes {
                 "loupe.shadowBlur" to loupeShadowBlur,
                 "ruler.minorTick" to rulerMinorTick,
                 "ruler.majorTick" to rulerMajorTick,
+                "ruler.control" to rulerControl,
                 "ruler.minorSpacing" to rulerMinorSpacing,
                 "ruler.majorSpacing" to rulerMajorSpacing,
                 "straightenRuler.width" to straightenWidth,

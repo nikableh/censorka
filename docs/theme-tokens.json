@@ -579,8 +579,8 @@
     "use": {
       "pill": "Original pill while comparing, eyedropper and match angle readouts, switch track",
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
-      "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet, ruler band",
-      "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
+      "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
+      "row": "Ruler band, one line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
       "bar": "A wide window's toolbar, style button and strips, start screen header",
       "rowTwoLine": "Two line settings and About rows",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
@@ -1080,7 +1080,8 @@
       "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt)"
     },
     "ruler": {
-      "height": "{size.controlLarge}",
+      "height": "{size.row}",
+      "control": 36,
       "minorTick": 7,
       "majorTick": 13,
       "minorSpacing": 10,
@@ -1089,8 +1090,8 @@
       "container": "{overlay.mask}",
       "ticks": "{overlay.paperStrong}",
       "edges": "{stroke.overlayKeyline} {overlay.paperStrong} along both long sides",
-      "grip": "{size.control} circle of {overlay.paperFaint} in the middle, with an {icon.large} {overlay.paper} grip icon",
-      "rotateHandle": "{size.control} circle of {overlay.paper} with an {icon.medium} {overlay.ink} rotate icon, {oneOffSizes.rulerHandleAlong} from the grip"
+      "grip": "{components.ruler.control} circle of {overlay.paperFaint} in the middle of its length and {spacing.4} above the edge without ticks, 3 below the long ones, with an {icon.large} {overlay.paper} grip icon",
+      "rotateHandle": "{components.ruler.control} circle of {overlay.paper} level with the grip, with an {icon.medium} {overlay.ink} rotate icon, {oneOffSizes.rulerHandleAlong} from the grip"
     },
     "straightenRuler": {
       "width": 300,

@@ -85,6 +85,7 @@ import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.OneOffSizes
 import moe.nikableh.censorka.theme.Sizes
@@ -821,8 +822,9 @@ private fun rulerFrame(
             view = viewState,
             angle = state.ruler.angleDegrees,
             step = state.ruler.activeSnapStep,
-            halfHeight = Sizes.controlLarge.toPx() / 2,
+            halfHeight = Sizes.row.toPx() / 2,
             controlReach = Sizes.touchTarget.toPx() / 2,
+            controlsAcross = ((Sizes.row - ComponentSizes.rulerControl) / 2 - Spacing.s4).toPx(),
             handleAlong = OneOffSizes.rulerHandleAlong.toPx(),
             onRotated = onRotate,
         )

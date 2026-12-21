@@ -24,8 +24,8 @@ enum class RulerHit {
 
 /**
  * What the ruler gestures need from the current composition. [angle] is the ruler angle in `UiState`, [step] the active
- * snap step. Sizes are in canvas pixels, and [handleAlong] is how far along the ruler the rotate handle sits from the
- * grip in its middle.
+ * snap step. Sizes are in canvas pixels. The grip and the rotate handle sit [controlsAcross] from the middle line towards
+ * the edge without ticks, and the handle [handleAlong] along the ruler from the grip.
  */
 class RulerFrame(
     val fit: CanvasFit,
@@ -34,6 +34,7 @@ class RulerFrame(
     val step: Int?,
     val halfHeight: Float,
     val controlReach: Float,
+    val controlsAcross: Float,
     val handleAlong: Float,
     val onRotated: (Float) -> Unit,
 )
@@ -104,11 +105,13 @@ class RulerViewState(
         frame: RulerFrame,
     ): RulerHit {
         val (along, across) = local(at - screenCentre(frame), screenDegrees(shownAngle(frame.angle), frame.view))
-        if (abs(across) > frame.halfHeight) return RulerHit.None
+        val fromControls = across - frame.controlsAcross
+        // The controls come first, since their reach passes the band's edge
         return when {
-            Offset(along, across).getDistance() <= frame.controlReach -> RulerHit.Grip
-            Offset(along - frame.handleAlong, across).getDistance() <= frame.controlReach -> RulerHit.Handle
-            else -> RulerHit.Band
+            Offset(along, fromControls).getDistance() <= frame.controlReach -> RulerHit.Grip
+            Offset(along - frame.handleAlong, fromControls).getDistance() <= frame.controlReach -> RulerHit.Handle
+            abs(across) <= frame.halfHeight -> RulerHit.Band
+            else -> RulerHit.None
         }
     }
 
