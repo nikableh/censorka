@@ -20,10 +20,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
@@ -31,6 +33,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -47,6 +50,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The Select and Pointer tools against a stand-in for the ViewModel that keeps the state the way it does: a drawn area,
@@ -190,6 +196,57 @@ class SelectionGestureTest {
                 .first()
         // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
+    }
+
+    @Test
+    fun draggingTheRotateKnobTurnsTheLayerOnce() {
+        val rectangle = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(300f, 400f), 200f, 100f))))
+        val start = EditorFixtures.empty
+        val (document, layer) = start.document.addLayer(rectangle)
+        val history = start.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle), document)
+        val turns = mutableListOf<Pair<LayerId, Float>>()
+        val selection = EditorFixtures.layerSelection(document, layer.id)
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerRotate = { id, degrees -> turns += id to degrees }))
+        }
+        // The knob sits a 3 dp gap and a 48 dp stem above the top side, 6 and 96 source pixels at the fit
+        val knob = source(Point(300f, 400f - 50f - 6f - 96f))
+        compose.onRoot().performTouchInput {
+            down(0, dp(knob))
+            // A quarter of a circle round the centre, so the finger ends level with it on the right
+            (1..10).forEach { step ->
+                val radians = (step / 10.0 - 1.0) * PI / 2
+                moveTo(0, dp(source(Point(300f + 152f * cos(radians).toFloat(), 400f + 152f * sin(radians).toFloat()))))
+            }
+            assertTrue(turns.isEmpty())
+            up(0)
+        }
+        compose.waitForIdle()
+        val (id, degrees) = turns.single()
+        assertEquals(layer.id, id)
+        assertEquals(90f, degrees, 1f)
+    }
+
+    @Test
+    fun aTapOnTheRotateKnobKeepsTheSelection() {
+        val rectangle = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(300f, 400f), 200f, 100f))))
+        val start = EditorFixtures.empty
+        val (document, layer) = start.document.addLayer(rectangle)
+        val history = start.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle), document)
+        val edits = mutableListOf<String>()
+        val selection = EditorFixtures.layerSelection(document, layer.id)
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onImageTap = { _, _ -> edits += "tap" },
+                        onLayerRotate = { _, _ -> edits += "turn" },
+                    ),
+            )
+        }
+        compose.onRoot().performTouchInput { click(dp(source(Point(300f, 400f - 50f - 6f - 96f)))) }
+        compose.waitForIdle()
+        assertTrue(edits.isEmpty())
     }
 
     @Test

@@ -14,13 +14,22 @@ import kotlin.math.sqrt
 fun Layer.bounds(): Rect? = shape.bounds()
 
 /**
- * Each stroke path reaches half its width out on every side of its points, whatever its caps. A region covers its Add
- * parts only, since Subtract parts can only remove area.
+ * Each stroke path reaches half its width out on every side of its points, whatever its caps, except that the corners
+ * of a turned flat stamp reach further, so that path's box is the box of its sweep. A region covers its Add parts only,
+ * since Subtract parts can only remove area.
  */
 fun LayerShape.bounds(): Rect? =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.filter { it.points.isNotEmpty() }.map { Rect.of(it.points).inflate(it.width / 2f) }.reduceOrNull(Rect::union)
+            paths
+                .filter { it.points.isNotEmpty() }
+                .map { path ->
+                    if (path.stampDegrees != 0f && path.sweepsSquare(ruler)) {
+                        Rect.of(path.sweep().flatMap { it.corners() })
+                    } else {
+                        Rect.of(path.points).inflate(path.width / 2f)
+                    }
+                }.reduceOrNull(Rect::union)
         }
 
         is LayerShape.Region -> {

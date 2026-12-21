@@ -84,6 +84,7 @@ import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
+import moe.nikableh.censorka.domain.geometry.shownTurnToSource
 import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -161,6 +162,8 @@ data class SelectionActions(
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
     /** A polygon's corners after [corner] was moved or added. Called once per gesture. */
     val onLayerReshape: (LayerId, List<Point>, corner: Int) -> Unit = { _, _, _ -> },
+    /** A rotate drag ended, having turned the layer this many degrees clockwise in source pixels. */
+    val onLayerRotate: (LayerId, Float) -> Unit = { _, _ -> },
     /** A tap on a polygon's corner, which marks it for Remove corner. */
     val onCornerMark: (Int) -> Unit = {},
 )
@@ -1084,9 +1087,14 @@ private fun ReadyChrome(
                 zoom = { if (wide?.zoomInBar != true) zoomChip() },
                 pill = {
                     val twist = rulerState.twist
+                    val turn = editState.turn
                     when {
                         comparing -> ComparePill()
+
                         twist != null -> SnapReadout(angle = twist.shown, snapped = twist.step != null && twist.turned)
+
+                        // Counterclockwise on screen counts up, as ruler angles do
+                        turn != null -> SnapReadout(angle = shownTurnToSource(turn.degrees, state.document.transform), snapped = false)
                     }
                 },
                 // The image is centred right of the toolbar, also where the bar runs above the toolbar

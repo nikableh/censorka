@@ -1,6 +1,9 @@
 package moe.nikableh.censorka.domain.geometry
 
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** A point in source image pixels, x to the right and y down. */
 data class Point(
@@ -14,6 +17,21 @@ data class Point(
     operator fun times(factor: Float): Point = Point(x * factor, y * factor)
 
     fun distanceTo(other: Point): Float = hypot(x - other.x, y - other.y)
+
+    /** This vector turned clockwise on screen by [degrees], since y points down. */
+    fun turned(degrees: Float): Point {
+        if (degrees == 0f) return this
+        val radians = degrees * PI / 180.0
+        val c = cos(radians)
+        val s = sin(radians)
+        return Point((x * c - y * s).toFloat(), (x * s + y * c).toFloat())
+    }
+
+    /** This point turned clockwise on screen by [degrees] about [pivot]. */
+    fun turnedAbout(
+        pivot: Point,
+        degrees: Float,
+    ): Point = if (degrees == 0f) this else pivot + (this - pivot).turned(degrees)
 
     val isFinite: Boolean get() = x.isFinite() && y.isFinite()
 

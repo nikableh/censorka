@@ -350,6 +350,7 @@ internal fun editorActions(
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
                 onLayerReshape = viewModel::onLayerReshaped,
+                onLayerRotate = viewModel::onLayerRotated,
                 onCornerMark = viewModel::onCornerMarked,
             ),
         layers =

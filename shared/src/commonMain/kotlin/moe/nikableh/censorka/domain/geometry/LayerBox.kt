@@ -46,8 +46,8 @@ private fun LayerShape.Stroke.pathBox(
     val points = path.points
     if (points.isEmpty()) return null
     val half = path.width / 2f
-    // The square's sides follow the source, so a straightened frame tilts it
-    if (path.sweepsSquare(ruler)) return Rect.of(squareSweep(points, path.width).flatMap { it.corners() }.map(toFrame))
+    // The square's sides follow the source and its stamp angle, so a straightened frame tilts it
+    if (path.sweepsSquare(ruler)) return Rect.of(path.sweep().flatMap { it.corners() }.map(toFrame))
     val at = points.map(toFrame)
     // A stroke that goes nowhere draws a dot with either cap
     if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)
@@ -85,7 +85,13 @@ fun LayerShape.translationTo(other: LayerShape): Point? =
                     null
                 }
 
-                stroke.paths.map { it.width to it.caps } != paths.map { it.width to it.caps } -> {
+                stroke.paths.map {
+                    Triple(
+                        it.width,
+                        it.caps,
+                        it.stampDegrees,
+                    )
+                } != paths.map { Triple(it.width, it.caps, it.stampDegrees) } -> {
                     null
                 }
 
@@ -202,15 +208,15 @@ private fun outlineOk(points: List<Point>): Boolean {
 private fun RegionPrimitive.outline(): List<Point> =
     when (this) {
         is RegionPrimitive.Rectangle -> {
-            val a = width / 2.0
-            val b = height / 2.0
-            listOf(-a to -b, a to -b, a to b, -a to b).map { (x, y) -> center + turned(x, y, rotationDegrees) }
+            val a = width / 2f
+            val b = height / 2f
+            listOf(-a to -b, a to -b, a to b, -a to b).map { (x, y) -> center + Point(x, y).turned(rotationDegrees) }
         }
 
         is RegionPrimitive.Ellipse -> {
             (0 until ELLIPSE_POINTS).map { i ->
                 val t = 2.0 * PI * i / ELLIPSE_POINTS
-                center + turned(width / 2.0 * cos(t), height / 2.0 * sin(t), rotationDegrees)
+                center + Point((width / 2.0 * cos(t)).toFloat(), (height / 2.0 * sin(t)).toFloat()).turned(rotationDegrees)
             }
         }
 
@@ -222,16 +228,5 @@ private fun RegionPrimitive.outline(): List<Point> =
             points
         }
     }
-
-private fun turned(
-    x: Double,
-    y: Double,
-    degrees: Float,
-): Point {
-    val radians = degrees * PI / 180.0
-    val c = cos(radians)
-    val s = sin(radians)
-    return Point((x * c - y * s).toFloat(), (x * s + y * c).toFloat())
-}
 
 private const val ELLIPSE_POINTS = 64

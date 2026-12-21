@@ -26,7 +26,7 @@ data class SelectionState(
 /** The current layer as Pointer edits it. */
 data class LayerSelection(
     val id: LayerId,
-    /** Move, resize and nudge. */
+    /** Move, resize, turn and nudge. */
     val edit: Availability,
     val delete: Availability,
     val grow: Availability,

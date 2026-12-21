@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -82,6 +83,120 @@ fun RegionPrimitive.translated(delta: Point): RegionPrimitive =
         is RegionPrimitive.Lasso -> copy(points = points.map { it + delta })
         is RegionPrimitive.Polygon -> copy(points = points.map { it + delta })
     }
+
+/**
+ * The point a layer turns about: the mean of the centres of its Add parts, where a rectangle or ellipse gives its
+ * centre and an outline the mean of its points, or the mean of every point of a stroke layer's paths. It turns with
+ * the shape, so a turn and the same turn back land where they started, which the centre of an upright box would not,
+ * since the box changes as the shape turns.
+ */
+fun LayerShape.rotationPivot(): Point? {
+    val anchors =
+        when (this) {
+            is LayerShape.Stroke -> listOfNotNull(paths.flatMap { it.points }.mean())
+            is LayerShape.Region -> parts.filter { it.op == CombineOp.Add }.mapNotNull { it.primitive.centre() }
+        }
+    return anchors.mean()
+}
+
+/**
+ * The shape turned [degrees] clockwise in source pixels about [pivot]. Rectangles and ellipses keep their size and add
+ * the turn to their rotation, each stroke path turns its flat cap stamp with it, and outlines and strokes turn their
+ * points.
+ */
+fun LayerShape.rotated(
+    pivot: Point,
+    degrees: Float,
+): LayerShape =
+    when (this) {
+        is LayerShape.Stroke -> {
+            copy(
+                paths =
+                    paths.map { path ->
+                        path.copy(
+                            points = path.points.map { it.turnedAbout(pivot, degrees) },
+                            stampDegrees = halfTurnRange(path.stampDegrees + degrees),
+                        )
+                    },
+            )
+        }
+
+        is LayerShape.Region -> {
+            copy(parts = parts.map { it.copy(primitive = it.primitive.rotated(pivot, degrees)) })
+        }
+    }
+
+/** Turns [layer] by [degrees] clockwise in source pixels about its [rotationPivot]. A turn past the float range comes back unchanged. */
+fun rotate(
+    layer: Layer,
+    degrees: Float,
+): EditResult<Layer> {
+    val pivot = layer.shape.rotationPivot()
+    if (!degrees.isFinite() || pivot == null) return EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
+    val shape = layer.shape.rotated(pivot, degrees)
+    return if (shape.isFinite()) {
+        EditResult(layer.copy(shape = shape), EditReach.Full)
+    } else {
+        EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
+    }
+}
+
+/**
+ * A turn of [degrees] counterclockwise on screen, the way ruler angles count, as a clockwise turn in source pixels. A
+ * flip mirrors the image, so the same turn on screen is the other way round in the source. Quarter turns and straighten
+ * keep the direction. The mapping is its own inverse, so it also takes a source turn back to the screen.
+ */
+fun shownTurnToSource(
+    degrees: Float,
+    transform: ImageTransform,
+): Float = if (transform.flipHorizontal != transform.flipVertical) degrees else -degrees
+
+private fun RegionPrimitive.rotated(
+    pivot: Point,
+    degrees: Float,
+): RegionPrimitive =
+    when (this) {
+        is RegionPrimitive.Rectangle -> {
+            copy(center = center.turnedAbout(pivot, degrees), rotationDegrees = halfTurnRange(rotationDegrees + degrees))
+        }
+
+        is RegionPrimitive.Ellipse -> {
+            copy(center = center.turnedAbout(pivot, degrees), rotationDegrees = halfTurnRange(rotationDegrees + degrees))
+        }
+
+        is RegionPrimitive.Lasso -> {
+            copy(points = points.map { it.turnedAbout(pivot, degrees) })
+        }
+
+        is RegionPrimitive.Polygon -> {
+            copy(points = points.map { it.turnedAbout(pivot, degrees) })
+        }
+    }
+
+private fun RegionPrimitive.centre(): Point? =
+    when (this) {
+        is RegionPrimitive.Rectangle -> center
+        is RegionPrimitive.Ellipse -> center
+        is RegionPrimitive.Lasso -> points.mean()
+        is RegionPrimitive.Polygon -> points.mean()
+    }
+
+private fun List<Point>.mean(): Point? {
+    if (isEmpty()) return null
+    var x = 0.0
+    var y = 0.0
+    for (point in this) {
+        x += point.x
+        y += point.y
+    }
+    return Point((x / size).toFloat(), (y / size).toFloat())
+}
+
+/** [degrees] in -180 until 180, so turning round and round never piles up an angle that loses precision. */
+fun halfTurnRange(degrees: Float): Float = (degrees + HALF_TURN).mod(FULL_TURN) - HALF_TURN
+
+private const val HALF_TURN = 180f
+private const val FULL_TURN = 360f
 
 /**
  * Moves every edge outward by [amount] pixels, or inward when it is negative. Subtract parts of a region shrink while
@@ -316,14 +431,14 @@ private fun strokeEnd(
 private fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.all { path -> path.points.all { it.isFinite } && path.width.isFinite() }
+            paths.all { path -> path.points.all { it.isFinite } && path.width.isFinite() && path.stampDegrees.isFinite() }
         }
 
         is LayerShape.Region -> {
             parts.all { part ->
                 when (val primitive = part.primitive) {
-                    is RegionPrimitive.Rectangle -> primitive.center.isFinite
-                    is RegionPrimitive.Ellipse -> primitive.center.isFinite
+                    is RegionPrimitive.Rectangle -> primitive.center.isFinite && primitive.rotationDegrees.isFinite()
+                    is RegionPrimitive.Ellipse -> primitive.center.isFinite && primitive.rotationDegrees.isFinite()
                     is RegionPrimitive.Lasso -> primitive.points.all { it.isFinite }
                     is RegionPrimitive.Polygon -> primitive.points.all { it.isFinite }
                 }

@@ -122,6 +122,7 @@
     <string name="history_reorder">Порядок: %1$s</string>
     <string name="history_move">Перемещение: %1$s</string>
     <string name="history_resize">Размер: %1$s</string>
+    <string name="history_rotate">Поворот: %1$s</string>
     <string name="history_reshape">Форма: %1$s</string>
     <string name="history_opacity">Прозрачность: %1$s</string>
     <string name="history_opacity_value">%1$d%% в редакторе</string>

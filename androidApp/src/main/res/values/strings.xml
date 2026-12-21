@@ -134,6 +134,7 @@
     <string name="history_reorder">Reorder %1$s</string>
     <string name="history_move">Move %1$s</string>
     <string name="history_resize">Resize %1$s</string>
+    <string name="history_rotate">Turn %1$s</string>
     <string name="history_reshape">Reshape %1$s</string>
     <string name="history_opacity">%1$s opacity</string>
     <string name="history_opacity_value">%1$d%% in the editor</string>

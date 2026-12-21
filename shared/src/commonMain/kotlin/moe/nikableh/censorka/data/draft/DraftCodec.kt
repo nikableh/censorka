@@ -35,7 +35,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 16
+    const val FORMAT_VERSION: Int = 17
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -290,6 +290,7 @@ internal object DraftCodec {
             is HistoryLabel.Reorder -> LabelDto.Reorder(layer.toDto())
             is HistoryLabel.Move -> LabelDto.Move(layer.toDto())
             is HistoryLabel.Resize -> LabelDto.Resize(layer.toDto())
+            is HistoryLabel.Rotate -> LabelDto.Rotate(layer.toDto())
             is HistoryLabel.Reshape -> LabelDto.Reshape(layer.toDto())
             is HistoryLabel.PreviewOpacity -> LabelDto.PreviewOpacity(layer.toDto(), finite(opacity))
             HistoryLabel.Crop -> LabelDto.Crop
@@ -310,6 +311,7 @@ internal object DraftCodec {
             is LabelDto.Reorder -> HistoryLabel.Reorder(layer.toDomain())
             is LabelDto.Move -> HistoryLabel.Move(layer.toDomain())
             is LabelDto.Resize -> HistoryLabel.Resize(layer.toDomain())
+            is LabelDto.Rotate -> HistoryLabel.Rotate(layer.toDomain())
             is LabelDto.Reshape -> HistoryLabel.Reshape(layer.toDomain())
             is LabelDto.PreviewOpacity -> HistoryLabel.PreviewOpacity(layer.toDomain(), finite(opacity))
             LabelDto.Crop -> HistoryLabel.Crop

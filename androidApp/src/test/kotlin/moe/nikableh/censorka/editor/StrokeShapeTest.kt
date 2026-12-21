@@ -55,6 +55,17 @@ class StrokeShapeTest {
     }
 
     @Test
+    fun theMaskOfATurnedStampIsTheTurnedSweptSquare() {
+        for (points in listOf(diagonal, curve, listOf(Point(80f, 70f)))) {
+            val stroke = LayerShape.Stroke(listOf(StrokePath(points, 30f, EndCaps.Flat, stampDegrees = 40f)))
+            val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
+            assertSwept(points, 15f, stampDegrees = 40f) { x, y ->
+                if (x - mask.left in 0 until mask.width && y - mask.top in 0 until mask.height) mask.at(x, y) else 0
+            }
+        }
+    }
+
+    @Test
     fun theLiveDrawingOfAFlatFreehandStrokeIsTheSweptSquare() {
         for (points in listOf(diagonal, curve, listOf(Point(80f, 70f)))) {
             val image = ImageBitmap(imageSize.width, imageSize.height)
@@ -134,14 +145,15 @@ class StrokeShapeTest {
     private fun assertSwept(
         points: List<Point>,
         half: Float,
+        stampDegrees: Float = 0f,
         coverage: (Int, Int) -> Int,
     ) {
         for (y in 0 until imageSize.height) {
             for (x in 0 until imageSize.width) {
                 val centre = Point(x + 0.5f, y + 0.5f)
                 val value = coverage(x, y)
-                if (squareSweepCovers(points, half * 2, centre, grow = -1f)) assertTrue("($x, $y) has $value", value > 240)
-                if (!squareSweepCovers(points, half * 2, centre, grow = 1f)) assertEquals("($x, $y)", 0, value)
+                if (squareSweepCovers(points, half * 2, centre, -1f, stampDegrees)) assertTrue("($x, $y) has $value", value > 240)
+                if (!squareSweepCovers(points, half * 2, centre, 1f, stampDegrees)) assertEquals("($x, $y)", 0, value)
             }
         }
     }
