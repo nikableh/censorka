@@ -986,7 +986,7 @@ private fun distinctNeighbour(
     return null
 }
 
-private fun doubleSignedArea(points: List<Point>): Double {
+internal fun doubleSignedArea(points: List<Point>): Double {
     var sum = 0.0
     for (i in points.indices) {
         val a = points[i]

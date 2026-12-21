@@ -30,6 +30,7 @@ import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
+import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import kotlin.math.floor
 import kotlin.math.pow
@@ -274,7 +275,11 @@ fun EditorCanvas(
                             val viewScale = viewState.screenScale(gestureFit) / density
                             val points = toolState.endStroke()
                             val shown = currentLock(points)
-                            toolState.committed = CommittedStroke(shown, currentLook(shown), currentImage)
+                            val look = currentLook(shown)
+                            // The ViewModel drops a stroke off the image, so no preview would replace it here
+                            if (look.shape(shown).showsOnImage(currentImageSize, currentTransform)) {
+                                toolState.committed = CommittedStroke(shown, look, currentImage)
+                            }
                             currentOnStrokeDrawn(points, viewScale)
                         }
 
@@ -335,7 +340,10 @@ private fun Modifier.wheelZoom(
         }
     }
 
-/** The image with the stroke in progress, or the one waiting for its preview. The brush loupe draws this too. */
+/**
+ * The image with the stroke in progress, or the one waiting for its preview, neither past the image's edge. The brush
+ * loupe draws this too.
+ */
 fun DrawScope.drawScene(
     image: ImageBitmap?,
     outputSize: ImageSize,
@@ -352,11 +360,13 @@ fun DrawScope.drawScene(
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     drawOutputImage(image, outputSize, outputToScreen, if (scale < 1f) FilterQuality.Medium else FilterQuality.Low)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, imageSize, transform)
-    toolState.committed?.takeIf { it.over === image }?.let { stroke ->
-        drawStroke(stroke.points, stroke.look, sourceToScreen, outputSize, outputToScreen)
-    }
     val points = lock(toolState.livePoints.toList())
-    if (points.isNotEmpty()) drawStroke(points, look(points), sourceToScreen, outputSize, outputToScreen)
+    clipToImage(outputSize, outputToScreen) {
+        toolState.committed?.takeIf { it.over === image }?.let { stroke ->
+            drawStroke(stroke.points, stroke.look, sourceToScreen, outputSize, outputToScreen)
+        }
+        if (points.isNotEmpty()) drawStroke(points, look(points), sourceToScreen, outputSize, outputToScreen)
+    }
 }
 
 internal fun LivePaint.resolve(

@@ -40,7 +40,9 @@ data class StrokeLook(
     val caps: EndCaps,
     val paint: StrokePaint,
     val ruler: Boolean = false,
-)
+) {
+    fun shape(points: List<Point>): LayerShape.Stroke = LayerShape.Stroke.single(points, width, caps, ruler)
+}
 
 /** What fills a stroke in progress. Solid is exact. The others stand in for the renderer until the finger lifts. */
 sealed interface StrokePaint {
@@ -108,8 +110,7 @@ fun DrawScope.drawStroke(
     alpha: Float = 1f,
 ) {
     if (points.isNotEmpty()) {
-        val stroke = LayerShape.Stroke.single(points, look.width, look.caps, look.ruler)
-        drawStrokeShape(stroke, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
+        drawStrokeShape(look.shape(points), look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
     }
 }
 
@@ -181,8 +182,8 @@ fun DrawScope.drawPainted(
 }
 
 /**
- * The effect image placed on screen. Past the image's edges it mirrors, so a path that reaches past them, as the brush
- * size preview of a mark larger than the image does, shows the effect of the image there and never the black it is
+ * The effect image placed on screen. Past the image's edges it mirrors, so the brush size preview of a mark larger than
+ * the image, the one path drawn past them, shows the effect of the image there and never the black it is
  * masked with.
  */
 private fun StrokePaint.Effect.shader(
