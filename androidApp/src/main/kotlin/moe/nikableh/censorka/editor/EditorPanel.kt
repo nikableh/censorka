@@ -62,7 +62,13 @@ internal fun DockedPanel(
             modifier
                 .fillMaxWidth()
                 .drawWithCache {
-                    val shadow = BottomEdgeShadow(PanelShadow.offsetY.toPx(), PanelShadow.blur.toPx(), Radii.largeIncreased.toPx(), PanelShadow.color)
+                    val shadow =
+                        BottomEdgeShadow(
+                            PanelShadow.offsetY.toPx(),
+                            PanelShadow.blur.toPx(),
+                            Radii.largeIncreased.toPx(),
+                            PanelShadow.color,
+                        )
                     onDrawBehind { with(shadow) { draw(size) } }
                 },
         shape = PanelShape,
