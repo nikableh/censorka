@@ -16,7 +16,7 @@ data class SelectionState(
     val shape: SelectionShape = SelectionShape.Rectangle,
     /** The shapes switched to their second form, Square for Rectangle and Circle for Ellipse. Each keeps its own. */
     val squareForms: Set<SelectionShape> = emptySet(),
-    /** The current layer while Pointer is picked and crop is closed. */
+    /** The current layer while Pointer is picked and crop is closed, or null after a tap on nothing deselected it. */
     val layer: LayerSelection? = null,
 ) {
     /** The next drag draws a square or a circle. */

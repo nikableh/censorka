@@ -127,8 +127,14 @@ class EditorLayersTest {
         advanceUntilIdle()
     }
 
+    /** A tap where no layer is. */
+    private suspend fun TestScope.miss(editor: Editor) {
+        editor.viewModel.onImageTapped(Point(900f, 750f), viewScale = 1f)
+        advanceUntilIdle()
+    }
+
     @Test
-    fun aTapSelectsTheTopmostVisibleLayerAndAMissKeepsIt() =
+    fun aTapSelectsTheTopmostVisibleLayerAndAMissDeselects() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
@@ -140,9 +146,93 @@ class EditorLayersTest {
             advanceUntilIdle()
             assertEquals(two, editor.selected()?.id)
 
-            editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
+            miss(editor)
+            assertNull(editor.selected())
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(CurrentLayer.Existing(two), editor.ready().current)
+        }
+
+    @Test
+    fun aMissClosesTheAdjustPanel() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            editor.viewModel.onLayerAdjustClicked()
+            miss(editor)
+            tap(editor)
+            assertFalse(editor.selected()!!.adjustOpen)
+        }
+
+    @Test
+    fun nothingMovesTheLayerWhileItIsDeselected() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            miss(editor)
+            val before = editor.ready()
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            editor.viewModel.onLayerGrowClicked()
+            editor.viewModel.onLayerAdjustClicked()
             advanceUntilIdle()
-            assertEquals(two, editor.selected()?.id)
+            assertEquals(before, editor.ready())
+        }
+
+    @Test
+    fun aRowTapLocateOrANewLayerSelectAgain() =
+        runTest(dispatcher) {
+            val editor = editor()
+            val again =
+                listOf<(EditorViewModel) -> Unit>(
+                    { it.onLayerSelected(three) },
+                    { it.onLayerLocateClicked(three) },
+                    { it.onLayerDuplicateClicked(three) },
+                )
+            for (act in again) {
+                select(editor, three)
+                miss(editor)
+                assertNull(editor.selected())
+                act(editor.viewModel)
+                advanceUntilIdle()
+                assertEquals((editor.ready().current as CurrentLayer.Existing).id, editor.selected()?.id)
+            }
+        }
+
+    @Test
+    fun aDeselectedLayerStaysSoThroughAnotherToolABrushStrokeAndADeleteElsewhere() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            val line = listOf(Point(600f, 600f), Point(700f, 600f))
+            editor.viewModel.onStrokeDrawn(line, viewScale = 1f)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            val painted = editor.selected()!!.id
+            miss(editor)
+
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onStrokeDrawn(line.map { it + Point(0f, 50f) }, viewScale = 1f)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            assertIs<HistoryLabel.AddToStroke>(editor.lastLabel())
+            assertNull(editor.selected())
+
+            editor.viewModel.onLayerDeleteClicked(two)
+            advanceUntilIdle()
+            assertEquals(CurrentLayer.Existing(painted), editor.ready().current)
+            assertNull(editor.selected())
+        }
+
+    @Test
+    fun aRedoThatBringsTheDeselectedLayerBackSelectsIt() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerDuplicateClicked(three)
+            advanceUntilIdle()
+            miss(editor)
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(LayerId(4), editor.selected()?.id)
         }
 
     @Test
@@ -239,23 +329,21 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aSecondTapOnThePointerKeepsTheAdjustPanelAndTheCornersOpen() =
+    fun aSecondTapOnThePointerClosesTheAdjustPanelAndNothingElse() =
         runTest(dispatcher) {
-            val adjusting = editor()
-            select(adjusting, three)
-            adjusting.viewModel.onLayerAdjustClicked()
-            val reshaping = polygonEditor()
-            tap(reshaping)
-            tap(reshaping)
-            for (editor in listOf(adjusting, reshaping)) {
-                advanceUntilIdle()
-                val before = editor.ready()
+            val editor = polygonEditor()
+            tap(editor)
+            tap(editor)
+            val before = editor.ready()
+            assertTrue(editor.selected()!!.corners)
+            editor.viewModel.onLayerAdjustClicked()
+            advanceUntilIdle()
+            assertTrue(editor.selected()!!.adjustOpen)
+            repeat(2) {
                 editor.viewModel.onToolSelected(EditorTool.Pointer)
                 advanceUntilIdle()
                 assertEquals(before, editor.ready())
             }
-            assertTrue(adjusting.selected()!!.adjustOpen)
-            assertTrue(reshaping.selected()!!.corners)
         }
 
     @Test
@@ -434,7 +522,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun anotherLayerOrToolLeavesTheCornersAndATapOnNothingKeepsThem() =
+    fun anotherLayerOrToolOrATapOnNothingLeavesTheCorners() =
         runTest(dispatcher) {
             val editor = polygonEditor()
             tap(editor)
@@ -444,10 +532,12 @@ class EditorLayersTest {
             assertFalse(editor.selected()!!.corners, "Selecting another layer kept the corners")
 
             tap(editor)
-            editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
-            advanceUntilIdle()
-            assertTrue(editor.selected()!!.corners, "A tap on nothing changed the current layer")
+            assertTrue(editor.selected()!!.corners)
+            miss(editor)
+            tap(editor)
+            assertFalse(editor.selected()!!.corners, "The tap that selects again opened the corners")
 
+            tap(editor)
             editor.viewModel.onToolSelected(EditorTool.Brush)
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             select(editor, three)

@@ -411,7 +411,7 @@ class CanvasEdits(
         }
     }
 
-    /** A lift without movement that no drag took. With Pointer it picks the layer under the finger or clears. */
+    /** A lift without movement that no drag took. With Pointer it picks the layer under the finger, or deselects. */
     fun tap(source: Point) {
         if (state.tool == EditorTool.Pointer) actions.selection.onImageTap(source, viewScale)
     }
