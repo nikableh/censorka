@@ -81,20 +81,27 @@ class EraseTest {
             current: CurrentLayer,
         ): UnavailableReason? {
             assertNull(document.erase(across, current))
-            return (document.eraseTarget(current) as? PaintTarget.Refused)?.reason
+            return document.eraseRefusal(current)
         }
         assertEquals(UnavailableReason.OnlyStrokesErase, refusal(withBar, CurrentLayer.Existing(region.id)))
         assertEquals(UnavailableReason.OnlyStrokesErase, refusal(withBar, CurrentLayer.Existing(bar.id)))
         assertEquals(UnavailableReason.LayerHidden, refusal(document.updateLayer(layer) { it.copy(hidden = true) }, current))
         assertEquals(UnavailableReason.LayerLocked, refusal(document.updateLayer(layer) { it.copy(locked = true) }, current))
-        assertEquals(UnavailableReason.NothingToErase, refusal(document, CurrentLayer.Pending(below = layer)))
-        assertEquals(PaintTarget.Join(document.layer(layer)!!), document.eraseTarget(current))
+        assertNull(document.eraseRefusal(current))
     }
 
     @Test
-    fun aLayerErasedWholeStaysAndTakesStrokesButNoErase() {
+    fun aPendingLayerTakesAnEraseThatChangesNothing() {
+        val pending = CurrentLayer.Pending(below = layer)
+        assertNull(document.eraseRefusal(pending))
+        assertNull(document.erase(across, pending))
+    }
+
+    @Test
+    fun aLayerErasedWholeStaysAndTakesStrokesAndErases() {
         val empty = document.erase(eraser(Point(20f, 100f), Point(380f, 100f), width = 60f), current)!!.document
-        assertEquals(PaintTarget.Refused(UnavailableReason.NothingToErase), empty.eraseTarget(current))
+        assertNull(empty.eraseRefusal(current))
+        assertNull(empty.erase(across, current))
         assertEquals(PaintTarget.Join(empty.layer(layer)!!), empty.paintTarget(current))
         // Still to be found where it was
         assertEquals(
@@ -102,7 +109,7 @@ class EraseTest {
             empty.shape().shownBounds(document.imageSize, document.transform),
         )
         val again = empty.draw(line, current)!!.document
-        assertEquals(PaintTarget.Join(again.layer(layer)!!), again.eraseTarget(current))
+        assertNotNull(again.erase(across, current))
     }
 
     @Test

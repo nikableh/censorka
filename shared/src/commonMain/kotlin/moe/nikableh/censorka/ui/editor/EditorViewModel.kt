@@ -42,7 +42,7 @@ import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
-import moe.nikableh.censorka.domain.document.eraseTarget
+import moe.nikableh.censorka.domain.document.eraseRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
@@ -359,7 +359,7 @@ class EditorViewModel(
      * one that crosses its edge keeps every point, for when a crop is undone. With the ruler on, the stroke is locked to it through
      * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
      * just above the current layer, which it then is. The eraser goes the same way into the current layer, along the ruler
-     * when it is on, as [eraseTarget] says. The app may pass the raw finger points or what [rulerStroke] gave
+     * when it is on, unless [eraseRefusal] says why not. The app may pass the raw finger points or what [rulerStroke] gave
      * its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
@@ -1232,13 +1232,13 @@ class EditorViewModel(
         document: Document,
         current: CurrentLayer,
     ): Availability {
-        val target =
+        val refusal =
             when {
-                erasing -> document.eraseTarget(current)
+                erasing -> document.eraseRefusal(current)
                 ruler.isOn -> null
-                else -> document.paintTarget(current)
+                else -> (document.paintTarget(current) as? PaintTarget.Refused)?.reason
             }
-        return (target as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available
+        return refusal?.let(::unavailable) ?: Availability.Available
     }
 
     private fun Controls.selection(

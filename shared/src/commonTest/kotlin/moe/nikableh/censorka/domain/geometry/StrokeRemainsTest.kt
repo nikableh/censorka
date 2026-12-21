@@ -66,12 +66,12 @@ class StrokeRemainsTest {
         val scribble = (0..60).map { Point(60f + it * 4.5f, 100f + 30f * sin(it / 3f)) }
         for (caps in EndCaps.entries) {
             val painted = LayerShape.Stroke.single(scribble, 24f, caps)
-            assertTrue(painted.hasRemains)
+            assertTrue(painted.hasRemains())
             val rows = (0..8).map { eraser(Point(20f, 50f + it * 12f), Point(380f, 50f + it * 12f), width = 16f, caps = caps) }
-            assertFalse(painted.then(*rows.toTypedArray()).hasRemains, "$caps")
-            assertTrue(painted.then(*rows.drop(4).toTypedArray()).hasRemains, "$caps")
+            assertFalse(painted.then(*rows.toTypedArray()).hasRemains(), "$caps")
+            assertTrue(painted.then(*rows.drop(4).toTypedArray()).hasRemains(), "$caps")
             // Its own path again, a pixel wider, takes all of it
-            assertFalse(painted.then(painted.paths.single().copy(width = 26f, style = null)).hasRemains, "$caps")
+            assertFalse(painted.then(painted.paths.single().copy(width = 26f, style = null)).hasRemains(), "$caps")
         }
     }
 
@@ -90,7 +90,7 @@ class StrokeRemainsTest {
             val left = mutableListOf<Point>()
             for (y in -120..440) for (x in -120..440) Point(x / 2f, y / 2f).let { if (shape.isHit(it, 0f)) left += it }
             if (left.isNotEmpty()) {
-                assertTrue(shape.hasRemains, "case $case")
+                assertTrue(shape.hasRemains(), "case $case")
                 val box = assertNotNull(shape.strokeBox { it })
                 assertTrue(
                     left.all { it.x in box.left - 0.5f..box.right + 0.5f && it.y in box.top - 0.5f..box.bottom + 0.5f },
@@ -102,6 +102,8 @@ class StrokeRemainsTest {
             if (left.any { under.isHit(it, -0.5f) }) assertTrue(shape.isLeftUnder(reach, corners(-60f, 220f)), "case $case")
         }
     }
+
+    private fun LayerShape.Stroke.hasRemains() = remainsBox(bounds()!!) { it } != null
 
     private fun corners(
         from: Float,

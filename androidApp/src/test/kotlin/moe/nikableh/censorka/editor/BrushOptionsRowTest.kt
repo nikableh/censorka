@@ -108,9 +108,9 @@ class BrushOptionsRowTest {
     }
 
     @Test
-    fun theEraserOnANewEmptyLayerShowsWhy() {
+    fun theEraserOnANewEmptyLayerShowsItsOptions() {
         show(painted, current = null, erasing = true)
-        assertRow(R.string.reason_nothing_to_erase, rulerOn = false, newLayerShows = false)
+        assertRow(reason = null, rulerOn = false)
     }
 
     @Test
@@ -217,7 +217,6 @@ class BrushOptionsRowTest {
                 R.string.reason_layer_hidden,
                 R.string.reason_layer_locked,
                 R.string.reason_only_strokes_erase,
-                R.string.reason_nothing_to_erase,
             )
     }
 }

@@ -173,11 +173,11 @@ class EditorEraserTest {
         }
 
     @Test
-    fun aNewEmptyLayerHasNothingToEraseAndNoneIsMade() =
+    fun anEraseOnANewEmptyLayerDoesNothing() =
         runTest(dispatcher) {
             val editor = editor()
             tap(editor)
-            assertEquals(Availability.Unavailable(UnavailableReason.NothingToErase), editor.ready().draw)
+            assertEquals(Availability.Available, editor.ready().draw)
             draw(editor, first)
             assertEquals(0, editor.ready().layerCount)
             assertEquals(0, editor.ready().history.current)
@@ -193,7 +193,9 @@ class EditorEraserTest {
             draw(editor, first)
             assertEquals(1, editor.ready().layerCount)
             assertEquals(editor.layer(0), editor.current())
-            assertEquals(Availability.Unavailable(UnavailableReason.NothingToErase), editor.ready().draw)
+            assertEquals(Availability.Available, editor.ready().draw)
+            draw(editor, first)
+            assertEquals(2, editor.ready().history.current)
             tap(editor)
             assertEquals(Availability.Available, editor.ready().draw)
             draw(editor, first)

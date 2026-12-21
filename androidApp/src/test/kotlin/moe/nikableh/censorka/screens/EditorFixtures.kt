@@ -27,7 +27,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
-import moe.nikableh.censorka.domain.document.eraseTarget
+import moe.nikableh.censorka.domain.document.eraseRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -314,15 +314,11 @@ object EditorFixtures {
         document = history.document,
         current = current(currentLayer),
         draw =
-            history.document.run { if (erasing) eraseTarget(current(currentLayer)) else paintTarget(current(currentLayer)) }.let { target ->
-                if (target is PaintTarget.Refused &&
-                    (erasing || !ruler.isOn)
-                ) {
-                    Availability.Unavailable(target.reason)
-                } else {
-                    Availability.Available
-                }
-            },
+            when {
+                erasing -> history.document.eraseRefusal(current(currentLayer))
+                ruler.isOn -> null
+                else -> (history.document.paintTarget(current(currentLayer)) as? PaintTarget.Refused)?.reason
+            }?.let(Availability::Unavailable) ?: Availability.Available,
         newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
         brush = brush,

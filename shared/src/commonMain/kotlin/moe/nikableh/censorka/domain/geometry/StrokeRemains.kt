@@ -23,9 +23,6 @@ internal fun LayerShape.Stroke.isLeftUnder(
     return remains.isAnyIn(area, listOf(path.extents { it }, listOf(Outline(shown))))
 }
 
-/** True unless the erases took all of the layer's strokes away. */
-val LayerShape.Stroke.hasRemains: Boolean get() = !hasErases || remains.isAny
-
 /** True when something of the layer's strokes is left within [slop] of [point]. */
 internal fun LayerShape.Stroke.isLeftNear(
     point: Point,
@@ -171,14 +168,12 @@ internal class Remains(
     private val bounds = stroke.bounds()
     private val pieces = stroke.paths.flatMap { path -> path.extents(toFrame).map { Piece(it, path.erases) } }
 
-    val isAny: Boolean by lazy { isAnyIn(null, emptyList()) }
-
-    /** Whether something is left in [area], or anywhere when it is null, and inside one of each list in [within]. */
+    /** Whether something is left in [area] and inside one of each list in [within]. */
     fun isAnyIn(
-        area: Rect?,
+        area: Rect,
         within: List<List<Extent>>,
     ): Boolean {
-        val box = bounds?.let { if (area == null) it else it.common(area) } ?: return false
+        val box = bounds?.common(area) ?: return false
         val cells = ArrayDeque(listOfNotNull(root(box, within)))
         var visited = 0
         while (cells.isNotEmpty()) {

@@ -147,7 +147,6 @@
     <string name="reason_layer_out_of_range">Слој би изашао из дозвољеног опсега</string>
     <string name="reason_layer_is_not_a_stroke">Четкица не црта по облицима</string>
     <string name="reason_only_strokes_erase">Бришу се само потези четкице</string>
-    <string name="reason_nothing_to_erase">На овом слоју нема шта да се обрише</string>
     <string name="reason_stroke_has_no_direction">Потез нема смер</string>
     <string name="reason_no_layers_checked">Прво означите слој</string>
     <string name="reason_layer_locked">Слој је закључан</string>
