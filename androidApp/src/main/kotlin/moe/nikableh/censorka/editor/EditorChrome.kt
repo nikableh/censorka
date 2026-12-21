@@ -288,11 +288,11 @@ internal fun Modifier.reasonOnHover(
     return hoverable(source)
 }
 
-/** `components.zoomChip`. A tap resets the view. */
+/** `components.zoomChip`. A tap resets the view. Crop has no [rotation], since its view does not turn. */
 @Composable
 fun ZoomChip(
     zoomPercent: Int,
-    rotation: Int,
+    rotation: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -311,7 +311,7 @@ fun ZoomChip(
             horizontalArrangement = Arrangement.spacedBy(Spacing.s10),
         ) {
             Text(text = stringResource(R.string.editor_zoom, zoomPercent), style = CensorkaTheme.extras.monoSmall)
-            Text(text = stringResource(R.string.editor_rotation, rotation), style = CensorkaTheme.extras.monoSmall)
+            if (rotation != null) Text(text = stringResource(R.string.editor_rotation, rotation), style = CensorkaTheme.extras.monoSmall)
         }
     }
 }

@@ -561,6 +561,25 @@ class ScreenshotTest(
     fun editorCropTurned() =
         shoot("editor_crop_turned", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropTurned)) })
 
+    /** Zoomed onto the frame's bottom right corner, so the handles of its two sides leave their middles. */
+    @Test
+    fun editorCropZoomed() =
+        shoot("editor_crop_zoomed", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop)) }) {
+            compose.onRoot().performTouchInput {
+                val at = percentOffset(0.866f, 0.632f)
+                val spread = Offset(0f, 40f)
+                down(0, at - spread)
+                down(1, at + spread)
+                repeat(10) {
+                    updatePointerBy(0, Offset(-21f, -46f))
+                    updatePointerBy(1, Offset(-21f, -34f))
+                    move()
+                }
+                up(0)
+                up(1)
+            }
+        }
+
     @Test
     fun editorRulerSnapMenu() =
         shoot("editor_ruler_snap_menu", { EditorContent(rulerState(EditorFixtures.empty), ruler = rulerPlace()) }) {

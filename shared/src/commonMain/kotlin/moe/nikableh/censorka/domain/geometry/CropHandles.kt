@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.domain.geometry
 
+import kotlin.math.max
 import kotlin.math.min
 
 /** The part of [frame] a touch at [point] grabs, both on screen, or null when it misses the frame by more than [reach]. */
@@ -29,6 +30,28 @@ fun cropGrab(
         point in frame -> CropGrab.Move
         else -> null
     }
+}
+
+/**
+ * Where the handle of a crop frame's side from [start] to [end] lies along it, when only [visibleStart] to [visibleEnd]
+ * is on screen: in the middle of what shows of the side between the two corners' reach, so [cropGrab] takes the side
+ * there. It is [length] long, or less when there is no room. Null when nothing of that part shows.
+ */
+fun cropSideHandle(
+    start: Float,
+    end: Float,
+    visibleStart: Float,
+    visibleEnd: Float,
+    reach: Float,
+    length: Float,
+): ClosedFloatingPointRange<Float>? {
+    val corner = min(reach, (end - start) / THIRDS)
+    val from = max(start + corner, visibleStart)
+    val to = min(end - corner, visibleEnd)
+    if (to <= from) return null
+    val middle = (from + to) / 2
+    val half = min(min(length, (end - start) / THIRDS), to - from) / 2
+    return middle - half..middle + half
 }
 
 /** A handle keeps to this part of a small frame's side. */

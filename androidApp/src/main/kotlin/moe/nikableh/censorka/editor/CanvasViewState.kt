@@ -55,9 +55,13 @@ data class CanvasFit(
  *
  * A screen point s shows the output point p where s = fit centre + [pan] + R([rotationDegrees]) * ([zoom] * fit scale *
  * (p - output centre)).
+ *
+ * [minZoom] is the smallest zoom, which crop raises to the fit.
  */
 @Stable
-class CanvasViewState {
+class CanvasViewState(
+    private val minZoom: Float = MIN_ZOOM,
+) {
     var zoom by mutableFloatStateOf(1f)
         private set
     var rotationDegrees by mutableFloatStateOf(0f)
@@ -87,7 +91,7 @@ class CanvasViewState {
 
     /**
      * The zoom and pan that put [box], in output pixels, in the middle of [area] at [FOCUS_FILL] of the area's tighter
-     * side, with the rotation as it is. Zoom stays within [MIN_ZOOM] and [MAX_ZOOM].
+     * side, with the rotation as it is. Zoom stays within [minZoom] and [MAX_ZOOM].
      */
     fun focusTarget(
         box: Rect,
@@ -100,7 +104,7 @@ class CanvasViewState {
         val across = (box.width * c + box.height * s) * fit.fitScale
         val down = (box.width * s + box.height * c) * fit.fitScale
         val fill = min(area.width / across.coerceAtLeast(Float.MIN_VALUE), area.height / down.coerceAtLeast(Float.MIN_VALUE))
-        val newZoom = (FOCUS_FILL * fill).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val newZoom = (FOCUS_FILL * fill).coerceIn(minZoom, MAX_ZOOM)
         return ViewTarget(newZoom, -((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotationDegrees))
     }
 
@@ -128,11 +132,16 @@ class CanvasViewState {
         rotationChange: Float,
     ) {
         moves++
-        val newZoom = (zoom * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val newZoom = (zoom * zoomChange).coerceIn(minZoom, MAX_ZOOM)
         val appliedZoom = newZoom / zoom
         pan = centroid + panChange + (pan - centroid).rotate(rotationChange) * appliedZoom
         zoom = newZoom
         rotationDegrees += rotationChange
+    }
+
+    /** Keeps the pan within [limit] of the fit either way on each axis. */
+    fun limitPan(limit: Offset) {
+        pan = Offset(pan.x.coerceIn(-limit.x, limit.x), pan.y.coerceIn(-limit.y, limit.y))
     }
 
     /** The rotation of the two-finger gesture in progress, which knows how it stands with the detent at 0. */

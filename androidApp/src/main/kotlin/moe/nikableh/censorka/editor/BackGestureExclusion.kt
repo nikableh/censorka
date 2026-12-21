@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import moe.nikableh.censorka.domain.geometry.cropSideHandle
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -45,19 +46,23 @@ internal fun BackGestureExclusions(
 }
 
 /**
- * The sides of a crop [frame] with [reach] round them. A frame too tall for [maxHeight] excludes only its handles,
- * three on each side.
+ * The sides of a crop [frame] with [reach] round them, as far as they show on [canvas]. Where more than [maxHeight]
+ * shows, only the handles count, at most three on each side.
  */
 internal fun cropExclusions(
     frame: Rect,
+    canvas: Rect,
     reach: Float,
     maxHeight: Float,
 ): List<Rect> {
     val sides = listOf(frame.left, frame.right)
-    if (frame.height + 2 * reach <= maxHeight) {
-        return sides.map { x -> Rect(x - reach, frame.top - reach, x + reach, frame.bottom + reach) }
+    val top = max(frame.top, canvas.top)
+    val bottom = min(frame.bottom, canvas.bottom)
+    if (bottom - top + 2 * reach <= maxHeight) {
+        return sides.map { x -> Rect(x - reach, top - reach, x + reach, bottom + reach) }
     }
-    return sides.flatMap { x -> listOf(frame.top, frame.center.y, frame.bottom).map { y -> Rect(Offset(x, y), reach) } }
+    val handle = cropSideHandle(frame.top, frame.bottom, canvas.top, canvas.bottom, reach, length = 0f)?.start
+    return sides.flatMap { x -> listOfNotNull(frame.top, handle, frame.bottom).map { y -> Rect(Offset(x, y), reach) } }
 }
 
 /**

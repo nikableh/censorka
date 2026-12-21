@@ -72,7 +72,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.style.TextAlign
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
@@ -116,7 +115,7 @@ data class CropActions(
 /**
  * Frame 12. The image turns, flips and straightens under a crop frame that stays upright, with handles on its corners
  * and sides. [source] is the image with its layers before any transform, so the buttons need no new render. In a [wide]
- * window the controls fill the side panel. [hapticTick] is the Haptic tick on snap setting, for the straighten ruler.
+ * window the controls fill the side panel. [view] is the zoom of this session alone, from the fit up. [hapticTick] is the Haptic tick on snap setting, for the straighten ruler.
  */
 @Composable
 fun CropContent(
@@ -127,7 +126,22 @@ fun CropContent(
     hapticTick: Boolean,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
+    view: CanvasViewState = remember { CanvasViewState(minZoom = 1f) },
 ) {
+    // Both make a new frame, which a zoomed view could leave out of sight
+    val actions =
+        remember(actions, view) {
+            actions.copy(
+                onAspectSelect = {
+                    view.reset()
+                    actions.onAspectSelect(it)
+                },
+                onResetClick = {
+                    view.reset()
+                    actions.onResetClick()
+                },
+            )
+        }
     if (wide) {
         Row(modifier.fillMaxSize()) {
             Column(
@@ -137,13 +151,13 @@ fun CropContent(
                     .padding(top = Spacing.s8),
             ) {
                 CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
-                Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, actions.onDrag) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, view, actions.onDrag) }
             }
             SidePanel {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Sizes.bottomInset),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                ) { CropControls(crop, actions, hapticTick) }
+                ) { CropControls(crop, view, actions, hapticTick) }
             }
         }
         return
@@ -164,10 +178,10 @@ fun CropContent(
         CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
         Spacer(Modifier.height(Spacing.s8))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            CropCanvas(crop, imageSize, source, actions.onDrag)
+            CropCanvas(crop, imageSize, source, view, actions.onDrag)
         }
         Spacer(Modifier.height(Spacing.s8))
-        CropControls(crop, actions, hapticTick)
+        CropControls(crop, view, actions, hapticTick)
     }
 }
 
@@ -229,20 +243,26 @@ private fun CropTopBar(
     )
 }
 
-/** The angle, the straighten ruler, the aspect chips and the turn and flip toolbar under the image. */
+/** The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn and flip toolbar under the image. */
 @Composable
 private fun ColumnScope.CropControls(
     crop: CropState,
+    view: CanvasViewState,
     actions: CropActions,
     hapticTick: Boolean,
 ) {
     val degrees = crop.edit.straightenDegrees
-    Text(
-        text = stringResource(R.string.crop_angle, degreesText(degrees)),
-        style = CensorkaTheme.extras.monoLarge,
-        color = MaterialTheme.colorScheme.primary,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
+    ZoomRow(
+        zoom = { ZoomChip(zoomPercent = view.zoomPercent, rotation = null, onClick = view::reset) },
+        pill = {
+            Text(
+                text = stringResource(R.string.crop_angle, degreesText(degrees)),
+                style = CensorkaTheme.extras.monoLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        },
+        startInset = Spacing.s0,
+        modifier = Modifier.padding(horizontal = Layout.screenMargin),
     )
     Spacer(Modifier.height(Spacing.s2))
     StraightenDial(degrees, hapticTick, actions.onStraightenChange)

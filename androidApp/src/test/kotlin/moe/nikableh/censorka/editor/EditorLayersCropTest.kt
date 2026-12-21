@@ -254,10 +254,11 @@ class EditorLayersCropTest {
                 .boundsInRoot.width
         val gap = 8 * density
         val inset = 16 * density
-        val canvas = ScreenRect(0f, bar.bottom + gap, width, angle.top - gap)
+        // The angle is centred on the zoom chip's line
+        val canvas = ScreenRect(0f, bar.bottom + gap, width, angle.center.y - 22 * density - gap)
         val area = ScreenRect(inset, canvas.top + inset, width - inset, canvas.bottom - inset)
-        val fit = CropFit.of(area, EditorFixtures.imageSize)
-        return fit.toScreen(Offset(EditorFixtures.imageSize.width.toFloat(), EditorFixtures.imageSize.height.toFloat())) - Offset(2f, 2f)
+        val fit = CanvasFit.of(area, EditorFixtures.imageSize)
+        return fit.centre + fit.outputCentre * fit.fitScale - Offset(2f, 2f)
     }
 }
 
