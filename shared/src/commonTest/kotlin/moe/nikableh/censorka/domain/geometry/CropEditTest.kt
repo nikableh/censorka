@@ -440,6 +440,15 @@ class CropEditTest {
     }
 
     @Test
+    fun theOutputSizeIsWhatApplyWouldExport() {
+        assertEquals(size, CropEdit(size).outputSize)
+        assertEquals(ImageSize(1440, 1080), CropEdit(size).turnedRight().outputSize)
+        val straightened = session(1)
+        assertEquals(outputSize(size, straightened.transform), straightened.outputSize)
+        assertEquals(ImageSize(980, 1440), CropEdit(size).dragged(CropGrab.Left, Point(100.4f, 0f)).outputSize)
+    }
+
+    @Test
     fun resetGoesBackToTheImageAsOpened() {
         val edit = session(1, flipHorizontal = true).withAspect(AspectPreset.Square).reset()
         assertTrue(edit.transform.isIdentity)

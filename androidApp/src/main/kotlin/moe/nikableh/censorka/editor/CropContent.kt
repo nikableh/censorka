@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -65,6 +67,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -75,6 +78,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.label
+import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -141,6 +145,10 @@ fun CropContent(
                 },
             )
         }
+    // The edit a finger on the frame would leave, for the canvas and the size in the bar
+    var live by remember { mutableStateOf<CropEdit?>(null) }
+    val topBar: @Composable (Modifier) -> Unit = { CropTopBar({ (live ?: crop.edit).outputSize }, crop.orientedSize, actions, it) }
+    val canvas: @Composable () -> Unit = { CropCanvas(crop, imageSize, source, view, { live }, { live = it }, actions.onDrag) }
     if (wide) {
         Row(modifier.fillMaxSize()) {
             Column(
@@ -149,8 +157,8 @@ fun CropContent(
                     .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Left))
                     .padding(top = Spacing.s8),
             ) {
-                CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
-                Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, view, actions.onDrag) }
+                topBar(Modifier.padding(horizontal = Layout.screenMargin))
+                Box(Modifier.weight(1f).fillMaxWidth()) { canvas() }
             }
             SidePanel {
                 Column(
@@ -169,11 +177,9 @@ fun CropContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val sides = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-        CropTopBar(actions, sides.padding(horizontal = Layout.screenMargin))
+        topBar(sides.padding(horizontal = Layout.screenMargin))
         Spacer(Modifier.height(Spacing.s8))
-        Box(sides.weight(1f).fillMaxWidth()) {
-            CropCanvas(crop, imageSize, source, view, actions.onDrag)
-        }
+        Box(sides.weight(1f).fillMaxWidth()) { canvas() }
         Spacer(Modifier.height(Spacing.s8))
         DockedPanel {
             Spacer(Modifier.height(Spacing.s8))
@@ -182,32 +188,45 @@ fun CropContent(
     }
 }
 
-/** Frame 12's bar. A language too long for one line puts Reset and Apply on a line under the title. */
+/**
+ * Frame 12's bar, with the [size] of the file under the title and [largest] the most it can be. A language too long for
+ * one line puts Reset and Apply on a line under the title.
+ */
 @Composable
 private fun CropTopBar(
+    size: () -> ImageSize,
+    largest: ImageSize,
     actions: CropActions,
     modifier: Modifier = Modifier,
 ) {
     EndWrapRow(
-        gap = Spacing.s8,
+        // Reset's own padding adds to it, and 8 would put the buttons on a second line on a 360 dp phone
+        gap = Spacing.s4,
         lineGap = Spacing.s8,
         modifier = modifier.fillMaxWidth(),
         lead = {
             Row(
-                modifier = Modifier.height(Sizes.controlLarge),
+                modifier = Modifier.heightIn(min = Sizes.controlLarge),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
             ) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
                     EditorIconButton(icon = R.drawable.ic_close, label = stringResource(R.string.crop_cancel), onClick = actions.onCancel)
                 }
-                Text(
-                    text = stringResource(R.string.crop_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = Spacing.s4).semantics { heading() },
-                )
+                Column(Modifier.padding(start = Spacing.s4)) {
+                    Text(
+                        text = stringResource(R.string.crop_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Box {
+                        // The largest size holds the place, so the buttons never change lines under the finger
+                        SizeText(largest, Color.Transparent, Modifier.clearAndSetSemantics {})
+                        LiveSizeText(size)
+                    }
+                }
             }
         },
         trail = {
@@ -239,6 +258,23 @@ private fun CropTopBar(
         },
     )
 }
+
+/** Reads [size] here alone, so a drag redraws the text and not the bar around it. */
+@Composable
+private fun LiveSizeText(size: () -> ImageSize) = SizeText(size(), MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun SizeText(
+    size: ImageSize,
+    color: Color,
+    modifier: Modifier = Modifier,
+) = Text(
+    text = stringResource(R.string.crop_size, size.width, size.height),
+    style = CensorkaTheme.extras.bodyCompact,
+    color = color,
+    maxLines = 1,
+    modifier = modifier,
+)
 
 /** The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn and flip buttons, in a bar of their own in a [wide] window. */
 @Composable

@@ -105,7 +105,7 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | titleSmall | 15 / 20 | 600 | 0 | titleSmall | Row titles inside sheets and panels: layer names, style card names, switch rows, history steps | 15/20 at 600 instead of 14/20 at 500 so the title holds its own over a 13 sp second line |
 | bodyLarge | 16 / 24 | 400 | 0 | bodyLarge | Settings and About list titles, radio labels, menu items, field input, start screen supporting text | Tracking 0 instead of 0.5, matching every frame |
 | bodyMedium | 14 / 20 | 400 | 0 | bodyMedium | Supporting text in lists and dialogs, snackbar text, banners, start card text | Tracking 0 instead of 0.25 |
-| bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions | Own style between bodyMedium and bodySmall for dense sheet rows |
+| bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions, the size under Crop's title | Own style between bodyMedium and bodySmall for dense sheet rows |
 | bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards | Tracking 0 instead of 0.4 |
 | labelLarge | 14 / 20 | 600 | 0.1 | labelLarge | Chips, segmented buttons, section headers, slider and value labels | 600 instead of 500, our chips are 44 dp and need the weight |
 | labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Original pill |  |
