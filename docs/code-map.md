@@ -63,7 +63,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A colour, size or text style | Add the token to `theme-tokens.json`, then `theme.md` | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
 | A new platform need | An interface in `commonMain`, with a fake for tests | The Android class in `androidMain/platform` and a graph input in `AppGraph.Factory` |
 | A new screen | A ViewModel and `UiState` in `shared`, a key in `shell/Routes.kt` | Route, Screen, graph binding, screenshots |
-| Wide windows | `ui/WindowLayout.kt` decides, screens take `WindowLayout` | `WideScreenshotTest` |
+| Wide windows | `ui/WindowLayout.kt` decides, screens take `WindowLayout`. `sidesBeyond` there is what a cutout or bar at a side adds to a margin | `WideScreenshotTest`, `SideInsetsTest` |
 
 ## What the build checks
 

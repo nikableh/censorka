@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -70,6 +71,7 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.CensorkaBottomSheet
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.sidesBeyond
 import moe.nikableh.censorka.ui.text
 
 /**
@@ -105,7 +107,7 @@ fun EditorBottomSheet(
                 modifier =
                     Modifier
                         .verticalScroll(rememberScrollState())
-                        .padding(start = Spacing.s20, end = Spacing.s20, bottom = Sizes.bottomInset),
+                        .padding(start = Layout.pageMargin, end = Layout.pageMargin, bottom = Sizes.bottomInset),
                 content = content,
             )
         }
@@ -134,11 +136,12 @@ fun EditorBottomSheet(
     }
 }
 
-/** The panel at the right of a wide window, in the sheets' colour and corners. */
+/** The panel at the right of a wide window, in the sheets' colour and corners. [contentMargin] is what [content] keeps at its sides. */
 @Composable
 fun SidePanel(
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    contentMargin: Dp = Layout.pageMargin,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -149,13 +152,15 @@ fun SidePanel(
         Column(
             modifier =
                 Modifier
-                    .windowInsetsPadding(
-                        WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Right),
-                    ).width(Layout.sidePanelWidth)
+                    .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical))
+                    .windowInsetsPadding(WindowInsets.sidesBeyond(contentMargin).only(WindowInsetsSides.Right))
+                    .width(Layout.sidePanelWidth)
                     .padding(top = if (onClose == null) Spacing.s20 else Spacing.s8),
         ) {
             if (onClose != null) {
-                Box(Modifier.align(Alignment.End).padding(end = Spacing.s8)) {
+                // The button's own margin is smaller, so it has more of a cutout to stay clear of
+                val end = WindowInsets.sidesBeyond(Spacing.s8).only(WindowInsetsSides.Right)
+                Box(Modifier.align(Alignment.End).windowInsetsPadding(end).padding(end = Spacing.s8)) {
                     EditorIconButton(icon = R.drawable.ic_close, label = stringResource(R.string.action_close), onClick = onClose)
                 }
             }
@@ -406,7 +411,7 @@ private fun Swatch(
  * on a tap.
  */
 @Composable
-fun SheetIconButton(
+internal fun SheetIconButton(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,

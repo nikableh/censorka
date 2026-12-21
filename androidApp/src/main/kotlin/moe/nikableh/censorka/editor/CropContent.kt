@@ -90,6 +90,7 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.EndWrapRow
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.CropState
+import moe.nikableh.censorka.ui.sidesBeyond
 import kotlin.math.min
 import kotlin.math.roundToInt
 import moe.nikableh.censorka.domain.geometry.Rect as CropRect
@@ -146,13 +147,14 @@ fun CropContent(
             Column(
                 Modifier
                     .weight(1f)
-                    .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Left))
+                    .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical))
+                    .windowInsetsPadding(WindowInsets.sidesBeyond(Layout.screenMargin).only(WindowInsetsSides.Left))
                     .padding(top = Spacing.s8),
             ) {
                 CropTopBar(actions, Modifier.padding(horizontal = Layout.screenMargin))
                 Box(Modifier.weight(1f).fillMaxWidth()) { CropCanvas(crop, imageSize, source, view, actions.onDrag) }
             }
-            SidePanel {
+            SidePanel(contentMargin = Layout.screenMargin) {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Sizes.bottomInset),
                     horizontalAlignment = Alignment.CenterHorizontally,

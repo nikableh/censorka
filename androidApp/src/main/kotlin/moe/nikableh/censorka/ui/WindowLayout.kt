@@ -3,6 +3,7 @@ package moe.nikableh.censorka.ui
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.window.core.layout.WindowSizeClass
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
@@ -43,8 +45,9 @@ fun currentWindowLayout(): WindowLayout {
     val short = !size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val bars = WindowInsets.barsAndCutout
-    val sides = with(density) { (bars.getLeft(density, direction) + bars.getRight(density, direction)).toDp() }
+    val left = WindowInsets.sidesBeyond(Layout.screenMargin).getLeft(density, direction)
+    val right = WindowInsets.sidesBeyond(Layout.pageMargin).getRight(density, direction)
+    val sides = with(density) { (left + right).toDp() }
     val width = LocalWindowInfo.current.containerDpSize.width - sides
     val barFits = width >= Layout.sidePanelWidth + SideToolbarSpace + WideTopBarWidth + Layout.screenMargin
     return if (expanded || (short && barFits)) WindowLayout.Wide else WindowLayout.Phone
@@ -53,6 +56,14 @@ fun currentWindowLayout(): WindowLayout {
 /** The system bars and the camera cutout, which sits at the side of a phone in landscape. */
 val WindowInsets.Companion.barsAndCutout: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/**
+ * What the bars and the cutout take from a wide window's sides past the [margin] its content keeps there anyway. Next
+ * to it the content stands as far from the edge as the larger of the two, not their sum.
+ */
+@Composable
+fun WindowInsets.Companion.sidesBeyond(margin: Dp): WindowInsets =
+    barsAndCutout.only(WindowInsetsSides.Horizontal).exclude(WindowInsets(left = margin, right = margin))
 
 /** Centres a page's content and caps its width, clear of bars and cutouts at the sides. */
 fun Modifier.pageWidth(insets: WindowInsets): Modifier =

@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -102,8 +103,8 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StylePick
+import moe.nikableh.censorka.ui.sidesBeyond
 import kotlin.math.roundToInt
-import moe.nikableh.censorka.domain.document.EndCaps
 
 /** The editor's two bitmaps in the output frame. [original] has no layers and shows while compare is held. */
 class EditorImages(
@@ -466,15 +467,15 @@ private fun ReadyEditor(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
-        val bars = WindowInsets.barsAndCutout
-        val top = (if (wide) bars else WindowInsets.statusBars).getTop(density)
+        val top = (if (wide) WindowInsets.barsAndCutout else WindowInsets.statusBars).getTop(density)
+        val leftInset = WindowInsets.sidesBeyond(Layout.screenMargin).getLeft(density, direction)
         val bottomInset = (if (wide) brushBarInsets else panelInsets).getBottom(density).toFloat()
         // A finger on the brush row's size slider
         var sizing by remember { mutableStateOf(false) }
         val chrome =
             if (wide) {
                 WideChrome.of(
-                    maxWidth - with(density) { bars.getLeft(density, direction).toDp() },
+                    maxWidth - with(density) { leftInset.toDp() },
                     maxHeight - with(density) { top.toDp() },
                 )
             } else {
@@ -486,7 +487,7 @@ private fun ReadyEditor(
         val area =
             if (wide) {
                 Rect(
-                    left = bars.getLeft(density, direction) + with(density) { SideToolbarSpace.toPx() },
+                    left = leftInset + with(density) { SideToolbarSpace.toPx() },
                     top = top + with(density) { WideImageAreaTop.toPx() },
                     right = width - margin,
                     bottom = height - bottomInset - with(density) { WideImageAreaBottom.toPx() },
@@ -1048,7 +1049,8 @@ private fun ReadyChrome(
     val zoomChip: @Composable () -> Unit = {
         ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
     }
-    Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Left)) else Modifier)) {
+    val left = WindowInsets.sidesBeyond(Layout.screenMargin).only(WindowInsetsSides.Left)
+    Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(left) else Modifier)) {
         val top =
             if (wide != null) {
                 Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Top)).padding(top = Spacing.s8)
@@ -1260,7 +1262,7 @@ private fun FloatingOptions(
     val bottom =
         modifier
             .fillMaxWidth()
-            .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom))
             .padding(start = SideToolbarSpace - Layout.screenMargin)
     val strip = Modifier.padding(horizontal = Layout.screenMargin).widthIn(max = Layout.editorContentWidth)
     state.pick?.let { pick ->
