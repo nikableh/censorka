@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.Remains
 import moe.nikableh.censorka.domain.geometry.bounds
 
 /** Unique within one image's history. */
@@ -73,6 +74,9 @@ sealed interface LayerShape {
 
         /** The brush strokes, without the erases between them. */
         val painted: List<StrokePath> get() = if (hasErases) paths.filterNot { it.erases } else paths
+
+        /** Kept with the shape, since a finger that erases asks the same layer on every move. */
+        internal val remains by lazy { Remains(this) }
 
         /** The path while there is only one, as a bar always has, or null once a second joined it. */
         val onlyPath: StrokePath? get() = paths.singleOrNull()

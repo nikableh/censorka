@@ -20,18 +20,17 @@ internal fun LayerShape.Stroke.isLeftUnder(
 ): Boolean {
     val reach = path.bounds(ruler = false) ?: return false
     val area = reach.common(Rect.of(shown)) ?: return false
-    return Remains(this).isAnyIn(area, listOf(path.extents { it }, listOf(Outline(shown))))
+    return remains.isAnyIn(area, listOf(path.extents { it }, listOf(Outline(shown))))
 }
 
 /** True unless the erases took all of the layer's strokes away. */
-val LayerShape.Stroke.hasRemains: Boolean get() = !hasErases || Remains(this).isAnyIn(null, emptyList())
+val LayerShape.Stroke.hasRemains: Boolean get() = !hasErases || remains.isAny
 
 /** True when something of the layer's strokes is left within [slop] of [point]. */
 internal fun LayerShape.Stroke.isLeftNear(
     point: Point,
     slop: Float,
-): Boolean =
-    Remains(this).isAnyIn(Rect(point.x, point.y, point.x, point.y).inflate(slop), listOf(listOf(Line(listOf(point), slop.toDouble()))))
+): Boolean = remains.isAnyIn(Rect(point.x, point.y, point.x, point.y).inflate(slop), listOf(listOf(Line(listOf(point), slop.toDouble()))))
 
 /**
  * [painted], the box of all the layer's strokes in the frame [toFrame] takes points to, cut down to what the erases left
@@ -55,7 +54,7 @@ internal fun LayerShape.Stroke.remainsBox(
     )
 }
 
-private sealed interface Extent {
+internal sealed interface Extent {
     /** How far inside [point] lies, or outside when negative. Never more than the distance to the edge. */
     fun depth(point: Point): Double
 }
@@ -165,12 +164,14 @@ private fun cellOf(
     return if (!known && undecided.isEmpty()) null else Cell(centre, half, known, undecided, open, middle && middleWithin)
 }
 
-private class Remains(
+internal class Remains(
     stroke: LayerShape.Stroke,
     toFrame: (Point) -> Point = { it },
 ) {
     private val bounds = stroke.bounds()
     private val pieces = stroke.paths.flatMap { path -> path.extents(toFrame).map { Piece(it, path.erases) } }
+
+    val isAny: Boolean by lazy { isAnyIn(null, emptyList()) }
 
     /** Whether something is left in [area], or anywhere when it is null, and inside one of each list in [within]. */
     fun isAnyIn(
