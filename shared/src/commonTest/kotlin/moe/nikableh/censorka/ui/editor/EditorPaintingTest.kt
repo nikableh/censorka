@@ -18,6 +18,7 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -29,6 +30,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -114,6 +116,30 @@ class EditorPaintingTest {
             assertIs<HistoryLabel.AddStroke>(labels.last())
             assertEquals(2, labels.count { it is HistoryLabel.AddToStroke })
             assertEquals(3, editor.drafts.saved.size)
+        }
+
+    @Test
+    fun aStrokeOffTheShownImageAddsNoLayerNoPathAndNoStep() =
+        runTest(dispatcher) {
+            val cropped = ImageTransform(crop = Rect(0f, 0f, 1080f, 450f))
+            val editor = editor(History.start(Document(size, cropped)))
+            draw(editor, third)
+            assertEquals(0, editor.ready().layerCount)
+
+            draw(editor, first, third)
+            assertEquals(listOf(first), editor.paths(0))
+            assertEquals(1, editor.ready().history.current)
+            assertEquals(1, editor.drafts.saved.size)
+        }
+
+    @Test
+    fun aStrokeAcrossTheEdgeKeepsItsWholePath() =
+        runTest(dispatcher) {
+            val cropped = ImageTransform(crop = Rect(0f, 0f, 1080f, 450f))
+            val editor = editor(History.start(Document(size, cropped)))
+            val across = listOf(Point(300f, 400f), Point(300f, 900f), Point(-400f, 1200f))
+            draw(editor, across)
+            assertEquals(listOf(across), editor.paths(0))
         }
 
     @Test

@@ -37,7 +37,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.anchor
@@ -73,6 +72,7 @@ import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
+import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
@@ -335,7 +335,8 @@ class EditorViewModel(
      * A brush or ruler stroke ended. Points are in source image pixels. [viewScale] is how many dp one image pixel spans
      * on screen at the end of the gesture, and sets the snap distance. The brush's size turns into image pixels by the
      * image's shorter side. A brush stroke goes into the current layer as [paintTarget] says, and one it refuses, as
-     * [EditorUiState.Ready.draw] says, records nothing. With the ruler on, the stroke is locked to it through
+     * [EditorUiState.Ready.draw] says, records nothing. Neither does a stroke that lies whole off the image as shown, while
+     * one that crosses its edge keeps every point, for when a crop is undone. With the ruler on, the stroke is locked to it through
      * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
      * just above the current layer, which it then is. The app may pass the raw finger points or what [rulerStroke] gave
      * its live bar, since both lock to the same two points.
@@ -361,8 +362,10 @@ class EditorViewModel(
             }
         if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
         val width = brush.imageWidth(ready.document.imageSize)
+        val stroke = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
+        if (!stroke.showsOnImage(ready.document.imageSize, ready.document.transform)) return
         if (ruler.isOn) {
-            addLayer(LayerShape.Stroke.single(drawn, width, brush.caps, ruler = true, style = style)) { HistoryLabel.AddStroke(it.ref) }
+            addLayer(stroke) { HistoryLabel.AddStroke(it.ref) }
             return
         }
         val document = openDraft()?.history?.document ?: return
@@ -371,13 +374,13 @@ class EditorViewModel(
                 changeHistory {
                     it.record(
                         HistoryLabel.AddToStroke(target.layer.ref),
-                        it.document.addPath(target.layer.id, StrokePath(drawn, width, brush.caps, style)),
+                        it.document.addPath(target.layer.id, stroke.paths.single()),
                     )
                 }
             }
 
             is PaintTarget.Start -> {
-                addLayer(LayerShape.Stroke.single(drawn, width, brush.caps, style = style)) { HistoryLabel.AddStroke(it.ref) }
+                addLayer(stroke) { HistoryLabel.AddStroke(it.ref) }
             }
 
             is PaintTarget.Refused -> {

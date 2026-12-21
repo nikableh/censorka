@@ -24,6 +24,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -472,5 +473,26 @@ class EditorRulerTest {
                         .shape,
                 ).lines.single(),
             )
+        }
+
+    @Test
+    fun aBarOffTheShownImageAddsNothing() =
+        runTest(dispatcher) {
+            val editor = editor(transform = ImageTransform(crop = Rect(540f, 0f, 1080f, 1440f)))
+            rulerOn(editor)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 300f), Point(300f, 310f)), viewScale = 1f)
+            advanceUntilIdle()
+            assertTrue(
+                editor
+                    .ready()
+                    .document.layers
+                    .isEmpty(),
+            )
+            assertTrue(editor.drafts.saved.isEmpty())
+
+            // The finger's end is on the image, but the ruler holds the bar at the height where it landed, above it
+            editor.viewModel.onStrokeDrawn(listOf(Point(600f, -200f), Point(900f, 300f)), viewScale = 1f)
+            advanceUntilIdle()
+            assertTrue(editor.drafts.saved.isEmpty())
         }
 }

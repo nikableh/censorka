@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.domain.document.CombineOp
@@ -235,7 +234,7 @@ fun DrawScope.drawLiveLayer(
     outputSize: ImageSize,
     outputToScreen: Matrix,
 ) {
-    clipPath(imageOutline(outputSize, outputToScreen)) {
+    clipToImage(outputSize, outputToScreen) {
         when (shape) {
             is LayerShape.Stroke -> {
                 drawStrokeShape(
@@ -265,19 +264,9 @@ fun DrawScope.drawLiveArea(
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
-) = clipPath(imageOutline(outputSize, outputToScreen)) {
+) = clipToImage(outputSize, outputToScreen) {
     drawPainted(area.path(), Fill, paint, sourceToScreen, outputSize, outputToScreen)
 }
-
-/** The image's edge on screen. */
-private fun imageOutline(
-    outputSize: ImageSize,
-    outputToScreen: Matrix,
-): Path =
-    Path()
-        .apply {
-            addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat()))
-        }.also { it.transform(outputToScreen) }
 
 private fun DrawScope.knob(
     centre: Offset,

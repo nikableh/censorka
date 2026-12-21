@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.setFrom
@@ -39,7 +40,9 @@ data class StrokeLook(
     val caps: EndCaps,
     val paint: StrokePaint,
     val ruler: Boolean = false,
-)
+) {
+    fun shape(points: List<Point>): LayerShape.Stroke = LayerShape.Stroke.single(points, width, caps, ruler)
+}
 
 /** What fills a stroke in progress. Solid is exact. The others stand in for the renderer until the finger lifts. */
 sealed interface StrokePaint {
@@ -86,6 +89,17 @@ fun DrawScope.drawOutputImage(
     )
 }
 
+/** Clips [draw] to the image's edge on screen, since the renderer draws nothing past it. */
+fun DrawScope.clipToImage(
+    outputSize: ImageSize,
+    outputToScreen: Matrix,
+    draw: DrawScope.() -> Unit,
+) {
+    val edge = Path().apply { addRect(Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())) }
+    edge.transform(outputToScreen)
+    clipPath(edge) { draw() }
+}
+
 /** Draws one path, such as the stroke under the finger, as [drawStrokeShape] does. */
 fun DrawScope.drawStroke(
     points: List<Point>,
@@ -96,8 +110,7 @@ fun DrawScope.drawStroke(
     alpha: Float = 1f,
 ) {
     if (points.isNotEmpty()) {
-        val stroke = LayerShape.Stroke.single(points, look.width, look.caps, look.ruler)
-        drawStrokeShape(stroke, look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
+        drawStrokeShape(look.shape(points), look.paint, sourceToScreen, outputSize, outputToScreen, alpha)
     }
 }
 
@@ -169,8 +182,8 @@ fun DrawScope.drawPainted(
 }
 
 /**
- * The effect image placed on screen. Past the image's edges it mirrors, so a path that reaches past them, as the brush
- * size preview of a mark larger than the image does, shows the effect of the image there and never the black it is
+ * The effect image placed on screen. Past the image's edges it mirrors, so the brush size preview of a mark larger than
+ * the image, the one path drawn past them, shows the effect of the image there and never the black it is
  * masked with.
  */
 private fun StrokePaint.Effect.shader(
