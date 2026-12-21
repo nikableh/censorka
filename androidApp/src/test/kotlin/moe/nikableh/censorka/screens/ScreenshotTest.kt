@@ -163,7 +163,7 @@ class ScreenshotTest(
     @Test
     fun editorCompare() =
         shoot("editor_compare", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.None), comparing = true)
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.Hand), comparing = true)
         })
 
     @Test
@@ -184,15 +184,15 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorStyleNoTool() =
-        shoot("editor_style_no_tool", {
-            // A 100 px pixelate brush with no tool picked, as the user reported the mark missing
+    fun editorStyleHand() =
+        shoot("editor_style_hand", {
+            // A 100 px pixelate brush with the Hand picked, as the user reported the mark missing
             val brush = Brush(sizePercent = 100f * 100f / EditorFixtures.imageSize.width)
             val style = RedactionStyle.Pixelate(0.2f)
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
-                    tool = EditorTool.None,
+                    tool = EditorTool.Hand,
                     sheet = EditorSheet.Style,
                     brush = brush,
                     newLayerStyle = style,
@@ -577,9 +577,9 @@ class ScreenshotTest(
         }
 
     @Test
-    fun editorNoTool() =
-        shoot("editor_no_tool", {
-            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.None))
+    fun editorHand() =
+        shoot("editor_hand", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.Hand))
         })
 
     @Test

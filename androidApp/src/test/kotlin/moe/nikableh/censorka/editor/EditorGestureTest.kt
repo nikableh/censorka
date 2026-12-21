@@ -27,7 +27,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Two fingers move the view, one finger leaves it alone unless no tool or the pointer is picked, when it pans, and a
+ * Two fingers move the view, one finger leaves it alone unless the Hand or the pointer is picked, when it pans, and a
  * tap on the zoom chip resets it. A finger held on the image never compares.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -210,8 +210,8 @@ class EditorGestureTest {
     }
 
     @Test
-    fun withNoToolAHeldFingerComparesNothingAndADragPans() {
-        show(EditorTool.None)
+    fun withTheHandAHeldFingerComparesNothingAndADragPans() {
+        show(EditorTool.Hand)
         compose.onRoot().performTouchInput { down(0, center) }
         compose.mainClock.advanceTimeBy(HOLD_MILLIS)
         compose.onRoot().performTouchInput {

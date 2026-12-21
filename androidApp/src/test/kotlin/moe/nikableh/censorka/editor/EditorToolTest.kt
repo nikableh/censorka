@@ -177,11 +177,11 @@ class EditorToolTest {
     }
 
     @Test
-    fun theSizePreviewShowsWithNoToolPicked() {
+    fun theSizePreviewShowsWithTheHandPicked() {
         val state =
             EditorFixtures.ready(
                 EditorFixtures.idleHistory,
-                tool = EditorTool.None,
+                tool = EditorTool.Hand,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             )

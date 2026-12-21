@@ -86,6 +86,7 @@
     <string name="editor_snap">Привязка</string>
     <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Шаг</string>
+    <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Кисть</string>
     <string name="editor_tool_select">Выделение</string>
     <string name="editor_tool_pointer">Правка слоёв</string>

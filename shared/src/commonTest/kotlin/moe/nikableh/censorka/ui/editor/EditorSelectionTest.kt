@@ -242,16 +242,16 @@ class EditorSelectionTest {
         }
 
     @Test
-    fun aSecondTapPutsTheToolDown() =
+    fun aToolStaysPickedThroughASecondTap() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onToolSelected(EditorTool.Select)
-            advanceUntilIdle()
-            assertEquals(EditorTool.None, editor.ready().tool)
-
-            editor.viewModel.onToolSelected(EditorTool.Select)
-            advanceUntilIdle()
-            assertEquals(EditorTool.Select, editor.ready().tool)
+            for (tool in EditorTool.entries) {
+                repeat(2) {
+                    editor.viewModel.onToolSelected(tool)
+                    advanceUntilIdle()
+                    assertEquals(tool, editor.ready().tool)
+                }
+            }
         }
 
     @Test

@@ -84,6 +84,7 @@
     <string name="editor_snap">Привлачење</string>
     <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Корак</string>
+    <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Четкица</string>
     <string name="editor_tool_select">Избор</string>
     <string name="editor_tool_pointer">Уређивање слојева</string>

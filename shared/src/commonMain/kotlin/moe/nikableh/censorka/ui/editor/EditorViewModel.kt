@@ -225,15 +225,11 @@ class EditorViewModel(
     // Toolbar
 
     /**
-     * A tap on the picked tool puts it down and leaves [EditorTool.None]. The current layer stays, while the adjust
-     * panel and polygon corners, which only Pointer shows, close.
+     * A tap on the picked tool does nothing. Another tool keeps the current layer, while the adjust panel and polygon
+     * corners, which only Pointer shows, close.
      */
     fun onToolSelected(tool: EditorTool) {
-        val picked = if (tool == controls.value.tool) EditorTool.None else tool
-        controls.update {
-            val pointer = picked == EditorTool.Pointer
-            it.copy(tool = picked, adjustOpen = it.adjustOpen && pointer, cornerEdit = it.cornerEdit.takeIf { pointer })
-        }
+        controls.update { if (tool == it.tool) it else it.copy(tool = tool, adjustOpen = false, cornerEdit = null) }
     }
 
     fun onRulerToggled() {

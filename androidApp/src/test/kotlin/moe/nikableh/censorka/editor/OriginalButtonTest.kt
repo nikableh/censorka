@@ -29,8 +29,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * With no tool, the options row's Original button shows the original only while a finger holds it, and TalkBack turns
- * it on and off with a double tap.
+ * With the Hand picked, the options row's Original button shows the original only while a finger holds it, and TalkBack
+ * turns it on and off with a double tap.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,7 +40,7 @@ class OriginalButtonTest {
     val compose = createComposeRule()
 
     private val changes = mutableListOf<Boolean>()
-    private var tool by mutableStateOf(EditorTool.None)
+    private var tool by mutableStateOf(EditorTool.Hand)
 
     private fun show() {
         compose.setContent {

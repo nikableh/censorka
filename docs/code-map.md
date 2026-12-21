@@ -33,7 +33,8 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | Turning a layer | `rotationPivot`, `rotated` and `rotate` in `domain/geometry/LayerEdits.kt`, `EditHandle.Rotate` and `TurnDrag` in `CanvasEdits.kt`, the knob in `drawLayerOutline`, and `onLayerRotated` | `LayerRotationTest`, `EditOutlineTest`, `SelectionGestureTest` |
 | A menu in the editor | `EditorMenu` in `editor/EditorMenu.kt`, which leaves room for the shadow while the menu opens and closes | `EditorMenuTest` |
 | Which options row a tool shows, and the ruler button pinned at its end | The `when` in `ReadyChrome` in `editor/EditorScreen.kt`, and `OptionsRow` in `editor/SelectionChrome.kt` | `OptionsRowFitTest` |
-| Compare, the Original button with no tool and Space | `OriginalButton` in `editor/EditorChrome.kt`, `editorKeys` in `editor/EditorKeys.kt`, `comparing` in `EditorRoute` | `OriginalButtonTest`, `EditorKeysTest` |
+| The toolbar, how it scrolls, shades its ends and brings a picked tool into view | `EditorToolbar` in `editor/EditorChrome.kt`, and `SideToolbarLength` there for a wide window | `ToolbarScrollTest` |
+| Compare, the Original button with the Hand and Space | `OriginalButton` in `editor/EditorChrome.kt`, `editorKeys` in `editor/EditorKeys.kt`, `comparing` in `EditorRoute` | `OriginalButtonTest`, `EditorKeysTest` |
 | The brush row's Snap and Loupe buttons and the ruler menu with its Step row | `BrushOptionsRow`, `ToggleChip` and `RulerMenuButton` in `editor/EditorChrome.kt`. The Loupe button writes Settings through `onLoupeToggled` | `SnapMenuTest`, `EditorMenuTest`, `EditorViewModelTest` |
 | Crop frame drags | `dragCrop` in `domain/geometry/CropDrag.kt`, through `CropEdit.dragged`. `cropGrab` in `CropContent.kt` says which part a finger holds | `CropEditTest`, `EditorCropTest` |
 | Crop motion | `editor/CropMotion.kt` for the turn and flip, `StraightenDial` in `CropContent.kt` for the ruler | `CropTurnDrawingTest`, `StraightenDialTest` |

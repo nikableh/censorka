@@ -86,6 +86,7 @@
     <string name="editor_snap">Прив\'язка</string>
     <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Крок</string>
+    <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Пензель</string>
     <string name="editor_tool_select">Виділення</string>
     <string name="editor_tool_pointer">Редагування шарів</string>

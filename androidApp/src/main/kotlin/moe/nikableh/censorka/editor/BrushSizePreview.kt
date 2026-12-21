@@ -77,9 +77,9 @@ private fun DrawScope.drawOutline(
 }
 
 /**
- * The preview shows with the brush, Select, the pointer or no tool picked, since the sheet sets the brush for whichever
- * comes next. It hides while the eyedropper aims, during match angle and crop, and while the canvas is [busy] with a
- * finger or with compare, since beside a wide window's panel it would cover what the finger does.
+ * The preview shows with any tool picked, since the sheet sets the brush for whichever comes next. It hides while the
+ * eyedropper aims, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
+ * beside a wide window's panel it would cover what the finger does.
  */
 internal fun brushPreviewShows(
     tool: CanvasTool,

@@ -104,7 +104,7 @@
       "dark": "#47464E",
       "compose": "outlineVariant",
       "gen": "S.outVar",
-      "use": "Chip and icon button borders, toolbar dividers, Snap menu dividers, light theme hairline"
+      "use": "Chip and icon button borders, toolbar dividers and the shade at a scrolled toolbar's ends, Snap menu dividers, light theme hairline"
     },
     "primary": {
       "light": "#6E6BD3",
@@ -797,7 +797,9 @@
       "elevation": "{elevation.level3}",
       "item": "{size.controlLarge}",
       "selectedItem": "{size.controlLarge} square, {shape.large}, {color.primary}",
-      "divider": "1 by 24, {color.outlineVariant}, spaced by the toolbar gap alone"
+      "divider": "1 by 24, {color.outlineVariant}, spaced by the toolbar gap alone",
+      "shade": "24, {color.outlineVariant} fading in to each end that hides something",
+      "scroll": "A bar longer than its room scrolls, while the style button stays in place"
     },
     "styleButton": {
       "size": "{size.bar}",
@@ -2858,9 +2860,9 @@
     },
     {
       "row": "none",
-      "date": "2026-12-18",
-      "decision": "The toolbar holds five tools since Pointer joined Brush and Select. The selected tool is a 48 square like the others, the dividers lose their 6 dp side margins and the gap between items goes from 4 to 2, so the bar and the style button take 346 dp, as wide as the four tools took before",
-      "why": "At 64 for the selected tool, 6 dp margins and 4 dp gaps the bar would take 398 dp, wider than the 390 dp canvas. 346 dp fits the 358 dp content width and leaves 7 dp each side on a 360 dp phone, as before. Fitting a 360 dp phone's 328 dp content width would take items under 48 dp. A pressed ruler toggle was already a 48 square in shape.large"
+      "date": "2026-12-21",
+      "decision": "The toolbar holds six 48 dp items since Hand joined Brush, Select and Pointer. The selected tool is a 48 square like the others, the dividers have no side margins and the gap between items is 2, so the bar and the style button take 396 dp. The bar scrolls and the style button stays in place",
+      "why": "396 dp is more than the 358 dp content width of a 390 dp phone, and items and gaps never shrink to fit. The bar scrolls in 282 dp there and in 252 dp on a 360 dp phone. A 24 dp shade shows at each end that hides something"
     }
   ]
 }

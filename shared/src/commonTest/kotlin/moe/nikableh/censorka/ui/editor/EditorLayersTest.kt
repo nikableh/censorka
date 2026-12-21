@@ -212,24 +212,18 @@ class EditorLayersTest {
     fun onlyThePointerSelectsLayers() =
         runTest(dispatcher) {
             val editor = editor()
-            for (tool in listOf(EditorTool.Brush, EditorTool.Select)) {
+            for (tool in listOf(EditorTool.Brush, EditorTool.Select, EditorTool.Hand)) {
                 editor.viewModel.onToolSelected(tool)
                 editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
                 advanceUntilIdle()
                 assertNull(editor.selected(), "$tool selected a layer")
             }
-            editor.viewModel.onToolSelected(EditorTool.Select)
-            advanceUntilIdle()
-            assertEquals(EditorTool.None, editor.ready().tool)
-            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
-            advanceUntilIdle()
-            assertNull(editor.selected(), "With no tool a press holds to compare")
         }
 
     @Test
     fun leavingThePointerDropsTheSelectedLayerWithoutAStep() =
         runTest(dispatcher) {
-            for (tool in listOf(EditorTool.Brush, EditorTool.Select, EditorTool.Pointer)) {
+            for (tool in listOf(EditorTool.Brush, EditorTool.Select, EditorTool.Hand)) {
                 val editor = editor()
                 editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
                 advanceUntilIdle()
@@ -239,6 +233,42 @@ class EditorLayersTest {
                 assertNull(editor.selected(), "Picking $tool kept the layer")
                 assertEquals(0, editor.drafts.saved.size)
             }
+        }
+
+    @Test
+    fun aSecondTapOnThePointerKeepsTheAdjustPanelAndTheCornersOpen() =
+        runTest(dispatcher) {
+            val adjusting = editor()
+            select(adjusting, three)
+            adjusting.viewModel.onLayerAdjustClicked()
+            val reshaping = polygonEditor()
+            tap(reshaping)
+            tap(reshaping)
+            for (editor in listOf(adjusting, reshaping)) {
+                advanceUntilIdle()
+                val before = editor.ready()
+                editor.viewModel.onToolSelected(EditorTool.Pointer)
+                advanceUntilIdle()
+                assertEquals(before, editor.ready())
+            }
+            assertTrue(adjusting.selected()!!.adjustOpen)
+            assertTrue(reshaping.selected()!!.corners)
+        }
+
+    @Test
+    fun theHandClosesTheAdjustPanelAndKeepsTheCurrentLayer() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onToolSelected(EditorTool.Hand)
+            advanceUntilIdle()
+            assertNull(editor.selected())
+
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            assertEquals(three, editor.selected()?.id)
+            assertFalse(editor.selected()!!.adjustOpen)
         }
 
     @Test
