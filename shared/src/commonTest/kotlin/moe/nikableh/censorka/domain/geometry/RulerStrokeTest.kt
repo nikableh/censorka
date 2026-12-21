@@ -147,7 +147,7 @@ class RulerStrokeTest {
         assertClose(rulerDirection(30f, size, identity) * -1f, rulerDirection(210f, size, identity))
         val path = listOf(Point(300f, 300f), Point(250f, 330f), Point(420f, 200f))
         // A bar end 150 along the 30 degree ruler from the landing point and 40 across, in reach of the far end
-        val box = snapTargets(Document(size, layers = listOf(testLayer(1, stroke(Point(449.9f, 259.6f))))), null)
+        val box = snapTargets(Document(size, layers = listOf(testLayer(1, dot(Point(449.9f, 259.6f))))), null)
         val level = rulerStroke(path, 30f, size, identity, box, tolerance = 6f)
         val turned = rulerStroke(path, 210f, size, identity, box, tolerance = 6f)
         assertEquals(2, turned.points.size)
@@ -176,8 +176,8 @@ class RulerStrokeTest {
 
     @Test
     fun onlyAnEndTheFingerPushesSnaps() {
-        // Stroke ends at x 97 and 133, 50 px off the bar's line, so only along the ruler are they in reach of 5 px
-        val document = Document(size, layers = listOf(testLayer(1, stroke(Point(97f, 150f))), testLayer(2, stroke(Point(133f, 150f)))))
+        // Bar ends at x 97 and 133, 50 px off the bar's line, so only along the ruler are they in reach of 5 px
+        val document = Document(size, layers = listOf(testLayer(1, dot(Point(97f, 150f))), testLayer(2, dot(Point(133f, 150f)))))
         val ends = snapTargets(document, null)
 
         fun bar(vararg xs: Float) = rulerStroke(xs.map { Point(it, 200f) }, 0f, size, identity, ends, tolerance = 5f)
@@ -196,8 +196,11 @@ class RulerStrokeTest {
         assertEquals(inside.points, rulerStroke(inside.points, 0f, size, identity, ends, tolerance = 5f).points)
     }
 
+    /** A tap with the ruler on, which offers its one point. */
+    private fun dot(at: Point) = bar(at, at)
+
     private val box = testLayer(1, region(add(rectangle(100f, 100f, 200f, 150f))))
-    private val bar = testLayer(2, stroke(Point(300f, 400f), Point(350f, 420f), width = 2f))
+    private val bar = testLayer(2, bar(Point(300f, 400f), Point(350f, 420f), width = 2f))
     private val targets = snapTargets(Document(size, layers = listOf(box, bar)), exclude = null)
 
     @Test
@@ -239,7 +242,7 @@ class RulerStrokeTest {
         // A level ruler measures along source x and across source y. Far sits 400 px off the bar's line, near 50
         val far = Point(128f, 100f)
         val near = Point(134f, 450f)
-        val document = Document(size, layers = listOf(testLayer(1, stroke(far)), testLayer(2, stroke(near))))
+        val document = Document(size, layers = listOf(testLayer(1, dot(far)), testLayer(2, dot(near))))
         val endTargets = snapTargets(document, null)
         val start = Point(20f, 500f)
         val both = rulerStroke(listOf(start, Point(131f, 500f)), 0f, size, identity, endTargets, tolerance = 8f)
@@ -272,7 +275,7 @@ class RulerStrokeTest {
         val end = start + direction * 197f
         // Same source x as the end, 160 px away along a 30 degree ruler
         val decoy = Point(end.x, end.y - 320f)
-        val document = Document(size, layers = listOf(testLayer(1, stroke(lined)), testLayer(2, stroke(decoy))))
+        val document = Document(size, layers = listOf(testLayer(1, dot(lined)), testLayer(2, dot(decoy))))
         val result = rulerStroke(listOf(start, end), 30f, size, identity, snapTargets(document, null), tolerance = 6f)
         assertClose(start + direction * 200f, result.points[1], tolerance = 1e-2f)
         val guide = result.guides.single()
@@ -312,7 +315,7 @@ class RulerStrokeTest {
                 val length = 60f + random.nextFloat() * 100f
                 val side = (if (random.nextBoolean()) 1f else -1f) * (40f + random.nextFloat() * 100f)
                 val feature = start + direction * length + across * side
-                val document = Document(size, layers = listOf(testLayer(1, stroke(feature))))
+                val document = Document(size, layers = listOf(testLayer(1, dot(feature))))
                 val featureTargets = snapTargets(document, null)
                 val message = "$degrees on $transform"
 

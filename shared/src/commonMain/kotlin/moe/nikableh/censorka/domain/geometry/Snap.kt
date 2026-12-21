@@ -3,7 +3,6 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
-import moe.nikableh.censorka.domain.document.partsBy
 import kotlin.math.abs
 
 /** How far a feature reaches for a target, in dp on screen. Divide by the view scale for image pixels. */
@@ -17,7 +16,7 @@ data class Segment(
 
 /**
  * One feature another layer offers to snap to. For x it is the vertical line x = [position], and the feature runs from
- * y = [from] to y = [to]. For y the axes swap. A stroke end is a feature with [from] equal to [to].
+ * y = [from] to y = [to]. For y the axes swap. A bar end is a feature with [from] equal to [to].
  */
 data class SnapLine(
     val position: Float,
@@ -27,7 +26,7 @@ data class SnapLine(
 
 /**
  * What other layers offer to snap to. [x] and [y] are source axis lines for regions. [points] are the features ruler
- * bars measure in the ruler's own frame: stroke ends, and the box corners of layers that are not strokes.
+ * bars measure in the ruler's own frame: bar ends, and the box corners of layers that are not strokes.
  */
 data class SnapTargets(
     val x: List<SnapLine>,
@@ -60,8 +59,9 @@ enum class BoxEdge {
 }
 
 /**
- * The bounding box edges of every visible layer except [exclude], plus the end points of visible strokes. A stroke
- * still being drawn has no id yet, so [exclude] may be null.
+ * The bounding box edges of every visible layer except [exclude], plus the end points of ruler bars. A freehand stroke
+ * offers nothing, since its ends and box sit where nothing on screen marks them. A stroke still being drawn has no id
+ * yet, so [exclude] may be null.
  */
 fun snapTargets(
     document: Document,
@@ -71,16 +71,9 @@ fun snapTargets(
     val y = mutableListOf<SnapLine>()
     val points = mutableListOf<Point>()
     for (layer in document.layers) {
-        if (layer.hidden || layer.id == exclude) continue
         val shape = layer.shape
-        // Each path of a stroke offers its own box, so the gap between two paths is no edge
-        val boxes =
-            if (shape is LayerShape.Stroke) {
-                shape.pathBoxes()
-            } else {
-                listOfNotNull(layer.bounds())
-            }
-        for (box in boxes) {
+        if (layer.hidden || layer.id == exclude || shape.isFreehand) continue
+        layer.bounds()?.let { box ->
             x += SnapLine(box.left, box.top, box.bottom)
             x += SnapLine(box.right, box.top, box.bottom)
             y += SnapLine(box.top, box.left, box.right)
@@ -102,21 +95,11 @@ fun snapTargets(
     return SnapTargets(x, y, points)
 }
 
-/** The box of what is left of each brush stroke. */
-private fun LayerShape.Stroke.pathBoxes(): List<Rect> {
-    var index = 0
-    return partsBy { index++ }.mapNotNull { path ->
-        val box = path.bounds()
-        if (box == null || !path.hasErases) box else path.remainsBox(box) { it }
-    }
-}
+internal val LayerShape.isFreehand: Boolean get() = this is LayerShape.Stroke && !ruler
 
-/** Where the brush strokes start and end, without the ends an erase took away. */
+/** Where a bar starts and ends, one point for a ruler tap. */
 internal fun LayerShape.Stroke.ends(): List<Point> =
-    painted
-        .filter { it.points.isNotEmpty() }
-        .flatMap { listOf(it.points.first(), it.points.last()).distinct() }
-        .filter { !hasErases || isHit(it, 0f) }
+    paths.single().points.let { listOfNotNull(it.firstOrNull(), it.lastOrNull()).distinct() }
 
 /** Snaps a moving point on the source axes. x and y snap independently to the nearest target. */
 fun snapPoint(

@@ -196,6 +196,29 @@ class RegionSnapTest {
         assertEquals(SnapTargets(emptyList(), emptyList()), snapTargetsIn(document, upright, exclude = LayerId(2)))
     }
 
+    /** Several strokes scribbled over one spot hold ends that nothing on screen marks. */
+    @Test
+    fun anAreaDraggedOverFreehandStrokesNeverSnaps() {
+        val scribble =
+            strokeOf(
+                listOf(
+                    listOf(Point(300f, 300f), Point(420f, 330f)),
+                    listOf(Point(310f, 340f), Point(430f, 360f)),
+                    listOf(Point(350f, 380f)),
+                ),
+                46f,
+            )
+        val document = Document(size, layers = listOf(testLayer(1, scribble), testLayer(2, stroke(Point(300f, 500f), Point(400f, 500f)))))
+        val targets = snapTargetsIn(document, upright, exclude = null)
+        val parts = region(add(rectangle(0f, 0f, 150f, 200f))).parts
+        for (x in 100..450 step 3) {
+            for (y in 100..450 step 3) {
+                assertFalse(moveRegion(parts, Point(x.toFloat(), y.toFloat()), upright, targets, tolerance = 8f).snapped, "Area at $x, $y")
+            }
+        }
+        assertEquals(SnapTargets.None, targets)
+    }
+
     @Test
     fun aMovedRegionSnapsItsBoxAndCarriesEveryPart() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(400f, 100f, 500f, 200f))))))
@@ -432,7 +455,7 @@ class RegionSnapTest {
         assertEquals(null, barFrame(straight))
         assertFalse(moveStroke(straight, Point.Zero, targets, 8f).snapped)
         val offered = snapTargetsIn(Document(size, layers = listOf(testLayer(1, straight))), frame, exclude = null)
-        assertTrue(offered.x.all { it.from == it.to }, "A freehand stroke offers its ends, not a box")
+        assertEquals(SnapTargets.None, offered)
     }
 
     @Test

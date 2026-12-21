@@ -46,7 +46,7 @@ class EditorRulerTest {
     private val size = ImageSize(1000, 800)
 
     /** A bar whose right end sits at x = 400, y = 100. */
-    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round, ruler = true)
 
     @BeforeTest
     fun setUp() {
