@@ -21,6 +21,7 @@ import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
+import moe.nikableh.censorka.ui.editor.StylePick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -85,7 +86,7 @@ class LoupeShownTest {
 
     @Test
     fun theEyedropperKeepsItsLoupeWithALargeBrush() {
-        show(EditorFixtures.ready(EditorFixtures.empty, brush = LargeBrush, pickingColour = true), zoom = 4f)
+        show(EditorFixtures.ready(EditorFixtures.empty, brush = LargeBrush, pick = StylePick.Colour), zoom = 4f)
         assertTrue(loupeShown(ComponentSizes.loupeOffsetWithReadout))
     }
 
@@ -119,7 +120,7 @@ class LoupeShownTest {
 
     @Test
     fun theEyedroppersLoupeHasTheSameBackground() {
-        show(EditorFixtures.ready(EditorFixtures.empty, pickingColour = true))
+        show(EditorFixtures.ready(EditorFixtures.empty, pick = StylePick.Colour))
         assertTrue(loupeShown(ComponentSizes.loupeOffsetWithReadout))
         assertEquals(LightRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffsetWithReadout))
     }

@@ -64,7 +64,7 @@ internal fun Modifier.editorKeys(
                 actions.onCompareChange(false)
                 return@onKeyEvent true
             }
-            val ready = current?.takeIf { it.crop == null && it.dialog == null && !it.pickingColour } ?: return@onKeyEvent false
+            val ready = current?.takeIf { it.crop == null && it.dialog == null && it.pick == null } ?: return@onKeyEvent false
             if (event.key == Key.Spacebar && selfFocused && ready.tool == EditorTool.Hand) {
                 if (event.type == KeyEventType.KeyDown && !spaceHeld) {
                     spaceHeld = true

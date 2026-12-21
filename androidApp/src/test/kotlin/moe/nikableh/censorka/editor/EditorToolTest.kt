@@ -26,6 +26,7 @@ import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.StylePick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -241,7 +242,7 @@ class EditorToolTest {
                 EditorFixtures.idleHistory,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
-                pickingColour = true,
+                pick = StylePick.Colour,
             ),
         )
         val picked = mutableListOf<Int>()
@@ -268,7 +269,7 @@ class EditorToolTest {
             }
         show({ state }, pixels) { rgb ->
             picked += rgb
-            state = state.copy(pickingColour = false, styleSheet = state.styleSheet?.copy(style = RedactionStyle.Solid(rgb)))
+            state = state.copy(pick = null, styleSheet = state.styleSheet?.copy(style = RedactionStyle.Solid(rgb)))
         }
         compose.onRoot().performTouchInput {
             down(0, center)
@@ -285,7 +286,7 @@ class EditorToolTest {
             EditorFixtures.idleHistory,
             sheet = EditorSheet.Style,
             styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
-            pickingColour = true,
+            pick = StylePick.Colour,
         )
 
     private fun solidPixels(): EditorPixels =

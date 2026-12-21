@@ -78,6 +78,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.cos
 import kotlin.math.sin
+import moe.nikableh.censorka.ui.editor.StylePick
 
 /**
  * Screens at the frames' 390 by 844 dp, with the frames' 44 dp status bar drawn in.
@@ -294,7 +295,7 @@ class ScreenshotTest(
                 EditorFixtures.twoBars,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
-                pickingColour = true,
+                pick = StylePick.Colour,
             )
         shoot(name, { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
             compose.onRoot().performTouchInput(gesture)

@@ -12,3 +12,9 @@ data class StyleSheetState(
     val style: RedactionStyle,
     val brush: Brush,
 )
+
+/** What a finger on the image picks for the style sheet. */
+sealed interface StylePick {
+    /** The eyedropper of frame 34 aims at a colour. */
+    data object Colour : StylePick
+}

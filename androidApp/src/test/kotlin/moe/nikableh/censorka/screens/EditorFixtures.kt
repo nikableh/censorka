@@ -72,6 +72,7 @@ import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import moe.nikableh.censorka.ui.editor.StylePick
 
 /**
  * The frames' sample photo, a receipt turned 30 degrees on a brown desk, drawn at twice the frames' 358 by 478, and
@@ -338,7 +339,7 @@ object EditorFixtures {
         newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
         styleSheet: StyleSheetState? = null,
         recentColours: List<Int> = emptyList(),
-        pickingColour: Boolean = false,
+        pick: StylePick? = null,
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
@@ -362,7 +363,7 @@ object EditorFixtures {
         newLayerStyle = newLayerStyle,
         styleSheet = styleSheet,
         recentColours = recentColours,
-        pickingColour = pickingColour,
+        pick = pick,
         ruler = ruler,
         loupe = loupe,
         tool = tool,

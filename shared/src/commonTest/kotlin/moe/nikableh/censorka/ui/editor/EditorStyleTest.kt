@@ -426,7 +426,7 @@ class EditorStyleTest {
 
             val ready = editor.ready()
             assertEquals(RedactionStyle.Solid(), ready.newLayerStyle)
-            assertFalse(ready.pickingColour)
+            assertNull(ready.pick)
             assertNull(ready.dialog)
         }
 
@@ -479,13 +479,13 @@ class EditorStyleTest {
             editor.viewModel.onStyleClicked()
             editor.viewModel.onEyedropperClicked()
             advanceUntilIdle()
-            assertTrue(editor.ready().pickingColour)
+            assertEquals(StylePick.Colour, editor.ready().pick)
             assertEquals(EditorSheet.Style, editor.ready().sheet)
 
             editor.viewModel.onColourPicked(0xFFEDEBE3.toInt())
             advanceUntilIdle()
             val ready = editor.ready()
-            assertFalse(ready.pickingColour)
+            assertNull(ready.pick)
             assertEquals(EditorSheet.Style, ready.sheet)
             assertEquals(RedactionStyle.Solid(0xEDEBE3), ready.newLayerStyle)
             assertEquals(listOf(0xEDEBE3), ready.recentColours)
@@ -498,12 +498,12 @@ class EditorStyleTest {
             val editor = editor()
             editor.viewModel.onStyleClicked()
             editor.viewModel.onEyedropperClicked()
-            editor.viewModel.onColourPickCancelled()
+            editor.viewModel.onPickCancelled()
             editor.viewModel.onColourPicked(0x123456)
             advanceUntilIdle()
 
             val ready = editor.ready()
-            assertFalse(ready.pickingColour)
+            assertNull(ready.pick)
             assertEquals(EditorSheet.Style, ready.sheet)
             assertEquals(RedactionStyle.Solid(), ready.newLayerStyle)
             assertEquals(emptyList(), ready.recentColours)

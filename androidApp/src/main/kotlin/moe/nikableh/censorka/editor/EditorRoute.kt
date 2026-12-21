@@ -210,8 +210,8 @@ fun EditorRoute(
             // bottom sheet takes back itself, and a side panel goes back to the layers here
             val current = viewModel.uiState.value as? EditorUiState.Ready
             when {
-                current?.pickingColour == true -> {
-                    viewModel.onColourPickCancelled()
+                current?.pick != null -> {
+                    viewModel.onPickCancelled()
                 }
 
                 current?.ruler?.matchingAngle == true -> {
@@ -328,7 +328,7 @@ internal fun editorActions(
                 onHintDismiss = viewModel::onStyleHintDismissed,
             ),
         onColourPick = viewModel::onColourPicked,
-        onColourPickCancel = viewModel::onColourPickCancelled,
+        onPickCancel = viewModel::onPickCancelled,
         onDialogTextChange = viewModel::onDialogTextChanged,
         onDialogConfirm = viewModel::onDialogConfirmed,
         ruler =

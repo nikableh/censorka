@@ -101,6 +101,7 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.StylePick
 import kotlin.math.roundToInt
 
 /** The editor's two bitmaps in the output frame. [original] has no layers and shows while compare is held. */
@@ -134,7 +135,7 @@ data class EditorActions(
     val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
-    val onColourPickCancel: () -> Unit = {},
+    val onPickCancel: () -> Unit = {},
     val onDialogTextChange: (String) -> Unit = {},
     val onDialogConfirm: () -> Unit = {},
     val ruler: RulerActions = RulerActions(),
@@ -365,7 +366,7 @@ fun EditorScreen(
     )
     // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
     // the snackbar
-    val sheetHostsMessages = !wide && ready != null && !ready.pickingColour && ready.sheet == EditorSheet.Layers
+    val sheetHostsMessages = !wide && ready != null && ready.pick == null && ready.sheet == EditorSheet.Layers
     val keys = Modifier.editorKeys(ready, actions, onLockedNudge = { editState.lockedDrag = true })
     Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
         when (state) {
@@ -609,11 +610,11 @@ private fun ReadyCanvas(
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
     // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
-    val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
+    val rulerShown = state.ruler.isOn && state.crop == null && !comparing && state.pick == null
     val matching = rulerShown && state.ruler.matchingAngle
     val tool =
         when {
-            state.pickingColour -> CanvasTool.Eyedropper
+            state.pick == StylePick.Colour -> CanvasTool.Eyedropper
 
             matching -> CanvasTool.MatchAngle
 
@@ -663,7 +664,7 @@ private fun ReadyCanvas(
             brushSwatch(box, output)
         }
     val previewPaint = rememberBrushPreviewPaint(state, images, brushWidth, pixels, mark, screenScale)
-    if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
+    if (state.pick == StylePick.Colour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val strokeTool = StrokeTool(state.brush, state.newLayerStyle.takeUnless { state.erasing }, strokeRuler)
     val livePoints = toolState.livePoints.toList()
@@ -731,7 +732,7 @@ private fun ReadyCanvas(
         editState = editState,
         modifier = Modifier.fillMaxSize(),
     )
-    if (!comparing && !state.pickingColour) {
+    if (!comparing && state.pick == null) {
         EditOverlay(
             document = shown,
             selection = state.selection,
@@ -776,7 +777,7 @@ private fun ReadyCanvas(
     }
     LaunchedEffect(matching) { if (!matching) rulerState.cancelMatch() }
     val touch = toolState.touch ?: return
-    if (state.pickingColour) {
+    if (state.pick == StylePick.Colour) {
         EyedropperLoupe(
             touch = touch,
             top = loupeTop,
@@ -949,7 +950,7 @@ private fun ReadySheets(
 ) {
     // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
-    if (wide || !state.pickingColour) {
+    if (wide || state.pick == null) {
         when (state.sheet ?: EditorSheet.Layers.takeIf { wide }) {
             EditorSheet.History -> {
                 HistorySheet(state.history, actions.onHistoryStepClick, actions.onSheetDismiss, inPanel = wide)
@@ -1084,13 +1085,13 @@ private fun ReadyChrome(
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
                     // It stays while compare is held, since the finger holding it is on it
-                    if (wide == null && state.tool == EditorTool.Hand && !state.pickingColour) {
+                    if (wide == null && state.tool == EditorTool.Hand && state.pick == null) {
                         OriginalButton(comparing, actions.onCompareChange, pill = true)
                     }
                 },
             )
         }
-        if (wide != null && !state.pickingColour) {
+        if (wide != null && state.pick == null) {
             Box(
                 modifier =
                     Modifier
@@ -1151,8 +1152,8 @@ private fun EditorPanel(
     onSizeHold: (Boolean) -> Unit,
 ) {
     DockedPanel {
-        if (state.pickingColour) {
-            EyedropperStrip(onCancel = actions.onColourPickCancel, docked = true)
+        if (state.pick == StylePick.Colour) {
+            EyedropperStrip(onCancel = actions.onPickCancel, docked = true)
             return@DockedPanel
         }
         val ruler = state.ruler
@@ -1244,7 +1245,7 @@ private fun FloatingOptions(
     onSizeHold: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasBar = state.tool == EditorTool.Brush && !state.pickingColour
+    val hasBar = state.tool == EditorTool.Brush && state.pick == null
     val insets = if (hasBar) brushBarInsets else WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset))
     val bottom =
         modifier
@@ -1252,8 +1253,8 @@ private fun FloatingOptions(
             .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = SideToolbarSpace - Layout.screenMargin)
     val strip = Modifier.padding(horizontal = Layout.screenMargin).widthIn(max = Layout.editorContentWidth)
-    if (state.pickingColour) {
-        Box(bottom, contentAlignment = Alignment.Center) { EyedropperStrip(onCancel = actions.onColourPickCancel, modifier = strip) }
+    if (state.pick == StylePick.Colour) {
+        Box(bottom, contentAlignment = Alignment.Center) { EyedropperStrip(onCancel = actions.onPickCancel, modifier = strip) }
         return
     }
     Column(

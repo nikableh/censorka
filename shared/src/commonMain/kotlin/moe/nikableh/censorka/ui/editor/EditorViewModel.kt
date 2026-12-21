@@ -261,7 +261,7 @@ class EditorViewModel(
                 crop = CropState(CropEdit.from(document.imageSize, document.transform)),
                 adjustOpen = false,
                 ruler = it.ruler.leavingMatch(),
-                pickingColour = false,
+                pick = null,
                 dialog = null,
             )
         }
@@ -339,18 +339,18 @@ class EditorViewModel(
     /** Frame 34. The sheet stays open underneath and comes back on pick or cancel. */
     fun onEyedropperClicked() {
         if (editableStyle() == null) return
-        controls.update { it.copy(pickingColour = true) }
+        controls.update { it.copy(pick = StylePick.Colour) }
     }
 
     /** The eyedropper lifted on a pixel. The colour goes to the sheet's target and to the recent colours. */
     fun onColourPicked(rgb: Int) {
-        if (!controls.value.pickingColour) return
-        controls.update { it.copy(pickingColour = false) }
+        if (controls.value.pick != StylePick.Colour) return
+        controls.update { it.copy(pick = null) }
         applyNewColour(rgb)
     }
 
-    fun onColourPickCancelled() {
-        controls.update { it.copy(pickingColour = false) }
+    fun onPickCancelled() {
+        controls.update { it.copy(pick = null) }
     }
 
     // Drawing
@@ -1116,7 +1116,7 @@ class EditorViewModel(
         controls.update {
             it.copy(
                 sheet = null,
-                pickingColour = false,
+                pick = null,
                 dialog = it.dialog.takeUnless { dialog -> dialog is EditorDialog.CustomColour },
             )
         }
@@ -1223,7 +1223,7 @@ class EditorViewModel(
                     pending = pending?.let { PendingRow(pendingRef(document), pendingRowIndex(layers, it.below)) },
                 ),
             crop = controls.crop,
-            pickingColour = controls.pickingColour && sheet != null,
+            pick = controls.pick.takeIf { sheet != null },
             styleSheet =
                 if (sheet == EditorSheet.Style) {
                     StyleSheetState(newLayerStyle, brush)
@@ -1386,7 +1386,7 @@ class EditorViewModel(
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
         val checked: Set<LayerId> = emptySet(),
         val crop: CropState? = null,
-        val pickingColour: Boolean = false,
+        val pick: StylePick? = null,
         val sheet: EditorSheet? = null,
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
