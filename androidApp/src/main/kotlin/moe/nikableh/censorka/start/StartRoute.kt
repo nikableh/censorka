@@ -41,6 +41,7 @@ fun StartRoute(
     onSettingsClick: () -> Unit,
     onOpenEditor: () -> Unit,
     inView: Boolean,
+    splashShowing: Boolean,
     viewModel: StartViewModel = assistedMetroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,6 +116,7 @@ fun StartRoute(
         state = state,
         restoreThumbnail = thumbnail,
         sharedThumbnail = sharedThumbnail,
+        covered = splashShowing,
         actions =
             StartActions(
                 onAboutClick = onAboutClick,
@@ -123,6 +125,7 @@ fun StartRoute(
                     val uri = context.clipboardImageUri()
                     if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
                 },
+                onPasteRefusalShow = viewModel::onPasteRefusalShown,
                 onOpenImageClick = { picker.launch(IMAGES_ONLY) },
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
@@ -136,13 +139,17 @@ fun StartRoute(
     )
 }
 
-// Reads the clip itself, which shows Android's paste toast. Only Paste image, the button or its shortcut, gets here.
+// Reads the clip itself, which shows Android's paste toast, only when it holds an image
 private fun Context.clipboardImageUri(): Uri? {
-    val clip = getSystemService(ClipboardManager::class.java).primaryClip ?: return null
-    if (!clip.description.hasMimeType(IMAGE_TYPE) || clip.itemCount == 0) return null
+    val clipboard = getSystemService(ClipboardManager::class.java)
+    if (!clipboard.holdsImage()) return null
+    val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
     // A file URI from another app could point into this app's own storage
     return clip.getItemAt(0).uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
 }
+
+// The description gives the MIME type without the clip, so Android shows no paste toast
+private fun ClipboardManager.holdsImage(): Boolean = primaryClipDescription?.hasMimeType(IMAGE_TYPE) == true
 
 /** Share report on frame 28. The app has no network, so the share sheet is the only way a report leaves. */
 private fun Context.shareReport(
@@ -175,8 +182,7 @@ private fun ClipboardImageEffect(onClipboardChange: (hasImage: Boolean) -> Unit)
     val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
     val currentOnChange by rememberUpdatedState(onClipboardChange)
 
-    // Reading only the description gives the MIME type without the clip, so Android shows no paste toast
-    fun report() = currentOnChange(clipboard.primaryClipDescription?.hasMimeType(IMAGE_TYPE) == true)
+    fun report() = currentOnChange(clipboard.holdsImage())
 
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(windowFocused) {

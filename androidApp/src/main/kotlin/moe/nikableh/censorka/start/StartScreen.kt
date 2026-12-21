@@ -26,9 +26,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
@@ -72,6 +75,7 @@ fun StartScreen(
     modifier: Modifier = Modifier,
     restoreThumbnail: ImageBitmap? = null,
     sharedThumbnail: ImageBitmap? = null,
+    covered: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(message = state.userMessage, hostState = snackbar, onConsume = actions.onUserMessageConsume)
@@ -133,7 +137,7 @@ fun StartScreen(
                             bottom = Spacing.s32,
                         ),
                 )
-                StartButtons(state = state, actions = actions)
+                StartButtons(state = state, actions = actions, covered = covered)
             }
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -153,16 +157,25 @@ fun StartScreen(
 
 /**
  * Open image above Paste image. While an image opens both are disabled with the reason under them. Otherwise a Paste
- * with no image in the clipboard draws greyed, and a tap on it says why in a toast above the buttons.
+ * with no image in the clipboard draws greyed. A tap on it, or the launcher shortcut, says why in a toast above the
+ * buttons.
  */
 @Composable
 private fun StartButtons(
     state: StartUiState,
     actions: StartActions,
+    covered: Boolean,
 ) {
     val openReason = (state.openImage as? Availability.Unavailable)?.reason
     val pasteRefusal = (state.pasteImage as? Availability.Unavailable)?.reason?.text()
-    var pasteRefusedTaps by remember { mutableIntStateOf(0) }
+    var refusals by remember { mutableIntStateOf(0) }
+    val currentOnPasteRefusalShow by rememberUpdatedState(actions.onPasteRefusalShow)
+    LaunchedEffect(state.pasteRefused) {
+        if (state.pasteRefused) {
+            refusals++
+            currentOnPasteRefusalShow()
+        }
+    }
     Box(modifier = Modifier.padding(horizontal = Layout.screenMargin), contentAlignment = Alignment.TopCenter) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             LargeButton(
@@ -178,7 +191,6 @@ private fun StartButtons(
                 tonal = true,
                 enabled = openReason == null,
                 refusal = pasteRefusal,
-                onRefusedClick = { pasteRefusedTaps++ },
             )
             if (openReason != null) {
                 Text(
@@ -190,7 +202,8 @@ private fun StartButtons(
                 )
             }
         }
-        ReasonToast(text = pasteRefusal, shows = pasteRefusedTaps, modifier = Modifier.aboveAnchor(Spacing.s12))
+        val noImage = UnavailableReason.ClipboardHasNoImage.text().takeIf { openReason == null }
+        ReasonToast(text = noImage, shows = refusals, modifier = Modifier.aboveAnchor(Spacing.s12), covered = covered)
     }
 }
 
@@ -199,6 +212,7 @@ data class StartActions(
     val onAboutClick: () -> Unit = {},
     val onSettingsClick: () -> Unit = {},
     val onPasteImageClick: () -> Unit = {},
+    val onPasteRefusalShow: () -> Unit = {},
     val onOpenImageClick: () -> Unit = {},
     val onRestoreDraftClick: () -> Unit = {},
     val onDiscardDraftClick: () -> Unit = {},

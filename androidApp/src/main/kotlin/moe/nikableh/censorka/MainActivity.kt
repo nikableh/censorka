@@ -42,6 +42,9 @@ class MainActivity : ComponentActivity() {
      */
     private val outsideRequest = MutableStateFlow<OutsideRequest?>(null)
 
+    // The app is already in focus and running under the splash the system has handed over
+    private val splashShowing = MutableStateFlow(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -52,10 +55,12 @@ class MainActivity : ComponentActivity() {
         outsideRequest.value = if (savedInstanceState == null) intent.outsideRequest() else waiting
         setThemedContent(shell.uiState, viewModelFactory) {
             val request by outsideRequest.collectAsStateWithLifecycle()
+            val splash by splashShowing.collectAsStateWithLifecycle()
             CensorkaNavigation(
                 outsideRequest = request,
                 onOutsideRequestTake = { outsideRequest.value = null },
                 previewRendering = previewRendering,
+                splashShowing = splash,
             )
         }
     }
@@ -79,6 +84,7 @@ class MainActivity : ComponentActivity() {
                 view.remove()
                 return@setOnExitAnimationListener
             }
+            splashShowing.value = true
             val icon = view.iconView
             val exit =
                 ValueAnimator.ofInt(0, SplashMotion.TOTAL_MILLIS).apply {
@@ -92,7 +98,10 @@ class MainActivity : ComponentActivity() {
                     }
                     addListener(
                         object : AnimatorListenerAdapter() {
-                            override fun onAnimationEnd(animation: Animator) = view.remove()
+                            override fun onAnimationEnd(animation: Animator) {
+                                view.remove()
+                                splashShowing.value = false
+                            }
                         },
                     )
                 }

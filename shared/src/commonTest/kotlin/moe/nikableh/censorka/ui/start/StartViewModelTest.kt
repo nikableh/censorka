@@ -47,6 +47,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -598,8 +599,13 @@ class StartViewModelTest {
             viewModel.onClipboardImageMissing()
             advanceUntilIdle()
 
-            assertEquals(UserMessage(MessageKey.ClipboardHasNoImage), viewModel.uiState.value.userMessage)
+            assertTrue(viewModel.uiState.value.pasteRefused)
+            assertNull(viewModel.uiState.value.userMessage)
             assertFalse(viewModel.uiState.value.openEditor)
+
+            viewModel.onPasteRefusalShown()
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.pasteRefused)
         }
 
     @Test
