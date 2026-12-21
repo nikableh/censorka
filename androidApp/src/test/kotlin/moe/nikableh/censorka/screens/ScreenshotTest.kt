@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -255,8 +256,36 @@ class ScreenshotTest(
             }
         }
 
+    /** The finger past the image's right edge, where the loupe shows the editor's background. */
     @Test
-    fun editorEyedropper() {
+    fun editorLoupeEdge() =
+        shoot("editor_loupe_edge", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
+            compose.onRoot().performTouchInput {
+                down(0, dp(300f to 384f))
+                moveTo(0, dp(372f to 400f))
+            }
+        }
+
+    @Test
+    fun editorEyedropper() =
+        eyedropper("editor_eyedropper") {
+            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
+            down(0, dp(264f to 404f))
+            moveTo(0, dp(260f to 400f))
+        }
+
+    /** The finger at the image's bottom right corner, where the grid ends and the loupe shows the editor's background. */
+    @Test
+    fun editorEyedropperEdge() =
+        eyedropper("editor_eyedropper_edge") {
+            down(0, dp(imageDp(350f to 470f)))
+            moveTo(0, dp(imageDp(357f to 477f)))
+        }
+
+    private fun eyedropper(
+        name: String,
+        gesture: TouchInjectionScope.() -> Unit,
+    ) {
         val state =
             EditorFixtures.ready(
                 EditorFixtures.twoBars,
@@ -264,12 +293,8 @@ class ScreenshotTest(
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
                 pickingColour = true,
             )
-        shoot("editor_eyedropper", { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
-            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
-            compose.onRoot().performTouchInput {
-                down(0, dp(264f to 404f))
-                moveTo(0, dp(260f to 400f))
-            }
+        shoot(name, { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
+            compose.onRoot().performTouchInput(gesture)
         }
     }
 

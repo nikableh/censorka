@@ -23,7 +23,7 @@
       "dark": "#0C0C10",
       "compose": "ext.canvas",
       "gen": "S.well",
-      "use": "Editor well around the photo",
+      "use": "Editor well around the photo, and what the loupes show past its edge",
       "override": "Own role: the editor needs a darker field than any surface so the photo edge reads"
     },
     "surfaceContainerLow": {
@@ -1088,6 +1088,7 @@
       "shadowBlur": 24,
       "shadowColor": "rgba(0,0,0,0.5)",
       "elevation": "{elevation.overlay}",
+      "background": "{color.canvas}",
       "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt)"
     },
     "ruler": {
