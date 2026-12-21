@@ -51,7 +51,6 @@ import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
 import moe.nikableh.censorka.ui.barsAndCutout
-import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.settings.SettingsDialog
@@ -71,7 +70,7 @@ data class SettingsActions(
     val onDefaultFormatSelect: (DefaultFormat) -> Unit = {},
     val onHapticTickChange: (Boolean) -> Unit = {},
     val onSnapToLayersChange: (Boolean) -> Unit = {},
-    val style: StyleSheetActions = StyleSheetActions(onEyedropperClick = null),
+    val style: StyleSheetActions = StyleSheetActions(onBrushSizeChange = {}, onEyedropperClick = null),
     val onCustomColourTextChange: (String) -> Unit = {},
     val onCustomColourConfirm: () -> Unit = {},
     val onCustomColourDismiss: () -> Unit = {},
@@ -242,7 +241,7 @@ private fun SettingsDialogs(
 
         is SettingsDialog.Style -> {
             StyleSheet(
-                state = StyleSheetState(dialog.style, BrushControls(dialog.brush)),
+                state = StyleSheetState(dialog.style, dialog.brush),
                 recentColours = settings.recentColours,
                 showHint = state.showStyleHint,
                 actions = actions.style.copy(onDismiss = actions.onDialogDismiss),

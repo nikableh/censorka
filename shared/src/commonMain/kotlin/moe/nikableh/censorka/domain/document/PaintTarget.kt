@@ -1,7 +1,6 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.UnavailableReason
-import moe.nikableh.censorka.domain.geometry.hasRemains
 import moe.nikableh.censorka.domain.geometry.isLeftUnder
 import moe.nikableh.censorka.domain.geometry.shownOutline
 import moe.nikableh.censorka.domain.geometry.showsOnImage
@@ -82,23 +81,13 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
     }
 
 /**
- * Where an erase goes: into the [current] layer, as [paintTarget] has it for a brush stroke. It never starts a layer, and
- * a layer with nothing left to erase refuses it.
+ * Why the [current] layer takes no erase, or null when it takes one. Having nothing to erase is no reason, so a pending
+ * layer and a layer erased whole take one that changes nothing.
  */
-fun Document.eraseTarget(current: CurrentLayer): PaintTarget =
-    when (val target = paintTarget(current)) {
-        is PaintTarget.Start -> {
-            PaintTarget.Refused(UnavailableReason.NothingToErase)
-        }
-
-        is PaintTarget.Join -> {
-            if ((target.layer.shape as LayerShape.Stroke).hasRemains) target else PaintTarget.Refused(UnavailableReason.NothingToErase)
-        }
-
-        is PaintTarget.Refused -> {
-            if (target.reason == UnavailableReason.LayerIsNotAStroke) PaintTarget.Refused(UnavailableReason.OnlyStrokesErase) else target
-        }
-    }
+fun Document.eraseRefusal(current: CurrentLayer): UnavailableReason? {
+    val reason = (paintTarget(current) as? PaintTarget.Refused)?.reason
+    return if (reason == UnavailableReason.LayerIsNotAStroke) UnavailableReason.OnlyStrokesErase else reason
+}
 
 /** This document with a shape drawn into it: the [layer] it is in, which it [joined] or started. */
 data class Drawn(
@@ -136,8 +125,8 @@ fun Document.draw(
 }
 
 /**
- * [path], an erase, added to the [current] layer. Null when the layer refuses it as [eraseTarget] says, or when it reaches
- * nothing the layer still shows on the image.
+ * [path], an erase, added to the [current] layer. Null when the layer refuses it as [eraseRefusal] says, is
+ * pending, or shows nothing on the image where the erase goes.
  */
 fun Document.erase(
     path: StrokePath,

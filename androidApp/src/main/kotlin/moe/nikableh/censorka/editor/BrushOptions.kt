@@ -1,6 +1,5 @@
 package moe.nikableh.censorka.editor
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -52,6 +51,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
@@ -73,14 +73,33 @@ data class BrushOptionsActions(
     val onSizeClick: () -> Unit = {},
 )
 
+/** How tall [BrushBar] is around a row of 44 dp controls. A note that wraps makes it taller. */
+internal val BrushBarHeight = Spacing.s8 + Sizes.control + Spacing.s8
+
+/** `components.brushBar`: holds the [BrushOptionsRow] over the image of a wide window, which has no docked panel. */
+@Composable
+internal fun BrushBar(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier.widthIn(max = ComponentSizes.brushBarMaxWidth).fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = Elevations.level3,
+    ) {
+        Box(Modifier.padding(vertical = HitGap).heightIn(min = Sizes.touchTarget), contentAlignment = Alignment.Center) { content() }
+    }
+}
+
 /**
- * The brush's row in the docked panel: the size in image pixels, its slider and the Loupe toggle. [brush] is the eraser
- * while [erasing]. When the current layer takes no strokes, a note says why in their place, with New layer beside it as
- * the way on. The eraser gets the note alone, since a new layer has nothing to erase. [onSizeHold] says whether a finger
- * is on the slider.
+ * The brush's row in the docked panel or the [BrushBar]: the size in image pixels, its slider and the Loupe toggle.
+ * [brush] is the eraser while [erasing]. When the current layer takes no strokes, a note says why in their place, with
+ * New layer beside it as the way on. The eraser gets the note alone, since a new layer has nothing to erase.
+ * [onSizeHold] says whether a finger is on the slider.
  */
 @Composable
-internal fun BrushPanelOptions(
+internal fun BrushOptionsRow(
     brush: Brush,
     imageSize: ImageSize,
     draw: Availability,
@@ -95,11 +114,17 @@ internal fun BrushPanelOptions(
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = Layout.screenMargin),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
     ) {
         if (refusal != null) {
-            RefusalNote(refusal, raised = false, modifier = Modifier.weight(1f, fill = false))
-            if (!erasing) NewLayerChip(actions.onNewLayerClick, raised = false)
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.CenterHorizontally),
+            ) {
+                RefusalNote(refusal, Modifier.weight(1f, fill = false))
+                if (!erasing) NewLayerChip(actions.onNewLayerClick)
+            }
         } else {
             BrushSize(brush, imageSize, erasing, actions, onSizeHold, Modifier.weight(1f))
             val label = stringResource(R.string.editor_loupe)
@@ -184,34 +209,10 @@ private fun Modifier.reportsHold(onHold: (Boolean) -> Unit): Modifier {
     }
 }
 
-/**
- * The brush's options row floating over the image in a wide window, with the Loupe toggle and the same note and New layer
- * as [BrushPanelOptions]. The size lives in the Redaction style panel there.
- */
-@Composable
-fun BrushOptionsRow(
-    draw: Availability,
-    loupe: Boolean,
-    actions: BrushOptionsActions,
-    modifier: Modifier = Modifier,
-    erasing: Boolean = false,
-    end: (@Composable () -> Unit)? = null,
-) {
-    OptionsRow(modifier, end = end) {
-        val refusal = (draw as? Availability.Unavailable)?.reason?.text()
-        if (refusal != null) {
-            RefusalNote(refusal, raised = true)
-            if (!erasing) NewLayerChip(actions.onNewLayerClick, raised = true)
-        }
-        ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick)
-    }
-}
-
 /** Why a brush stroke would go nowhere, in the inverse colours of a snackbar so it reads as a note, not a control. */
 @Composable
 private fun RefusalNote(
     text: String,
-    raised: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -219,9 +220,8 @@ private fun RefusalNote(
         shape = CensorkaTheme.extras.chip,
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = if (raised) level1() else Elevations.none,
     ) {
-        Box(Modifier.padding(horizontal = Spacing.s14), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(horizontal = Spacing.s14, vertical = Spacing.s2), contentAlignment = Alignment.Center) {
             Text(text = text, style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -229,35 +229,10 @@ private fun RefusalNote(
 
 /** Makes a new empty layer above the current one, in the chip's selected look so it reads as the way on. */
 @Composable
-private fun NewLayerChip(
-    onClick: () -> Unit,
-    raised: Boolean,
-) {
-    OptionChip(onClick = onClick, on = true, raised = raised) {
+private fun NewLayerChip(onClick: () -> Unit) {
+    OptionChip(onClick = onClick, on = true, raised = false) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
         Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-/** An icon and a label that switch a setting, in the chip's selected look while [on]. */
-@Composable
-private fun ToggleChip(
-    @DrawableRes icon: Int,
-    label: String,
-    on: Boolean,
-    onToggle: () -> Unit,
-) {
-    OptionChip(
-        onClick = onToggle,
-        on = on,
-        modifier =
-            Modifier.semantics {
-                role = Role.Switch
-                toggleableState = ToggleableState(on)
-            },
-    ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-        Text(text = label, style = MaterialTheme.typography.labelLarge)
     }
 }
 

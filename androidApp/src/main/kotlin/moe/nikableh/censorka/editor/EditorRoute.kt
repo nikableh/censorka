@@ -299,7 +299,6 @@ internal fun editorActions(
                 onKindSelect = viewModel::onStyleKindSelected,
                 onStrengthChange = viewModel::onStyleStrengthChanged,
                 onColourSelect = viewModel::onStyleColourSelected,
-                onBrushSizeChange = viewModel::onBrushSizeChanged,
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,

@@ -30,8 +30,6 @@ enum class UnavailableReason {
     /** An erase on a region or a ruler bar. */
     OnlyStrokesErase,
 
-    /** An erase on a new empty layer, or on one whose strokes are all erased. */
-    NothingToErase,
     StrokeHasNoDirection,
 
     /** Delete in the layers panel with no row checked. */

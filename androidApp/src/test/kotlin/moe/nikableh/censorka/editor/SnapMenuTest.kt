@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.theme.CensorkaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,9 +45,12 @@ class SnapMenuTest {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     BrushOptionsRow(
+                        brush = Brush(),
+                        imageSize = ImageSize(1000, 1000),
                         draw = Availability.Available,
                         loupe = loupe,
                         actions = BrushOptionsActions(onLoupeClick = { loupe = !loupe }),
+                        onSizeHold = {},
                         end = {
                             RulerMenuButton(
                                 snapStep = snapStep,
@@ -81,7 +86,7 @@ class SnapMenuTest {
     @Test
     fun theLoupeButtonTogglesTheLoupe() {
         show(snapStep = 15)
-        val button = compose.onNodeWithText(text(R.string.editor_loupe))
+        val button = compose.onNodeWithContentDescription(text(R.string.editor_loupe))
         button.assertIsOn()
         button.performClick()
         compose.waitForIdle()

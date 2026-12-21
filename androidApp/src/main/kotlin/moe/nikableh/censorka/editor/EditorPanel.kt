@@ -40,7 +40,7 @@ import moe.nikableh.censorka.theme.Spacing
 private val PanelGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.control
 
 /** A 44 dp control is laid out in its 48 dp hit area, which takes 2 dp of the gap on each side. */
-private val HitGap = PanelGap - (Sizes.touchTarget - Sizes.control) / 2
+internal val HitGap = PanelGap - (Sizes.touchTarget - Sizes.control) / 2
 
 /** How tall the panel is over the navigation bar with an options row. The image stays clear of this whatever it holds. */
 internal val PanelHeight = PanelGap + Sizes.control + PanelGap + Sizes.controlLarge
