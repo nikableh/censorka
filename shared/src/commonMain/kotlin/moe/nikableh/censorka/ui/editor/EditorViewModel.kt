@@ -427,14 +427,17 @@ class EditorViewModel(
      * An area drag, or a closed polygon, ended. The primitive is in source image pixels and becomes one region layer
      * in the new layer style just above the current layer, as one step, and the new layer is current and Pointer is
      * picked, so it can be moved or resized at once. A primitive with
-     * no area, like a drag that never moved, adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
+     * no area, like a drag that never moved, or one that lies whole off the image as shown adds nothing. [moe.nikableh.censorka.domain.geometry.drawnPrimitive] and
      * [moe.nikableh.censorka.domain.geometry.snapCorner] build and snap it in the app.
      */
     fun onRegionDrawn(primitive: RegionPrimitive) {
         if (!canEdit() || !primitive.hasArea()) return
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val style = currentNewLayerStyle() ?: return
-        addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)) { layer ->
+        val document = openDraft()?.history?.document ?: return
+        val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)
+        if (!region.showsOnImage(document.imageSize, document.transform)) return
+        addLayer(region) { layer ->
             HistoryLabel.AddRegion(layer.ref, primitive.selectionShape, primitive.square)
         }
         controls.update { it.copy(tool = EditorTool.Pointer) }

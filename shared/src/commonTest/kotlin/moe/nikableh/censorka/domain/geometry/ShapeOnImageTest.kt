@@ -1,17 +1,20 @@
 package moe.nikableh.censorka.domain.geometry
 
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class StrokeOnImageTest {
+class ShapeOnImageTest {
     private val size = ImageSize(200, 100)
 
-    private fun LayerShape.Stroke.shows(transform: ImageTransform = ImageTransform()) = showsOnImage(size, transform)
+    private fun LayerShape.shows(transform: ImageTransform = ImageTransform()) = showsOnImage(size, transform)
 
     private fun flat(
         vararg points: Point,
@@ -87,5 +90,71 @@ class StrokeOnImageTest {
     fun aRepeatedPointChangesNothing() {
         assertFalse(stroke(Point(-30f, 50f), Point(-30f, 50f), width = 20f).shows())
         assertTrue(stroke(Point(-5f, 50f), Point(-5f, 50f), width = 20f).shows())
+    }
+
+    private fun area(primitive: RegionPrimitive) = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)))
+
+    private fun box(
+        x: Float,
+        y: Float,
+        degrees: Float = 0f,
+    ) = area(RegionPrimitive.Rectangle(Point(x, y), 40f, 40f, degrees))
+
+    private fun disc(
+        x: Float,
+        y: Float,
+    ) = area(RegionPrimitive.Ellipse(Point(x, y), 40f, 40f))
+
+    @Test
+    fun anAreaPastTheEdgeShowsOnlyWhenItReachesTheImage() {
+        for (shape in listOf(::disc, { x: Float, y: Float -> box(x, y) })) {
+            assertTrue(shape(-19f, 50f).shows())
+            assertFalse(shape(-20f, 50f).shows())
+            assertFalse(shape(100f, 121f).shows())
+            assertTrue(shape(100f, 119f).shows())
+        }
+        // A turned square reaches further along the axes, and a circle does not reach the image's corner a square does
+        assertTrue(box(-25f, 50f, degrees = 45f).shows())
+        assertTrue(box(-16f, -16f).shows())
+        assertFalse(disc(-16f, -16f).shows())
+    }
+
+    @Test
+    fun anAreaRoundTheWholeImageShows() {
+        assertTrue(area(RegionPrimitive.Rectangle(Point(100f, 50f), 900f, 900f)).shows())
+        assertTrue(area(RegionPrimitive.Ellipse(Point(100f, 50f), 900f, 900f)).shows())
+        val round = listOf(Point(-300f, -300f), Point(500f, -300f), Point(500f, 400f), Point(-300f, 400f))
+        assertTrue(area(RegionPrimitive.Polygon(round)).shows())
+    }
+
+    @Test
+    fun anOutlineIsNotJudgedByItsBox() {
+        val corner = listOf(Point(-60f, 40f), Point(-60f, -60f), Point(40f, -60f))
+        assertFalse(area(RegionPrimitive.Lasso(corner)).shows())
+        // An L round the image's top left corner
+        val bent =
+            listOf(Point(-60f, 80f), Point(-60f, -60f), Point(180f, -60f), Point(180f, -10f), Point(-10f, -10f), Point(-10f, 80f))
+        assertFalse(area(RegionPrimitive.Polygon(bent)).shows())
+    }
+
+    /** Its two loops turn opposite ways, so their signed areas cancel though both fill. */
+    @Test
+    fun aLassoThatCrossesItselfShows() {
+        val eight = listOf(Point(50f, 20f), Point(150f, 80f), Point(150f, 20f), Point(50f, 80f))
+        assertTrue(area(RegionPrimitive.Lasso(eight)).shows())
+        assertFalse(area(RegionPrimitive.Lasso(eight.map { it + Point(0f, 90f) })).shows())
+    }
+
+    @Test
+    fun anAreaOnThePartACropOrStraightenCutOffDoesNotShow() {
+        val cropped = ImageTransform(crop = Rect(100f, 0f, 200f, 100f))
+        assertFalse(box(60f, 50f).shows(cropped))
+        assertFalse(disc(60f, 50f).shows(cropped))
+        assertTrue(box(90f, 50f).shows(cropped))
+        val transform = ImageTransform(quarterTurns = 1, straightenDegrees = 30f, crop = Rect(20f, 60f, 80f, 140f))
+        for ((x, shows) in listOf(-19f to true, -21f to false, 79f to true, 81f to false)) {
+            val at = outputToSource(Point(x, 40f), size, transform)
+            assertEquals(shows, disc(at.x, at.y).shows(transform), "disc $x")
+        }
     }
 }

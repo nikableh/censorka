@@ -9,10 +9,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.BoxEdge
@@ -41,6 +43,7 @@ import moe.nikableh.censorka.domain.geometry.resizeRegion
 import moe.nikableh.censorka.domain.geometry.rotated
 import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.scaled
+import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.sideMiddles
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapCorner
@@ -688,7 +691,10 @@ class CanvasEdits(
     private fun finish(primitive: RegionPrimitive?) {
         editState.clearDrag()
         if (primitive == null || !primitive.hasArea()) return
-        editState.committedArea = CommittedArea(primitive, image)
+        // The ViewModel drops an area off the image, so no preview would replace it here
+        if (LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive))).showsOnImage(document.imageSize, document.transform)) {
+            editState.committedArea = CommittedArea(primitive, image)
+        }
         actions.selection.onRegionDraw(primitive)
     }
 
