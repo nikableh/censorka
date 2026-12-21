@@ -1052,7 +1052,7 @@
       "shadowBlur": 24,
       "shadowColor": "rgba(0,0,0,0.5)",
       "elevation": "{elevation.overlay}",
-      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt)"
+      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt)"
     },
     "ruler": {
       "height": "{size.controlLarge}",
@@ -1144,7 +1144,7 @@
       "frame": "10"
     },
     "loupeBrushMargin": {
-      "value": "32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at {components.loupe.zoom} makes the brush loupe zoom out",
+      "value": "32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at {components.loupe.zoom} makes the brush loupe magnify less, and hide once it would not magnify",
       "frame": "16"
     },
     "menuShadowRoom": {
