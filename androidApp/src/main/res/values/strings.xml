@@ -210,7 +210,7 @@
     <string name="brush_size_field">Size, %1$d to %2$d</string>
     <string name="brush_size_supporting">Pixels in the image</string>
     <string name="brush_size_of_image">%1$d%% of the image</string>
-    <string name="brush_caps">End caps</string>
+    <string name="brush_caps">Brush end caps</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>
     <string name="custom_colour_title">Custom colour</string>

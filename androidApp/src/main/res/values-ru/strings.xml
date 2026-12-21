@@ -203,7 +203,7 @@
     <string name="brush_size_field">Размер, от %1$d до %2$d</string>
     <string name="brush_size_supporting">Пикселей изображения</string>
     <string name="brush_size_of_image">%1$d%% изображения</string>
-    <string name="brush_caps">Концы</string>
+    <string name="brush_caps">Концы кисти</string>
     <string name="brush_caps_round">Круглые</string>
     <string name="brush_caps_flat">Плоские</string>
     <string name="custom_colour_title">Свой цвет</string>
