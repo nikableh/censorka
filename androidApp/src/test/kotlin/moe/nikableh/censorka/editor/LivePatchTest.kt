@@ -114,6 +114,26 @@ class LivePatchTest {
     }
 
     @Test
+    fun anUndoneStrokeDoesNotComeBackWithTheNextOne() {
+        show()
+        live = one
+        compose.waitForIdle()
+        val undone = patch
+        recorded = one
+        live = null
+        compose.waitForIdle()
+        assertSame(undone, patch)
+
+        recorded = empty
+        compose.waitForIdle()
+        assertNull(patch)
+        running = CompletableDeferred()
+        live = empty.plusStroke(60f)
+        compose.waitForIdle()
+        assertNull(patch)
+    }
+
+    @Test
     fun aRefusedStrokeGivesWay() {
         show()
         compose.mainClock.autoAdvance = false
