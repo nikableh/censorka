@@ -92,6 +92,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.label
+import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -480,24 +481,6 @@ private fun AspectChip(
             Text(text = preset.label(portrait = form).chipText(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
-}
-
-/** Which part of the crop frame a finger holds. */
-internal enum class CropGrab(
-    val left: Boolean = false,
-    val top: Boolean = false,
-    val right: Boolean = false,
-    val bottom: Boolean = false,
-) {
-    TopLeft(left = true, top = true),
-    TopRight(right = true, top = true),
-    BottomLeft(left = true, bottom = true),
-    BottomRight(right = true, bottom = true),
-    Left(left = true),
-    Top(top = true),
-    Right(right = true),
-    Bottom(bottom = true),
-    Move,
 }
 
 /**
