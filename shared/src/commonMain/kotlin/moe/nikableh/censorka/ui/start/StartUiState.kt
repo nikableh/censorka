@@ -8,6 +8,11 @@ import moe.nikableh.censorka.ui.message.UserMessage
 data class StartUiState(
     /** Paste image. Unavailable while the clipboard holds no image, and like [openImage] while an image is opening. */
     val pasteImage: Availability = Availability.Unavailable(UnavailableReason.ClipboardHasNoImage),
+    /**
+     * Paste, the button or the launcher shortcut, found no image. The app shows the reason in its toast and calls
+     * [StartViewModel.onPasteRefusalShown].
+     */
+    val pasteRefused: Boolean = false,
     val draftCard: DraftCard? = null,
     /**
      * The content URI of a share waiting in the shared image sheet, beside the draft of [draftCard] when it is a

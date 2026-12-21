@@ -25,8 +25,6 @@ import moe.nikableh.censorka.ui.export.EditorRequest
 import kotlin.random.Random
 
 /**
- * [openSettings] starts on Settings above Start.
- *
  * For an [outsideRequest], screens above the editor are popped, and an open editor is asked once to leave as back
  * does, keeping a draft with unexported changes for the restore card. Start takes the request once it is the only
  * screen and calls [onOutsideRequestTake]. An editor whose draft cannot be deleted stays open, and the request waits
@@ -37,13 +35,13 @@ import kotlin.random.Random
  */
 @Composable
 fun CensorkaNavigation(
-    openSettings: Boolean,
     outsideRequest: OutsideRequest?,
     onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
+    splashShowing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val backStack = rememberNavBackStack(*if (openSettings) arrayOf(StartKey, SettingsKey) else arrayOf(StartKey))
+    val backStack = rememberNavBackStack(StartKey)
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     var editorRequest by rememberSaveable { mutableStateOf<EditorRequest?>(null) }
     // One leave per request, so an editor that stays after a failed delete is not closed again on its next return or
@@ -87,6 +85,7 @@ fun CensorkaNavigation(
                             onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
                             // A back gesture seeks toward Start, so it counts as in view from the gesture's start
                             inView = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.Visible,
+                            splashShowing = splashShowing,
                         )
                     }
                 }

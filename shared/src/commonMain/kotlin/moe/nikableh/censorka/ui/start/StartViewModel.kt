@@ -44,6 +44,7 @@ class StartViewModel(
     private val processExits: ProcessExits,
 ) : ViewModel() {
     private val clipboardHasImage = MutableStateFlow(false)
+    private val pasteRefused = MutableStateFlow(false)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
     private val opening = MutableStateFlow(Opening.Idle)
 
@@ -61,11 +62,11 @@ class StartViewModel(
             combine(clipboardHasImage, draftCard(), pendingShare, openedDraftHidden) { hasImage, card, share, hidden ->
                 Triple(hasImage, card.takeUnless { hidden }, share.takeUnless { hidden })
             },
-            userMessage,
+            combine(userMessage, pasteRefused, ::Pair),
             opening,
             crashReports.latest,
             crashShare,
-        ) { (hasImage, card, share), message, opening, crash, crashShare ->
+        ) { (hasImage, card, share), (message, pasteRefused), opening, crash, crashShare ->
             val openImage =
                 if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
             StartUiState(
@@ -75,6 +76,7 @@ class StartViewModel(
                         hasImage -> Availability.Available
                         else -> Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
                     },
+                pasteRefused = pasteRefused,
                 draftCard = card,
                 waitingShare = share.takeIf { opening == Opening.Idle },
                 userMessage = message,
@@ -145,11 +147,15 @@ class StartViewModel(
     }
 
     /**
-     * Paste found no image URI in the clipboard, because it changed under the tap or because the launcher shortcut
+     * Paste found no image URI in the clipboard. The button takes the tap while it is greyed, and the launcher shortcut
      * runs whatever the clipboard holds.
      */
     fun onClipboardImageMissing() {
-        userMessage.value = UserMessage(MessageKey.ClipboardHasNoImage)
+        pasteRefused.value = true
+    }
+
+    fun onPasteRefusalShown() {
+        pasteRefused.value = false
     }
 
     fun onRestoreClicked() {
