@@ -169,6 +169,18 @@
         <item quantity="many">Видалення %d шарів</item>
         <item quantity="other">Видалення %d шару</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Приховання %d шару</item>
+        <item quantity="few">Приховання %d шарів</item>
+        <item quantity="many">Приховання %d шарів</item>
+        <item quantity="other">Приховання %d шару</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Переміщення %d шару</item>
+        <item quantity="few">Переміщення %d шарів</item>
+        <item quantity="many">Переміщення %d шарів</item>
+        <item quantity="other">Переміщення %d шару</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d шар видалено</item>
         <item quantity="few">%d шари видалено</item>
@@ -236,6 +248,8 @@
     <string name="action_set">Задати</string>
     <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
     <string name="layer_duplicate">Дублювати</string>
+    <string name="group_hide">Сховати шари</string>
+    <string name="group_delete">Видалити шари</string>
     <string name="layer_hide">Сховати шар</string>
     <string name="layer_show">Показати шар</string>
     <string name="layer_delete">Видалити шар</string>

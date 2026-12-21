@@ -51,9 +51,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -325,33 +327,11 @@ fun LayerOptionsRow(
     // Anchored to the whole row, so the reason sits over its middle and not clamped to the screen edge over the pill
     ReasonTooltipBox(lockReason, tooltip, modifier) {
         OptionsRow(gap = Spacing.s2, end = end) {
-            Column(
-                modifier =
-                    Modifier
-                        .padding(end = Spacing.s4)
-                        .widthIn(max = OneOffSizes.layerPillMaxWidth)
-                        .heightIn(min = Sizes.control)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
-                        .reasonOnHover(tooltip, lockReason != null)
-                        .padding(horizontal = Spacing.s14),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val content = MaterialTheme.colorScheme.onSecondaryContainer
-                Text(
-                    text = layer.ref.displayName(),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = layer.styleDetail(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            SelectionPill(
+                title = layer.ref.displayName(),
+                detail = layer.styleDetail(),
+                modifier = Modifier.reasonOnHover(tooltip, lockReason != null),
+            )
             RowIconButton(
                 R.drawable.ic_adjust,
                 stringResource(R.string.layer_adjust),
@@ -376,6 +356,63 @@ fun LayerOptionsRow(
                 stringResource(R.string.layer_delete),
                 actions.onDeleteClick,
                 availability = selection.delete,
+            )
+        }
+    }
+}
+
+/** The options row of several layers selected together: how many, hide and delete. None of them is hidden or locked. */
+@Composable
+fun GroupOptionsRow(
+    count: Int,
+    onHideClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
+) {
+    OptionsRow(modifier = modifier, gap = Spacing.s2, end = end) {
+        SelectionPill(
+            title = pluralStringResource(R.plurals.layers_selected, count, count),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        RowIconButton(R.drawable.ic_visibility, stringResource(R.string.group_hide), onHideClick)
+        RowIconButton(R.drawable.ic_delete, stringResource(R.string.group_delete), onDeleteClick)
+    }
+}
+
+/** What the options row's buttons act on. */
+@Composable
+private fun SelectionPill(
+    title: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+) {
+    Column(
+        modifier =
+            Modifier
+                .padding(end = Spacing.s4)
+                .widthIn(max = OneOffSizes.layerPillMaxWidth)
+                .heightIn(min = Sizes.control)
+                .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
+                .then(modifier)
+                .padding(horizontal = Spacing.s14),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val content = MaterialTheme.colorScheme.onSecondaryContainer
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

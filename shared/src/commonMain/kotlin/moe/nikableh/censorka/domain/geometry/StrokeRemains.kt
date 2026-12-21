@@ -36,6 +36,15 @@ internal fun LayerShape.isLeftInside(shown: List<Point>): Boolean {
     return sections.any { it.remains.isAnyIn(Rect.of(shown), within) }
 }
 
+/** True when something of the shape is left inside the closed outline [shown] and outside the convex [frame]. */
+internal fun LayerShape.isLeftOutside(
+    frame: List<Point>,
+    shown: List<Point>,
+): Boolean {
+    val within = listOf(listOf(Outline(shown)), frame.indices.map { HalfPlane.outside(frame, it) })
+    return sections.any { it.remains.isAnyIn(Rect.of(shown), within) }
+}
+
 internal sealed interface Extent {
     /** How far inside [point] lies, or outside when negative. Never more than the distance to the edge. */
     fun depth(point: Point): Double
@@ -60,6 +69,28 @@ private class Outline(
         if (outside > maxOf(box.width, box.height) / 4f) return -outside.toDouble()
         val edge = distanceToPolyline(point, points, closed = true)
         return if (windingNumber(points, point) != 0) edge else -edge
+    }
+}
+
+/** Everything past the line through [on] in the direction of the unit vector [out]. */
+private class HalfPlane(
+    val on: Point,
+    val out: Point,
+) : Extent {
+    override fun depth(point: Point): Double = (point.x.toDouble() - on.x) * out.x + (point.y.toDouble() - on.y) * out.y
+
+    companion object {
+        /** What lies past the side of the convex [frame] after corner [index], whichever way round its corners run. */
+        fun outside(
+            frame: List<Point>,
+            index: Int,
+        ): HalfPlane {
+            val from = frame[index]
+            val along = frame[(index + 1) % frame.size] - from
+            val out = Point(along.y, -along.x) * (1f / hypot(along.x, along.y))
+            val opposite = frame[(index + 2) % frame.size] - from
+            return HalfPlane(from, if (out.x * opposite.x + out.y * opposite.y > 0f) out * -1f else out)
+        }
     }
 }
 

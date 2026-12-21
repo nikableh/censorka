@@ -179,6 +179,14 @@
         <item quantity="one">Delete %d layer</item>
         <item quantity="other">Delete %d layers</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Hide %d layer</item>
+        <item quantity="other">Hide %d layers</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Move %d layer</item>
+        <item quantity="other">Move %d layers</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d layer removed</item>
         <item quantity="other">%d layers removed</item>
@@ -243,6 +251,8 @@
     <string name="action_set">Set</string>
     <string name="layer_adjust">Adjust position, size and preview opacity</string>
     <string name="layer_duplicate">Duplicate</string>
+    <string name="group_hide">Hide layers</string>
+    <string name="group_delete">Delete layers</string>
     <string name="layer_hide">Hide layer</string>
     <string name="layer_show">Show layer</string>
     <string name="layer_delete">Delete layer</string>

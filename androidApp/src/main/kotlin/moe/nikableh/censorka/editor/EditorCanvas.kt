@@ -16,9 +16,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -37,8 +39,9 @@ enum class CanvasTool {
     Select,
 
     /**
-     * Selects a layer on a tap and moves or resizes the selected one through [CanvasEdits]. A drag anywhere else pans
-     * the view once it passes the touch slop, and a held finger does nothing.
+     * Selects a layer on a tap and moves or resizes the selected ones through [CanvasEdits]. A drag anywhere else pans
+     * the view once it passes the touch slop. A finger held still first, on a layer too but not on a handle, draws a
+     * rectangle that selects the layers inside it.
      */
     Pointer,
 
@@ -95,6 +98,7 @@ fun EditorCanvas(
     val onWheelZoom = { at: Offset, zoomChange: Float ->
         viewState.transformBy(at - currentFit.centre, Offset.Zero, zoomChange, rotationChange = 0f)
     }
+    val haptics = LocalHapticFeedback.current
     Canvas(
         modifier =
             modifier.wheelZoom(viewState, onWheelZoom).pointerInput(viewState, toolState, rulerState, editState) {
@@ -111,6 +115,7 @@ fun EditorCanvas(
                     var oneFinger = true
                     var twisting = false
                     var wandered = false
+                    var mayHold = baseTool == CanvasTool.Pointer && drag?.onHandle != true
                     var last = down.position
                     var lastChange = down
                     when (gestureTool) {
@@ -122,10 +127,25 @@ fun EditorCanvas(
                     if (hit == RulerHit.Handle) currentRuler?.let { rulerState.startRotate(down.position, it) }
                     try {
                         while (true) {
-                            val event = awaitPointerEvent()
+                            // A finger that keeps still sends no events
+                            val untilHold = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis - lastChange.uptimeMillis
+                            val event =
+                                if (mayHold) {
+                                    withTimeoutOrNull(untilHold.coerceAtLeast(1)) { awaitPointerEvent() }
+                                } else {
+                                    awaitPointerEvent()
+                                }
+                            if (event == null) {
+                                mayHold = false
+                                drag?.cancel()
+                                drag = edits?.hold(toSource(down.position))
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                continue
+                            }
                             event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.size >= 2) {
+                                mayHold = false
                                 if (oneFinger) {
                                     oneFinger = false
                                     toolState.cancelStroke()
@@ -163,7 +183,10 @@ fun EditorCanvas(
                                 val change = event.changes.firstOrNull { it.id == down.id && it.pressed && it.positionChanged() }
                                 if (change != null) {
                                     val at = change.position
-                                    if ((at - down.position).getDistance() > viewConfiguration.touchSlop) wandered = true
+                                    if ((at - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                        wandered = true
+                                        mayHold = false
+                                    }
                                     when {
                                         hit == RulerHit.Grip -> {
                                             currentRuler?.let { rulerState.moveBy(at - last, it) }

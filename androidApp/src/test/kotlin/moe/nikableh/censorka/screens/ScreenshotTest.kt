@@ -461,6 +461,27 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorGroupFrame() =
+        shoot("editor_group_frame", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Pointer)) }) {
+            // Held on the desk above the receipt's top line, then dragged over the bars but not all of the region
+            compose.onRoot().performTouchInput { down(0, dp(imageDp(FrameFrom))) }
+            compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+            compose.onRoot().performTouchInput { moveTo(0, dp(imageDp(FrameTo))) }
+        }
+
+    @Test
+    fun editorGroupSelect() =
+        shoot("editor_group_select", {
+            val bars =
+                EditorFixtures.fourLayers.document.layers
+                    .take(3)
+                    .map { it.id }
+            EditorContent(
+                EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Pointer, selection = SelectionState(group = bars)),
+            )
+        })
+
+    @Test
     fun editorLayerSelectRuler() =
         shoot("editor_layer_select_ruler", {
             val document = EditorFixtures.fiveLayers.document
@@ -915,6 +936,13 @@ class ScreenshotTest(
         private val PolygonCorners = listOf(122.1f to 321.4f, 236.4f to 255.4f, 273.4f to 319.5f)
         private val PolygonFinger = 170f to 388.4f
         private val SquareFrom = 110f to 290f
+
+        /** Where a held finger goes down and where it is now, round the three bars and through the region. */
+        private val FrameFrom = 50f to 140f
+        private val FrameTo = 240f to 300f
+
+        /** Past the 400 ms long press timeout. */
+        private const val HOLD_MILLIS = 1000L
 
         private const val FRAME_OPACITY = 0.4f
 

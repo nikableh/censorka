@@ -455,7 +455,7 @@ object EditorFixtures {
             history.document
                 .updateLayer(layers[1].id) { it.copy(hidden = true) }
                 .updateLayer(layers[0].id) { it.copy(locked = true) }
-        history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
+        history.record(HistoryLabel.SetHidden(listOf(layers[1].ref), hidden = true), doc)
     }
 
     /** Four bars and a circle drawn with Circle over the receipt's stamp, the circle last. */

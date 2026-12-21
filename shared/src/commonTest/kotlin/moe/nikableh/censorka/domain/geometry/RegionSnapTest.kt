@@ -236,6 +236,30 @@ class RegionSnapTest {
     }
 
     @Test
+    fun aGroupSnapsByTheBoxRoundIt() {
+        val left = testLayer(1, region(add(rectangle(100f, 300f, 150f, 350f))))
+        val right = testLayer(2, bar(Point(205f, 400f), Point(240f, 400f)).withCaps(EndCaps.Flat))
+        val document = Document(size, layers = listOf(left, right, testLayer(3, region(add(rectangle(400f, 100f, 500f, 200f))))))
+        val targets = snapTargetsIn(document, upright, exclude = setOf(left.id, right.id))
+        val box = groupBox(listOf(left.shape, right.shape), upright)
+        assertEquals(Rect(100f, 300f, 240f, 405f), box)
+
+        // The bar's end is the group's right edge, 5 from the other region's left one
+        val moved = moveGroup(box, Point(155f, 60f), upright, targets, tolerance = 8f)
+        assertClose(Point(160f, 60f), moved.delta)
+        assertEquals(listOf(Segment(Point(400f, 100f), Point(400f, 465f))), moved.guides)
+        assertEquals(MoveSnap(Point(130f, 60f), emptyList()), moveGroup(box, Point(130f, 60f), upright, targets, tolerance = 8f))
+        assertEquals(MoveSnap(Point(155f, 60f), emptyList()), moveGroup(box, Point(155f, 60f), upright, targets = null))
+    }
+
+    @Test
+    fun freehandStrokesInAGroupDoNotSnap() {
+        val line = stroke(Point(0f, 0f), Point(100f, 0f))
+        assertEquals(null, groupBox(listOf(line), upright))
+        assertEquals(Rect(200f, 0f, 250f, 50f), groupBox(listOf(line, region(add(rectangle(200f, 0f, 250f, 50f)))), upright))
+    }
+
+    @Test
     fun aMovedRegionSnapsItsBoxAndCarriesEveryPart() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(400f, 100f, 500f, 200f))))))
         val parts = region(add(rectangle(100f, 100f, 200f, 150f)), subtract(rectangle(120f, 110f, 130f, 120f))).parts

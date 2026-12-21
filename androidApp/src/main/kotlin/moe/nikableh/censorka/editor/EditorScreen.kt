@@ -164,6 +164,10 @@ data class SelectionActions(
     val onLayerRotate: (LayerId, Float) -> Unit = { _, _ -> },
     /** A tap on a polygon's corner, which marks it for Remove corner. */
     val onCornerMark: (Int) -> Unit = {},
+    /** A held finger drew a rectangle with these corners in source pixels, which selects the layers inside. */
+    val onLayersFrame: (List<Point>) -> Unit = {},
+    /** A drag of the group ended this far from where it began, in source pixels. */
+    val onGroupMove: (Point) -> Unit = {},
 )
 
 /** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
@@ -181,6 +185,9 @@ data class LayerActions(
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
     val onDeleteClick: (LayerId) -> Unit = {},
+    /** Hide and Delete for the layers selected together. */
+    val onGroupHideClick: () -> Unit = {},
+    val onGroupDeleteClick: () -> Unit = {},
     /** A preview opacity slider moved, 0 to 1. */
     val onOpacityChange: (LayerId, Float) -> Unit = { _, _ -> },
     /** The preview opacity slider was released, which makes its moves one step. */
@@ -371,7 +378,7 @@ fun EditorScreen(
     // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
     // the snackbar
     val sheetHostsMessages = !wide && ready != null && ready.pick == null && ready.sheet == EditorSheet.Layers
-    val keys = Modifier.editorKeys(ready, actions, onLockedNudge = { editState.lockedDrag = true })
+    val keys = Modifier.editorKeys(ready, actions, onLockedEdit = { editState.lockedDrag = true })
     Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
         when (state) {
             EditorUiState.Loading -> {
@@ -1315,7 +1322,7 @@ private fun rulerMenu(
     return { RulerMenuButton(ruler.activeSnapStep, state.snapToLayers, actions.ruler, raised = raised) }
 }
 
-/** The options of Select and the pointer: the selected layer's, the four shapes or the pointer's hint. */
+/** The options of Select and the pointer: the selected layer's or group's, the four shapes or the pointer's hint. */
 @Composable
 private fun LayerToolOptions(
     state: EditorUiState.Ready,
@@ -1333,6 +1340,15 @@ private fun LayerToolOptions(
                 actions = actions.layers.forLayer(layer.id),
                 lockedDrag = editState.lockedDrag,
                 onLockedDragShow = { editState.lockedDrag = false },
+                end = end,
+            )
+        }
+
+        selection.group.isNotEmpty() -> {
+            GroupOptionsRow(
+                count = selection.group.size,
+                onHideClick = actions.layers.onGroupHideClick,
+                onDeleteClick = actions.layers.onGroupDeleteClick,
                 end = end,
             )
         }

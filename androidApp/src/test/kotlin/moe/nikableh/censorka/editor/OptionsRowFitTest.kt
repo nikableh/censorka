@@ -22,6 +22,7 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
+import moe.nikableh.censorka.ui.editor.SelectionState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -97,6 +98,35 @@ class OptionsRowFitTest {
             ),
         )
         assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.layer_delete)).fetchSemanticsNode()))
+    }
+
+    @Test
+    fun theGroupRowFits() {
+        val layers = EditorFixtures.fourBars.document.layers
+        show(
+            EditorFixtures.ready(
+                EditorFixtures.fourBars,
+                ruler = RulerOn,
+                tool = EditorTool.Pointer,
+                selection = SelectionState(group = layers.map { it.id }),
+            ),
+        )
+        assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.group_delete)).fetchSemanticsNode()))
+    }
+
+    @Test
+    @Config(qualifiers = "+ru")
+    fun inRussianTheGroupRowFits() {
+        val layers = EditorFixtures.fourBars.document.layers
+        show(
+            EditorFixtures.ready(
+                EditorFixtures.fourBars,
+                ruler = RulerOn,
+                tool = EditorTool.Pointer,
+                selection = SelectionState(group = layers.map { it.id }),
+            ),
+        )
+        assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.group_delete)).fetchSemanticsNode()))
     }
 
     private fun show(state: EditorUiState.Ready) {

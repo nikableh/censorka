@@ -353,6 +353,8 @@ internal fun editorActions(
                 onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
+                onLayersFrame = viewModel::onLayersFramed,
+                onGroupMove = viewModel::onGroupMoved,
                 onLayerReshape = viewModel::onLayerReshaped,
                 onLayerRotate = viewModel::onLayerRotated,
                 onCornerMark = viewModel::onCornerMarked,
@@ -360,6 +362,8 @@ internal fun editorActions(
         layers =
             LayerActions(
                 onAdjustClick = viewModel::onLayerAdjustClicked,
+                onGroupHideClick = viewModel::onGroupHideClicked,
+                onGroupDeleteClick = viewModel::onGroupDeleteClicked,
                 onNudge = { viewModel.onLayerNudged(it) },
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
                 onGrowClick = viewModel::onLayerGrowClicked,

@@ -35,7 +35,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 20
+    const val FORMAT_VERSION: Int = 21
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -291,10 +291,10 @@ internal object DraftCodec {
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
             is HistoryLabel.MergeDown -> LabelDto.MergeDown(upper.toDto(), layer.toDto())
             is HistoryLabel.Rename -> LabelDto.Rename(layer.toDto(), newName)
-            is HistoryLabel.SetHidden -> LabelDto.SetHidden(layer.toDto(), hidden)
+            is HistoryLabel.SetHidden -> LabelDto.SetHidden(layers.map { it.toDto() }, hidden)
             is HistoryLabel.SetLocked -> LabelDto.SetLocked(layer.toDto(), locked)
             is HistoryLabel.Reorder -> LabelDto.Reorder(layer.toDto())
-            is HistoryLabel.Move -> LabelDto.Move(layer.toDto())
+            is HistoryLabel.Move -> LabelDto.Move(layers.map { it.toDto() })
             is HistoryLabel.Resize -> LabelDto.Resize(layer.toDto())
             is HistoryLabel.Rotate -> LabelDto.Rotate(layer.toDto())
             is HistoryLabel.Reshape -> LabelDto.Reshape(layer.toDto())
@@ -314,10 +314,10 @@ internal object DraftCodec {
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
             is LabelDto.MergeDown -> HistoryLabel.MergeDown(upper.toDomain(), layer.toDomain())
             is LabelDto.Rename -> HistoryLabel.Rename(layer.toDomain(), newName)
-            is LabelDto.SetHidden -> HistoryLabel.SetHidden(layer.toDomain(), hidden)
+            is LabelDto.SetHidden -> HistoryLabel.SetHidden(layers.map { it.toDomain() }, hidden)
             is LabelDto.SetLocked -> HistoryLabel.SetLocked(layer.toDomain(), locked)
             is LabelDto.Reorder -> HistoryLabel.Reorder(layer.toDomain())
-            is LabelDto.Move -> HistoryLabel.Move(layer.toDomain())
+            is LabelDto.Move -> HistoryLabel.Move(layers.map { it.toDomain() })
             is LabelDto.Resize -> HistoryLabel.Resize(layer.toDomain())
             is LabelDto.Rotate -> HistoryLabel.Rotate(layer.toDomain())
             is LabelDto.Reshape -> HistoryLabel.Reshape(layer.toDomain())

@@ -166,6 +166,16 @@
         <item quantity="few">Брисање %d слоја</item>
         <item quantity="other">Брисање %d слојева</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Сакривање %d слоја</item>
+        <item quantity="few">Сакривање %d слоја</item>
+        <item quantity="other">Сакривање %d слојева</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Померање %d слоја</item>
+        <item quantity="few">Померање %d слоја</item>
+        <item quantity="other">Померање %d слојева</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d слој је уклоњен</item>
         <item quantity="few">%d слоја су уклоњена</item>
@@ -230,6 +240,8 @@
     <string name="action_set">Постави</string>
     <string name="layer_adjust">Положај, величина и провидност у уређивачу</string>
     <string name="layer_duplicate">Дуплирај</string>
+    <string name="group_hide">Сакриј слојеве</string>
+    <string name="group_delete">Обриши слојеве</string>
     <string name="layer_hide">Сакриј слој</string>
     <string name="layer_show">Прикажи слој</string>
     <string name="layer_delete">Обриши слој</string>

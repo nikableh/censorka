@@ -217,7 +217,7 @@ object DraftFixtures {
                                 Counters(6, 2, 2, 4),
                             ),
                             step(
-                                HistoryLabel.SetHidden(region(2), true),
+                                HistoryLabel.SetHidden(listOf(region(2)), true),
                                 listOf(stroke1Named, bar1, region1, region2Hidden, region3),
                                 Counters(6, 2, 2, 4),
                             ),
@@ -232,7 +232,7 @@ object DraftFixtures {
                                 Counters(6, 2, 2, 4),
                             ),
                             step(
-                                HistoryLabel.Move(bar(1)),
+                                HistoryLabel.Move(listOf(bar(1))),
                                 listOf(stroke1Named, bar1Moved, region1Faded, region2Hidden, region3),
                                 Counters(6, 2, 2, 4),
                             ),

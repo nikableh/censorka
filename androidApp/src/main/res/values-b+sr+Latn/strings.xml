@@ -166,6 +166,16 @@
         <item quantity="few">Brisanje %d sloja</item>
         <item quantity="other">Brisanje %d slojeva</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Sakrivanje %d sloja</item>
+        <item quantity="few">Sakrivanje %d sloja</item>
+        <item quantity="other">Sakrivanje %d slojeva</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Pomeranje %d sloja</item>
+        <item quantity="few">Pomeranje %d sloja</item>
+        <item quantity="other">Pomeranje %d slojeva</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d sloj je uklonjen</item>
         <item quantity="few">%d sloja su uklonjena</item>
@@ -230,6 +240,8 @@
     <string name="action_set">Postavi</string>
     <string name="layer_adjust">Položaj, veličina i providnost u uređivaču</string>
     <string name="layer_duplicate">Dupliraj</string>
+    <string name="group_hide">Sakrij slojeve</string>
+    <string name="group_delete">Obriši slojeve</string>
     <string name="layer_hide">Sakrij sloj</string>
     <string name="layer_show">Prikaži sloj</string>
     <string name="layer_delete">Obriši sloj</string>

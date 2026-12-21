@@ -233,10 +233,27 @@ fun HistoryRow.text(): HistoryRowText {
         }
 
         is HistoryLabel.SetHidden -> {
-            HistoryRowText(
-                stringResource(if (label.hidden) R.string.history_hide else R.string.history_show, label.layer.displayName()),
-                layerDetail,
-            )
+            val single = label.layers.singleOrNull()
+            val count = label.layers.size
+            when {
+                single != null -> {
+                    HistoryRowText(
+                        stringResource(if (label.hidden) R.string.history_hide else R.string.history_show, single.displayName()),
+                        layerDetail,
+                    )
+                }
+
+                label.hidden -> {
+                    HistoryRowText(pluralStringResource(R.plurals.history_hide_many, count, count), "")
+                }
+
+                else -> {
+                    HistoryRowText(
+                        stringResource(R.string.history_show_hidden),
+                        pluralStringResource(R.plurals.history_layers_shown, count, count),
+                    )
+                }
+            }
         }
 
         is HistoryLabel.SetLocked -> {
@@ -251,7 +268,12 @@ fun HistoryRow.text(): HistoryRowText {
         }
 
         is HistoryLabel.Move -> {
-            HistoryRowText(stringResource(R.string.history_move, label.layer.displayName()), layerDetail)
+            val single = label.layers.singleOrNull()
+            if (single != null) {
+                HistoryRowText(stringResource(R.string.history_move, single.displayName()), layerDetail)
+            } else {
+                HistoryRowText(pluralStringResource(R.plurals.history_move_many, label.layers.size, label.layers.size), "")
+            }
         }
 
         is HistoryLabel.Resize -> {
