@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -160,6 +163,8 @@ private fun toolItems(
                 selected = tool == option,
                 onClick = { actions.onToolSelect(option) },
                 modifier = Modifier.scrolledIntoView(tool == option),
+                // Only a picked brush switches on a tap, so only then do the dots promise it
+                secondForm = erasing.takeIf { option == EditorTool.Brush && tool == option },
             )
         }
         divider()
@@ -236,8 +241,10 @@ private fun ToolItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    secondForm: Boolean? = null,
 ) {
     val shape = if (selected) MaterialTheme.shapes.large else CircleShape
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(
         modifier =
             modifier
@@ -251,12 +258,14 @@ private fun ToolItem(
                 },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(IconSizes.large),
-        )
+        AnimatedContent(targetState = icon, transitionSpec = { formChange(down = secondForm == true) }, label = "tool form") { shown ->
+            Icon(painterResource(shown), contentDescription = null, tint = content, modifier = Modifier.size(IconSizes.large))
+        }
+        if (secondForm != null) {
+            CompositionLocalProvider(LocalContentColor provides content) {
+                FormDots(secondForm, Modifier.align(Alignment.CenterEnd).padding(end = Spacing.s4))
+            }
+        }
     }
 }
 

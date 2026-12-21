@@ -816,6 +816,7 @@
       "elevation": "{elevation.level3}",
       "item": "{size.controlLarge}",
       "selectedItem": "{size.controlLarge} square, {shape.large}, {color.primary}",
+      "forms": "The picked Brush has the two form dots {spacing.4} from its right edge, the icon stays centred",
       "divider": "1 by 24, {color.outlineVariant}, spaced by the toolbar gap alone",
       "shade": "24, {color.outlineVariant} fading in to each end that hides something",
       "scroll": "A bar longer than its room scrolls, while the style button stays in place"
