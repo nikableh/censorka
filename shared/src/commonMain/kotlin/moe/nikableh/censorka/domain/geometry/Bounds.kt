@@ -22,7 +22,7 @@ fun Layer.bounds(): Rect? = shape.bounds()
 fun LayerShape.bounds(): Rect? =
     when (this) {
         is LayerShape.Stroke -> {
-            painted.mapNotNull { it.bounds(ruler) }.reduceOrNull(Rect::union)
+            (merged.mapNotNull { it.shape.bounds() } + painted.mapNotNull { it.bounds(ruler) }).reduceOrNull(Rect::union)
         }
 
         is LayerShape.Region -> {

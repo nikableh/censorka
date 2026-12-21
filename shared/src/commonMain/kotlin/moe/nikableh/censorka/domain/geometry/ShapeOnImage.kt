@@ -26,13 +26,14 @@ fun LayerShape.showsOnImage(
     fun shown(point: Point): Point = sourceToOutput(point, imageSize, transform)
     return when (this) {
         is LayerShape.Stroke -> {
-            paths.any { path ->
-                if (path.sweepsSquare(ruler)) {
-                    path.sweep().any { frame.overlaps(it.corners().map(::shown)) }
-                } else {
-                    path.copy(points = path.points.map(::shown)).lineShowsIn(frame)
+            merged.any { it.shape.showsOnImage(imageSize, transform) } ||
+                paths.any { path ->
+                    if (path.sweepsSquare(ruler)) {
+                        path.sweep().any { frame.overlaps(it.corners().map(::shown)) }
+                    } else {
+                        path.copy(points = path.points.map(::shown)).lineShowsIn(frame)
+                    }
                 }
-            }
         }
 
         is LayerShape.Region -> {
@@ -63,7 +64,7 @@ private fun StrokePath.lineShowsIn(frame: Rect): Boolean =
     (caps == EndCaps.Round && points.any { frame.distanceTo(it) < width / 2f }) ||
         points.zipWithNext().any { (a, b) -> a != b && frame.overlaps(segmentCorners(a, b, width)) }
 
-private fun segmentCorners(
+internal fun segmentCorners(
     a: Point,
     b: Point,
     width: Float,

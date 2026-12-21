@@ -51,6 +51,30 @@ data class Document(
         return withCounters(copy).copy(layers = list) to copy
     }
 
+    /**
+     * Merges the layer [id] into the one below, which keeps its place, id and name and takes the higher preview opacity of
+     * the two. When that was an area, it gets the next stroke number. Null for the bottom layer.
+     */
+    fun mergeDown(id: LayerId): Pair<Document, Layer>? {
+        val index = layers.indexOfFirst { it.id == id }
+        if (index < 1) return null
+        val upper = layers[index]
+        val lower = layers[index - 1]
+        val wasStroke = lower.kind == LayerKind.Stroke
+        val merged =
+            lower.copy(
+                number = if (wasStroke) lower.number else nextStrokeNumber,
+                shape = lower.shape.mergedWith(upper.shape),
+                previewOpacity = maxOf(lower.previewOpacity, upper.previewOpacity),
+            )
+        val document =
+            copy(
+                layers = layers.take(index - 1) + merged + layers.drop(index + 1),
+                nextStrokeNumber = if (wasStroke) nextStrokeNumber else nextStrokeNumber + 1,
+            )
+        return document to merged
+    }
+
     fun removeLayers(ids: Set<LayerId>): Document = copy(layers = layers.filterNot { it.id in ids })
 
     fun updateLayer(

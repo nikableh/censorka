@@ -71,6 +71,7 @@ private fun HistoryLabel.namedLayer(): LayerRef? =
         is HistoryLabel.Erase -> layer
         is HistoryLabel.AddRegion -> layer
         is HistoryLabel.Duplicate -> copy
+        is HistoryLabel.MergeDown -> layer
         is HistoryLabel.Rename -> layer
         is HistoryLabel.SetHidden -> layer
         is HistoryLabel.SetLocked -> layer

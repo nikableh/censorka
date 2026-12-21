@@ -112,6 +112,7 @@
     <string name="history_delete">Brisanje: %1$s</string>
     <string name="history_layer_removed">Sloj je uklonjen</string>
     <string name="history_duplicate">Duplikat: %1$s</string>
+    <string name="history_merge_down">Spajanje nadole: %1$s</string>
     <string name="history_rename">Preimenovanje: %1$s</string>
     <string name="history_default_name">Podrazumevano ime</string>
     <string name="history_hide">Sakrij: %1$s</string>
@@ -242,6 +243,9 @@
     <string name="layer_hidden">Sakriven</string>
     <string name="editor_new_layer">Novi sloj</string>
     <string name="reason_layer_still_empty">Ovaj sloj je još prazan</string>
+    <string name="reason_no_layer_below">Ispod nema sloja</string>
+    <string name="reason_layer_below_hidden">Sloj ispod je sakriven</string>
+    <string name="reason_layer_below_locked">Sloj ispod je zaključan</string>
     <string name="layer_empty">Prazan</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d potez</item>
@@ -262,6 +266,7 @@
     <string name="layers_bottom">Donji sloj</string>
     <string name="layers_always_locked">Uvek zaključano</string>
     <string name="layers_delete">Obriši</string>
+    <string name="layers_merge_down">Spoj nadole</string>
     <string name="layer_locate">Pronađi</string>
     <string name="layer_select">Izaberi</string>
     <string name="layer_rename">Preimenuj</string>

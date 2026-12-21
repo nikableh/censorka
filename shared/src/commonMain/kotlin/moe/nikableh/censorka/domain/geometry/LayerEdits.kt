@@ -5,7 +5,9 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 
 /** No edit leaves a width, height or stroke end segment below this many pixels. */
 const val MIN_LAYER_SIZE: Float = 1f
@@ -56,25 +58,31 @@ fun nudge(
     }
 }
 
-fun LayerShape.translated(delta: Point): LayerShape =
+/** The shape with every path changed by [path] and every primitive of an area by [primitive]. */
+private fun LayerShape.mapped(
+    path: (StrokePath) -> StrokePath,
+    primitive: (RegionPrimitive) -> RegionPrimitive,
+): LayerShape =
     when (this) {
-        is LayerShape.Stroke -> translated(delta)
-        is LayerShape.Region -> copy(parts = parts.map { it.copy(primitive = it.primitive.translated(delta)) })
+        is LayerShape.Stroke -> {
+            copy(
+                paths = paths.map(path),
+                merged = merged.map { MergedPart(it.shape.mapped(path, primitive), it.erases.map(path)) },
+            )
+        }
+
+        is LayerShape.Region -> {
+            copy(parts = parts.map { it.copy(primitive = primitive(it.primitive)) })
+        }
     }
 
-fun LayerShape.Stroke.translated(delta: Point): LayerShape.Stroke =
-    copy(
-        paths =
-            paths.map { path ->
-                path.copy(
-                    points =
-                        path.points.map {
-                            it +
-                                delta
-                        },
-                )
-            },
+fun LayerShape.translated(delta: Point): LayerShape =
+    mapped(
+        path = { path -> path.copy(points = path.points.map { it + delta }) },
+        primitive = { it.translated(delta) },
     )
+
+fun LayerShape.Stroke.translated(delta: Point): LayerShape.Stroke = (this as LayerShape).translated(delta) as LayerShape.Stroke
 
 fun RegionPrimitive.translated(delta: Point): RegionPrimitive =
     when (this) {
@@ -86,14 +94,15 @@ fun RegionPrimitive.translated(delta: Point): RegionPrimitive =
 
 /**
  * The point a layer turns about: the mean of the centres of its Add parts, where a rectangle or ellipse gives its
- * centre and an outline the mean of its points, or the mean of every point of a stroke layer's brush strokes. It turns with
+ * centre and an outline the mean of its points, or the mean of every point of a stroke layer's brush strokes. A merged
+ * layer turns about the mean of that and of where each of its parts would turn. It turns with
  * the shape, so a turn and the same turn back land where they started, which the centre of an upright box would not,
  * since the box changes as the shape turns.
  */
 fun LayerShape.rotationPivot(): Point? {
     val anchors =
         when (this) {
-            is LayerShape.Stroke -> listOfNotNull(painted.flatMap { it.points }.mean())
+            is LayerShape.Stroke -> merged.mapNotNull { it.shape.rotationPivot() } + listOfNotNull(painted.flatMap { it.points }.mean())
             is LayerShape.Region -> parts.filter { it.op == CombineOp.Add }.mapNotNull { it.primitive.centre() }
         }
     return anchors.mean()
@@ -108,23 +117,15 @@ fun LayerShape.rotated(
     pivot: Point,
     degrees: Float,
 ): LayerShape =
-    when (this) {
-        is LayerShape.Stroke -> {
-            copy(
-                paths =
-                    paths.map { path ->
-                        path.copy(
-                            points = path.points.map { it.turnedAbout(pivot, degrees) },
-                            stampDegrees = halfTurnRange(path.stampDegrees + degrees),
-                        )
-                    },
+    mapped(
+        path = { path ->
+            path.copy(
+                points = path.points.map { it.turnedAbout(pivot, degrees) },
+                stampDegrees = halfTurnRange(path.stampDegrees + degrees),
             )
-        }
-
-        is LayerShape.Region -> {
-            copy(parts = parts.map { it.copy(primitive = it.primitive.rotated(pivot, degrees)) })
-        }
-    }
+        },
+        primitive = { it.rotated(pivot, degrees) },
+    )
 
 /** Turns [layer] by [degrees] clockwise in source pixels about its [rotationPivot]. A turn past the float range comes back unchanged. */
 fun rotate(
@@ -217,7 +218,7 @@ fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
     if (!amount.isFinite()) return EditResult(this, EditReach.None(UnavailableReason.LayerOutOfRange))
     return when (this) {
         is LayerShape.Stroke -> {
-            grownStroke(this, amount)
+            if (merged.isEmpty()) grownStroke(this, amount) else grownMerged(this, amount)
         }
 
         is LayerShape.Region -> {
@@ -256,17 +257,48 @@ fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
 
 /**
  * The stroke layer scaled by [factor] about [anchor], points and widths alike, so it keeps its look at the new size.
- * The factor stops where the thinnest path keeps [MIN_LAYER_SIZE], or at 1 when a path is thinner already.
+ * The factor stops where the thinnest path or area keeps [MIN_LAYER_SIZE], or at 1 when one is thinner already.
  */
 fun LayerShape.Stroke.scaled(
     anchor: Point,
     factor: Float,
 ): LayerShape.Stroke {
-    val thinnest = paths.minOfOrNull { it.width } ?: return this
+    val thinnest = thinnest() ?: return this
     val least = if (thinnest > 0f) minOf(1f, MIN_LAYER_SIZE / thinnest) else 1f
     val by = if (factor.isFinite()) factor.coerceAtLeast(least) else 1f
-    return copy(paths = paths.map { path -> path.copy(points = path.points.map { anchor + (it - anchor) * by }, width = path.width * by) })
+
+    fun Point.scaled() = anchor + (this - anchor) * by
+    return mapped(
+        path = { path -> path.copy(points = path.points.map { it.scaled() }, width = path.width * by) },
+        primitive = {
+            when (it) {
+                is RegionPrimitive.Rectangle -> it.copy(center = it.center.scaled(), width = it.width * by, height = it.height * by)
+                is RegionPrimitive.Ellipse -> it.copy(center = it.center.scaled(), width = it.width * by, height = it.height * by)
+                is RegionPrimitive.Lasso -> it.copy(points = it.points.map { point -> point.scaled() })
+                is RegionPrimitive.Polygon -> it.copy(points = it.points.map { point -> point.scaled() })
+            }
+        },
+    ) as LayerShape.Stroke
 }
+
+private fun LayerShape.thinnest(): Float? =
+    when (this) {
+        is LayerShape.Stroke -> {
+            val beside = merged.flatMap { part -> listOfNotNull(part.shape.thinnest()) + part.erases.map { it.width } }
+            (beside + paths.map { it.width }).minOrNull()
+        }
+
+        is LayerShape.Region -> {
+            parts.mapNotNull { it.primitive.thinnest() }.minOrNull()
+        }
+    }
+
+private fun RegionPrimitive.thinnest(): Float? =
+    when (this) {
+        is RegionPrimitive.Rectangle -> minOf(width, height)
+        is RegionPrimitive.Ellipse -> minOf(width, height)
+        is RegionPrimitive.Lasso, is RegionPrimitive.Polygon -> bounds()?.let { minOf(it.width, it.height) }
+    }
 
 /**
  * The widest paths take [width] exactly and the others scale by the same factor, each at least [MIN_LAYER_SIZE] unless
@@ -347,6 +379,26 @@ private fun grownStroke(
         }
     val kept = moved.filter { !it.erases || it.width >= MIN_LAYER_SIZE }
     return EditResult(stroke.copy(paths = kept).widestSetTo(width.value), reach)
+}
+
+/**
+ * Every part of a merged layer grown on its own by [amount], so each edge moves as far as the others. What was erased
+ * since shrinks while they grow, as in [grownStroke].
+ */
+private fun grownMerged(
+    stroke: LayerShape.Stroke,
+    amount: Float,
+): EditResult<LayerShape.Stroke> {
+    fun List<StrokePath>.shrunk() = map { it.copy(width = it.width - 2 * amount) }.filter { it.width >= MIN_LAYER_SIZE }
+    val shapes = stroke.merged.map { it.shape.grow(amount) }
+    val merged = stroke.merged.zip(shapes) { part, shape -> MergedPart(shape.value, part.erases.shrunk()) }
+    val erases = stroke.paths.takeWhile { it.erases }
+    val since = stroke.paths.drop(erases.size)
+    val grown = if (since.isEmpty()) null else grownStroke(LayerShape.Stroke(since), amount)
+    return EditResult(
+        stroke.copy(paths = erases.shrunk() + grown?.value?.paths.orEmpty(), merged = merged),
+        combineReaches(shapes.map { it.reach } + listOfNotNull(grown?.reach)),
+    )
 }
 
 /** A path after a grow. Only a cut can fall short, so [cutReach] is null when the path grew or has no ends to move. */
@@ -438,7 +490,9 @@ private fun strokeEnd(
 private fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.all { path -> path.points.all { it.isFinite } && path.width.isFinite() && path.stampDegrees.isFinite() }
+            (paths + merged.flatMap { it.erases }).all { path ->
+                path.points.all { it.isFinite } && path.width.isFinite() && path.stampDegrees.isFinite()
+            } && merged.all { it.shape.isFinite() }
         }
 
         is LayerShape.Region -> {

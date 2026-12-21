@@ -1,15 +1,21 @@
 package moe.nikableh.censorka.domain.geometry
 
+import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
+import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
-import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /*
- * What the erases of a stroke layer leave of its strokes. Square cells are measured against each path, and a cell that is
- * neither whole nor empty splits in four, down to MIN_CELL. A search that runs into MAX_CELLS says something is left, so
- * a layer that shows something never counts as empty. Paths go in short pieces, so a cell measures only what is near it.
+ * What the erases of a stroke layer leave of its strokes and merged areas. Square cells are measured against each piece,
+ * and a cell that is neither whole nor empty splits in four, down to MIN_CELL. A search that runs into MAX_CELLS says
+ * something is left, so a layer that shows something never counts as empty. Paths go in short pieces, so a cell measures
+ * only what is near it.
  * None of this draws. The mask rasterizer does.
  */
 
@@ -20,35 +26,8 @@ internal fun LayerShape.Stroke.isLeftUnder(
 ): Boolean {
     val reach = path.bounds(ruler = false) ?: return false
     val area = reach.common(Rect.of(shown)) ?: return false
-    return remains.isAnyIn(area, listOf(path.extents { it }, listOf(Outline(shown))))
-}
-
-/** True when something of the layer's strokes is left within [slop] of [point]. */
-internal fun LayerShape.Stroke.isLeftNear(
-    point: Point,
-    slop: Float,
-): Boolean = remains.isAnyIn(Rect(point.x, point.y, point.x, point.y).inflate(slop), listOf(listOf(Line(listOf(point), slop.toDouble()))))
-
-/**
- * [painted], the box of all the layer's strokes in the frame [toFrame] takes points to, cut down to what the erases left
- * of them. A side they moved by less than a pixel stays exact. Null when nothing is left.
- */
-internal fun LayerShape.Stroke.remainsBox(
-    painted: Rect,
-    toFrame: (Point) -> Point,
-): Rect? {
-    val left = Remains(this, toFrame).box(painted) ?: return null
-
-    fun side(
-        cut: Float,
-        whole: Float,
-    ) = if (abs(cut - whole) < SAME_SIDE) whole else cut
-    return Rect(
-        side(left.left, painted.left),
-        side(left.top, painted.top),
-        side(left.right, painted.right),
-        side(left.bottom, painted.bottom),
-    )
+    val within = listOf(path.extents(ruler = false) { it }, listOf(Outline(shown)))
+    return sections.any { it.remains.isAnyIn(area, within) }
 }
 
 internal sealed interface Extent {
@@ -78,14 +57,44 @@ private class Outline(
     }
 }
 
-/** Pieces that together cover what the path does. */
-private fun StrokePath.extents(toFrame: (Point) -> Point): List<Extent> =
+/** An ellipse by its [centre], the unit vector [axis] along its width and its half sizes [a] and [b]. */
+private class Oval(
+    val centre: Point,
+    val axis: Point,
+    val a: Double,
+    val b: Double,
+) : Extent {
+    override fun depth(point: Point): Double {
+        val x = (point.x.toDouble() - centre.x) * axis.x + (point.y.toDouble() - centre.y) * axis.y
+        val y = (point.y.toDouble() - centre.y) * axis.x - (point.x.toDouble() - centre.x) * axis.y
+        // The edge is no nearer than this, since the shorter half size is the steepest way down to it
+        return (1.0 - hypot(x / a, y / b)) * min(a, b)
+    }
+}
+
+private fun RegionPrimitive.extent(toFrame: (Point) -> Point): Extent =
+    if (this is RegionPrimitive.Ellipse) {
+        val centre = toFrame(center)
+        Oval(centre, toFrame(center + Point(1f, 0f).turned(rotationDegrees)) - centre, width / 2.0, height / 2.0)
+    } else {
+        Outline(outline().map(toFrame))
+    }
+
+/** Pieces that together cover what the path does, which the [ruler] drew or a finger. */
+private fun StrokePath.extents(
+    ruler: Boolean,
+    toFrame: (Point) -> Point,
+): List<Extent> =
     when {
         points.isEmpty() -> {
             emptyList()
         }
 
-        sweepsSquare(ruler = false) -> {
+        ruler && caps == EndCaps.Flat && points.first() != points.last() -> {
+            listOf(Outline(segmentCorners(points.first(), points.last(), width).map(toFrame)))
+        }
+
+        sweepsSquare(ruler) -> {
             sweep().map { Outline(it.corners().map(toFrame)) }
         }
 
@@ -96,11 +105,16 @@ private fun StrokePath.extents(toFrame: (Point) -> Point): List<Extent> =
         }
     }
 
-/** One piece of a path. */
+/** One piece of a path or an area. */
 private class Piece(
     val extent: Extent,
     val erases: Boolean,
 )
+
+private fun StrokePath.pieces(
+    ruler: Boolean,
+    toFrame: (Point) -> Point,
+): List<Piece> = extents(ruler, toFrame).map { Piece(it, erases) }
 
 /**
  * A square cell with what still has to be decided in it: whether it is [covered] up to here, and the [pieces] left to
@@ -162,11 +176,21 @@ private fun cellOf(
 }
 
 internal class Remains(
-    stroke: LayerShape.Stroke,
+    part: MergedPart,
     toFrame: (Point) -> Point = { it },
 ) {
-    private val bounds = stroke.bounds()
-    private val pieces = stroke.paths.flatMap { path -> path.extents(toFrame).map { Piece(it, path.erases) } }
+    private val bounds = part.shape.bounds()
+    private val pieces =
+        when (val shape = part.shape) {
+            is LayerShape.Stroke -> shape.paths.flatMap { it.pieces(shape.ruler, toFrame) }
+            is LayerShape.Region -> shape.parts.map { Piece(it.primitive.extent(toFrame), it.op == CombineOp.Subtract) }
+        } + part.erases.flatMap { it.pieces(ruler = false, toFrame) }
+
+    /** Whether something is left within [slop] of [point]. */
+    fun isAnyNear(
+        point: Point,
+        slop: Float,
+    ): Boolean = isAnyIn(Rect(point.x, point.y, point.x, point.y).inflate(slop), listOf(listOf(Line(listOf(point), slop.toDouble()))))
 
     /** Whether something is left in [area] and inside one of each list in [within]. */
     fun isAnyIn(
@@ -224,5 +248,4 @@ private const val MAX_CELLS = 4096
 
 /** Segments of a line measured together. */
 private const val PIECE = 8
-private const val SAME_SIDE = 1f
 private val DIAGONAL = sqrt(2.0)

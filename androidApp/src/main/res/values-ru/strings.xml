@@ -114,6 +114,7 @@
     <string name="history_delete">Удаление: %1$s</string>
     <string name="history_layer_removed">Слой удалён</string>
     <string name="history_duplicate">Дубликат: %1$s</string>
+    <string name="history_merge_down">Слияние вниз: %1$s</string>
     <string name="history_rename">Переименование: %1$s</string>
     <string name="history_default_name">Имя по умолчанию</string>
     <string name="history_hide">Скрыть: %1$s</string>
@@ -247,6 +248,9 @@
     <string name="layer_hidden">Скрыт</string>
     <string name="editor_new_layer">Новый слой</string>
     <string name="reason_layer_still_empty">Этот слой ещё пуст</string>
+    <string name="reason_no_layer_below">Ниже нет слоя</string>
+    <string name="reason_layer_below_hidden">Слой ниже скрыт</string>
+    <string name="reason_layer_below_locked">Слой ниже закреплён</string>
     <string name="layer_empty">Пустой</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>
@@ -268,6 +272,7 @@
     <string name="layers_bottom">Нижний слой</string>
     <string name="layers_always_locked">Всегда закреплено</string>
     <string name="layers_delete">Удалить</string>
+    <string name="layers_merge_down">Слить вниз</string>
     <string name="layer_locate">Найти</string>
     <string name="layer_select">Выбрать</string>
     <string name="layer_rename">Переименовать</string>

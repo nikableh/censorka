@@ -15,6 +15,8 @@ data class LayersPanelState(
     val checked: Set<LayerId> = emptySet(),
     /** The checked rows, or the current layer with none checked. */
     val delete: Availability,
+    /** Merge down of the current layer. The app shows it with none checked. */
+    val merge: Availability,
     /** The current layer while it is a new empty one, which is no document layer and so not in [rows]. */
     val pending: PendingRow? = null,
 )

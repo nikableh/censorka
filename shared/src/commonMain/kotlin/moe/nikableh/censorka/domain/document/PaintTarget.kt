@@ -105,6 +105,22 @@ fun Document.eraseRefusal(current: CurrentLayer): UnavailableReason? {
     return if (reason == UnavailableReason.LayerIsNotAStroke) UnavailableReason.OnlyStrokesErase else reason
 }
 
+/** Why Merge down refuses the [current] layer, or null when it can go into the one below. */
+fun Document.mergeRefusal(current: CurrentLayer): UnavailableReason? {
+    val id = (resolve(current) as? CurrentLayer.Existing)?.id ?: return UnavailableReason.LayerStillEmpty
+    val index = layers.indexOfFirst { it.id == id }
+    val upper = layers[index]
+    val lower = layers.getOrNull(index - 1)
+    return when {
+        lower == null -> UnavailableReason.NoLayerBelow
+        upper.hidden -> UnavailableReason.LayerHidden
+        upper.locked -> UnavailableReason.LayerLocked
+        lower.hidden -> UnavailableReason.LayerBelowHidden
+        lower.locked -> UnavailableReason.LayerBelowLocked
+        else -> null
+    }
+}
+
 /** This document with a shape drawn into it: the [layer] it is in, which it [joined] or started. */
 data class Drawn(
     val document: Document,

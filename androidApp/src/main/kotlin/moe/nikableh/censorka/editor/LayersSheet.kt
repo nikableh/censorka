@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,6 +81,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
@@ -102,7 +102,7 @@ import kotlin.math.abs
 /**
  * Frame 11: every layer top first, then the original image. A row tap makes the layer current, and the current row
  * has a ring. A long press, or Select in frame 20's menu, checks the row for Delete, and while any row is checked a
- * tap checks or unchecks. With none checked Delete takes the current layer. The handle drags a row to a new place and
+ * tap checks or unchecks. With none checked Merge down and Delete take the current layer. The handle drags a row to a new place and
  * More opens the menu. New layer in the header adds an empty layer above the current one, which shows as a row of its
  * own until a stroke goes into it. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
  */
@@ -178,7 +178,7 @@ fun LayersSheet(
             OriginalImageRow(document, original)
         }
         // Shown with nothing checked too, so checking the first row moves no rows
-        LayersBar(panel.checked.size, panel.delete, actions.onPanelDeleteClick)
+        LayersBar(panel.checked.size, panel, actions)
     }
 }
 
@@ -486,31 +486,33 @@ private fun LayerThumbnail(
             }
 
         fun inkOf(style: RedactionStyle): Color = style.thumbnailColour(soft).let { it.copy(alpha = it.alpha * alpha) }
-        when (val s = layer.shape) {
-            is LayerShape.Stroke -> {
-                erasable(s.hasErases) {
-                    for (stroke in s.paths) {
-                        val path =
-                            Path().apply {
-                                stroke.points.firstOrNull()?.let { moveTo(it.x, it.y) }
-                                stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
-                            }
-                        val style = stroke.style
-                        if (style == null) {
-                            stroke.points.singleOrNull()?.let { path.lineTo(it.x, it.y) }
-                            path.transform(sourceToThumbnail)
-                            val cap = if (stroke.caps == EndCaps.Round) StrokeCap.Round else StrokeCap.Square
-                            drawPath(path, Color.Black, style = Stroke(stroke.width * scale, cap = cap), blendMode = BlendMode.Clear)
-                        } else {
-                            path.transform(sourceToThumbnail)
-                            drawPath(path, inkOf(style), style = Stroke(stroke.width * scale))
-                        }
+
+        fun drawPaths(paths: List<StrokePath>) {
+            for (stroke in paths) {
+                val path =
+                    Path().apply {
+                        stroke.points.firstOrNull()?.let { moveTo(it.x, it.y) }
+                        stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
                     }
+                val style = stroke.style
+                if (style == null) {
+                    stroke.points.singleOrNull()?.let { path.lineTo(it.x, it.y) }
+                    path.transform(sourceToThumbnail)
+                    val cap = if (stroke.caps == EndCaps.Round) StrokeCap.Round else StrokeCap.Square
+                    drawPath(path, Color.Black, style = Stroke(stroke.width * scale, cap = cap), blendMode = BlendMode.Clear)
+                } else {
+                    path.transform(sourceToThumbnail)
+                    drawPath(path, inkOf(style), style = Stroke(stroke.width * scale))
                 }
             }
-
-            is LayerShape.Region -> {
-                drawPath(regionPath(s.parts).also { it.transform(sourceToThumbnail) }, inkOf(s.style))
+        }
+        for (part in layer.shape.sections) {
+            erasable(part.hasErases) {
+                when (val shape = part.shape) {
+                    is LayerShape.Stroke -> drawPaths(shape.paths)
+                    is LayerShape.Region -> drawPath(regionPath(shape.parts).also { it.transform(sourceToThumbnail) }, inkOf(shape.style))
+                }
+                drawPaths(part.erases)
             }
         }
     }
@@ -599,15 +601,19 @@ private fun OriginalImageRow(
     }
 }
 
-/** Delete for the [checked] rows, which it counts, or for the current layer with none checked. */
+/**
+ * With no row [checked], Merge down and Delete for the current layer. Otherwise the count of the checked rows and Delete
+ * for them. Delete keeps its place, and the bar its height.
+ */
 @Composable
 private fun LayersBar(
     checked: Int,
-    delete: Availability,
-    onDeleteClick: () -> Unit,
+    panel: LayersPanelState,
+    actions: LayerActions,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = Spacing.s16),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (checked > 0) {
@@ -617,24 +623,47 @@ private fun LayersBar(
                 modifier = Modifier.weight(1f),
             )
         } else {
-            Spacer(Modifier.weight(1f))
+            BarButton(
+                icon = R.drawable.ic_merge_down,
+                text = stringResource(R.string.layers_merge_down),
+                available = panel.merge,
+                colour = MaterialTheme.colorScheme.primary,
+                onClick = actions.onMergeDownClick,
+            )
         }
-        val reason = (delete as? Availability.Unavailable)?.reason?.text()
-        ReasonTooltip(reason) { showReason ->
-            val colour = if (reason == null) MaterialTheme.colorScheme.error else CensorkaTheme.colors.onSurfaceDisabled
-            OutlinedButton(
-                onClick = if (reason == null) onDeleteClick else showReason,
-                modifier = Modifier.height(Sizes.controlLarge).semantics { if (reason != null) stateDescription = reason },
-                border = BorderStroke(Strokes.hairline, colour),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colour),
-            ) {
-                Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-                Text(
-                    text = stringResource(R.string.layers_delete),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    modifier = Modifier.padding(start = Spacing.s8),
-                )
-            }
+        BarButton(
+            icon = R.drawable.ic_delete,
+            text = stringResource(R.string.layers_delete),
+            available = panel.delete,
+            colour = MaterialTheme.colorScheme.error,
+            onClick = actions.onPanelDeleteClick,
+        )
+    }
+}
+
+@Composable
+private fun BarButton(
+    @DrawableRes icon: Int,
+    text: String,
+    available: Availability,
+    colour: Color,
+    onClick: () -> Unit,
+) {
+    val reason = (available as? Availability.Unavailable)?.reason?.text()
+    ReasonTooltip(reason) { showReason ->
+        val shown = if (reason == null) colour else CensorkaTheme.colors.onSurfaceDisabled
+        OutlinedButton(
+            onClick = if (reason == null) onClick else showReason,
+            modifier = Modifier.height(Sizes.controlLarge).semantics { if (reason != null) stateDescription = reason },
+            border = BorderStroke(Strokes.hairline, shown),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = shown),
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                modifier = Modifier.padding(start = Spacing.s8),
+            )
         }
     }
 }

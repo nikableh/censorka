@@ -44,6 +44,7 @@ import moe.nikableh.censorka.domain.document.currentWithout
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.document.eraseRefusal
+import moe.nikableh.censorka.domain.document.mergeRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
@@ -798,6 +799,21 @@ class EditorViewModel(
         }
     }
 
+    /** Merge down in the panel, as one step. The merged layer is current. Refused as [LayersPanelState.merge] says. */
+    fun onMergeDownClicked() {
+        if (!canEdit()) return
+        val document = openDraft()?.history?.document ?: return
+        val current = document.resolve(controls.value.current)
+        if (document.mergeRefusal(current) != null) return
+        val upper = document.layer((current as CurrentLayer.Existing).id) ?: return
+        val into = document.layers[document.layers.indexOf(upper) - 1].id
+        changeHistory { history ->
+            val (merged, layer) = history.document.mergeDown(upper.id) ?: return@changeHistory history
+            history.record(HistoryLabel.MergeDown(upper.ref, layer.ref), merged)
+        }
+        makeCurrent(CurrentLayer.Existing(into))
+    }
+
     // Crop, frame 12. Nothing here is history until Apply.
 
     fun onCropTurnLeftClicked() = editCrop { it.turnedLeft() }
@@ -1189,6 +1205,7 @@ class EditorViewModel(
                         },
                     checked = checked,
                     delete = panelDelete(document, checked, current),
+                    merge = document.mergeRefusal(current)?.let(::unavailable) ?: Availability.Available,
                     pending = pending?.let { PendingRow(pendingRef(document), pendingRowIndex(layers, it.below)) },
                 ),
             crop = controls.crop,
@@ -1408,11 +1425,11 @@ private const val RGB = 0xFFFFFF
 private fun LayerShape.isKeepable(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            paths.isNotEmpty() &&
-                paths.all { path ->
+            (paths.isNotEmpty() || merged.isNotEmpty()) &&
+                (paths + merged.flatMap { it.erases }).all { path ->
                     path.points.isNotEmpty() && path.points.all { it.isFinite } && path.width.isFinite() &&
                         path.width >= MIN_LAYER_SIZE
-                }
+                } && merged.all { it.shape.isKeepable() }
         }
 
         is LayerShape.Region -> {

@@ -9,6 +9,8 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.StrokePath
+import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -79,6 +81,35 @@ class DraftCodecTest {
         val text = DraftCodec.encode(draft)
         assertTrue(""""type":"rotate"""" in text)
         assertEquals(draft, DraftCodec.decode(text))
+    }
+
+    @Test
+    fun aMergeStepReadsBack() {
+        val size = ImageSize(400, 300)
+        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val hole = RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(100f, 100f), 20f, 20f))
+        val area = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(100f, 100f), 90f, 50f)), hole))
+        val (withBar, lower) = Document(size).addLayer(bar)
+        val (withArea, upper) = withBar.addLayer(area)
+        val (merged, layer) = assertNotNull(withArea.mergeDown(upper.id))
+        val erased = merged.addPath(layer.id, StrokePath(listOf(Point(100f, 0f), Point(100f, 150f)), 9f, EndCaps.Round, style = null))
+        val (withTop, top) = erased.addLayer(bar)
+        val (again, _) = assertNotNull(withTop.mergeDown(top.id))
+        val history =
+            History
+                .start(withArea)
+                .record(HistoryLabel.MergeDown(upper.ref, layer.ref), merged)
+                .record(HistoryLabel.Erase(layer.ref), erased)
+                .record(HistoryLabel.AddStroke(top.ref), withTop)
+                .record(HistoryLabel.MergeDown(top.ref, lower.ref), again)
+        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val text = DraftCodec.encode(draft)
+        assertEquals(draft, DraftCodec.decode(text))
+
+        // Merge down makes no merged part of an area whose paths paint, and none within another
+        val merges = """"merged":[{"shape":{"type":"stroke","paths":"""
+        assertTrue(merges in text)
+        assertNull(DraftCodec.decode(text.replace(""""merged":[]""", """"merged":[{"shape":{"type":"stroke","paths":[]}}]""")))
     }
 
     @Test

@@ -549,6 +549,36 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorMergeLayers() =
+        shoot("editor_merge_layers", {
+            val history = EditorFixtures.touchingHistory
+            val top = history.document.layers.last()
+            EditorContent(EditorFixtures.ready(history, sheet = EditorSheet.Layers, currentLayer = top.id))
+        })
+
+    @Test
+    fun editorMergedLayers() =
+        shoot("editor_merged_layers", {
+            val history = EditorFixtures.mergedHistory
+            val top = history.document.layers.last()
+            EditorContent(EditorFixtures.ready(history, sheet = EditorSheet.Layers, currentLayer = top.id))
+        })
+
+    @Test
+    fun editorMergedLayerSelect() =
+        shoot("editor_merged_layer_select", {
+            val history = EditorFixtures.mergedHistory
+            val top = history.document.layers.last()
+            EditorContent(
+                EditorFixtures.ready(
+                    history,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(history.document, top.id),
+                ),
+            )
+        })
+
+    @Test
     fun editorPaintedLayerSelect() =
         shoot("editor_painted_layer_select", {
             val document = EditorFixtures.paintedHistory.document

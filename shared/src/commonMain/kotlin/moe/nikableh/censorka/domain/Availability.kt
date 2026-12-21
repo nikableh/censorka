@@ -35,10 +35,10 @@ enum class UnavailableReason {
     /** Delete in the layers panel while the image has no layers. */
     NoLayersToDelete,
 
-    /** Move, resize, turn, a brush stroke or delete on a locked layer. */
+    /** Move, resize, turn, a brush stroke, delete or merge down on a locked layer. */
     LayerLocked,
 
-    /** A brush stroke into a hidden layer. */
+    /** A brush stroke into a hidden layer, or merge down of one. */
     LayerHidden,
 
     /** The ruler angle field does not hold a whole number from 0 to 359. */
@@ -77,6 +77,15 @@ enum class UnavailableReason {
     /** Remove corner on a polygon with [moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS] corners. */
     PolygonAtMinimumCorners,
 
-    /** New layer while the current layer is a new empty one. */
+    /** New layer or Merge down while the current layer is a new empty one. */
     LayerStillEmpty,
+
+    /** Merge down on the bottom layer. */
+    NoLayerBelow,
+
+    /** Merge down into a hidden layer. */
+    LayerBelowHidden,
+
+    /** Merge down into a locked layer. */
+    LayerBelowLocked,
 }

@@ -22,6 +22,8 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerKind
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -877,6 +879,79 @@ class EditorLayersTest {
             editor.viewModel.onPanelDeleteClicked()
             advanceUntilIdle()
             assertEquals(3, editor.ready().layerCount)
+        }
+
+    @Test
+    fun mergeDownIsOneStepThatLeavesTheMergedLayerCurrent() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayersClicked()
+            select(editor, two)
+            assertEquals(Availability.Available, editor.ready().layersPanel.merge)
+            val upper = editor.layer(two).ref
+            editor.viewModel.onLayerOpacityChanged(two, 0.5f)
+            editor.viewModel.onMergeDownClicked()
+            advanceUntilIdle()
+
+            val merged = editor.layer(one)
+            assertEquals(LayerRef(LayerKind.Stroke, 2, null), merged.ref)
+            assertEquals(HistoryLabel.MergeDown(upper, merged.ref), editor.lastLabel())
+            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
+            assertEquals(EditorSheet.Layers, editor.ready().sheet)
+            assertEquals(2, editor.ready().layerCount)
+            assertEquals(Availability.Unavailable(UnavailableReason.NoLayerBelow), editor.ready().layersPanel.merge)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(wide, bar, small),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.shape },
+            )
+            assertEquals(0.5f, editor.layer(two).previewOpacity)
+        }
+
+    @Test
+    fun aMergedLayerMovesTurnsGrowsAndTakesTheBrushAndTheEraser() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, two)
+            editor.viewModel.onMergeDownClicked()
+            advanceUntilIdle()
+            val merged = editor.layer(one)
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Move(merged.ref), editor.lastLabel())
+            editor.viewModel.onLayerChanged(one, editor.layer(one).shape.translated(Point(9f, 5f)))
+            advanceUntilIdle()
+            assertEquals(merged.shape.translated(Point(10f, 5f)), editor.layer(one).shape)
+            editor.viewModel.onLayerRotated(one, 20f)
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Rotate(merged.ref), editor.lastLabel())
+            assertEquals(Availability.Available, editor.selected()!!.grow)
+            editor.viewModel.onLayerGrowClicked()
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Resize(merged.ref), editor.lastLabel())
+            assertEquals(Availability.Available, editor.ready().draw)
+        }
+
+    @Test
+    fun mergeDownRefusedRecordsNothing() =
+        runTest(dispatcher) {
+            val editor = editor { it.updateLayer(one) { layer -> layer.copy(locked = true) } }
+            editor.viewModel.onLayerSelected(two)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerBelowLocked), editor.ready().layersPanel.merge)
+            editor.viewModel.onMergeDownClicked()
+            editor.viewModel.onNewLayerClicked()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), editor.ready().layersPanel.merge)
+            editor.viewModel.onMergeDownClicked()
+            advanceUntilIdle()
+            assertEquals(3, editor.ready().layerCount)
+            assertEquals(0, editor.drafts.saved.size)
         }
 
     @Test

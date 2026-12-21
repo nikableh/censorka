@@ -91,6 +91,9 @@ fun UnavailableReason.text(): String =
             UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
             UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners
             UnavailableReason.LayerStillEmpty -> R.string.reason_layer_still_empty
+            UnavailableReason.NoLayerBelow -> R.string.reason_no_layer_below
+            UnavailableReason.LayerBelowHidden -> R.string.reason_layer_below_hidden
+            UnavailableReason.LayerBelowLocked -> R.string.reason_layer_below_locked
         },
     )
 

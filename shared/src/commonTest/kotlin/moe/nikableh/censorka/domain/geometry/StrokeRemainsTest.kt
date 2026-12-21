@@ -93,7 +93,7 @@ class StrokeRemainsTest {
         }
     }
 
-    private fun LayerShape.Stroke.hasRemains() = remainsBox(bounds()!!) { it } != null
+    private fun LayerShape.Stroke.hasRemains() = sections.single().remains.isAnyIn(bounds()!!, emptyList())
 
     private fun corners(
         from: Float,

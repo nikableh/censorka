@@ -42,6 +42,12 @@ sealed interface HistoryLabel {
         val copy: LayerRef,
     ) : HistoryLabel
 
+    /** [upper] merged into the layer below it, which is now the stroke layer [layer]. */
+    data class MergeDown(
+        val upper: LayerRef,
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     data class Rename(
         val layer: LayerRef,
         val newName: String?,
