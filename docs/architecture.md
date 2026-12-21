@@ -188,7 +188,7 @@ The design fixes what the model has to hold. How it is split up is still my prop
 
 ## Persistence and autosave
 
-Current format versions are `draft.json` 16 and `settings.json` 8. The `FORMAT_VERSION` constants and the fixtures are the authority.
+Current format versions are `draft.json` 16 and `settings.json` 9. The `FORMAT_VERSION` constants and the fixtures are the authority.
 
 - The draft is a folder in app storage holding a copy of the source image and a `draft.json` with a `formatVersion` field, written with kotlinx.serialization
 - `draft.json` holds the whole undo history, not only the current document: every step's label, the index of the current step, and the steps above it that redo can still reach. Brush and lasso paths can have many points, so each step should not repeat every layer. My proposal is to store each layer revision once, keyed by layer id and revision, and to store each step as its image transform plus a list of those keys. That mirrors how the immutable documents share unchanged layers in memory. Each stroke path is stored once too, in a top-level `paths` map keyed by number, and a stroke lists the keys of its paths. Every stroke added to a layer makes a revision that repeats the paths before it, so 40 strokes of 300 points in one layer would write about 3.4 MB per autosave with paths inline, against about 170 KB with each path once. A layer of 100 such strokes encodes in about 11 ms to 490 KB on the host JVM (decided on 2026-12-19)
