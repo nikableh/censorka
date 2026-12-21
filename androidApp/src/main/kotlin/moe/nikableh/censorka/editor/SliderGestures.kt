@@ -10,8 +10,8 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import kotlin.math.abs
 
 /**
- * Takes every touch on a Material slider and reports where its handle goes, from 0 to 1. Material's own drag gives way
- * to a scroll or a sheet around it when the finger moves more down than sideways, and the slider then stays put.
+ * Takes every touch on a Material slider and reports where its handle goes, from 0 to 1. With Material's own drag, a
+ * scroll or a sheet around the slider takes slanted drags.
  *
  * The handle follows the finger once it has moved sideways by the touch slop, and a tap brings it there. A drag straight
  * up or down does nothing.
