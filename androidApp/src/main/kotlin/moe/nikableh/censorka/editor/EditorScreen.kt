@@ -853,6 +853,7 @@ private fun rulerFrame(
             halfHeight = Sizes.row.toPx() / 2,
             controlReach = Sizes.touchTarget.toPx() / 2,
             handleAlong = OneOffSizes.rulerHandleAlong.toPx(),
+            controlAcross = rulerControlAcross.toPx(),
             onRotated = onRotate,
         )
     }

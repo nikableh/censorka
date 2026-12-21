@@ -1102,7 +1102,7 @@
       "container": "{overlay.mask}",
       "ticks": "{overlay.paperStrong}",
       "edges": "{stroke.overlayKeyline} {overlay.paperStrong} along both long sides",
-      "grip": "{components.ruler.control} circle of {overlay.paperFaint} in the middle of the band, 2 below the long ticks, with an {icon.large} {overlay.paper} grip icon",
+      "grip": "{components.ruler.control} circle of {overlay.paperFaint} halfway along the band, centred between the end of the long ticks and the far edge, with an {icon.large} {overlay.paper} grip icon",
       "rotateHandle": "{components.ruler.control} circle of {overlay.paper} level with the grip, with an {icon.medium} {overlay.ink} rotate icon, {oneOffSizes.rulerHandleAlong} from the grip"
     },
     "straightenRuler": {

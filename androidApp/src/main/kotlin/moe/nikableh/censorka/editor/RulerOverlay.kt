@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
@@ -147,7 +148,7 @@ fun MatchAngleOverlay(
     }
 }
 
-/** The band of frame 5: translucent ink with ticks along its top edge, and the grip and the rotate handle on its middle line. */
+/** The band of frame 5: translucent ink with ticks along its top edge, and the grip and the rotate handle under them. */
 @Composable
 private fun RulerBand(
     centre: Offset,
@@ -174,6 +175,7 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
+                        .offset(y = rulerControlAcross)
                         .size(ComponentSizes.rulerControl)
                         .background(overlay.paperFaint, CircleShape)
                         .semantics { contentDescription = move },
@@ -185,7 +187,7 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
-                        .offset(x = OneOffSizes.rulerHandleAlong)
+                        .offset(x = OneOffSizes.rulerHandleAlong, y = rulerControlAcross)
                         .size(ComponentSizes.rulerControl)
                         .background(overlay.paper, CircleShape)
                         .semantics { contentDescription = rotate },
@@ -256,5 +258,8 @@ private fun Modifier.centredAt(point: Offset): Modifier =
     }
 
 private fun Point.offset(): Offset = Offset(x, y)
+
+/** From the band's middle line to the middle of its controls, halfway between the long ticks' ends and the far edge. */
+internal val rulerControlAcross: Dp = ComponentSizes.rulerMajorTick / 2
 
 private val OverlayPaletteForRuler = moe.nikableh.censorka.theme.OverlayColors
