@@ -476,6 +476,22 @@ class EditorRulerTest {
         }
 
     @Test
+    fun aLayerThatRefusesTheBrushTakesABarAboveIt() =
+        runTest(dispatcher) {
+            val editor = editor()
+            rulerOn(editor)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 100f), Point(400f, 100f)), viewScale = 1f)
+            editor.viewModel.onRulerToggled()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
+            rulerOn(editor)
+            assertEquals(Availability.Available, editor.ready().draw)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 600f), Point(400f, 600f)), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(2, editor.ready().layerCount)
+        }
+
+    @Test
     fun aBarOffTheShownImageAddsNothing() =
         runTest(dispatcher) {
             val editor = editor(transform = ImageTransform(crop = Rect(540f, 0f, 1080f, 1440f)))

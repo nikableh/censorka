@@ -143,15 +143,15 @@ class EditorRulerTest {
         assertEquals(listOf(HapticFeedbackType.SegmentTick, HapticFeedbackType.SegmentTick), ticks)
     }
 
-    private fun twistBelowTheGrip(dp: Float) {
+    private fun twistBelowTheMiddle(dp: Float) {
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        twist(below = controlCentre(R.string.ruler_move).y - root.center.y + dp * resources.displayMetrics.density)
+        twist(below = rulerCentre().y - root.center.y + dp * resources.displayMetrics.density)
     }
 
     @Test
-    fun theBandReaches24DpFromItsMiddle() {
+    fun theBandReaches28DpFromItsMiddle() {
         show(ready(RulerState(isOn = true)))
-        twistBelowTheGrip(26f)
+        twistBelowTheMiddle(30f)
         assertTrue(rotations.isEmpty())
         assertTrue(viewState.rotationDegrees != 0f)
     }
@@ -159,7 +159,7 @@ class EditorRulerTest {
     @Test
     fun aTwistNearTheBandsEdgeStillTurnsTheRuler() {
         show(ready(RulerState(isOn = true)))
-        twistBelowTheGrip(22f)
+        twistBelowTheMiddle(26f)
         assertEquals(listOf(30f), rotations)
         assertEquals(0f, viewState.rotationDegrees, 0f)
     }
@@ -173,10 +173,10 @@ class EditorRulerTest {
     }
 
     @Test
-    fun handleDragTurnsTheRulerAboutItsGripAndTicksEachStep() {
+    fun handleDragTurnsTheRulerAboutItsMiddleAndTicksEachStep() {
         show(ready(RulerState(isOn = true)))
-        // The grip sits in the middle of the ruler, which turns about it
-        val pivot = controlCentre(R.string.ruler_move)
+        // The ruler turns about its middle, a little above the grip
+        val pivot = rulerCentre()
         val handle = controlCentre(R.string.ruler_rotate)
         val reach = handle.x - pivot.x
         assertEquals(76f * resources.displayMetrics.density, reach, 1f)
@@ -245,7 +245,7 @@ class EditorRulerTest {
         expected: Float,
     ) {
         show(ready(RulerState(isOn = true, angleDegrees = 37f)))
-        val pivot = controlCentre(R.string.ruler_move)
+        val pivot = rulerCentre()
         val handle = controlCentre(R.string.ruler_rotate)
         val reach = (handle - pivot).getDistance()
         val start = Math.toDegrees(atan2((pivot.y - handle.y).toDouble(), (handle.x - pivot.x).toDouble()))
@@ -270,13 +270,13 @@ class EditorRulerTest {
     fun turningPastZeroGoesOnTo359AndTicksOnTheWay() {
         var state by mutableStateOf(ready(RulerState(isOn = true)))
         show({ state }) { state = state.copy(ruler = state.ruler.copy(angleDegrees = it)) }
-        val pivot = controlCentre(R.string.ruler_move)
+        val pivot = rulerCentre()
         val handle = controlCentre(R.string.ruler_rotate)
-        val reach = handle.x - pivot.x
+        val reach = handle - pivot
 
         fun clockwise(degrees: Double): Offset {
-            val radians = Math.toRadians(degrees)
-            return pivot + Offset(reach * cos(radians).toFloat(), reach * sin(radians).toFloat())
+            val (sin, cos) = Math.toRadians(degrees).let { sin(it).toFloat() to cos(it).toFloat() }
+            return pivot + Offset(reach.x * cos - reach.y * sin, reach.x * sin + reach.y * cos)
         }
 
         fun turn(
@@ -300,6 +300,48 @@ class EditorRulerTest {
         // 0 to 345 and back across the wrap, one tick each way
         assertEquals(List(2) { HapticFeedbackType.SegmentTick }, ticks)
         assertTrue(strokes.isEmpty())
+    }
+
+    /** The middle of the band. The grip and the handle sit 6 dp from it, towards the edge without ticks. */
+    private fun rulerCentre(): Offset {
+        val grip = controlCentre(R.string.ruler_move)
+        val along = (controlCentre(R.string.ruler_rotate) - grip).let { it / it.getDistance() }
+        return grip - Offset(-along.y, along.x) * (6f * resources.displayMetrics.density)
+    }
+
+    @Test
+    fun theControlsStayClearOfTheTicks() {
+        show(ready(RulerState(isOn = true)))
+        val density = resources.displayMetrics.density
+        listOf(R.string.ruler_move, R.string.ruler_rotate).forEach { id ->
+            val circle = compose.onNodeWithContentDescription(resources.getString(id)).fetchSemanticsNode().boundsInRoot
+            assertEquals(36f, circle.height / density, 0.5f)
+            // The long ticks end 13 dp and the band 56 dp from the top edge, which is 28 dp over the middle
+            val top = rulerCentre().y - 28 * density
+            assertEquals(16f, (circle.top - top) / density, 0.5f)
+            assertEquals(52f, (circle.bottom - top) / density, 0.5f)
+        }
+    }
+
+    @Test
+    fun theHandleTakesATouch24DpFromItsMiddle() {
+        show(ready(RulerState(isOn = true)))
+        val pivot = rulerCentre()
+        // Past the band's own edge by 1 dp
+        val from = controlCentre(R.string.ruler_rotate) + Offset(0f, 23f * resources.displayMetrics.density)
+        compose.onRoot().performTouchInput { down(0, from) }
+        for (step in 1..8) {
+            val radians = Math.toRadians(-32.0 * step / 8)
+            val reach = from - pivot
+            compose.onRoot().performTouchInput {
+                val (sin, cos) = sin(radians).toFloat() to cos(radians).toFloat()
+                moveTo(0, pivot + Offset(reach.x * cos - reach.y * sin, reach.x * sin + reach.y * cos))
+            }
+            compose.waitForIdle()
+        }
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        assertEquals(listOf(30f), rotations)
     }
 
     private fun controlCentre(id: Int) =

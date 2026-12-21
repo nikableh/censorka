@@ -105,9 +105,9 @@ object Layout {
     val snackbarBottomOffset = 100.dp
     val editorTopBarY = 44.dp
     val editorZoomChipY = 100.dp
-    val editorOptionsY = 696.dp
-    val editorToolbarY = 752.dp
-    val editorBottomInset = 28.dp
+    val editorOptionsY = 720.dp
+    val editorToolbarY = 772.dp
+    val editorBottomInset = 24.dp
     val editorContentWidth = 358.dp
 
     val byName: Map<String, Dp>
@@ -169,6 +169,7 @@ object ComponentSizes {
     val rulerMinorTick = 7.dp
     val rulerMajorTick = 13.dp
     val rulerMinorSpacing = 10.dp
+    val rulerControl = 36.dp
     val rulerMajorSpacing = 50.dp
     val straightenWidth = 300.dp
     val straightenHeight = 36.dp
@@ -216,6 +217,7 @@ object ComponentSizes {
                 "loupe.shadowBlur" to loupeShadowBlur,
                 "ruler.minorTick" to rulerMinorTick,
                 "ruler.majorTick" to rulerMajorTick,
+                "ruler.control" to rulerControl,
                 "ruler.minorSpacing" to rulerMinorSpacing,
                 "ruler.majorSpacing" to rulerMajorSpacing,
                 "straightenRuler.width" to straightenWidth,

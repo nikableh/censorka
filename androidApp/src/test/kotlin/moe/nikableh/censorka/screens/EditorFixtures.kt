@@ -27,6 +27,7 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.eraseTarget
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -165,6 +166,13 @@ object EditorFixtures {
             .last()
             .id
 
+    /** [paintedHistory] with an erase through all three of its strokes. */
+    val erasedHistory: History by lazy {
+        val erase = stroke(listOf(84f to 100f, 88f to 178f), width = 30f, round = true).paths.single().copy(style = null)
+        val document = paintedHistory.document
+        paintedHistory.record(HistoryLabel.Erase(document.layer(paintedLayer)!!.ref), document.addPath(paintedLayer, erase))
+    }
+
     /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
     val history31: History by lazy {
         var history = History.start(Document(imageSize))
@@ -298,6 +306,7 @@ object EditorFixtures {
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
+        erasing: Boolean = false,
         selection: SelectionState = SelectionState(),
         currentLayer: LayerId? = selection.layer?.id,
         layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
@@ -306,8 +315,14 @@ object EditorFixtures {
         document = history.document,
         current = current(currentLayer),
         draw =
-            current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
-                if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available
+            history.document.run { if (erasing) eraseTarget(current(currentLayer)) else paintTarget(current(currentLayer)) }.let { target ->
+                if (target is PaintTarget.Refused &&
+                    (erasing || !ruler.isOn)
+                ) {
+                    Availability.Unavailable(target.reason)
+                } else {
+                    Availability.Available
+                }
             },
         newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
@@ -319,6 +334,7 @@ object EditorFixtures {
         ruler = ruler,
         loupe = loupe,
         tool = tool,
+        erasing = erasing,
         selection = selection,
         layersPanel = layersPanel,
         history = history.toHistoryState(),

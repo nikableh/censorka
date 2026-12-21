@@ -95,11 +95,11 @@
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
-    <string name="editor_snap">Snap</string>
     <string name="editor_loupe">Loupe</string>
     <string name="editor_snap_step">Step</string>
     <string name="editor_tool_hand">Hand</string>
     <string name="editor_tool_brush">Brush</string>
+    <string name="editor_tool_eraser">Eraser</string>
     <string name="editor_tool_select">Select</string>
     <string name="editor_tool_pointer">Edit layers</string>
     <string name="editor_ruler">Ruler</string>
@@ -160,12 +160,15 @@
     <string name="reason_layer_has_no_area">The layer has no area</string>
     <string name="reason_layer_out_of_range">The layer would go out of range</string>
     <string name="reason_layer_is_not_a_stroke">Brush can\'t draw on shapes</string>
+    <string name="reason_only_strokes_erase">Only brush strokes can be erased</string>
+    <string name="reason_nothing_to_erase">Nothing to erase on this layer</string>
     <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
     <string name="reason_no_layers_checked">Check a layer first</string>
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
     <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
+    <string name="reason_brush_size_invalid">Type a whole number in this range</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
@@ -201,6 +204,9 @@
     <string name="colour_custom">Custom colour</string>
     <string name="colour_pick">Pick a colour from the image</string>
     <string name="brush_size">Brush size</string>
+    <string name="eraser_size">Eraser size</string>
+    <string name="brush_size_field">Size, %1$d to %2$d</string>
+    <string name="brush_size_supporting">Pixels in the image</string>
     <string name="brush_size_of_image">%1$d%% of the image</string>
     <string name="brush_caps">End caps</string>
     <string name="brush_caps_round">Round</string>
@@ -260,6 +266,7 @@
         <item quantity="other">%1$d strokes</item>
     </plurals>
     <string name="history_add_to_stroke">Add to %1$s</string>
+    <string name="history_erase">Erase from %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% in editor</string>
     <string name="layers_title">Layers</string>
     <string name="layers_row_hide">Hide %1$s</string>

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
@@ -89,6 +90,7 @@ fun RulerOverlay(
             centre = rulerState.screenCentre(frame),
             length = length,
             height = frame.halfHeight * 2,
+            controlsAcross = frame.controlsAcross,
             degrees = screenDegrees(rulerState.shownAngle(frame.angle), frame.view),
             showControls = twist == null,
         )
@@ -145,12 +147,13 @@ fun MatchAngleOverlay(
     }
 }
 
-/** The band of frame 5: translucent ink with ticks along its top edge, the grip in its middle and the rotate handle. */
+/** The band of frame 5: translucent ink with ticks along its top edge, and clear of them the grip and the rotate handle. */
 @Composable
 private fun RulerBand(
     centre: Offset,
     length: Float,
     height: Float,
+    controlsAcross: Float,
     degrees: Float,
     showControls: Boolean,
 ) {
@@ -172,7 +175,8 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
-                        .size(Sizes.control)
+                        .offset { IntOffset(0, controlsAcross.roundToInt()) }
+                        .size(ComponentSizes.rulerControl)
                         .background(overlay.paperFaint, CircleShape)
                         .semantics { contentDescription = move },
                 contentAlignment = Alignment.Center,
@@ -183,8 +187,8 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
-                        .offset(x = OneOffSizes.rulerHandleAlong)
-                        .size(Sizes.control)
+                        .offset { IntOffset(OneOffSizes.rulerHandleAlong.roundToPx(), controlsAcross.roundToInt()) }
+                        .size(ComponentSizes.rulerControl)
                         .background(overlay.paper, CircleShape)
                         .semantics { contentDescription = rotate },
                 contentAlignment = Alignment.Center,

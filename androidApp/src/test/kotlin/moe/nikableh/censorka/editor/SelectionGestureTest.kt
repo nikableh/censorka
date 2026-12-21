@@ -590,7 +590,7 @@ class SelectionGestureTest {
     private companion object {
         const val DENSITY = 3f
         const val IMAGE_LEFT = 16f
-        const val IMAGE_TOP = 181f
+        const val IMAGE_TOP = 197f
 
         /** Past the 400 ms long press timeout. */
         const val HOLD_MILLIS = 1000L

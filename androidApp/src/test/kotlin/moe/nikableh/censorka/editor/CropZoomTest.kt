@@ -83,7 +83,7 @@ class CropZoomTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    /** The crop canvas in root pixels, from under the bar to over the zoom chip's line. */
+    /** The crop canvas in root pixels, from under the bar to over the panel. */
     private val canvas: Rect
         get() {
             val bar = compose.onNodeWithContentDescription(text(R.string.crop_cancel)).fetchSemanticsNode().boundsInRoot
@@ -93,7 +93,7 @@ class CropZoomTest {
                     .onRoot()
                     .fetchSemanticsNode()
                     .boundsInRoot.width
-            return Rect(0f, bar.bottom + 8 * density, width, angle.center.y - 30 * density)
+            return Rect(0f, bar.bottom + 8 * density, width, angle.center.y - 38 * density)
         }
 
     private val fit get() = CanvasFit.of(canvas.deflate(16 * density), crop.orientedSize)

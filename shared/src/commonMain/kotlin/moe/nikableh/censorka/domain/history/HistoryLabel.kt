@@ -21,6 +21,11 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    /** Something erased from a stroke layer. */
+    data class Erase(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     /** [square] names a rectangle Square and an ellipse Circle. */
     data class AddRegion(
         val layer: LayerRef,

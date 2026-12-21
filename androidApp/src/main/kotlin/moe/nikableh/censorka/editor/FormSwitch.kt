@@ -56,7 +56,7 @@ fun FormSwitch(
  * The icon and name move with the lit dot: down and out, the new form in from above, for the second form, and up for
  * the first. The chip's width follows over the same 200 ms.
  */
-private fun formChange(down: Boolean): ContentTransform {
+internal fun formChange(down: Boolean): ContentTransform {
     val spec = tween<IntOffset>(FORM_SLIDE_MILLIS, easing = StandardEasing)
     val fade = tween<Float>(FORM_SLIDE_MILLIS, easing = StandardEasing)
     val sign = if (down) 1 else -1
@@ -67,9 +67,12 @@ private fun formChange(down: Boolean): ContentTransform {
     )
 }
 
-/** Two dots stacked at the end of a chip. The lit one slides down for the second form. */
+/** Two dots stacked at the end of a chip or of the Brush button. The lit one slides down for the second form. */
 @Composable
-private fun FormDots(second: Boolean) {
+internal fun FormDots(
+    second: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val lit =
         animateDpAsState(
             targetValue = if (second) Spacing.s4 + Spacing.s2 else Spacing.s0,
@@ -77,7 +80,7 @@ private fun FormDots(second: Boolean) {
             label = "form dot",
         )
     val colour = LocalContentColor.current
-    Box {
+    Box(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
             repeat(2) { Box(Modifier.size(Spacing.s4).background(colour.copy(alpha = DIM_DOT_ALPHA), CircleShape)) }
         }

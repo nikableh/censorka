@@ -60,6 +60,8 @@ data class Settings(
     val defaultStyle: RedactionStyle = RedactionStyle.Solid(),
     /** The brush last used. */
     val defaultBrush: Brush = Brush(),
+    /** The eraser's size last used, a percent as [Brush.sizePercent] is. It has the brush's caps. */
+    val eraserSize: Float = Brush.DEFAULT_SIZE,
     /** The solid colour a style sheet last had, which Solid comes back in. Opaque 0xRRGGBB. */
     val lastColour: Int = RedactionStyle.BLACK,
     /** The blur strength a style sheet last had, which Blur comes back at. */
@@ -70,6 +72,6 @@ data class Settings(
     val recentColours: List<Int> = emptyList(),
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 9
+        const val FORMAT_VERSION: Int = 10
     }
 }

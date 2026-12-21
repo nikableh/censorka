@@ -81,11 +81,11 @@
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
-    <string name="editor_snap">Privlačenje</string>
     <string name="editor_loupe">Lupa</string>
     <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_hand">Ruka</string>
     <string name="editor_tool_brush">Četkica</string>
+    <string name="editor_tool_eraser">Gumica</string>
     <string name="editor_tool_select">Izbor</string>
     <string name="editor_tool_pointer">Uređivanje slojeva</string>
     <string name="editor_ruler">Lenjir</string>
@@ -146,12 +146,15 @@
     <string name="reason_layer_has_no_area">Sloj nema površinu</string>
     <string name="reason_layer_out_of_range">Sloj bi izašao iz dozvoljenog opsega</string>
     <string name="reason_layer_is_not_a_stroke">Četkica ne crta po oblicima</string>
+    <string name="reason_only_strokes_erase">Brišu se samo potezi četkice</string>
+    <string name="reason_nothing_to_erase">Na ovom sloju nema šta da se obriše</string>
     <string name="reason_stroke_has_no_direction">Potez nema smer</string>
     <string name="reason_no_layers_checked">Prvo označite sloj</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
     <string name="reason_layer_hidden">Sloj je sakriven</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
     <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
+    <string name="reason_brush_size_invalid">Unesite ceo broj iz ovog opsega</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
@@ -189,6 +192,9 @@
     <string name="colour_custom">Prilagođena boja</string>
     <string name="colour_pick">Uzmi boju sa slike</string>
     <string name="brush_size">Veličina četkice</string>
+    <string name="eraser_size">Veličina gumice</string>
+    <string name="brush_size_field">Veličina, od %1$d do %2$d</string>
+    <string name="brush_size_supporting">Piksela slike</string>
     <string name="brush_size_of_image">%1$d%% slike</string>
     <string name="brush_caps">Krajevi</string>
     <string name="brush_caps_round">Okrugli</string>
@@ -244,6 +250,7 @@
         <item quantity="other">%1$d poteza</item>
     </plurals>
     <string name="history_add_to_stroke">Dodavanje u %1$s</string>
+    <string name="history_erase">Brisanje: %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% u uređivaču</string>
     <string name="layers_title">Slojevi</string>
     <string name="layers_row_hide">Sakrij: %1$s</string>

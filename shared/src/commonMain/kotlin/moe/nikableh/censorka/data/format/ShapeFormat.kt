@@ -79,14 +79,18 @@ internal sealed interface ShapeDto {
     ) : ShapeDto
 }
 
-/** One stroke path. [width] is in image pixels. */
+/**
+ * One stroke path. [width] is in image pixels. An erase has [erases] and no [style], and anything in between is refused, so
+ * a style that went missing never uncovers the image.
+ */
 @Serializable
 @SerialName("strokePath")
 internal data class StrokePathDto(
     @SerialName("points") val points: List<PointDto>,
     @SerialName("width") val width: Float,
     @SerialName("caps") val caps: CapsDto,
-    @SerialName("style") val style: StyleDto,
+    @SerialName("style") val style: StyleDto? = null,
+    @SerialName("erases") val erases: Boolean = false,
     @SerialName("stampDegrees") val stampDegrees: Float = 0f,
 )
 
@@ -218,13 +222,15 @@ internal fun StrokePath.toDto(): StrokePathDto {
                 EndCaps.Round -> CapsDto.Round
                 EndCaps.Flat -> CapsDto.Flat
             },
-        style = style.toDto(),
+        style = style?.toDto(),
+        erases = erases,
         stampDegrees = finite(stampDegrees),
     )
 }
 
 internal fun StrokePathDto.toDomain(): StrokePath {
     if (points.isEmpty()) throw FormatException("A stroke path has no points")
+    if (erases != (style == null)) throw FormatException("A stroke path has a style or erases")
     return StrokePath(
         points = points.map { it.toDomain() },
         width = finite(width),
@@ -233,7 +239,7 @@ internal fun StrokePathDto.toDomain(): StrokePath {
                 CapsDto.Round -> EndCaps.Round
                 CapsDto.Flat -> EndCaps.Flat
             },
-        style = style.toDomain(),
+        style = style?.toDomain(),
         stampDegrees = finite(stampDegrees),
     )
 }
@@ -270,7 +276,9 @@ internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
     when (this) {
         is ShapeDto.Stroke -> {
             checkStrokePaths(paths.size, ruler)
-            LayerShape.Stroke(paths = paths.map(pathOf), ruler = ruler)
+            val strokes = paths.map(pathOf)
+            if (strokes.first().erases) throw FormatException("A stroke starts with an erase")
+            LayerShape.Stroke(strokes, ruler)
         }
 
         is ShapeDto.Region -> {

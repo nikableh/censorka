@@ -190,7 +190,7 @@ class RedactionRenderer(
         mode: RenderMode,
         smartFill: SmartFillColours,
         coarse: Boolean = false,
-        maskOf: (Paint) -> Mask? = { mask(it, originX, originY, scale, pixels.width, pixels.height) },
+        maskOf: (LayerShape) -> Mask? = { mask(it, originX, originY, scale, pixels.width, pixels.height) },
     ) = withContext(dispatchers.compute) {
         if (pixels.width == 0 || pixels.height == 0) return@withContext
         for (step in steps) {
@@ -198,15 +198,15 @@ class RedactionRenderer(
             val layer = step.first()
             when (val style = layer.style) {
                 is RedactionStyle.Solid -> {
-                    val mask = maskOf(layer) ?: continue
+                    val mask = maskOf(layer.shape) ?: continue
                     fillSolid(pixels, mask, style.rgb, layer.opacityIn(mode))
                 }
 
                 // The median comes from the source before any layer, at full resolution, so a smart fill over a solid
                 // layer still matches what is around it
                 is RedactionStyle.SmartFill -> {
-                    val mask = maskOf(layer) ?: continue
-                    smartFill.colourOf(layer.shape)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
+                    val mask = maskOf(layer.shape) ?: continue
+                    smartFill.colourOf(layer.painted)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
                 }
 
                 is RedactionStyle.Blur -> {
@@ -225,24 +225,29 @@ class RedactionRenderer(
     /** The masks of [group]'s members, each over its own box, with their opacities in [mode]. */
     private fun coverage(
         group: List<Paint>,
-        maskOf: (Paint) -> Mask?,
+        maskOf: (LayerShape) -> Mask?,
         mode: RenderMode,
     ): Coverage? {
-        val members = group.mapNotNull { layer -> maskOf(layer)?.let { it to layer.opacityIn(mode) } }
-        return if (members.isEmpty()) null else Coverage(members.map { it.first }, members.map { it.second })
+        val members =
+            group.mapNotNull { layer ->
+                val painted = maskOf(layer.painted) ?: return@mapNotNull null
+                val left = if (layer.painted === layer.shape) painted else maskOf(layer.shape) ?: return@mapNotNull null
+                Coverage.Member(painted, left, layer.opacityIn(mode))
+            }
+        return if (members.isEmpty()) null else Coverage(members)
     }
 
-    /** [layer]'s mask over [width] by [height] pixels that start at ([originX], [originY]) of the image. */
+    /** [shape]'s mask over [width] by [height] pixels that start at ([originX], [originY]) of the image. */
     private fun mask(
-        layer: Paint,
+        shape: LayerShape,
         originX: Float,
         originY: Float,
         scale: Float,
         width: Int,
         height: Int,
     ): Mask? {
-        val shape = if (originX == 0f && originY == 0f) layer.shape else layer.shape.translated(Point(-originX, -originY))
-        return rasterizer.rasterize(shape, scale, width, height)
+        val placed = if (originX == 0f && originY == 0f) shape else shape.translated(Point(-originX, -originY))
+        return rasterizer.rasterize(placed, scale, width, height)
     }
 
     /**
@@ -279,18 +284,23 @@ class RedactionRenderer(
             val (area, needed) = cut
             val scale = size.width.toFloat() / to.imageSize.width
             val pixels = source.read(needed, halvings)
-            val masks = HashMap<Paint, Mask?>()
-            val maskOf = { paint: Paint ->
-                if (paint !in masks) {
-                    masks[paint] = mask(paint, needed.left / scale, needed.top / scale, scale, needed.width, needed.height)
+            val masks = HashMap<LayerShape, Mask?>()
+            val maskOf = { shape: LayerShape ->
+                if (shape !in masks) {
+                    masks[shape] = mask(shape, needed.left / scale, needed.top / scale, scale, needed.width, needed.height)
                 }
-                masks[paint]
+                masks[shape]
             }
-            val sampled = before.flatten().filter { it.style is RedactionStyle.SmartFill }.mapTo(HashSet()) { it.shape }
+            val sampled = before.flatten().filter { it.style is RedactionStyle.SmartFill }.mapTo(HashSet()) { it.painted }
             val colours = SmartFillColours { if (it in sampled) smartFill.colourOf(it) else medianIn(source, it, to.imageSize) }
             renderAt(after, pixels, needed.left / scale, needed.top / scale, scale, RenderMode.Preview, colours, coarse = true, maskOf)
             val shown = Pixels(area.width, area.height)
-            for (paint in changed) maskOf(paint)?.let { pixels.copyUnder(it, shown, area.left - needed.left, area.top - needed.top) }
+            // The whole strokes, since the image shows again where an erase took part of one
+            for (paint in changed) {
+                maskOf(
+                    paint.painted,
+                )?.let { pixels.copyUnder(it, shown, area.left - needed.left, area.top - needed.top) }
+            }
             RenderedChange(area, size, shown)
         }
 

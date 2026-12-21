@@ -26,6 +26,12 @@ enum class UnavailableReason {
 
     /** A brush stroke into a region or a ruler bar. */
     LayerIsNotAStroke,
+
+    /** An erase on a region or a ruler bar. */
+    OnlyStrokesErase,
+
+    /** An erase on a new empty layer, or on one whose strokes are all erased. */
+    NothingToErase,
     StrokeHasNoDirection,
 
     /** Delete in the layers panel with no row checked. */
@@ -42,6 +48,9 @@ enum class UnavailableReason {
 
     /** The grow step field does not hold a whole number in [moe.nikableh.censorka.ui.editor.LayerSelection.GROW_STEPS]. */
     GrowStepInvalid,
+
+    /** The brush size field does not hold a whole number of pixels in the size limits. */
+    BrushSizeInvalid,
 
     /** Match angle lifted too close to where it started to give a direction. */
     MatchAnglePointsTooClose,

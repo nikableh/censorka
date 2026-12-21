@@ -14,6 +14,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
@@ -104,6 +105,15 @@ object DraftFixtures {
         stroke3.copy(
             shape =
                 strokeOf(listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))), 12f),
+        )
+
+    private val stroke3Erased =
+        stroke3Painted.copy(
+            shape =
+                LayerShape.Stroke(
+                    (stroke3Painted.shape as LayerShape.Stroke).paths +
+                        StrokePath(listOf(Point(200f, 780f), Point(200f, 870f)), 30f, EndCaps.Round, style = null),
+                ),
         )
 
     private val region1 = Layer(id = LayerId(3), number = 1, shape = regionShape.withStyle(RedactionStyle.Pixelate(0.25f)))
@@ -256,6 +266,12 @@ object DraftFixtures {
                             step(
                                 HistoryLabel.AddToStroke(stroke(3)),
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Painted),
+                                Triple(8, 4, 5),
+                                cropped,
+                            ),
+                            step(
+                                HistoryLabel.Erase(stroke(3)),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased),
                                 Triple(8, 4, 5),
                                 cropped,
                             ),

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 17,
+  "formatVersion": 18,
   "imageSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
@@ -10,7 +10,8 @@
     "2": { "points": [[300, 700], [700, 700]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 0 },
     "3": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 0 },
     "4": { "points": [[100, 800], [400, 800]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
-    "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 }
+    "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
+    "6": { "points": [[200, 780], [200, 870]], "width": 30, "caps": "round", "erases": true }
   },
   "layers": {
     "1:1": {
@@ -201,6 +202,14 @@
     "7:2": {
       "number": 3,
       "shape": { "type": "stroke", "paths": ["4", "5"] },
+      "name": null,
+      "hidden": false,
+      "locked": false,
+      "previewOpacity": 1
+    },
+    "7:3": {
+      "number": 3,
+      "shape": { "type": "stroke", "paths": ["4", "5", "6"] },
       "name": null,
       "hidden": false,
       "locked": false,
@@ -429,6 +438,21 @@
       "nextStrokeNumber": 4,
       "nextRegionNumber": 5,
       "layers": ["4:1", "2:3", "3:2", "5:2", "7:2"]
+    },
+    {
+      "label": { "type": "erase", "layer": { "kind": "stroke", "number": 3, "name": null } },
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 2.5,
+        "crop": { "left": 50, "top": 40, "right": 850, "bottom": 640 },
+        "aspect": "fourThree"
+      },
+      "nextLayerId": 8,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "layers": ["4:1", "2:3", "3:2", "5:2", "7:3"]
     }
   ]
 }

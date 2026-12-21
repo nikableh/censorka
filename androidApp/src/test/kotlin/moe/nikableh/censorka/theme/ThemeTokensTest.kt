@@ -159,6 +159,11 @@ class ThemeTokensTest {
             assertDp("elevation.sheet.$theme offset", offsetY, SheetShadow.offsetY)
             assertDp("elevation.sheet.$theme blur", blur, SheetShadow.blur)
             assertColor("elevation.sheet.$theme colour", css.substringAfter("rgba"), SheetShadow.color)
+            val panel = text("elevation.dockedPanel.$theme")
+            val (panelY, panelBlur) = Regex("""(-?\d+)px""").findAll(panel).map { it.groupValues[1].toDouble() }.toList()
+            assertDp("elevation.dockedPanel.$theme offset", panelY, PanelShadow.offsetY)
+            assertDp("elevation.dockedPanel.$theme blur", panelBlur, PanelShadow.blur)
+            assertColor("elevation.dockedPanel.$theme colour", panel.substringAfter("rgba"), PanelShadow.color)
         }
     }
 

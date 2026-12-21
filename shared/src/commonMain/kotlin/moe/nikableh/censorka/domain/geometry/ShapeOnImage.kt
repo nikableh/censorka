@@ -42,11 +42,20 @@ fun LayerShape.showsOnImage(
                         is RegionPrimitive.Rectangle -> frame.overlaps(primitive.corners().map(::shown))
                         is RegionPrimitive.Lasso -> frame.overlaps(primitive.points.map(::shown))
                         is RegionPrimitive.Polygon -> frame.overlaps(primitive.points.map(::shown))
-                        is RegionPrimitive.Ellipse -> primitive.meets(frame.corners().map { outputToSource(it, imageSize, transform) })
+                        is RegionPrimitive.Ellipse -> primitive.meets(shownOutline(imageSize, transform))
                     }
             }
         }
     }
+}
+
+/** The corners of the image as [transform] shows it, in source pixels. */
+internal fun shownOutline(
+    imageSize: ImageSize,
+    transform: ImageTransform,
+): List<Point> {
+    val output = outputSize(imageSize, transform)
+    return Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()).corners().map { outputToSource(it, imageSize, transform) }
 }
 
 /** A line drawn at a width is a rectangle along each of its segments, and with round caps a disc on each point. */

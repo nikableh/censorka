@@ -35,9 +35,13 @@ fun LayerShape.shownBounds(
 
 /**
  * The box of what a stroke covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
- * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke.
+ * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke. Erases cut it down to what
+ * they left, and a layer they emptied keeps the box of its strokes, so it can still be found.
  */
-fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? = paths.mapNotNull { pathBox(it, toFrame) }.reduceOrNull(Rect::union)
+fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
+    val box = painted.mapNotNull { pathBox(it, toFrame) }.reduceOrNull(Rect::union) ?: return null
+    return if (hasErases) remainsBox(box, toFrame) ?: box else box
+}
 
 private fun LayerShape.Stroke.pathBox(
     path: StrokePath,

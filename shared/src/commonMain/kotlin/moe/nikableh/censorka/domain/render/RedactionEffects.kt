@@ -149,8 +149,7 @@ private fun pixelateTile(
     for (y in rect.top until rect.bottom) {
         val cellRow = (rows.of(y) - row) * across
         for (x in rect.left until rect.right) {
-            val coverage = tile.at(x, y)
-            if (coverage == 0) continue
+            if (tile.at(x, y) == 0) continue
             val target = cellRow + columns.of(x) - column
             val count = counts[target]
             var average = 0
@@ -159,7 +158,7 @@ private fun pixelateTile(
                 average = average or (level shl (channel * BITS))
             }
             val index = y * pixels.width + x
-            pixels.argb[index] = blend(pixels.argb[index], average, tile.amount(x, y, coverage))
+            pixels.argb[index] = blend(pixels.argb[index], average, tile.amount(x, y))
         }
     }
 }
@@ -413,15 +412,14 @@ private fun blurWindow(
         var i = 0
         for (y in target.top until target.bottom) {
             for (x in target.left until target.right) {
-                val coverage = tile.at(x, y)
-                if (coverage == 0) continue
+                if (tile.at(x, y) == 0) continue
                 val slot = if (indexes == null) y * pixels.width + x else i++
                 if (cell == 1) between.at((y - top) * width + x - left) else between.at((x + 0.5f) / cell - left, (y + 0.5f) / cell - top)
                 val total = between.of(weight)
                 if (total <= 0f) continue
                 val source = argb[slot].channel(channel)
                 val blurred = (between.of(values) / total).roundToInt().coerceIn(0, LEVELS - 1)
-                val level = (source + (blurred - source) * tile.amount(x, y, coverage)).roundToInt().coerceIn(0, LEVELS - 1)
+                val level = (source + (blurred - source) * tile.amount(x, y)).roundToInt().coerceIn(0, LEVELS - 1)
                 argb[slot] = argb[slot].withChannel(channel, level)
             }
         }

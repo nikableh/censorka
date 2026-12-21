@@ -38,8 +38,11 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.draw
+import moe.nikableh.censorka.domain.document.drawStroke
+import moe.nikableh.censorka.domain.document.eraseTarget
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
@@ -69,7 +72,6 @@ import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.rotate
 import moe.nikableh.censorka.domain.geometry.rotationPivot
-import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
@@ -224,11 +226,18 @@ class EditorViewModel(
     // Toolbar
 
     /**
-     * A tap on the picked tool does nothing. Another tool keeps the current layer, while the adjust panel and polygon
-     * corners, which only Pointer shows, close.
+     * A tap on the picked Brush switches it to the eraser, and the next one back. On any other picked tool it does nothing.
+     * Another tool keeps the current layer, while the adjust panel and polygon corners, which only Pointer shows, close.
+     * Brush always starts as the brush.
      */
     fun onToolSelected(tool: EditorTool) {
-        controls.update { if (tool == it.tool) it else it.copy(tool = tool, adjustOpen = false, cornerEdit = null) }
+        controls.update {
+            when {
+                tool != it.tool -> it.copy(tool = tool, erasing = false, adjustOpen = false, cornerEdit = null)
+                tool == EditorTool.Brush -> it.copy(erasing = !it.erasing)
+                else -> it
+            }
+        }
     }
 
     fun onRulerToggled() {
@@ -272,16 +281,32 @@ class EditorViewModel(
         writeSettings { it.copy(loupe = loupe) }
     }
 
-    // Brush, frame 4, in the Redaction style sheet. Settings get the brush when that sheet closes, or at once for a
-    // change made outside it.
+    // Brush, from the options row, the keys and the Redaction style sheet. Each changes the brush or the eraser, whichever
+    // is on. Settings get both when that sheet closes, or at once for a change made outside it.
 
-    /** Clamped to [Brush]'s limits. */
+    /** A size slider moved. Clamped to [Brush]'s limits. */
     fun onBrushSizeChanged(percent: Float) = editBrush { it.copy(sizePercent = Brush.coerceSize(percent)) }
 
-    /** The `[` and `]` keys. */
-    fun onBrushStepped(larger: Boolean) = editBrush { it.stepped(larger) }
+    /** The size slider was released, which keeps its size once rather than on every move. */
+    fun onBrushSizeReleased() = keepBrush()
 
-    fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
+    /** The size beside the slider opens a dialog to type another. */
+    fun onBrushSizeClicked() {
+        val imageSize = openDraft()?.history?.document?.imageSize ?: return
+        val width = (activeBrush() ?: return).imageWidth(imageSize).roundToInt()
+        controls.update { it.copy(dialog = EditorDialog.BrushSize(it.erasing, Brush.imageWidths(imageSize), "$width")) }
+    }
+
+    /** The `[` and `]` keys. */
+    fun onBrushStepped(larger: Boolean) {
+        editBrush { it.stepped(larger) }
+        keepBrush()
+    }
+
+    fun onBrushCapsSelected(caps: EndCaps) {
+        editBrush { it.copy(caps = caps) }
+        keepBrush()
+    }
 
     // Style, frames 3 and 32 to 34. These change the style the next stroke or shape gets, which Settings get when the
     // sheet closes. Nothing changes the style of a stroke or shape already drawn.
@@ -333,7 +358,8 @@ class EditorViewModel(
      * [EditorUiState.Ready.draw] says, records nothing. Neither does a stroke that lies whole off the image as shown, while
      * one that crosses its edge keeps every point, for when a crop is undone. With the ruler on, the stroke is locked to it through
      * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
-     * just above the current layer, which it then is. The app may pass the raw finger points or what [rulerStroke] gave
+     * just above the current layer, which it then is. The eraser goes the same way into the current layer, along the ruler
+     * when it is on, as [eraseTarget] says. The app may pass the raw finger points or what [rulerStroke] gave
      * its live bar, since both lock to the same two points.
      */
     fun onStrokeDrawn(
@@ -344,21 +370,21 @@ class EditorViewModel(
         val ready = uiState.value as? EditorUiState.Ready ?: return
         val ruler = controls.value.ruler
         if (controls.value.crop != null || ruler.matchingAngle) return
-        val brush = controls.value.brush ?: ready.brush
-        val style = controls.value.newLayerStyle ?: ready.newLayerStyle
-        val drawn =
-            if (ruler.isOn) {
-                val document = ready.document
-                val snap = controls.value.snapToLayers ?: ready.snapToLayers
-                val targets = if (snap) snapTargets(document, exclude = null) else SnapTargets.None
-                rulerStroke(points, ruler.angleDegrees, document.imageSize, document.transform, targets, snapDistance(viewScale)).points
-            } else {
-                points
+        val snap = controls.value.snapToLayers ?: ready.snapToLayers
+        val targets = if (ruler.isOn && snap) snapTargets(ready.document, exclude = null) else SnapTargets.None
+        val tool =
+            StrokeTool(
+                brush = activeBrush() ?: ready.brush,
+                style = if (controls.value.erasing) null else controls.value.newLayerStyle ?: ready.newLayerStyle,
+                ruler = if (ruler.isOn) StrokeTool.Ruler(ruler.angleDegrees, targets, snapDistance(viewScale)) else null,
+            )
+        addDrawn({ drawStroke(points, tool, it) }) {
+            when {
+                tool.style == null -> HistoryLabel.Erase(it.layer.ref)
+                it.joined -> HistoryLabel.AddToStroke(it.layer.ref)
+                else -> HistoryLabel.AddStroke(it.layer.ref)
             }
-        if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val width = brush.imageWidth(ready.document.imageSize)
-        val stroke = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
-        addDrawn(stroke) { if (it.joined) HistoryLabel.AddToStroke(it.layer.ref) else HistoryLabel.AddStroke(it.layer.ref) }
+        }
     }
 
     /** Makes a new empty layer just above the current one, and current. Refused while the current layer is empty already. */
@@ -412,10 +438,10 @@ class EditorViewModel(
         val style = currentNewLayerStyle() ?: return
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)
         val added =
-            addDrawn(region) {
+            addDrawn({ draw(region, it) }) {
                 HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
             }
-        if (added) controls.update { it.copy(tool = EditorTool.Pointer) }
+        if (added) controls.update { it.copy(tool = EditorTool.Pointer, erasing = false) }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -841,6 +867,15 @@ class EditorViewModel(
                 controls.update { it.copy(dialog = null, growStep = step) }
             }
 
+            is EditorDialog.BrushSize -> {
+                if (!dialog.confirm.isAvailable) return
+                val width = dialog.text.trim().toInt()
+                val imageSize = openDraft()?.history?.document?.imageSize ?: return
+                controls.update { it.copy(dialog = null) }
+                editBrush { it.withImageWidth(width, imageSize) }
+                keepBrush()
+            }
+
             is EditorDialog.RenameLayer -> {
                 if (!dialog.confirm.isAvailable) return
                 val name = dialog.text.trim().ifEmpty { null }
@@ -908,14 +943,14 @@ class EditorViewModel(
         return (document.resolve(controls.current) as? CurrentLayer.Existing)?.id
     }
 
-    /** Draws [shape] where [Document.draw] puts it as one step, and makes its layer current. False when it goes nowhere. */
+    /** Records what [draw] makes of the document and the current layer as one step, and makes its layer current. False for nothing. */
     private fun addDrawn(
-        shape: LayerShape,
+        draw: Document.(CurrentLayer) -> Drawn?,
         label: (Drawn) -> HistoryLabel,
     ): Boolean {
         var added: LayerId? = null
         changeHistory { history ->
-            val drawn = history.document.draw(shape, controls.value.current) ?: return@changeHistory history
+            val drawn = history.document.draw(controls.value.current) ?: return@changeHistory history
             added = drawn.layer.id
             history.record(label(drawn), drawn.document)
         }
@@ -1033,12 +1068,11 @@ class EditorViewModel(
         commitOpenChanges()
         if (closing.sheet == EditorSheet.Style) {
             val style = closing.newLayerStyle
-            val brush = closing.brush
             val memory = closing.styleMemory
-            if (style != null || brush != null || memory != null) {
+            if (style != null || closing.changedBrush || memory != null) {
                 writeSettings { settings ->
                     val remembered = memory?.writeTo(settings) ?: settings
-                    remembered.copy(defaultStyle = style ?: remembered.defaultStyle, defaultBrush = brush ?: remembered.defaultBrush)
+                    closing.brushTo(remembered).copy(defaultStyle = style ?: remembered.defaultStyle)
                 }
             }
         }
@@ -1065,11 +1099,25 @@ class EditorViewModel(
     private fun currentNewLayerStyle(): RedactionStyle? =
         controls.value.newLayerStyle ?: (uiState.value as? EditorUiState.Ready)?.newLayerStyle
 
+    /** The brush or the eraser, whichever is on. Null until Settings are read. */
+    private fun activeBrush(): Brush? = currentSettings.value?.let(controls.value::activeBrush)
+
+    /** The eraser keeps its size to itself and shares the caps. */
     private fun editBrush(change: (Brush) -> Brush) {
-        val current = controls.value.brush ?: (uiState.value as? EditorUiState.Ready)?.brush ?: return
-        val brush = change(current)
-        controls.update { it.copy(brush = brush) }
-        if (controls.value.sheet != EditorSheet.Style) writeSettings { it.copy(defaultBrush = brush) }
+        val settings = currentSettings.value ?: return
+        controls.update {
+            val changed = change(it.activeBrush(settings))
+            if (it.erasing) {
+                it.copy(eraserSize = changed.sizePercent, brush = (it.brush ?: settings.defaultBrush).copy(caps = changed.caps))
+            } else {
+                it.copy(brush = changed)
+            }
+        }
+    }
+
+    private fun keepBrush() {
+        val shown = controls.value
+        if (shown.sheet != EditorSheet.Style && shown.changedBrush) writeSettings(shown::brushTo)
     }
 
     /** The Redaction style sheet's style while it is open. */
@@ -1108,7 +1156,7 @@ class EditorViewModel(
             }
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
-        val brush = controls.brush ?: settings.defaultBrush
+        val brush = controls.activeBrush(settings)
         val sheet = controls.sheet
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
         val current = document.resolve(controls.current)
@@ -1117,12 +1165,13 @@ class EditorViewModel(
             document = document,
             sourcePath = drafts.sourcePath,
             tool = controls.tool,
+            erasing = controls.erasing,
             newLayerStyle = newLayerStyle,
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
             current = current,
-            draw = (document.paintTarget(current) as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available,
+            draw = controls.draw(document, current),
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
             selection = controls.selection(document, current),
             layersPanel =
@@ -1142,7 +1191,12 @@ class EditorViewModel(
                 ),
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
-            styleSheet = styleSheetState(sheet, document, newLayerStyle, brush),
+            styleSheet =
+                if (sheet == EditorSheet.Style) {
+                    StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize, controls.erasing))
+                } else {
+                    null
+                },
             showStyleHint = !(controls.styleHintDismissed || settings.styleHintDismissed),
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
@@ -1173,12 +1227,19 @@ class EditorViewModel(
         )
     }
 
-    private fun styleSheetState(
-        sheet: EditorSheet?,
+    /** A bar is a layer of its own, so with the ruler on no current layer refuses it. An erase along the ruler makes none. */
+    private fun Controls.draw(
         document: Document,
-        newLayerStyle: RedactionStyle,
-        brush: Brush,
-    ): StyleSheetState? = if (sheet == EditorSheet.Style) StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize)) else null
+        current: CurrentLayer,
+    ): Availability {
+        val target =
+            when {
+                erasing -> document.eraseTarget(current)
+                ruler.isOn -> null
+                else -> document.paintTarget(current)
+            }
+        return (target as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available
+    }
 
     private fun Controls.selection(
         document: Document,
@@ -1259,10 +1320,14 @@ class EditorViewModel(
     /** Editor state that is not the draft. Settings fill the rest when the state is built. */
     private data class Controls(
         val tool: EditorTool = EditorTool.Brush,
+        /** Brush erases. Only ever set while it is the tool. */
+        val erasing: Boolean = false,
         /** Null follows Settings until the style sheet changes it. */
         val newLayerStyle: RedactionStyle? = null,
         /** Null follows Settings until the brush changes. */
         val brush: Brush? = null,
+        /** Null follows Settings until the eraser's size changes. */
+        val eraserSize: Float? = null,
         /** Null follows Settings until a colour is added. */
         val recentColours: List<Int>? = null,
         /**
@@ -1309,6 +1374,17 @@ class EditorViewModel(
         val locateLayer: LayerId? = null,
     ) {
         val leaving: Boolean get() = closing || left
+
+        val changedBrush: Boolean get() = brush != null || eraserSize != null
+
+        /** The brush, or the eraser while it is on, which has a size of its own and the brush's caps. */
+        fun activeBrush(settings: Settings): Brush {
+            val brush = brush ?: settings.defaultBrush
+            return if (erasing) brush.copy(sizePercent = eraserSize ?: settings.eraserSize) else brush
+        }
+
+        fun brushTo(settings: Settings): Settings =
+            settings.copy(defaultBrush = brush ?: settings.defaultBrush, eraserSize = eraserSize ?: settings.eraserSize)
     }
 }
 
@@ -1366,6 +1442,13 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
             copy(
                 text = text,
                 confirm = availableIf(text.trim().toIntOrNull() in LayerSelection.GROW_STEPS, UnavailableReason.GrowStepInvalid),
+            )
+        }
+
+        is EditorDialog.BrushSize -> {
+            copy(
+                text = text,
+                confirm = availableIf(text.trim().toIntOrNull()?.let(widths::contains) == true, UnavailableReason.BrushSizeInvalid),
             )
         }
 

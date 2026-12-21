@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * With the ruler on, every tool's options row on a 360 dp phone keeps the ruler button inside the right margin. The
- * Original button, the pointer hint and the brush row fit left of it. The Select shapes and the current layer's row scroll
+ * pointer hint fits left of it. [EditorPanelTest] has the brush row. The Select shapes and the current layer's row scroll
  * under the pinned button instead, so their last control is reachable.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -45,12 +45,6 @@ class OptionsRowFitTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun theBrushRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertFits(listOf(node(text(R.string.editor_snap)), node(text(R.string.editor_loupe))))
-    }
-
-    @Test
     fun theSelectShapesScrollUnderThePinnedButton() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
         assertReachable(shapes().onLast())
@@ -60,12 +54,6 @@ class OptionsRowFitTest {
     fun thePointerHintFits() {
         show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Pointer))
         assertFits(listOf(node(text(R.string.editor_pointer_hint))))
-    }
-
-    @Test
-    fun theHandRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Hand))
-        assertFits(listOf(node(text(R.string.editor_original))))
     }
 
     @Test
@@ -84,13 +72,6 @@ class OptionsRowFitTest {
 
     @Test
     @Config(qualifiers = "+ru")
-    fun inRussianTheBrushRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn))
-        assertFits(listOf(node(text(R.string.editor_snap)), node(text(R.string.editor_loupe))))
-    }
-
-    @Test
-    @Config(qualifiers = "+ru")
     fun inRussianTheSelectShapesScroll() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
         assertReachable(shapes().onLast())
@@ -101,13 +82,6 @@ class OptionsRowFitTest {
     fun inRussianThePointerHintFits() {
         show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Pointer))
         assertFits(listOf(node(text(R.string.editor_pointer_hint))))
-    }
-
-    @Test
-    @Config(qualifiers = "+ru")
-    fun inRussianTheHandRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Hand))
-        assertFits(listOf(node(text(R.string.editor_original))))
     }
 
     @Test

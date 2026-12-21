@@ -45,13 +45,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -69,6 +75,7 @@ import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -482,14 +489,24 @@ private fun LayerThumbnail(
         fun inkOf(style: RedactionStyle): Color = style.thumbnailColour(soft).let { it.copy(alpha = it.alpha * alpha) }
         when (val s = layer.shape) {
             is LayerShape.Stroke -> {
-                for (stroke in s.paths) {
-                    val path =
-                        Path().apply {
-                            stroke.points.firstOrNull()?.let { moveTo(it.x, it.y) }
-                            stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
+                erasable(s.hasErases) {
+                    for (stroke in s.paths) {
+                        val path =
+                            Path().apply {
+                                stroke.points.firstOrNull()?.let { moveTo(it.x, it.y) }
+                                stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
+                            }
+                        val style = stroke.style
+                        if (style == null) {
+                            stroke.points.singleOrNull()?.let { path.lineTo(it.x, it.y) }
+                            path.transform(sourceToThumbnail)
+                            val cap = if (stroke.caps == EndCaps.Round) StrokeCap.Round else StrokeCap.Square
+                            drawPath(path, Color.Black, style = Stroke(stroke.width * scale, cap = cap), blendMode = BlendMode.Clear)
+                        } else {
+                            path.transform(sourceToThumbnail)
+                            drawPath(path, inkOf(style), style = Stroke(stroke.width * scale))
                         }
-                    path.transform(sourceToThumbnail)
-                    drawPath(path, inkOf(stroke.style), style = Stroke(stroke.width * scale))
+                    }
                 }
             }
 
@@ -498,6 +515,14 @@ private fun LayerThumbnail(
             }
         }
     }
+}
+
+/** [draw] in a layer of its own while it [erases], so that takes away only what [draw] drew. */
+private fun DrawScope.erasable(
+    erases: Boolean,
+    draw: DrawScope.() -> Unit,
+) {
+    if (erases) drawContext.canvas.withSaveLayer(Rect(Offset.Zero, size), Paint()) { draw() } else draw()
 }
 
 /** The affine matrix that does what [map] does to the origin and the two unit points. */

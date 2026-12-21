@@ -110,7 +110,7 @@ fun Layer.rowDetail(): String =
         else -> {
             when (val shape = shape) {
                 is LayerShape.Stroke -> {
-                    val count = shape.paths.size
+                    val count = shape.painted.size
                     listOf(
                         pluralStringResource(R.plurals.layer_strokes, count, count),
                         stringResource(R.string.editor_pixels, shape.widest.roundToInt()),
@@ -195,6 +195,10 @@ fun HistoryRow.text(): HistoryRowText {
 
         is HistoryLabel.AddToStroke -> {
             HistoryRowText(stringResource(R.string.history_add_to_stroke, label.layer.displayName()), layerDetail)
+        }
+
+        is HistoryLabel.Erase -> {
+            HistoryRowText(stringResource(R.string.history_erase, label.layer.displayName()), layerDetail)
         }
 
         is HistoryLabel.AddRegion -> {
@@ -288,6 +292,10 @@ fun HistoryLabel.icon(): Int =
     when (this) {
         is HistoryLabel.AddStroke, is HistoryLabel.AddToStroke -> {
             R.drawable.ic_brush
+        }
+
+        is HistoryLabel.Erase -> {
+            R.drawable.ic_eraser
         }
 
         is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize, is HistoryLabel.Reshape -> {

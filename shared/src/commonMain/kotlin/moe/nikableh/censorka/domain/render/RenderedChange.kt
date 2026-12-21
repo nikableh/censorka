@@ -112,7 +112,7 @@ private val List<Paint>.isEffect: Boolean get() = first().style.let { it is Reda
 private fun Paint.meets(other: Paint): Boolean {
     val a = shape.bounds()?.inflate(1f) ?: return false
     val b = other.shape.bounds() ?: return false
-    return a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom
+    return a.meets(b)
 }
 
 /** The pixels of a preview at [scale] the paint may cover, antialiased edges included. */

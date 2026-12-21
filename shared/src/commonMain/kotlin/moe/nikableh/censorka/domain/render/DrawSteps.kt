@@ -5,7 +5,9 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.partsBy
 import moe.nikableh.censorka.domain.document.styleRuns
+import moe.nikableh.censorka.domain.document.withoutErases
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
 import kotlin.concurrent.Volatile
@@ -87,7 +89,13 @@ internal data class Paint(
     val shape: LayerShape,
     val style: RedactionStyle,
     val previewOpacity: Float,
-)
+) {
+    /**
+     * [shape] with what its erases took off it. An erase only uncovers, so strength, groups, samples and medians come
+     * from this one, and what is left of a layer looks as it did before.
+     */
+    val painted: LayerShape = shape.withoutErases()
+}
 
 /** One paint per part of [styleRuns], and an effect run one per width. */
 private fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
@@ -95,8 +103,8 @@ private fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, pa
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
     if (stroke == null || !style.isEffect) return listOf(this)
-    val widths = stroke.paths.groupBy { it.width }
-    return if (widths.size < 2) listOf(this) else widths.values.map { copy(shape = stroke.copy(paths = it)) }
+    val parts = stroke.partsBy { it.width }
+    return if (parts.size < 2) listOf(this) else parts.map { copy(shape = it) }
 }
 
 private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
@@ -139,7 +147,7 @@ private class TouchGrid(
     }
 
     private fun mask(index: Int): Mask? {
-        val shape = layers[index].shape
+        val shape = layers[index].painted
         if (shape !in used) used[shape] = if (shape in known) known[shape] else rasterizer.rasterize(shape, scale, width, height)
         return used[shape]
     }

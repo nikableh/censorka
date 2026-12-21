@@ -281,7 +281,7 @@ class EditorPaintingTest {
 
             val stroke = editor.layer(0).shape as LayerShape.Stroke
             assertEquals(1, editor.ready().layerCount)
-            assertEquals(listOf(StyleKind.Solid, StyleKind.Blur), stroke.paths.map { it.style.kind })
+            assertEquals(listOf(StyleKind.Solid, StyleKind.Blur), stroke.paths.map { it.style?.kind })
             assertEquals(
                 1,
                 editor
