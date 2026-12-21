@@ -441,17 +441,13 @@ fun RowIconButton(
     }
 }
 
-/**
- * Frame 19, above the options row: nudge arrows (1 image pixel per tap, 10 on long press), the grow and shrink stepper,
- * the box in the image as shown and the preview opacity slider, which reports once on release.
- */
+/** Frame 19 above the options row, as `components.panel`. */
 @Composable
 fun AdjustPanel(
     selection: LayerSelection,
     actions: LayerOptionsActions,
     modifier: Modifier = Modifier,
 ) {
-    val layer = selection.layer ?: return
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CensorkaTheme.extras.panel,
@@ -459,37 +455,51 @@ fun AdjustPanel(
         shadowElevation = Elevations.level4,
         border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(horizontal = Spacing.s14, vertical = Spacing.s12)) {
-            PanelLine(stringResource(R.string.adjust_move)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-                    NudgeKey(R.drawable.ic_nudge_left, R.string.adjust_left, Point(-1f, 0f), selection.edit, actions.onNudge)
-                    NudgeKey(R.drawable.ic_nudge_up, R.string.adjust_up, Point(0f, -1f), selection.edit, actions.onNudge)
-                    NudgeKey(R.drawable.ic_nudge_down, R.string.adjust_down, Point(0f, 1f), selection.edit, actions.onNudge)
-                    NudgeKey(R.drawable.ic_nudge_right, R.string.adjust_right, Point(1f, 0f), selection.edit, actions.onNudge)
-                }
+        AdjustControls(selection, actions, Modifier.padding(horizontal = Spacing.s14, vertical = Spacing.s12))
+    }
+}
+
+/**
+ * Nudge arrows (1 image pixel per tap, 10 on long press), the grow and shrink stepper, the box in the image as shown
+ * and the preview opacity slider, which reports once on release.
+ */
+@Composable
+private fun AdjustControls(
+    selection: LayerSelection,
+    actions: LayerOptionsActions,
+    modifier: Modifier = Modifier,
+) {
+    val layer = selection.layer ?: return
+    Column(modifier) {
+        PanelLine(stringResource(R.string.adjust_move)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                NudgeKey(R.drawable.ic_nudge_left, R.string.adjust_left, Point(-1f, 0f), selection.edit, actions.onNudge)
+                NudgeKey(R.drawable.ic_nudge_up, R.string.adjust_up, Point(0f, -1f), selection.edit, actions.onNudge)
+                NudgeKey(R.drawable.ic_nudge_down, R.string.adjust_down, Point(0f, 1f), selection.edit, actions.onNudge)
+                NudgeKey(R.drawable.ic_nudge_right, R.string.adjust_right, Point(1f, 0f), selection.edit, actions.onNudge)
             }
-            PanelLine(stringResource(R.string.adjust_grow_or_shrink), Modifier.padding(top = Spacing.s8)) {
-                GrowStepper(selection, actions)
-            }
-            selection.box?.let { box ->
-                Row(
-                    modifier = Modifier.padding(top = Spacing.s10),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
-                ) {
-                    BoxValue(stringResource(R.string.adjust_x), box.left.roundToInt())
-                    BoxValue(stringResource(R.string.adjust_y), box.top.roundToInt())
-                    BoxValue(stringResource(R.string.adjust_width), box.width.roundToInt())
-                    BoxValue(stringResource(R.string.adjust_height), box.height.roundToInt())
-                }
-            }
-            OpacitySlider(
-                opacity = layer.previewOpacity,
-                label = stringResource(R.string.preview_opacity),
-                onChange = actions.onOpacityChange,
-                onRelease = actions.onOpacityRelease,
-                modifier = Modifier.padding(top = Spacing.s10),
-            )
         }
+        PanelLine(stringResource(R.string.adjust_grow_or_shrink), Modifier.padding(top = Spacing.s8)) {
+            GrowStepper(selection, actions)
+        }
+        selection.box?.let { box ->
+            Row(
+                modifier = Modifier.padding(top = Spacing.s10),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
+            ) {
+                BoxValue(stringResource(R.string.adjust_x), box.left.roundToInt())
+                BoxValue(stringResource(R.string.adjust_y), box.top.roundToInt())
+                BoxValue(stringResource(R.string.adjust_width), box.width.roundToInt())
+                BoxValue(stringResource(R.string.adjust_height), box.height.roundToInt())
+            }
+        }
+        OpacitySlider(
+            opacity = layer.previewOpacity,
+            label = stringResource(R.string.preview_opacity),
+            onChange = actions.onOpacityChange,
+            onRelease = actions.onOpacityRelease,
+            modifier = Modifier.padding(top = Spacing.s10),
+        )
     }
 }
 

@@ -1096,61 +1096,73 @@ private fun ReadyChrome(
                         modifier = strip,
                     )
                 }
-                val selection = state.selection
-                val layer = selection.layer?.takeIf { it.layer != null }
-                val layerActions = layer?.let { actions.layers.forLayer(it.id) }
-                if (layer != null && layerActions != null && layer.adjustOpen) {
-                    AdjustPanel(layer, layerActions, strip)
+                state.selection.layer?.takeIf { it.layer != null && it.adjustOpen }?.let { layer ->
+                    AdjustPanel(layer, actions.layers.forLayer(layer.id), strip)
                 }
-                // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
-                val rulerButton: (@Composable () -> Unit)? =
-                    if (ruler.isOn && !ruler.matchingAngle) {
-                        { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
-                    } else {
-                        null
-                    }
-                when {
-                    layer != null && layerActions != null -> {
-                        LayerOptionsRow(
-                            selection = layer,
-                            actions = layerActions,
-                            lockedDrag = editState.lockedDrag,
-                            onLockedDragShow = { editState.lockedDrag = false },
-                            end = rulerButton,
-                        )
-                    }
-
-                    state.tool == EditorTool.Select -> {
-                        SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
-                    }
-
-                    state.tool == EditorTool.Pointer -> {
-                        OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
-                    }
-
-                    // The row stays while compare is held, since the finger holding it is on its button
-                    state.tool == EditorTool.Hand -> {
-                        OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
-                    }
-
-                    else -> {
-                        BrushOptionsRow(
-                            draw = state.draw,
-                            loupe = state.loupe,
-                            actions =
-                                BrushOptionsActions(
-                                    onNewLayerClick = actions.onNewLayerClick,
-                                    onSnapToLayersClick = actions.onSnapToLayersClick,
-                                    onLoupeClick = actions.onLoupeClick,
-                                ),
-                            erasing = state.erasing,
-                            snapToLayers = state.snapToLayers.takeIf { ruler.isOn },
-                            end = rulerButton,
-                        )
-                    }
-                }
+                ToolOptions(state, comparing, editState, actions)
                 if (wide == null) Box(Modifier.padding(horizontal = Layout.screenMargin)) { toolbar() }
             }
+        }
+    }
+}
+
+/** The options row of the tool that is picked, or of the layer it works on. */
+@Composable
+private fun ToolOptions(
+    state: EditorUiState.Ready,
+    comparing: Boolean,
+    editState: CanvasEditState,
+    actions: EditorActions,
+) {
+    val ruler = state.ruler
+    val selection = state.selection
+    val layer = selection.layer?.takeIf { it.layer != null }
+    val layerActions = layer?.let { actions.layers.forLayer(it.id) }
+    // Every tool's row pins the ruler button at its end, while match angle's strip has the way out
+    val rulerButton: (@Composable () -> Unit)? =
+        if (ruler.isOn && !ruler.matchingAngle) {
+            { RulerMenuButton(ruler.activeSnapStep, actions.ruler) }
+        } else {
+            null
+        }
+    when {
+        layer != null && layerActions != null -> {
+            LayerOptionsRow(
+                selection = layer,
+                actions = layerActions,
+                lockedDrag = editState.lockedDrag,
+                onLockedDragShow = { editState.lockedDrag = false },
+                end = rulerButton,
+            )
+        }
+
+        state.tool == EditorTool.Select -> {
+            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = rulerButton)
+        }
+
+        state.tool == EditorTool.Pointer -> {
+            OptionsPlace(end = rulerButton) { padding -> PointerHint(Modifier.padding(padding)) }
+        }
+
+        // The row stays while compare is held, since the finger holding it is on its button
+        state.tool == EditorTool.Hand -> {
+            OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
+        }
+
+        else -> {
+            BrushOptionsRow(
+                draw = state.draw,
+                loupe = state.loupe,
+                actions =
+                    BrushOptionsActions(
+                        onNewLayerClick = actions.onNewLayerClick,
+                        onSnapToLayersClick = actions.onSnapToLayersClick,
+                        onLoupeClick = actions.onLoupeClick,
+                    ),
+                erasing = state.erasing,
+                snapToLayers = state.snapToLayers.takeIf { ruler.isOn },
+                end = rulerButton,
+            )
         }
     }
 }
