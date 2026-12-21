@@ -677,12 +677,7 @@ fun OpacitySlider(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        androidx.compose.material3.Slider(
-            value = opacity,
-            onValueChange = onChange,
-            onValueChangeFinished = onRelease,
-            modifier = Modifier.fillMaxWidth().height(Sizes.control).semantics { contentDescription = label },
-        )
+        SheetSlider(value = opacity, onValueChange = onChange, label = label, onRelease = onRelease)
         Text(
             text = stringResource(R.string.preview_opacity_note),
             style = CensorkaTheme.extras.bodyCompact,

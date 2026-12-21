@@ -96,6 +96,7 @@ fun StyleSheet(
         EditorBottomSheet(
             onDismiss = actions.onDismiss,
             modifier = modifier,
+            closesByHandleOnly = true,
             footer = { StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s20)) },
         ) {
             SheetTitle(stringResource(R.string.style_title))
