@@ -971,6 +971,10 @@ private fun ReadyDialogs(
             GrowStepDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
+        is EditorDialog.BrushSize -> {
+            BrushSizeDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
         is EditorDialog.RenameLayer -> {
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }

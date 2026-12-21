@@ -169,6 +169,7 @@
     <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
     <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
+    <string name="reason_brush_size_invalid">Type a whole number in this range</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
@@ -204,6 +205,9 @@
     <string name="colour_custom">Custom colour</string>
     <string name="colour_pick">Pick a colour from the image</string>
     <string name="brush_size">Brush size</string>
+    <string name="eraser_size">Eraser size</string>
+    <string name="brush_size_field">Size, %1$d to %2$d</string>
+    <string name="brush_size_supporting">Pixels in the image</string>
     <string name="brush_size_of_image">%1$d%% of the image</string>
     <string name="brush_caps">End caps</string>
     <string name="brush_caps_round">Round</string>

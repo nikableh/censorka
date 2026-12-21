@@ -26,7 +26,8 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
 /*
  * settings.json, written the way draft.json writes styles and colours. Version 6 added lastColour,
  * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 8 dropped
- * version 7's alwaysRemovedSeen. Version 9 added styleHintDismissed. Older versions are not read, see
+ * version 7's alwaysRemovedSeen. Version 9 added styleHintDismissed. Version 10 added
+ * eraserSizePercent. Older versions are not read, see
  * SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this build
  * cannot read never resets the rest of the file.
  */
@@ -43,6 +44,7 @@ internal data class SettingsDto(
     @SerialName("styleHintDismissed") val styleHintDismissed: Boolean = false,
     @SerialName("defaultStyle") val defaultStyle: JsonElement? = null,
     @SerialName("defaultBrush") val defaultBrush: JsonElement? = null,
+    @SerialName("eraserSizePercent") val eraserSizePercent: JsonElement? = null,
     @SerialName("recentColors") val recentColors: JsonElement? = null,
     @SerialName("lastColour") val lastColour: JsonElement? = null,
     @SerialName("blurStrength") val blurStrength: JsonElement? = null,
@@ -67,6 +69,7 @@ internal fun Settings.toDto(json: Json): SettingsDto =
         styleHintDismissed = styleHintDismissed,
         defaultStyle = json.encodeToJsonElement(StyleDto.serializer(), coerceStyle(defaultStyle).toDto()),
         defaultBrush = json.encodeToJsonElement(BrushDto.serializer(), coerceBrush(defaultBrush).toDto()),
+        eraserSizePercent = json.encodeToJsonElement(Float.serializer(), Brush.coerceSize(eraserSize)),
         recentColors =
             json.encodeToJsonElement(
                 ListSerializer(String.serializer()),
@@ -94,6 +97,9 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
             readOrNull(
                 defaultBrush,
             ) { coerceBrush(json.decodeFromJsonElement(BrushDto.serializer(), it).toDomain()) } ?: Brush(),
+        eraserSize =
+            readOrNull(eraserSizePercent) { Brush.coerceSize(json.decodeFromJsonElement(Float.serializer(), it)) }
+                ?: Brush.DEFAULT_SIZE,
         recentColours = readOrNull(recentColors) { readColours(json, it) } ?: emptyList(),
         lastColour =
             readOrNull(lastColour) { parseColor(json.decodeFromJsonElement(String.serializer(), it)) and RGB }

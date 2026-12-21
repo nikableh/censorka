@@ -5,12 +5,13 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 
 /**
- * Frame 4's brush size and end caps in the Redaction style sheet. [imageSize] turns the size into image pixels. It is
+ * Frame 4's brush size and end caps in the Redaction style sheet. While [erasing] the size is the eraser's. [imageSize] turns the size into image pixels. It is
  * null in Settings, which has no image and shows the size as a percent.
  */
 data class BrushControls(
     val brush: Brush,
     val imageSize: ImageSize? = null,
+    val erasing: Boolean = false,
 )
 
 /**

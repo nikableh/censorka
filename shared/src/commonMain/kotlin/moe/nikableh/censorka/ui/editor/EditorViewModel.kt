@@ -281,16 +281,32 @@ class EditorViewModel(
         writeSettings { it.copy(loupe = loupe) }
     }
 
-    // Brush, frame 4, in the Redaction style sheet. Settings get the brush when that sheet closes, or at once for a
-    // change made outside it.
+    // Brush, from the options row, the keys and the Redaction style sheet. Each changes the brush or the eraser, whichever
+    // is on. Settings get both when that sheet closes, or at once for a change made outside it.
 
-    /** Clamped to [Brush]'s limits. */
+    /** A size slider moved. Clamped to [Brush]'s limits. */
     fun onBrushSizeChanged(percent: Float) = editBrush { it.copy(sizePercent = Brush.coerceSize(percent)) }
 
-    /** The `[` and `]` keys. */
-    fun onBrushStepped(larger: Boolean) = editBrush { it.stepped(larger) }
+    /** The size slider was released, which keeps its size once rather than on every move. */
+    fun onBrushSizeReleased() = keepBrush()
 
-    fun onBrushCapsSelected(caps: EndCaps) = editBrush { it.copy(caps = caps) }
+    /** The size beside the slider opens a dialog to type another. */
+    fun onBrushSizeClicked() {
+        val imageSize = openDraft()?.history?.document?.imageSize ?: return
+        val width = (activeBrush() ?: return).imageWidth(imageSize).roundToInt()
+        controls.update { it.copy(dialog = EditorDialog.BrushSize(it.erasing, Brush.imageWidths(imageSize), "$width")) }
+    }
+
+    /** The `[` and `]` keys. */
+    fun onBrushStepped(larger: Boolean) {
+        editBrush { it.stepped(larger) }
+        keepBrush()
+    }
+
+    fun onBrushCapsSelected(caps: EndCaps) {
+        editBrush { it.copy(caps = caps) }
+        keepBrush()
+    }
 
     // Style, frames 3 and 32 to 34. These change the style the next stroke or shape gets, which Settings get when the
     // sheet closes. Nothing changes the style of a stroke or shape already drawn.
@@ -358,7 +374,7 @@ class EditorViewModel(
         val targets = if (ruler.isOn && snap) snapTargets(ready.document, exclude = null) else SnapTargets.None
         val tool =
             StrokeTool(
-                brush = controls.value.brush ?: ready.brush,
+                brush = activeBrush() ?: ready.brush,
                 style = if (controls.value.erasing) null else controls.value.newLayerStyle ?: ready.newLayerStyle,
                 ruler = if (ruler.isOn) StrokeTool.Ruler(ruler.angleDegrees, targets, snapDistance(viewScale)) else null,
             )
@@ -851,6 +867,15 @@ class EditorViewModel(
                 controls.update { it.copy(dialog = null, growStep = step) }
             }
 
+            is EditorDialog.BrushSize -> {
+                if (!dialog.confirm.isAvailable) return
+                val width = dialog.text.trim().toInt()
+                val imageSize = openDraft()?.history?.document?.imageSize ?: return
+                controls.update { it.copy(dialog = null) }
+                editBrush { it.withImageWidth(width, imageSize) }
+                keepBrush()
+            }
+
             is EditorDialog.RenameLayer -> {
                 if (!dialog.confirm.isAvailable) return
                 val name = dialog.text.trim().ifEmpty { null }
@@ -1043,12 +1068,11 @@ class EditorViewModel(
         commitOpenChanges()
         if (closing.sheet == EditorSheet.Style) {
             val style = closing.newLayerStyle
-            val brush = closing.brush
             val memory = closing.styleMemory
-            if (style != null || brush != null || memory != null) {
+            if (style != null || closing.changedBrush || memory != null) {
                 writeSettings { settings ->
                     val remembered = memory?.writeTo(settings) ?: settings
-                    remembered.copy(defaultStyle = style ?: remembered.defaultStyle, defaultBrush = brush ?: remembered.defaultBrush)
+                    closing.brushTo(remembered).copy(defaultStyle = style ?: remembered.defaultStyle)
                 }
             }
         }
@@ -1075,11 +1099,25 @@ class EditorViewModel(
     private fun currentNewLayerStyle(): RedactionStyle? =
         controls.value.newLayerStyle ?: (uiState.value as? EditorUiState.Ready)?.newLayerStyle
 
+    /** The brush or the eraser, whichever is on. Null until Settings are read. */
+    private fun activeBrush(): Brush? = currentSettings.value?.let(controls.value::activeBrush)
+
+    /** The eraser keeps its size to itself and shares the caps. */
     private fun editBrush(change: (Brush) -> Brush) {
-        val current = controls.value.brush ?: (uiState.value as? EditorUiState.Ready)?.brush ?: return
-        val brush = change(current)
-        controls.update { it.copy(brush = brush) }
-        if (controls.value.sheet != EditorSheet.Style) writeSettings { it.copy(defaultBrush = brush) }
+        val settings = currentSettings.value ?: return
+        controls.update {
+            val changed = change(it.activeBrush(settings))
+            if (it.erasing) {
+                it.copy(eraserSize = changed.sizePercent, brush = (it.brush ?: settings.defaultBrush).copy(caps = changed.caps))
+            } else {
+                it.copy(brush = changed)
+            }
+        }
+    }
+
+    private fun keepBrush() {
+        val shown = controls.value
+        if (shown.sheet != EditorSheet.Style && shown.changedBrush) writeSettings(shown::brushTo)
     }
 
     /** The Redaction style sheet's style while it is open. */
@@ -1118,7 +1156,7 @@ class EditorViewModel(
             }
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
-        val brush = controls.brush ?: settings.defaultBrush
+        val brush = controls.activeBrush(settings)
         val sheet = controls.sheet
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
         val current = document.resolve(controls.current)
@@ -1153,7 +1191,12 @@ class EditorViewModel(
                 ),
             crop = controls.crop,
             pickingColour = controls.pickingColour && sheet != null,
-            styleSheet = styleSheetState(sheet, document, newLayerStyle, brush),
+            styleSheet =
+                if (sheet == EditorSheet.Style) {
+                    StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize, controls.erasing))
+                } else {
+                    null
+                },
             showStyleHint = !(controls.styleHintDismissed || settings.styleHintDismissed),
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
@@ -1183,13 +1226,6 @@ class EditorViewModel(
             closed = controls.closed,
         )
     }
-
-    private fun styleSheetState(
-        sheet: EditorSheet?,
-        document: Document,
-        newLayerStyle: RedactionStyle,
-        brush: Brush,
-    ): StyleSheetState? = if (sheet == EditorSheet.Style) StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize)) else null
 
     /** A bar is a layer of its own, so with the ruler on no current layer refuses it. An erase along the ruler makes none. */
     private fun Controls.draw(
@@ -1290,6 +1326,8 @@ class EditorViewModel(
         val newLayerStyle: RedactionStyle? = null,
         /** Null follows Settings until the brush changes. */
         val brush: Brush? = null,
+        /** Null follows Settings until the eraser's size changes. */
+        val eraserSize: Float? = null,
         /** Null follows Settings until a colour is added. */
         val recentColours: List<Int>? = null,
         /**
@@ -1336,6 +1374,17 @@ class EditorViewModel(
         val locateLayer: LayerId? = null,
     ) {
         val leaving: Boolean get() = closing || left
+
+        val changedBrush: Boolean get() = brush != null || eraserSize != null
+
+        /** The brush, or the eraser while it is on, which has a size of its own and the brush's caps. */
+        fun activeBrush(settings: Settings): Brush {
+            val brush = brush ?: settings.defaultBrush
+            return if (erasing) brush.copy(sizePercent = eraserSize ?: settings.eraserSize) else brush
+        }
+
+        fun brushTo(settings: Settings): Settings =
+            settings.copy(defaultBrush = brush ?: settings.defaultBrush, eraserSize = eraserSize ?: settings.eraserSize)
     }
 }
 
@@ -1393,6 +1442,13 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
             copy(
                 text = text,
                 confirm = availableIf(text.trim().toIntOrNull() in LayerSelection.GROW_STEPS, UnavailableReason.GrowStepInvalid),
+            )
+        }
+
+        is EditorDialog.BrushSize -> {
+            copy(
+                text = text,
+                confirm = availableIf(text.trim().toIntOrNull()?.let(widths::contains) == true, UnavailableReason.BrushSizeInvalid),
             )
         }
 

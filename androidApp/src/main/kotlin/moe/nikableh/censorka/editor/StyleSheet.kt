@@ -146,8 +146,8 @@ private fun ColumnScope.BrushRows(
     controls: BrushControls?,
     actions: StyleSheetActions,
 ) {
-    val (brush, imageSize) = controls ?: return
-    val sizeLabel = stringResource(R.string.brush_size)
+    val (brush, imageSize, erasing) = controls ?: return
+    val sizeLabel = stringResource(if (erasing) R.string.eraser_size else R.string.brush_size)
     val percent = brush.sizePercent.roundToInt()
     val size =
         if (imageSize == null) {

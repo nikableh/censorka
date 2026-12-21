@@ -36,11 +36,11 @@ sealed interface EditorUiState {
          */
         val sourcePath: String,
         val tool: EditorTool = EditorTool.Brush,
-        /** The brush is switched to the eraser, which uses the same size and caps. Only with [EditorTool.Brush]. */
+        /** The brush is switched to the eraser, with a size of its own and the same caps. Only with [EditorTool.Brush]. */
         val erasing: Boolean = false,
         /** The style new strokes and regions get, shown on the square button beside the toolbar. Starts from Settings. */
         val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
-        /** The brush for new strokes. Starts from Settings. */
+        /** The brush as it now draws, or erases while [erasing]. Starts from Settings. */
         val brush: Brush = Brush(),
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
@@ -135,6 +135,14 @@ sealed interface EditorDialog {
     data class GrowStep(
         override val text: String,
         override val confirm: Availability,
+    ) : TextDialog
+
+    /** Opened from the size beside the brush's slider. [widths] are the image pixels it takes. */
+    data class BrushSize(
+        val erasing: Boolean,
+        val widths: IntRange,
+        override val text: String,
+        override val confirm: Availability = Availability.Available,
     ) : TextDialog
 
     /** Frame 39. An empty name puts the default name back. A name past [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] is refused. */

@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
 
-    private val version9 =
+    private val version10 =
         Settings(
             themeMode = ThemeMode.Light,
             defaultFormat = DefaultFormat.Png,
@@ -37,6 +37,7 @@ class SettingsStoreTest {
             styleHintDismissed = true,
             defaultStyle = RedactionStyle.Pixelate(0.5f),
             defaultBrush = Brush(sizePercent = 12f, caps = EndCaps.Flat),
+            eraserSize = 7.5f,
             recentColours = listOf(0xEDEBE3, 0x1C2B3A),
             lastColour = 0x1C2B3A,
             blurStrength = 0.25f,
@@ -46,13 +47,13 @@ class SettingsStoreTest {
     private suspend fun decode(text: String): Settings = SettingsSerializer.readFrom(Buffer().writeUtf8(text))
 
     @Test
-    fun version9RoundTrips() =
+    fun version10RoundTrips() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(version9, buffer)
+            SettingsSerializer.writeTo(version10, buffer)
             val text = buffer.readUtf8()
             assertTrue(""""lastColour": "#1C2B3A"""" in text, text)
-            assertEquals(version9, decode(text))
+            assertEquals(version10, decode(text))
             for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
                 val out = Buffer()
                 SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
@@ -63,10 +64,10 @@ class SettingsStoreTest {
     @Test
     fun olderVersionsAreNotRead() =
         runTest {
-            assertFailsWith<CorruptionException> { decode("""{"formatVersion":8,"themeMode":"dark"}""") }
+            assertFailsWith<CorruptionException> { decode("""{"formatVersion":9,"themeMode":"dark"}""") }
             val fileSystem = FakeFileSystem()
             fileSystem.createDirectories(path.parent!!)
-            fileSystem.write(path) { writeUtf8("""{"formatVersion":8,"themeMode":"dark"}""") }
+            fileSystem.write(path) { writeUtf8("""{"formatVersion":9,"themeMode":"dark"}""") }
             assertEquals(Settings(), repository(fileSystem, this).settings.first())
         }
 
@@ -76,9 +77,9 @@ class SettingsStoreTest {
             val settings =
                 decode(
                     """
-                    {"formatVersion":9,"themeMode":"dark",
+                    {"formatVersion":10,"themeMode":"dark",
                      "defaultStyle":{"type":"hologram"},
-                     "defaultBrush":{"sizePercent":"wide"},
+                     "defaultBrush":{"sizePercent":"wide"},"eraserSizePercent":"wide",
                      "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"],
                      "lastColour":"black","blurStrength":"strong","pixelateStrength":0.25}
                     """.trimIndent(),
@@ -86,6 +87,7 @@ class SettingsStoreTest {
             assertEquals(ThemeMode.Dark, settings.themeMode)
             assertEquals(RedactionStyle.Solid(), settings.defaultStyle)
             assertEquals(Brush(), settings.defaultBrush)
+            assertEquals(Brush.DEFAULT_SIZE, settings.eraserSize)
             // Black is a fixed swatch, the repeat drops, and the row keeps two
             assertEquals(listOf(0xABCDEF, 0x111111), settings.recentColours)
             assertEquals(RedactionStyle.BLACK, settings.lastColour)
@@ -98,11 +100,12 @@ class SettingsStoreTest {
         runTest {
             val settings =
                 decode(
-                    """{"formatVersion":9,"defaultStyle":{"type":"blur","strength":9},""" +
-                        """"defaultBrush":{"sizePercent":100000,"caps":"star"},"blurStrength":9,"pixelateStrength":-1}""",
+                    """{"formatVersion":10,"defaultStyle":{"type":"blur","strength":9},""" +
+                        """"defaultBrush":{"sizePercent":100000,"caps":"star"},"eraserSizePercent":0,"blurStrength":9,"pixelateStrength":-1}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
             assertEquals(Brush(sizePercent = Brush.sizeScale.max), settings.defaultBrush)
+            assertEquals(Brush.sizeScale.min, settings.eraserSize)
             assertEquals(1f, settings.blurStrength)
             assertEquals(0f, settings.pixelateStrength)
         }
@@ -110,13 +113,13 @@ class SettingsStoreTest {
     @Test
     fun missingFieldsTakeDefaults() =
         runTest {
-            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":9,"themeMode":"light"}"""))
+            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":10,"themeMode":"light"}"""))
         }
 
     @Test
     fun unknownFieldsAndValuesFromANewerVersionAreIgnored() =
         runTest {
-            val settings = decode("""{"formatVersion":10,"themeMode":"sepia","snapStepDegrees":7,"newThing":true}""")
+            val settings = decode("""{"formatVersion":11,"themeMode":"sepia","snapStepDegrees":7,"newThing":true}""")
             assertEquals(ThemeMode.System, settings.themeMode)
             assertEquals(15, settings.snapStepDegrees)
         }
@@ -133,7 +136,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 9""" in text, text)
+            assertTrue(""""formatVersion": 10""" in text, text)
             assertEquals(Settings(loupe = false), decode(text))
         }
 

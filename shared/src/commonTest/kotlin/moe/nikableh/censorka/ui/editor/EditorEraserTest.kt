@@ -15,6 +15,7 @@ import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
@@ -66,6 +67,7 @@ class EditorEraserTest {
     private class Editor(
         val viewModel: EditorViewModel,
         val drafts: FakeDraftRepository,
+        val settings: FakeSettingsRepository,
     ) {
         fun ready(): EditorUiState.Ready = assertIs<EditorUiState.Ready>(viewModel.uiState.value)
 
@@ -82,14 +84,17 @@ class EditorEraserTest {
         fun layer(index: Int): Layer = ready().document.layers[index]
     }
 
-    private suspend fun TestScope.editor(history: History = History.start(Document(size))): Editor {
+    private suspend fun TestScope.editor(
+        history: History = History.start(Document(size)),
+        settings: FakeSettingsRepository = FakeSettingsRepository(Settings()),
+    ): Editor {
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
         drafts.saved.clear()
-        val viewModel = EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeSettingsRepository(Settings()), FakeExportCache())
+        val viewModel = EditorViewModel(drafts, Autosaver(drafts, backgroundScope), settings, FakeExportCache())
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
-        return Editor(viewModel, drafts)
+        return Editor(viewModel, drafts, settings)
     }
 
     private fun TestScope.draw(
@@ -226,5 +231,71 @@ class EditorEraserTest {
             assertEquals(Availability.Unavailable(UnavailableReason.OnlyStrokesErase), editor.ready().draw)
             draw(editor, third)
             assertEquals(bar, editor.current())
+        }
+
+    @Test
+    fun theEraserKeepsItsOwnSizeAndSharesTheCaps() =
+        runTest(dispatcher) {
+            val editor = editor(settings = FakeSettingsRepository(Settings(defaultBrush = Brush(10f), eraserSize = 20f)))
+            draw(editor, first)
+            tap(editor)
+            assertEquals(Brush(20f), editor.ready().brush)
+
+            editor.viewModel.onBrushSizeChanged(25f)
+            editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
+            editor.viewModel.onBrushStepped(larger = true)
+            advanceUntilIdle()
+            assertEquals(Brush(28f, EndCaps.Flat), editor.ready().brush)
+            draw(editor, across)
+            val erase = (editor.layer(0).shape as LayerShape.Stroke).paths.last()
+            assertEquals(1080 * 0.28f, erase.width, 0.01f)
+
+            tap(editor)
+            assertEquals(Brush(10f, EndCaps.Flat), editor.ready().brush)
+            val kept = editor.settings.state.value
+            assertEquals(Brush(10f, EndCaps.Flat), kept.defaultBrush)
+            assertEquals(28f, kept.eraserSize)
+
+            // After a restart
+            val next = editor(settings = editor.settings)
+            tap(next)
+            assertEquals(Brush(28f, EndCaps.Flat), next.ready().brush)
+        }
+
+    @Test
+    fun aSliderKeepsItsSizeOnceWhenItIsReleased() =
+        runTest(dispatcher) {
+            val editor = editor()
+            listOf(6f, 7f, 8f).forEach(editor.viewModel::onBrushSizeChanged)
+            advanceUntilIdle()
+            assertEquals(Brush(8f), editor.ready().brush)
+            assertEquals(Brush(), editor.settings.state.value.defaultBrush)
+            editor.viewModel.onBrushSizeReleased()
+            advanceUntilIdle()
+            assertEquals(Brush(8f), editor.settings.state.value.defaultBrush)
+        }
+
+    @Test
+    fun aTypedSizeIsCheckedAndSetsWhicheverIsOn() =
+        runTest(dispatcher) {
+            val editor = editor()
+            tap(editor)
+            editor.viewModel.onBrushSizeClicked()
+            advanceUntilIdle()
+            assertEquals(EditorDialog.BrushSize(erasing = true, widths = 11..540, text = "54"), editor.ready().dialog)
+            listOf("", "10", "541", "abc", "60.5").forEach { text ->
+                editor.viewModel.onDialogTextChanged(text)
+                editor.viewModel.onDialogConfirmed()
+                advanceUntilIdle()
+                val dialog = assertIs<EditorDialog.BrushSize>(editor.ready().dialog, text)
+                assertEquals(Availability.Unavailable(UnavailableReason.BrushSizeInvalid), dialog.confirm, text)
+            }
+            editor.viewModel.onDialogTextChanged("61")
+            editor.viewModel.onDialogConfirmed()
+            advanceUntilIdle()
+            assertNull(editor.ready().dialog)
+            assertEquals(61f, editor.ready().brush.imageWidth(size), 0.01f)
+            assertEquals(61 / 10.8f, editor.settings.state.value.eraserSize, 0.01f)
+            assertEquals(Brush(), editor.settings.state.value.defaultBrush)
         }
 }

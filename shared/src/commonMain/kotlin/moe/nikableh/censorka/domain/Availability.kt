@@ -49,6 +49,9 @@ enum class UnavailableReason {
     /** The grow step field does not hold a whole number in [moe.nikableh.censorka.ui.editor.LayerSelection.GROW_STEPS]. */
     GrowStepInvalid,
 
+    /** The brush size field does not hold a whole number of pixels in the size limits. */
+    BrushSizeInvalid,
+
     /** Match angle lifted too close to where it started to give a direction. */
     MatchAnglePointsTooClose,
 
