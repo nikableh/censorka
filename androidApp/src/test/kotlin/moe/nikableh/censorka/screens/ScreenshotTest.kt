@@ -462,7 +462,7 @@ class ScreenshotTest(
 
     @Test
     fun editorNewLayer() =
-        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory)) }) {
+        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory, sheet = EditorSheet.Layers)) }) {
             compose.onNodeWithText(string(R.string.editor_new_layer)).performTouchInput { longClick() }
         }
 

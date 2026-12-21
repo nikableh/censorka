@@ -43,8 +43,6 @@ sealed interface EditorUiState {
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
         val snapToLayers: Boolean = true,
-        /** The current layer's name, for the brush options row. A new empty layer is named as the stroke layer it becomes. */
-        val currentLayer: LayerRef = LayerRef(LayerKind.Stroke, 1, null),
         /** Whether a brush stroke with the ruler off goes into the current layer. The canvas does not draw one that is refused. */
         val draw: Availability = Availability.Available,
         /** New layer, which makes a new empty layer above the current one. */

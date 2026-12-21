@@ -184,7 +184,6 @@ class EditorPaintingTest {
         runTest(dispatcher) {
             val editor = editor()
             assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 1, null), 0), editor.pending())
-            assertEquals(LayerRef(LayerKind.Stroke, 1, null), editor.ready().currentLayer)
             assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), editor.ready().newLayer)
             assertEquals(Availability.Available, editor.ready().draw)
 

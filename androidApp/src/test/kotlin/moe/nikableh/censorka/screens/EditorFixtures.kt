@@ -302,7 +302,6 @@ object EditorFixtures {
         crop: CropState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
-        currentLayer = currentLayer?.let { history.document.layer(it)?.ref } ?: pendingRef(history.document),
         draw =
             current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
                 if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available

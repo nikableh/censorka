@@ -80,7 +80,7 @@ class WideScreenshotTest(
     @Test
     fun editorLayers() = editor("editor", EditorFixtures.ready(EditorFixtures.fourLayers))
 
-    /** The panel beside the canvas marks the open layer while the brush row says where the next stroke goes. */
+    /** The panel beside the canvas marks the current layer, which the brush row does not name. */
     @Test
     fun editorPainting() =
         editor("editor_painting", EditorFixtures.ready(EditorFixtures.paintedHistory, currentLayer = EditorFixtures.paintedLayer))

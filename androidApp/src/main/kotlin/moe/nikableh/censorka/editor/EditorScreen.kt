@@ -1177,13 +1177,10 @@ private fun ReadyChrome(
 
                     else -> {
                         BrushOptionsRow(
-                            currentLayer = state.currentLayer,
                             draw = if (ruler.isOn) Availability.Available else state.draw,
-                            newLayer = state.newLayer,
                             loupe = state.loupe,
                             actions =
                                 BrushOptionsActions(
-                                    onLayersClick = actions.onLayersClick,
                                     onNewLayerClick = actions.onNewLayerClick,
                                     onSnapToLayersClick = actions.onSnapToLayersClick,
                                     onLoupeClick = actions.onLoupeClick,
