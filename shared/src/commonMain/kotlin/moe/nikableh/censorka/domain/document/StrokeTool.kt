@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.document
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
 import moe.nikableh.censorka.domain.geometry.SnapTargets
+import moe.nikableh.censorka.domain.geometry.rulerDirection
 import moe.nikableh.censorka.domain.geometry.rulerStroke
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -27,6 +28,13 @@ data class StrokeTool(
             document: Document,
         ): RulerStroke = rulerStroke(points, degrees, document.imageSize, document.transform, targets, tolerance)
     }
+
+    /** How far clockwise from the source axes the square of flat caps is turned: along the ruler, or not at all. */
+    fun stampDegrees(document: Document): Float {
+        if (ruler == null) return 0f
+        val along = rulerDirection(ruler.degrees, document.imageSize, document.transform)
+        return along.degrees()
+    }
 }
 
 /**
@@ -42,8 +50,11 @@ fun Document.drawStroke(
     val line = if (tool.ruler == null) points else tool.ruler.lock(points, this).points
     if (line.isEmpty() || line.any { !it.isFinite }) return null
     val width = tool.brush.imageWidth(imageSize)
-    if (tool.style == null) return erase(eraser(line, width, tool.brush.caps, locked = tool.ruler != null), current)
-    return draw(LayerShape.Stroke.single(line, width, tool.brush.caps, ruler = tool.ruler != null, style = tool.style), current)
+    if (tool.style == null) return erase(eraser(line, width, tool.brush.caps, locked = tool.ruler != null, tool.stampDegrees(this)), current)
+    // A tap on the ruler leaves one square, which lies along it as a bar would. A longer bar has no square to turn
+    val degrees = if (line.size == 1) tool.stampDegrees(this) else 0f
+    val path = StrokePath(line, width, tool.brush.caps, tool.style, degrees)
+    return draw(LayerShape.Stroke(listOf(path), ruler = tool.ruler != null), current)
 }
 
 /**
@@ -55,11 +66,14 @@ private fun eraser(
     width: Float,
     caps: EndCaps,
     locked: Boolean,
+    tapDegrees: Float,
 ): StrokePath {
-    if (!locked || caps == EndCaps.Round || line.size < 2) return StrokePath(line, width, caps, style = null)
+    if (!locked || caps == EndCaps.Round || line.size < 2) return StrokePath(line, width, caps, style = null, stampDegrees = tapDegrees)
     val (from, to) = line
     val along = to - from
     val inset = along * (minOf(width / from.distanceTo(to), 1f) / 2f)
-    val degrees = (atan2(along.y, along.x) * 180.0 / PI).toFloat()
-    return StrokePath(listOf(from + inset, to - inset), width, caps, style = null, stampDegrees = degrees)
+    return StrokePath(listOf(from + inset, to - inset), width, caps, style = null, stampDegrees = along.degrees())
 }
+
+/** The way this vector points, clockwise from the x axis. */
+private fun Point.degrees(): Float = (atan2(y, x) * 180.0 / PI).toFloat()

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -38,6 +39,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
+import kotlin.math.atan2
+import kotlin.math.cos
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -47,6 +50,8 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import moe.nikableh.censorka.domain.document.EndCaps
 
 /**
  * Where the loupe goes for a finger at [touch] in a [canvas] whose status bar ends at [top]: [offset] above it, or as far
@@ -115,6 +120,7 @@ fun BrushLoupe(
     focus: Offset,
     top: Float,
     brushScreenWidth: Float,
+    squareDegrees: Float?,
     drawScene: DrawScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,26 +136,55 @@ fun BrushLoupe(
                 translate(-focus.x, -focus.y)
             }) { drawScene() }
         }
-        drawBrushOutline(centre, brushScreenWidth * zoom / 2)
+        drawBrushOutline(centre, brushScreenWidth * zoom / 2, squareDegrees)
     }
 }
 
-/** The brush's outline at its size on screen, round [focus], which is the same point [BrushLoupe] shows. */
+/**
+ * The brush's outline at its size on screen, round [focus], which is the same point [BrushLoupe] shows. It is a circle,
+ * or for flat caps the square of the mark, turned [squareDegrees] on screen.
+ */
 @Composable
 fun BrushOutline(
     focus: Offset,
     brushScreenWidth: Float,
+    squareDegrees: Float?,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier.fillMaxSize()) { drawBrushOutline(focus, brushScreenWidth / 2) }
+    Canvas(modifier.fillMaxSize()) { drawBrushOutline(focus, brushScreenWidth / 2, squareDegrees) }
 }
 
 private fun DrawScope.drawBrushOutline(
     centre: Offset,
-    radius: Float,
+    reach: Float,
+    squareDegrees: Float?,
 ) {
-    drawCircle(OverlayPalette.ink, radius + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
-    drawCircle(OverlayPalette.paper, radius, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
+    val caps = if (squareDegrees == null) EndCaps.Round else EndCaps.Flat
+    rotate(squareDegrees ?: 0f, centre) {
+        drawStampOutline(centre, caps, reach + Strokes.overlayKeyline.toPx(), Strokes.hairline.toPx(), OverlayPalette.ink)
+        drawStampOutline(centre, caps, reach, Strokes.overlayKeyline.toPx(), OverlayPalette.paper)
+    }
+}
+
+/** A line [line] wide round the dot of round [caps] or the square of flat ones, [reach] from [centre] to each side. */
+internal fun DrawScope.drawStampOutline(
+    centre: Offset,
+    caps: EndCaps,
+    reach: Float,
+    line: Float,
+    color: Color,
+) {
+    when (caps) {
+        EndCaps.Round -> drawCircle(color, reach, centre, style = Stroke(line))
+        EndCaps.Flat -> drawRect(color, centre - Offset(reach, reach), Size(reach * 2, reach * 2), style = Stroke(line))
+    }
+}
+
+/** The angle on screen of a square turned [degrees] in source pixels. A mirrored image mirrors it. */
+internal fun Matrix.squareDegreesOnScreen(degrees: Float): Float {
+    val radians = Math.toRadians(degrees.toDouble())
+    val side = map(Offset(cos(radians).toFloat(), sin(radians).toFloat())) - map(Offset.Zero)
+    return Math.toDegrees(atan2(side.y, side.x).toDouble()).toFloat()
 }
 
 /**

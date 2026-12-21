@@ -52,7 +52,7 @@
       "dark": "#35343B",
       "compose": "surfaceContainerHighest",
       "gen": "S.highest",
-      "use": "Unselected segments, stepper keys, menus, swatch buttons"
+      "use": "Unselected segments, stepper keys, menus, buttons beside the swatches and the strength slider"
     },
     "floatingSurface": {
       "light": "rgba(252,248,255,0.96)",
@@ -1078,9 +1078,9 @@
       "swatch": 20
     },
     "loupe": {
-      "diameter": 128,
-      "offset": 104,
-      "offsetWithReadout": 120,
+      "diameter": 160,
+      "offset": 144,
+      "offsetWithReadout": 160,
       "readoutGap": "{spacing.10}",
       "zoom": 2.5,
       "eyedropperZoom": 8,
@@ -1182,7 +1182,7 @@
       "frame": "10"
     },
     "loupeBrushMargin": {
-      "value": "32 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at {components.loupe.zoom} makes the brush loupe magnify less, and hide once it would not magnify",
+      "value": "40 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at {components.loupe.zoom} makes the brush loupe magnify less, and hide once it would not magnify",
       "frame": "16"
     },
     "menuShadowRoom": {

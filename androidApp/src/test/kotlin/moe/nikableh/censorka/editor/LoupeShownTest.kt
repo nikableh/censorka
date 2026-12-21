@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * When a finger on the image brings up a loupe, told by its rings. The image is 358 dp wide at 100%, so the default 5
- * percent brush is 17.9 dp wide on screen and a 20 percent one 71.6 dp, past the 59 dp the drawing loupe can magnify.
+ * percent brush is 17.9 dp wide on screen and a 25 percent one 89.5 dp, past the 75 dp the drawing loupe can magnify.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,7 +61,7 @@ class LoupeShownTest {
 
     @Test
     fun aSmallBrushInAZoomedInViewHidesIt() {
-        show(EditorFixtures.ready(EditorFixtures.empty), zoom = 4f)
+        show(EditorFixtures.ready(EditorFixtures.empty), zoom = 5f)
         assertFalse(loupeShown(ComponentSizes.loupeOffset))
     }
 
@@ -169,7 +169,7 @@ class LoupeShownTest {
     private fun TouchInjectionScope.finger() = center + Offset(0f, FingerBelowCentre.toPx())
 
     private companion object {
-        val LargeBrush = Brush(sizePercent = 20f)
+        val LargeBrush = Brush(sizePercent = 25f)
 
         /** Clear of the ruler, which lies across the middle of the image. */
         val FingerBelowCentre = 150.dp

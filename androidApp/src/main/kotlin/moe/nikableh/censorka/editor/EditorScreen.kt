@@ -103,6 +103,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StylePick
 import kotlin.math.roundToInt
+import moe.nikableh.censorka.domain.document.EndCaps
 
 /** The editor's two bitmaps in the output frame. [original] has no layers and shows while compare is held. */
 class EditorImages(
@@ -793,12 +794,15 @@ private fun ReadyCanvas(
         )
     } else if (toolState.drawing) {
         val focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch
-        BrushOutline(focus, brushScreenWidth)
+        val squareDegrees =
+            strokeTool.stampDegrees(document).takeIf { state.brush.caps == EndCaps.Flat }?.let(sourceToScreen::squareDegreesOnScreen)
+        BrushOutline(focus, brushScreenWidth, squareDegrees)
         if (state.loupe && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }) {
             BrushLoupe(
                 focus = focus,
                 top = loupeTop,
                 brushScreenWidth = brushScreenWidth,
+                squareDegrees = squareDegrees,
                 drawScene = {
                     drawScene(
                         image = image,

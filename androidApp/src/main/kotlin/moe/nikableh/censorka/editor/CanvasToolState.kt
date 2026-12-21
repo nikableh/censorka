@@ -135,8 +135,8 @@ class ColourPatch(
     }
 
     companion object {
-        /** 24 source pixels across cover the 128 dp loupe at 8 dp a pixel, turned to any angle. */
-        const val SIDE = 24
+        /** 30 source pixels across cover the 160 dp loupe at 8 dp a pixel, turned to any angle, with a few to spare for a late read. */
+        const val SIDE = 30
 
         fun rectAround(pixel: IntOffset): PixelRect = PixelRect(pixel.x - SIDE / 2, pixel.y - SIDE / 2, SIDE, SIDE)
     }
