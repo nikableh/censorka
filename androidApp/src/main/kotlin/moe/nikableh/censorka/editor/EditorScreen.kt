@@ -400,13 +400,10 @@ fun EditorScreen(
                             styleSheetHeight = styleSheetHeight,
                         )
                         if (wide) {
+                            val aboveBar = brushBarInsets.only(WindowInsetsSides.Bottom)
                             MessageHost(
                                 hostState = snackbar,
-                                modifier =
-                                    Modifier
-                                        .align(
-                                            Alignment.BottomCenter,
-                                        ).windowInsetsPadding(brushBarInsets.only(WindowInsetsSides.Bottom)),
+                                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(aboveBar),
                                 bottomOffset = BrushBarHeight + Spacing.s8,
                             )
                         }
@@ -454,8 +451,7 @@ private fun ReadyEditor(
         val direction = LocalLayoutDirection.current
         val bars = WindowInsets.barsAndCutout
         val top = (if (wide) bars else WindowInsets.statusBars).getTop(density)
-        val bottomInset =
-            (if (wide) brushBarInsets else panelInsets).getBottom(density).toFloat()
+        val bottomInset = (if (wide) brushBarInsets else panelInsets).getBottom(density).toFloat()
         // A finger on the brush row's size slider
         var sizing by remember { mutableStateOf(false) }
         val chrome =
