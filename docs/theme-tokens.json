@@ -396,7 +396,7 @@
         "weight": 400,
         "tracking": 0,
         "compose": "ext.bodyCompact",
-        "use": "Second line in 56 dp sheet rows and history steps, Export file details, panel captions",
+        "use": "Second line in 56 dp sheet rows and history steps, Export file details, panel captions, the size under Crop's title",
         "override": "Own style between bodyMedium and bodySmall for dense sheet rows"
       },
       "bodySmall": {

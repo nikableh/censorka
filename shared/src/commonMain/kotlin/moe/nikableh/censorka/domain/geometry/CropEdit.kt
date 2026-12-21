@@ -58,6 +58,9 @@ data class CropEdit(
             )
         }
 
+    /** The size of the file an export after Apply writes. */
+    val outputSize: ImageSize get() = outputSize(imageSize, transform)
+
     /** Turns the shown image 90 degrees clockwise. The frame turns with it. */
     fun turnedRight(): CropEdit {
         val h = orientedSize.height.toFloat()
