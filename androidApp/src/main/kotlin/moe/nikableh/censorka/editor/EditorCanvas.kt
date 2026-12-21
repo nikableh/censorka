@@ -45,6 +45,9 @@ enum class CanvasTool {
     /** Frame 38: the finger goes down on one point of a text line and lifts on another. */
     MatchAngle,
 
+    /** A tap takes the strength of the mark under it. A drag pans the view once it passes the touch slop. */
+    StrengthPicker,
+
     /** A finger pans the view once it passes the touch slop: the Hand, or a brush the current layer refuses. */
     View,
 }
@@ -72,6 +75,7 @@ fun EditorCanvas(
     rulerState: RulerViewState = RulerViewState(),
     ruler: RulerFrame? = null,
     onMatchFinish: (from: Point, to: Point, viewScale: Float) -> Unit = { _, _, _ -> },
+    onStrengthTap: (at: Point, viewScale: Float) -> Unit = { _, _ -> },
     edits: CanvasEdits? = null,
     editState: CanvasEditState = CanvasEditState(),
 ) {
@@ -85,6 +89,7 @@ fun EditorCanvas(
     val currentOnAimLifted by rememberUpdatedState(onAimLift)
     val currentRuler by rememberUpdatedState(ruler)
     val currentOnMatchFinish by rememberUpdatedState(onMatchFinish)
+    val currentOnStrengthTap by rememberUpdatedState(onStrengthTap)
     val currentEdits by rememberUpdatedState(edits)
 
     val onWheelZoom = { at: Offset, zoomChange: Float ->
@@ -112,7 +117,7 @@ fun EditorCanvas(
                         CanvasTool.Brush -> toolState.startStroke(down.position, toSource(down.position))
                         CanvasTool.Eyedropper -> toolState.aim(down.position, toSource(down.position).pixel())
                         CanvasTool.MatchAngle -> rulerState.startMatch(toSource(down.position), down.position)
-                        CanvasTool.Select, CanvasTool.Pointer, CanvasTool.None, CanvasTool.View -> Unit
+                        CanvasTool.Select, CanvasTool.Pointer, CanvasTool.StrengthPicker, CanvasTool.None, CanvasTool.View -> Unit
                     }
                     if (hit == RulerHit.Handle) currentRuler?.let { rulerState.startRotate(down.position, it) }
                     try {
@@ -188,7 +193,9 @@ fun EditorCanvas(
                                             rulerState.matchTo(toSource(at), at)
                                         }
 
-                                        gestureTool == CanvasTool.View || gestureTool == CanvasTool.Pointer -> {
+                                        gestureTool == CanvasTool.View ||
+                                            gestureTool == CanvasTool.Pointer ||
+                                            gestureTool == CanvasTool.StrengthPicker -> {
                                             if (wandered) {
                                                 viewState.transformBy(Offset.Zero, at - last, 1f, 0f)
                                                 last = at
@@ -251,6 +258,10 @@ fun EditorCanvas(
 
                         CanvasTool.Pointer -> {
                             if (!moved) edits?.tap(toSource(down.position))
+                        }
+
+                        CanvasTool.StrengthPicker -> {
+                            if (!moved) currentOnStrengthTap(toSource(down.position), viewState.screenScale(gestureFit) / density)
                         }
 
                         CanvasTool.Select, CanvasTool.None, CanvasTool.View -> {

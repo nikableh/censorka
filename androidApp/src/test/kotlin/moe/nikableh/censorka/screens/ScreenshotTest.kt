@@ -286,6 +286,21 @@ class ScreenshotTest(
             moveTo(0, dp(imageDp(357f to 477f)))
         }
 
+    /** A tap that found no blur or pixelate, as the strip says. */
+    @Test
+    fun editorStrengthPick() =
+        shoot("editor_strength_pick", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    sheet = EditorSheet.Style,
+                    newLayerStyle = BlurStyle,
+                    styleSheet = EditorFixtures.newLayersSheet(BlurStyle),
+                    pick = StylePick.Strength(Availability.Unavailable(UnavailableReason.NoStrengthThere)),
+                ),
+            )
+        })
+
     private fun eyedropper(
         name: String,
         gesture: TouchInjectionScope.() -> Unit,

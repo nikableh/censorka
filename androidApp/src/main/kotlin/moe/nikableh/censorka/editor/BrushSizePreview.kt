@@ -92,7 +92,7 @@ internal fun brushPreviewShows(
     !busy &&
         when (tool) {
             CanvasTool.Brush, CanvasTool.Select, CanvasTool.Pointer, CanvasTool.View -> true
-            CanvasTool.Eyedropper, CanvasTool.MatchAngle, CanvasTool.None -> false
+            CanvasTool.Eyedropper, CanvasTool.StrengthPicker, CanvasTool.MatchAngle, CanvasTool.None -> false
         }
 
 /**

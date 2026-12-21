@@ -30,6 +30,12 @@ internal fun LayerShape.Stroke.isLeftUnder(
     return sections.any { it.remains.isAnyIn(area, within) }
 }
 
+/** True when something of the shape is left inside the closed outline [shown]. */
+internal fun LayerShape.isLeftInside(shown: List<Point>): Boolean {
+    val within = listOf(listOf(Outline(shown)))
+    return sections.any { it.remains.isAnyIn(Rect.of(shown), within) }
+}
+
 internal sealed interface Extent {
     /** How far inside [point] lies, or outside when negative. Never more than the distance to the edge. */
     fun depth(point: Point): Double

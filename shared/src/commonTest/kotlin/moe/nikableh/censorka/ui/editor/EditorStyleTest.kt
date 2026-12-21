@@ -46,6 +46,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import moe.nikableh.censorka.domain.geometry.bounds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorStyleTest {
@@ -507,6 +508,71 @@ class EditorStyleTest {
             assertEquals(EditorSheet.Style, ready.sheet)
             assertEquals(RedactionStyle.Solid(), ready.newLayerStyle)
             assertEquals(emptyList(), ready.recentColours)
+        }
+
+    // The history's region is a Blur(0.5f)
+    private val onRegion = region.bounds()!!.center
+
+    @Test
+    fun aTapOnABlurGivesTheNextMarkItsKindAndStrength() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f)))
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStrengthPickClicked()
+            advanceUntilIdle()
+            assertEquals(StylePick.Strength(), editor.ready().pick)
+            assertEquals(EditorSheet.Style, editor.ready().sheet)
+            val before = editor.ready()
+
+            editor.viewModel.onStrengthTapped(onRegion, viewScale = 1f)
+            advanceUntilIdle()
+            val ready = editor.ready()
+            assertNull(ready.pick)
+            assertEquals(EditorSheet.Style, ready.sheet)
+            assertEquals(RedactionStyle.Blur(0.5f), ready.newLayerStyle)
+            assertEquals(before.document, ready.document)
+            assertEquals(before.history, ready.history)
+            assertEquals(before.current, ready.current)
+
+            // Pixelate keeps the strength it had
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Pixelate(0.2f), editor.ready().newLayerStyle)
+        }
+
+    @Test
+    fun aTapOnNoBlurSaysSoAndKeepsWaiting() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f)))
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStrengthPickClicked()
+            editor.viewModel.onStrengthTapped(Point(1f, 1f), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(StylePick.Strength(Availability.Unavailable(UnavailableReason.NoStrengthThere)), editor.ready().pick)
+            assertEquals(RedactionStyle.Pixelate(0.2f), editor.ready().newLayerStyle)
+
+            editor.viewModel.onPickCancelled()
+            editor.viewModel.onStrengthTapped(onRegion, viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.ready().pick)
+            assertEquals(EditorSheet.Style, editor.ready().sheet)
+            assertEquals(RedactionStyle.Pixelate(0.2f), editor.ready().newLayerStyle)
+        }
+
+    @Test
+    fun aStrengthIsPickedOnlyWhileABlurOrPixelateShows() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onStyleClicked()
+            advanceUntilIdle()
+            assertEquals(Availability.Available, editor.ready().styleSheet?.strengthPick)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.NoStrengthOnImage), editor.ready().styleSheet?.strengthPick)
+            editor.viewModel.onStrengthPickClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().pick)
         }
 
     @Test

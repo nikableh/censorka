@@ -29,7 +29,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | surfaceContainerLow | #F6F2FB | #1B1B20 | surfaceContainerLow | S.low | Bottom sheets |  |
 | surfaceContainer | #F0EDF5 | #201F25 | surfaceContainer | S.cont | Round editor buttons, settings rows, cards, icon button fill |  |
 | surfaceContainerHigh | #EAE7EF | #2A292F | surfaceContainerHigh | S.high | Toolbar, rows inside sheets, dialogs, panels, strips |  |
-| surfaceContainerHighest | #DFDCE4 | #35343B | surfaceContainerHighest | S.highest | Unselected segments, stepper keys, menus, swatch buttons |  |
+| surfaceContainerHighest | #DFDCE4 | #35343B | surfaceContainerHighest | S.highest | Unselected segments, stepper keys, menus, buttons beside the swatches and the strength slider |  |
 | floatingSurface | rgba(252,248,255,0.96) | rgba(32,31,37,0.94) | ext.floatingSurface | S.chip | Chips and the zoom chip that float over the photo | Own role: near opaque so labels stay legible over any photo |
 | onSurface | #1B1B20 | #E5E1E8 | onSurface | S.on | Main text and icons |  |
 | onSurfaceVariant | #47454F | #C8C5D0 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |

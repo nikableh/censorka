@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.editor
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,11 +51,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.PaletteColour
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -67,6 +70,7 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.CensorkaBottomSheet
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.text
 
 /**
  * `components.sheet`: the editor's bottom sheets, over the image with no scrim. The sheet is its own window, so it
@@ -350,9 +354,9 @@ fun ColourRow(
         recentColours.forEach { rgb ->
             Swatch(rgb, stringResource(R.string.colour_recent, rgb), rgb == selectedRgb, enabled) { onColourSelect(rgb) }
         }
-        RowIconButton(R.drawable.ic_add, stringResource(R.string.colour_custom), enabled, onCustomClick)
+        SheetIconButton(R.drawable.ic_add, stringResource(R.string.colour_custom), onCustomClick, enabled = enabled)
         if (onEyedropperClick != null) {
-            RowIconButton(R.drawable.ic_colorize, stringResource(R.string.colour_pick), enabled, onEyedropperClick)
+            SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.colour_pick), onEyedropperClick, enabled = enabled)
         }
     }
 }
@@ -397,24 +401,36 @@ private fun Swatch(
     }
 }
 
-/** The round 48 dp buttons at the end of the colour row. */
+/**
+ * The round 48 dp buttons at the end of the colour row and of the strength slider. An unavailable one shows its reason
+ * on a tap.
+ */
 @Composable
-private fun RowIconButton(
-    icon: Int,
+fun SheetIconButton(
+    @DrawableRes icon: Int,
     label: String,
-    enabled: Boolean,
     onClick: () -> Unit,
+    availability: Availability = Availability.Available,
+    enabled: Boolean = true,
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(Sizes.controlLarge).semantics { contentDescription = label },
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else CensorkaTheme.colors.onSurfaceDisabled,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+    val reason = (availability as? Availability.Unavailable)?.reason?.text()
+    ReasonTooltip(reason) { showReason ->
+        Surface(
+            onClick = if (reason == null) onClick else showReason,
+            enabled = enabled,
+            modifier =
+                Modifier.size(Sizes.controlLarge).semantics {
+                    contentDescription = label
+                    if (reason != null) stateDescription = reason
+                },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor =
+                if (enabled && reason == null) MaterialTheme.colorScheme.onSurface else CensorkaTheme.colors.onSurfaceDisabled,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+            }
         }
     }
 }

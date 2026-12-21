@@ -182,6 +182,7 @@
     <string name="style_name_pixelate">Pikselizacija</string>
     <string name="style_name_smart_fill">Pametno popunjavanje</string>
     <string name="style_strength">Jačina</string>
+    <string name="strength_pick">Uzmi jačinu sa slike</string>
     <string name="style_hint">Zamućenje i pikselizacija preko teksta ponekad mogu da se ponište. Za tekst koristite punu boju ili pametno popunjavanje.</string>
     <string name="style_hint_dismiss">Važi</string>
     <string name="style_colour">Boja</string>
@@ -207,6 +208,8 @@
     <string name="action_done">Gotovo</string>
     <string name="eyedropper_title">Izaberite boju</string>
     <string name="eyedropper_hint">Prevucite da naciljate, pustite da izaberete</string>
+    <string name="strength_pick_title">Izaberite jačinu</string>
+    <string name="strength_pick_hint">Dodirnite zamućenje ili pikselizaciju</string>
     <plurals name="editor_angle_description">
         <item quantity="one">Ugao %d stepen</item>
         <item quantity="few">Ugao %d stepena</item>
@@ -251,6 +254,8 @@
     <string name="reason_no_layer_below">Ispod nema sloja</string>
     <string name="reason_layer_below_hidden">Sloj ispod je sakriven</string>
     <string name="reason_layer_below_locked">Sloj ispod je zaključan</string>
+    <string name="reason_no_strength_there">Ovde nema zamućenja ni pikselizacije</string>
+    <string name="reason_no_strength_on_image">Na slici nema zamućenja ni pikselizacije</string>
     <string name="layer_empty">Prazan</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d potez</item>

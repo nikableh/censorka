@@ -34,22 +34,42 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.text
 
-/** Frame 34's strip in place of the toolbar while the eyedropper aims. [docked] is without its card, for the panel. */
+/**
+ * Frame 34's strip in place of the toolbar while the image waits for a pick. For a strength the line under the title
+ * says why the last tap took none. [docked] is without its card, for the panel.
+ */
 @Composable
-fun EyedropperStrip(
+fun PickStrip(
+    pick: StylePick,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     docked: Boolean = false,
 ) {
     StripCard(docked, modifier) {
-        StripLine(
-            icon = R.drawable.ic_colorize,
-            title = stringResource(R.string.eyedropper_title),
-            text = stringResource(R.string.eyedropper_hint),
-            onCancel = onCancel,
-        )
+        when (pick) {
+            StylePick.Colour -> {
+                StripLine(
+                    icon = R.drawable.ic_colorize,
+                    title = stringResource(R.string.eyedropper_title),
+                    text = stringResource(R.string.eyedropper_hint),
+                    onCancel = onCancel,
+                )
+            }
+
+            is StylePick.Strength -> {
+                val reason = (pick.lastTap as? Availability.Unavailable)?.reason
+                StripLine(
+                    icon = R.drawable.ic_colorize,
+                    title = stringResource(R.string.strength_pick_title),
+                    text = reason?.text() ?: stringResource(R.string.strength_pick_hint),
+                    onCancel = onCancel,
+                    failed = reason != null,
+                )
+            }
+        }
     }
 }
 

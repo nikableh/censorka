@@ -206,7 +206,7 @@ fun EditorRoute(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = ready != null && !ready.closed,
         onBackCompleted = {
-            // Back while the eyedropper aims, match angle waits or crop is open leaves that mode, as its Cancel does. A
+            // Back while the image waits for a pick, match angle waits or crop is open leaves that mode, as its Cancel does. A
             // bottom sheet takes back itself, and a side panel goes back to the layers here
             val current = viewModel.uiState.value as? EditorUiState.Ready
             when {
@@ -325,9 +325,11 @@ internal fun editorActions(
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,
+                onStrengthPickClick = viewModel::onStrengthPickClicked,
                 onHintDismiss = viewModel::onStyleHintDismissed,
             ),
         onColourPick = viewModel::onColourPicked,
+        onStrengthTap = viewModel::onStrengthTapped,
         onPickCancel = viewModel::onPickCancelled,
         onDialogTextChange = viewModel::onDialogTextChanged,
         onDialogConfirm = viewModel::onDialogConfirmed,

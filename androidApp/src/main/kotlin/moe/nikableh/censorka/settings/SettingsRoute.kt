@@ -38,6 +38,7 @@ fun SettingsRoute(
                         onBrushCapsSelect = viewModel::onBrushCapsSelected,
                         onCustomColourClick = viewModel::onCustomColourClicked,
                         onEyedropperClick = null,
+                        onStrengthPickClick = null,
                         onHintDismiss = viewModel::onStyleHintDismissed,
                     ),
                 onCustomColourTextChange = viewModel::onCustomColourTextChanged,

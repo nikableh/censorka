@@ -88,4 +88,10 @@ enum class UnavailableReason {
 
     /** Merge down into a locked layer. */
     LayerBelowLocked,
+
+    /** A tap that picks a strength landed on no blur or pixelate. */
+    NoStrengthThere,
+
+    /** Picking a strength while no blur or pixelate shows on the image. */
+    NoStrengthOnImage,
 }

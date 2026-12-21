@@ -135,6 +135,8 @@ data class EditorActions(
     val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
+    /** A tap while a strength is picked, in source pixels, with dp per source pixel. */
+    val onStrengthTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
     val onPickCancel: () -> Unit = {},
     val onDialogTextChange: (String) -> Unit = {},
     val onDialogConfirm: () -> Unit = {},
@@ -616,6 +618,8 @@ private fun ReadyCanvas(
         when {
             state.pick == StylePick.Colour -> CanvasTool.Eyedropper
 
+            state.pick is StylePick.Strength -> CanvasTool.StrengthPicker
+
             matching -> CanvasTool.MatchAngle
 
             state.crop != null -> CanvasTool.None
@@ -728,6 +732,7 @@ private fun ReadyCanvas(
         rulerState = rulerState,
         ruler = rulerFrame,
         onMatchFinish = actions.ruler.onMatchAngleFinish,
+        onStrengthTap = actions.onStrengthTap,
         edits = edits,
         editState = editState,
         modifier = Modifier.fillMaxSize(),
@@ -948,7 +953,7 @@ private fun ReadySheets(
     wide: Boolean,
     onStyleSheetHeightChange: (Int) -> Unit,
 ) {
-    // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
+    // A pick from the image hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
     if (wide || state.pick == null) {
         when (state.sheet ?: EditorSheet.Layers.takeIf { wide }) {
@@ -1141,7 +1146,7 @@ private fun EditorActions.toolbar(): ToolbarActions =
         onStyleClick = onStyleClick,
     )
 
-/** The docked panel of a phone, with what the picked tool, match angle or the eyedropper shows. */
+/** The docked panel of a phone, with what the picked tool, match angle or a pick for the style sheet shows. */
 @Composable
 private fun EditorPanel(
     state: EditorUiState.Ready,
@@ -1152,8 +1157,8 @@ private fun EditorPanel(
     onSizeHold: (Boolean) -> Unit,
 ) {
     DockedPanel {
-        if (state.pick == StylePick.Colour) {
-            EyedropperStrip(onCancel = actions.onPickCancel, docked = true)
+        state.pick?.let { pick ->
+            PickStrip(pick, actions.onPickCancel, docked = true)
             return@DockedPanel
         }
         val ruler = state.ruler
@@ -1253,8 +1258,8 @@ private fun FloatingOptions(
             .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = SideToolbarSpace - Layout.screenMargin)
     val strip = Modifier.padding(horizontal = Layout.screenMargin).widthIn(max = Layout.editorContentWidth)
-    if (state.pick == StylePick.Colour) {
-        Box(bottom, contentAlignment = Alignment.Center) { EyedropperStrip(onCancel = actions.onPickCancel, modifier = strip) }
+    state.pick?.let { pick ->
+        Box(bottom, contentAlignment = Alignment.Center) { PickStrip(pick, actions.onPickCancel, strip) }
         return
     }
     Column(

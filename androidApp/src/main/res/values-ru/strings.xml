@@ -187,6 +187,7 @@
     <string name="style_name_pixelate">Пикселизация</string>
     <string name="style_name_smart_fill">Умная заливка</string>
     <string name="style_strength">Сила</string>
+    <string name="strength_pick">Взять силу с изображения</string>
     <string name="style_hint">Размытие и пикселизацию поверх текста иногда можно обратить. Для текста используйте заливку или умную заливку.</string>
     <string name="style_hint_dismiss">Понятно</string>
     <string name="style_colour">Цвет</string>
@@ -212,6 +213,8 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Выберите цвет</string>
     <string name="eyedropper_hint">Ведите, чтобы прицелиться, отпустите, чтобы выбрать</string>
+    <string name="strength_pick_title">Выберите силу</string>
+    <string name="strength_pick_hint">Коснитесь размытия или пикселизации</string>
     <plurals name="editor_angle_description">
         <item quantity="one">Угол %d градус</item>
         <item quantity="few">Угол %d градуса</item>
@@ -257,6 +260,8 @@
     <string name="reason_no_layer_below">Ниже нет слоя</string>
     <string name="reason_layer_below_hidden">Слой ниже скрыт</string>
     <string name="reason_layer_below_locked">Слой ниже закреплён</string>
+    <string name="reason_no_strength_there">Здесь нет размытия или пикселизации</string>
+    <string name="reason_no_strength_on_image">На изображении нет размытия или пикселизации</string>
     <string name="layer_empty">Пустой</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>

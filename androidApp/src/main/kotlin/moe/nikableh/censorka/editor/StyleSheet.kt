@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -60,6 +61,8 @@ data class StyleSheetActions(
     val onCustomColourClick: () -> Unit = {},
     /** Null leaves the eyedropper out. */
     val onEyedropperClick: (() -> Unit)? = {},
+    /** Null leaves out the button that takes a strength from the image. */
+    val onStrengthPickClick: (() -> Unit)? = {},
     val onHintDismiss: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
@@ -126,11 +129,11 @@ private fun ColumnScope.StyleControls(
         }
 
         is RedactionStyle.Blur -> {
-            StrengthControl(style.strength, actions.onStrengthChange)
+            StrengthControl(style.strength, state.strengthPick, actions)
         }
 
         is RedactionStyle.Pixelate -> {
-            StrengthControl(style.strength, actions.onStrengthChange)
+            StrengthControl(style.strength, state.strengthPick, actions)
         }
 
         RedactionStyle.SmartFill -> {
@@ -181,7 +184,8 @@ private fun ColumnScope.BrushSizeRow(
 @Composable
 private fun ColumnScope.StrengthControl(
     strength: Float,
-    onStrengthChange: (Float) -> Unit,
+    pick: Availability,
+    actions: StyleSheetActions,
 ) {
     val label = stringResource(R.string.style_strength)
     ValueLabel(
@@ -189,12 +193,16 @@ private fun ColumnScope.StrengthControl(
         stringResource(R.string.style_strength_value, (strength * 100).roundToInt()),
         Modifier.padding(top = Spacing.s20),
     )
-    SheetSlider(
-        value = strength,
-        onValueChange = onStrengthChange,
-        label = label,
+    Row(
         modifier = Modifier.padding(top = Spacing.s8),
-    )
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SheetSlider(value = strength, onValueChange = actions.onStrengthChange, label = label, modifier = Modifier.weight(1f))
+        actions.onStrengthPickClick?.let { onClick ->
+            SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.strength_pick), onClick, pick)
+        }
+    }
 }
 
 @Composable

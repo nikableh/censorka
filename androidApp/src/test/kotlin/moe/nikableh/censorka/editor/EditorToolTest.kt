@@ -6,11 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.IntOffset
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
@@ -50,6 +52,7 @@ class EditorToolTest {
     private fun show(
         state: () -> EditorUiState,
         pixels: EditorPixels = EditorPixels.None,
+        onStrengthTap: (Point, Float) -> Unit = { _, _ -> },
         onColourPick: (Int) -> Unit = {},
     ) {
         compose.setContent {
@@ -63,6 +66,7 @@ class EditorToolTest {
                         EditorActions(
                             onStrokeDrawn = { points, scale -> strokes += points to scale },
                             onColourPick = onColourPick,
+                            onStrengthTap = onStrengthTap,
                         ),
                     toolState = toolState,
                     pixels = pixels,
@@ -279,6 +283,24 @@ class EditorToolTest {
         assertEquals(listOf(PICKED and 0xFFFFFF), picked)
         val title = ApplicationProvider.getApplicationContext<Context>().getString(R.string.style_title)
         compose.onNodeWithText(title).assertExists()
+    }
+
+    @Test
+    fun aStrengthIsPickedByATapAndADragPans() {
+        val state = pickingState().copy(pick = StylePick.Strength())
+        val taps = mutableListOf<Point>()
+        show({ state }, onStrengthTap = { point, _ -> taps += point })
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(200f, 0f)) }
+        compose.waitForIdle()
+        assertTrue(taps.isEmpty())
+        assertTrue(strokes.isEmpty())
+        compose.onRoot().performTouchInput { click(center) }
+        compose.waitForIdle()
+        assertEquals(1, taps.size)
+        // The sheet is away and the strip says what to do
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        compose.onNodeWithText(context.getString(R.string.style_title)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.strength_pick_hint)).assertExists()
     }
 
     private fun pickingState(): EditorUiState.Ready =

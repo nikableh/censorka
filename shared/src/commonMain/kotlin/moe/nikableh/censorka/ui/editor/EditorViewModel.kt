@@ -64,6 +64,7 @@ import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
+import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.isValidRegion
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
@@ -88,6 +89,7 @@ import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import kotlin.math.roundToInt
+import moe.nikableh.censorka.domain.geometry.strengthAt
 
 /**
  * The editor. Every committed change goes through [History] and is handed to the [Autosaver]. Gestures in progress
@@ -347,6 +349,30 @@ class EditorViewModel(
         if (controls.value.pick != StylePick.Colour) return
         controls.update { it.copy(pick = null) }
         applyNewColour(rgb)
+    }
+
+    /** The pick button by the strength slider. The sheet stays open underneath, as for the eyedropper. */
+    fun onStrengthPickClicked() {
+        if (editableStyle() == null || openDraft()?.history?.document?.let(::hasStrengthToPick) != true) return
+        controls.update { it.copy(pick = StylePick.Strength()) }
+    }
+
+    /**
+     * A tap at [point] in source image pixels while a strength is picked, with [viewScale] dp per image pixel. The next
+     * stroke or shape gets the blur or pixelate that [strengthAt] finds there. With none there the tap changes nothing,
+     * and the pick waits for another.
+     */
+    fun onStrengthTapped(
+        point: Point,
+        viewScale: Float,
+    ) {
+        if (controls.value.pick !is StylePick.Strength) return
+        val document = tappableDocument(point) ?: return
+        val picked = strengthAt(document, point, hitSlop(viewScale))
+        controls.update {
+            it.copy(pick = if (picked == null) StylePick.Strength(unavailable(UnavailableReason.NoStrengthThere)) else null)
+        }
+        if (picked != null) editStyle { _, _ -> picked }
     }
 
     fun onPickCancelled() {
@@ -1226,7 +1252,16 @@ class EditorViewModel(
             pick = controls.pick.takeIf { sheet != null },
             styleSheet =
                 if (sheet == EditorSheet.Style) {
-                    StyleSheetState(newLayerStyle, brush)
+                    StyleSheetState(
+                        style = newLayerStyle,
+                        brush = brush,
+                        strengthPick =
+                            if (hasStrengthToPick(document)) {
+                                Availability.Available
+                            } else {
+                                unavailable(UnavailableReason.NoStrengthOnImage)
+                            },
+                    )
                 } else {
                     null
                 },
