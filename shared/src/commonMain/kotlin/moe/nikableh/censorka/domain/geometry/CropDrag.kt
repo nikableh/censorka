@@ -4,8 +4,11 @@ import moe.nikableh.censorka.domain.document.AspectPreset
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.round
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Which part of the crop frame a finger holds, by the sides it moves. */
@@ -38,6 +41,10 @@ enum class CropGrab(
  * the finger, and a side takes the other dimension with it, evenly about the frame's middle line. A held side may cross
  * the opposite one, and the frame then lies on the other side of it. A move keeps the size and slides along the edge.
  *
+ * [start] is on whole pixels and so is the result: a held side goes to the nearest one that keeps the frame inside, and
+ * the other sides stay on theirs. A side of a ratio keeps the frame's middle to within half a pixel, and a drag there
+ * and back returns to the same one.
+ *
  * Null when no frame of at least [MIN_CROP_SIZE] fits.
  */
 internal fun dragCrop(
@@ -58,7 +65,7 @@ internal fun dragCrop(
 }
 
 /** The points with [nx] * x + [ny] * y at most [limit]. */
-private class Edge(
+internal class Edge(
     val nx: Double,
     val ny: Double,
     val limit: Double,
@@ -83,8 +90,12 @@ private class Frame(
     val corners get() = listOf(Spot(left, top), Spot(right, top), Spot(right, bottom), Spot(left, bottom))
 }
 
+/** Whether [frame] lies inside all of these. */
+internal fun List<Edge>.hold(frame: Rect): Boolean =
+    frame.toFrame().corners.all { corner -> all { it.room(corner.x, corner.y) >= -EDGE_SLACK } }
+
 /** The sides of the image of [size] before and after it is turned by [degrees] about its centre. */
-private fun imageEdges(
+internal fun imageEdges(
     size: ImageSize,
     degrees: Float,
 ): List<Edge> {
@@ -105,9 +116,18 @@ private fun moved(
 ): Rect? {
     val corners = start.toFrame().corners
     val limits = edges.map { edge -> Edge(edge.nx, edge.ny, corners.minOf { edge.room(it.x, it.y) }) }
-    return nearest(Spot(delta.x.toDouble(), delta.y.toDouble()), limits)
+    val wanted = Spot(delta.x.toDouble(), delta.y.toDouble())
+    val spot = nearest(wanted, limits) ?: return null
+    return wholeNear(spot.x)
+        .flatMap { x -> wholeNear(spot.y).map { y -> Spot(x, y) } }
+        .filter { step -> limits.all { it.room(step.x, step.y) >= -EDGE_SLACK } }
+        .minByOrNull { square(it.x - wanted.x) + square(it.y - wanted.y) }
         ?.let { start.translate(Point(it.x.toFloat(), it.y.toFloat())) }
+        ?: start
 }
+
+/** The whole numbers round [value], two each way, since a slanted edge can cut off the nearest. */
+private fun wholeNear(value: Double): List<Double> = floor(value).let { (-1..2).map { step -> it + step } }
 
 private fun sideDragged(
     start: Rect,
@@ -138,7 +158,22 @@ private fun sideDragged(
     val half = (growth ?: 0.0) / 2.0
     return directions(wanted, side).firstNotNullOfOrNull { way ->
         val rate = frame(min(way, 0.0), -half, max(way, 0.0), half)
-        grown(base, rate, wanted * way, least = MIN_CROP_SIZE * max(1.0, 1.0 / (growth ?: 1.0)), edges)
+        val rough =
+            grown(base, rate, wanted * way, least = MIN_CROP_SIZE * max(1.0, 1.0 / (growth ?: 1.0)), edges)
+                ?: return@firstNotNullOfOrNull null
+        if (ratio == null) {
+            val held = anchor + way * if (horizontal) rough.width else rough.height
+            wholeSides(held, anchor)
+                .map { frame(min(anchor, it), across0.toDouble(), max(anchor, it), across1.toDouble()).toRect() }
+                .firstOrNull(edges::hold)
+        } else {
+            wholeOfRatio(rough, ratio, edges) { width, height ->
+                val (along, across) = if (horizontal) width to height else height to width
+                val start = startAbout(middle, across).toDouble()
+                val end = anchor + way * along
+                frame(min(anchor, end), start, max(anchor, end), start + across).toRect()
+            }
+        }
     }
 }
 
@@ -169,7 +204,13 @@ private fun cornerDragged(
             val beyondAnchor = listOf(Edge(-x, 0.0, -x * anchor.x - MIN_CROP_SIZE), Edge(0.0, -y, -y * anchor.y - MIN_CROP_SIZE))
             nearest(finger, limits + beyondAnchor)
         }.minByOrNull { square(it.x - finger.x) + square(it.y - finger.y) }
-        ?.let { frameBetween(anchor, it) }
+        ?.let { spot ->
+            wholeSides(spot.x, anchor.x)
+                .flatMap { x -> wholeSides(spot.y, anchor.y).map { y -> Spot(x, y) } }
+                .filter { edges.hold(frameBetween(anchor, it)) }
+                .minByOrNull { square(it.x - spot.x) + square(it.y - spot.y) }
+                ?.let { frameBetween(anchor, it) }
+        }
 }
 
 private fun ratioCornerDragged(
@@ -184,7 +225,8 @@ private fun ratioCornerDragged(
     val finger = finger(start, grab, delta)
     val held = Spot(finger.x.coerceIn(0.0, size.width.toDouble()), finger.y.coerceIn(0.0, size.height.toDouble()))
     // 4:3 and 16:9 lie the way the finger draws the frame
-    val ratio = (aspect.ratio(size, frameBetween(anchor, held)) ?: return null).toDouble()
+    val shape = aspect.ratio(size, frameBetween(anchor, held)) ?: return null
+    val ratio = shape.toDouble()
     val wantedX = held.x - anchor.x
     val wantedY = held.y - anchor.y
     return directions(wantedX, sideX(grab)).firstNotNullOfOrNull { x ->
@@ -192,7 +234,36 @@ private fun ratioCornerDragged(
             val rate = Frame(min(x, 0.0), min(y, 0.0) / ratio, max(x, 0.0), max(y, 0.0) / ratio)
             val base = Frame(anchor.x, anchor.y, anchor.x, anchor.y)
             grown(base, rate, min(wantedX * x, wantedY * y * ratio), least = MIN_CROP_SIZE * max(1.0, ratio), edges)
+                ?.let { rough ->
+                    wholeOfRatio(rough, shape, edges) { width, height ->
+                        frameBetween(anchor, Spot(anchor.x + x * width, anchor.y + y * height))
+                    }
+                }
         }
+    }
+}
+
+/** The whole pixels a side at [value] may go to: the nearest, then the next one towards the opposite side at [anchor]. */
+private fun wholeSides(
+    value: Double,
+    anchor: Double,
+): List<Double> {
+    val inward = if (value > anchor) floor(value + EDGE_SLACK) else -floor(-value + EDGE_SLACK)
+    // Adding 0 keeps a side off -0, which is not equal to 0 in a data class
+    return listOf(round(value) + 0.0, inward + 0.0).filter { abs(it - anchor) >= MIN_CROP_SIZE }.distinct()
+}
+
+/** The whole pixel frame of [ratio] nearest in size to [rough] or under it that [edges] hold, where [place] puts it. */
+private fun wholeOfRatio(
+    rough: Rect,
+    ratio: Float,
+    edges: List<Edge>,
+    place: (width: Int, height: Int) -> Rect,
+): Rect? {
+    val longer = max(rough.width, rough.height).roundToInt().coerceAtLeast(1)
+    return (longer downTo 1).firstNotNullOfOrNull { side ->
+        val (width, height) = wholeSize(side, ratio)
+        place(width, height).takeIf(edges::hold)
     }
 }
 
@@ -281,6 +352,8 @@ private fun frameBetween(
     a: Spot,
     b: Spot,
 ): Rect = Rect(min(a.x, b.x).toFloat(), min(a.y, b.y).toFloat(), max(a.x, b.x).toFloat(), max(a.y, b.y).toFloat())
+
+private fun Frame.toRect() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
 private fun Rect.toFrame() = Frame(left.toDouble(), top.toDouble(), right.toDouble(), bottom.toDouble())
 
