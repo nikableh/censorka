@@ -89,13 +89,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -382,23 +380,20 @@ fun ComparePill(modifier: Modifier = Modifier) {
 
 /** What the brush options row calls. */
 data class BrushOptionsActions(
-    val onLayersClick: () -> Unit = {},
     val onNewLayerClick: () -> Unit = {},
     val onSnapToLayersClick: () -> Unit = {},
     val onLoupeClick: () -> Unit = {},
 )
 
 /**
- * The options row above the toolbar for the brush: the current layer, which opens the layers sheet, New layer and the
- * Loupe toggle. When the current layer takes no brush strokes, a note says why in its place and New layer stands out,
- * since it is the way on. [snapToLayers] is null while the ruler is off, since snapping acts only on ruler strokes. The
- * brush size lives in the Redaction style sheet, which the style button opens.
+ * The options row above the toolbar for the brush, with the Loupe toggle. When the current layer takes no brush strokes,
+ * a note says why and New layer stands beside it, since it is the way on. [snapToLayers] is null while the ruler is off,
+ * since snapping acts only on ruler strokes. The brush size lives in the Redaction style sheet, which the style button
+ * opens.
  */
 @Composable
 fun BrushOptionsRow(
-    currentLayer: LayerRef,
     draw: Availability,
-    newLayer: Availability,
     loupe: Boolean,
     actions: BrushOptionsActions,
     modifier: Modifier = Modifier,
@@ -414,18 +409,8 @@ fun BrushOptionsRow(
         val refusal = (draw as? Availability.Unavailable)?.reason?.text()
         if (refusal != null) {
             RefusalNote(refusal)
-        } else {
-            OptionChip(onClick = actions.onLayersClick) {
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-                Text(
-                    text = currentLayer.displayName(),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            NewLayerChip(actions.onNewLayerClick)
         }
-        NewLayerChip(newLayer, actions.onNewLayerClick, standOut = refusal != null)
         ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick)
     }
 }
@@ -446,24 +431,12 @@ private fun RefusalNote(text: String) {
     }
 }
 
-/** Makes a new empty layer above the current one. While the current layer is empty already, it is greyed and says why. */
+/** Makes a new empty layer above the current one, in the chip's selected look so it reads as the way on. */
 @Composable
-private fun NewLayerChip(
-    availability: Availability,
-    onClick: () -> Unit,
-    standOut: Boolean,
-) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    ReasonTooltip(reason) { showReason ->
-        OptionChip(
-            onClick = if (reason == null) onClick else showReason,
-            on = standOut && reason == null,
-            disabled = reason != null,
-            modifier = Modifier.semantics { if (reason != null) stateDescription = reason },
-        ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-            Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
-        }
+private fun NewLayerChip(onClick: () -> Unit) {
+    OptionChip(onClick = onClick, on = true) {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = stringResource(R.string.editor_new_layer), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -666,7 +639,6 @@ private fun OptionChip(
     modifier: Modifier = Modifier,
     on: Boolean = false,
     square: Boolean = false,
-    disabled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val borderColor =
@@ -683,11 +655,7 @@ private fun OptionChip(
     val shape = CensorkaTheme.extras.chip
     val color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface
     val contentColor =
-        when {
-            disabled -> CensorkaTheme.colors.onSurfaceDisabled
-            on -> MaterialTheme.colorScheme.onSecondaryContainer
-            else -> MaterialTheme.colorScheme.onSurface
-        }
+        if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     val border = BorderStroke(Strokes.hairline, borderColor)
     val row: @Composable () -> Unit = {
         Row(

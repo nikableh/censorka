@@ -1142,7 +1142,6 @@ class EditorViewModel(
             brush = brush,
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
-            currentLayer = (current as? CurrentLayer.Existing)?.let { document.layer(it.id)?.ref } ?: pendingRef(document),
             draw = (document.paintTarget(current) as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available,
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
             selection = controls.selection(document, current),
