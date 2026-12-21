@@ -206,6 +206,11 @@
     <string name="action_done">Gotovo</string>
     <string name="eyedropper_title">Izaberite boju</string>
     <string name="eyedropper_hint">Prevucite da naciljate, pustite da izaberete</string>
+    <plurals name="editor_angle_description">
+        <item quantity="one">Ugao %d stepen</item>
+        <item quantity="few">Ugao %d stepena</item>
+        <item quantity="other">Ugao %d stepeni</item>
+    </plurals>
     <string name="ruler_move">Pomeri lenjir</string>
     <string name="ruler_rotate">Rotiraj lenjir</string>
     <string name="ruler_actions">Radnje lenjira</string>
