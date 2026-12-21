@@ -24,6 +24,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** Erases through the mask rasterizer the app uses. The shared tests draw masks from the hit test instead. */
@@ -93,6 +96,37 @@ class EraseMaskTest {
             // The layer below keeps its redaction where this one is gone
             assertEquals("$style", OPAQUE or 0xAA3311, export[130 * size.width + 114])
         }
+    }
+
+    /** The soft edges of both run through the same pixels, where multiplying the two would leave a quarter. */
+    @Test
+    fun anEraseExactlyAlongAStrokeLeavesNoOutline() {
+        for (caps in EndCaps.entries) {
+            for (scale in listOf(1f, 0.37f, 2.6f)) {
+                for (degrees in 0..85 step 5) {
+                    val from = Point(60.3f, 30.6f)
+                    val along = Point(cos(degrees * PI / 180).toFloat(), sin(degrees * PI / 180).toFloat()) * 100f
+                    val erase = path(from, from + along, width = 33f, caps = caps)
+                    val stroke = erase.copy(style = RedactionStyle.Solid())
+                    assertEquals("$caps at $degrees, $scale", 0, coverage(scale, stroke, erase).max())
+
+                    // A finger's many points make a slightly different edge, so a trace of it may stay
+                    val finger = stroke.copy(points = (0..40).map { from + along * (it / 40f) })
+                    val edge = coverage(scale, finger).withIndex().filter { it.value in 1..254 }.map { it.index }
+                    val left = coverage(scale, finger, erase).let { all -> edge.map { all[it] }.average() }
+                    assertTrue("$caps at $degrees, $scale leaves $left", left < 12)
+                }
+            }
+        }
+    }
+
+    private fun coverage(
+        scale: Float,
+        vararg paths: StrokePath,
+    ): List<Int> {
+        val shape = LayerShape.Stroke(paths.toList())
+        val mask = AndroidMaskRasterizer().rasterize(shape, scale, (size.width * scale).toInt(), (size.height * scale).toInt())!!
+        return mask.coverage.map { it.toInt() and 0xFF }
     }
 
     private fun Mask.reach(
