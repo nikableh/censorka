@@ -167,10 +167,10 @@ object ComponentSizes {
     val eyedropperCell = 8.dp
     val loupeShadowY = 10.dp
     val loupeShadowBlur = 24.dp
-    val rulerMinorTick = 7.dp
-    val rulerMajorTick = 13.dp
+    val rulerMinorTick = 6.dp
+    val rulerMajorTick = 10.dp
     val rulerMinorSpacing = 10.dp
-    val rulerControl = 36.dp
+    val rulerControl = 32.dp
     val rulerMajorSpacing = 50.dp
     val straightenWidth = 300.dp
     val straightenHeight = 36.dp

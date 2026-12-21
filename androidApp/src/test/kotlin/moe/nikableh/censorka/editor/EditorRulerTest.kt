@@ -6,20 +6,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.LightRoles
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
@@ -302,32 +307,38 @@ class EditorRulerTest {
         assertTrue(strokes.isEmpty())
     }
 
-    /** The middle of the band. The grip and the handle sit 6 dp from it, towards the edge without ticks. */
-    private fun rulerCentre(): Offset {
-        val grip = controlCentre(R.string.ruler_move)
-        val along = (controlCentre(R.string.ruler_rotate) - grip).let { it / it.getDistance() }
-        return grip - Offset(-along.y, along.x) * (6f * resources.displayMetrics.density)
-    }
+    private fun rulerCentre(): Offset = controlCentre(R.string.ruler_move)
 
     @Test
-    fun theControlsStayClearOfTheTicks() {
+    fun theControlsSitInTheMiddleOfTheBandClearOfTheTicks() {
         show(ready(RulerState(isOn = true)))
         val density = resources.displayMetrics.density
+        val band = bandOnScreen()
+        assertEquals(56f, (band.endInclusive - band.start) / density, 0.5f)
         listOf(R.string.ruler_move, R.string.ruler_rotate).forEach { id ->
             val circle = compose.onNodeWithContentDescription(resources.getString(id)).fetchSemanticsNode().boundsInRoot
-            assertEquals(36f, circle.height / density, 0.5f)
-            // The long ticks end 13 dp and the band 56 dp from the top edge, which is 28 dp over the middle
-            val top = rulerCentre().y - 28 * density
-            assertEquals(16f, (circle.top - top) / density, 0.5f)
-            assertEquals(52f, (circle.bottom - top) / density, 0.5f)
+            assertEquals(32f, circle.height / density, 0.5f)
+            // The long ticks end 10 dp from the band's top edge
+            assertEquals(12f, (circle.top - band.start) / density, 0.5f)
+            assertEquals(12f, (band.endInclusive - circle.bottom) / density, 0.5f)
         }
+    }
+
+    /** The top and bottom of a level ruler, read off the screen between two ticks left of its controls. */
+    private fun bandOnScreen(): ClosedFloatingPointRange<Float> {
+        val shown = compose.onRoot().captureToImage().asAndroidBitmap()
+        val grip = controlCentre(R.string.ruler_move)
+        val x = (grip.x - 105 * resources.displayMetrics.density).toInt()
+
+        fun edge(step: Int) = generateSequence(grip.y.toInt()) { it + step }.first { shown[x, it] == LightRoles.canvas.toArgb() }
+        return (edge(-1) + 1f)..edge(1).toFloat()
     }
 
     @Test
     fun theHandleTakesATouch24DpFromItsMiddle() {
         show(ready(RulerState(isOn = true)))
         val pivot = rulerCentre()
-        // Past the band's own edge by 1 dp
+        // On the band, 7 dp outside the handle's circle
         val from = controlCentre(R.string.ruler_rotate) + Offset(0f, 23f * resources.displayMetrics.density)
         compose.onRoot().performTouchInput { down(0, from) }
         for (step in 1..8) {

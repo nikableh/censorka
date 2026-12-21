@@ -1093,16 +1093,16 @@
     },
     "ruler": {
       "height": "{size.row}",
-      "control": 36,
-      "minorTick": 7,
-      "majorTick": 13,
+      "control": 32,
+      "minorTick": 6,
+      "majorTick": 10,
       "minorSpacing": 10,
       "majorSpacing": 50,
       "tickWidth": "{stroke.hairline} minor, {stroke.regular} major",
       "container": "{overlay.mask}",
       "ticks": "{overlay.paperStrong}",
       "edges": "{stroke.overlayKeyline} {overlay.paperStrong} along both long sides",
-      "grip": "{components.ruler.control} circle of {overlay.paperFaint} in the middle of its length and {spacing.4} above the edge without ticks, 3 below the long ones, with an {icon.large} {overlay.paper} grip icon",
+      "grip": "{components.ruler.control} circle of {overlay.paperFaint} in the middle of the band, 2 below the long ticks, with an {icon.large} {overlay.paper} grip icon",
       "rotateHandle": "{components.ruler.control} circle of {overlay.paper} level with the grip, with an {icon.medium} {overlay.ink} rotate icon, {oneOffSizes.rulerHandleAlong} from the grip"
     },
     "straightenRuler": {
