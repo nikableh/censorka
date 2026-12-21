@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -348,10 +347,10 @@ private data class WideChrome(
 
 /**
  * Frames 2 to 11, 16 to 20, 31 to 39 and 45. One finger draws with the brush, draws an area with Select, moves a
- * selected layer, aims the eyedropper or measures match angle, or with no tool pans. Two move the view or turn the
+ * selected layer, aims the eyedropper or measures match angle, or with the Hand pans. Two move the view or turn the
  * ruler. Only the pointer selects a layer, by a tap. [comparing] is the Original button or Space held, which shows the
- * original only while no tool, sheet or dialog is open. Crop replaces the canvas and chrome with frame 12 until Apply
- * or Cancel.
+ * original only while the Hand is picked and no sheet or dialog is open. Crop replaces the canvas and chrome with frame
+ * 12 until Apply or Cancel.
  *
  * A wide [layout] has no frame. The toolbar stands at the left, and the sheets' content fills a panel at the right that
  * shows the layers whenever no other sheet is open.
@@ -413,7 +412,7 @@ fun EditorScreen(
                 // Derived, so a hold that never saw its release cannot leave the original on screen once a tool, sheet
                 // or dialog takes over. A wide window keeps its sheet in the side panel beside a usable canvas
                 val comparing =
-                    comparing && state.tool == EditorTool.None && (wide || state.sheet == null) && state.dialog == null
+                    comparing && state.tool == EditorTool.Hand && (wide || state.sheet == null) && state.dialog == null
                 Row {
                     // A zoomed image and the loupe stop at the panel
                     Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.clipToBounds() else Modifier)) {
@@ -626,6 +625,7 @@ private fun ReadyCanvas(
 
             state.tool == EditorTool.Pointer -> CanvasTool.Pointer
 
+            // The Hand
             else -> CanvasTool.View
         }
     LaunchedEffect(state.tool, state.selection.shape) {
@@ -1107,7 +1107,6 @@ private fun ReadyChrome(
                     Modifier
                         .align(Alignment.CenterStart)
                         .windowInsetsPadding(bars.only(WindowInsetsSides.Vertical))
-                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = Layout.screenMargin, vertical = Spacing.s8),
             ) { toolbar() }
         }
@@ -1176,7 +1175,7 @@ private fun ReadyChrome(
                     }
 
                     // The row stays while compare is held, since the finger holding it is on its button
-                    state.tool == EditorTool.None -> {
+                    state.tool == EditorTool.Hand -> {
                         OptionsRow(end = rulerButton) { OriginalButton(comparing, actions.onCompareChange) }
                     }
 
@@ -1198,7 +1197,7 @@ private fun ReadyChrome(
                         )
                     }
                 }
-                if (wide == null) toolbar()
+                if (wide == null) Box(Modifier.padding(horizontal = Layout.screenMargin)) { toolbar() }
             }
         }
     }

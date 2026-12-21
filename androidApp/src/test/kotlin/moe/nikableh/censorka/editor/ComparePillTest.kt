@@ -35,7 +35,7 @@ class ComparePillTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
-                    state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = EditorTool.None),
+                    state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = EditorTool.Hand),
                     images = null,
                     comparing = true,
                     viewState = view,

@@ -63,8 +63,8 @@ class OptionsRowFitTest {
     }
 
     @Test
-    fun theNoToolRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.None))
+    fun theHandRowFits() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Hand))
         assertFits(listOf(node(text(R.string.editor_original))))
     }
 
@@ -105,8 +105,8 @@ class OptionsRowFitTest {
 
     @Test
     @Config(qualifiers = "+ru")
-    fun inRussianTheNoToolRowFits() {
-        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.None))
+    fun inRussianTheHandRowFits() {
+        show(EditorFixtures.ready(EditorFixtures.fourLayers, ruler = RulerOn, tool = EditorTool.Hand))
         assertFits(listOf(node(text(R.string.editor_original))))
     }
 

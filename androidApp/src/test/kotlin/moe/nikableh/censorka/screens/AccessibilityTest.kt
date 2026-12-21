@@ -131,8 +131,8 @@ class AccessibilityTest {
     }
 
     @Test
-    fun noToolShowsTheOriginalButton() {
-        editor(tool = EditorTool.None)
+    fun theHandShowsTheOriginalButton() {
+        editor(tool = EditorTool.Hand)
         val resources = ApplicationProvider.getApplicationContext<Context>().resources
         compose.onNodeWithText(resources.getString(R.string.editor_original)).assertHasClickAction()
         compose.onNodeWithContentDescription(resources.getString(R.string.editor_undo)).assertExists()

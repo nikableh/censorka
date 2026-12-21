@@ -98,6 +98,7 @@
     <string name="editor_snap">Snap</string>
     <string name="editor_loupe">Loupe</string>
     <string name="editor_snap_step">Step</string>
+    <string name="editor_tool_hand">Hand</string>
     <string name="editor_tool_brush">Brush</string>
     <string name="editor_tool_select">Select</string>
     <string name="editor_tool_pointer">Edit layers</string>

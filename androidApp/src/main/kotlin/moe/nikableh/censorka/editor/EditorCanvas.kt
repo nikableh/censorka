@@ -52,7 +52,7 @@ enum class CanvasTool {
     /** Frame 38: the finger goes down on one point of a text line and lifts on another. */
     MatchAngle,
 
-    /** No tool picked: a finger pans the view once it passes the touch slop. */
+    /** A finger pans the view once it passes the touch slop: the Hand, or a brush the current layer refuses. */
     View,
 }
 

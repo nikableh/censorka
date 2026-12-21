@@ -362,7 +362,7 @@ class EditorRulerTest {
     fun matchAngleMeasuresWithThePointerPicked() = measureWith(EditorTool.Pointer)
 
     @Test
-    fun matchAngleMeasuresWithNoToolPicked() = measureWith(EditorTool.None)
+    fun matchAngleMeasuresWithTheHandPicked() = measureWith(EditorTool.Hand)
 
     private fun measureWith(tool: EditorTool) {
         show(ready(RulerState(isOn = true, matchingAngle = true)).copy(tool = tool))

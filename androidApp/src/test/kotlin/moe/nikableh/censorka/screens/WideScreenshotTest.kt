@@ -88,7 +88,7 @@ class WideScreenshotTest(
     /** Zoomed and turned, so the zoom chip is near its widest beside the Original pill. */
     @Test
     fun editorCompare() =
-        editor("editor_compare", EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.None), comparing = true) {
+        editor("editor_compare", EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Hand), comparing = true) {
             transformBy(Offset.Zero, Offset.Zero, zoomChange = 16f, rotationChange = -120f)
         }
 
