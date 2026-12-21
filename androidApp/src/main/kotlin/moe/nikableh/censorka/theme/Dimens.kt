@@ -167,8 +167,8 @@ object ComponentSizes {
     val eyedropperCell = 8.dp
     val loupeShadowY = 10.dp
     val loupeShadowBlur = 24.dp
-    val rulerMinorTick = 6.dp
-    val rulerMajorTick = 10.dp
+    val rulerMinorTick = 8.dp
+    val rulerMajorTick = 14.dp
     val rulerMinorSpacing = 10.dp
     val rulerControl = 32.dp
     val rulerMajorSpacing = 50.dp

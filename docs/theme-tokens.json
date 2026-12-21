@@ -580,9 +580,9 @@
       "pill": "Original pill while comparing, eyedropper and match angle readouts, switch track",
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
       "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
-      "row": "Ruler band, one line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
+      "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
       "bar": "A wide window's toolbar, style button and strips, start screen header",
-      "rowTwoLine": "Two line settings and About rows",
+      "rowTwoLine": "Two line settings and About rows, ruler band",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
     },
     "statusBarInset": 44,
@@ -1093,17 +1093,17 @@
       "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt)"
     },
     "ruler": {
-      "height": "{size.row}",
+      "height": "{size.rowTwoLine}",
       "control": 32,
-      "minorTick": 6,
-      "majorTick": 10,
+      "minorTick": 8,
+      "majorTick": 14,
       "minorSpacing": 10,
       "majorSpacing": 50,
       "tickWidth": "{stroke.hairline} minor, {stroke.regular} major",
       "container": "{overlay.mask}",
-      "ticks": "{overlay.paperStrong}",
+      "ticks": "{overlay.paperStrong}, mirrored on both long sides, each pointing inward from its edge",
       "edges": "{stroke.overlayKeyline} {overlay.paperStrong} along both long sides",
-      "grip": "{components.ruler.control} circle of {overlay.paperFaint} halfway along the band, centred between the end of the long ticks and the far edge, with an {icon.large} {overlay.paper} grip icon",
+      "grip": "{components.ruler.control} circle of {overlay.paperFaint} halfway along the band, centred on its middle line, so 6 dp stay clear of the long ticks on each side, with an {icon.large} {overlay.paper} grip icon",
       "rotateHandle": "{components.ruler.control} circle of {overlay.paper} level with the grip, with an {icon.medium} {overlay.ink} rotate icon, {oneOffSizes.rulerHandleAlong} from the grip"
     },
     "straightenRuler": {

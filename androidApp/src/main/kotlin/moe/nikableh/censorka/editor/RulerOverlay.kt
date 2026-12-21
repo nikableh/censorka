@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
@@ -148,7 +147,7 @@ fun MatchAngleOverlay(
     }
 }
 
-/** The band of frame 5: translucent ink with ticks along its top edge, and the grip and the rotate handle under them. */
+/** The band of frame 5: translucent ink with mirrored ticks along both long edges, and the grip and the rotate handle between them. */
 @Composable
 private fun RulerBand(
     centre: Offset,
@@ -175,7 +174,6 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
-                        .offset(y = rulerControlAcross)
                         .size(ComponentSizes.rulerControl)
                         .background(overlay.paperFaint, CircleShape)
                         .semantics { contentDescription = move },
@@ -187,7 +185,7 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
-                        .offset(x = OneOffSizes.rulerHandleAlong, y = rulerControlAcross)
+                        .offset(x = OneOffSizes.rulerHandleAlong)
                         .size(ComponentSizes.rulerControl)
                         .background(overlay.paper, CircleShape)
                         .semantics { contentDescription = rotate },
@@ -245,6 +243,7 @@ private fun DrawScope.drawBand() {
         val width = if (major) Strokes.regular.toPx() else Strokes.hairline.toPx()
         val tick = if (major) ComponentSizes.rulerMajorTick.toPx() else ComponentSizes.rulerMinorTick.toPx()
         drawLine(overlay.paperStrong, Offset(x, 0f), Offset(x, tick), width)
+        drawLine(overlay.paperStrong, Offset(x, size.height), Offset(x, size.height - tick), width)
     }
 }
 
@@ -258,8 +257,5 @@ private fun Modifier.centredAt(point: Offset): Modifier =
     }
 
 private fun Point.offset(): Offset = Offset(x, y)
-
-/** From the band's middle line to the middle of its controls, halfway between the long ticks' ends and the far edge. */
-internal val rulerControlAcross: Dp = ComponentSizes.rulerMajorTick / 2
 
 private val OverlayPaletteForRuler = moe.nikableh.censorka.theme.OverlayColors
