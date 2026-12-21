@@ -64,7 +64,7 @@ private fun Matrix.shifted(by: Offset): Matrix =
 
 /**
  * The preview shows with any tool picked, since the sheet sets the brush for whichever comes next. It hides while the
- * eyedropper aims, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
+ * image waits for a pick, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
  * beside a wide window's panel it would cover what the finger does.
  */
 internal fun brushPreviewShows(
