@@ -1,7 +1,6 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.UnavailableReason
-import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -62,15 +61,6 @@ class StrokePathsTest {
         val shrunk = short.grow(-2f)
         assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
         assertEquals(listOf(Point(2f, 0f), Point(98f, 0f)), (shrunk.value as LayerShape.Stroke).lines[0])
-    }
-
-    @Test
-    fun theEndsOfEveryPathAreSnapTargetsButNotTheGap() {
-        val (document, _) = Document(ImageSize(400, 300)).addLayer(twoPaths)
-        val targets = snapTargets(document, exclude = null)
-        assertEquals(setOf(Point(0f, 0f), Point(100f, 0f), Point(0f, 100f), Point(100f, 100f)), targets.points.toSet())
-        // Each path's box gives its own top and bottom, beside the lines through its ends, so nothing marks the gap
-        assertEquals(setOf(-5f, 0f, 5f, 95f, 100f, 105f), targets.y.map { it.position }.toSet())
     }
 
     @Test

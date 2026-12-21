@@ -61,6 +61,9 @@ data class Rect(
 
     operator fun contains(point: Point): Boolean = point.x in left..right && point.y in top..bottom
 
+    /** True when the two share a point, their edges included. */
+    fun meets(other: Rect): Boolean = left <= other.right && other.left <= right && top <= other.bottom && other.top <= bottom
+
     fun union(other: Rect): Rect =
         Rect(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
 

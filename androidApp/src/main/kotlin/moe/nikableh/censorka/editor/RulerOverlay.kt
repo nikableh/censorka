@@ -145,7 +145,7 @@ fun MatchAngleOverlay(
     }
 }
 
-/** The band of frame 5: translucent ink with ticks along its top edge, the grip in its middle and the rotate handle. */
+/** The band of frame 5: translucent ink with ticks along its top edge, and the grip and the rotate handle on its middle line. */
 @Composable
 private fun RulerBand(
     centre: Offset,
@@ -172,7 +172,7 @@ private fun RulerBand(
             Box(
                 modifier =
                     Modifier
-                        .size(Sizes.control)
+                        .size(ComponentSizes.rulerControl)
                         .background(overlay.paperFaint, CircleShape)
                         .semantics { contentDescription = move },
                 contentAlignment = Alignment.Center,
@@ -184,7 +184,7 @@ private fun RulerBand(
                 modifier =
                     Modifier
                         .offset(x = OneOffSizes.rulerHandleAlong)
-                        .size(Sizes.control)
+                        .size(ComponentSizes.rulerControl)
                         .background(overlay.paper, CircleShape)
                         .semantics { contentDescription = rotate },
                 contentAlignment = Alignment.Center,

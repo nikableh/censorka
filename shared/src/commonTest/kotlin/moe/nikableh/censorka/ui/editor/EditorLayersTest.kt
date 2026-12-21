@@ -16,11 +16,14 @@ import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerKind
+import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -460,8 +463,7 @@ class EditorLayersTest {
             editor.viewModel.onLayerDeleteClicked(three)
             advanceUntilIdle()
             editor.viewModel.onUndoClicked()
-            advanceUntilIdle()
-            assertEquals(three, editor.selected()?.id)
+            select(editor, three)
             assertFalse(editor.selected()!!.corners, "The corners came back with the layer")
         }
 
@@ -788,19 +790,168 @@ class EditorLayersTest {
         }
 
     @Test
-    fun deleteRemovesTheLayerAndItsSelection() =
+    fun deleteInARowsMenuMakesTheLayerBelowCurrent() =
         runTest(dispatcher) {
             val editor = editor()
             select(editor, three)
             editor.viewModel.onLayerDeleteClicked(three)
             advanceUntilIdle()
             assertNull(editor.ready().document.layer(three))
-            assertNull(editor.selected())
+            assertEquals(two, editor.selected()?.id)
             assertIs<HistoryLabel.DeleteLayers>(editor.lastLabel())
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
             assertNotNull(editor.ready().document.layer(three))
+
+            // Another layer's row leaves the current one as it is
+            editor.viewModel.onLayerDeleteClicked(three)
+            advanceUntilIdle()
+            assertEquals(two, editor.selected()?.id)
+        }
+
+    @Test
+    fun theSheetsDeleteWalksDownTheLayersAndKeepsTheSheetOpen() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayersClicked()
+            editor.viewModel.onLayerSelected(two)
+            advanceUntilIdle()
+
+            fun delete(): CurrentLayer {
+                assertEquals(Availability.Available, editor.ready().layersPanel.delete)
+                editor.viewModel.onPanelDeleteClicked()
+                advanceUntilIdle()
+                assertEquals(EditorSheet.Layers, editor.ready().sheet)
+                return editor.ready().current
+            }
+            assertEquals(CurrentLayer.Existing(one), delete())
+            // Nothing is below the bottom layer
+            assertEquals(CurrentLayer.Existing(three), delete())
+            assertEquals(CurrentLayer.Pending(), delete())
+            assertEquals(
+                3,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+            assertEquals(Availability.Unavailable(UnavailableReason.NoLayersToDelete), editor.ready().layersPanel.delete)
+            editor.viewModel.onPanelDeleteClicked()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(CurrentLayer.Existing(three), editor.ready().current)
+            assertEquals(EditorSheet.Layers, editor.ready().sheet)
+        }
+
+    @Test
+    fun theSheetsDeleteDropsTheNewEmptyLayerWithoutAStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayersClicked()
+            editor.viewModel.onLayerSelected(two)
+            editor.viewModel.onNewLayerClicked()
+            advanceUntilIdle()
+            assertEquals(CurrentLayer.Pending(below = two), editor.ready().current)
+            val steps =
+                editor
+                    .ready()
+                    .history.rows.size
+            editor.viewModel.onPanelDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(CurrentLayer.Existing(two), editor.ready().current)
+            assertEquals(3, editor.ready().layerCount)
+            assertEquals(
+                steps,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+            assertEquals(EditorSheet.Layers, editor.ready().sheet)
+        }
+
+    @Test
+    fun theSheetsDeleteRefusesALockedCurrentLayer() =
+        runTest(dispatcher) {
+            val editor = editor { it.updateLayer(two) { layer -> layer.copy(locked = true) } }
+            editor.viewModel.onLayerSelected(two)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), editor.ready().layersPanel.delete)
+            editor.viewModel.onPanelDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(3, editor.ready().layerCount)
+        }
+
+    @Test
+    fun mergeDownIsOneStepThatLeavesTheMergedLayerCurrent() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayersClicked()
+            select(editor, two)
+            assertEquals(Availability.Available, editor.ready().layersPanel.merge)
+            val upper = editor.layer(two).ref
+            editor.viewModel.onLayerOpacityChanged(two, 0.5f)
+            editor.viewModel.onMergeDownClicked()
+            advanceUntilIdle()
+
+            val merged = editor.layer(one)
+            assertEquals(LayerRef(LayerKind.Stroke, 2, null), merged.ref)
+            assertEquals(HistoryLabel.MergeDown(upper, merged.ref), editor.lastLabel())
+            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
+            assertEquals(EditorSheet.Layers, editor.ready().sheet)
+            assertEquals(2, editor.ready().layerCount)
+            assertEquals(Availability.Unavailable(UnavailableReason.NoLayerBelow), editor.ready().layersPanel.merge)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(wide, bar, small),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.shape },
+            )
+            assertEquals(0.5f, editor.layer(two).previewOpacity)
+        }
+
+    @Test
+    fun aMergedLayerMovesTurnsGrowsAndTakesTheBrushAndTheEraser() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, two)
+            editor.viewModel.onMergeDownClicked()
+            advanceUntilIdle()
+            val merged = editor.layer(one)
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Move(merged.ref), editor.lastLabel())
+            editor.viewModel.onLayerChanged(one, editor.layer(one).shape.translated(Point(9f, 5f)))
+            advanceUntilIdle()
+            assertEquals(merged.shape.translated(Point(10f, 5f)), editor.layer(one).shape)
+            editor.viewModel.onLayerRotated(one, 20f)
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Rotate(merged.ref), editor.lastLabel())
+            assertEquals(Availability.Available, editor.selected()!!.grow)
+            editor.viewModel.onLayerGrowClicked()
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.Resize(merged.ref), editor.lastLabel())
+            assertEquals(Availability.Available, editor.ready().draw)
+        }
+
+    @Test
+    fun mergeDownRefusedRecordsNothing() =
+        runTest(dispatcher) {
+            val editor = editor { it.updateLayer(one) { layer -> layer.copy(locked = true) } }
+            editor.viewModel.onLayerSelected(two)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerBelowLocked), editor.ready().layersPanel.merge)
+            editor.viewModel.onMergeDownClicked()
+            editor.viewModel.onNewLayerClicked()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerStillEmpty), editor.ready().layersPanel.merge)
+            editor.viewModel.onMergeDownClicked()
+            advanceUntilIdle()
+            assertEquals(3, editor.ready().layerCount)
+            assertEquals(0, editor.drafts.saved.size)
         }
 
     @Test
@@ -864,18 +1015,20 @@ class EditorLayersTest {
     fun checkedRowsDeleteAsOneStepUnlessOneIsLocked() =
         runTest(dispatcher) {
             val editor = editor { it.updateLayer(one) { layer -> layer.copy(locked = true) } }
+            editor.viewModel.onLayersClicked()
+            editor.viewModel.onLayerSelected(three)
             editor.viewModel.onLayerChecked(one)
             editor.viewModel.onLayerChecked(three)
             advanceUntilIdle()
             assertEquals(setOf(one, three), editor.ready().layersPanel.checked)
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), editor.ready().layersPanel.deleteChecked)
-            editor.viewModel.onCheckedLayersDeleteClicked()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), editor.ready().layersPanel.delete)
+            editor.viewModel.onPanelDeleteClicked()
             advanceUntilIdle()
             assertEquals(3, editor.ready().layerCount)
 
             editor.viewModel.onLayerChecked(one)
             editor.viewModel.onLayerChecked(two)
-            editor.viewModel.onCheckedLayersDeleteClicked()
+            editor.viewModel.onPanelDeleteClicked()
             advanceUntilIdle()
             assertEquals(
                 listOf(one),
@@ -893,6 +1046,9 @@ class EditorLayersTest {
                     .history.rows.size,
             )
             assertEquals(emptySet(), editor.ready().layersPanel.checked)
+            // Both the current layer and the one below it went
+            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
+            assertEquals(EditorSheet.Layers, editor.ready().sheet)
         }
 
     @Test

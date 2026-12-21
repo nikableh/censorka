@@ -22,14 +22,16 @@ import moe.nikableh.censorka.theme.Strokes
 
 internal const val BRUSH_SIZE_PREVIEW = "brushSizePreview"
 
-// Over the editor's chrome, since above a tall sheet the mark rises over the top bar
+// Over the editor's chrome while the sheet is open, since above a tall sheet the mark rises over the top bar
 private const val PREVIEW_Z = 1f
 
 /**
- * The mark a tap would leave at [centre], in source pixels, shown on the image while the Redaction style sheet is open,
+ * The mark a tap would leave at [centre], in source pixels, shown on the image while the Redaction style sheet is open
+ * or a finger holds the size slider,
  * [shift] screen pixels away from [centre]. A shift other than zero shows the mark off the image as a swatch of the image
  * at [centre], see [brushSwatch]. The outline keeps it visible on an image of its own colour, and lies outside the mark
- * so it takes nothing off its size.
+ * so it takes nothing off its size. [overChrome] lets the mark rise over the top bar. [outlineOnly] is for the eraser,
+ * which leaves nothing.
  */
 @Composable
 fun BrushSizePreview(
@@ -41,11 +43,13 @@ fun BrushSizePreview(
     outputSize: ImageSize,
     outputToScreen: Matrix,
     modifier: Modifier = Modifier,
+    overChrome: Boolean = true,
+    outlineOnly: Boolean = false,
 ) {
     val overlay = CensorkaTheme.colors.overlay
-    Canvas(modifier.zIndex(PREVIEW_Z).fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
+    Canvas(modifier.zIndex(if (overChrome) PREVIEW_Z else 0f).fillMaxSize().testTag(BRUSH_SIZE_PREVIEW)) {
         val sourceToScreen = sourceToScreen.shifted(shift)
-        drawMark(centre, look, sourceToScreen, outputSize, outputToScreen.shifted(shift))
+        if (!outlineOnly) drawMark(centre, look, sourceToScreen, outputSize, outputToScreen.shifted(shift))
         val paper = Strokes.overlayKeyline.toPx() / screenScale
         val ink = Strokes.hairline.toPx() / screenScale
         withTransform({ transform(sourceToScreen) }) {

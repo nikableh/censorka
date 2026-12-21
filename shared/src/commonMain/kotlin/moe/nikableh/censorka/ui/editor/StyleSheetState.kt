@@ -2,16 +2,6 @@ package moe.nikableh.censorka.ui.editor
 
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
-import moe.nikableh.censorka.domain.geometry.ImageSize
-
-/**
- * Frame 4's brush size and end caps in the Redaction style sheet. [imageSize] turns the size into image pixels. It is
- * null in Settings, which has no image and shows the size as a percent.
- */
-data class BrushControls(
-    val brush: Brush,
-    val imageSize: ImageSize? = null,
-)
 
 /**
  * The Redaction style sheet of frames 3, 4 and 32 while it is open, also while the custom colour dialog or the
@@ -20,5 +10,5 @@ data class BrushControls(
  */
 data class StyleSheetState(
     val style: RedactionStyle,
-    val brush: BrushControls,
+    val brush: Brush,
 )

@@ -53,7 +53,7 @@ enum class CanvasTool {
  * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
  * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
  * or handle, draws an area or edits a layer through [edits], or with [CanvasTool.View] pans. A second finger landing
- * drops a stroke, aim or measure. [livePatch] is what the finger has changed so far. [area] is the rectangle, in this composable's pixels, the image fits into when the
+ * drops a stroke, aim or measure. [liveLook] is what the finger has changed so far. [area] is the rectangle, in this composable's pixels, the image fits into when the
  * view is reset.
  */
 @Composable
@@ -66,7 +66,7 @@ fun EditorCanvas(
     toolState: CanvasToolState,
     modifier: Modifier = Modifier,
     tool: CanvasTool = CanvasTool.None,
-    livePatch: LivePatch? = null,
+    liveLook: LiveLook? = null,
     onStrokeDraw: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
     onAimLift: (IntOffset) -> Unit = {},
     rulerState: RulerViewState = RulerViewState(),
@@ -267,7 +267,7 @@ fun EditorCanvas(
             transform = transform,
             fit = fit,
             viewState = viewState,
-            livePatch = livePatch,
+            liveLook = liveLook,
         )
     }
 }
@@ -293,7 +293,7 @@ internal fun Modifier.wheelZoom(
     }
 
 /**
- * The [image] under the part of it [livePatch] has newer, neither past the image's edge. The brush loupe draws this too.
+ * The [image] under what [liveLook] has newer, neither past the image's edge. The brush loupe draws this too.
  */
 fun DrawScope.drawScene(
     image: ImageBitmap?,
@@ -302,15 +302,22 @@ fun DrawScope.drawScene(
     transform: ImageTransform,
     fit: CanvasFit,
     viewState: CanvasViewState,
-    livePatch: LivePatch?,
+    liveLook: LiveLook?,
 ) {
     if (image == null) return
     val scale = viewState.screenScale(fit)
     val outputToScreen = viewState.outputToScreenMatrix(fit)
-    drawOutputImage(image, outputSize, outputToScreen, if (scale < 1f) FilterQuality.Medium else FilterQuality.Low)
-    if (livePatch == null) return
+    // A held look was made over one preview, and a newer one may have landed since
+    val shown = if (liveLook is HeldFrame) liveLook.look.images.redacted else image
+    drawOutputImage(shown, outputSize, outputToScreen, if (scale < 1f) FilterQuality.Medium else FilterQuality.Low)
+    if (liveLook == null) return
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, imageSize, transform)
-    clipToImage(outputSize, outputToScreen) { drawLivePatch(livePatch, sourceToScreen) }
+    clipToImage(outputSize, outputToScreen) {
+        when (liveLook) {
+            is LivePatch -> drawLivePatch(liveLook, sourceToScreen)
+            is HeldFrame -> drawHeldFrame(liveLook, sourceToScreen, outputSize, outputToScreen)
+        }
+    }
 }
 
 private fun Point.pixel(): IntOffset = IntOffset(floor(x).toInt(), floor(y).toInt())

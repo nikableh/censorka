@@ -9,11 +9,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.Coverage
+import moe.nikableh.censorka.domain.render.HeldRender
 import moe.nikableh.censorka.domain.render.LazySourceSampler
 import moe.nikableh.censorka.domain.render.Mask
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -114,12 +116,31 @@ class PreviewRendering(
         sampler: LazySourceSampler,
     ): RenderedChange? =
         withContext(compute) {
-            val scale = source.size(0).width.toFloat() / to.imageSize.width
-            val left = floor(visible.left * scale).toInt()
-            val top = floor(visible.top * scale).toInt()
-            val within = PixelRect(left, top, ceil(visible.right * scale).toInt() - left, ceil(visible.bottom * scale).toInt() - top)
             try {
-                renderer.renderChange(from, to, source, within, sampler)
+                renderer.renderChange(from, to, source, visible.inPixelsOf(source, to), sampler)
+            } catch (e: IOException) {
+                null
+            }
+        }
+
+    /**
+     * The preview of [to] taken apart round its layer [held], over the preview of [from], see
+     * [RedactionRenderer.renderHeld], as [use] makes it ready to draw. Null when the layer does not show or the source can
+     * no longer be read for smart fill.
+     */
+    suspend fun <T> held(
+        from: Document,
+        to: Document,
+        held: LayerId,
+        source: LiveSource,
+        visible: PixelRect,
+        sampler: LazySourceSampler,
+        kept: HeldRender?,
+        use: (HeldRender) -> T,
+    ): T? =
+        withContext(compute) {
+            try {
+                renderer.renderHeld(from, to, held, source, visible.inPixelsOf(source, to), sampler, kept)?.let(use)
             } catch (e: IOException) {
                 null
             }
@@ -159,11 +180,11 @@ class PreviewRendering(
             }
             val (wanted, read) = cut
             val pixels = sample(redacted, read, step)
-            val coverage = Coverage(Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { FULL }))
+            val all = Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { FULL })
             if (sigma != null) {
-                blur(pixels, coverage, sigma / step)
+                blur(pixels, Coverage(all, sigma / step))
             } else {
-                pixelate(pixels, coverage, block!! / step, -read.left.toFloat(), -read.top.toFloat())
+                pixelate(pixels, Coverage(all, block!! / step), -read.left.toFloat(), -read.top.toFloat())
             }
             val offset = (wanted.top - read.top) * read.width + wanted.left - read.left
             RenderedPatch(
@@ -226,6 +247,17 @@ class PreviewRendering(
         bitmap.getPixels(pixels.argb, 0, read.width, 0, 0, read.width, read.height)
         return pixels
     }
+}
+
+/** This rectangle of source pixels in those of [source], rounded outwards. */
+private fun PixelRect.inPixelsOf(
+    source: LiveSource,
+    document: Document,
+): PixelRect {
+    val scale = source.size(0).width.toFloat() / document.imageSize.width
+    val x = floor(left * scale).toInt()
+    val y = floor(top * scale).toInt()
+    return PixelRect(x, y, ceil(right * scale).toInt() - x, ceil(bottom * scale).toInt() - y)
 }
 
 private data class PatchCut(

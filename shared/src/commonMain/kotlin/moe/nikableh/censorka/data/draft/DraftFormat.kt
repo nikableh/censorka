@@ -150,6 +150,12 @@ internal sealed interface LabelDto {
     ) : LabelDto
 
     @Serializable
+    @SerialName("erase")
+    data class Erase(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
+    @Serializable
     @SerialName("addRegion")
     data class AddRegion(
         @SerialName("layer") val layer: LayerRefDto,
@@ -168,6 +174,14 @@ internal sealed interface LabelDto {
     data class Duplicate(
         @SerialName("source") val source: LayerRefDto,
         @SerialName("copy") val copy: LayerRefDto,
+    ) : LabelDto
+
+    /** Added in version 19. */
+    @Serializable
+    @SerialName("mergeDown")
+    data class MergeDown(
+        @SerialName("upper") val upper: LayerRefDto,
+        @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 
     @Serializable

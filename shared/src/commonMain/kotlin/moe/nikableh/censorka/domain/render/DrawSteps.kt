@@ -3,9 +3,13 @@ package moe.nikableh.censorka.domain.render
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.asShape
+import moe.nikableh.censorka.domain.document.partsBy
 import moe.nikableh.censorka.domain.document.styleRuns
+import moe.nikableh.censorka.domain.document.withoutErases
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
 import kotlin.concurrent.Volatile
@@ -33,8 +37,13 @@ internal class DrawSteps(
     fun of(
         visible: List<Layer>,
         imageSize: ImageSize,
+    ): List<List<Paint>> = ofPaints(visible.flatMap { it.paints() }, imageSize)
+
+    /** [of] the paints of some layers, bottom first. */
+    fun ofPaints(
+        layers: List<Paint>,
+        imageSize: ImageSize,
     ): List<List<Paint>> {
-        val layers = visible.flatMap { it.paints() }
         if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
         val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
         val grid = TouchGrid(layers, imageSize, rasterizer, known)
@@ -87,17 +96,55 @@ internal data class Paint(
     val shape: LayerShape,
     val style: RedactionStyle,
     val previewOpacity: Float,
-)
+    /** The blur sigma or pixelate block, in image pixels, that merged parts share. Null takes the one of its own size. */
+    val sharedEffect: Float? = null,
+    /** What merged smart fills take their one colour from. Null takes it from [painted]. */
+    val sharedSample: LayerShape? = null,
+) {
+    /**
+     * [shape] with what its erases took off it. An erase only uncovers, so strength, groups, samples and medians come
+     * from this one, and what is left of a layer looks as it did before.
+     */
+    val painted: LayerShape = shape.withoutErases()
 
-/** One paint per part of [styleRuns], and an effect run one per width. */
-private fun Layer.paints(): List<Paint> = shape.styleRuns().flatMap { (style, part) -> Paint(id, part, style, previewOpacity).byWidth() }
+    /** The shape a smart fill takes its colour from. */
+    val sample: LayerShape get() = sharedSample ?: painted
+}
+
+/**
+ * One paint per part of [styleRuns], and an effect run one per width. The merged parts of a layer give the paints they
+ * gave before the merge, so the picture stays, with one strength and one smart fill colour for them all.
+ */
+internal fun Layer.paints(): List<Paint> {
+    val sections =
+        shape.sections.map { part ->
+            part.styleRuns().flatMap { (style, run) -> Paint(id, run, style, previewOpacity).byWidth() }
+        }
+    val merged = (shape as? LayerShape.Stroke)?.merged?.size ?: 0
+    return sections.take(merged).flatten().alike() + sections.drop(merged).flatten()
+}
+
+/** These with the largest effect of each kind among them, and one sample for every smart fill. */
+private fun List<Paint>.alike(): List<Paint> {
+    val effects = filter { it.isEffect }.groupBy { it.style.kind }.mapValues { (_, paints) -> paints.maxOf { it.effect } }
+    val filled = filter { it.style is RedactionStyle.SmartFill }.map { MergedPart(it.painted) }
+    return map { paint ->
+        when {
+            paint.isEffect -> paint.copy(sharedEffect = effects[paint.style.kind])
+            paint.style is RedactionStyle.SmartFill -> paint.copy(sharedSample = filled.asShape())
+            else -> paint
+        }
+    }
+}
 
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
-    if (stroke == null || !style.isEffect) return listOf(this)
-    val widths = stroke.paths.groupBy { it.width }
-    return if (widths.size < 2) listOf(this) else widths.values.map { copy(shape = stroke.copy(paths = it)) }
+    if (stroke == null || stroke.merged.isNotEmpty() || !style.isEffect) return listOf(this)
+    val parts = stroke.partsBy { it.width }
+    return if (parts.size < 2) listOf(this) else parts.map { copy(shape = it) }
 }
+
+internal val Paint.isEffect: Boolean get() = style.isEffect
 
 private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
 
@@ -139,7 +186,7 @@ private class TouchGrid(
     }
 
     private fun mask(index: Int): Mask? {
-        val shape = layers[index].shape
+        val shape = layers[index].painted
         if (shape !in used) used[shape] = if (shape in known) known[shape] else rasterizer.rasterize(shape, scale, width, height)
         return used[shape]
     }

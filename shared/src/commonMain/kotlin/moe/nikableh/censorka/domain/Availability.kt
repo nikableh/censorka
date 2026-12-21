@@ -26,15 +26,19 @@ enum class UnavailableReason {
 
     /** A brush stroke into a region or a ruler bar. */
     LayerIsNotAStroke,
+
+    /** An erase on a region or a ruler bar. */
+    OnlyStrokesErase,
+
     StrokeHasNoDirection,
 
-    /** Delete in the layers panel with no row checked. */
-    NoLayersChecked,
+    /** Delete in the layers panel while the image has no layers. */
+    NoLayersToDelete,
 
-    /** Move, resize, turn, a brush stroke or delete on a locked layer. */
+    /** Move, resize, turn, a brush stroke, delete or merge down on a locked layer. */
     LayerLocked,
 
-    /** A brush stroke into a hidden layer. */
+    /** A brush stroke into a hidden layer, or merge down of one. */
     LayerHidden,
 
     /** The ruler angle field does not hold a whole number from 0 to 359. */
@@ -42,6 +46,9 @@ enum class UnavailableReason {
 
     /** The grow step field does not hold a whole number in [moe.nikableh.censorka.ui.editor.LayerSelection.GROW_STEPS]. */
     GrowStepInvalid,
+
+    /** The brush size field does not hold a whole number of pixels in the size limits. */
+    BrushSizeInvalid,
 
     /** Match angle lifted too close to where it started to give a direction. */
     MatchAnglePointsTooClose,
@@ -70,6 +77,15 @@ enum class UnavailableReason {
     /** Remove corner on a polygon with [moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS] corners. */
     PolygonAtMinimumCorners,
 
-    /** New layer while the current layer is a new empty one. */
+    /** New layer or Merge down while the current layer is a new empty one. */
     LayerStillEmpty,
+
+    /** Merge down on the bottom layer. */
+    NoLayerBelow,
+
+    /** Merge down into a hidden layer. */
+    LayerBelowHidden,
+
+    /** Merge down into a locked layer. */
+    LayerBelowLocked,
 }

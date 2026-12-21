@@ -12,6 +12,7 @@ import kotlinx.serialization.encoding.Encoder
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -63,12 +64,16 @@ internal object PointSerializer : KSerializer<PointDto> {
 @Serializable
 @SerialName("shape")
 internal sealed interface ShapeDto {
-    /** [paths] are keys into the file's own map of paths, so a path several revisions share is written once. */
+    /**
+     * [paths] are keys into the file's own map of paths, so a path several revisions share is written once. With [merged]
+     * parts there may be none.
+     */
     @Serializable
     @SerialName("stroke")
     data class Stroke(
         @SerialName("paths") val paths: List<String>,
         @SerialName("ruler") val ruler: Boolean = false,
+        @SerialName("merged") val merged: List<MergedPartDto> = emptyList(),
     ) : ShapeDto
 
     @Serializable
@@ -79,14 +84,26 @@ internal sealed interface ShapeDto {
     ) : ShapeDto
 }
 
-/** One stroke path. [width] is in image pixels. */
+/** A shape that was merged into a stroke layer, with the keys of the paths erased from it. */
+@Serializable
+@SerialName("mergedPart")
+internal data class MergedPartDto(
+    @SerialName("shape") val shape: ShapeDto,
+    @SerialName("erases") val erases: List<String> = emptyList(),
+)
+
+/**
+ * One stroke path. [width] is in image pixels. An erase has [erases] and no [style], and anything in between is refused, so
+ * a style that went missing never uncovers the image.
+ */
 @Serializable
 @SerialName("strokePath")
 internal data class StrokePathDto(
     @SerialName("points") val points: List<PointDto>,
     @SerialName("width") val width: Float,
     @SerialName("caps") val caps: CapsDto,
-    @SerialName("style") val style: StyleDto,
+    @SerialName("style") val style: StyleDto? = null,
+    @SerialName("erases") val erases: Boolean = false,
     @SerialName("stampDegrees") val stampDegrees: Float = 0f,
 )
 
@@ -218,13 +235,15 @@ internal fun StrokePath.toDto(): StrokePathDto {
                 EndCaps.Round -> CapsDto.Round
                 EndCaps.Flat -> CapsDto.Flat
             },
-        style = style.toDto(),
+        style = style?.toDto(),
+        erases = erases,
         stampDegrees = finite(stampDegrees),
     )
 }
 
 internal fun StrokePathDto.toDomain(): StrokePath {
     if (points.isEmpty()) throw FormatException("A stroke path has no points")
+    if (erases != (style == null)) throw FormatException("A stroke path has a style or erases")
     return StrokePath(
         points = points.map { it.toDomain() },
         width = finite(width),
@@ -233,7 +252,7 @@ internal fun StrokePathDto.toDomain(): StrokePath {
                 CapsDto.Round -> EndCaps.Round
                 CapsDto.Flat -> EndCaps.Flat
             },
-        style = style.toDomain(),
+        style = style?.toDomain(),
         stampDegrees = finite(stampDegrees),
     )
 }
@@ -241,8 +260,9 @@ internal fun StrokePathDto.toDomain(): StrokePath {
 private fun checkStrokePaths(
     count: Int,
     ruler: Boolean,
+    merged: Int,
 ) {
-    if (count == 0) throw FormatException("A stroke has no paths")
+    if (count == 0 && merged == 0) throw FormatException("A stroke has no paths")
     if (ruler && count != 1) throw FormatException("A bar has one path")
 }
 
@@ -255,8 +275,12 @@ private fun checkRegionStart(firstIsAdd: Boolean?) {
 internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
     when (this) {
         is LayerShape.Stroke -> {
-            checkStrokePaths(paths.size, ruler)
-            ShapeDto.Stroke(paths = paths.map(pathKey), ruler = ruler)
+            checkStrokePaths(paths.size, ruler, merged.size)
+            ShapeDto.Stroke(
+                paths = paths.map(pathKey),
+                ruler = ruler,
+                merged = merged.map { MergedPartDto(it.shape.toDto(pathKey), it.erases.map(pathKey)) },
+            )
         }
 
         is LayerShape.Region -> {
@@ -269,8 +293,11 @@ internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
 internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
     when (this) {
         is ShapeDto.Stroke -> {
-            checkStrokePaths(paths.size, ruler)
-            LayerShape.Stroke(paths = paths.map(pathOf), ruler = ruler)
+            checkStrokePaths(paths.size, ruler, merged.size)
+            val strokes = paths.map(pathOf)
+            if (merged.isEmpty() && strokes.first().erases) throw FormatException("A stroke starts with an erase")
+            // The domain throws IllegalArgumentException for a part it cannot hold, which counts as damage too
+            LayerShape.Stroke(strokes, ruler, merged.map { MergedPart(it.shape.toDomain(pathOf), it.erases.map(pathOf)) })
         }
 
         is ShapeDto.Region -> {

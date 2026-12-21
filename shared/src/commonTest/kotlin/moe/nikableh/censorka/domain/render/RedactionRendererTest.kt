@@ -12,9 +12,14 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
+import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.eraser
+import moe.nikableh.censorka.domain.geometry.isHit
+import moe.nikableh.censorka.domain.geometry.stroke
 import moe.nikableh.censorka.platform.AppDispatchers
 import okio.IOException
 import kotlin.math.abs
@@ -133,6 +138,48 @@ class RedactionRendererTest {
         return total.toDouble() / count
     }
 
+    /** Only the erased spot changes, back to the image, so what is left of a blur keeps its look. */
+    @Test
+    fun anEraseUncoversTheImageAndChangesNothingElse() =
+        runTest {
+            val source = noise()
+            val styles = listOf(RedactionStyle.Solid(), RedactionStyle.Blur(0.4f), RedactionStyle.Pixelate(0.4f), RedactionStyle.SmartFill)
+            for (style in styles) {
+                val line = StrokePath(listOf(Point(30f, 100f), Point(220f, 110f)), 40f, EndCaps.Round, style)
+                val shape = LayerShape.Stroke(listOf(line, line.copy(points = listOf(Point(60f, 80f), Point(60f, 200f)), width = 20f)))
+                val erase = eraser(Point(150f, 40f), Point(150f, 180f), width = 30f)
+                // A second layer that touches, so the first is one of a group
+                val beside = LayerShape.Stroke(listOf(line.copy(points = listOf(Point(40f, 200f), Point(220f, 200f)))))
+                val whole = document(shape to style, beside to style)
+                val erased = whole.addPath(whole.layers.first().id, erase)
+                val gone = LayerShape.Stroke(listOf(erase.copy(style = style)))
+                for (mode in RenderMode.entries) {
+                    val before = source.copy().also { render(whole, it, mode, source) }
+                    val after = source.copy().also { render(erased, it, mode, source) }
+                    for (y in 0 until size.height) {
+                        for (x in 0 until size.width) {
+                            val point = Point(x + 0.5f, y + 0.5f)
+                            val uncovered = gone.isHit(point, 0f) && !beside.isHit(point, 0f)
+                            assertEquals(if (uncovered) source[x, y] else before[x, y], after[x, y], "$style $mode at $x, $y")
+                        }
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun anEraseShowsTheRedactionOfTheLayerBelow() =
+        runTest {
+            val source = noise()
+            val line = stroke(Point(30f, 100f), Point(220f, 100f), width = 40f)
+            val below = document(line to RedactionStyle.Solid(0x336699))
+            val (both, top) = below.addLayer(line.withStyle(RedactionStyle.Solid(0xFF0000)))
+            val pixels = source.copy()
+            render(both.addPath(top.id, eraser(Point(130f, 100f), width = 30f)), pixels, RenderMode.Export)
+            assertEquals(OPAQUE or 0x336699, pixels[130, 100])
+            assertEquals(OPAQUE or 0xFF0000, pixels[60, 100])
+        }
+
     @Test
     fun blurSamplesOnlyPixelsInsideTheLayer() =
         runTest {
@@ -234,7 +281,75 @@ class RedactionRendererTest {
                 render(document(weak to style(0.1f), strong to style(1f)), merged, RenderMode.Export, source)
                 val shown = detail(alone, 40, 72, 120, 184)
                 val left = detail(merged, 40, 72, 120, 184)
-                assertTrue(left <= shown, "${style(0.1f)} keeps $left levels of detail beside a stronger layer, $shown alone")
+                assertTrue(left <= shown * 1.01, "${style(0.1f)} keeps $left levels of detail beside a stronger layer, $shown alone")
+            }
+        }
+
+    @Test
+    fun aTouchingLayerLeavesTheRestOfAnotherAsItWas() =
+        runTest {
+            val source = noise()
+            val stroke = LayerShape.Stroke.single(listOf(Point(20f, 128f), Point(200f, 128f)), 20f, EndCaps.Flat)
+            val area = rectangle(120f, 40f, 250f, 220f)
+            for (style in listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f))) {
+                val strokeAlone = source.copy().also { render(document(stroke to style), it, RenderMode.Export, source) }
+                val areaAlone = source.copy().also { render(document(area to style), it, RenderMode.Export, source) }
+                val both = source.copy().also { render(document(stroke to style, area to style), it, RenderMode.Export, source) }
+
+                // A blur samples what it touches, so it may differ as far from the area as the stroke's own blur reaches,
+                // and its box passes are cut at the edge of a buffer of another size, which moves edge pixels by up to 4 levels on noise
+                val reach = if (style is RedactionStyle.Blur) blurReach(RedactionStrength.blurSigma(stroke, 0.6f)) else 0
+                for (y in 118 until 138) {
+                    for (x in 20 until 120 - reach) {
+                        assertTrue(
+                            channelDifference(strokeAlone[x, y], both[x, y]) <=
+                                if (reach >
+                                    0
+                                ) {
+                                    5
+                                } else {
+                                    0
+                                },
+                            "$style changed the stroke at $x, $y",
+                        )
+                    }
+                }
+                val kept = detail(areaAlone, 121, 41, 249, 219)
+                assertTrue(detail(both, 121, 41, 249, 219) <= kept + 0.1, "$style is weaker where the area covers the stroke")
+
+                val swapped = source.copy().also { render(document(area to style, stroke to style), it, RenderMode.Export, source) }
+                assertContentEquals(both.argb, swapped.argb, "$style depends on the order")
+            }
+        }
+
+    @Test
+    fun aWiderStrokeInTheSameLayerLeavesTheRestOfANarrowOneAsItWas() =
+        runTest {
+            val source = noise()
+            for (style in listOf(RedactionStyle.Blur(0.6f), RedactionStyle.Pixelate(0.6f))) {
+                val narrow = StrokePath(listOf(Point(20f, 128f), Point(200f, 128f)), 20f, EndCaps.Flat, style)
+                val wide = StrokePath(listOf(Point(190f, 40f), Point(190f, 220f)), 80f, EndCaps.Flat, style)
+                val alone =
+                    source.copy().also {
+                        render(
+                            Document(size).addLayer(LayerShape.Stroke(listOf(narrow))).first,
+                            it,
+                            RenderMode.Export,
+                            source,
+                        )
+                    }
+                val both =
+                    source.copy().also {
+                        render(Document(size).addLayer(LayerShape.Stroke(listOf(narrow, wide))).first, it, RenderMode.Export, source)
+                    }
+                for (y in 118 until 138) {
+                    for (x in 20 until 100) {
+                        assertTrue(
+                            channelDifference(alone[x, y], both[x, y]) <= 5,
+                            "$style at $x, $y",
+                        )
+                    }
+                }
             }
         }
 

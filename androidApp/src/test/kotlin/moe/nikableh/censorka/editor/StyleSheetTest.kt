@@ -16,7 +16,6 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
-import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,27 +47,26 @@ class StyleSheetTest {
     fun stylesStayInPlaceInAShortWindow() = assertStylesStay(newLayers)
 
     @Test
-    fun theBrushSizeReadsInImagePixelsInTheEditorAndAsAShareInSettings() {
-        var state by mutableStateOf(newLayers)
+    fun theBrushSizeIsInTheSheetOfSettingsAlone() {
+        var onSizeChange by mutableStateOf<((Float) -> Unit)?>(null)
         val caps = mutableListOf<EndCaps>()
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 StyleSheet(
-                    state = state,
+                    state = newLayers,
                     recentColours = emptyList(),
                     showHint = false,
-                    actions = StyleSheetActions(onBrushCapsSelect = { caps += it }),
+                    actions = StyleSheetActions(onBrushSizeChange = onSizeChange, onBrushCapsSelect = { caps += it }),
                 )
             }
         }
-        // 5% of the fixture's 716 px shorter side
-        compose.onNodeWithText(string(R.string.editor_pixels, 36)).assertExists()
+        compose.onNodeWithText(string(R.string.brush_size)).assertDoesNotExist()
         compose.onNodeWithText(string(R.string.brush_caps_flat)).performClick()
         assertEquals(listOf(EndCaps.Flat), caps)
 
-        state = StyleSheetState(RedactionStyle.Solid(), BrushControls(Brush()))
+        onSizeChange = {}
+        compose.onNodeWithText(string(R.string.brush_size)).assertExists()
         compose.onNodeWithText(string(R.string.brush_size_of_image, 5)).assertExists()
-        compose.onNodeWithText(string(R.string.editor_pixels, 36)).assertDoesNotExist()
     }
 
     private fun string(

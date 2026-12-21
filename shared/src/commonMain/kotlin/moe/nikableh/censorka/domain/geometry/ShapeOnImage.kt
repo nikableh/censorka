@@ -26,13 +26,14 @@ fun LayerShape.showsOnImage(
     fun shown(point: Point): Point = sourceToOutput(point, imageSize, transform)
     return when (this) {
         is LayerShape.Stroke -> {
-            paths.any { path ->
-                if (path.sweepsSquare(ruler)) {
-                    path.sweep().any { frame.overlaps(it.corners().map(::shown)) }
-                } else {
-                    path.copy(points = path.points.map(::shown)).lineShowsIn(frame)
+            merged.any { it.shape.showsOnImage(imageSize, transform) } ||
+                paths.any { path ->
+                    if (path.sweepsSquare(ruler)) {
+                        path.sweep().any { frame.overlaps(it.corners().map(::shown)) }
+                    } else {
+                        path.copy(points = path.points.map(::shown)).lineShowsIn(frame)
+                    }
                 }
-            }
         }
 
         is LayerShape.Region -> {
@@ -42,11 +43,20 @@ fun LayerShape.showsOnImage(
                         is RegionPrimitive.Rectangle -> frame.overlaps(primitive.corners().map(::shown))
                         is RegionPrimitive.Lasso -> frame.overlaps(primitive.points.map(::shown))
                         is RegionPrimitive.Polygon -> frame.overlaps(primitive.points.map(::shown))
-                        is RegionPrimitive.Ellipse -> primitive.meets(frame.corners().map { outputToSource(it, imageSize, transform) })
+                        is RegionPrimitive.Ellipse -> primitive.meets(shownOutline(imageSize, transform))
                     }
             }
         }
     }
+}
+
+/** The corners of the image as [transform] shows it, in source pixels. */
+internal fun shownOutline(
+    imageSize: ImageSize,
+    transform: ImageTransform,
+): List<Point> {
+    val output = outputSize(imageSize, transform)
+    return Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()).corners().map { outputToSource(it, imageSize, transform) }
 }
 
 /** A line drawn at a width is a rectangle along each of its segments, and with round caps a disc on each point. */
@@ -54,7 +64,7 @@ private fun StrokePath.lineShowsIn(frame: Rect): Boolean =
     (caps == EndCaps.Round && points.any { frame.distanceTo(it) < width / 2f }) ||
         points.zipWithNext().any { (a, b) -> a != b && frame.overlaps(segmentCorners(a, b, width)) }
 
-private fun segmentCorners(
+internal fun segmentCorners(
     a: Point,
     b: Point,
     width: Float,

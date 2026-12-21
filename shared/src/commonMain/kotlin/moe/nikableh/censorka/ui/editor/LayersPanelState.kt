@@ -7,13 +7,16 @@ import moe.nikableh.censorka.domain.document.LayerRef
 
 /**
  * The layers panel, frames 11 and 20. Filled whenever the editor is ready, because wide layouts keep the panel
- * open. Checked rows exist for Delete only.
+ * open. Checked rows exist for Delete only, which without any works on the current layer.
  */
 data class LayersPanelState(
     /** Top layer first. The original image row is drawn by the app and is not in this list. */
     val rows: List<LayerRow>,
     val checked: Set<LayerId> = emptySet(),
-    val deleteChecked: Availability,
+    /** The checked rows, or the current layer with none checked. */
+    val delete: Availability,
+    /** Merge down of the current layer. The app shows it with none checked. */
+    val merge: Availability,
     /** The current layer while it is a new empty one, which is no document layer and so not in [rows]. */
     val pending: PendingRow? = null,
 )

@@ -281,7 +281,7 @@ class EditorPaintingTest {
 
             val stroke = editor.layer(0).shape as LayerShape.Stroke
             assertEquals(1, editor.ready().layerCount)
-            assertEquals(listOf(StyleKind.Solid, StyleKind.Blur), stroke.paths.map { it.style.kind })
+            assertEquals(listOf(StyleKind.Solid, StyleKind.Blur), stroke.paths.map { it.style?.kind })
             assertEquals(
                 1,
                 editor
@@ -423,17 +423,14 @@ class EditorPaintingTest {
         }
 
     @Test
-    fun deletingTheCurrentLayerLeavesAnEmptyLayerOnTop() =
+    fun deletingTheOnlyLayerLeavesAnEmptyOne() =
         runTest(dispatcher) {
             val editor = editor()
             draw(editor, first)
-            editor.viewModel.onNewLayerClicked()
-            draw(editor, second)
-            editor.viewModel.onLayerSelected(editor.layer(0).id)
             editor.viewModel.onLayerDeleteClicked(editor.layer(0).id)
             advanceUntilIdle()
 
-            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 3, null), 0), editor.pending())
+            assertEquals(PendingRow(LayerRef(LayerKind.Stroke, 2, null), 0), editor.pending())
         }
 
     @Test

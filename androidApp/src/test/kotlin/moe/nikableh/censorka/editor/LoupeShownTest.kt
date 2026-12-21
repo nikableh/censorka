@@ -15,6 +15,8 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
+import moe.nikableh.censorka.theme.DarkRoles
+import moe.nikableh.censorka.theme.LightRoles
 import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -101,13 +103,35 @@ class LoupeShownTest {
         assertFalse(toolState.drawing)
     }
 
+    @Test
+    fun offTheImageItHasTheEditorsBackground() {
+        show(EditorFixtures.ready(EditorFixtures.empty))
+        assertTrue(loupeShown(ComponentSizes.loupeOffset))
+        assertEquals(LightRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffset))
+    }
+
+    @Test
+    fun offTheImageItHasTheDarkThemesBackground() {
+        show(EditorFixtures.ready(EditorFixtures.empty), darkTheme = true)
+        assertTrue(loupeShown(ComponentSizes.loupeOffset))
+        assertEquals(DarkRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffset))
+    }
+
+    @Test
+    fun theEyedroppersLoupeHasTheSameBackground() {
+        show(EditorFixtures.ready(EditorFixtures.empty, pickingColour = true))
+        assertTrue(loupeShown(ComponentSizes.loupeOffsetWithReadout))
+        assertEquals(LightRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffsetWithReadout))
+    }
+
     private fun show(
         state: EditorUiState.Ready,
         zoom: Float = 1f,
+        darkTheme: Boolean = false,
     ) {
         viewState.transformBy(Offset.Zero, Offset.Zero, zoom, 0f)
         compose.setContent {
-            CensorkaTheme(darkTheme = false) {
+            CensorkaTheme(darkTheme = darkTheme) {
                 EditorScreen(
                     state = state,
                     images = null,
@@ -124,15 +148,21 @@ class LoupeShownTest {
     private fun loupeShown(offset: Dp): Boolean {
         compose.onRoot().performTouchInput { down(0, finger()) }
         compose.waitForIdle()
-        val shown = compose.onRoot().captureToImage().asAndroidBitmap()
         val radius = ComponentSizes.loupeDiameter / 2
-        val at = { reach: Dp ->
-            with(compose.density) {
-                shown[(shown.width / 2 - reach.toPx()).toInt(), (shown.height / 2 + (FingerBelowCentre - offset).toPx()).toInt()]
-            }
+        return leftOfTheLoupesMiddle(radius + Strokes.thick / 2, offset) == OverlayColors.paper.toArgb() &&
+            leftOfTheLoupesMiddle(radius + Strokes.thick + Strokes.regular / 2, offset) == OverlayColors.ink.toArgb()
+    }
+
+    private fun insideTheLoupe(offset: Dp): Int = leftOfTheLoupesMiddle(ComponentSizes.loupeDiameter / 2 - Strokes.regular, offset)
+
+    private fun leftOfTheLoupesMiddle(
+        reach: Dp,
+        offset: Dp,
+    ): Int {
+        val shown = compose.onRoot().captureToImage().asAndroidBitmap()
+        return with(compose.density) {
+            shown[(shown.width / 2 - reach.toPx()).toInt(), (shown.height / 2 + (FingerBelowCentre - offset).toPx()).toInt()]
         }
-        return at(radius + Strokes.thick / 2) == OverlayColors.paper.toArgb() &&
-            at(radius + Strokes.thick + Strokes.regular / 2) == OverlayColors.ink.toArgb()
     }
 
     private fun TouchInjectionScope.finger() = center + Offset(0f, FingerBelowCentre.toPx())

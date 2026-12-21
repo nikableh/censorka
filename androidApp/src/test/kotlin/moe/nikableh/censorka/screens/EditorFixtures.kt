@@ -27,6 +27,8 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.addPath
+import moe.nikableh.censorka.domain.document.eraseRefusal
+import moe.nikableh.censorka.domain.document.mergeRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
@@ -46,13 +48,14 @@ import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EffectPatch
 import moe.nikableh.censorka.editor.EyedropperReads
+import moe.nikableh.censorka.editor.HeldLook
 import moe.nikableh.censorka.editor.LivePatch
+import moe.nikableh.censorka.editor.toHeldLook
 import moe.nikableh.censorka.editor.toLivePatch
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.renderPreview
-import moe.nikableh.censorka.ui.editor.BrushControls
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
@@ -164,6 +167,32 @@ object EditorFixtures {
         paintedHistory.document.layers
             .last()
             .id
+
+    /** [paintedHistory] with an erase through all three of its strokes. */
+    val erasedHistory: History by lazy {
+        val erase = stroke(listOf(84f to 100f, 88f to 178f), width = 30f, round = true).paths.single().copy(style = null)
+        val document = paintedHistory.document
+        paintedHistory.record(HistoryLabel.Erase(document.layer(paintedLayer)!!.ref), document.addPath(paintedLayer, erase))
+    }
+
+    /** A blurred stroke that runs into a blurred area, which is the top layer. */
+    val touchingHistory: History by lazy {
+        val style = RedactionStyle.Blur(0.7f)
+        val line = stroke(listOf(22f to 88f, 60f to 91f, 100f to 88f, 160f to 90f), width = 16f, round = true)
+        val (drawn, layer) = Document(imageSize).addLayer(line.withStyle(style))
+        val (document, area) = drawn.addLayer(region(100f, 60f, 100f, 90f).withStyle(style))
+        History
+            .start(Document(imageSize))
+            .record(HistoryLabel.AddStroke(layer.ref), drawn)
+            .record(HistoryLabel.AddRegion(area.ref, (area.shape as LayerShape.Region).firstShape), document)
+    }
+
+    /** [touchingHistory] with the area merged into the stroke. */
+    val mergedHistory: History by lazy {
+        val area = touchingHistory.document.layers.last()
+        val (document, layer) = touchingHistory.document.mergeDown(area.id)!!
+        touchingHistory.record(HistoryLabel.MergeDown(area.ref, layer.ref), document)
+    }
 
     /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
     val history31: History by lazy {
@@ -278,13 +307,28 @@ object EditorFixtures {
                 val size = PixelRect(0, 0, bitmap.width, bitmap.height)
                 return renderer.renderChange(from, to, LiveSource(bitmap, 1f), size, sampler)?.toLivePatch(to.imageSize)
             }
+
+            override suspend fun heldLook(
+                images: EditorImages,
+                to: Document,
+                held: LayerId,
+                visible: PixelRect,
+                screenScale: Float,
+                kept: HeldLook?,
+            ): HeldLook? {
+                val bitmap = photo()
+                val size = PixelRect(0, 0, bitmap.width, bitmap.height)
+                return renderer
+                    .renderHeld(images.document, to, held, LiveSource(bitmap, 1f), size, sampler, kept?.render)
+                    ?.toHeldLook(images, to, held, kept)
+            }
         }
 
     /** The Redaction style sheet on [style] and [brush], as the editor builds it. */
     fun newLayersSheet(
         style: RedactionStyle,
         brush: Brush = Brush(),
-    ) = StyleSheetState(style, BrushControls(brush, imageSize))
+    ) = StyleSheetState(style, brush)
 
     fun ready(
         history: History,
@@ -298,6 +342,7 @@ object EditorFixtures {
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
+        erasing: Boolean = false,
         selection: SelectionState = SelectionState(),
         currentLayer: LayerId? = selection.layer?.id,
         layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
@@ -306,9 +351,11 @@ object EditorFixtures {
         document = history.document,
         current = current(currentLayer),
         draw =
-            current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
-                if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available
-            },
+            when {
+                erasing -> history.document.eraseRefusal(current(currentLayer))
+                ruler.isOn -> null
+                else -> (history.document.paintTarget(current(currentLayer)) as? PaintTarget.Refused)?.reason
+            }?.let(Availability::Unavailable) ?: Availability.Available,
         newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
         brush = brush,
@@ -319,6 +366,7 @@ object EditorFixtures {
         ruler = ruler,
         loupe = loupe,
         tool = tool,
+        erasing = erasing,
         selection = selection,
         layersPanel = layersPanel,
         history = history.toHistoryState(),
@@ -346,7 +394,8 @@ object EditorFixtures {
                 LayerRow(layer, delete = edit, current = layer.id == currentLayer)
             },
         checked = checked,
-        deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
+        delete = if (document.layers.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersToDelete) else Availability.Available,
+        merge = document.mergeRefusal(current(currentLayer))?.let { Availability.Unavailable(it) } ?: Availability.Available,
         pending = if (currentLayer == null) PendingRow(pendingRef(document), 0) else null,
     )
 

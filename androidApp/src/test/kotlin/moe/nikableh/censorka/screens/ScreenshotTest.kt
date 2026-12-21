@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -258,8 +259,36 @@ class ScreenshotTest(
             }
         }
 
+    /** The finger past the image's right edge, where the loupe shows the editor's background. */
     @Test
-    fun editorEyedropper() {
+    fun editorLoupeEdge() =
+        shoot("editor_loupe_edge", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
+            compose.onRoot().performTouchInput {
+                down(0, dp(300f to 384f))
+                moveTo(0, dp(372f to 400f))
+            }
+        }
+
+    @Test
+    fun editorEyedropper() =
+        eyedropper("editor_eyedropper") {
+            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
+            down(0, dp(264f to 404f))
+            moveTo(0, dp(260f to 400f))
+        }
+
+    /** The finger at the image's bottom right corner, where the grid ends and the loupe shows the editor's background. */
+    @Test
+    fun editorEyedropperEdge() =
+        eyedropper("editor_eyedropper_edge") {
+            down(0, dp(imageDp(350f to 470f)))
+            moveTo(0, dp(imageDp(357f to 477f)))
+        }
+
+    private fun eyedropper(
+        name: String,
+        gesture: TouchInjectionScope.() -> Unit,
+    ) {
         val state =
             EditorFixtures.ready(
                 EditorFixtures.twoBars,
@@ -267,12 +296,8 @@ class ScreenshotTest(
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
                 pickingColour = true,
             )
-        shoot("editor_eyedropper", { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
-            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
-            compose.onRoot().performTouchInput {
-                down(0, dp(264f to 404f))
-                moveTo(0, dp(260f to 400f))
-            }
+        shoot(name, { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
+            compose.onRoot().performTouchInput(gesture)
         }
     }
 
@@ -485,6 +510,33 @@ class ScreenshotTest(
         })
 
     @Test
+    fun editorEraser() =
+        shoot("editor_eraser", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.erasedHistory, erasing = true, currentLayer = EditorFixtures.paintedLayer))
+        })
+
+    @Test
+    fun editorEraserOnAShapeLayer() =
+        shoot("editor_eraser_shape_layer", {
+            val history = EditorFixtures.fourLayers
+            val top = history.document.layers.last()
+            EditorContent(EditorFixtures.ready(history, erasing = true, currentLayer = top.id))
+        })
+
+    @Test
+    fun editorErasedLayers() =
+        shoot("editor_erased_layers", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.erasedHistory,
+                    sheet = EditorSheet.Layers,
+                    erasing = true,
+                    currentLayer = EditorFixtures.paintedLayer,
+                ),
+            )
+        })
+
+    @Test
     fun editorPaintingLayers() =
         shoot("editor_painting_layers", {
             EditorContent(
@@ -492,6 +544,36 @@ class ScreenshotTest(
                     EditorFixtures.paintedHistory,
                     sheet = EditorSheet.Layers,
                     currentLayer = EditorFixtures.paintedLayer,
+                ),
+            )
+        })
+
+    @Test
+    fun editorMergeLayers() =
+        shoot("editor_merge_layers", {
+            val history = EditorFixtures.touchingHistory
+            val top = history.document.layers.last()
+            EditorContent(EditorFixtures.ready(history, sheet = EditorSheet.Layers, currentLayer = top.id))
+        })
+
+    @Test
+    fun editorMergedLayers() =
+        shoot("editor_merged_layers", {
+            val history = EditorFixtures.mergedHistory
+            val top = history.document.layers.last()
+            EditorContent(EditorFixtures.ready(history, sheet = EditorSheet.Layers, currentLayer = top.id))
+        })
+
+    @Test
+    fun editorMergedLayerSelect() =
+        shoot("editor_merged_layer_select", {
+            val history = EditorFixtures.mergedHistory
+            val top = history.document.layers.last()
+            EditorContent(
+                EditorFixtures.ready(
+                    history,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(history.document, top.id),
                 ),
             )
         })
@@ -766,7 +848,7 @@ class ScreenshotTest(
         }
     }
 
-    /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 181). */
+    /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 197). */
     private fun imageDp(point: Pair<Float, Float>) = (IMAGE_LEFT + point.first) to (IMAGE_TOP + point.second)
 
     /** Frame 32: solid black with a picked paper colour and a custom navy in the row. */
@@ -805,7 +887,7 @@ class ScreenshotTest(
         private const val DENSITY = 3f
         private val BarBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
         private const val IMAGE_LEFT = 16f
-        private const val IMAGE_TOP = 181f
+        private const val IMAGE_TOP = 197f
         private val RULER_PLACE = 179f to 318f
         private val MATCH_FROM = 85.5f to 246.1f
         private val MATCH_TO = 210.2f to 174.1f

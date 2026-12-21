@@ -35,7 +35,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 17
+    const val FORMAT_VERSION: Int = 19
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -281,9 +281,11 @@ internal object DraftCodec {
             HistoryLabel.Opened -> LabelDto.Opened
             is HistoryLabel.AddStroke -> LabelDto.AddStroke(layer.toDto())
             is HistoryLabel.AddToStroke -> LabelDto.AddToStroke(layer.toDto())
+            is HistoryLabel.Erase -> LabelDto.Erase(layer.toDto())
             is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto(), square)
             is HistoryLabel.DeleteLayers -> LabelDto.DeleteLayers(layers.map { it.toDto() })
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
+            is HistoryLabel.MergeDown -> LabelDto.MergeDown(upper.toDto(), layer.toDto())
             is HistoryLabel.Rename -> LabelDto.Rename(layer.toDto(), newName)
             is HistoryLabel.SetHidden -> LabelDto.SetHidden(layer.toDto(), hidden)
             is HistoryLabel.SetLocked -> LabelDto.SetLocked(layer.toDto(), locked)
@@ -302,9 +304,11 @@ internal object DraftCodec {
             LabelDto.Opened -> HistoryLabel.Opened
             is LabelDto.AddStroke -> HistoryLabel.AddStroke(layer.toDomain())
             is LabelDto.AddToStroke -> HistoryLabel.AddToStroke(layer.toDomain())
+            is LabelDto.Erase -> HistoryLabel.Erase(layer.toDomain())
             is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain(), square)
             is LabelDto.DeleteLayers -> HistoryLabel.DeleteLayers(layers.map { it.toDomain() })
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
+            is LabelDto.MergeDown -> HistoryLabel.MergeDown(upper.toDomain(), layer.toDomain())
             is LabelDto.Rename -> HistoryLabel.Rename(layer.toDomain(), newName)
             is LabelDto.SetHidden -> HistoryLabel.SetHidden(layer.toDomain(), hidden)
             is LabelDto.SetLocked -> HistoryLabel.SetLocked(layer.toDomain(), locked)

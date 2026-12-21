@@ -22,22 +22,51 @@ fun LayerShape.shownBounds(
 ): Rect? {
     fun shown(point: Point): Point = sourceToOutput(point, imageSize, transform)
     return when (this) {
-        is LayerShape.Stroke -> {
-            strokeBox(::shown)
-        }
-
-        is LayerShape.Region -> {
-            val outline = parts.filter { it.op == CombineOp.Add }.flatMap { it.primitive.outline() }
-            if (outline.isEmpty()) null else Rect.of(outline.map(::shown))
-        }
+        is LayerShape.Stroke -> strokeBox(::shown)
+        is LayerShape.Region -> paintedBox(::shown)
     }
 }
 
 /**
- * The box of what a stroke covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
- * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke.
+ * The box of what a stroke layer covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
+ * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke. Erases cut it down to what
+ * they left, and a layer they emptied keeps the box of its strokes, so it can still be found.
  */
-fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? = paths.mapNotNull { pathBox(it, toFrame) }.reduceOrNull(Rect::union)
+fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
+    val whole = paintedBox(toFrame) ?: return null
+    if (!hasErases) return whole
+    val left =
+        sections
+            .mapNotNull { part ->
+                part.shape.paintedBox(toFrame)?.let { if (part.hasErases) Remains(part, toFrame).box(it) else it }
+            }.reduceOrNull(Rect::union) ?: return whole
+
+    // The search is only as fine as its smallest cell, so a side the erases left alone may come out a little off
+    fun side(
+        cut: Float,
+        painted: Float,
+    ) = if (abs(cut - painted) < SAME_SIDE) painted else cut
+    return Rect(
+        side(left.left, whole.left),
+        side(left.top, whole.top),
+        side(left.right, whole.right),
+        side(left.bottom, whole.bottom),
+    )
+}
+
+/** The box of the shape in the frame [toFrame] takes its points to, before any erase, and of an area's Add parts only. */
+private fun LayerShape.paintedBox(toFrame: (Point) -> Point): Rect? =
+    when (this) {
+        is LayerShape.Stroke -> {
+            (merged.mapNotNull { it.shape.paintedBox(toFrame) } + painted.mapNotNull { pathBox(it, toFrame) })
+                .reduceOrNull(Rect::union)
+        }
+
+        is LayerShape.Region -> {
+            val outline = parts.filter { it.op == CombineOp.Add }.flatMap { it.primitive.outline() }
+            if (outline.isEmpty()) null else Rect.of(outline.map(toFrame))
+        }
+    }
 
 private fun LayerShape.Stroke.pathBox(
     path: StrokePath,
@@ -75,53 +104,47 @@ fun shownDeltaToSource(
  * The move that takes this shape to [other], or null when [other] is not the same shape moved. Coordinates may differ
  * by [TRANSLATION_SLACK] pixels, since the app rebuilds a dragged shape through floats.
  */
-fun LayerShape.translationTo(other: LayerShape): Point? =
+fun LayerShape.translationTo(other: LayerShape): Point? {
+    val delta = (other.anchor() ?: return null) - (anchor() ?: return null)
+    return delta.takeIf { sameMoved(other, it) }
+}
+
+/** A point that moves with the shape. */
+private fun LayerShape.anchor(): Point? =
+    when (this) {
+        is LayerShape.Stroke -> merged.firstOrNull()?.shape?.anchor() ?: paths.firstOrNull()?.points?.firstOrNull()
+        is LayerShape.Region -> parts.firstOrNull()?.primitive?.anchor()
+    }
+
+private fun LayerShape.sameMoved(
+    other: LayerShape,
+    delta: Point,
+): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
-            val stroke = other as? LayerShape.Stroke
-            val first = paths.first().points.firstOrNull()
-            when {
-                stroke == null || first == null || stroke.paths.map { it.points.size } != paths.map { it.points.size } -> {
-                    null
-                }
-
-                stroke.paths.map {
-                    Triple(
-                        it.width,
-                        it.caps,
-                        it.stampDegrees,
-                    )
-                } != paths.map { Triple(it.width, it.caps, it.stampDegrees) } -> {
-                    null
-                }
-
-                else -> {
-                    (
-                        stroke.paths
-                            .first()
-                            .points
-                            .first() - first
-                    ).takeIf { delta ->
-                        paths.zip(stroke.paths).all { (a, b) -> sameMoved(a.points, b.points, delta) }
-                    }
-                }
-            }
+            other is LayerShape.Stroke && paths.samePathsMoved(other.paths, delta) &&
+                merged.allWith(other.merged) { a, b -> a.shape.sameMoved(b.shape, delta) && a.erases.samePathsMoved(b.erases, delta) }
         }
 
         is LayerShape.Region -> {
-            val region = other as? LayerShape.Region
-            if (region == null || region.parts.size != parts.size) {
-                null
-            } else {
-                val delta =
-                    region.parts
-                        .first()
-                        .primitive
-                        .anchor() - parts.first().primitive.anchor()
-                delta.takeIf { parts.zip(region.parts).all { (a, b) -> a.op == b.op && a.primitive.sameMoved(b.primitive, it) } }
-            }
+            other is LayerShape.Region && parts.allWith(other.parts) { a, b -> a.op == b.op && a.primitive.sameMoved(b.primitive, delta) }
         }
     }
+
+private fun List<StrokePath>.samePathsMoved(
+    other: List<StrokePath>,
+    delta: Point,
+): Boolean =
+    allWith(other) { a, b ->
+        a.width == b.width && a.caps == b.caps && a.stampDegrees == b.stampDegrees && a.points.size == b.points.size &&
+            sameMoved(a.points, b.points, delta)
+    }
+
+/** True when both lists are as long and [same] holds for each pair. */
+private fun <T> List<T>.allWith(
+    other: List<T>,
+    same: (T, T) -> Boolean,
+): Boolean = size == other.size && zip(other).all { (a, b) -> same(a, b) }
 
 /**
  * True when the primitive covers something: a rectangle or ellipse at least [MIN_LAYER_SIZE] each way, an outline
@@ -205,7 +228,7 @@ private fun outlineOk(points: List<Point>): Boolean {
 }
 
 /** Points on the primitive's outline in source pixels: corners, or 64 points round an ellipse. */
-private fun RegionPrimitive.outline(): List<Point> =
+internal fun RegionPrimitive.outline(): List<Point> =
     when (this) {
         is RegionPrimitive.Rectangle -> {
             val a = width / 2f
@@ -230,3 +253,4 @@ private fun RegionPrimitive.outline(): List<Point> =
     }
 
 private const val ELLIPSE_POINTS = 64
+private const val SAME_SIDE = 1f

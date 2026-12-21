@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.theme.CensorkaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Snap button toggles snap to layers, the Loupe button the loupe, and the ruler menu's Step row leads to the angle steps. */
+/** The Loupe button toggles the loupe, and the ruler menu snap to layers, while its Step row leads to the angle steps. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -43,15 +45,23 @@ class SnapMenuTest {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     BrushOptionsRow(
+                        brush = Brush(),
+                        imageSize = ImageSize(1000, 1000),
                         draw = Availability.Available,
                         loupe = loupe,
-                        actions =
-                            BrushOptionsActions(onSnapToLayersClick = { snapToLayers = !snapToLayers }, onLoupeClick = {
-                                loupe =
-                                    !loupe
-                            }),
-                        snapToLayers = snapToLayers,
-                        end = { RulerMenuButton(snapStep, RulerActions(onSnapStepSelect = { steps += it })) },
+                        actions = BrushOptionsActions(onLoupeClick = { loupe = !loupe }),
+                        onSizeHold = {},
+                        end = {
+                            RulerMenuButton(
+                                snapStep = snapStep,
+                                snapToLayers = snapToLayers,
+                                actions =
+                                    RulerActions(
+                                        onSnapStepSelect = { steps += it },
+                                        onSnapToLayersClick = { snapToLayers = !snapToLayers },
+                                    ),
+                            )
+                        },
                     )
                 }
             }
@@ -59,10 +69,11 @@ class SnapMenuTest {
     }
 
     @Test
-    fun theSnapButtonTogglesSnapToLayers() {
+    fun theRulerMenuTogglesSnapToLayersAndStaysOpen() {
         show(snapStep = 15)
-        val snap = compose.onNodeWithText(text(R.string.editor_snap))
-        // A ruler step does not light the button, which is about layers alone
+        compose.onNodeWithContentDescription(text(R.string.ruler_actions)).performClick()
+        compose.waitForIdle()
+        val snap = compose.onNodeWithText(text(R.string.settings_snap_to_layers))
         snap.assertIsOff()
         snap.performClick()
         compose.waitForIdle()
@@ -75,7 +86,7 @@ class SnapMenuTest {
     @Test
     fun theLoupeButtonTogglesTheLoupe() {
         show(snapStep = 15)
-        val button = compose.onNodeWithText(text(R.string.editor_loupe))
+        val button = compose.onNodeWithContentDescription(text(R.string.editor_loupe))
         button.assertIsOn()
         button.performClick()
         compose.waitForIdle()

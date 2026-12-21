@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.geometry.isLeftUnder
+import moe.nikableh.censorka.domain.geometry.shownOutline
 import moe.nikableh.censorka.domain.geometry.showsOnImage
 
 /**
@@ -30,6 +32,22 @@ fun Document.resolve(current: CurrentLayer): CurrentLayer =
         is CurrentLayer.Existing -> if (layer(current.id) != null) current else CurrentLayer.Pending()
         is CurrentLayer.Pending -> if (current.below == null || layer(current.below) != null) current else CurrentLayer.Pending()
     }
+
+/**
+ * What is current once the layers [gone] are deleted: the nearest layer left below the [current] one, or else above it.
+ * With none left it stays as it is, which [resolve] then makes a pending layer, and an undo brings it back. A current
+ * layer that is not deleted stays.
+ */
+fun Document.currentWithout(
+    gone: Set<LayerId>,
+    current: CurrentLayer,
+): CurrentLayer {
+    val index = layers.indexOfFirst { it.id in gone && CurrentLayer.Existing(it.id) == current }
+    if (index < 0) return current
+    val left = { layer: Layer -> layer.id !in gone }
+    val next = layers.subList(0, index).lastOrNull(left) ?: layers.subList(index, layers.size).firstOrNull(left)
+    return next?.let { CurrentLayer.Existing(it.id) } ?: current
+}
 
 /** The layer a new shape, bar or stroke layer goes just above, or null for the top. */
 fun Document.anchor(current: CurrentLayer): LayerId? =
@@ -78,6 +96,31 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
         }
     }
 
+/**
+ * Why the [current] layer takes no erase, or null when it takes one. Having nothing to erase is no reason, so a pending
+ * layer and a layer erased whole take one that changes nothing.
+ */
+fun Document.eraseRefusal(current: CurrentLayer): UnavailableReason? {
+    val reason = (paintTarget(current) as? PaintTarget.Refused)?.reason
+    return if (reason == UnavailableReason.LayerIsNotAStroke) UnavailableReason.OnlyStrokesErase else reason
+}
+
+/** Why Merge down refuses the [current] layer, or null when it can go into the one below. */
+fun Document.mergeRefusal(current: CurrentLayer): UnavailableReason? {
+    val id = (resolve(current) as? CurrentLayer.Existing)?.id ?: return UnavailableReason.LayerStillEmpty
+    val index = layers.indexOfFirst { it.id == id }
+    val upper = layers[index]
+    val lower = layers.getOrNull(index - 1)
+    return when {
+        lower == null -> UnavailableReason.NoLayerBelow
+        upper.hidden -> UnavailableReason.LayerHidden
+        upper.locked -> UnavailableReason.LayerLocked
+        lower.hidden -> UnavailableReason.LayerBelowHidden
+        lower.locked -> UnavailableReason.LayerBelowLocked
+        else -> null
+    }
+}
+
 /** This document with a shape drawn into it: the [layer] it is in, which it [joined] or started. */
 data class Drawn(
     val document: Document,
@@ -111,6 +154,20 @@ fun Document.draw(
             null
         }
     }
+}
+
+/**
+ * [path], an erase, added to the [current] layer. Null when the layer refuses it as [eraseRefusal] says, is
+ * pending, or shows nothing on the image where the erase goes.
+ */
+fun Document.erase(
+    path: StrokePath,
+    current: CurrentLayer,
+): Drawn? {
+    val layer = (paintTarget(current) as? PaintTarget.Join)?.layer ?: return null
+    if (!(layer.shape as LayerShape.Stroke).isLeftUnder(path, shownOutline(imageSize, transform))) return null
+    val document = addPath(layer.id, path)
+    return Drawn(document, document.layer(layer.id)!!, joined = true)
 }
 
 /** Adds [path] to the stroke layer [id] as its newest path. Any other layer stays as it is. */

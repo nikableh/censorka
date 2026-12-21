@@ -83,11 +83,11 @@
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
-    <string name="editor_snap">Прив\'язка</string>
     <string name="editor_loupe">Лупа</string>
     <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Пензель</string>
+    <string name="editor_tool_eraser">Гумка</string>
     <string name="editor_tool_select">Виділення</string>
     <string name="editor_tool_pointer">Редагування шарів</string>
     <string name="editor_ruler">Лінійка</string>
@@ -114,6 +114,7 @@
     <string name="history_delete">Видалення: %1$s</string>
     <string name="history_layer_removed">Шар видалено</string>
     <string name="history_duplicate">Дублікат: %1$s</string>
+    <string name="history_merge_down">Злиття вниз: %1$s</string>
     <string name="history_rename">Перейменування: %1$s</string>
     <string name="history_default_name">Типова назва</string>
     <string name="history_hide">Приховати: %1$s</string>
@@ -148,12 +149,14 @@
     <string name="reason_layer_has_no_area">Шар не має площі</string>
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
     <string name="reason_layer_is_not_a_stroke">Пензель не малює на фігурах</string>
+    <string name="reason_only_strokes_erase">Стирати можна лише штрихи пензля</string>
     <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
-    <string name="reason_no_layers_checked">Спершу позначте шар</string>
+    <string name="reason_no_layers_to_delete">Немає шарів для видалення</string>
     <string name="reason_layer_locked">Шар закріплено</string>
     <string name="reason_layer_hidden">Шар сховано</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
     <string name="reason_grow_step_invalid">Введіть ціле число від 1 до 999</string>
+    <string name="reason_brush_size_invalid">Введіть ціле число з цього діапазону</string>
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
@@ -194,6 +197,9 @@
     <string name="colour_custom">Свій колір</string>
     <string name="colour_pick">Взяти колір із зображення</string>
     <string name="brush_size">Розмір пензля</string>
+    <string name="eraser_size">Розмір гумки</string>
+    <string name="brush_size_field">Розмір, від %1$d до %2$d</string>
+    <string name="brush_size_supporting">Пікселів зображення</string>
     <string name="brush_size_of_image">%1$d%% зображення</string>
     <string name="brush_caps">Кінці</string>
     <string name="brush_caps_round">Круглі</string>
@@ -242,6 +248,9 @@
     <string name="layer_hidden">Сховано</string>
     <string name="editor_new_layer">Новий шар</string>
     <string name="reason_layer_still_empty">Цей шар ще порожній</string>
+    <string name="reason_no_layer_below">Нижче немає шару</string>
+    <string name="reason_layer_below_hidden">Шар нижче сховано</string>
+    <string name="reason_layer_below_locked">Шар нижче закріплено</string>
     <string name="layer_empty">Порожній</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>
@@ -250,6 +259,7 @@
         <item quantity="other">%1$d штриха</item>
     </plurals>
     <string name="history_add_to_stroke">Додавання до %1$s</string>
+    <string name="history_erase">Стирання: %1$s</string>
     <string name="layer_opacity_in_editor">%1$d%% у редакторі</string>
     <string name="layers_title">Шари</string>
     <string name="layers_row_hide">Сховати: %1$s</string>
@@ -262,6 +272,7 @@
     <string name="layers_bottom">Нижній шар</string>
     <string name="layers_always_locked">Завжди закріплено</string>
     <string name="layers_delete">Видалити</string>
+    <string name="layers_merge_down">Злити вниз</string>
     <string name="layer_locate">Знайти</string>
     <string name="layer_select">Вибрати</string>
     <string name="layer_rename">Перейменувати</string>

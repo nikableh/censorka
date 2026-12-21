@@ -99,9 +99,9 @@ data class RegionHandle(
 
 /**
  * What other layers offer a region in [frame], in that frame's coordinates. Only what the user can see lined up with
- * the frame counts: the box edges of strokes, rectangles and ellipses that lie along it, the corners of rectangles
- * and polygons, and stroke ends. A tilted stroke's or ellipse's box and a lasso's box are left out, because their
- * edges sit where nothing on screen marks them. Hidden layers and [exclude] give nothing.
+ * the frame counts: the box edges of bars, rectangles and ellipses that lie along it, the corners of rectangles
+ * and polygons, and bar ends. A tilted bar's or ellipse's box and a lasso's box are left out, because their edges sit
+ * where nothing on screen marks them, and so is all of a freehand stroke. Hidden layers and [exclude] give nothing.
  */
 fun snapTargetsIn(
     document: Document,
@@ -126,14 +126,15 @@ fun snapTargetsIn(
         points += p
     }
 
-    val shapes = document.layers.filter { !it.hidden && it.id != exclude }.map { it.shape }
+    val shapes =
+        document.layers
+            .filter { !it.hidden && it.id != exclude }
+            .map { it.shape }
+            .filterNot { it.isFreehand }
     for (shape in shapes) {
         when (shape) {
             is LayerShape.Stroke -> {
-                for (path in shape.paths.map { it.points }.filter { it.isNotEmpty() }) {
-                    point(path.first())
-                    if (path.size > 1) point(path.last())
-                }
+                shape.ends().forEach(::point)
                 if (shape.isStraightAlong(frame)) box(shape.barBox(frame))
             }
 
@@ -550,7 +551,7 @@ fun List<RegionPart>.translated(delta: Point): List<RegionPart> = map { it.copy(
 private fun Segment.fromFrame(frame: SnapFrame): Segment = Segment(frame.fromFrame(start), frame.fromFrame(end))
 
 /**
- * Drops point features that lie away from [box] across the line they offer, so a stroke end far above a box does not
+ * Drops point features that lie away from [box] across the line they offer, so a bar end far above a box does not
  * catch its side edge. Edges of shapes keep their whole line, since that line is drawn.
  */
 private fun SnapTargets.near(

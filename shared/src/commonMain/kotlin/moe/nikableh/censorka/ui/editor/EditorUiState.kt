@@ -36,16 +36,18 @@ sealed interface EditorUiState {
          */
         val sourcePath: String,
         val tool: EditorTool = EditorTool.Brush,
+        /** The brush is switched to the eraser, with a size of its own and the same caps. Only with [EditorTool.Brush]. */
+        val erasing: Boolean = false,
         /** The style new strokes and regions get, shown on the square button beside the toolbar. Starts from Settings. */
         val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
-        /** The brush for new strokes. Starts from Settings. */
+        /** The brush as it now draws, or erases while [erasing]. Starts from Settings. */
         val brush: Brush = Brush(),
         val ruler: RulerState = RulerState(),
         /** The Layers toggle in the Snap pair. Starts from Settings and changes only the open image. */
         val snapToLayers: Boolean = true,
         /** The layer the editor works on, which says where a new stroke or area goes. */
         val current: CurrentLayer = CurrentLayer.Pending(),
-        /** Whether a brush stroke with the ruler off goes into the current layer. The canvas does not draw one that is refused. */
+        /** Whether the brush draws, or the eraser erases, with the current layer picked. The canvas does not draw a stroke that is refused. */
         val draw: Availability = Availability.Available,
         /** New layer, which makes a new empty layer above the current one. */
         val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
@@ -133,6 +135,14 @@ sealed interface EditorDialog {
     data class GrowStep(
         override val text: String,
         override val confirm: Availability,
+    ) : TextDialog
+
+    /** Opened from the size beside the brush's slider. [widths] are the image pixels it takes. */
+    data class BrushSize(
+        val erasing: Boolean,
+        val widths: IntRange,
+        override val text: String,
+        override val confirm: Availability = Availability.Available,
     ) : TextDialog
 
     /** Frame 39. An empty name puts the default name back. A name past [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] is refused. */

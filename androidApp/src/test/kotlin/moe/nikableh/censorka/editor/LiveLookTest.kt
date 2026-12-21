@@ -18,7 +18,9 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.draw
+import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.translated
@@ -96,6 +98,15 @@ class LiveLookTest {
     }
 
     @Test
+    fun anEraseLooksAsItWillOnLift() {
+        for (style in listOf(blur, pixelate, RedactionStyle.Solid(), RedactionStyle.SmartFill)) {
+            val below = empty.addLayer(line(420f, RedactionStyle.Solid(0x205080))).first
+            val (document, layer) = below.addLayer(line(440f, style, width = 200f))
+            strokeKeepsItsLook(document, null, CurrentLayer.Existing(layer.id))
+        }
+    }
+
+    @Test
     fun aStrokeOnACroppedAndTurnedImageLooksAsItWillOnLift() {
         val turned = ImageTransform(quarterTurns = 1, flipHorizontal = true, straightenDegrees = 7f, crop = Rect(120f, 140f, 820f, 600f))
         strokeKeepsItsLook(empty.copy(transform = turned), pixelate)
@@ -136,18 +147,37 @@ class LiveLookTest {
         }
     }
 
-    /** Draws the same stroke into [document] with the finger down and as the recorded document, and compares the two. */
+    @Test
+    fun aMergedLayerLooksAsItWillOnLift() {
+        for (style in listOf(blur, pixelate)) {
+            val drawn = empty.addLayer(box(300f, 420f, 300f, 200f, style)).first
+            val (two, upper) = drawn.addLayer(line(440f, style))
+            val (document, layer) = two.mergeDown(upper.id)!!
+            strokeKeepsItsLook(document, null, CurrentLayer.Existing(layer.id))
+            val higher = document.updateLayer(layer.id) { it.copy(shape = it.shape.translated(Point(0f, -170f))) }
+            strokeKeepsItsLook(higher, style, CurrentLayer.Existing(layer.id))
+
+            val moved = layer.shape.translated(Point(40f, 60f))
+            start(document, style, EditorTool.Pointer, CurrentLayer.Existing(layer.id), layer.id)
+            editState.layer = LiveLayer(layer.id, moved)
+            val live = capture()
+            editState.layer = null
+            finish(document.updateLayer(layer.id) { it.copy(shape = moved) }, EditorTool.Pointer, layer.id)
+            assertAlike(live, capture())
+        }
+    }
+
+    /** Draws the same stroke, or erase for a null [style], into [document] with the finger down and as the recorded document, and compares the two. */
     private fun strokeKeepsItsLook(
         document: Document,
-        style: RedactionStyle,
+        style: RedactionStyle?,
         current: CurrentLayer = CurrentLayer.Pending(),
     ) {
         start(document, style, EditorTool.Brush, current)
         toolState.show(points, at = null)
         val live = capture()
         toolState.cancelStroke()
-        val stroke = LayerShape.Stroke.single(points, brush.imageWidth(document.imageSize), brush.caps, style = style)
-        finish(document.draw(stroke, current)!!.document)
+        finish(document.drawStroke(points, StrokeTool(brush, style), current)!!.document)
         val final = capture()
         assertAlike(live, final)
         images = EditorFixtures.images(document)
@@ -157,7 +187,7 @@ class LiveLookTest {
 
     private fun start(
         document: Document,
-        style: RedactionStyle,
+        style: RedactionStyle?,
         tool: EditorTool,
         current: CurrentLayer,
         selected: LayerId? = null,
@@ -196,18 +226,26 @@ class LiveLookTest {
     private fun ready(
         document: Document,
         tool: EditorTool,
-        style: RedactionStyle = RedactionStyle.Solid(),
+        style: RedactionStyle? = RedactionStyle.Solid(),
         current: LayerId? = null,
         selected: LayerId? = null,
     ): EditorUiState.Ready {
         val history = History.start(document)
         return if (selected == null) {
-            EditorFixtures.ready(history, brush = brush, newLayerStyle = style, loupe = false, tool = tool, currentLayer = current)
+            EditorFixtures.ready(
+                history,
+                brush = brush,
+                newLayerStyle = style ?: blur,
+                loupe = false,
+                tool = tool,
+                erasing = style == null,
+                currentLayer = current,
+            )
         } else {
             EditorFixtures.ready(
                 history,
                 brush = brush,
-                newLayerStyle = style,
+                newLayerStyle = style ?: blur,
                 loupe = false,
                 tool = tool,
                 selection = EditorFixtures.layerSelection(document, selected),
@@ -244,7 +282,8 @@ class LiveLookTest {
     private fun line(
         y: Float,
         style: RedactionStyle,
-    ) = LayerShape.Stroke.single(listOf(Point(150f, y), Point(560f, y + 40f)), 60f, EndCaps.Round, style = style)
+        width: Float = 60f,
+    ) = LayerShape.Stroke.single(listOf(Point(150f, y), Point(560f, y + 40f)), width, EndCaps.Round, style = style)
 
     private fun box(
         x: Float,

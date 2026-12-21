@@ -34,6 +34,18 @@ class BrushAndColoursTest {
     }
 
     @Test
+    fun theSliderAndTheTypedSizeWorkInWholeImagePixels() {
+        val image = ImageSize(1080, 1920)
+        assertEquals(11..540, Brush.imageWidths(image))
+        for (pixels in listOf(11, 37, 540)) assertEquals(pixels.toFloat(), Brush().withImageWidth(pixels, image).imageWidth(image), 0.001f)
+        assertEquals(37f, Brush(sizePercent = 3.4f).inWholePixels(image).imageWidth(image), 0.001f)
+        assertEquals(50f, Brush().withImageWidth(5000, image).sizePercent)
+        // Too small an image for a tenth of a pixel to mean anything
+        assertEquals(1..1, Brush.imageWidths(ImageSize(2, 2)))
+        assertEquals(1..25, Brush.imageWidths(ImageSize(50, 50)))
+    }
+
+    @Test
     fun recentColoursPutTheNewestFirstAndSkipTheFixedSwatches() {
         assertEquals(listOf(0x123456), RecentColours.add(emptyList(), 0x123456))
         assertEquals(listOf(0x654321, 0x123456), RecentColours.add(listOf(0x123456), 0x654321))

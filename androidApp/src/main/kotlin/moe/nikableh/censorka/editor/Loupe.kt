@@ -118,22 +118,38 @@ fun BrushLoupe(
     drawScene: DrawScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val overlay = CensorkaTheme.colors.overlay
+    val background = CensorkaTheme.colors.canvas
     Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
         val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
         val zoom = brushLoupeZoom(brushScreenWidth, radius, brushLoupeInset.toPx())
-        drawLoupeFrame(centre, radius) {
+        drawLoupeFrame(centre, radius, background) {
             withTransform({
                 translate(centre.x, centre.y)
                 scale(zoom, zoom, pivot = Offset.Zero)
                 translate(-focus.x, -focus.y)
             }) { drawScene() }
         }
-        val outline = brushScreenWidth * zoom / 2
-        drawCircle(overlay.ink, outline + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
-        drawCircle(overlay.paper, outline, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
+        drawBrushOutline(centre, brushScreenWidth * zoom / 2)
     }
+}
+
+/** The brush's outline at its size on screen, round [focus], which is the same point [BrushLoupe] shows. */
+@Composable
+fun BrushOutline(
+    focus: Offset,
+    brushScreenWidth: Float,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier.fillMaxSize()) { drawBrushOutline(focus, brushScreenWidth / 2) }
+}
+
+private fun DrawScope.drawBrushOutline(
+    centre: Offset,
+    radius: Float,
+) {
+    drawCircle(OverlayPalette.ink, radius + Strokes.overlayKeyline.toPx(), centre, style = Stroke(Strokes.hairline.toPx()))
+    drawCircle(OverlayPalette.paper, radius, centre, style = Stroke(Strokes.overlayKeyline.toPx()))
 }
 
 /**
@@ -151,6 +167,7 @@ fun EyedropperLoupe(
     modifier: Modifier = Modifier,
 ) {
     val overlay = CensorkaTheme.colors.overlay
+    val background = CensorkaTheme.colors.canvas
     val density = LocalDensity.current
     val radius = with(density) { ComponentSizes.loupeDiameter.toPx() / 2 }
     BoxWithConstraints(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
@@ -161,7 +178,7 @@ fun EyedropperLoupe(
                 loupeCentre(touch, ComponentSizes.loupeOffsetWithReadout.toPx(), loupeReach(), top, canvas, readout)
             }
         Canvas(Modifier.fillMaxSize()) {
-            drawLoupeFrame(centre, radius) {
+            drawLoupeFrame(centre, radius, background) {
                 if (patch == null || pixel == null) return@drawLoupeFrame
                 val cell = ComponentSizes.eyedropperCell.toPx()
                 val zoom = cell / screenScale
@@ -258,10 +275,11 @@ private fun Readout(
     }
 }
 
-/** The `elevation.overlay` ring and shadow around a loupe, with [content] clipped to it. */
+/** The `elevation.overlay` ring and shadow around a loupe, with [content] clipped to it over the editor's [background]. */
 private fun DrawScope.drawLoupeFrame(
     centre: Offset,
     radius: Float,
+    background: Color,
     content: DrawScope.() -> Unit,
 ) {
     val overlay = OverlayPalette
@@ -284,7 +302,7 @@ private fun DrawScope.drawLoupeFrame(
     drawCircle(overlay.paper, radius + white, centre)
     val clip = Path().apply { addOval(Rect(centre, radius)) }
     clipPath(clip) {
-        drawRect(overlay.ink, centre - Offset(radius, radius), Size(radius * 2, radius * 2))
+        drawRect(background, centre - Offset(radius, radius), Size(radius * 2, radius * 2))
         content()
     }
 }

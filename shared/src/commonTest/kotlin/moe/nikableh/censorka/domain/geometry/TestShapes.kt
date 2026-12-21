@@ -67,3 +67,13 @@ fun rectangle(
     right: Float,
     bottom: Float,
 ): RegionPrimitive.Rectangle = RegionPrimitive.Rectangle(Point((left + right) / 2, (top + bottom) / 2), right - left, bottom - top)
+
+/** An erase through these points. */
+fun eraser(
+    vararg points: Point,
+    width: Float = 10f,
+    caps: EndCaps = EndCaps.Round,
+): StrokePath = StrokePath(points.toList(), width, caps, style = null)
+
+/** The layer with these paths drawn after its own. */
+fun LayerShape.Stroke.then(vararg paths: StrokePath): LayerShape.Stroke = copy(paths = this.paths + paths)

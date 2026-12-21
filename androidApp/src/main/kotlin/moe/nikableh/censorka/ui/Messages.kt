@@ -73,12 +73,14 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerHasNoArea -> R.string.reason_layer_has_no_area
             UnavailableReason.LayerOutOfRange -> R.string.reason_layer_out_of_range
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
+            UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
             UnavailableReason.StrokeHasNoDirection -> R.string.reason_stroke_has_no_direction
-            UnavailableReason.NoLayersChecked -> R.string.reason_no_layers_checked
+            UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
             UnavailableReason.LayerHidden -> R.string.reason_layer_hidden
             UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid
             UnavailableReason.GrowStepInvalid -> R.string.reason_grow_step_invalid
+            UnavailableReason.BrushSizeInvalid -> R.string.reason_brush_size_invalid
             UnavailableReason.MatchAnglePointsTooClose -> R.string.reason_match_angle_too_close
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
             UnavailableReason.ImageOpening -> R.string.reason_image_opening
@@ -89,6 +91,9 @@ fun UnavailableReason.text(): String =
             UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
             UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners
             UnavailableReason.LayerStillEmpty -> R.string.reason_layer_still_empty
+            UnavailableReason.NoLayerBelow -> R.string.reason_no_layer_below
+            UnavailableReason.LayerBelowHidden -> R.string.reason_layer_below_hidden
+            UnavailableReason.LayerBelowLocked -> R.string.reason_layer_below_locked
         },
     )
 

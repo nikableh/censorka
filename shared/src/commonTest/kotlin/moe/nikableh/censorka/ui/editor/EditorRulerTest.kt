@@ -46,7 +46,7 @@ class EditorRulerTest {
     private val size = ImageSize(1000, 800)
 
     /** A bar whose right end sits at x = 400, y = 100. */
-    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round, ruler = true)
 
     @BeforeTest
     fun setUp() {
@@ -473,6 +473,22 @@ class EditorRulerTest {
                         .shape,
                 ).lines.single(),
             )
+        }
+
+    @Test
+    fun aLayerThatRefusesTheBrushTakesABarAboveIt() =
+        runTest(dispatcher) {
+            val editor = editor()
+            rulerOn(editor)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 100f), Point(400f, 100f)), viewScale = 1f)
+            editor.viewModel.onRulerToggled()
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
+            rulerOn(editor)
+            assertEquals(Availability.Available, editor.ready().draw)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 600f), Point(400f, 600f)), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(2, editor.ready().layerCount)
         }
 
     @Test

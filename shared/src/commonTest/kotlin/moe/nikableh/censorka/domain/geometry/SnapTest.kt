@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class SnapTest {
     private val box = testLayer(1, region(add(rectangle(100f, 100f, 200f, 150f))))
-    private val line = testLayer(2, stroke(Point(300f, 400f), Point(350f, 420f), width = 2f))
+    private val line = testLayer(2, bar(Point(300f, 400f), Point(350f, 420f), width = 2f))
 
     private val targets = snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line)), exclude = null)
 
@@ -37,6 +37,12 @@ class SnapTest {
         val result = snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line, hidden)), exclude = LayerId(2))
         assertEquals(listOf(100f, 200f), result.x.map { it.position })
         assertEquals(listOf(100f, 150f), result.y.map { it.position })
+    }
+
+    @Test
+    fun aFreehandStrokeOffersNothing() {
+        val scribble = testLayer(3, stroke(Point(500f, 500f), Point(600f, 500f)))
+        assertEquals(targets, snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line, scribble)), exclude = null))
     }
 
     @Test

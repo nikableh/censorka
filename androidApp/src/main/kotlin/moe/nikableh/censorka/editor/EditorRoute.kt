@@ -165,12 +165,35 @@ fun EditorRoute(
                     visible: PixelRect,
                     screenScale: Float,
                 ): LivePatch? {
-                    val bitmap = currentBase ?: return null
+                    val source = liveSource(to, screenScale) ?: return null
                     val sampled = currentSampler ?: return null
-                    val scale = LiveSource.scaleFor(screenScale * to.imageSize.width / bitmap.width)
+                    return previewRendering.change(from, to, source, visible, sampled)?.toLivePatch(to.imageSize)
+                }
+
+                override suspend fun heldLook(
+                    images: EditorImages,
+                    to: Document,
+                    held: LayerId,
+                    visible: PixelRect,
+                    screenScale: Float,
+                    kept: HeldLook?,
+                ): HeldLook? {
+                    val source = liveSource(to, screenScale) ?: return null
+                    val sampled = currentSampler ?: return null
+                    return previewRendering.held(images.document, to, held, source, visible, sampled, kept?.render) {
+                        it.toHeldLook(images, to, held, kept)
+                    }
+                }
+
+                private fun liveSource(
+                    document: Document,
+                    screenScale: Float,
+                ): LiveSource? {
+                    val bitmap = currentBase ?: return null
+                    val scale = LiveSource.scaleFor(screenScale * document.imageSize.width / bitmap.width)
                     val source = liveSource?.takeIf { it.base === bitmap && it.scale == scale } ?: LiveSource(bitmap, scale)
                     liveSource = source
-                    return previewRendering.change(from, to, source, visible, sampled)?.toLivePatch(to.imageSize)
+                    return source
                 }
             }
         }
@@ -279,9 +302,14 @@ internal fun editorActions(
         onHistoryClick = viewModel::onHistoryClicked,
         onHistoryStepClick = viewModel::onHistoryStepClicked,
         onSheetDismiss = viewModel::onSheetDismissed,
-        onSnapToLayersClick = viewModel::onSnapToLayersToggled,
-        onLoupeClick = viewModel::onLoupeToggled,
-        onNewLayerClick = viewModel::onNewLayerClicked,
+        brush =
+            BrushOptionsActions(
+                onNewLayerClick = viewModel::onNewLayerClicked,
+                onLoupeClick = viewModel::onLoupeToggled,
+                onSizeChange = viewModel::onBrushSizeChanged,
+                onSizeRelease = viewModel::onBrushSizeReleased,
+                onSizeClick = viewModel::onBrushSizeClicked,
+            ),
         onDialogDismiss = viewModel::onDialogDismissed,
         onUserMessageShown = viewModel::onUserMessageShown,
         onCompareChange = onCompareChange,
@@ -294,7 +322,6 @@ internal fun editorActions(
                 onKindSelect = viewModel::onStyleKindSelected,
                 onStrengthChange = viewModel::onStyleStrengthChanged,
                 onColourSelect = viewModel::onStyleColourSelected,
-                onBrushSizeChange = viewModel::onBrushSizeChanged,
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,
@@ -311,6 +338,7 @@ internal fun editorActions(
                 onAngleClick = viewModel::onRulerAngleClicked,
                 onReset = viewModel::onRulerReset,
                 onSnapStepSelect = viewModel::onSnapStepSelected,
+                onSnapToLayersClick = viewModel::onSnapToLayersToggled,
                 onMatchAngleClick = viewModel::onMatchAngleClicked,
                 onMatchAngleFinish = viewModel::onMatchAngleFinished,
                 onMatchAngleCancel = viewModel::onMatchAngleCancelled,
@@ -348,7 +376,8 @@ internal fun editorActions(
                 onCheck = viewModel::onLayerChecked,
                 onSelect = viewModel::onLayerSelected,
                 onReorder = viewModel::onLayerReordered,
-                onCheckedDeleteClick = viewModel::onCheckedLayersDeleteClicked,
+                onPanelDeleteClick = viewModel::onPanelDeleteClicked,
+                onMergeDownClick = viewModel::onMergeDownClicked,
             ),
         crop =
             CropActions(
