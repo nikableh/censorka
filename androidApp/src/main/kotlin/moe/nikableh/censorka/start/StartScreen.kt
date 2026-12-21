@@ -152,7 +152,7 @@ fun StartScreen(
 }
 
 /**
- * Paste image above Open image. While an image opens both are disabled with the reason under them. Otherwise a Paste
+ * Open image above Paste image. While an image opens both are disabled with the reason under them. Otherwise a Paste
  * with no image in the clipboard draws greyed, and a tap on it says why in a toast above the buttons.
  */
 @Composable
@@ -166,6 +166,12 @@ private fun StartButtons(
     Box(modifier = Modifier.padding(horizontal = Layout.screenMargin), contentAlignment = Alignment.TopCenter) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             LargeButton(
+                text = stringResource(R.string.start_open_image),
+                icon = R.drawable.ic_add_photo_alternate,
+                onClick = actions.onOpenImageClick,
+                enabled = openReason == null,
+            )
+            LargeButton(
                 text = stringResource(R.string.start_paste_image),
                 icon = R.drawable.ic_content_paste,
                 onClick = actions.onPasteImageClick,
@@ -173,12 +179,6 @@ private fun StartButtons(
                 enabled = openReason == null,
                 refusal = pasteRefusal,
                 onRefusedClick = { pasteRefusedTaps++ },
-            )
-            LargeButton(
-                text = stringResource(R.string.start_open_image),
-                icon = R.drawable.ic_add_photo_alternate,
-                onClick = actions.onOpenImageClick,
-                enabled = openReason == null,
             )
             if (openReason != null) {
                 Text(
