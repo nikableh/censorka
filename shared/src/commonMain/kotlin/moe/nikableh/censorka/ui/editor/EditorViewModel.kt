@@ -38,8 +38,10 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.draw
+import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
@@ -69,7 +71,6 @@ import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.rotate
 import moe.nikableh.censorka.domain.geometry.rotationPivot
-import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
@@ -344,21 +345,17 @@ class EditorViewModel(
         val ready = uiState.value as? EditorUiState.Ready ?: return
         val ruler = controls.value.ruler
         if (controls.value.crop != null || ruler.matchingAngle) return
-        val brush = controls.value.brush ?: ready.brush
-        val style = controls.value.newLayerStyle ?: ready.newLayerStyle
-        val drawn =
-            if (ruler.isOn) {
-                val document = ready.document
-                val snap = controls.value.snapToLayers ?: ready.snapToLayers
-                val targets = if (snap) snapTargets(document, exclude = null) else SnapTargets.None
-                rulerStroke(points, ruler.angleDegrees, document.imageSize, document.transform, targets, snapDistance(viewScale)).points
-            } else {
-                points
-            }
-        if (drawn.isEmpty() || drawn.any { !it.isFinite }) return
-        val width = brush.imageWidth(ready.document.imageSize)
-        val stroke = LayerShape.Stroke.single(drawn, width, brush.caps, ruler = ruler.isOn, style = style)
-        addDrawn(stroke) { if (it.joined) HistoryLabel.AddToStroke(it.layer.ref) else HistoryLabel.AddStroke(it.layer.ref) }
+        val snap = controls.value.snapToLayers ?: ready.snapToLayers
+        val targets = if (ruler.isOn && snap) snapTargets(ready.document, exclude = null) else SnapTargets.None
+        val tool =
+            StrokeTool(
+                brush = controls.value.brush ?: ready.brush,
+                style = controls.value.newLayerStyle ?: ready.newLayerStyle,
+                ruler = if (ruler.isOn) StrokeTool.Ruler(ruler.angleDegrees, targets, snapDistance(viewScale)) else null,
+            )
+        addDrawn({ drawStroke(points, tool, it) }) {
+            if (it.joined) HistoryLabel.AddToStroke(it.layer.ref) else HistoryLabel.AddStroke(it.layer.ref)
+        }
     }
 
     /** Makes a new empty layer just above the current one, and current. Refused while the current layer is empty already. */
@@ -412,7 +409,7 @@ class EditorViewModel(
         val style = currentNewLayerStyle() ?: return
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)), style)
         val added =
-            addDrawn(region) {
+            addDrawn({ draw(region, it) }) {
                 HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
             }
         if (added) controls.update { it.copy(tool = EditorTool.Pointer) }
@@ -908,14 +905,14 @@ class EditorViewModel(
         return (document.resolve(controls.current) as? CurrentLayer.Existing)?.id
     }
 
-    /** Draws [shape] where [Document.draw] puts it as one step, and makes its layer current. False when it goes nowhere. */
+    /** Records what [draw] makes of the document and the current layer as one step, and makes its layer current. False for nothing. */
     private fun addDrawn(
-        shape: LayerShape,
+        draw: Document.(CurrentLayer) -> Drawn?,
         label: (Drawn) -> HistoryLabel,
     ): Boolean {
         var added: LayerId? = null
         changeHistory { history ->
-            val drawn = history.document.draw(shape, controls.value.current) ?: return@changeHistory history
+            val drawn = history.document.draw(controls.value.current) ?: return@changeHistory history
             added = drawn.layer.id
             history.record(label(drawn), drawn.document)
         }
@@ -1122,7 +1119,7 @@ class EditorViewModel(
             ruler = controls.ruler.copy(snapStepDegrees = controls.snapStepDegrees ?: settings.snapStepDegrees),
             snapToLayers = controls.snapToLayers ?: settings.snapToLayers,
             current = current,
-            draw = (document.paintTarget(current) as? PaintTarget.Refused)?.let { unavailable(it.reason) } ?: Availability.Available,
+            draw = controls.draw(document, current),
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
             selection = controls.selection(document, current),
             layersPanel =
@@ -1179,6 +1176,15 @@ class EditorViewModel(
         newLayerStyle: RedactionStyle,
         brush: Brush,
     ): StyleSheetState? = if (sheet == EditorSheet.Style) StyleSheetState(newLayerStyle, BrushControls(brush, document.imageSize)) else null
+
+    /** A bar is a layer of its own, so with the ruler on no current layer refuses it. */
+    private fun Controls.draw(
+        document: Document,
+        current: CurrentLayer,
+    ): Availability {
+        val refused = if (ruler.isOn) null else document.paintTarget(current) as? PaintTarget.Refused
+        return refused?.let { unavailable(it.reason) } ?: Availability.Available
+    }
 
     private fun Controls.selection(
         document: Document,

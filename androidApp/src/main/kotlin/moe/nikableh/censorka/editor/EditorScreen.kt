@@ -60,14 +60,15 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.draw
+import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerStroke
@@ -77,7 +78,6 @@ import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
-import moe.nikableh.censorka.domain.geometry.rulerStroke
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownTurnToSource
 import moe.nikableh.censorka.domain.geometry.snapTargets
@@ -589,7 +589,7 @@ private fun ReadyCanvas(
             state.crop != null -> CanvasTool.None
 
             // A brush stroke the current layer would refuse is never drawn, and the options row says why
-            state.tool == EditorTool.Brush -> if (state.ruler.isOn || state.draw.isAvailable) CanvasTool.Brush else CanvasTool.View
+            state.tool == EditorTool.Brush -> if (state.draw.isAvailable) CanvasTool.Brush else CanvasTool.View
 
             state.tool == EditorTool.Select -> CanvasTool.Select
 
@@ -605,13 +605,9 @@ private fun ReadyCanvas(
     val rulerFrame = if (rulerShown && !matching) rulerFrame(state, fit, viewState, actions.ruler.onRotate) else null
     val targets =
         remember(document, state.snapToLayers) { if (state.snapToLayers) snapTargets(document, exclude = null) else SnapTargets.None }
-    val lock: (List<Point>) -> List<Point> =
-        if (rulerFrame == null) {
-            { it }
-        } else {
-            { points -> lockToRuler(points, state, targets, viewState.screenScale(fit) / density).points }
-        }
     val screenScale = viewState.screenScale(fit)
+    val snapDistance = if (screenScale > 0f) SNAP_DISTANCE_DP * density / screenScale else 0f
+    val strokeRuler = if (rulerFrame == null) null else StrokeTool.Ruler(state.ruler.angleDegrees, targets, snapDistance)
     val brushWidth = state.brush.imageWidth(document.imageSize)
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     val output = Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())
@@ -638,9 +634,7 @@ private fun ReadyCanvas(
     val previewPaint = rememberBrushPreviewPaint(state, images, brushWidth, pixels, mark, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
-    val strokeShape = { points: List<Point> ->
-        LayerShape.Stroke.single(lock(points), brushWidth, state.brush.caps, ruler = rulerFrame != null, style = state.newLayerStyle)
-    }
+    val strokeTool = StrokeTool(state.brush, state.newLayerStyle, strokeRuler)
     val livePoints = toolState.livePoints.toList()
     val liveArea = editState.shownArea
     val shown =
@@ -648,7 +642,7 @@ private fun ReadyCanvas(
             recorded = document,
             live =
                 when {
-                    livePoints.isNotEmpty() -> document.draw(strokeShape(livePoints), state.current)?.document
+                    livePoints.isNotEmpty() -> document.drawStroke(livePoints, strokeTool, state.current)?.document
                     liveArea != null -> document.draw(state.areaShape(liveArea), state.current)?.document
                     else -> editState.layer?.let(document::with)
                 },
@@ -694,7 +688,7 @@ private fun ReadyCanvas(
         tool = tool,
         livePatch = livePatch,
         onStrokeDraw = { points, viewScale ->
-            editState.committed = document.draw(strokeShape(points), state.current)?.let { CommittedEdit(it.document, document) }
+            editState.committed = document.drawStroke(points, strokeTool, state.current)?.let { CommittedEdit(it.document, document) }
             actions.onStrokeDrawn(points, viewScale)
         },
         onAimLift = { toolState.pendingPick = it },
@@ -732,7 +726,7 @@ private fun ReadyCanvas(
     val brushScreenWidth = brushWidth * screenScale
     val loupeShown =
         state.loupe && toolState.drawing && !state.pickingColour && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }
-    val locked = if (rulerFrame == null || livePoints.isEmpty()) null else lockToRuler(livePoints, state, targets, screenScale / density)
+    val locked = if (livePoints.isEmpty()) null else strokeRuler?.lock(livePoints, document)
     if (rulerFrame != null) {
         RulerOverlay(
             rulerState = rulerState,
@@ -817,22 +811,6 @@ private fun rulerFrame(
         )
     }
 }
-
-/** The stroke as the ruler draws it, with its ends snapped to other layers while snap to layers is on. */
-private fun lockToRuler(
-    points: List<Point>,
-    state: EditorUiState.Ready,
-    targets: SnapTargets,
-    viewScale: Float,
-): RulerStroke =
-    rulerStroke(
-        points = points,
-        rulerDegrees = state.ruler.angleDegrees,
-        imageSize = state.document.imageSize,
-        transform = state.document.transform,
-        targets = targets,
-        tolerance = if (viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f,
-    )
 
 /** A haptic tick when two fingers turn the view onto 0, read from [CanvasViewState.detentLandings]. */
 @Composable
@@ -1156,7 +1134,7 @@ private fun ReadyChrome(
 
                     else -> {
                         BrushOptionsRow(
-                            draw = if (ruler.isOn) Availability.Available else state.draw,
+                            draw = state.draw,
                             loupe = state.loupe,
                             actions =
                                 BrushOptionsActions(

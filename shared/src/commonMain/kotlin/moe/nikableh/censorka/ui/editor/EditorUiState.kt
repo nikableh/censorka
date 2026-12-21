@@ -45,7 +45,7 @@ sealed interface EditorUiState {
         val snapToLayers: Boolean = true,
         /** The layer the editor works on, which says where a new stroke or area goes. */
         val current: CurrentLayer = CurrentLayer.Pending(),
-        /** Whether a brush stroke with the ruler off goes into the current layer. The canvas does not draw one that is refused. */
+        /** Whether the brush draws with the current layer picked. The canvas does not draw a stroke that is refused. */
         val draw: Availability = Availability.Available,
         /** New layer, which makes a new empty layer above the current one. */
         val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),

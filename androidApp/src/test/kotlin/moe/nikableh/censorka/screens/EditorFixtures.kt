@@ -307,7 +307,7 @@ object EditorFixtures {
         current = current(currentLayer),
         draw =
             current(currentLayer).let { history.document.paintTarget(it) }.let { target ->
-                if (target is PaintTarget.Refused) Availability.Unavailable(target.reason) else Availability.Available
+                if (target is PaintTarget.Refused && !ruler.isOn) Availability.Unavailable(target.reason) else Availability.Available
             },
         newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
         sourcePath = "/draft/source",
