@@ -101,12 +101,12 @@ data class RegionHandle(
  * What other layers offer a region in [frame], in that frame's coordinates. Only what the user can see lined up with
  * the frame counts: the box edges of bars, rectangles and ellipses that lie along it, the corners of rectangles
  * and polygons, and bar ends. A tilted bar's or ellipse's box and a lasso's box are left out, because their edges sit
- * where nothing on screen marks them, and so is all of a freehand stroke. Hidden layers and [exclude] give nothing.
+ * where nothing on screen marks them, and so is all of a freehand stroke. Hidden layers and those in [exclude] give nothing.
  */
 fun snapTargetsIn(
     document: Document,
     frame: SnapFrame,
-    exclude: LayerId?,
+    exclude: Set<LayerId>,
 ): SnapTargets {
     val x = mutableListOf<SnapLine>()
     val y = mutableListOf<SnapLine>()
@@ -128,7 +128,7 @@ fun snapTargetsIn(
 
     val shapes =
         document.layers
-            .filter { !it.hidden && it.id != exclude }
+            .filter { !it.hidden && it.id !in exclude }
             .map { it.shape }
             .filterNot { it.isFreehand }
     for (shape in shapes) {

@@ -682,7 +682,7 @@ private fun ReadyCanvas(
                 when {
                     livePoints.isNotEmpty() -> document.drawStroke(livePoints, strokeTool, state.current)?.document
                     liveArea != null -> document.draw(state.areaShape(liveArea), state.current)?.document
-                    else -> editState.layer?.let(document::with)
+                    else -> editState.layers.takeIf { it.isNotEmpty() }?.let(document::with)
                 },
             editState = editState,
         )

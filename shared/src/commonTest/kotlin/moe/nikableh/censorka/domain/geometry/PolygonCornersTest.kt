@@ -38,7 +38,7 @@ class PolygonCornersTest {
     @Test
     fun aMovedCornerSnapsAndTheOthersStay() {
         val document = Document(ImageSize(1000, 800), layers = listOf(testLayer(1, region(add(rectangle(300f, 400f, 400f, 500f))))))
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         val moved = moveCorner(square, 2, Point(303f, 250f), upright, targets, tolerance = 8f)
         assertClose(Point(300f, 250f), moved.points[2])
         assertEquals(square.filterIndexed { i, _ -> i != 2 }, moved.points.filterIndexed { i, _ -> i != 2 })

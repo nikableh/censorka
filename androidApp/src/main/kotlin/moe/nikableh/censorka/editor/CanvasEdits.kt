@@ -65,6 +65,9 @@ interface CanvasDrag {
 
     fun cancel()
 
+    /** A handle's knob has the finger, so holding it still starts nothing else. */
+    val onHandle: Boolean get() = false
+
     /** The finger lifted without moving. True when the drag uses that, as a polygon corner does. */
     fun tap(): Boolean = false
 }
@@ -90,7 +93,8 @@ class CanvasEditState {
     /** A new area being dragged out. */
     var area by mutableStateOf<RegionPrimitive?>(null)
 
-    var layer by mutableStateOf<LiveLayer?>(null)
+    /** The layers a drag changes, as it has them. */
+    var layers by mutableStateOf(emptyList<LiveLayer>())
 
     /** The last edit handed to the ViewModel, a brush stroke too, until the ViewModel's document has it. */
     var committed by mutableStateOf<CommittedEdit?>(null)
@@ -105,7 +109,7 @@ class CanvasEditState {
     var lockedDrag by mutableStateOf(false)
 
     /** An area or a layer edit is drawn live, from the drag until the ViewModel takes it. */
-    val dragging: Boolean get() = area != null || layer != null
+    val dragging: Boolean get() = area != null || layers.isNotEmpty()
 
     /** The area a drag draws, or the polygon once it has enough corners to fill. */
     val shownArea: RegionPrimitive?
@@ -113,7 +117,7 @@ class CanvasEditState {
 
     fun clearDrag() {
         area = null
-        layer = null
+        layers = emptyList()
         turn = null
         guides = emptyList()
         polygonFinger = null
@@ -437,7 +441,7 @@ class CanvasEdits(
                 is EditHandle.Edges -> {
                     val region = shape as LayerShape.Region
                     val frame = SnapFrame.of(region.parts, document.imageSize, document.transform)
-                    val targets = targetsIn(frame, layer.id)
+                    val targets = targetsIn(frame, setOf(layer.id))
                     val offset = handle.knob - source
                     LayerDrag(layer.id, shape) { finger ->
                         resizeRegion(region.parts, frame, handle.edges, finger + offset, targets, tolerance).let {
@@ -448,7 +452,7 @@ class CanvasEdits(
 
                 is EditHandle.End -> {
                     val stroke = shape as LayerShape.Stroke
-                    val targets = barFrame(stroke)?.let { targetsIn(it, layer.id) }
+                    val targets = barFrame(stroke)?.let { targetsIn(it, setOf(layer.id)) }
                     val offset = handle.end - source
                     LayerDrag(layer.id, shape) { finger ->
                         dragStrokeEnd(stroke, handle.atStart, finger + offset, targets, tolerance).let { it.stroke to it.guides }
@@ -491,17 +495,18 @@ class CanvasEdits(
         return when (shape) {
             is LayerShape.Region -> {
                 val frame = SnapFrame.of(shape.parts, document.imageSize, document.transform)
-                val targets = targetsIn(frame, layer.id)
-                LayerDrag(layer.id, shape) { finger ->
+                val targets = targetsIn(frame, setOf(layer.id))
+                LayerDrag(layer.id, shape, onHandle = false) { finger ->
                     moveRegion(shape.parts, finger - source, frame, targets, tolerance).let { shape.copy(parts = it.parts) to it.guides }
                 }
             }
 
             is LayerShape.Stroke -> {
-                val targets = barFrame(shape)?.let { targetsIn(it, layer.id) }
+                val targets = barFrame(shape)?.let { targetsIn(it, setOf(layer.id)) }
                 LayerDrag(
                     layer.id,
                     shape,
+                    onHandle = false,
                 ) { finger -> moveStroke(shape, finger - source, targets, tolerance).let { it.stroke to it.guides } }
             }
         }
@@ -521,7 +526,7 @@ class CanvasEdits(
         tapped: () -> Unit,
     ): CanvasDrag {
         val frame = SnapFrame.shown(document.imageSize, document.transform)
-        val targets = targetsIn(frame, id)
+        val targets = targetsIn(frame, setOf(id))
         val style = (start as LayerShape.Region).style
         return LayerDrag(id, start, reshapedCorner = index, tapped = tapped) { finger ->
             moveCorner(corners, index, finger + offset, frame, targets, tolerance).let { polygonRegion(it.points, style) to it.guides }
@@ -530,7 +535,7 @@ class CanvasEdits(
 
     private fun targetsIn(
         frame: SnapFrame,
-        exclude: LayerId?,
+        exclude: Set<LayerId>,
     ): SnapTargets? = if (state.snapToLayers) snapTargetsIn(document, frame, exclude) else null
 
     /**
@@ -554,22 +559,23 @@ class CanvasEdits(
     private inner class LayerDrag(
         private val id: LayerId,
         private val start: LayerShape,
+        override val onHandle: Boolean = true,
         private val reshapedCorner: Int? = null,
         private val tapped: (() -> Unit)? = null,
         private val shapeAt: (Point) -> Pair<LayerShape, List<Segment>>,
     ) : CanvasDrag {
         override fun moveTo(source: Point) {
             val (shape, guides) = shapeAt(source)
-            editState.layer = LiveLayer(id, shape)
+            editState.layers = listOf(LiveLayer(id, shape))
             editState.guides = guides
         }
 
         override fun end() {
-            val shape = editState.layer?.shape
+            val shape = editState.layers.singleOrNull()?.shape
             editState.clearDrag()
             if (shape == null || shape == start) return
             val corners = if (reshapedCorner != null) shape.singlePolygon()?.points ?: return else null
-            editState.committed = CommittedEdit(document.with(LiveLayer(id, shape)), document)
+            editState.committed = CommittedEdit(document.with(listOf(LiveLayer(id, shape))), document)
             if (corners != null && reshapedCorner != null) {
                 actions.selection.onLayerReshape(id, corners, reshapedCorner)
             } else {
@@ -597,20 +603,22 @@ class CanvasEdits(
         private val pivot: Point,
         grab: Point,
     ) : CanvasDrag {
+        override val onHandle get() = true
+
         private val from = (grab - pivot).degrees()
 
         override fun moveTo(source: Point) {
             val degrees = halfTurnRange((source - pivot).degrees() - from)
             editState.turn = LiveTurn(pivot, degrees)
-            editState.layer = LiveLayer(id, start.rotated(pivot, degrees))
+            editState.layers = listOf(LiveLayer(id, start.rotated(pivot, degrees)))
         }
 
         override fun end() {
             val turn = editState.turn
-            val shape = editState.layer?.shape
+            val shape = editState.layers.singleOrNull()?.shape
             editState.clearDrag()
             if (turn == null || shape == null || turn.degrees == 0f) return
-            editState.committed = CommittedEdit(document.with(LiveLayer(id, shape)), document)
+            editState.committed = CommittedEdit(document.with(listOf(LiveLayer(id, shape))), document)
             actions.selection.onLayerRotate(id, turn.degrees)
         }
 
@@ -645,7 +653,7 @@ class CanvasEdits(
             } else {
                 SnapFrame.shown(document.imageSize, document.transform)
             }
-        private val targets = targetsIn(frame, exclude = null)
+        private val targets = targetsIn(frame, exclude = emptySet())
 
         override fun moveTo(source: Point) {
             val snap = drawnPrimitive(state.selection.shape, anchor, source, frame, targets, tolerance, state.selection.drawsSquare)
@@ -690,7 +698,7 @@ class CanvasEdits(
         start: Point,
     ) : CanvasDrag {
         private val frame = SnapFrame.shown(document.imageSize, document.transform)
-        private val targets = targetsIn(frame, exclude = null)
+        private val targets = targetsIn(frame, exclude = emptySet())
 
         init {
             moveTo(start)
@@ -741,8 +749,9 @@ class CanvasEdits(
 internal fun EditorUiState.Ready.areaShape(area: RegionPrimitive): LayerShape =
     LayerShape.Region(listOf(RegionPart(CombineOp.Add, area)), newLayerStyle)
 
-/** This document with [layer]'s shape as a drag has it. */
-internal fun Document.with(layer: LiveLayer): Document = updateLayer(layer.id) { it.copy(shape = layer.shape) }
+/** This document with [layers] as a drag has them. */
+internal fun Document.with(layers: List<LiveLayer>): Document =
+    layers.fold(this) { document, live -> document.updateLayer(live.id) { it.copy(shape = live.shape) } }
 
 /** A polygon closes, and fills while it is drawn, from this many corners. */
 private const val MIN_CORNERS = 3
