@@ -98,7 +98,7 @@ internal fun changeSource(
         if (over.isEmpty) continue
         val reached =
             if (step.first().style is RedactionStyle.Blur) {
-                blurSource(over, step.blurSigma() * scale, image.width, image.height).intersect(box)
+                blurSource(over, step.maxOf { it.effect } * scale, image.width, image.height).intersect(box)
             } else {
                 box
             }

@@ -159,11 +159,11 @@ class PreviewRendering(
             }
             val (wanted, read) = cut
             val pixels = sample(redacted, read, step)
-            val coverage = Coverage(Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { FULL }))
+            val all = Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { FULL })
             if (sigma != null) {
-                blur(pixels, coverage, sigma / step)
+                blur(pixels, Coverage(all, sigma / step))
             } else {
-                pixelate(pixels, coverage, block!! / step, -read.left.toFloat(), -read.top.toFloat())
+                pixelate(pixels, Coverage(all, block!! / step), -read.left.toFloat(), -read.top.toFloat())
             }
             val offset = (wanted.top - read.top) * read.width + wanted.left - read.left
             RenderedPatch(

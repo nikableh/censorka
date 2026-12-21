@@ -46,7 +46,7 @@ class EraseMaskTest {
         style: RedactionStyle? = null,
     ) = StrokePath(points.toList(), width, caps, style)
 
-    /** Painted, erased, painted again over the erased spot and erased beside it, in mixed widths and caps. */
+    /** Painted, erased, painted again over the erased spot at the first width and erased beside it, in mixed caps. */
     private fun layered(style: RedactionStyle) =
         LayerShape.Stroke(
             listOf(
@@ -54,7 +54,7 @@ class EraseMaskTest {
                 path(Point(60f, 90f), Point(180f, 100f), width = 30f, caps = EndCaps.Flat, style = style),
                 path(Point(110f, 20f), Point(130f, 90f), Point(110f, 140f), width = 36f),
                 path(Point(170f, 40f), Point(180f, 80f), width = 24f, caps = EndCaps.Flat),
-                path(Point(90f, 70f), Point(150f, 70f), width = 14f, style = style),
+                path(Point(90f, 70f), Point(150f, 70f), width = 40f, style = style),
                 path(Point(60f, 60f), width = 20f),
             ),
         )

@@ -104,14 +104,13 @@ class BrushPatchTest {
         val stroke = LayerShape.Stroke.single(listOf(Point(0f, 0f)), width, EndCaps.Round)
         val pixels = Pixels(preview.width, preview.height)
         preview.getPixels(pixels.argb, 0, preview.width, 0, 0, preview.width, preview.height)
-        val all = Coverage(Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { -1 }))
+        val all = Mask(0, 0, pixels.width, pixels.height, ByteArray(pixels.width * pixels.height) { -1 })
         if (style is RedactionStyle.Blur) {
-            blur(pixels, all, RedactionStrength.blurSigma(stroke, style.strength) * previewScale)
+            blur(pixels, Coverage(all, RedactionStrength.blurSigma(stroke, style.strength) * previewScale))
         } else {
             pixelate(
                 pixels,
-                all,
-                RedactionStrength.pixelateBlock(stroke, (style as RedactionStyle.Pixelate).strength) * previewScale,
+                Coverage(all, RedactionStrength.pixelateBlock(stroke, (style as RedactionStyle.Pixelate).strength) * previewScale),
                 0f,
                 0f,
             )

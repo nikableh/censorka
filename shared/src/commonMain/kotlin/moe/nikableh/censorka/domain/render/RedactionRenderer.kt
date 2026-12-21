@@ -210,29 +210,28 @@ class RedactionRenderer(
                 }
 
                 is RedactionStyle.Blur -> {
-                    val sigma = step.blurSigma() * scale
-                    blur(pixels, coverage(step, maskOf, mode) ?: continue, sigma, if (coarse) blurCell(sigma) else 1)
+                    blur(pixels, coverage(step, maskOf, mode, scale) ?: continue, coarse)
                 }
 
                 is RedactionStyle.Pixelate -> {
-                    val block = step.maxOf { RedactionStrength.pixelateBlock(it.shape, it.style.strengthOrZero()) } * scale
-                    pixelate(pixels, coverage(step, maskOf, mode) ?: continue, block, -originX * scale, -originY * scale)
+                    pixelate(pixels, coverage(step, maskOf, mode, scale) ?: continue, -originX * scale, -originY * scale)
                 }
             }
         }
     }
 
-    /** The masks of [group]'s members, each over its own box, with their opacities in [mode]. */
+    /** The masks of [group]'s members, each over its own box, with their effects at [scale] and their opacities in [mode]. */
     private fun coverage(
         group: List<Paint>,
         maskOf: (LayerShape) -> Mask?,
         mode: RenderMode,
+        scale: Float,
     ): Coverage? {
         val members =
             group.mapNotNull { layer ->
                 val painted = maskOf(layer.painted) ?: return@mapNotNull null
                 val left = if (layer.painted === layer.shape) painted else maskOf(layer.shape) ?: return@mapNotNull null
-                Coverage.Member(painted, left, layer.opacityIn(mode))
+                Coverage.Member(painted, layer.effect * scale, left, layer.opacityIn(mode))
             }
         return if (members.isEmpty()) null else Coverage(members)
     }
@@ -385,15 +384,14 @@ private fun Pixels.copyUnder(
     }
 }
 
-/** The sigma a blur step takes, in image pixels: its strongest member's. */
-internal fun List<Paint>.blurSigma(): Float = maxOf { RedactionStrength.blurSigma(it.shape, it.style.strengthOrZero()) }
-
-private fun RedactionStyle.strengthOrZero(): Float =
-    when (this) {
-        is RedactionStyle.Blur -> strength
-        is RedactionStyle.Pixelate -> strength
-        else -> 0f
-    }
+/** The blur sigma or pixelate block of the paint's style, in image pixels, and 0 for one that has neither. */
+internal val Paint.effect: Float
+    get() =
+        when (style) {
+            is RedactionStyle.Blur -> RedactionStrength.blurSigma(shape, style.strength)
+            is RedactionStyle.Pixelate -> RedactionStrength.pixelateBlock(shape, style.strength)
+            else -> 0f
+        }
 
 /**
  * A rendered read area from [RedactionRenderer.renderArea]. [grown] says the read reached past the rectangle asked

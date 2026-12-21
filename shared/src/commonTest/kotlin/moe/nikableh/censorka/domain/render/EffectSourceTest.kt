@@ -22,10 +22,10 @@ class EffectSourceTest {
     fun aBlurOfTheReadAreaMatchesTheWholeImage() {
         for ((source, sigmas) in listOf(small to listOf(0.7f, 3f, 9f, 41f), large to listOf(3f, 30f))) {
             for (sigma in sigmas) {
-                val whole = source.whole().also { blur(it, covering(it.width, it.height), sigma) }
+                val whole = source.whole().also { blur(it, covering(it.width, it.height, sigma)) }
                 for (area in source.areas) {
                     val read = blurSource(area, sigma, source.width, source.height)
-                    val part = source.cut(read).also { blur(it, covering(read.width, read.height), sigma) }
+                    val part = source.cut(read).also { blur(it, covering(read.width, read.height, sigma)) }
                     assertSame(whole, part, read, area.intersect(source.rect), tolerance = 1, "sigma $sigma, $area")
                 }
             }
@@ -36,13 +36,13 @@ class EffectSourceTest {
     fun aPixelateOfTheReadAreaMatchesTheWholeImage() {
         for ((source, blocks) in listOf(small to listOf(2f, 2.6f, 7.3f, 33f, 400f), large to listOf(2.6f, 7.3f))) {
             for (block in blocks) {
-                val whole = source.whole().also { pixelate(it, covering(it.width, it.height), block, 0f, 0f) }
+                val whole = source.whole().also { pixelate(it, covering(it.width, it.height, block), 0f, 0f) }
                 for (area in source.areas) {
                     val read = pixelateSource(area, block, 0f, 0f, source.width, source.height)
                     val part =
                         source
                             .cut(read)
-                            .also { pixelate(it, covering(read.width, read.height), block, -read.left.toFloat(), -read.top.toFloat()) }
+                            .also { pixelate(it, covering(read.width, read.height, block), -read.left.toFloat(), -read.top.toFloat()) }
                     assertSame(whole, part, read, area.intersect(source.rect), tolerance = 0, "block $block, $area")
                 }
             }
@@ -52,8 +52,8 @@ class EffectSourceTest {
     @Test
     fun aCoarseBlurStaysCloseToTheFineOne() {
         for (sigma in listOf(8f, 17f, 45f)) {
-            val fine = small.whole().also { blur(it, covering(it.width, it.height), sigma) }
-            val coarse = small.whole().also { blur(it, covering(it.width, it.height), sigma, blurCell(sigma)) }
+            val fine = small.whole().also { blur(it, covering(it.width, it.height, sigma)) }
+            val coarse = small.whole().also { blur(it, covering(it.width, it.height, sigma), coarse = true) }
             assertTrue(blurCell(sigma) > 1)
             assertSame(fine, coarse, small.rect, small.rect, tolerance = 6, "sigma $sigma")
         }
@@ -85,7 +85,8 @@ class EffectSourceTest {
     private fun covering(
         width: Int,
         height: Int,
-    ) = Coverage(Mask(0, 0, width, height, ByteArray(width * height) { -1 }))
+        effect: Float,
+    ) = Coverage(Mask(0, 0, width, height, ByteArray(width * height) { -1 }), effect)
 
     private fun assertSame(
         whole: Pixels,
