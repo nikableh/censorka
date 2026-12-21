@@ -220,6 +220,10 @@
     <string name="eyedropper_hint">Drag to aim, lift to pick</string>
     <string name="editor_angle" translatable="false">%1$d°</string>
     <string name="ruler_angle_suffix" translatable="false">°</string>
+    <plurals name="editor_angle_description">
+        <item quantity="one">Angle %d degree</item>
+        <item quantity="other">Angle %d degrees</item>
+    </plurals>
     <string name="ruler_move">Move ruler</string>
     <string name="ruler_rotate">Rotate ruler</string>
     <string name="ruler_actions">Ruler actions</string>

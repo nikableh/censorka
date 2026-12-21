@@ -206,6 +206,11 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Изаберите боју</string>
     <string name="eyedropper_hint">Превуците да нациљате, пустите да изаберете</string>
+    <plurals name="editor_angle_description">
+        <item quantity="one">Угао %d степен</item>
+        <item quantity="few">Угао %d степена</item>
+        <item quantity="other">Угао %d степени</item>
+    </plurals>
     <string name="ruler_move">Помери лењир</string>
     <string name="ruler_rotate">Ротирај лењир</string>
     <string name="ruler_actions">Радње лењира</string>

@@ -29,7 +29,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -203,8 +205,13 @@ fun SnapReadout(
     modifier: Modifier = Modifier,
 ) {
     val overlay = CensorkaTheme.colors.overlay
+    val whole = angle.roundToInt() % 360
+    val description = pluralStringResource(R.plurals.editor_angle_description, whole, whole)
     Surface(
-        modifier = modifier.size(width = OneOffSizes.snapReadoutWidth, height = Sizes.control),
+        modifier =
+            modifier
+                .size(width = OneOffSizes.snapReadoutWidth, height = Sizes.control)
+                .clearAndSetSemantics { contentDescription = description },
         shape = MaterialTheme.shapes.large,
         color = overlay.accent,
         contentColor = overlay.onAccent,
@@ -215,7 +222,7 @@ fun SnapReadout(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (snapped) Icon(painterResource(R.drawable.ic_magnet), null, modifier = Modifier.size(IconSizes.small))
-            Text(text = stringResource(R.string.editor_angle, angle.roundToInt() % 360), style = CensorkaTheme.extras.monoDisplay)
+            Text(text = stringResource(R.string.editor_angle, whole), style = CensorkaTheme.extras.monoDisplay)
         }
     }
 }

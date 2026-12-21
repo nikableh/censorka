@@ -162,6 +162,18 @@ class EditorRulerTest {
     }
 
     @Test
+    fun theReadoutSpeaksItsAngle() {
+        show(ready(RulerState(isOn = true, angleDegrees = 30f)))
+        compose.onRoot().performTouchInput {
+            down(0, center - Offset(200f, 0f))
+            down(1, center + Offset(200f, 0f))
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(resources.getQuantityString(R.plurals.editor_angle_description, 30, 30)).assertExists()
+        compose.onNodeWithText(resources.getString(R.string.editor_angle, 30)).assertDoesNotExist()
+    }
+
+    @Test
     fun aTwistNearTheBandsEdgeStillTurnsTheRuler() {
         show(ready(RulerState(isOn = true)))
         twistBelowTheMiddle(26f)

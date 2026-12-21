@@ -211,6 +211,12 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Выберите цвет</string>
     <string name="eyedropper_hint">Ведите, чтобы прицелиться, отпустите, чтобы выбрать</string>
+    <plurals name="editor_angle_description">
+        <item quantity="one">Угол %d градус</item>
+        <item quantity="few">Угол %d градуса</item>
+        <item quantity="many">Угол %d градусов</item>
+        <item quantity="other">Угол %d градуса</item>
+    </plurals>
     <string name="ruler_move">Переместить линейку</string>
     <string name="ruler_rotate">Повернуть линейку</string>
     <string name="ruler_actions">Действия с линейкой</string>
