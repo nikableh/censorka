@@ -833,7 +833,7 @@ private fun rulerFrame(
             view = viewState,
             angle = state.ruler.angleDegrees,
             step = state.ruler.activeSnapStep,
-            halfHeight = Sizes.bar.toPx() / 2,
+            halfHeight = Sizes.controlLarge.toPx() / 2,
             controlReach = Sizes.touchTarget.toPx() / 2,
             handleAlong = OneOffSizes.rulerHandleAlong.toPx(),
             onRotated = onRotate,

@@ -88,6 +88,7 @@ fun RulerOverlay(
         RulerBand(
             centre = rulerState.screenCentre(frame),
             length = length,
+            height = frame.halfHeight * 2,
             degrees = screenDegrees(rulerState.shownAngle(frame.angle), frame.view),
             showControls = twist == null,
         )
@@ -149,19 +150,18 @@ fun MatchAngleOverlay(
 private fun RulerBand(
     centre: Offset,
     length: Float,
+    height: Float,
     degrees: Float,
     showControls: Boolean,
 ) {
     val overlay = CensorkaTheme.colors.overlay
-    val density = LocalDensity.current
-    val height = with(density) { Sizes.bar.roundToPx() }
     Box(
         modifier =
             Modifier
                 .layout { measurable, constraints ->
-                    val placeable = measurable.measure(Constraints.fixed(length.roundToInt(), height))
+                    val placeable = measurable.measure(Constraints.fixed(length.roundToInt(), height.roundToInt()))
                     layout(constraints.maxWidth, constraints.maxHeight) {
-                        placeable.place((centre.x - length / 2).roundToInt(), (centre.y - height / 2f).roundToInt())
+                        placeable.place((centre.x - length / 2).roundToInt(), (centre.y - height / 2).roundToInt())
                     }
                 }.graphicsLayer { rotationZ = degrees },
         contentAlignment = Alignment.Center,

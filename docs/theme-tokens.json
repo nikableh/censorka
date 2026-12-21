@@ -579,7 +579,7 @@
     "use": {
       "pill": "Original pill while comparing, eyedropper and match angle readouts, switch track",
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
-      "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
+      "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet, ruler band",
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
       "bar": "Floating toolbar and its style button, strips, start screen header",
       "rowTwoLine": "Two line settings and About rows",
@@ -1055,7 +1055,7 @@
       "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it zooms out until it does (brushLoupeZoom in editor/Loupe.kt)"
     },
     "ruler": {
-      "height": "{size.bar}",
+      "height": "{size.controlLarge}",
       "minorTick": 7,
       "majorTick": 13,
       "minorSpacing": 10,
