@@ -104,6 +104,7 @@
     <string name="shape_lasso">laso</string>
     <string name="shape_polygon">mnogougao</string>
     <string name="layer_stroke">Potez %1$d</string>
+    <string name="layer_bar">Traka %1$d</string>
     <string name="layer_region">Oblast %1$d</string>
     <string name="history_title">Istorija</string>
     <string name="history_subtitle">Dodirnite korak da se vratite na njega</string>

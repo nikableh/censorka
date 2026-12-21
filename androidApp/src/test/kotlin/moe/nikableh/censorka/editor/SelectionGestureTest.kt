@@ -601,7 +601,7 @@ class SelectionGestureTest {
         /** 8 dp of snap at the fit's half dp per source pixel. */
         const val SNAP_REACH = 16f
 
-        /** Stroke 3, the bar from x 16 to 128 at y 124 to 136 on the receipt. */
+        /** Bar 3 from x 16 to 128 at y 124 to 136 on the receipt. */
         val STROKE_3 = 72f to 132.5f
 
         /** The middle of the smart fill region of [EditorFixtures.fourLayers]. */

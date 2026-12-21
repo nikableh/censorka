@@ -620,7 +620,7 @@ class ScreenshotTest(
             val context = ApplicationProvider.getApplicationContext<Context>()
             compose
                 .onNodeWithContentDescription(
-                    context.getString(R.string.layers_row_more, context.getString(R.string.layer_stroke, 4)),
+                    context.getString(R.string.layers_row_more, context.getString(R.string.layer_bar, 4)),
                 ).performClick()
         }
 

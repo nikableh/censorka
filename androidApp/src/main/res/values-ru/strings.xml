@@ -106,6 +106,7 @@
     <string name="shape_lasso">лассо</string>
     <string name="shape_polygon">многоугольник</string>
     <string name="layer_stroke">Штрих %1$d</string>
+    <string name="layer_bar">Полоса %1$d</string>
     <string name="layer_region">Область %1$d</string>
     <string name="history_title">История</string>
     <string name="history_subtitle">Нажмите на шаг, чтобы вернуться к нему</string>

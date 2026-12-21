@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
 fun LayerRef.displayName(): String =
     name ?: when (kind) {
         LayerKind.Stroke -> stringResource(R.string.layer_stroke, number)
+        LayerKind.Bar -> stringResource(R.string.layer_bar, number)
         LayerKind.Region -> stringResource(R.string.layer_region, number)
     }
 
@@ -91,7 +92,7 @@ fun Layer.detail(): String =
 
 /**
  * The short subtitle of frames 10 and 11: hidden or a preview opacity first, since those explain what the user sees,
- * then a stroke's count of strokes and width, or a region's style kind.
+ * then a stroke's count of strokes and width, a bar's style kind and width, or a region's style kind.
  */
 @Composable
 fun Layer.rowDetail(): String =
@@ -105,15 +106,12 @@ fun Layer.rowDetail(): String =
         }
 
         else -> {
-            when (val shape = shape) {
-                is LayerShape.Stroke -> {
-                    val count = shape.strokeCount
-                    listOfNotNull(pluralStringResource(R.plurals.layer_strokes, count, count), shape.widthText()).joinToString(", ")
-                }
-
-                is LayerShape.Region -> {
-                    styleDetail()
-                }
+            val shape = shape
+            if (shape is LayerShape.Stroke && !shape.ruler) {
+                val count = shape.strokeCount
+                listOfNotNull(pluralStringResource(R.plurals.layer_strokes, count, count), shape.widthText()).joinToString(", ")
+            } else {
+                styleDetail()
             }
         }
     }

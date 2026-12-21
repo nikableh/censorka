@@ -11,8 +11,12 @@ data class LayerId(
     val value: Long,
 )
 
+/** What the default name calls a layer and counts it by. */
 enum class LayerKind {
     Stroke,
+
+    /** One stroke the ruler drew. */
+    Bar,
     Region,
 }
 
@@ -33,12 +37,7 @@ data class Layer(
     /** Editor only, from 0 to 1. Export draws every layer fully opaque. */
     val previewOpacity: Float = 1f,
 ) {
-    val kind: LayerKind
-        get() =
-            when (shape) {
-                is LayerShape.Stroke -> LayerKind.Stroke
-                is LayerShape.Region -> LayerKind.Region
-            }
+    val kind: LayerKind get() = shape.kind
 
     val ref: LayerRef get() = LayerRef(kind, number, name)
 
@@ -56,6 +55,8 @@ data class LayerRef(
 )
 
 sealed interface LayerShape {
+    val kind: LayerKind
+
     /** The plain shapes this one draws as, bottom first, each with what was erased from it. */
     val sections: List<MergedPart>
 
@@ -77,6 +78,8 @@ sealed interface LayerShape {
             require(merged.isNotEmpty() || !paths.first().erases) { "A stroke starts with a painted path" }
             require(!ruler || (paths.size == 1 && merged.isEmpty())) { "A bar has one path" }
         }
+
+        override val kind: LayerKind get() = if (ruler) LayerKind.Bar else LayerKind.Stroke
 
         val hasErases: Boolean get() = paths.any { it.erases } || merged.any { it.hasErases }
 
@@ -126,6 +129,7 @@ sealed interface LayerShape {
         val parts: List<RegionPart>,
         val style: RedactionStyle = RedactionStyle.Solid(),
     ) : LayerShape {
+        override val kind: LayerKind get() = LayerKind.Region
         override val sections: List<MergedPart> get() = listOf(MergedPart(this))
 
         /** The shape the user started with, which names the region in history. */

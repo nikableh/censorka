@@ -118,6 +118,7 @@
     <string name="shape_lasso">lasso</string>
     <string name="shape_polygon">polygon</string>
     <string name="layer_stroke">Stroke %1$d</string>
+    <string name="layer_bar">Bar %1$d</string>
     <string name="layer_region">Region %1$d</string>
     <string name="history_title">History</string>
     <string name="history_subtitle">Tap a step to go back to it</string>
