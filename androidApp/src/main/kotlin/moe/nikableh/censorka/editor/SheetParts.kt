@@ -2,6 +2,7 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,12 +34,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.PaletteColour
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -73,6 +80,8 @@ import moe.nikableh.censorka.ui.barsAndCutout
  * [footer] stays at the sheet's bottom edge while the content above it scrolls or changes height. A panel hangs from its
  * top edge and draws no footer.
  *
+ * [closesByHandleOnly] is for a sheet with a slider, as [CensorkaBottomSheet] says.
+ *
  * The start screen's shared image sheet uses it too, with [dimBehind] as it has no image behind it.
  */
 @Composable
@@ -83,6 +92,7 @@ fun EditorBottomSheet(
     inPanel: Boolean = false,
     closable: Boolean = true,
     dimBehind: Boolean = false,
+    closesByHandleOnly: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -98,7 +108,12 @@ fun EditorBottomSheet(
         }
         return
     }
-    CensorkaBottomSheet(onDismiss = onDismiss, modifier = modifier, dimBehind = dimBehind) {
+    CensorkaBottomSheet(
+        onDismiss = onDismiss,
+        modifier = modifier,
+        dimBehind = dimBehind,
+        closesByHandleOnly = closesByHandleOnly,
+    ) {
         val showsMessage = snackbar?.currentSnackbarData != null
         val bottomInset = if (showsMessage) Spacing.s14 else Sizes.bottomInset
         Column(
@@ -186,20 +201,36 @@ fun ValueLabel(
     }
 }
 
-/** `components.slider`, which is Material 3's own slider at these tokens. */
+/**
+ * `components.slider`, which is Material 3's own slider at these tokens. It reports every move, and [onRelease] once
+ * when a drag or a tap ends. No scroll or sheet around it can take its drag, see [sliderGestures].
+ */
 @Composable
 fun SheetSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    onRelease: () -> Unit = {},
 ) {
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentOnRelease by rememberUpdatedState(onRelease)
+    val interactions = remember { MutableInteractionSource() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Keys and TalkBack still go through Material's callbacks
     Slider(
         value = value,
         onValueChange = onValueChange,
-        enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(Sizes.control).semantics { contentDescription = label },
+        onValueChangeFinished = onRelease,
+        interactionSource = interactions,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(Sizes.control)
+                .semantics { contentDescription = label }
+                .pointerInput(interactions, rtl) {
+                    sliderGestures(interactions, rtl, onMove = { currentOnValueChange(it) }, onRelease = { currentOnRelease() })
+                },
     )
 }
 
