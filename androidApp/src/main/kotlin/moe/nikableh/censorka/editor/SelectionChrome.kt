@@ -361,11 +361,15 @@ fun LayerOptionsRow(
     }
 }
 
-/** The options row of several layers selected together: how many, hide and delete. None of them is hidden or locked. */
+/**
+ * The options row of several layers selected together: how many, the eye and delete. The eye is closed while every one
+ * of them is [hidden]. None of them is locked.
+ */
 @Composable
 fun GroupOptionsRow(
     count: Int,
-    onHideClick: () -> Unit,
+    hidden: Boolean,
+    onHiddenToggle: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
     end: (@Composable () -> Unit)? = null,
@@ -375,7 +379,11 @@ fun GroupOptionsRow(
             title = pluralStringResource(R.plurals.layers_selected, count, count),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        RowIconButton(R.drawable.ic_visibility, stringResource(R.string.group_hide), onHideClick)
+        if (hidden) {
+            RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.group_show), onHiddenToggle)
+        } else {
+            RowIconButton(R.drawable.ic_visibility, stringResource(R.string.group_hide), onHiddenToggle)
+        }
         RowIconButton(R.drawable.ic_delete, stringResource(R.string.group_delete), onDeleteClick)
     }
 }

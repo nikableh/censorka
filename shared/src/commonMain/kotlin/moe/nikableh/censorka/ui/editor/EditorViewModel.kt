@@ -713,16 +713,19 @@ class EditorViewModel(
         moveLayers(group, delta, continues = false)
     }
 
-    /** Hides every layer of the group as one step, which leaves nothing selected. */
-    fun onGroupHideClicked() {
+    /**
+     * The group's eye, as one step that keeps the group selected. With every layer hidden it shows them all, and
+     * otherwise it hides the ones that show, as [SelectionState.groupHidden] draws it.
+     */
+    fun onGroupHiddenToggled() {
         val group = group()
         if (group.isEmpty()) return
+        val hide = group.any { !it.hidden }
+        val changed = group.filter { it.hidden != hide }
         changeHistory { history ->
-            val hidden = group.fold(history.document) { document, layer -> document.updateLayer(layer.id) { it.copy(hidden = true) } }
-            history.record(HistoryLabel.SetHidden(group.refs(), hidden = true), hidden)
+            val next = changed.fold(history.document) { document, layer -> document.updateLayer(layer.id) { it.copy(hidden = hide) } }
+            history.record(HistoryLabel.SetHidden(changed.refs(), hidden = hide), next)
         }
-        val document = openDraft()?.history?.document ?: return
-        controls.update { it.withNothingSelected(document) }
     }
 
     fun onGroupDeleteClicked() {
@@ -1419,6 +1422,7 @@ class EditorViewModel(
                     )
                 },
             group = group(document).map(Layer::id),
+            groupHidden = group(document).let { group -> group.isNotEmpty() && group.all(Layer::hidden) },
         )
     }
 
@@ -1509,12 +1513,12 @@ class EditorViewModel(
                 ?.takeIf { pointing && !deselected && group(document).isEmpty() }
 
         /**
-         * The checked layers Pointer edits together, bottom first. A hidden or locked one stays checked for the panel's
-         * Delete and is left out here, and a single one is no group.
+         * The checked layers Pointer edits together, bottom first. Hidden ones belong, so the group's eye can show them
+         * again. A locked one stays checked for the panel's Delete and is left out here, and a single one is no group.
          */
         fun group(document: Document): List<Layer> =
             document.layers
-                .filter { pointing && it.id in checked && !it.hidden && !it.locked }
+                .filter { pointing && it.id in checked && !it.locked }
                 .takeIf { it.size > 1 }
                 .orEmpty()
 

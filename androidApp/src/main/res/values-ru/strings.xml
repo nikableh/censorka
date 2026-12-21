@@ -175,6 +175,12 @@
         <item quantity="many">Скрытие %d слоёв</item>
         <item quantity="other">Скрытие %d слоя</item>
     </plurals>
+    <plurals name="history_show_many">
+        <item quantity="one">Показ %d слоя</item>
+        <item quantity="few">Показ %d слоёв</item>
+        <item quantity="many">Показ %d слоёв</item>
+        <item quantity="other">Показ %d слоя</item>
+    </plurals>
     <plurals name="history_move_many">
         <item quantity="one">Перемещение %d слоя</item>
         <item quantity="few">Перемещение %d слоёв</item>
@@ -249,6 +255,7 @@
     <string name="layer_adjust">Положение, размер и прозрачность в редакторе</string>
     <string name="layer_duplicate">Дублировать</string>
     <string name="group_hide">Скрыть слои</string>
+    <string name="group_show">Показать слои</string>
     <string name="group_delete">Удалить слои</string>
     <string name="layer_hide">Скрыть слой</string>
     <string name="layer_show">Показать слой</string>

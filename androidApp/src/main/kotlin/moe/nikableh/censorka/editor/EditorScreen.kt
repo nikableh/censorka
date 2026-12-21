@@ -185,8 +185,8 @@ data class LayerActions(
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
     val onDeleteClick: (LayerId) -> Unit = {},
-    /** Hide and Delete for the layers selected together. */
-    val onGroupHideClick: () -> Unit = {},
+    /** The eye and Delete for the layers selected together. */
+    val onGroupHiddenToggle: () -> Unit = {},
     val onGroupDeleteClick: () -> Unit = {},
     /** A preview opacity slider moved, 0 to 1. */
     val onOpacityChange: (LayerId, Float) -> Unit = { _, _ -> },
@@ -1346,7 +1346,8 @@ private fun LayerToolOptions(
         selection.group.isNotEmpty() -> {
             GroupOptionsRow(
                 count = selection.group.size,
-                onHideClick = actions.layers.onGroupHideClick,
+                hidden = selection.groupHidden,
+                onHiddenToggle = actions.layers.onGroupHiddenToggle,
                 onDeleteClick = actions.layers.onGroupDeleteClick,
                 end = end,
             )

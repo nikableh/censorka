@@ -243,14 +243,10 @@ fun HistoryRow.text(): HistoryRowText {
                     )
                 }
 
-                label.hidden -> {
-                    HistoryRowText(pluralStringResource(R.plurals.history_hide_many, count, count), "")
-                }
-
                 else -> {
                     HistoryRowText(
-                        stringResource(R.string.history_show_hidden),
-                        pluralStringResource(R.plurals.history_layers_shown, count, count),
+                        pluralStringResource(if (label.hidden) R.plurals.history_hide_many else R.plurals.history_show_many, count, count),
+                        "",
                     )
                 }
             }

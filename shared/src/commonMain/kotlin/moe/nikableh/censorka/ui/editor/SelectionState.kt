@@ -22,10 +22,12 @@ data class SelectionState(
      */
     val layer: LayerSelection? = null,
     /**
-     * The checked rows of [LayersPanelState.checked] that show and are not locked, bottom first, while Pointer is picked
-     * and at least two are. They move, hide and go together, which nothing refuses.
+     * The checked rows of [LayersPanelState.checked] that are not locked, bottom first, while Pointer is picked and at
+     * least two are. They move, hide, show and go together, which nothing refuses.
      */
     val group: List<LayerId> = emptyList(),
+    /** Every layer of the [group] is hidden, so its eye is closed and shows them. */
+    val groupHidden: Boolean = false,
 ) {
     /** The next drag draws a square or a circle. */
     val drawsSquare: Boolean get() = shape in squareForms

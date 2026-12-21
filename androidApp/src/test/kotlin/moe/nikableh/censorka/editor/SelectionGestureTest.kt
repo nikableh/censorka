@@ -672,13 +672,29 @@ class SelectionGestureTest {
         val clicks = mutableListOf<String>()
         val ready = EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer, selection = SelectionState(group = group))
         show(ready) { _, _ ->
-            EditorActions(layers = LayerActions(onGroupHideClick = { clicks += "hide" }, onGroupDeleteClick = { clicks += "delete" }))
+            EditorActions(layers = LayerActions(onGroupHiddenToggle = { clicks += "eye" }, onGroupDeleteClick = { clicks += "delete" }))
         }
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.layers_selected, 2, 2)).assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.group_show)).assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.group_hide)).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.group_delete)).performClick()
-        assertEquals(listOf("hide", "delete"), clicks)
+        assertEquals(listOf("eye", "delete"), clicks)
         compose.onNodeWithContentDescription(context.getString(R.string.layer_adjust)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aHiddenGroupsEyeIsClosedAndShowsIt() {
+        val clicks = mutableListOf<String>()
+        val ready =
+            EditorFixtures.ready(
+                EditorFixtures.fiveLayers,
+                tool = EditorTool.Pointer,
+                selection = SelectionState(group = group, groupHidden = true),
+            )
+        show(ready) { _, _ -> EditorActions(layers = LayerActions(onGroupHiddenToggle = { clicks += "eye" })) }
+        compose.onNodeWithContentDescription(context.getString(R.string.group_hide)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.group_show)).performClick()
+        assertEquals(listOf("eye"), clicks)
     }
 
     /** A finger held still past the long press timeout on [at], then moved ten [step]s, 50 dp down by default, and lifted. */

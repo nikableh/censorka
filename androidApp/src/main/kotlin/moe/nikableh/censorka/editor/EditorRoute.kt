@@ -362,7 +362,7 @@ internal fun editorActions(
         layers =
             LayerActions(
                 onAdjustClick = viewModel::onLayerAdjustClicked,
-                onGroupHideClick = viewModel::onGroupHideClicked,
+                onGroupHiddenToggle = viewModel::onGroupHiddenToggled,
                 onGroupDeleteClick = viewModel::onGroupDeleteClicked,
                 onNudge = { viewModel.onLayerNudged(it) },
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },

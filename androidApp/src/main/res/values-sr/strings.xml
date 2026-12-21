@@ -171,6 +171,11 @@
         <item quantity="few">Сакривање %d слоја</item>
         <item quantity="other">Сакривање %d слојева</item>
     </plurals>
+    <plurals name="history_show_many">
+        <item quantity="one">Приказивање %d слоја</item>
+        <item quantity="few">Приказивање %d слоја</item>
+        <item quantity="other">Приказивање %d слојева</item>
+    </plurals>
     <plurals name="history_move_many">
         <item quantity="one">Померање %d слоја</item>
         <item quantity="few">Померање %d слоја</item>
@@ -241,6 +246,7 @@
     <string name="layer_adjust">Положај, величина и провидност у уређивачу</string>
     <string name="layer_duplicate">Дуплирај</string>
     <string name="group_hide">Сакриј слојеве</string>
+    <string name="group_show">Прикажи слојеве</string>
     <string name="group_delete">Обриши слојеве</string>
     <string name="layer_hide">Сакриј слој</string>
     <string name="layer_show">Прикажи слој</string>

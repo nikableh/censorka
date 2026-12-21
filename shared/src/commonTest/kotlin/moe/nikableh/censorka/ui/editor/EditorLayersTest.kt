@@ -1270,23 +1270,81 @@ class EditorLayersTest {
         }
 
     @Test
-    fun hidingTheGroupIsOneStepAndLeavesNothingSelected() =
+    fun theGroupsEyeHidesAndShowsItAndKeepsItSelected() =
         runTest(dispatcher) {
             val editor = editor()
             select(editor, one)
             frameTwo(editor)
-            editor.viewModel.onGroupHideClicked()
+            val refs = listOf(editor.layer(three).ref, editor.layer(two).ref)
+            editor.viewModel.onGroupHiddenToggled()
             advanceUntilIdle()
             assertEquals(listOf(false, true, true), listOf(one, two, three).map { editor.layer(it).hidden })
-            assertEquals(HistoryLabel.SetHidden(listOf(editor.layer(three).ref, editor.layer(two).ref), true), editor.lastLabel())
+            assertEquals(HistoryLabel.SetHidden(refs, true), editor.lastLabel())
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+            assertTrue(editor.ready().selection.groupHidden)
+            assertEquals(setOf(two, three), editor.ready().layersPanel.checked)
+
+            editor.viewModel.onGroupHiddenToggled()
+            advanceUntilIdle()
+            assertEquals(listOf(false, false, false), listOf(one, two, three).map { editor.layer(it).hidden })
+            assertEquals(HistoryLabel.SetHidden(refs, false), editor.lastLabel())
+            assertFalse(editor.ready().selection.groupHidden)
             assertEquals(
-                1,
+                2,
                 editor
                     .ready()
                     .history.rows.size,
             )
-            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+        }
+
+    /** As with one layer, the eye is closed only while all are hidden, so a mixed group's eye hides the rest. */
+    @Test
+    fun aMixedGroupsEyeHidesTheOnesThatShow() =
+        runTest(dispatcher) {
+            val editor = editor()
+            frameTwo(editor)
+            editor.viewModel.onLayerHiddenToggled(three)
+            advanceUntilIdle()
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+            assertFalse(editor.ready().selection.groupHidden)
+
+            editor.viewModel.onGroupHiddenToggled()
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.SetHidden(listOf(editor.layer(two).ref), true), editor.lastLabel())
+            assertTrue(editor.ready().selection.groupHidden)
+        }
+
+    @Test
+    fun aHiddenGroupMovesAndDeletesButAFrameLeavesHiddenLayersOut() =
+        runTest(dispatcher) {
+            val editor = editor()
+            frameTwo(editor)
+            editor.viewModel.onGroupHiddenToggled()
+            editor.viewModel.onGroupMoved(Point(30f, 0f))
+            advanceUntilIdle()
+            assertEquals(bar.translated(Point(30f, 0f)), editor.layer(two).shape)
+            assertEquals(small.translated(Point(30f, 0f)), editor.layer(three).shape)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+
+            miss(editor)
+            editor.viewModel.onLayersFramed(frame(130f, 110f, 470f, 270f))
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
             assertNull(editor.selected())
+
+            for (id in listOf(two, three)) editor.viewModel.onLayerChecked(id)
+            advanceUntilIdle()
+            assertTrue(editor.ready().selection.groupHidden)
+            editor.viewModel.onGroupDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(one),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.id },
+            )
         }
 
     @Test
@@ -1314,7 +1372,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aLockAHideOrAnUndoTakesALayerOutOfTheGroup() =
+    fun aLockOrAnUndoTakesALayerOutOfTheGroupAndAHideDoesNot() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onLayerDuplicateClicked(three)
@@ -1335,7 +1393,7 @@ class EditorLayersTest {
             editor.viewModel.onUndoClicked()
             editor.viewModel.onLayerHiddenToggled(three)
             advanceUntilIdle()
-            assertEquals(listOf(two, copy), editor.ready().selection.group)
+            assertEquals(listOf(two, three, copy), editor.ready().selection.group)
             editor.viewModel.onUndoClicked()
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
