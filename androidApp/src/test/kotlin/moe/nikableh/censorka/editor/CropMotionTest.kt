@@ -18,15 +18,24 @@ class CropMotionTest {
     private val size = ImageSize(1200, 900)
     private val area = Rect(16f, 16f, 1064f, 1400f)
     private val samples = listOf(Point(0f, 0f), Point(300f, 450f), Point(1199f, 20f), Point(611f, 899f))
+    private val view = CanvasViewState(minZoom = 1f)
     private val start = CropEdit(size).straightened(6.5f).flippedHorizontally().turnedRight()
 
     private fun screen(
         edit: CropEdit,
         point: Point,
+        view: CanvasViewState = CanvasViewState(),
     ): Offset {
         val oriented = sourceToOutput(point, size, edit.transform.copy(crop = null))
-        return CropFit.of(area, edit.orientedSize).toScreen(Offset(oriented.x, oriented.y))
+        return view.outputToScreen(Offset(oriented.x, oriented.y), CanvasFit.of(area, edit.orientedSize))
     }
+
+    private fun frameOnScreen(
+        edit: CropEdit,
+        view: CanvasViewState = CanvasViewState(),
+    ) = view.cropToScreen(edit.crop, CanvasFit.of(area, edit.orientedSize))
+
+    private fun zoomedView() = CanvasViewState(minZoom = 1f).apply { transformBy(Offset(120f, -300f), Offset(40f, 25f), 3f, 0f) }
 
     private fun assertNear(
         expected: Offset,
@@ -72,16 +81,16 @@ class CropMotionTest {
     fun resetEndsARunningTurn() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = true)
-        motion.follow(start.turnedRight(), animate = true)
+        motion.follow(start, animate = true, view)
+        motion.follow(start.turnedRight(), animate = true, view)
         assertEquals(0f, motion.progress.value)
         assertTrue(motion.moving)
-        motion.follow(start.turnedRight().straightened(1f), animate = true)
+        motion.follow(start.turnedRight().straightened(1f), animate = true, view)
         assertEquals(0f, motion.progress.value)
-        motion.follow(CropEdit(size), animate = true)
+        motion.follow(CropEdit(size), animate = true, view)
         assertEquals(ImageMotion.Rest, motion.current())
         assertFalse(motion.moving)
-        val target = cropFrameOnScreen(area, CropEdit(size))
+        val target = frameOnScreen(CropEdit(size))
         assertEquals(target, motion.frame(target))
     }
 
@@ -89,12 +98,12 @@ class CropMotionTest {
     fun withAnimationsOffATurnDoesNotMoveAtAll() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = false)
-        motion.follow(start.turnedRight(), animate = false)
+        motion.follow(start, animate = false, view)
+        motion.follow(start.turnedRight(), animate = false, view)
         assertEquals(ImageMotion.Rest, motion.current())
         assertFalse(motion.moving)
-        motion.follow(start.turnedRight().turnedRight(), animate = true)
-        motion.follow(start.turnedRight().turnedRight().flippedVertically(), animate = false)
+        motion.follow(start.turnedRight().turnedRight(), animate = true, view)
+        motion.follow(start.turnedRight().turnedRight().flippedVertically(), animate = false, view)
         assertEquals(ImageMotion.Rest, motion.current())
     }
 
@@ -109,11 +118,11 @@ class CropMotionTest {
             )
         val motion = CropMotion()
         motion.area = area
-        motion.follow(portrait, animate = true)
+        motion.follow(portrait, animate = true, view)
         val turned = portrait.turnedRight()
-        motion.follow(turned, animate = true)
-        val before = cropFrameOnScreen(area, portrait)
-        val after = cropFrameOnScreen(area, turned)
+        motion.follow(turned, animate = true, view)
+        val before = frameOnScreen(portrait)
+        val after = frameOnScreen(turned)
         assertEquals(before, motion.frame(after))
         runBlocking { motion.progress.snapTo(0.5f) }
         val halfway = motion.frame(after)
@@ -128,11 +137,42 @@ class CropMotionTest {
     fun aFlipCrossesZeroWidthHalfway() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = true)
-        motion.follow(start.flippedHorizontally(), animate = true)
+        motion.follow(start, animate = true, view)
+        motion.follow(start.flippedHorizontally(), animate = true, view)
         runBlocking { motion.progress.snapTo(0.25f) }
         assertTrue(motion.current().scaleX < 0f)
         runBlocking { motion.progress.snapTo(0.75f) }
         assertTrue(motion.current().scaleX > 0f)
+    }
+
+    @Test
+    fun aTurnOrFlipInAZoomedViewStartsWhereTheImageStoodAndEndsAtTheFit() {
+        for (change in listOf(CropEdit::turnedRight, CropEdit::turnedLeft, CropEdit::flippedHorizontally, CropEdit::flippedVertically)) {
+            val zoomed = zoomedView()
+            val before = samples.map { screen(start, it, zoomed) }
+            val frameBefore = frameOnScreen(start, zoomed)
+            val after = change(start)
+            val motion = CropMotion()
+            motion.area = area
+            motion.follow(start, animate = true, zoomed)
+            motion.follow(after, animate = true, zoomed)
+            assertTrue(zoomed.isReset)
+            samples.forEachIndexed { i, point -> assertNear(before[i], motion.current().apply(screen(after, point), area.center)) }
+            assertEquals(frameBefore, motion.frame(frameOnScreen(after)))
+            runBlocking { motion.progress.snapTo(1f) }
+            assertEquals(ImageMotion.Rest, motion.current())
+        }
+    }
+
+    @Test
+    fun withAnimationsOffATurnStillShowsTheWholeImage() {
+        val zoomed = zoomedView()
+        val motion = CropMotion()
+        motion.area = area
+        motion.follow(start, animate = false, zoomed)
+        motion.follow(start.straightened(3f), animate = false, zoomed)
+        assertEquals(3f, zoomed.zoom)
+        motion.follow(start.straightened(3f).turnedRight(), animate = false, zoomed)
+        assertTrue(zoomed.isReset)
     }
 }

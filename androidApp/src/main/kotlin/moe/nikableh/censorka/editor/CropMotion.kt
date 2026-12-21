@@ -17,13 +17,14 @@ import androidx.compose.ui.geometry.Rect as ScreenRect
 
 /**
  * How far the crop image still is from where the session puts it while a turn or flip animates: a turn clockwise in
- * degrees and a scale on each axis, both about the image's centre on screen and applied in that order after the scale.
- * [Rest] draws the session as it is.
+ * degrees and a scale on each axis, both about the middle of the canvas and applied in that order after the scale, and
+ * then [shift] in screen pixels. [Rest] draws the session as it is.
  */
 internal data class ImageMotion(
     val degrees: Float = 0f,
     val scaleX: Float = 1f,
     val scaleY: Float = 1f,
+    val shift: Offset = Offset.Zero,
 ) {
     /** [point] on screen moved by this motion about [centre]. Rest returns it untouched, so the end draws exactly. */
     fun apply(
@@ -31,17 +32,36 @@ internal data class ImageMotion(
         centre: Offset,
     ): Offset {
         if (this == Rest) return point
+        return centre + turnedAndScaled(point - centre) + shift
+    }
+
+    private fun turnedAndScaled(offset: Offset): Offset {
         val radians = degrees * PI / 180.0
         val c = cos(radians).toFloat()
         val s = sin(radians).toFloat()
-        val x = (point.x - centre.x) * scaleX
-        val y = (point.y - centre.y) * scaleY
-        return Offset(centre.x + x * c - y * s, centre.y + x * s + y * c)
+        val x = offset.x * scaleX
+        val y = offset.y * scaleY
+        return Offset(x * c - y * s, x * s + y * c)
     }
 
     /** What is left of this motion [fraction] of the way to rest. */
     fun remaining(fraction: Float): ImageMotion =
-        if (fraction >= 1f) Rest else ImageMotion(lerp(degrees, 0f, fraction), lerp(scaleX, 1f, fraction), lerp(scaleY, 1f, fraction))
+        if (fraction >= 1f) {
+            Rest
+        } else {
+            ImageMotion(
+                degrees = lerp(degrees, 0f, fraction),
+                scaleX = lerp(scaleX, 1f, fraction),
+                scaleY = lerp(scaleY, 1f, fraction),
+                shift = lerp(shift, Offset.Zero, fraction),
+            )
+        }
+
+    /** This motion of an image drawn at the fit, so it shows where a view at [zoom] and [pan] had it. */
+    fun overView(
+        zoom: Float,
+        pan: Offset,
+    ): ImageMotion = copy(scaleX = scaleX * zoom, scaleY = scaleY * zoom, shift = shift + turnedAndScaled(pan))
 
     /**
      * This motion with a quarter turn of the image under it, so the image still shows where it was. [scale] is the
@@ -50,7 +70,7 @@ internal data class ImageMotion(
     fun thenTurn(
         clockwise: Boolean,
         scale: Float,
-    ): ImageMotion = ImageMotion(degrees + if (clockwise) -QUARTER else QUARTER, scaleY * scale, scaleX * scale)
+    ): ImageMotion = ImageMotion(degrees + if (clockwise) -QUARTER else QUARTER, scaleY * scale, scaleX * scale, shift)
 
     /** This motion with a mirror of the image under it, left to right when [horizontal]. */
     fun thenFlip(horizontal: Boolean): ImageMotion = if (horizontal) copy(scaleX = -scaleX) else copy(scaleY = -scaleY)
@@ -70,7 +90,7 @@ internal fun turnOrFlipMotion(
     after: CropEdit,
     area: ScreenRect,
 ): ImageMotion? {
-    fun scale() = CropFit.of(area, before.orientedSize).scale / CropFit.of(area, after.orientedSize).scale
+    fun scale() = CanvasFit.of(area, before.orientedSize).fitScale / CanvasFit.of(area, after.orientedSize).fitScale
     return when (after) {
         before.turnedRight() -> current.thenTurn(clockwise = true, scale())
         before.turnedLeft() -> current.thenTurn(clockwise = false, scale())
@@ -84,7 +104,8 @@ internal fun turnOrFlipMotion(
  * Animates quarter turns and flips of a crop session for [TURN_MILLIS]. Each new session state goes through [follow]
  * during composition, the canvas reads [current] and [frame] while it draws and sets [area] there. Only the image and
  * the frame's place move, so the mask and the frame's lines stay at full strength. A turn or flip in the middle of
- * another one starts from where the image and the frame are. Other changes keep a running motion, except a jump in
+ * another one starts from where the image and the frame are, and one in a zoomed view zooms out to the fit on its way, so
+ * the whole new frame shows. Other changes keep a running motion, except a jump in
  * turns or flips such as Reset, which ends it. [progress] runs linearly and each motion eases it with its own curve.
  */
 @Stable
@@ -104,27 +125,33 @@ internal class CropMotion {
     /** True while a turn or flip moves the image, so parts of the frame may have no image under them. */
     val moving: Boolean get() = from != ImageMotion.Rest && progress.value < 1f
 
-    /** [animate] is false while the system's animator duration scale is 0, so a turn does not move at all. */
+    /**
+     * [animate] is false while the system's animator duration scale is 0, so a turn does not move at all. Any change of
+     * turns or flips resets [view].
+     */
     fun follow(
         edit: CropEdit,
         animate: Boolean,
+        view: CanvasViewState,
     ) {
         val before = shown
         shown = edit
         if (before == null || before == edit) return
         val area = area?.takeIf { animate }
-        val now = Snapshot.withoutReadObservation { current() }
+        val now = Snapshot.withoutReadObservation { current().overView(view.zoom, view.pan) }
+        val turned = !edit.sameTurnsAndFlips(before)
         val next = area?.let { turnOrFlipMotion(now, before, edit, it) }
         if (area != null && next != null) {
-            fromFrame = Snapshot.withoutReadObservation { frame(cropFrameOnScreen(area, before)) }
+            fromFrame = Snapshot.withoutReadObservation { frame(view.cropToScreen(before.crop, CanvasFit.of(area, before.orientedSize))) }
             from = next
             easing = if (edit.quarterTurns == before.quarterTurns) FlipEasing else StandardEasing
             progress = Animatable(0f)
-        } else if (!animate || !edit.sameTurnsAndFlips(before)) {
+        } else if (!animate || turned) {
             from = ImageMotion.Rest
             fromFrame = null
             progress = Animatable(1f)
         }
+        if (turned) view.reset()
     }
 
     fun current(): ImageMotion = from.remaining(eased())
@@ -138,12 +165,6 @@ internal class CropMotion {
 
     private fun eased(): Float = if (progress.value >= 1f) 1f else easing.transform(progress.value)
 }
-
-/** The resting crop frame of [edit] on screen, with the oriented image fitted in [area]. */
-internal fun cropFrameOnScreen(
-    area: ScreenRect,
-    edit: CropEdit,
-): ScreenRect = CropFit.of(area, edit.orientedSize).toScreen(edit.crop)
 
 private fun CropEdit.sameTurnsAndFlips(other: CropEdit) =
     quarterTurns == other.quarterTurns && flipHorizontal == other.flipHorizontal && flipVertical == other.flipVertical

@@ -127,9 +127,12 @@ fun EditorCanvas(
         }
     }
 
+    val onWheelZoom = { at: Offset, zoomChange: Float ->
+        viewState.transformBy(at - currentFit.centre, Offset.Zero, zoomChange, rotationChange = 0f)
+    }
     Canvas(
         modifier =
-            modifier.wheelZoom(viewState) { currentFit }.pointerInput(viewState, toolState, rulerState, editState) {
+            modifier.wheelZoom(viewState, onWheelZoom).pointerInput(viewState, toolState, rulerState, editState) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val gestureFit = currentFit
@@ -318,23 +321,21 @@ fun EditorCanvas(
     }
 }
 
-/** A mouse wheel notch zooms about the pointer. A stroke or a drag in progress keeps the view still. */
-private fun Modifier.wheelZoom(
-    viewState: CanvasViewState,
-    fit: () -> CanvasFit,
+/**
+ * A mouse wheel notch zooms about the pointer: [onZoom] gets where it is and the zoom's factor. A stroke or a drag in
+ * progress keeps the view still.
+ */
+internal fun Modifier.wheelZoom(
+    key: Any,
+    onZoom: (at: Offset, zoomChange: Float) -> Unit,
 ): Modifier =
-    pointerInput(viewState) {
+    pointerInput(key) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull() ?: continue
                 if (event.type != PointerEventType.Scroll || change.pressed) continue
-                viewState.transformBy(
-                    centroid = change.position - fit().centre,
-                    panChange = Offset.Zero,
-                    zoomChange = WHEEL_ZOOM.pow(-change.scrollDelta.y),
-                    rotationChange = 0f,
-                )
+                onZoom(change.position, WHEEL_ZOOM.pow(-change.scrollDelta.y))
                 change.consume()
             }
         }

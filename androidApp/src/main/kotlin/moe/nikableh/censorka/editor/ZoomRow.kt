@@ -8,7 +8,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 
 /**
- * The line under the top bar: [zoom] at the start and [pill] centred in the width after [startInset]. Either may be
+ * The line under the top bar, or over crop's ruler with the angle as its pill: [zoom] at the start and [pill] centred in the width after [startInset]. Either may be
  * empty. The zoom chip widens with its numbers, so [pill] moves towards the end rather than under it.
  */
 @Composable
