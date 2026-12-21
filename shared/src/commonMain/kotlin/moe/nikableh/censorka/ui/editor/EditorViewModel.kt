@@ -80,6 +80,7 @@ import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
+import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -89,7 +90,6 @@ import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import kotlin.math.roundToInt
-import moe.nikableh.censorka.domain.geometry.strengthAt
 
 /**
  * The editor. Every committed change goes through [History] and is handed to the [Autosaver]. Gestures in progress

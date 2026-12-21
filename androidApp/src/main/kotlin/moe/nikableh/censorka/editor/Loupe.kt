@@ -39,9 +39,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
-import kotlin.math.atan2
-import kotlin.math.cos
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.OneOffSizes
@@ -49,9 +48,10 @@ import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import moe.nikableh.censorka.domain.document.EndCaps
 
 /**
  * Where the loupe goes for a finger at [touch] in a [canvas] whose status bar ends at [top]: [offset] above it, or as far

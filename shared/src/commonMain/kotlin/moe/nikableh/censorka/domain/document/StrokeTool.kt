@@ -50,7 +50,9 @@ fun Document.drawStroke(
     val line = if (tool.ruler == null) points else tool.ruler.lock(points, this).points
     if (line.isEmpty() || line.any { !it.isFinite }) return null
     val width = tool.brush.imageWidth(imageSize)
-    if (tool.style == null) return erase(eraser(line, width, tool.brush.caps, locked = tool.ruler != null, tool.stampDegrees(this)), current)
+    if (tool.style == null) {
+        return erase(eraser(line, width, tool.brush.caps, locked = tool.ruler != null, tool.stampDegrees(this)), current)
+    }
     // A tap on the ruler leaves one square, which lies along it as a bar would. A longer bar has no square to turn
     val degrees = if (line.size == 1) tool.stampDegrees(this) else 0f
     val path = StrokePath(line, width, tool.brush.caps, tool.style, degrees)

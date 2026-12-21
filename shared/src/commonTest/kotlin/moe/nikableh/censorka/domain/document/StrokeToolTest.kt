@@ -17,7 +17,11 @@ class StrokeToolTest {
         vararg points: Point,
     ): StrokePath {
         val drawn = assertNotNull(drawStroke(points.toList(), tool, CurrentLayer.Pending()))
-        return (drawn.document.layers.last().shape as LayerShape.Stroke).paths.last()
+        return (
+            drawn.document.layers
+                .last()
+                .shape as LayerShape.Stroke
+        ).paths.last()
     }
 
     @Test

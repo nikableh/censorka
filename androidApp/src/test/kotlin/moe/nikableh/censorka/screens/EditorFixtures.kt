@@ -67,12 +67,12 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.PendingRow
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import moe.nikableh.censorka.ui.editor.StylePick
 
 /**
  * The frames' sample photo, a receipt turned 30 degrees on a brown desk, drawn at twice the frames' 358 by 478, and
