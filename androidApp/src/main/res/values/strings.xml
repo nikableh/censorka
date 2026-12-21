@@ -162,7 +162,7 @@
     <string name="reason_layer_is_not_a_stroke">Brush can\'t draw on shapes</string>
     <string name="reason_only_strokes_erase">Only brush strokes can be erased</string>
     <string name="reason_stroke_has_no_direction">The stroke has no direction</string>
-    <string name="reason_no_layers_checked">Check a layer first</string>
+    <string name="reason_no_layers_to_delete">No layers to delete</string>
     <string name="reason_layer_locked">The layer is locked</string>
     <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>

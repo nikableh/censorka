@@ -75,7 +75,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
             UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
             UnavailableReason.StrokeHasNoDirection -> R.string.reason_stroke_has_no_direction
-            UnavailableReason.NoLayersChecked -> R.string.reason_no_layers_checked
+            UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
             UnavailableReason.LayerHidden -> R.string.reason_layer_hidden
             UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid

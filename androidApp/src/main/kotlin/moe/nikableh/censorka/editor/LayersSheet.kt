@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -101,9 +102,9 @@ import kotlin.math.abs
 /**
  * Frame 11: every layer top first, then the original image. A row tap makes the layer current, and the current row
  * has a ring. A long press, or Select in frame 20's menu, checks the row for Delete, and while any row is checked a
- * tap checks or unchecks. The handle drags a row to a new place and More opens the menu. New layer in the header adds
- * an empty layer above the current one, which shows as a row of its own until a stroke goes into it. [snackbar] shows
- * in the sheet, so a message shows while the sheet stays open.
+ * tap checks or unchecks. With none checked Delete takes the current layer. The handle drags a row to a new place and
+ * More opens the menu. New layer in the header adds an empty layer above the current one, which shows as a row of its
+ * own until a stroke goes into it. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
  */
 @Composable
 fun LayersSheet(
@@ -177,9 +178,7 @@ fun LayersSheet(
             OriginalImageRow(document, original)
         }
         // Shown with nothing checked too, so checking the first row moves no rows
-        if (rows.isNotEmpty()) {
-            CheckedBar(panel.checked.size, panel.deleteChecked, actions.onCheckedDeleteClick)
-        }
+        LayersBar(panel.checked.size, panel.delete, actions.onPanelDeleteClick)
     }
 }
 
@@ -600,9 +599,10 @@ private fun OriginalImageRow(
     }
 }
 
+/** Delete for the [checked] rows, which it counts, or for the current layer with none checked. */
 @Composable
-private fun CheckedBar(
-    count: Int,
+private fun LayersBar(
+    checked: Int,
     delete: Availability,
     onDeleteClick: () -> Unit,
 ) {
@@ -610,11 +610,15 @@ private fun CheckedBar(
         modifier = Modifier.fillMaxWidth().padding(top = Spacing.s16),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = pluralStringResource(R.plurals.layers_selected, count, count),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.weight(1f),
-        )
+        if (checked > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.layers_selected, checked, checked),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         val reason = (delete as? Availability.Unavailable)?.reason?.text()
         ReasonTooltip(reason) { showReason ->
             val colour = if (reason == null) MaterialTheme.colorScheme.error else CensorkaTheme.colors.onSurfaceDisabled

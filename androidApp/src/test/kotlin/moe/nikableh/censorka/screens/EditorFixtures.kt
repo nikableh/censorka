@@ -374,7 +374,7 @@ object EditorFixtures {
                 LayerRow(layer, delete = edit, current = layer.id == currentLayer)
             },
         checked = checked,
-        deleteChecked = if (checked.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersChecked) else Availability.Available,
+        delete = if (document.layers.isEmpty()) Availability.Unavailable(UnavailableReason.NoLayersToDelete) else Availability.Available,
         pending = if (currentLayer == null) PendingRow(pendingRef(document), 0) else null,
     )
 

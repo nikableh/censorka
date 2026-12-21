@@ -148,7 +148,7 @@
     <string name="reason_layer_is_not_a_stroke">Четкица не црта по облицима</string>
     <string name="reason_only_strokes_erase">Бришу се само потези четкице</string>
     <string name="reason_stroke_has_no_direction">Потез нема смер</string>
-    <string name="reason_no_layers_checked">Прво означите слој</string>
+    <string name="reason_no_layers_to_delete">Нема слојева за брисање</string>
     <string name="reason_layer_locked">Слој је закључан</string>
     <string name="reason_layer_hidden">Слој је сакривен</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>

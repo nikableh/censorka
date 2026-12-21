@@ -112,7 +112,7 @@ class EditorViewModelTest {
             assertEquals(listOf(2, 1), ready.history.rows.map { it.index })
             assertEquals(Availability.Available, ready.history.undo)
             assertEquals(Availability.Unavailable(UnavailableReason.NothingToRedo), ready.history.redo)
-            assertEquals(Availability.Unavailable(UnavailableReason.NoLayersChecked), ready.layersPanel.deleteChecked)
+            assertEquals(Availability.Available, ready.layersPanel.delete)
         }
 
     @Test

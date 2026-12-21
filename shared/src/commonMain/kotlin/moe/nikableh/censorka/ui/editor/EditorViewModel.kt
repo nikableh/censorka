@@ -40,6 +40,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.currentWithout
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.document.eraseRefusal
@@ -714,7 +715,7 @@ class EditorViewModel(
     /** A locked layer refuses, as [LayerRow.delete] and [LayerSelection.delete] say. */
     fun onLayerDeleteClicked(id: LayerId) {
         val layer = editableLayer(id) ?: return
-        changeHistory { it.record(HistoryLabel.DeleteLayers(listOf(layer.ref)), it.document.removeLayers(setOf(id))) }
+        deleteLayers(listOf(layer))
     }
 
     /**
@@ -779,24 +780,22 @@ class EditorViewModel(
         changeHistory { it.record(HistoryLabel.Reorder(layer.ref), it.document.moveLayer(id, index)) }
     }
 
-    /** Deletes every checked row as one step. Refused while any of them is locked, as [LayersPanelState.deleteChecked] says. */
-    fun onCheckedLayersDeleteClicked() {
+    /**
+     * Delete in the panel: every checked row, or the current layer with none checked, as one step. Refused as
+     * [LayersPanelState.delete] says. A new empty layer only goes, since the document does not have it.
+     */
+    fun onPanelDeleteClicked() {
         if (!canEdit()) return
         val document = openDraft()?.history?.document ?: return
-        val checked = document.layers.filter { it.id in controls.value.checked }
-        if (checked.isEmpty() || checked.any { it.locked }) return
-        val ids = checked.mapTo(mutableSetOf()) { it.id }
-        changeHistory {
-            it.record(
-                HistoryLabel.DeleteLayers(
-                    checked.asReversed().map { layer ->
-                        layer.ref
-                    },
-                ),
-                it.document.removeLayers(ids),
-            )
+        val controls = controls.value
+        val current = document.resolve(controls.current)
+        if (panelDelete(document, controls.checked, current) != Availability.Available) return
+        val checked = document.layers.filter { it.id in controls.checked }
+        if (checked.isEmpty() && current is CurrentLayer.Pending) {
+            makeCurrent(CurrentLayer.Existing(current.below ?: document.layers.last().id))
+        } else {
+            deleteLayers(checked.ifEmpty { document.layers.filter { CurrentLayer.Existing(it.id) == current } })
         }
-        controls.update { it.copy(checked = emptySet()) }
     }
 
     // Crop, frame 12. Nothing here is history until Apply.
@@ -933,6 +932,14 @@ class EditorViewModel(
     /** The adjust panel and the corner marks belong to one layer, so they close when another becomes current. */
     private fun makeCurrent(current: CurrentLayer) {
         controls.update { if (it.current == current) it else it.copy(current = current, adjustOpen = false, cornerEdit = null) }
+    }
+
+    /** Deletes [layers], bottom first, as one step. When the current layer goes, one next to it becomes current. */
+    private fun deleteLayers(layers: List<Layer>) {
+        val ids = layers.mapTo(mutableSetOf()) { it.id }
+        val next = openDraft()?.history?.document?.currentWithout(ids, controls.value.current) ?: return
+        changeHistory { it.record(HistoryLabel.DeleteLayers(layers.asReversed().map(Layer::ref)), it.document.removeLayers(ids)) }
+        makeCurrent(next)
     }
 
     /** The current layer while Pointer edits it, as [SelectionState.layer] shows it. */
@@ -1181,12 +1188,7 @@ class EditorViewModel(
                             LayerRow(it, delete = it.lockable(), current = it.id == (current as? CurrentLayer.Existing)?.id)
                         },
                     checked = checked,
-                    deleteChecked =
-                        when {
-                            checked.isEmpty() -> unavailable(UnavailableReason.NoLayersChecked)
-                            layers.any { it.id in checked && it.locked } -> unavailable(UnavailableReason.LayerLocked)
-                            else -> Availability.Available
-                        },
+                    delete = panelDelete(document, checked, current),
                     pending = pending?.let { PendingRow(pendingRef(document), pendingRowIndex(layers, it.below)) },
                 ),
             crop = controls.crop,
@@ -1419,6 +1421,20 @@ private fun LayerShape.isKeepable(): Boolean =
     }
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
+
+/** Whether the panel's Delete can take the [checked] rows, or the [current] layer with none of them checked. */
+private fun panelDelete(
+    document: Document,
+    checked: Set<LayerId>,
+    current: CurrentLayer,
+): Availability {
+    val taken = document.layers.filter { if (checked.isEmpty()) CurrentLayer.Existing(it.id) == current else it.id in checked }
+    return when {
+        document.layers.isEmpty() -> unavailable(UnavailableReason.NoLayersToDelete)
+        taken.any { it.locked } -> unavailable(UnavailableReason.LayerLocked)
+        else -> Availability.Available
+    }
+}
 
 /** The name a new empty layer shows, which is the one the stroke layer it becomes takes. */
 private fun pendingRef(document: Document): LayerRef = LayerRef(LayerKind.Stroke, document.nextStrokeNumber, null)

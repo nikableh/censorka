@@ -147,6 +147,28 @@ class EditorLayersCropTest {
     }
 
     @Test
+    fun deleteStaysUnderTheFingerAndTheSheetOpenDownToTheLastLayer() {
+        show(EditorFixtures.fourLayers)
+        viewModel.onLayersClicked()
+        viewModel.onLayerSelected(
+            ready.document.layers
+                .last()
+                .id,
+        )
+        compose.waitForIdle()
+        val delete = compose.onNodeWithText(string(R.string.layers_delete))
+        val place = delete.getBoundsInRoot()
+        repeat(ready.document.layers.size) {
+            delete.performClick()
+            compose.waitForIdle()
+            assertEquals(EditorSheet.Layers, ready.sheet)
+            assertEquals(place, delete.getBoundsInRoot())
+        }
+        assertTrue(ready.document.layers.isEmpty())
+        compose.onNodeWithText(string(R.string.layers_title)).assertIsDisplayed()
+    }
+
+    @Test
     fun aRowTapMakesALayerCurrentAndKeepsTheTool() {
         show(EditorFixtures.paintedHistory)
         viewModel.onLayersClicked()

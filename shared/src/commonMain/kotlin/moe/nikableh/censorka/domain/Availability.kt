@@ -32,8 +32,8 @@ enum class UnavailableReason {
 
     StrokeHasNoDirection,
 
-    /** Delete in the layers panel with no row checked. */
-    NoLayersChecked,
+    /** Delete in the layers panel while the image has no layers. */
+    NoLayersToDelete,
 
     /** Move, resize, turn, a brush stroke or delete on a locked layer. */
     LayerLocked,

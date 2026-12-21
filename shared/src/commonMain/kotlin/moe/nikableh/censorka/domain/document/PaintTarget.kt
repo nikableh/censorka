@@ -33,6 +33,22 @@ fun Document.resolve(current: CurrentLayer): CurrentLayer =
         is CurrentLayer.Pending -> if (current.below == null || layer(current.below) != null) current else CurrentLayer.Pending()
     }
 
+/**
+ * What is current once the layers [gone] are deleted: the nearest layer left below the [current] one, or else above it.
+ * With none left it stays as it is, which [resolve] then makes a pending layer, and an undo brings it back. A current
+ * layer that is not deleted stays.
+ */
+fun Document.currentWithout(
+    gone: Set<LayerId>,
+    current: CurrentLayer,
+): CurrentLayer {
+    val index = layers.indexOfFirst { it.id in gone && CurrentLayer.Existing(it.id) == current }
+    if (index < 0) return current
+    val left = { layer: Layer -> layer.id !in gone }
+    val next = layers.subList(0, index).lastOrNull(left) ?: layers.subList(index, layers.size).firstOrNull(left)
+    return next?.let { CurrentLayer.Existing(it.id) } ?: current
+}
+
 /** The layer a new shape, bar or stroke layer goes just above, or null for the top. */
 fun Document.anchor(current: CurrentLayer): LayerId? =
     when (val resolved = resolve(current)) {
