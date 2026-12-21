@@ -47,7 +47,7 @@ import moe.nikableh.censorka.ui.text
 
 /**
  * The ruler button at the end of the options row and its menu: Type angle, Match angle, Reset ruler, a Step row
- * with the current [snapStep] and the Snap to layers switch. The Step row swaps the menu's rows for frame 45's step choices.
+ * with the current [snapStep] and the Snap to layers switch. The Step row opens frame 45's step choices in its place.
  */
 @Composable
 fun RulerMenuButton(
@@ -57,82 +57,80 @@ fun RulerMenuButton(
     modifier: Modifier = Modifier,
     raised: Boolean = true,
 ) {
-    var open by remember { mutableStateOf(false) }
-    var steps by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<OpenMenu?>(null) }
+    val close = { menu = null }
     val description = stringResource(R.string.ruler_actions)
     Box(modifier) {
         OptionChip(
-            onClick = {
-                // Reset on open, not on close, so the rows do not swap while the menu fades out
-                steps = false
-                open = true
-            },
-            on = open,
+            onClick = { menu = OpenMenu.Actions },
+            on = menu != null,
             square = true,
             raised = raised,
             modifier =
                 Modifier.semantics {
                     contentDescription = description
-                    selected = open
+                    selected = menu != null
                 },
         ) {
             Icon(painterResource(R.drawable.ic_angle), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
         }
-        EditorMenu(expanded = open, onDismiss = { open = false }, offset = ChipMenuOffset) {
-            if (steps) {
-                // Frame 45's choices: Off, a divider, then every step with a check on the current one
-                val pick = { value: Int? ->
-                    open = false
-                    actions.onSnapStepSelect(value)
-                }
-                SnapStepItem(stringResource(R.string.snap_off), checked = snapStep == null) { pick(null) }
-                MenuDivider()
-                SnapSteps.all.forEach { value ->
-                    SnapStepItem(stringResource(R.string.editor_angle, value), checked = snapStep == value) { pick(value) }
-                }
-            } else {
-                listOf(
-                    Triple(R.drawable.ic_keyboard, R.string.ruler_type_angle, actions.onAngleClick),
-                    Triple(R.drawable.ic_match_angle, R.string.match_angle, actions.onMatchAngleClick),
-                    Triple(R.drawable.ic_reset, R.string.ruler_reset, actions.onReset),
-                ).forEach { (icon, label, onClick) ->
-                    MenuRow(
-                        icon,
-                        stringResource(label),
-                        onClick = {
-                            open = false
-                            onClick()
-                        },
-                    )
-                }
-                MenuDivider()
-                MenuRow(R.drawable.ic_magnet, stringResource(R.string.editor_snap_step), onClick = { steps = true }) {
-                    Text(
-                        text = if (snapStep == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, snapStep),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Icon(
-                        painterResource(R.drawable.ic_chevron_right),
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSizes.xsmall),
-                    )
-                }
-                // The menu stays open, so the switch shows what the tap did
+        EditorMenu(expanded = menu == OpenMenu.Actions, onDismiss = close, offset = ChipMenuOffset) {
+            listOf(
+                Triple(R.drawable.ic_keyboard, R.string.ruler_type_angle, actions.onAngleClick),
+                Triple(R.drawable.ic_match_angle, R.string.match_angle, actions.onMatchAngleClick),
+                Triple(R.drawable.ic_reset, R.string.ruler_reset, actions.onReset),
+            ).forEach { (icon, label, onClick) ->
                 MenuRow(
-                    R.drawable.ic_layers,
-                    stringResource(R.string.settings_snap_to_layers),
-                    onClick = actions.onSnapToLayersClick,
-                    modifier =
-                        Modifier.semantics {
-                            role = Role.Switch
-                            toggleableState = ToggleableState(snapToLayers)
-                        },
-                ) { Switch(checked = snapToLayers, onCheckedChange = null) }
+                    icon,
+                    stringResource(label),
+                    onClick = {
+                        close()
+                        onClick()
+                    },
+                )
+            }
+            MenuDivider()
+            MenuRow(R.drawable.ic_magnet, stringResource(R.string.editor_snap_step), onClick = { menu = OpenMenu.Steps }) {
+                Text(
+                    text = if (snapStep == null) stringResource(R.string.snap_off) else stringResource(R.string.editor_angle, snapStep),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSizes.xsmall),
+                )
+            }
+            // The menu stays open, so the switch shows what the tap did
+            MenuRow(
+                R.drawable.ic_layers,
+                stringResource(R.string.settings_snap_to_layers),
+                onClick = actions.onSnapToLayersClick,
+                modifier =
+                    Modifier.semantics {
+                        role = Role.Switch
+                        toggleableState = ToggleableState(snapToLayers)
+                    },
+            ) { Switch(checked = snapToLayers, onCheckedChange = null) }
+        }
+        // A menu of its own. Swapping the rows inside one popup moves its window, and Android slides a window it moves
+        EditorMenu(expanded = menu == OpenMenu.Steps, onDismiss = close, offset = ChipMenuOffset) {
+            // Frame 45's choices: Off, a divider, then every step with a check on the current one
+            val pick = { value: Int? ->
+                close()
+                actions.onSnapStepSelect(value)
+            }
+            SnapStepItem(stringResource(R.string.snap_off), checked = snapStep == null) { pick(null) }
+            MenuDivider()
+            SnapSteps.all.forEach { value ->
+                SnapStepItem(stringResource(R.string.editor_angle, value), checked = snapStep == value) { pick(value) }
             }
         }
     }
 }
+
+private enum class OpenMenu { Actions, Steps }
 
 @Composable
 private fun MenuRow(
