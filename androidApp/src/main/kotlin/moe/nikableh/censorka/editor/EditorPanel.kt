@@ -27,14 +27,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.draw.drawWithCache
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.PanelShadow
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.BottomEdgeShadow
 
 /** Between the panel's edge, its options row and its tool row. */
 private val PanelGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.control
@@ -62,7 +61,10 @@ internal fun DockedPanel(
         modifier =
             modifier
                 .fillMaxWidth()
-                .dropShadow(PanelShape, Shadow(PanelShadow.blur, PanelShadow.color, offset = DpOffset(Spacing.s0, PanelShadow.offsetY))),
+                .drawWithCache {
+                    val shadow = BottomEdgeShadow(PanelShadow.offsetY.toPx(), PanelShadow.blur.toPx(), Radii.largeIncreased.toPx(), PanelShadow.color)
+                    onDrawBehind { with(shadow) { draw(size) } }
+                },
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
