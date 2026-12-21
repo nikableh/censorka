@@ -325,6 +325,7 @@ internal fun editorActions(
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,
+                onHintDismiss = viewModel::onStyleHintDismissed,
             ),
         onColourPick = viewModel::onColourPicked,
         onColourPickCancel = viewModel::onColourPickCancelled,

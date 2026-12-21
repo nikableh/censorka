@@ -26,8 +26,9 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
 /*
  * settings.json, written the way draft.json writes styles and colours. Version 6 added lastColour,
  * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 8 dropped
- * version 7's alwaysRemovedSeen. Older versions are not read, see SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this
- * build cannot read never resets the rest of the file.
+ * version 7's alwaysRemovedSeen. Version 9 added styleHintDismissed. Older versions are not read, see
+ * SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this build
+ * cannot read never resets the rest of the file.
  */
 
 @Serializable
@@ -39,6 +40,7 @@ internal data class SettingsDto(
     @SerialName("hapticTickOnSnap") val hapticTickOnSnap: Boolean = true,
     @SerialName("snapToLayers") val snapToLayers: Boolean = true,
     @SerialName("loupe") val loupe: Boolean = true,
+    @SerialName("styleHintDismissed") val styleHintDismissed: Boolean = false,
     @SerialName("defaultStyle") val defaultStyle: JsonElement? = null,
     @SerialName("defaultBrush") val defaultBrush: JsonElement? = null,
     @SerialName("recentColors") val recentColors: JsonElement? = null,
@@ -62,6 +64,7 @@ internal fun Settings.toDto(json: Json): SettingsDto =
         hapticTickOnSnap = hapticTickOnSnap,
         snapToLayers = snapToLayers,
         loupe = loupe,
+        styleHintDismissed = styleHintDismissed,
         defaultStyle = json.encodeToJsonElement(StyleDto.serializer(), coerceStyle(defaultStyle).toDto()),
         defaultBrush = json.encodeToJsonElement(BrushDto.serializer(), coerceBrush(defaultBrush).toDto()),
         recentColors =
@@ -83,6 +86,7 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
         hapticTickOnSnap = hapticTickOnSnap,
         snapToLayers = snapToLayers,
         loupe = loupe,
+        styleHintDismissed = styleHintDismissed,
         defaultStyle =
             readOrNull(defaultStyle) { coerceStyle(json.decodeFromJsonElement(StyleDto.serializer(), it).toDomain()) }
                 ?: RedactionStyle.Solid(),

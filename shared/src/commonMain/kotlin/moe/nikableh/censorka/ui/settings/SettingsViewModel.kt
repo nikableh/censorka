@@ -35,14 +35,22 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
 ) : ViewModel() {
     private val dialog = MutableStateFlow<SettingsDialog?>(null)
+
+    /** Set by "Got it", so the hint stays hidden if the write fails. */
+    private val styleHintDismissed = MutableStateFlow(false)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
 
     /** Keeps the colour and strengths while kinds are switched, as the editor's sheet does. Set when the sheet opens. */
     private var styleMemory = StyleMemory()
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(repository.settings, dialog, userMessage) { settings, dialog, message ->
-            SettingsUiState(settings = settings, dialog = dialog, userMessage = message)
+        combine(repository.settings, dialog, styleHintDismissed, userMessage) { settings, dialog, hintDismissed, message ->
+            SettingsUiState(
+                settings = settings,
+                dialog = dialog,
+                showStyleHint = !(hintDismissed || settings.styleHintDismissed),
+                userMessage = message,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun onThemeClicked() = open(SettingsDialog.Theme)
@@ -71,6 +79,11 @@ class SettingsViewModel(
     fun onStyleStrengthChanged(strength: Float) = editStyle { it.withStrength(strength) }
 
     fun onStyleColourSelected(rgb: Int) = editStyle { RedactionStyle.Solid(rgb and RGB) }
+
+    fun onStyleHintDismissed() {
+        styleHintDismissed.value = true
+        write { it.copy(styleHintDismissed = true) }
+    }
 
     fun onCustomColourClicked() = editStyleDialog { it.copy(customColour = customColourDialog(styleMemory.rgb)) }
 
