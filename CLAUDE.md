@@ -55,6 +55,7 @@ Never build anything listed under "Not in scope", even as a stub.
 Gradle runs on JDK 21 through `JAVA_HOME`. The Android SDK needs platform `android-37.2` and build-tools 36.0.0. On Windows use `.\gradlew.bat` in place of `./gradlew`.
 
 - `./gradlew check` is the full check. It runs Spotless (ktlint with compose-rules), Android Lint on the app and on `shared`, the `shared` tests, the app's unit tests and the release manifest check that fails on `INTERNET`
+- While working, run only the tests related to the change, such as `./gradlew :shared:testAndroidHostTest --tests "*CropEditTest"` or `./gradlew :androidApp:testDebugUnitTest --tests "*SelectionGestureTest"`. Run `./gradlew check` once, when the work is done. If it fails, fix the cause with the related tests, then run it again
 - `./gradlew :shared:testAndroidHostTest` runs the `shared` tests. `commonTest` runs as Android host tests, because Android is the only target
 - `./gradlew spotlessApply` fixes formatting. A compose-rules finding has to be fixed by hand
 - `./gradlew :androidApp:installDebug` installs the debug build on a running emulator or device. Add `-Pcensorka.debugSuffix=true` to install it beside a release build as `moe.nikableh.censorka.debug`
