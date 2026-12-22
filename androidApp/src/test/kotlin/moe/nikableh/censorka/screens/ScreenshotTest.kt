@@ -924,7 +924,7 @@ class ScreenshotTest(
                     draftCard = card,
                     refused = refused,
                     deletePhotoAsked = deletePhotoAsked,
-                    waitingShare = shared?.let { "content://test/shared" },
+                    waitingImage = shared?.let { "content://test/shared" },
                     userMessage = message,
                     openImage = openImage,
                     takePhoto = openImage.takeIf { camera },
@@ -936,7 +936,7 @@ class ScreenshotTest(
                     onRefusalShow = { refused = null },
                 ),
             restoreThumbnail = thumbnail,
-            sharedThumbnail = shared,
+            waitingThumbnail = shared,
         )
     }
 

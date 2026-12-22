@@ -95,7 +95,7 @@ class StartViewModel(
                 request = prompts.request,
                 deletePhotoAsked = prompts.asking != null,
                 draftCard = waiting.card,
-                waitingShare = waiting.share.takeIf { opening == Opening.Idle },
+                waitingImage = waiting.share.takeIf { opening == Opening.Idle },
                 userMessage = prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
                 openImage = openImage,
                 openEditor = opening == Opening.Done,
@@ -219,7 +219,7 @@ class StartViewModel(
     /**
      * A share, an edit request from another app, or a pick or paste from a launcher shortcut. Open image sits beside
      * the restore card, but these come from outside the start screen, where the card was not in sight, so they never
-     * replace a draft with unexported changes on their own. The image waits in the shared image sheet instead. The draft in memory is read first, since the file can lag behind it. A share that comes while
+     * replace a draft with unexported changes on their own. The image waits in the waiting image sheet instead. The draft in memory is read first, since the file can lag behind it. A share that comes while
      * another image opens follows it, as that image has no edits yet. A second share takes the place of the first.
      */
     fun onImageShared(uri: String) {
@@ -231,12 +231,12 @@ class StartViewModel(
     }
 
     /** Replace in the sheet, or Open when no draft is left. It discards the draft. */
-    fun onSharedImageOpenClicked() {
+    fun onWaitingImageOpenClicked() {
         pendingShare.value?.let { open(it, From.Share) }
     }
 
     /** Swiping the sheet away, back or Not now, the only ways a waiting share goes without being opened. */
-    fun onSharedImageDismissed() {
+    fun onWaitingImageDismissed() {
         pendingShare.value = null
     }
 

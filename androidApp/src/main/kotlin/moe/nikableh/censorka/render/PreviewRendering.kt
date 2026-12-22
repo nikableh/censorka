@@ -39,7 +39,7 @@ import kotlin.math.min
 
 /**
  * Decodes the draft's source and renders it for the editor preview and the restore card, decodes a waiting share for
- * the shared image sheet, and opens encoded exports for Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the
+ * the waiting image sheet, and opens encoded exports for Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the
  * graph.
  */
 class PreviewRendering(
@@ -54,8 +54,8 @@ class PreviewRendering(
         maxSide: Int,
     ): Bitmap? = decoder.decode(path, maxSide)
 
-    /** The image a waiting share points at, for the start screen's shared image sheet. Null when it does not decode. */
-    suspend fun decodeShared(
+    /** The image a waiting share points at, for the start screen's waiting image sheet. Null when it does not decode. */
+    suspend fun decodeWaiting(
         resolver: ContentResolver,
         uri: String,
         maxSide: Int,

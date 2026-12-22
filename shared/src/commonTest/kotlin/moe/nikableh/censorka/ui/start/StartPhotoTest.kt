@@ -360,7 +360,7 @@ class StartPhotoTest {
             runCurrent()
             advanceUntilIdle()
 
-            assertEquals(FakeSourceImporter.URI, viewModel.state.waitingShare)
+            assertEquals(FakeSourceImporter.URI, viewModel.state.waitingImage)
             assertFalse(viewModel.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
         }

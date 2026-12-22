@@ -40,10 +40,10 @@ private val SwapThumbnail = DpSize(ComponentSizes.exportThumbnailWidth, Componen
  * or back drops the share. It hosts [snackbar], since a failed open leaves the sheet up.
  */
 @Composable
-fun SharedImageSheet(
+fun WaitingImageSheet(
     draft: DraftCard.Restore?,
     draftThumbnail: ImageBitmap?,
-    sharedThumbnail: ImageBitmap?,
+    waitingThumbnail: ImageBitmap?,
     snackbar: SnackbarHostState,
     onKeepDraftClick: () -> Unit,
     onOpenClick: () -> Unit,
@@ -62,16 +62,16 @@ fun SharedImageSheet(
                         modifier = Modifier.size(IconSizes.large),
                     )
                 }
-                ImageThumbnail(sharedThumbnail, size = SwapThumbnail)
+                ImageThumbnail(waitingThumbnail, size = SwapThumbnail)
             }
             SheetTitle(
-                text = stringResource(if (draft != null) R.string.start_share_replace_title else R.string.start_shared_title),
+                text = stringResource(if (draft != null) R.string.start_replace_title else R.string.start_shared_title),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = Spacing.s16),
             )
             if (draft != null) {
                 Text(
-                    text = pluralStringResource(R.plurals.start_share_unexported, draft.layerCount, draft.layerCount),
+                    text = pluralStringResource(R.plurals.start_replace_unexported, draft.layerCount, draft.layerCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

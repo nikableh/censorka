@@ -210,7 +210,7 @@
       "dark": "rgba(0,0,0,0.5)",
       "compose": "ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000",
       "gen": "SCRIM",
-      "use": "Behind dialogs, and behind the start screen's shared image sheet",
+      "use": "Behind dialogs, and behind the start screen's waiting image sheet",
       "override": "Dark uses 50% so the dialog separates from a busy photo"
     }
   },
@@ -906,7 +906,7 @@
       "sectionGap": "{spacing.24}"
     },
     "imageSwap": {
-      "use": "the start screen's shared image sheet",
+      "use": "the start screen's waiting image sheet",
       "thumbnail": "{components.exportThumbnail.width} by {components.exportThumbnail.height}, {shape.medium}",
       "gap": "{spacing.16} around the arrow",
       "arrow": "{icon.large} {color.onSurfaceVariant}",
