@@ -40,7 +40,6 @@
     <string name="message_settings_not_saved">Подешавања нису сачувана</string>
     <string name="about_title">О апликацији</string>
     <string name="about_version">Верзија %1$s</string>
-    <string name="about_tagline">Сакријте на слици оно што нико не треба да види, а да слика не напусти уређај</string>
     <string name="about_source_code">Изворни код</string>
     <string name="about_commit">Комит</string>
     <string name="about_send_feedback">Пошаљите утиске</string>

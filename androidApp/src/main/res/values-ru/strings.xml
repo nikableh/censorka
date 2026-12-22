@@ -40,7 +40,6 @@
     <string name="message_settings_not_saved">Не удалось сохранить настройки</string>
     <string name="about_title">О приложении</string>
     <string name="about_version">Версия %1$s</string>
-    <string name="about_tagline">Скройте на изображении то, что никто не должен видеть, не выпуская его с устройства</string>
     <string name="about_source_code">Исходный код</string>
     <string name="about_commit">Коммит</string>
     <string name="about_send_feedback">Обратная связь</string>

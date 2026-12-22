@@ -40,7 +40,6 @@
     <string name="message_settings_not_saved">Не вдалося зберегти налаштування</string>
     <string name="about_title">Про застосунок</string>
     <string name="about_version">Версія %1$s</string>
-    <string name="about_tagline">Приховайте на зображенні те, чого ніхто не має бачити, не випускаючи його з пристрою</string>
     <string name="about_source_code">Вихідний код</string>
     <string name="about_commit">Коміт</string>
     <string name="about_send_feedback">Зворотний зв\'язок</string>

@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -94,12 +93,6 @@ fun AboutScreen(
                 text = stringResource(R.string.about_version, state.versionName),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stringResource(R.string.about_tagline),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.s12, start = Spacing.s16, end = Spacing.s16),
             )
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.s28),
