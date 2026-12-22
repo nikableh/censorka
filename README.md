@@ -1,0 +1,93 @@
+<p align="center">
+  <img src="branding/svg/censorka-icon.svg" width="96" height="96" alt="">
+</p>
+
+<h1 align="center">Censorka</h1>
+
+<p align="center">
+  Cover names, faces and numbers in images
+</p>
+
+<p align="center">
+  <img src="docs/images/editor.png" width="170" alt="The editor with a parcel label. Black strokes cover the name, address and phone number, and a black shape covers the barcode">
+  <img src="docs/images/styles.png" width="170" alt="The redaction style sheet with solid, blur, pixelate and smart fill">
+  <img src="docs/images/layers.png" width="170" alt="The layers sheet with Barcode, Phone, Address and Name. Phone is hidden">
+  <img src="docs/images/export.png" width="170" alt="The export screen with the list of metadata the file will not have">
+</p>
+
+Censorka is an Android app that covers the parts of an image other people should not see. Open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it
+
+It works offline and has no internet permission. The file it saves is one flat image, and the covered pixels are not in it
+
+## How it works
+
+1. **Open** an image from the gallery, take a photo, paste one, or share it to Censorka from another app
+2. **Cover** what should stay private with the brush, or select an area
+3. **Check** the small details in the loupe. Everything you draw stays on layers you can move, restyle, hide or delete
+4. **Export** a copy to the Censorka album, share it, or copy it to the clipboard
+
+## Features
+
+- A ruler for tilted text. Lay it along the line, and strokes that touch it come out straight
+- Rectangles, ellipses, lassos and polygons for areas the brush is too slow for
+- A history that can take you back to any step
+- Crop, turn, flip and straighten, or pull the four corners of a page shot at an angle to make it flat
+- An autosaved draft, so you can close the app and continue later
+- A side panel, keyboard shortcuts and mouse zoom on tablets and Chromebooks
+
+<p align="center">
+  <img src="docs/images/start-dark.png" width="170" alt="The start screen in the dark theme, with a card to continue the last edit">
+  <img src="docs/images/ruler-dark.png" width="170" alt="The editor in the dark theme. A stroke follows the ruler along a tilted tracking number, and the loupe enlarges the brush">
+  <img src="docs/images/export-dark.png" width="170" alt="The export screen in the dark theme">
+</p>
+
+## Choosing a style
+
+**For text, use solid or smart fill.** Blur and pixelate over text can sometimes be reversed
+
+| Style | What it does |
+|---|---|
+| Solid | Paints over the area in one colour |
+| Smart fill | Paints over the area in its own typical colour, so the cover blends in |
+| Blur | Softens the area, as much as you set |
+| Pixelate | Turns the area into blocks, as large as you set |
+
+## Privacy
+
+Censorka has no internet permission, so your images cannot leave the device through it. A CI check fails if that permission ever appears. There are no ads, accounts or tracking
+
+Every export is a new file without the metadata of the original:
+
+- Location
+- Device and camera, with maker notes
+- Dates and times
+- Embedded thumbnail
+- XMP, IPTC and content credentials
+- HDR gain map and depth data
+- Original file name
+
+## Requirements
+
+Android 13 or newer. The app speaks English, Russian, Ukrainian and Serbian, the last in Cyrillic and Latin
+
+## Building
+
+You need JDK 21 and the Android SDK with platform `android-37.2` and build-tools 36.0.0
+
+```sh
+git clone https://github.com/nikableh/censorka.git
+cd censorka
+./gradlew :androidApp:assembleDebug
+```
+
+The APK is in `androidApp/build/outputs/apk/debug`. On Windows, use `.\gradlew.bat` in place of `./gradlew`
+
+The [code map](docs/code-map.md) shows where things are, and [architecture.md](docs/architecture.md) explains why they are that way
+
+## Feedback
+
+Report bugs and share ideas in the [issues](https://github.com/nikableh/censorka/issues)
+
+## License
+
+[MIT](LICENSE)
