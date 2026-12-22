@@ -38,7 +38,6 @@ import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
-import moe.nikableh.censorka.ui.settings.SettingsViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -234,7 +233,7 @@ class EditorStyleTest {
         }
 
     @Test
-    fun dismissingTheStyleHintHidesItInSettingsAndOnTheNextImage() =
+    fun dismissingTheStyleHintHidesItOnTheNextImage() =
         runTest(dispatcher) {
             val editor = editor()
             assertTrue(editor.ready().showStyleHint)
@@ -246,19 +245,6 @@ class EditorStyleTest {
 
             val nextImage = editor(settingsRepository = editor.settings)
             assertFalse(nextImage.ready().showStyleHint)
-            val settings = SettingsViewModel(editor.settings)
-            backgroundScope.launch { settings.uiState.collect {} }
-            advanceUntilIdle()
-            assertFalse(settings.uiState.value.showStyleHint)
-        }
-
-    @Test
-    fun dismissingTheStyleHintInSettingsHidesItInTheEditor() =
-        runTest(dispatcher) {
-            val editor = editor()
-            SettingsViewModel(editor.settings).onStyleHintDismissed()
-            advanceUntilIdle()
-            assertFalse(editor.ready().showStyleHint)
         }
 
     @Test

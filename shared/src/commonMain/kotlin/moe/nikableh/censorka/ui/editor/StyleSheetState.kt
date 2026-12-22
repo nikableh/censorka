@@ -30,9 +30,6 @@ sealed interface StylePick {
 
 /** What a style sheet sets. The brush and shapes share one style. */
 enum class StyleTarget {
-    /** Settings: the style and the whole brush. */
-    Defaults,
-
     /** The style and the end caps. */
     Brush,
 
