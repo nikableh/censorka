@@ -340,7 +340,6 @@ internal fun editorActions(
                 onAngleClick = viewModel::onRulerAngleClicked,
                 onReset = viewModel::onRulerReset,
                 onSnapStepSelect = viewModel::onSnapStepSelected,
-                onSnapToLayersClick = viewModel::onSnapToLayersToggled,
                 onMatchAngleClick = viewModel::onMatchAngleClicked,
                 onMatchAngleFinish = viewModel::onMatchAngleFinished,
                 onMatchAngleCancel = viewModel::onMatchAngleCancelled,
@@ -349,6 +348,7 @@ internal fun editorActions(
         onLayersClick = viewModel::onLayersClicked,
         selection =
             SelectionActions(
+                onSnapToLayersClick = viewModel::onSnapToLayersToggled,
                 onShapeSelect = viewModel::onSelectionShapeSelected,
                 onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,

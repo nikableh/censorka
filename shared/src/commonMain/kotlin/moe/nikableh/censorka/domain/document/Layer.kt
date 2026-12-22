@@ -11,12 +11,8 @@ data class LayerId(
     val value: Long,
 )
 
-/** What the default name calls a layer and counts it by. */
 enum class LayerKind {
     Stroke,
-
-    /** One stroke the ruler drew. */
-    Bar,
     Region,
 }
 
@@ -37,7 +33,12 @@ data class Layer(
     /** Editor only, from 0 to 1. Export draws every layer fully opaque. */
     val previewOpacity: Float = 1f,
 ) {
-    val kind: LayerKind get() = shape.kind
+    val kind: LayerKind
+        get() =
+            when (shape) {
+                is LayerShape.Stroke -> LayerKind.Stroke
+                is LayerShape.Region -> LayerKind.Region
+            }
 
     val ref: LayerRef get() = LayerRef(kind, number, name)
 
@@ -55,31 +56,23 @@ data class LayerRef(
 )
 
 sealed interface LayerShape {
-    val kind: LayerKind
-
     /** The plain shapes this one draws as, bottom first, each with what was erased from it. */
     val sections: List<MergedPart>
 
     /**
-     * Brush strokes or one ruler bar, each path one finger's line with its own width, caps and style. Only a stroke the
-     * [ruler] drew is a bar with resize handles, since a brush stroke can come out straight too. A bar has one path of
-     * two points.
+     * Brush strokes, each path one finger's line with its own width, caps and style.
      *
      * [merged] holds what Merge down put together, each shape as it was drawn, bottom first and below every one of
      * [paths]. Those are what was painted and erased since, so with merged parts there may be none, or an erase first.
      */
     data class Stroke(
         val paths: List<StrokePath>,
-        val ruler: Boolean = false,
         val merged: List<MergedPart> = emptyList(),
     ) : LayerShape {
         init {
             require(paths.isNotEmpty() || merged.isNotEmpty()) { "A stroke has a path" }
             require(merged.isNotEmpty() || !paths.first().erases) { "A stroke starts with a painted path" }
-            require(!ruler || (paths.size == 1 && merged.isEmpty())) { "A bar has one path" }
         }
-
-        override val kind: LayerKind get() = if (ruler) LayerKind.Bar else LayerKind.Stroke
 
         val hasErases: Boolean get() = paths.any { it.erases } || merged.any { it.hasErases }
 
@@ -100,9 +93,6 @@ sealed interface LayerShape {
             }
         }
 
-        /** The path while there is only one, as a bar always has, or null for any more and for a merged layer. */
-        val onlyPath: StrokePath? get() = if (merged.isEmpty()) paths.singleOrNull() else null
-
         /** The widest brush stroke's width, which the width slider shows and scales from. 0 when areas are all there is. */
         val widest: Float
             get() = max(painted.maxOfOrNull { it.width } ?: 0f, merged.maxOfOrNull { (it.shape as? Stroke)?.widest ?: 0f } ?: 0f)
@@ -118,9 +108,8 @@ sealed interface LayerShape {
                 points: List<Point>,
                 width: Float,
                 caps: EndCaps,
-                ruler: Boolean = false,
                 style: RedactionStyle = RedactionStyle.Solid(),
-            ) = Stroke(listOf(StrokePath(points, width, caps, style)), ruler)
+            ) = Stroke(listOf(StrokePath(points, width, caps, style)))
         }
     }
 
@@ -129,7 +118,6 @@ sealed interface LayerShape {
         val parts: List<RegionPart>,
         val style: RedactionStyle = RedactionStyle.Solid(),
     ) : LayerShape {
-        override val kind: LayerKind get() = LayerKind.Region
         override val sections: List<MergedPart> get() = listOf(MergedPart(this))
 
         /** The shape the user started with, which names the region in history. */
@@ -141,8 +129,8 @@ sealed interface LayerShape {
 }
 
 /**
- * One finger's line. [width] is in image pixels and [caps] shape its start and end. Flat caps on anything but a bar
- * slide a square along the points, see `sweepsSquare`, turned [stampDegrees] clockwise from the source axes. [style]
+ * One finger's line. [width] is in image pixels and [caps] shape its start and end. Flat caps
+ * slide a square along the points, see `sweep`, turned [stampDegrees] clockwise from the source axes. [style]
  * is the one it was drawn in, and nothing changes it. Null is an erase, which uncovers what the paths before it in its
  * layer cover and changes nothing else about them. A path after it covers again.
  */
@@ -157,8 +145,8 @@ data class StrokePath(
 }
 
 /**
- * A shape that Merge down put into a stroke layer, as it was drawn: brush strokes, a bar or an area, with no merged parts
- * of its own. [erases] took parts off a bar or an area later. Brush strokes hold theirs among their own paths, where one
+ * A shape that Merge down put into a stroke layer, as it was drawn: brush strokes or an area, with no merged parts
+ * of its own. [erases] took parts off an area later. Brush strokes hold theirs among their own paths, where one
  * may come between two strokes.
  */
 data class MergedPart(
@@ -168,7 +156,7 @@ data class MergedPart(
     init {
         require(erases.all { it.erases }) { "Only erases stand beside a merged shape" }
         require(shape !is LayerShape.Stroke || shape.merged.isEmpty()) { "A merged shape holds no merged parts" }
-        require(erases.isEmpty() || shape !is LayerShape.Stroke || shape.ruler) { "Brush strokes hold their own erases" }
+        require(erases.isEmpty() || shape is LayerShape.Region) { "Brush strokes hold their own erases" }
     }
 
     val hasErases: Boolean get() = erases.isNotEmpty() || (shape is LayerShape.Stroke && shape.hasErases)
@@ -179,10 +167,10 @@ data class MergedPart(
     internal fun erasedBy(later: List<StrokePath>): MergedPart {
         if (later.isEmpty()) return this
         val bounds = shape.bounds()?.inflate(1f) ?: return this
-        val reaching = later.filter { it.bounds(ruler = false)?.inflate(1f)?.meets(bounds) == true }
+        val reaching = later.filter { it.bounds()?.inflate(1f)?.meets(bounds) == true }
         return when {
             reaching.isEmpty() -> this
-            shape is LayerShape.Stroke && !shape.ruler -> MergedPart(shape.copy(paths = shape.paths + reaching))
+            shape is LayerShape.Stroke -> MergedPart(shape.copy(paths = shape.paths + reaching))
             else -> copy(erases = erases + reaching)
         }
     }
@@ -219,7 +207,7 @@ fun LayerShape.styleRuns(): List<Pair<RedactionStyle, LayerShape>> =
         }
     }
 
-/** Only a bar or an area has erases beside it, and either has one style. */
+/** Only an area has erases beside it, and it has one style. */
 internal fun MergedPart.styleRuns(): List<Pair<RedactionStyle, LayerShape>> =
     if (erases.isEmpty()) shape.styleRuns() else listOf(shape.styles.single() to listOf(this).asShape())
 
@@ -251,7 +239,7 @@ internal fun <K> LayerShape.Stroke.partsBy(key: (StrokePath) -> K): List<LayerSh
     // Only an erase asks how far a part reaches
     val measured = hasErases
     for (path in paths) {
-        val reach = if (measured) path.bounds(ruler)?.inflate(1f) else null
+        val reach = if (measured) path.bounds()?.inflate(1f) else null
         if (path.erases) {
             for (part in parts.values) if (reach != null && part.reach?.meets(reach) == true) part.paths += path
         } else {

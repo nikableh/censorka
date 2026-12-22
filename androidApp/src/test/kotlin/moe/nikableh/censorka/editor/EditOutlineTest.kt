@@ -18,7 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Frame 10's outline on a freehand stroke, which holds the same box as the numbers of the adjust panel. */
+/** Frame 10's outline on a handles stroke, which holds the same box as the numbers of the adjust panel. */
 class EditOutlineTest {
     private val size = ImageSize(400, 300)
     private val curve = listOf(Point(100f, 100f), Point(150f, 130f), Point(200f, 130f), Point(250f, 100f))
@@ -40,24 +40,16 @@ class EditOutlineTest {
         val level = listOf(Point(100f, 100f), Point(150f, 100f), Point(200f, 140f), Point(250f, 140f))
         val stroke = LayerShape.Stroke.single(level, width = 40f, caps = EndCaps.Flat)
         assertSame(Rect(80f, 80f, 270f, 160f), Rect.of(editOutline(stroke, Document(size), gap = 0f)!!.corners))
-        val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(250f, 100f)), width = 40f, caps = EndCaps.Flat, ruler = true)
-        assertSame(Rect(100f, 80f, 250f, 120f), Rect.of(editOutline(bar, Document(size), gap = 0f)!!.corners))
     }
 
     @Test
-    fun aBarHasEndAndSideHandlesAndAFreehandLayerScalesFromItsCorners() {
+    fun aStrokeLayerScalesFromItsCorners() {
         val level = listOf(Point(100f, 100f), Point(250f, 100f))
-        val freehand = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Round), Document(size), gap = 0f)!!.handles
+        val handles = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Round), Document(size), gap = 0f)!!.handles
         val corners = listOf(Point(90f, 90f), Point(260f, 90f), Point(260f, 110f), Point(90f, 110f))
-        assertEquals(corners, freehand.filterIsInstance<EditHandle.Scale>().map { it.knob })
-        assertEquals(corners, freehand.filterIsInstance<EditHandle.Scale>().map { it.corner })
-        assertEquals(corners.drop(2) + corners.take(2), freehand.filterIsInstance<EditHandle.Scale>().map { it.anchor })
-        val handles = editOutline(LayerShape.Stroke.single(level, 20f, EndCaps.Flat, ruler = true), Document(size), gap = 2f)!!.handles
-        assertEquals(listOf(Point(98f, 100f), Point(252f, 100f)), handles.filterIsInstance<EditHandle.End>().map { it.knob })
-        val sides = handles.filterIsInstance<EditHandle.Side>()
-        // The bar runs right, so its right side is the lower one on screen
-        assertEquals(listOf(true to Point(175f, 112f), false to Point(175f, 88f)), sides.map { it.right to it.knob })
-        assertEquals(listOf(Point(175f, 110f), Point(175f, 90f)), sides.map { it.edge })
+        assertEquals(corners, handles.filterIsInstance<EditHandle.Scale>().map { it.knob })
+        assertEquals(corners, handles.filterIsInstance<EditHandle.Scale>().map { it.corner })
+        assertEquals(corners.drop(2) + corners.take(2), handles.filterIsInstance<EditHandle.Scale>().map { it.anchor })
     }
 
     @Test
@@ -67,7 +59,7 @@ class EditOutlineTest {
                 LayerShape.Stroke.single(curve, width = 40f, caps = EndCaps.Round),
                 LayerShape.Stroke.single(curve, width = 40f, caps = EndCaps.Flat),
                 LayerShape.Stroke(listOf(StrokePath(curve, 40f, EndCaps.Flat), StrokePath(listOf(Point(300f, 200f)), 12f, EndCaps.Round))),
-                LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(250f, 100f)), 20f, EndCaps.Flat, ruler = true),
+                LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(250f, 100f)), 20f, EndCaps.Flat),
                 region(RegionPrimitive.Rectangle(Point(200f, 150f), 100f, 60f)),
                 region(RegionPrimitive.Lasso(curve + Point(180f, 200f))),
             )

@@ -2,10 +2,8 @@ package moe.nikableh.censorka.domain.geometry
 
 import kotlin.math.PI
 import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToLong
-import kotlin.math.sin
 
 /*
  * Ruler angles are degrees counterclockwise on screen in 0 until 360, since the ruler's ticks show which way round it
@@ -39,19 +37,6 @@ fun matchAngle(
     val dy = p2.y.toDouble() - p1.y
     if (hypot(dx, dy) < minDistance) return null
     return wrap((atan2(-dy, dx) * 180.0 / PI).toFloat(), HALF_TURN)
-}
-
-/** Projects [finger] onto the line through [origin] at [rulerDegrees], dropping the sideways part of the movement. */
-fun directionLock(
-    origin: Point,
-    finger: Point,
-    rulerDegrees: Float,
-): Point {
-    val radians = rulerDegrees * PI / 180.0
-    val ux = cos(radians)
-    val uy = -sin(radians)
-    val along = (finger.x.toDouble() - origin.x) * ux + (finger.y.toDouble() - origin.y) * uy
-    return Point((origin.x + along * ux).toFloat(), (origin.y + along * uy).toFloat())
 }
 
 private const val FULL_TURN = 360.0

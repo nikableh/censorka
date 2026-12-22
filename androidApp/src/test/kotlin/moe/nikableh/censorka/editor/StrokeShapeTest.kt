@@ -56,15 +56,6 @@ class StrokeShapeTest {
     }
 
     @Test
-    fun aBarKeepsButtEndsAcrossTheRuler() {
-        val bar = LayerShape.Stroke.single(listOf(Point(50f, 50f), Point(130f, 110f)), 30f, EndCaps.Flat, ruler = true)
-        val mask = AndroidMaskRasterizer().rasterize(bar, 1f, imageSize.width, imageSize.height)!!
-        // The square's corner past the start is left out, the bar's side next to the start is in
-        assertEquals(0, mask.at(37, 40))
-        assertTrue(mask.at(58, 40) > 240)
-    }
-
-    @Test
     fun twoPathsOfOneLayerStayTwoLines() {
         val upper = listOf(Point(30f, 40f), Point(170f, 40f))
         val lower = listOf(Point(30f, 120f), Point(170f, 120f))

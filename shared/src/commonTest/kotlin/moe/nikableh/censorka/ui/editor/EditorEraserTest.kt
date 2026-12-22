@@ -92,7 +92,7 @@ class EditorEraserTest {
         vararg paths: List<Point>,
     ) {
         for (path in paths) {
-            editor.viewModel.onStrokeDrawn(path, viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(path, ruler = null)
             advanceUntilIdle()
         }
     }
@@ -200,29 +200,6 @@ class EditorEraserTest {
             assertEquals(Availability.Available, editor.ready().draw)
             draw(editor, first)
             assertEquals(1, editor.ready().layerCount)
-        }
-
-    @Test
-    fun aRefusedLayerKeepsItsReasonWithTheRulerOn() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first)
-            editor.viewModel.onRulerToggled()
-            advanceUntilIdle()
-            tap(editor)
-            assertEquals(Availability.Available, editor.ready().draw)
-            draw(editor, across)
-            assertEquals(1, editor.ready().layerCount)
-            assertEquals(2, editor.ready().history.current)
-
-            tap(editor)
-            draw(editor, third)
-            val bar = editor.current()!!
-            assertEquals(true, (bar.shape as LayerShape.Stroke).ruler)
-            tap(editor)
-            assertEquals(Availability.Unavailable(UnavailableReason.OnlyStrokesErase), editor.ready().draw)
-            draw(editor, third)
-            assertEquals(bar, editor.current())
         }
 
     @Test

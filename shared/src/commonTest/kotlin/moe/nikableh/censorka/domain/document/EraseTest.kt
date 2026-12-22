@@ -74,7 +74,6 @@ class EraseTest {
     @Test
     fun aLayerThatCannotBeErasedFromSaysWhy() {
         val (withRegion, region) = document.addLayer(region(CombineOp.Add to rectangle(10f, 10f, 90f, 90f)))
-        val (withBar, bar) = withRegion.addLayer(line.copy(ruler = true))
 
         fun refusal(
             document: Document,
@@ -83,8 +82,7 @@ class EraseTest {
             assertNull(document.erase(across, current))
             return document.eraseRefusal(current)
         }
-        assertEquals(UnavailableReason.OnlyStrokesErase, refusal(withBar, CurrentLayer.Existing(region.id)))
-        assertEquals(UnavailableReason.OnlyStrokesErase, refusal(withBar, CurrentLayer.Existing(bar.id)))
+        assertEquals(UnavailableReason.OnlyStrokesErase, refusal(withRegion, CurrentLayer.Existing(region.id)))
         assertEquals(UnavailableReason.LayerHidden, refusal(document.updateLayer(layer) { it.copy(hidden = true) }, current))
         assertEquals(UnavailableReason.LayerLocked, refusal(document.updateLayer(layer) { it.copy(locked = true) }, current))
         assertNull(document.eraseRefusal(current))
@@ -110,18 +108,6 @@ class EraseTest {
         )
         val again = empty.draw(line, current)!!.document
         assertNotNull(again.erase(across, current))
-    }
-
-    @Test
-    fun theEraserFollowsTheRuler() {
-        val tool = StrokeTool(Brush(sizePercent = 10f, caps = EndCaps.Flat), style = null, StrokeTool.Ruler(0f))
-        val drawn = assertNotNull(document.drawStroke(listOf(Point(100f, 100f), Point(180f, 104f), Point(260f, 100f)), tool, current))
-        assertEquals(listOf(layer), drawn.document.layers.map { it.id })
-        val erased = drawn.document.shape()
-        assertFalse(erased.ruler)
-        // Flat ends stop where a bar's would
-        for (x in listOf(98f, 262f)) assertTrue(erased.isHit(Point(x, 100f), 0f), "at $x")
-        for (x in listOf(102f, 180f, 258f)) assertFalse(erased.isHit(Point(x, 100f), 0f), "at $x")
     }
 
     @Test

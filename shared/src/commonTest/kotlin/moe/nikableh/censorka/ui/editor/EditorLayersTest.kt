@@ -203,14 +203,14 @@ class EditorLayersTest {
             val editor = editor()
             editor.viewModel.onToolSelected(EditorTool.Brush)
             val line = listOf(Point(600f, 600f), Point(700f, 600f))
-            editor.viewModel.onStrokeDrawn(line, viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(line, ruler = null)
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             advanceUntilIdle()
             val painted = editor.selected()!!.id
             miss(editor)
 
             editor.viewModel.onToolSelected(EditorTool.Brush)
-            editor.viewModel.onStrokeDrawn(line.map { it + Point(0f, 50f) }, viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(line.map { it + Point(0f, 50f) }, ruler = null)
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             advanceUntilIdle()
             assertIs<HistoryLabel.AddToStroke>(editor.lastLabel())

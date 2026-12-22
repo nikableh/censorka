@@ -102,46 +102,24 @@ class RegionSnapTest {
         assertClose(350f, maxOf(guide.start.y, guide.end.y))
     }
 
-    /** A bar along tilted paper: its box edges sit where nothing on screen marks them. */
+    /** A box along tilted paper: its own box edges sit where nothing on screen marks them. */
     @Test
-    fun aTiltedBarOffersItsEndsAndNotItsBox() {
-        val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(300f, 215f)), 34f, EndCaps.Flat, ruler = true)
-        val document = Document(size, layers = listOf(testLayer(1, bar)))
-        val anchor = Point(400f, 400f)
-        // The left edge lands 4 px from the bar's box at 317 and 21 px from its nearest end at 300
-        val finger = Point(321f, 300f)
+    fun aTiltedRectangleOffersItsCornersAndNotItsBox() {
+        val tilted = RegionPrimitive.Rectangle(Point(200f, 200f), 200f, 40f, rotationDegrees = 30f)
+        val targets = snapTargetsIn(Document(size, layers = listOf(testLayer(1, region(add(tilted))))), upright, exclude = emptySet())
+        val corner = Point(200f + 100f * 0.8660254f - 20f * 0.5f, 200f + 100f * 0.5f + 20f * 0.8660254f)
+        assertEquals(4, targets.x.size)
+        assertTrue(targets.x.all { it.from == it.to })
+        assertTrue(targets.x.any { abs(it.position - corner.x) < 0.01f && abs(it.from - corner.y) < 0.01f })
 
-        val sourceAxes = snapResize(Rect.of(listOf(anchor, finger)), BoxEdge.entries.toSet(), snapTargets(document, exclude = null), 8f)
-        assertTrue(sourceAxes.snapped, "Source axis snap catches the bar's box, the false snap this guards against")
-
-        val drawn =
-            drawnPrimitive(SelectionShape.Rectangle, anchor, finger, upright, snapTargetsIn(document, upright, exclude = emptySet()), 8f)
-        assertFalse(drawn.snapped)
-        assertEquals(emptyList(), drawn.guides)
-
-        // The end 85 px above the rectangle does not reach its side
-        val farEnd =
-            drawnPrimitive(
-                SelectionShape.Rectangle,
-                anchor,
-                Point(304f, 300f),
-                upright,
-                snapTargetsIn(document, upright, exclude = emptySet()),
-                8f,
-            )
-        assertFalse(farEnd.snapped)
-        val nearEnd =
-            drawnPrimitive(
-                SelectionShape.Rectangle,
-                anchor,
-                Point(304f, 210f),
-                upright,
-                snapTargetsIn(document, upright, exclude = emptySet()),
-                8f,
-            )
-        assertTrue(nearEnd.snapped)
-        val rectangle = assertIs<RegionPrimitive.Rectangle>(nearEnd.primitive)
-        assertClose(300f, rectangle.center.x - rectangle.width / 2)
+        // Its left edge is 3 px from the corner's line. The corner catches it only when the rectangle reaches it
+        val left = corner.x + 3f
+        val far = drawnPrimitive(SelectionShape.Rectangle, Point(400f, 600f), Point(left, 500f), upright, targets, 8f)
+        assertFalse(far.snapped)
+        val near = drawnPrimitive(SelectionShape.Rectangle, Point(400f, 600f), Point(left, corner.y - 20f), upright, targets, 8f)
+        assertTrue(near.snapped)
+        val rectangle = assertIs<RegionPrimitive.Rectangle>(near.primitive)
+        assertClose(corner.x, rectangle.center.x - rectangle.width / 2, 0.01f)
     }
 
     /**
@@ -160,9 +138,12 @@ class RegionSnapTest {
 
         // Squares upright on screen whose source box edges come within reach of the tilted rectangle's source box,
         // while their own edges stay out of reach of its corners on screen: source axis snap would catch them all
-        val tiltedOnly =
-            snapTargetsIn(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), frame, exclude = emptySet())
-        val sourceAxes = snapTargets(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), exclude = null)
+        val tiltedOnly = snapTargetsIn(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), frame, emptySet())
+        val sourceAxes =
+            SnapTargets(
+                x = listOf(SnapLine(500f, 100f, 300f), SnapLine(700f, 100f, 300f)),
+                y = listOf(SnapLine(100f, 500f, 700f), SnapLine(300f, 500f, 700f)),
+            )
         var cases = 0
         for (fx in 300..900 step 7) {
             for (fy in 0..500 step 7) {
@@ -174,7 +155,8 @@ class RegionSnapTest {
                 val box = square.extentIn(frame)!!
                 val edgesX = listOf(box.left, box.right)
                 val edgesY = listOf(box.top, box.bottom)
-                if (tiltedOnly.points.any { p -> edgesX.any { abs(it - p.x) <= 8f } || edgesY.any { abs(it - p.y) <= 8f } }) continue
+                if (tiltedOnly.x.any { corner -> edgesX.any { abs(it - corner.position) <= 8f } }) continue
+                if (tiltedOnly.y.any { corner -> edgesY.any { abs(it - corner.position) <= 8f } }) continue
                 cases++
                 assertFalse(drawnPrimitive(SelectionShape.Rectangle, anchor, finger, frame, tiltedOnly, 8f).snapped, "Square at $fx, $fy")
             }
@@ -238,13 +220,13 @@ class RegionSnapTest {
     @Test
     fun aGroupSnapsByTheBoxRoundIt() {
         val left = testLayer(1, region(add(rectangle(100f, 300f, 150f, 350f))))
-        val right = testLayer(2, bar(Point(205f, 400f), Point(240f, 400f)).withCaps(EndCaps.Flat))
+        val right = testLayer(2, region(add(rectangle(200f, 395f, 240f, 405f))))
         val document = Document(size, layers = listOf(left, right, testLayer(3, region(add(rectangle(400f, 100f, 500f, 200f))))))
         val targets = snapTargetsIn(document, upright, exclude = setOf(left.id, right.id))
         val box = groupBox(listOf(left.shape, right.shape), upright)
         assertEquals(Rect(100f, 300f, 240f, 405f), box)
 
-        // The bar's end is the group's right edge, 5 from the other region's left one
+        // The second region's right edge is the group's, 5 from the other region's left one
         val moved = moveGroup(box, Point(155f, 60f), upright, targets, tolerance = 8f)
         assertClose(Point(160f, 60f), moved.delta)
         assertEquals(listOf(Segment(Point(400f, 100f), Point(400f, 465f))), moved.guides)
@@ -253,7 +235,7 @@ class RegionSnapTest {
     }
 
     @Test
-    fun freehandStrokesInAGroupDoNotSnap() {
+    fun strokesInAGroupDoNotSnap() {
         val line = stroke(Point(0f, 0f), Point(100f, 0f))
         assertEquals(null, groupBox(listOf(line), upright))
         assertEquals(Rect(200f, 0f, 250f, 50f), groupBox(listOf(line, region(add(rectangle(200f, 0f, 250f, 50f)))), upright))
@@ -413,9 +395,8 @@ class RegionSnapTest {
         assertClose(5f, floor.width, 0.01f)
         assertClose(Point(350f, 200f), Point(regionBox(crossed.parts, frame)!!.right, regionBox(crossed.parts, frame)!!.bottom), 0.01f)
 
-        // Moved, it is still a square region and a ruler bar is still a bar
+        // Moved, it is still a square region
         assertTrue(moveRegion(parts, Point(30f, -40f), frame).parts.keepsSquare())
-        assertTrue(moveStroke(bar(Point(0f, 0f), Point(100f, 0f)), Point(5f, 5f)).stroke.ruler)
 
         // A side alone changes nothing
         assertEquals(parts, resizeRegion(parts, frame, setOf(BoxEdge.Right), frame.fromFrame(Point(400f, 150f))).parts)
@@ -459,136 +440,6 @@ class RegionSnapTest {
         // A quarter turn swaps the ellipse's width and height in the frame
         assertEquals(listOf(90f, 110f), targets.x.map { it.position })
         assertEquals(listOf(80f, 120f), targets.y.map { it.position })
-    }
-
-    @Test
-    fun aBarSnapsAlongAndAcrossItselfAndAFreehandStrokeDoesNot() {
-        val above = bar(Point(100f, 100f), Point(300f, 100f), width = 10f)
-        val moving = bar(Point(103f, 108f), Point(299f, 108f), width = 10f)
-        val document = Document(size, layers = listOf(testLayer(1, above)))
-        val frame = barFrame(moving)!!
-        assertDegrees(0f, frame.degrees)
-        val targets = snapTargetsIn(document, frame, exclude = emptySet())
-
-        val moved = moveStroke(moving, Point.Zero, targets, 8f)
-        assertTrue(moved.snapped)
-        // Along, its end meets the end of the bar above. Across, its top edge meets that bar's bottom edge
-        assertEquals(listOf(Point(104f, 110f), Point(300f, 110f)), moved.stroke.lines.single())
-
-        val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(296f, 140f), targets = targets, tolerance = 8f)
-        assertTrue(dragged.snapped)
-        assertClose(
-            Point(300f, 108f),
-            dragged.stroke.lines
-                .single()
-                .last(),
-        )
-        assertEquals(
-            Point(103f, 108f),
-            dragged.stroke.lines
-                .single()
-                .first(),
-        )
-
-        // A freehand stroke never counts as a bar, however straight it came out
-        val straight = stroke(Point(103f, 208f), Point(299f, 208f), width = 10f)
-        assertEquals(null, barFrame(straight))
-        assertFalse(moveStroke(straight, Point.Zero, targets, 8f).snapped)
-        val offered = snapTargetsIn(Document(size, layers = listOf(testLayer(1, straight))), frame, exclude = emptySet())
-        assertEquals(SnapTargets.None, offered)
-    }
-
-    @Test
-    fun aSideHandleMovesOnlyItsOwnSide() {
-        // The bar runs right, so its right side is the one below it on screen, at y 5
-        val level = bar(Point(0f, 0f), Point(100f, 0f), width = 10f)
-        val wider = dragBarSide(level, right = true, finger = Point(40f, 20f))
-        assertClose(25f, wider.widest)
-        assertEquals(listOf(Point(0f, 7.5f), Point(100f, 7.5f)), wider.lines.single())
-        val narrower = dragBarSide(level, right = false, finger = Point(60f, -1f))
-        assertClose(6f, narrower.widest)
-        assertEquals(listOf(Point(0f, 2f), Point(100f, 2f)), narrower.lines.single())
-        // Past the other side the width stops at 1 pixel against it
-        val thinnest = dragBarSide(level, right = true, finger = Point(50f, -30f))
-        assertClose(MIN_LAYER_SIZE, thinnest.widest)
-        assertClose(Point(0f, -4.5f), thinnest.lines.single().first())
-        assertEquals(level.paths.single().caps, thinnest.paths.single().caps)
-        assertTrue(thinnest.ruler)
-    }
-
-    @Test
-    fun aSideHandleOnATiltedBarMovesAcrossIt() {
-        val tilted = bar(Point(0f, 0f), Point(60f, 80f), width = 10f)
-        // The bar runs down and right, so its left side faces up and right. The finger is 15 px out from its line
-        val across = Point(0.8f, -0.6f)
-        val finger = Point(30f, 40f) + across * 15f
-        val wider = dragBarSide(tilted, right = false, finger = finger)
-        assertClose(20f, wider.widest)
-        assertClose(across * 5f, wider.lines.single().first())
-        assertClose(Point(60f, 80f) + across * 5f, wider.lines.single().last())
-    }
-
-    @Test
-    fun aFreehandStrokeHasNoSideToDrag() {
-        val line = stroke(Point(0f, 0f), Point(100f, 0f), width = 10f)
-        assertEquals(line, dragBarSide(line, right = true, finger = Point(50f, 40f)))
-        assertEquals(bar(Point(0f, 0f), Point(100f, 0f)), dragBarSide(bar(Point(0f, 0f), Point(100f, 0f)), true, Point(Float.NaN, 0f)))
-    }
-
-    /** Frame 18: the finger is 7 from the end of the bar above and 5 from an end two rows up, and meets the bar above. */
-    @Test
-    fun aDraggedBarEndMeetsTheBarAboveRatherThanTheNearestEnd() {
-        val document =
-            Document(
-                size,
-                layers =
-                    listOf(
-                        testLayer(1, bar(Point(16f, 0f), Point(140f, 0f))),
-                        testLayer(2, bar(Point(16f, 20f), Point(128f, 20f))),
-                    ),
-            )
-        val moving = bar(Point(16f, 40f), Point(100f, 40f))
-        val targets = snapTargetsIn(document, barFrame(moving)!!, exclude = emptySet())
-        val dragged = dragStrokeEnd(moving, atStart = false, finger = Point(135f, 40f), targets = targets, tolerance = 8f)
-        assertClose(
-            Point(128f, 40f),
-            dragged.stroke.lines
-                .single()
-                .last(),
-        )
-        assertEquals(listOf(Segment(Point(128f, 40f), Point(128f, 20f))), dragged.guides)
-    }
-
-    /** Bars along paper turned 30 degrees: an upright box moved across the photo catches only what it comes near. */
-    @Test
-    fun anUprightBoxOverTiltedBarsRarelySnaps() {
-        val bars =
-            (0 until 6).map { row ->
-                val start = Point(150f, 300f + row * 60f)
-                val end = start + Point(250f * 0.8660254f, -250f * 0.5f)
-                testLayer(row + 1L, LayerShape.Stroke.single(listOf(start, end), 34f, EndCaps.Flat, ruler = true))
-            }
-        val document = Document(ImageSize(716, 956), layers = bars)
-        val targets = snapTargetsIn(document, upright, exclude = emptySet())
-        val box = region(add(rectangle(0f, 0f, 60f, 30f))).parts
-        var snapped = 0
-        var total = 0
-        for (x in 0 until 650 step 9) {
-            for (y in 0 until 920 step 9) {
-                total++
-                if (moveRegion(box, Point(x.toFloat(), y.toFloat()), upright, targets, 16f).snapped) snapped++
-            }
-        }
-        val sourceAxes = snapTargets(document, exclude = null)
-        var sourceSnapped = 0
-        for (x in 0 until 650 step 9) {
-            for (y in 0 until 920 step 9) {
-                if (snapMove(Rect(x.toFloat(), y.toFloat(), x + 60f, y + 30f), sourceAxes, 16f).snapped) sourceSnapped++
-            }
-        }
-        // About 11 percent, all within reach of a bar end, where source axes catch about 69 percent
-        assertTrue(snapped * 6 < total, "Snapped at $snapped of $total positions")
-        assertTrue(sourceSnapped > snapped * 4, "Source axes snapped at $sourceSnapped")
     }
 
     private fun part(pair: Pair<CombineOp, RegionPrimitive>) = RegionPart(pair.first, pair.second)

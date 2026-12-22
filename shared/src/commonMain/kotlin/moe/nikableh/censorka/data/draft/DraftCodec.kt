@@ -35,7 +35,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 21
+    const val FORMAT_VERSION: Int = 22
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -85,7 +85,6 @@ internal object DraftCodec {
                     transform = document.transform.toDto(),
                     nextLayerId = document.nextLayerId,
                     nextStrokeNumber = document.nextStrokeNumber,
-                    nextBarNumber = document.nextBarNumber,
                     nextRegionNumber = document.nextRegionNumber,
                     layers = document.layers.map(keys::keyOf),
                 )
@@ -154,7 +153,6 @@ internal object DraftCodec {
                             layers = stepLayers,
                             nextLayerId = step.nextLayerId,
                             nextStrokeNumber = step.nextStrokeNumber,
-                            nextBarNumber = step.nextBarNumber,
                             nextRegionNumber = step.nextRegionNumber,
                         ),
                 )
@@ -245,7 +243,6 @@ internal object DraftCodec {
             kind =
                 when (kind) {
                     LayerKind.Stroke -> LayerKindDto.Stroke
-                    LayerKind.Bar -> LayerKindDto.Bar
                     LayerKind.Region -> LayerKindDto.Region
                 },
             number = number,
@@ -257,7 +254,6 @@ internal object DraftCodec {
             kind =
                 when (kind) {
                     LayerKindDto.Stroke -> LayerKind.Stroke
-                    LayerKindDto.Bar -> LayerKind.Bar
                     LayerKindDto.Region -> LayerKind.Region
                 },
             number = number,

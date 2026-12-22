@@ -15,16 +15,20 @@ import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.RulerPlace
+import moe.nikableh.censorka.domain.geometry.assertClose
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -44,9 +48,6 @@ import kotlin.test.assertTrue
 class EditorRulerTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1000, 800)
-
-    /** A bar whose right end sits at x = 400, y = 100. */
-    private val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(400f, 100f)), 10f, EndCaps.Round, ruler = true)
 
     @BeforeTest
     fun setUp() {
@@ -71,13 +72,8 @@ class EditorRulerTest {
     private suspend fun TestScope.editor(
         settings: Settings = Settings(),
         transform: ImageTransform = ImageTransform(),
-        withBar: Boolean = false,
     ): Editor {
-        var history = History.start(Document(size, transform))
-        if (withBar) {
-            val (document, layer) = history.document.addLayer(bar)
-            history = history.record(HistoryLabel.AddStroke(layer.ref), document)
-        }
+        val history = History.start(Document(size, transform))
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
         drafts.saved.clear()
@@ -326,7 +322,7 @@ class EditorRulerTest {
             rulerOn(editor)
             editor.viewModel.onMatchAngleClicked()
             editor.viewModel.onRulerRotated(60f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), ruler = null)
             advanceUntilIdle()
             assertEquals(0f, editor.ruler().angleDegrees)
             assertTrue(
@@ -337,178 +333,53 @@ class EditorRulerTest {
             )
         }
 
+    private val place = RulerPlace(Point(500f, 400f), halfHeight = 50f)
+
+    private fun Editor.paths(index: Int = 0) = (ready().document.layers[index].shape as LayerShape.Stroke).paths
+
     @Test
-    fun aStrokeWithTheRulerOnIsLockedToItAsOneStep() =
+    fun aStrokeOverTheRulerRunsAlongItsEdgeAtItsOwnAngle() =
         runTest(dispatcher) {
-            val editor = editor()
+            val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 5f, caps = EndCaps.Flat)))
             rulerOn(editor)
             editor.viewModel.onRulerRotated(90f)
-            editor.viewModel.onStrokeDrawn(
-                listOf(Point(500f, 600f), Point(530f, 500f), Point(520f, 300f)),
-                viewScale = 1f,
-            )
+            // Left of an upright ruler whose left edge is at x 450, with a brush 40 wide
+            editor.viewModel.onStrokeDrawn(listOf(Point(300f, 200f), Point(500f, 300f), Point(480f, 600f)), place)
             advanceUntilIdle()
 
-            val ready = editor.ready()
-            val stroke =
-                assertIs<LayerShape.Stroke>(
-                    ready.document.layers
-                        .single()
-                        .shape,
-                )
-            val points = stroke.lines.single()
-            assertTrue(stroke.ruler, "A stroke the ruler drew is a bar")
-            assertEquals(2, points.size)
-            assertEquals(Point(500f, 600f), points[0])
-            assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 300f) < 1e-2f, "${points[1]}")
-            assertEquals(1, ready.history.current)
+            val path = editor.paths().single()
+            assertEquals(Point(300f, 200f), path.points.first())
+            assertClose(Point(430f, 600f), path.points.last(), 0.01f)
+            assertTrue(path.points.all { it.x <= 430.01f }, "${path.points}")
+            assertEquals(90f, abs(path.stampDegrees), 0.01f)
+            assertEquals(1, editor.ready().history.current)
             assertEquals(1, editor.drafts.saved.size)
         }
 
     @Test
-    fun aRulerStrokeFollowsTheRulerAsShownOnAFlippedImage() =
-        runTest(dispatcher) {
-            val editor = editor(transform = ImageTransform(flipHorizontal = true))
-            rulerOn(editor)
-            editor.viewModel.onRulerAngleClicked()
-            editor.viewModel.onDialogTextChanged("45")
-            editor.viewModel.onDialogConfirmed()
-            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 500f), Point(400f, 400f)), viewScale = 1f)
-            advanceUntilIdle()
-
-            // 45 degrees up and right on screen is up and left on the mirrored source
-            val points =
-                assertIs<LayerShape.Stroke>(
-                    editor
-                        .ready()
-                        .document.layers
-                        .single()
-                        .shape,
-                ).lines.single()
-            assertTrue(abs(points[1].x - 400f) < 1e-2f && abs(points[1].y - 400f) < 1e-2f, "${points[1]}")
-        }
-
-    @Test
-    fun aVerticalRulerStrokeOnAHalfTurnedImageStaysVertical() =
-        runTest(dispatcher) {
-            val editor = editor(transform = ImageTransform(quarterTurns = 2, flipVertical = true))
-            rulerOn(editor)
-            editor.viewModel.onRulerRotated(90f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(500f, 300f), Point(520f, 600f)), viewScale = 1f)
-            advanceUntilIdle()
-            val points =
-                assertIs<LayerShape.Stroke>(
-                    editor
-                        .ready()
-                        .document.layers
-                        .single()
-                        .shape,
-                ).lines.single()
-            assertTrue(abs(points[1].x - 500f) < 1e-2f && abs(points[1].y - 600f) < 1e-2f, "${points[1]}")
-        }
-
-    @Test
-    fun aRulerStrokeEndSnapsToALayerWithinTheScreenDistance() =
-        runTest(dispatcher) {
-            val editor = editor(withBar = true)
-            rulerOn(editor)
-            // 3 image pixels short of the bar's end at x = 400, inside 8 dp at 2 dp per pixel
-            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 300f), Point(397f, 310f)), viewScale = 2f)
-            advanceUntilIdle()
-            val points =
-                assertIs<LayerShape.Stroke>(
-                    editor
-                        .ready()
-                        .document.layers
-                        .last()
-                        .shape,
-                ).lines.single()
-            assertEquals(listOf(Point(150f, 300f), Point(400f, 300f)), points)
-
-            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 600f), Point(396f, 600f)), viewScale = 1f)
-            advanceUntilIdle()
-            val loose =
-                assertIs<LayerShape.Stroke>(
-                    editor
-                        .ready()
-                        .document.layers
-                        .last()
-                        .shape,
-                ).lines.single()
-            assertEquals(400f, loose[1].x)
-        }
-
-    @Test
-    fun snapToLayersOffLeavesTheRulerStrokeWhereTheFingerWent() =
-        runTest(dispatcher) {
-            val editor = editor(settings = Settings(snapToLayers = false), withBar = true)
-            rulerOn(editor)
-            editor.viewModel.onStrokeDrawn(listOf(Point(150f, 300f), Point(397f, 310f)), viewScale = 2f)
-            advanceUntilIdle()
-            val points =
-                assertIs<LayerShape.Stroke>(
-                    editor
-                        .ready()
-                        .document.layers
-                        .last()
-                        .shape,
-                ).lines.single()
-            assertEquals(listOf(Point(150f, 300f), Point(397f, 300f)), points)
-        }
-
-    @Test
-    fun aBrushStrokeWithTheRulerOffIsNeitherLockedNorSnapped() =
-        runTest(dispatcher) {
-            val editor = editor(withBar = true)
-            val line = listOf(Point(150f, 300f), Point(250f, 340f), Point(397f, 310f))
-            editor.viewModel.onStrokeDrawn(line, viewScale = 2f)
-            advanceUntilIdle()
-            assertEquals(
-                line,
-                assertIs<LayerShape.Stroke>(
-                    editor
-                        .ready()
-                        .document.layers
-                        .last()
-                        .shape,
-                ).lines.single(),
-            )
-        }
-
-    @Test
-    fun aLayerThatRefusesTheBrushTakesABarAboveIt() =
+    fun strokesWithTheRulerOnJoinTheCurrentLayer() =
         runTest(dispatcher) {
             val editor = editor()
+            val free = listOf(Point(100f, 100f), Point(200f, 140f))
+            editor.viewModel.onStrokeDrawn(free, ruler = null)
             rulerOn(editor)
-            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 100f), Point(400f, 100f)), viewScale = 1f)
-            editor.viewModel.onRulerToggled()
+            editor.viewModel.onStrokeDrawn(free, place)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 390f), Point(300f, 390f)), place)
             advanceUntilIdle()
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
-            rulerOn(editor)
-            assertEquals(Availability.Available, editor.ready().draw)
-            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 600f), Point(400f, 600f)), viewScale = 1f)
-            advanceUntilIdle()
-            assertEquals(2, editor.ready().layerCount)
+            assertEquals(1, editor.ready().layerCount)
+            assertEquals(3, editor.paths().size)
+            assertEquals(free, editor.paths()[1].points)
         }
 
     @Test
-    fun aBarOffTheShownImageAddsNothing() =
+    fun aRegionRefusesTheBrushWithTheRulerOnToo() =
         runTest(dispatcher) {
-            val editor = editor(transform = ImageTransform(crop = Rect(540f, 0f, 1080f, 1440f)))
+            val editor = editor()
+            editor.viewModel.onRegionDrawn(RegionPrimitive.Rectangle(Point(400f, 400f), 100f, 50f))
             rulerOn(editor)
-            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 300f), Point(300f, 310f)), viewScale = 1f)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 100f), Point(400f, 100f)), place)
             advanceUntilIdle()
-            assertTrue(
-                editor
-                    .ready()
-                    .document.layers
-                    .isEmpty(),
-            )
-            assertTrue(editor.drafts.saved.isEmpty())
-
-            // The finger's end is on the image, but the ruler holds the bar at the height where it landed, above it
-            editor.viewModel.onStrokeDrawn(listOf(Point(600f, -200f), Point(900f, 300f)), viewScale = 1f)
-            advanceUntilIdle()
-            assertTrue(editor.drafts.saved.isEmpty())
+            assertEquals(1, editor.ready().layerCount)
         }
 }

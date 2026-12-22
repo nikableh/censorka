@@ -5,7 +5,6 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.add
-import moe.nikableh.censorka.domain.geometry.bar
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.eraser
 import moe.nikableh.censorka.domain.geometry.grown
@@ -37,13 +36,13 @@ import kotlin.test.assertTrue
 class MergeDownTest {
     private val size = ImageSize(400, 300)
     private val line = stroke(Point(40f, 60f), Point(160f, 60f), width = 20f)
-    private val flatBar = bar(Point(40f, 200f), Point(160f, 200f), width = 30f).withCaps(EndCaps.Flat)
+    private val flatLine = stroke(Point(40f, 200f), Point(160f, 200f), width = 30f).withCaps(EndCaps.Flat)
     private val holed = region(add(rectangle(200f, 40f, 320f, 140f)), subtract(rectangle(240f, 70f, 280f, 110f)))
     private val turned = region(add(RegionPrimitive.Rectangle(Point(260f, 220f), 100f, 40f, rotationDegrees = 30f)))
     private val ellipse = region(add(RegionPrimitive.Ellipse(Point(100f, 130f), 90f, 50f, rotationDegrees = 20f)))
     private val erased = line.then(eraser(Point(100f, 40f), Point(100f, 80f), width = 16f))
 
-    private val every = listOf(line, flatBar, holed, turned, ellipse, erased)
+    private val every = listOf(line, flatLine, holed, turned, ellipse, erased)
 
     /** Every shape merged one after another, bottom first, as Merge down would leave them. */
     private val all = every.reduce { lower, upper -> lower.mergedWith(upper) } as LayerShape.Stroke
@@ -65,17 +64,6 @@ class MergeDownTest {
         assertEquals(1f, layer.previewOpacity)
         assertEquals(document.nextStrokeNumber, merged.nextStrokeNumber)
         assertNull(document.mergeDown(LayerId(1)))
-    }
-
-    @Test
-    fun aBarBelowTurnsIntoAStrokeLayerWithANumberOfItsOwn() {
-        val document = document(flatBar, line)
-        val (merged, layer) = assertNotNull(document.mergeDown(LayerId(2)))
-
-        assertEquals(LayerRef(LayerKind.Bar, 1, null), document.layers.first().ref)
-        assertEquals(LayerRef(LayerKind.Stroke, 2, null), layer.ref)
-        assertEquals(3, merged.nextStrokeNumber)
-        assertEquals(document.nextBarNumber, merged.nextBarNumber)
     }
 
     @Test
@@ -123,8 +111,8 @@ class MergeDownTest {
         assertFalse(all.translated(Point(2000f, 0f)).showsOnImage(size, ImageTransform()))
         assertEquals(6, all.strokeCount)
         assertTrue(all.holdsArea)
-        assertFalse(line.mergedWith(flatBar).holdsArea)
-        assertEquals(30f, line.mergedWith(flatBar).widest)
+        assertFalse(line.mergedWith(flatLine).holdsArea)
+        assertEquals(30f, line.mergedWith(flatLine).widest)
     }
 
     @Test
@@ -168,10 +156,10 @@ class MergeDownTest {
 
     @Test
     fun theBoxShrinksToWhatIsLeft() {
-        val flat = line.mergedWith(flatBar)
-        assertEquals(Rect(30f, 50f, 170f, 215f), flat.strokeBox { it })
+        val flat = line.mergedWith(flatLine)
+        assertEquals(Rect(25f, 50f, 175f, 215f), flat.strokeBox { it })
         val cut = flat.then(eraser(Point(20f, 60f), Point(180f, 60f), width = 40f))
-        assertBox(Rect(40f, 185f, 160f, 215f), assertNotNull(cut.strokeBox { it }))
+        assertBox(Rect(25f, 185f, 175f, 215f), assertNotNull(cut.strokeBox { it }))
         val ovalCut = ellipse.mergedWith(turned).then(eraser(Point(260f, 140f), Point(260f, 300f), width = 200f))
         assertBox(assertNotNull(ellipse.mergedWith(ellipse).strokeBox { it }), assertNotNull(ovalCut.strokeBox { it }))
     }
@@ -208,7 +196,10 @@ class MergeDownTest {
         assertEquals(160f, warped.x, 0.1f)
         assertEquals(160f, warped.y, 0.1f)
         // The thinnest thing in it, the 20 px stroke's 16 px erase, stops a shrink
-        assertEquals(1f, erased.mergedWith(flatBar).scaled(anchor, 0.001f).let { (it.merged[0].shape as LayerShape.Stroke).paths[1].width })
+        assertEquals(
+            1f,
+            erased.mergedWith(flatLine).scaled(anchor, 0.001f).let { (it.merged[0].shape as LayerShape.Stroke).paths[1].width },
+        )
     }
 
     @Test

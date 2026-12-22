@@ -1,15 +1,19 @@
 package moe.nikableh.censorka.editor
 
+import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.get
+import androidx.test.core.app.ApplicationProvider
+import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.screens.EditorFixtures
@@ -75,13 +79,25 @@ class BrushOutlineTest {
         assertTrue(outlineAt(Start))
     }
 
+    /** The stroke comes up from below the band, whose lower edge is 36 dp under its middle, and stops half its width short. */
     @Test
-    fun onARulerStrokeItStandsOnTheBar() {
+    fun overTheRulerItStandsOnTheEdge() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerState(isOn = true)))
         touch { down(0, at(Start)) }
-        touch { moveTo(0, at(Offset(40f, 190f))) }
-        assertTrue(outlineAt(Offset(40f, 150f)))
-        assertFalse(outlineAt(Offset(40f, 190f)))
+        assertTrue(outlineAt(Start))
+        val move = ApplicationProvider.getApplicationContext<Context>().getString(R.string.ruler_move)
+        val grip = compose.onNodeWithContentDescription(move).fetchSemanticsNode().boundsInRoot
+        val middle =
+            (
+                grip.center.y -
+                    compose
+                        .onRoot()
+                        .fetchSemanticsNode()
+                        .boundsInRoot.center.y
+            ) / compose.density.density
+        touch { moveTo(0, at(Offset(-60f, middle + 5f))) }
+        assertTrue(outlineAt(Offset(-60f, middle + 36f + Brush().sizePercent * 3.58f / 2)))
+        assertFalse(outlineAt(Offset(-60f, middle + 5f)))
     }
 
     @Test

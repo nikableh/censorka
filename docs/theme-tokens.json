@@ -229,7 +229,7 @@
     "ink": {
       "value": "#131318",
       "gen": "hard-coded",
-      "use": "Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches"
+      "use": "Keyline around white strokes and accent knobs, loupe ring, edge of the dashed line from the finger to a stroke the ruler holds off, rotate icon on the ruler, check mark on light swatches"
     },
     "inkFaint": {
       "value": "rgba(19,19,24,0.16)",
@@ -254,7 +254,7 @@
     "paper": {
       "value": "#FFFFFF",
       "gen": "hard-coded",
-      "use": "Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches"
+      "use": "Dashes round an area being drawn and from the finger to a stroke the ruler holds off, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches"
     },
     "paperStrong": {
       "value": "rgba(255,255,255,0.9)",

@@ -70,7 +70,7 @@ class EditorMenuTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    RulerMenuButton(snapStep = null, snapToLayers = true, actions = RulerActions())
+                    RulerMenuButton(snapStep = null, actions = RulerActions())
                 }
             }
         }

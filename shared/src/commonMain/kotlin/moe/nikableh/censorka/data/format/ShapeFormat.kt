@@ -72,7 +72,6 @@ internal sealed interface ShapeDto {
     @SerialName("stroke")
     data class Stroke(
         @SerialName("paths") val paths: List<String>,
-        @SerialName("ruler") val ruler: Boolean = false,
         @SerialName("merged") val merged: List<MergedPartDto> = emptyList(),
     ) : ShapeDto
 
@@ -259,11 +258,9 @@ internal fun StrokePathDto.toDomain(): StrokePath {
 
 private fun checkStrokePaths(
     count: Int,
-    ruler: Boolean,
     merged: Int,
 ) {
     if (count == 0 && merged == 0) throw FormatException("A stroke has no paths")
-    if (ruler && count != 1) throw FormatException("A bar has one path")
 }
 
 // The domain names a region by its first part, so a region without one cannot exist.
@@ -275,10 +272,9 @@ private fun checkRegionStart(firstIsAdd: Boolean?) {
 internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
     when (this) {
         is LayerShape.Stroke -> {
-            checkStrokePaths(paths.size, ruler, merged.size)
+            checkStrokePaths(paths.size, merged.size)
             ShapeDto.Stroke(
                 paths = paths.map(pathKey),
-                ruler = ruler,
                 merged = merged.map { MergedPartDto(it.shape.toDto(pathKey), it.erases.map(pathKey)) },
             )
         }
@@ -293,11 +289,11 @@ internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
 internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
     when (this) {
         is ShapeDto.Stroke -> {
-            checkStrokePaths(paths.size, ruler, merged.size)
+            checkStrokePaths(paths.size, merged.size)
             val strokes = paths.map(pathOf)
             if (merged.isEmpty() && strokes.first().erases) throw FormatException("A stroke starts with an erase")
             // The domain throws IllegalArgumentException for a part it cannot hold, which counts as damage too
-            LayerShape.Stroke(strokes, ruler, merged.map { MergedPart(it.shape.toDomain(pathOf), it.erases.map(pathOf)) })
+            LayerShape.Stroke(strokes, merged.map { MergedPart(it.shape.toDomain(pathOf), it.erases.map(pathOf)) })
         }
 
         is ShapeDto.Region -> {

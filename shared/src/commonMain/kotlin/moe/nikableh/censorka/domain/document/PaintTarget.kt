@@ -6,8 +6,8 @@ import moe.nikableh.censorka.domain.geometry.shownOutline
 import moe.nikableh.censorka.domain.geometry.showsOnImage
 
 /**
- * The layer the editor works on, picked by a row tap or by the pointer. Brush strokes go into it, and a new shape or
- * bar goes just above it.
+ * The layer the editor works on, picked by a row tap or by the pointer. Brush strokes go into it, and a new shape
+ * goes just above it.
  */
 sealed interface CurrentLayer {
     data class Existing(
@@ -49,14 +49,14 @@ fun Document.currentWithout(
     return next?.let { CurrentLayer.Existing(it.id) } ?: current
 }
 
-/** The layer a new shape, bar or stroke layer goes just above, or null for the top. */
+/** The layer a new shape or stroke layer goes just above, or null for the top. */
 fun Document.anchor(current: CurrentLayer): LayerId? =
     when (val resolved = resolve(current)) {
         is CurrentLayer.Existing -> resolved.id
         is CurrentLayer.Pending -> resolved.below
     }
 
-/** Where the next brush stroke goes with the ruler off. */
+/** Where the next brush stroke goes. */
 sealed interface PaintTarget {
     /** Into [layer], as one more path. */
     data class Join(
@@ -75,7 +75,7 @@ sealed interface PaintTarget {
 
 /**
  * A brush stroke joins the [current] layer while it is a visible, unlocked brush stroke layer, whatever styles its
- * paths have. A pending layer becomes a new stroke layer. A region or a ruler bar takes no brush strokes, and the brush
+ * paths have. A pending layer becomes a new stroke layer. A region takes no brush strokes, and the brush
  * never starts a layer on its own, so the user picks New layer or another row.
  */
 fun Document.paintTarget(current: CurrentLayer): PaintTarget =
@@ -88,7 +88,7 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
             val layer = layer(resolved.id)!!
             val stroke = layer.shape as? LayerShape.Stroke
             when {
-                stroke == null || stroke.ruler -> PaintTarget.Refused(UnavailableReason.LayerIsNotAStroke)
+                stroke == null -> PaintTarget.Refused(UnavailableReason.LayerIsNotAStroke)
                 layer.hidden -> PaintTarget.Refused(UnavailableReason.LayerHidden)
                 layer.locked -> PaintTarget.Refused(UnavailableReason.LayerLocked)
                 else -> PaintTarget.Join(layer)
@@ -129,8 +129,8 @@ data class Drawn(
 )
 
 /**
- * [shape], a new stroke or area, drawn where it goes with [current] picked: a brush stroke as [paintTarget] says, a ruler
- * bar or an area as a new layer just above the current one. Null when the current layer refuses it or none of it shows on
+ * [shape], a new stroke or area, drawn where it goes with [current] picked: a brush stroke as [paintTarget] says, an
+ * area as a new layer just above the current one. Null when the current layer refuses it or none of it shows on
  * the image. The canvas shows this while the finger moves, and the ViewModel records it on lift.
  */
 fun Document.draw(
@@ -138,7 +138,7 @@ fun Document.draw(
     current: CurrentLayer,
 ): Drawn? {
     if (!shape.showsOnImage(imageSize, transform)) return null
-    val target = if (shape is LayerShape.Stroke && !shape.ruler) paintTarget(current) else PaintTarget.Start(anchor(current))
+    val target = if (shape is LayerShape.Stroke) paintTarget(current) else PaintTarget.Start(anchor(current))
     return when (target) {
         is PaintTarget.Join -> {
             val paths = (shape as LayerShape.Stroke).paths

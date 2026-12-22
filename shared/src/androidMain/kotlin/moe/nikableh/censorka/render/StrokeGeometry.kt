@@ -1,12 +1,10 @@
 package moe.nikableh.censorka.render
 
-import android.graphics.Paint
 import android.graphics.Path
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.sweep
-import moe.nikableh.censorka.domain.geometry.sweepsSquare
 
 /** How android.graphics draws a stroke, in source pixels. The mask and the editor's live drawing both use this. */
 sealed interface StrokeGeometry {
@@ -21,12 +19,11 @@ sealed interface StrokeGeometry {
         override val erases: Boolean,
     ) : StrokeGeometry
 
-    /** Stroke the centre line [path] at [width] with [cap] and round joins. */
+    /** Stroke the centre line [path] at [width] with round caps and joins. */
     class Line(
         override val path: Path,
         override val erases: Boolean,
         val width: Float,
-        val cap: Paint.Cap,
     ) : StrokeGeometry
 }
 
@@ -34,17 +31,16 @@ sealed interface StrokeGeometry {
  * One piece for each run of paths that draw alike, in order. Paths of one piece share a contour set, so a piece paints
  * each path once and overlaps stay one coat. A layer whose paths share width and caps is one piece.
  */
-fun LayerShape.Stroke.geometry(): List<StrokeGeometry> = paths.geometry(ruler)
+fun LayerShape.Stroke.geometry(): List<StrokeGeometry> = paths.geometry()
 
-/** The pieces of these paths, which a [ruler] drew or a finger. */
-internal fun List<StrokePath>.geometry(ruler: Boolean): List<StrokeGeometry> {
+internal fun List<StrokePath>.geometry(): List<StrokeGeometry> {
     val pieces = mutableListOf<StrokeGeometry>()
     var run = mutableListOf(first())
 
     fun close() {
         val first = run.first()
         val path = Path()
-        if (first.sweepsSquare(ruler)) {
+        if (first.caps == EndCaps.Flat) {
             for (polygon in run.flatMap { it.sweep() }) {
                 path.moveTo(polygon[0], polygon[1])
                 for (i in 2 until polygon.size step 2) path.lineTo(polygon[i], polygon[i + 1])
@@ -60,13 +56,12 @@ internal fun List<StrokePath>.geometry(ruler: Boolean): List<StrokeGeometry> {
             if (points.size == 1) path.lineTo(points[0].x, points[0].y)
             for (i in 1 until points.size) path.lineTo(points[i].x, points[i].y)
         }
-        pieces += StrokeGeometry.Line(path, first.erases, first.width, if (first.caps == EndCaps.Round) Paint.Cap.ROUND else Paint.Cap.BUTT)
+        pieces += StrokeGeometry.Line(path, first.erases, first.width)
     }
     for (next in drop(1)) {
         val last = run.first()
         val alike =
-            next.erases == last.erases && next.caps == last.caps && next.sweepsSquare(ruler) == last.sweepsSquare(ruler) &&
-                (next.width == last.width || next.sweepsSquare(ruler))
+            next.erases == last.erases && next.caps == last.caps && (next.width == last.width || next.caps == EndCaps.Flat)
         if (alike) {
             run += next
         } else {

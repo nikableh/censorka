@@ -62,17 +62,4 @@ class StrokePathsTest {
         assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
         assertEquals(listOf(Point(2f, 0f), Point(98f, 0f)), (shrunk.value as LayerShape.Stroke).lines[0])
     }
-
-    @Test
-    fun onlyAOnePathStrokeHasAnEndToExtend() {
-        val refused = extendStrokeEnd(twoPaths, atStart = false, newEnd = Point(200f, 0f))
-        assertEquals(EditReach.None(UnavailableReason.StrokeHasNoDirection), refused.reach)
-        assertEquals(twoPaths, refused.value)
-        assertNull(barFrame(twoPaths))
-    }
-
-    @Test
-    fun aBarHasOnePath() {
-        assertFailsWith<IllegalArgumentException> { twoPaths.copy(ruler = true) }
-    }
 }

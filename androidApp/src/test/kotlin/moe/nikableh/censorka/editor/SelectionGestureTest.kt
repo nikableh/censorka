@@ -174,7 +174,7 @@ class SelectionGestureTest {
         show(EditorFixtures.ready(history, tool = EditorTool.Pointer)) { _, _ ->
             EditorActions(selection = SelectionActions(onImageTap = { point, scale -> taps += point to scale }))
         }
-        compose.onRoot().performTouchInput { click(dp(onBar(STROKE_3))) }
+        compose.onRoot().performTouchInput { click(dp(onLine(STROKE_3))) }
         compose.waitForIdle()
         val (point, viewScale) = taps.single()
         assertEquals(history.document.layers[2].id, hitTest(history.document, point, HIT_SLOP_DP / viewScale))
@@ -190,7 +190,7 @@ class SelectionGestureTest {
             EditorActions(selection = SelectionActions(onLayerChange = { layer, shape -> changes += layer to shape }))
         }
         compose.onRoot().performTouchInput {
-            down(0, dp(onBar(STROKE_3)))
+            down(0, dp(onLine(STROKE_3)))
             repeat(10) { moveBy(0, Offset(0f, 15f)) }
             assertTrue(changes.isEmpty())
             up(0)
@@ -210,7 +210,7 @@ class SelectionGestureTest {
                 .single()
                 .points
                 .first()
-        // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
+        // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the layers around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
     }
 
@@ -313,7 +313,7 @@ class SelectionGestureTest {
             EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
         }
         compose.onRoot().performTouchInput {
-            down(0, dp(onBar(REGION)))
+            down(0, dp(onLine(REGION)))
             repeat(10) { moveBy(0, Offset(15f, 0f)) }
             up(0)
         }
@@ -370,7 +370,7 @@ class SelectionGestureTest {
             )
         }
         compose.onRoot().performTouchInput {
-            down(0, dp(onBar(STROKE_3)))
+            down(0, dp(onLine(STROKE_3)))
             repeat(10) { moveBy(0, Offset(15f, 15f)) }
             up(0)
         }
@@ -378,7 +378,7 @@ class SelectionGestureTest {
         assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "area"), edits)
         edits.clear()
 
-        holdThenDrag(onBar(STROKE_3), step = Offset(15f, 15f))
+        holdThenDrag(onLine(STROKE_3), step = Offset(15f, 15f))
         assertEquals(listOf(if (tool == EditorTool.Brush) "stroke" else "area"), edits)
     }
 
@@ -402,7 +402,7 @@ class SelectionGestureTest {
             )
         }
         val text = context.getString(R.string.reason_layer_locked)
-        compose.onRoot().performTouchInput { click(dp(onBar(STROKE_3))) }
+        compose.onRoot().performTouchInput { click(dp(onLine(STROKE_3))) }
         compose.waitForIdle()
         compose.onNodeWithText(text).assertDoesNotExist()
         assertEquals(listOf("tap"), edits)
@@ -410,7 +410,7 @@ class SelectionGestureTest {
 
         repeat(2) {
             compose.onRoot().performTouchInput {
-                down(0, dp(onBar(STROKE_3)))
+                down(0, dp(onLine(STROKE_3)))
                 repeat(10) { moveBy(0, Offset(15f, 15f)) }
                 up(0)
             }
@@ -456,7 +456,7 @@ class SelectionGestureTest {
         return edits
     }
 
-    /** The bars 3 and 4 of [EditorFixtures.fiveLayers], the last two that are neither hidden nor locked before the region. */
+    /** Strokes 3 and 4 of [EditorFixtures.fiveLayers], the last two that are neither hidden nor locked before the region. */
     private val group =
         EditorFixtures.fiveLayers.document.layers
             .subList(2, 4)
@@ -471,7 +471,7 @@ class SelectionGestureTest {
         compose.mainClock.advanceTimeBy(HOLD_MILLIS)
         compose.onRoot().performTouchInput { repeat(10) { moveBy(0, Offset(105f, 141f)) } }
         compose.waitForIdle()
-        // Bar 1 is locked and Bar 2 hidden
+        // Stroke 1 is locked and Stroke 2 hidden
         val open = document.layers.drop(2).map { it.id }
         assertEquals(open, editState.frame!!.touched)
         assertTrue(edits.frames.isEmpty())
@@ -520,7 +520,7 @@ class SelectionGestureTest {
     fun holdingOnTheSelectedLayerFramesInPlaceOfMovingIt() {
         val document = EditorFixtures.fiveLayers.document
         val edits = showPointer(EditorFixtures.layerSelection(document, document.layers[2].id))
-        holdThenDrag(onBar(STROKE_3))
+        holdThenDrag(onLine(STROKE_3))
         assertEquals(1, edits.frames.size)
         assertTrue(edits.others.isEmpty())
     }
@@ -529,7 +529,7 @@ class SelectionGestureTest {
     fun holdingOnALockedLayerFramesToo() {
         val document = EditorFixtures.fiveLayers.document
         val edits = showPointer(EditorFixtures.layerSelection(document, document.layers[0].id))
-        holdThenDrag(onBar(72f to 88.5f))
+        holdThenDrag(onLine(72f to 88.5f))
         assertEquals(1, edits.frames.size)
     }
 
@@ -637,7 +637,7 @@ class SelectionGestureTest {
         val edits = showPointer(SelectionState(group = group), editState = editState)
         val document = EditorFixtures.fiveLayers.document
         compose.onRoot().performTouchInput {
-            down(0, dp(onBar(STROKE_3)))
+            down(0, dp(onLine(STROKE_3)))
             repeat(10) { moveBy(0, Offset(0f, 15f)) }
         }
         compose.waitForIdle()
@@ -655,7 +655,7 @@ class SelectionGestureTest {
     fun aDragBesideTheGroupPansAndATapReachesTheImage() {
         val viewState = CanvasViewState()
         val edits = showPointer(SelectionState(group = group), viewState)
-        tapAt(listOf(onBar(STROKE_3)))
+        tapAt(listOf(onLine(STROKE_3)))
         assertEquals(1, edits.taps.size)
         compose.onRoot().performTouchInput {
             down(0, dp(image(300f to 440f)))
@@ -856,9 +856,9 @@ class SelectionGestureTest {
         assertEquals(listOf(Point(-LayerSelection.LONG_NUDGE, 0f), Point(-1f, 0f)), nudges)
     }
 
-    /** The middle of a bar in the frames' paper coordinates, as screen dp. */
-    private fun onBar(bar: Pair<Float, Float>): Pair<Float, Float> {
-        val source = EditorFixtures.paper(bar.first, bar.second)
+    /** The middle of a line in the frames' paper coordinates, as screen dp. */
+    private fun onLine(line: Pair<Float, Float>): Pair<Float, Float> {
+        val source = EditorFixtures.paper(line.first, line.second)
         return image(source.x / 2 to source.y / 2)
     }
 
@@ -881,7 +881,7 @@ class SelectionGestureTest {
         /** 8 dp of snap at the fit's half dp per source pixel. */
         const val SNAP_REACH = 16f
 
-        /** Bar 3 from x 16 to 128 at y 124 to 136 on the receipt. */
+        /** Stroke 3 from x 16 to 128 at y 124 to 136 on the receipt. */
         val STROKE_3 = 72f to 132.5f
 
         /** The middle of the smart fill region of [EditorFixtures.fourLayers]. */

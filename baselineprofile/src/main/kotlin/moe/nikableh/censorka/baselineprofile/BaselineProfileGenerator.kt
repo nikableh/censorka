@@ -52,7 +52,8 @@ class BaselineProfileGenerator {
             device.waitForIdle()
             device.stroke(0.50f)
             device.tap(By.desc("Ruler"))
-            device.stroke(0.45f)
+            // Comes down onto the ruler's band in the middle of the image
+            device.stroke(0.47f)
             device.tap(By.desc("Ruler"))
             device.tap(By.desc("Select"))
             device.stroke(0.55f)

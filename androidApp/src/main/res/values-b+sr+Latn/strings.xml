@@ -104,7 +104,6 @@
     <string name="shape_lasso">laso</string>
     <string name="shape_polygon">mnogougao</string>
     <string name="layer_stroke">Potez %1$d</string>
-    <string name="layer_bar">Traka %1$d</string>
     <string name="layer_region">Oblast %1$d</string>
     <string name="history_title">Istorija</string>
     <string name="history_subtitle">Dodirnite korak da se vratite na njega</string>
@@ -149,7 +148,6 @@
     <string name="reason_layer_out_of_range">Sloj bi izašao iz dozvoljenog opsega</string>
     <string name="reason_layer_is_not_a_stroke">Četkica ne crta po oblicima</string>
     <string name="reason_only_strokes_erase">Brišu se samo potezi četkice</string>
-    <string name="reason_stroke_has_no_direction">Potez nema smer</string>
     <string name="reason_no_layers_to_delete">Nema slojeva za brisanje</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
     <string name="reason_layer_hidden">Sloj je sakriven</string>

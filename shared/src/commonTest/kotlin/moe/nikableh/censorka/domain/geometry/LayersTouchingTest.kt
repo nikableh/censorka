@@ -91,11 +91,14 @@ class LayersTouchingTest {
     fun aStrokeTouchesWithItsWidthAndCaps() {
         assertEquals(true, touches(frame(300f, 309f, 500f, 330f), line))
         assertEquals(false, touches(frame(300f, 311f, 500f, 330f), line))
-        // A round cap reaches half the width past the end, and a flat end of a bar stops at it
-        assertEquals(true, touches(frame(509f, 290f, 520f, 310f), line))
-        assertEquals(false, touches(frame(511f, 290f, 520f, 310f), line))
-        val bar = bar(Point(300f, 300f), Point(500f, 300f), width = 20f).withCaps(EndCaps.Flat)
-        assertEquals(false, touches(frame(501f, 290f, 520f, 310f), bar))
+        // Round and flat caps both reach half the width past the end, and only a flat one fills the corner there
+        for (stroke in listOf(line, line.withCaps(EndCaps.Flat))) {
+            assertEquals(true, touches(frame(509f, 290f, 520f, 310f), stroke))
+            assertEquals(false, touches(frame(511f, 290f, 520f, 310f), stroke))
+        }
+        val corner = frame(508f, 308f, 520f, 320f)
+        assertEquals(false, touches(corner, line))
+        assertEquals(true, touches(corner, line.withCaps(EndCaps.Flat)))
     }
 
     @Test

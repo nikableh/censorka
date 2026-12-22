@@ -254,7 +254,7 @@ object OneOffSizes {
     /** Frame 38's readout, 36 off the line's middle. */
     val matchReadoutOffset = 36.dp
 
-    /** Frame 7's connector from the finger to the bar, dashed 3 and 3. */
+    /** Frame 7's connector from the finger to the stroke, dashed 3 and 3. */
     val connectorDash = 3.dp
 
     /** Frame 8's ring on the first polygon corner, where the polygon closes: 28 across, a 2.5 accent line on a 5 ink line. */

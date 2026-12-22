@@ -28,7 +28,7 @@ fun LayerShape.showsOnImage(
         is LayerShape.Stroke -> {
             merged.any { it.shape.showsOnImage(imageSize, transform) } ||
                 paths.any { path ->
-                    if (path.sweepsSquare(ruler)) {
+                    if (path.caps == EndCaps.Flat) {
                         path.sweep().any { frame.overlaps(it.corners().map(::shown)) }
                     } else {
                         path.copy(points = path.points.map(::shown)).lineShowsIn(frame)
@@ -59,9 +59,9 @@ internal fun shownOutline(
     return Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()).corners().map { outputToSource(it, imageSize, transform) }
 }
 
-/** A line drawn at a width is a rectangle along each of its segments, and with round caps a disc on each point. */
+/** A line drawn at a width is a rectangle along each of its segments and a disc on each point. */
 private fun StrokePath.lineShowsIn(frame: Rect): Boolean =
-    (caps == EndCaps.Round && points.any { frame.distanceTo(it) < width / 2f }) ||
+    points.any { frame.distanceTo(it) < width / 2f } ||
         points.zipWithNext().any { (a, b) -> a != b && frame.overlaps(segmentCorners(a, b, width)) }
 
 internal fun segmentCorners(

@@ -22,20 +22,12 @@ fun stroke(
     width: Float = 10f,
 ): LayerShape.Stroke = LayerShape.Stroke.single(points.toList(), width, EndCaps.Round)
 
-/** A stroke the ruler drew. */
-fun bar(
-    start: Point,
-    end: Point,
-    width: Float = 10f,
-): LayerShape.Stroke = LayerShape.Stroke.single(listOf(start, end), width, EndCaps.Round, ruler = true)
-
 /** Paths that share one [width] and [caps]. */
 fun strokeOf(
     paths: List<List<Point>>,
     width: Float,
     caps: EndCaps = EndCaps.Round,
-    ruler: Boolean = false,
-): LayerShape.Stroke = LayerShape.Stroke(paths.map { StrokePath(it, width, caps) }, ruler)
+): LayerShape.Stroke = LayerShape.Stroke(paths.map { StrokePath(it, width, caps) })
 
 fun LayerShape.Stroke.withCaps(caps: EndCaps): LayerShape.Stroke = copy(paths = paths.map { it.copy(caps = caps) })
 

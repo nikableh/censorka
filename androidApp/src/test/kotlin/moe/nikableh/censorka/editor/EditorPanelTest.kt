@@ -61,7 +61,7 @@ class EditorPanelTest {
         listOf(
             EditorFixtures.ready(EditorFixtures.empty),
             EditorFixtures.ready(EditorFixtures.empty, ruler = RulerState(isOn = true, matchingAngle = true)),
-            EditorFixtures.ready(EditorFixtures.fourBars, tool = EditorTool.Pointer, selection = SelectionState(group = fourBarIds)),
+            EditorFixtures.ready(EditorFixtures.fourLines, tool = EditorTool.Pointer, selection = SelectionState(group = fourBarIds)),
             EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer, selection = layer),
         ).forEach { next ->
             compose.runOnIdle { state = next }
@@ -145,7 +145,7 @@ class EditorPanelTest {
         }
 
     private val fourBarIds =
-        EditorFixtures.fourBars.document.layers
+        EditorFixtures.fourLines.document.layers
             .map { it.id }
 
     private fun show(first: EditorUiState.Ready) {

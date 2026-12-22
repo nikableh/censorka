@@ -14,7 +14,6 @@ data class Document(
     val layers: List<Layer> = emptyList(),
     val nextLayerId: Long = 1,
     val nextStrokeNumber: Int = 1,
-    val nextBarNumber: Int = 1,
     val nextRegionNumber: Int = 1,
 ) {
     fun layer(id: LayerId): Layer? = layers.firstOrNull { it.id == id }
@@ -29,7 +28,7 @@ data class Document(
         val layer =
             Layer(
                 id = LayerId(nextLayerId),
-                number = nextNumber(shape.kind),
+                number = nextNumber(shape),
                 shape = shape,
             )
         val index = layers.indexOfFirst { it.id == above }.takeIf { it >= 0 } ?: layers.lastIndex
@@ -45,7 +44,7 @@ data class Document(
         val copy =
             source.copy(
                 id = LayerId(nextLayerId),
-                number = nextNumber(source.kind),
+                number = nextNumber(source.shape),
                 name = null,
             )
         val list = layers.toMutableList().apply { add(index + 1, copy) }
@@ -54,23 +53,26 @@ data class Document(
 
     /**
      * Merges the layer [id] into the one below, which keeps its place, id and name and takes the higher preview opacity of
-     * the two. When that was an area or a bar, it gets the next stroke number. Null for the bottom layer.
+     * the two. When that was an area, it gets the next stroke number. Null for the bottom layer.
      */
     fun mergeDown(id: LayerId): Pair<Document, Layer>? {
         val index = layers.indexOfFirst { it.id == id }
         if (index < 1) return null
         val upper = layers[index]
         val lower = layers[index - 1]
-        val shape = lower.shape.mergedWith(upper.shape)
-        val renumbered = shape.kind != lower.kind
+        val wasStroke = lower.kind == LayerKind.Stroke
         val merged =
             lower.copy(
-                number = if (renumbered) nextNumber(shape.kind) else lower.number,
-                shape = shape,
+                number = if (wasStroke) lower.number else nextStrokeNumber,
+                shape = lower.shape.mergedWith(upper.shape),
                 previewOpacity = maxOf(lower.previewOpacity, upper.previewOpacity),
             )
-        val counted = if (renumbered) withNumberUsed(shape.kind) else this
-        return counted.copy(layers = layers.take(index - 1) + merged + layers.drop(index + 1)) to merged
+        val document =
+            copy(
+                layers = layers.take(index - 1) + merged + layers.drop(index + 1),
+                nextStrokeNumber = if (wasStroke) nextStrokeNumber else nextStrokeNumber + 1,
+            )
+        return document to merged
     }
 
     fun removeLayers(ids: Set<LayerId>): Document = copy(layers = layers.filterNot { it.id in ids })
@@ -93,19 +95,16 @@ data class Document(
         return copy(layers = list)
     }
 
-    private fun nextNumber(kind: LayerKind): Int =
-        when (kind) {
-            LayerKind.Stroke -> nextStrokeNumber
-            LayerKind.Bar -> nextBarNumber
-            LayerKind.Region -> nextRegionNumber
+    private fun nextNumber(shape: LayerShape): Int =
+        when (shape) {
+            is LayerShape.Stroke -> nextStrokeNumber
+            is LayerShape.Region -> nextRegionNumber
         }
 
-    private fun withNumberUsed(kind: LayerKind): Document =
-        when (kind) {
-            LayerKind.Stroke -> copy(nextStrokeNumber = nextStrokeNumber + 1)
-            LayerKind.Bar -> copy(nextBarNumber = nextBarNumber + 1)
-            LayerKind.Region -> copy(nextRegionNumber = nextRegionNumber + 1)
-        }
-
-    private fun withCounters(added: Layer): Document = withNumberUsed(added.kind).copy(nextLayerId = nextLayerId + 1)
+    private fun withCounters(added: Layer): Document =
+        copy(
+            nextLayerId = nextLayerId + 1,
+            nextStrokeNumber = if (added.kind == LayerKind.Stroke) nextStrokeNumber + 1 else nextStrokeNumber,
+            nextRegionNumber = if (added.kind == LayerKind.Region) nextRegionNumber + 1 else nextRegionNumber,
+        )
 }

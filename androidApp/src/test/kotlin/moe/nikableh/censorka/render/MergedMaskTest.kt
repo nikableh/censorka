@@ -49,7 +49,7 @@ class MergedMaskTest {
             area(RegionPrimitive.Rectangle(Point(70.4f, 80.3f), 90f, 61f), RegionPrimitive.Ellipse(Point(70f, 80f), 31f, 22f)),
             area(RegionPrimitive.Ellipse(Point(140.2f, 90.7f), 91f, 47f, rotationDegrees = 25f)),
             area(RegionPrimitive.Rectangle(Point(150f, 70f), 71f, 40f, rotationDegrees = 33f)),
-            LayerShape.Stroke.single(listOf(Point(30.5f, 30.2f), Point(180.1f, 118.4f)), 27f, EndCaps.Flat, ruler = true),
+            LayerShape.Stroke.single(listOf(Point(30.5f, 30.2f), Point(180.1f, 118.4f)), 27f, EndCaps.Flat),
             erased,
         )
 
@@ -96,7 +96,7 @@ class MergedMaskTest {
             listOf(
                 area(RegionPrimitive.Rectangle(Point(70.4f, 80.3f), 90f, 61f), RegionPrimitive.Rectangle(Point(70f, 80f), 31f, 22f, 10f)),
                 area(RegionPrimitive.Rectangle(Point(150f, 70f), 71f, 40f, rotationDegrees = 33f)),
-                LayerShape.Stroke.single(listOf(Point(30.5f, 30.2f), Point(180.1f, 118.4f)), 27f, EndCaps.Flat, ruler = true),
+                LayerShape.Stroke.single(listOf(Point(30.5f, 30.2f), Point(180.1f, 118.4f)), 27f, EndCaps.Flat),
             )
         for (scale in listOf(1f, 0.37f, 1.7f)) {
             val width = (size.width * scale).toInt()
@@ -125,12 +125,12 @@ class MergedMaskTest {
     @Test
     fun aStrokeAndAnAreaThatMeetInsideAPixelLeaveNoSeam() {
         for (style in listOf(RedactionStyle.Blur(1f), RedactionStyle.Pixelate(1f))) {
-            // 40 px high in all, so the one bar that covers both has the strength of the area
-            val bar = LayerShape.Stroke.single(listOf(Point(20f, 60f), Point(100.5f, 60f)), 40f, EndCaps.Flat, ruler = true)
+            // 40 px high in all, so the one line that covers both has the strength of the area
+            val line = LayerShape.Stroke.single(listOf(Point(40f, 60f), Point(80.5f, 60f)), 40f, EndCaps.Flat)
             val area = area(RegionPrimitive.Rectangle(Point(160.25f, 60f), 119.5f, 40f))
-            val one = LayerShape.Stroke.single(listOf(Point(20f, 60f), Point(220f, 60f)), 40f, EndCaps.Flat, ruler = true)
+            val one = LayerShape.Stroke.single(listOf(Point(40f, 60f), Point(200f, 60f)), 40f, EndCaps.Flat)
             val alone = render(document(listOf(one.withStyle(style))), RenderMode.Export)
-            val met = render(document(listOf(bar.withStyle(style), area.withStyle(style))).allMerged(), RenderMode.Export)
+            val met = render(document(listOf(line.withStyle(style), area.withStyle(style))).allMerged(), RenderMode.Export)
             val seam = (44 until 76).maxOf { y -> listOf(0, 8, 16).maxOf { abs(channel(alone, y, it) - channel(met, y, it)) } }
             assertTrue("$style leaves a seam of $seam levels", seam <= 2)
         }

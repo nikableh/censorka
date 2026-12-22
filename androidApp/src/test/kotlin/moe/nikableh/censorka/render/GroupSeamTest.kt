@@ -57,11 +57,12 @@ class GroupSeamTest {
         }
     }
 
+    /** A line whose flat ends lie at [from] and [to], half its width past its points. */
     private fun bar(
         from: Float,
         to: Float,
         width: Float = 40f,
-    ) = LayerShape.Stroke.single(listOf(Point(from, 40f), Point(to, 40f)), width, EndCaps.Flat, ruler = true)
+    ) = LayerShape.Stroke.single(listOf(Point(from + width / 2, 40f), Point(to - width / 2, 40f)), width, EndCaps.Flat)
 
     private fun render(
         shapes: List<LayerShape>,

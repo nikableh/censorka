@@ -41,7 +41,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Two fingers twist the ruler and snap it, a stroke locks to it, and match angle measures a drag. */
+/** Two fingers twist the ruler and snap it, and match angle measures a drag. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -455,22 +455,32 @@ class EditorRulerTest {
         assertTrue(strokes.isEmpty())
     }
 
+    /** Down above the ruler, through its band and past it: freehand first, then straight along the upper edge at 30 degrees. */
     @Test
-    fun lockedStrokeRunsAlongTheRuler() {
+    fun aStrokeThroughTheRulerRunsAlongItsEdge() {
         show(ready(RulerState(isOn = true, angleDegrees = 30f)))
+        val middle = rulerCentre()
         compose.onRoot().performTouchInput {
-            val start = center - Offset(150f, 400f)
-            down(0, start)
-            listOf(Offset(60f, -10f), Offset(120f, 30f), Offset(200f, 10f), Offset(300f, 60f)).forEach { moveTo(0, start + it) }
+            down(0, middle + Offset(-300f, -500f))
+            listOf(Offset(-320f, -300f), Offset(-280f, 160f), Offset(-100f, 60f), Offset(100f, 160f)).forEach { moveTo(0, middle + it) }
             up(0)
         }
         compose.waitForIdle()
-        assertEquals(1, strokes.size)
-        val locked = editState.drawnStroke()!!.points
-        assertEquals(2, locked.size)
-        val (from, to) = locked
-        val degrees = Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble()))
-        assertEquals(30.0, degrees, 0.01)
+        assertEquals(5, strokes.single().size)
+        val drawn = editState.drawnStroke()!!.points
+        assertEquals(strokes.single().take(2), drawn.take(2))
+        val run = drawn.drop(2)
+        assertEquals(4, run.size)
+        val (from, to) = run.first() to run.last()
+        assertEquals(30.0, Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble())), 0.01)
+        // The band's half height of 36 dp is 72 source pixels, and the brush adds half its width
+        val direction = Point(cos(Math.toRadians(30.0)).toFloat(), -sin(Math.toRadians(30.0)).toFloat())
+        val reach = 72f + editState.drawnStroke()!!.width / 2
+        val centre = Point(EditorFixtures.imageSize.width / 2f, EditorFixtures.imageSize.height / 2f)
+        for (point in run) {
+            val offset = point - centre
+            assertEquals(-reach, offset.y * direction.x - offset.x * direction.y, 0.1f)
+        }
     }
 
     @Test

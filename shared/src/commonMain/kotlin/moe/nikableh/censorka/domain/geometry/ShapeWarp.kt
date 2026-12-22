@@ -59,7 +59,7 @@ private fun LayerShape.marks(): List<Point> =
         }
     }
 
-/** Both sides of a bar, whose two points alone say nothing about its width. */
+/** Both sides of a straight path, whose two points alone say nothing about its width. */
 private fun StrokePath.marks(): List<Point> {
     if (points.size != 2) return points
     val (start, end) = points
