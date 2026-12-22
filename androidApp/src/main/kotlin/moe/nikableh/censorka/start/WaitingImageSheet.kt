@@ -21,7 +21,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.editor.EditorBottomSheet
 import moe.nikableh.censorka.editor.SheetTitle
@@ -29,9 +28,8 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.start.DraftCard
-
-private val SwapThumbnail = DpSize(ComponentSizes.exportThumbnailWidth, ComponentSizes.exportThumbnailHeight)
 
 /**
  * `components.imageSwap`: an image waiting beside a draft with unexported changes, shown as the draft giving way to it.
@@ -54,7 +52,7 @@ fun WaitingImageSheet(
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s16)) {
                 if (draft != null) {
-                    ImageThumbnail(draftThumbnail, Modifier.alpha(ComponentSizes.REPLACED_IMAGE_ALPHA), SwapThumbnail)
+                    ImageThumbnail(draftThumbnail, Modifier.alpha(ComponentSizes.REPLACED_IMAGE_ALPHA))
                     Icon(
                         painterResource(R.drawable.ic_arrow_forward),
                         contentDescription = null,
@@ -62,7 +60,7 @@ fun WaitingImageSheet(
                         modifier = Modifier.size(IconSizes.large),
                     )
                 }
-                ImageThumbnail(waitingThumbnail, size = SwapThumbnail)
+                ImageThumbnail(waitingThumbnail)
             }
             SheetTitle(
                 text = stringResource(if (draft != null) R.string.start_replace_title else R.string.start_open_waiting_title),
