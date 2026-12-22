@@ -50,8 +50,11 @@ import moe.nikableh.censorka.domain.render.HeldRender
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.render.drawCoverage
+import moe.nikableh.censorka.render.maskBitmap
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 
 /** What the canvas draws over the preview until a preview of the newest document lands. */
@@ -255,7 +258,10 @@ internal fun DrawScope.drawHeldFrame(
     }
 }
 
-/** The layer's colours inside its outline, which is drawn anew in every frame. */
+/**
+ * The layer's colours inside its outline, which is drawn anew in every frame. Where the preview shows its pixels as
+ * squares the outline runs along them, as it will after the lift.
+ */
 private fun DrawScope.drawHeldLayer(
     frame: HeldFrame,
     sourceToScreen: Matrix,
@@ -265,14 +271,17 @@ private fun DrawScope.drawHeldLayer(
 ) {
     val shape = frame.layer.shape
     val bounds = shape.bounds() ?: return
+    val toScreen = sourceToScreen.toAndroid()
+    val sharp = zoomFilter(sourceToScreen, previewPixel) == FilterQuality.None
+    // A covered pixel reaches past the outline by up to half its size
+    val reach = 1f + if (sharp) toScreen.mapRadius(previewPixel) else 0f
     val onScreen =
         sourceToScreen
             .map(Rect(bounds.left, bounds.top, bounds.right, bounds.bottom))
-            .inflate(1f)
+            .inflate(reach)
             .intersect(Rect(0f, 0f, size.width, size.height))
     if (onScreen.isEmpty) return
     val box = RectF(onScreen.left, onScreen.top, onScreen.right, onScreen.bottom)
-    val toScreen = sourceToScreen.toAndroid()
     val opacity = Paint().apply { alpha = (frame.layer.previewOpacity.coerceIn(0f, 1f) * 255f + 0.5f).toInt() }
     val colours = Paint().apply { blendMode = BlendMode.SRC_IN }
     val solid = shape.styles.singleOrNull() as? RedactionStyle.Solid
@@ -286,10 +295,33 @@ private fun DrawScope.drawHeldLayer(
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.inLayer(box, opacity) {
-            native.withMatrix(toScreen) { drawCoverage(this, shape, pixel = 1f / toScreen.mapRadius(1f)) }
+            native.withMatrix(toScreen) {
+                if (sharp) {
+                    drawPixels(shape, frame.look, visibleSource(this@drawHeldLayer.size, sourceToScreen))
+                } else {
+                    drawCoverage(this, shape)
+                }
+            }
             native.drawRect(box, colours)
         }
     }
+}
+
+/** What [shape] covers of the pixels [look] was rendered in, those in the [visible] part of the source. */
+private fun Canvas.drawPixels(
+    shape: LayerShape,
+    look: HeldLook,
+    visible: PixelRect,
+) {
+    val source = look.document.imageSize
+    val frame = look.render.rest.frame
+    val scale = frame.width / source.width.toFloat()
+    val left = floor(visible.left * scale).toInt()
+    val top = floor(visible.top * scale).toInt()
+    val within = PixelRect(left, top, ceil(visible.right * scale).toInt() - left, ceil(visible.bottom * scale).toInt() - top)
+    val mask = maskBitmap(shape, scale, within.intersect(PixelRect(0, 0, frame.width, frame.height))) ?: return
+    scale(source.width / frame.width.toFloat(), source.height / frame.height.toFloat())
+    drawBitmap(mask.bitmap, mask.left.toFloat(), mask.top.toFloat(), unfiltered)
 }
 
 private fun HeldLook.shader(
@@ -326,6 +358,7 @@ private fun Matrix.toAndroid() = android.graphics.Matrix().also { it.setFrom(thi
 
 private fun Affine.toAndroid() = android.graphics.Matrix().also { it.setValues(floatArrayOf(xx, xy, dx, yx, yy, dy, 0f, 0f, 1f)) }
 
+private val unfiltered = Paint().apply { isFilterBitmap = false }
 private val clear = Paint().apply { blendMode = BlendMode.CLEAR }
 
 private const val OPAQUE = 0xFF shl 24

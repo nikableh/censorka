@@ -30,6 +30,7 @@ import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -179,6 +180,24 @@ class LiveLookTest {
     fun aLayerDraggedZoomedInLooksAsItWillOnLift() {
         zoomIn()
         aDraggedLayerLooksAsItWillOnLift()
+    }
+
+    @Test
+    fun aLayerDraggedZoomedInHasItsEdgeOnThePixels() {
+        zoomIn()
+        val area = RegionPrimitive.Ellipse(Point(350f, 450f), 80f, 60f, 20f)
+        val style = RedactionStyle.Solid(0x205080)
+        val (document, layer) = empty.addLayer(LayerShape.Region(listOf(RegionPart(CombineOp.Add, area)), style))
+        val moved = layer.shape.translated(Point(20.3f, 14.6f))
+        start(document, style, EditorTool.Pointer, CurrentLayer.Existing(layer.id), layer.id)
+        val before = capture()
+        editState.layer = LiveLayer(layer.id, moved)
+        val live = capture()
+        editState.layer = null
+        finish(document.updateLayer(layer.id) { it.copy(shape = moved) }, EditorTool.Pointer, layer.id)
+        val final = capture()
+        assertTrue("the drag changed nothing", share(before, final) > CHANGED_SHARE)
+        assertEquals("the share that changed on lift", 0f, share(live, final))
     }
 
     // At 5 times an edge between two pixels falls on the middle of a screen pixel, which may then go either way
