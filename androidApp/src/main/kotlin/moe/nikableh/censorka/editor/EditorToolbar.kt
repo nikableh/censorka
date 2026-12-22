@@ -19,7 +19,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -39,7 +38,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,9 +47,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
@@ -60,53 +56,37 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.EditorTool
-import moe.nikableh.censorka.ui.text
 
 /** What the toolbar's buttons call. */
 data class ToolbarActions(
     val onToolSelect: (EditorTool) -> Unit = {},
     val onRulerClick: () -> Unit = {},
     val onCropClick: () -> Unit = {},
-    val onStyleClick: () -> Unit = {},
 )
 
-/**
- * `components.toolbar` and `components.styleButton` at the side of a wide window. A bar longer than its room scrolls
- * above the style button, which stays in place, and shades the ends that hide something.
- */
+/** `components.toolbar` at the side of a wide window. A bar longer than its room scrolls and shades the ends that hide something. */
 @Composable
 fun SideToolbar(
     tool: EditorTool,
-    newLayerStyle: RedactionStyle,
     actions: ToolbarActions,
     modifier: Modifier = Modifier,
     erasing: Boolean = false,
     rulerOn: Boolean = false,
 ) {
     val scroll = rememberScrollState()
-    Column(modifier, Arrangement.spacedBy(Spacing.s12), Alignment.CenterHorizontally) {
-        Surface(
-            modifier = Modifier.weight(1f, fill = false),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = Elevations.level3,
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = Elevations.level3,
+    ) {
+        Column(
+            modifier = Modifier.scrollingTools(scroll, vertical = true).width(Sizes.bar).padding(Spacing.s8),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier.scrollingTools(scroll, vertical = true).width(Sizes.bar).padding(Spacing.s8),
-                verticalArrangement = Arrangement.spacedBy(Spacing.s2),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                toolItems(tool, erasing, rulerOn, actions, swipes = scroll.isStill, divider = { ToolbarDivider() })()
-            }
+            toolItems(tool, erasing, rulerOn, actions, swipes = scroll.isStill, divider = { ToolbarDivider() })()
         }
-        StyleButton(
-            style = newLayerStyle,
-            onClick = actions.onStyleClick,
-            size = Sizes.bar,
-            glyphSize = ComponentSizes.styleGlyph,
-            shape = MaterialTheme.shapes.largeIncreased,
-            elevation = Elevations.level3,
-        )
     }
 }
 
@@ -114,25 +94,11 @@ fun SideToolbar(
 @Composable
 fun DockedToolbar(
     tool: EditorTool,
-    newLayerStyle: RedactionStyle,
     actions: ToolbarActions,
     erasing: Boolean = false,
     rulerOn: Boolean = false,
 ) {
-    PanelToolRow(
-        count = TOOL_COUNT + 1,
-        style = {
-            StyleButton(
-                style = newLayerStyle,
-                onClick = actions.onStyleClick,
-                size = Sizes.controlLarge,
-                glyphSize = IconSizes.large,
-                shape = MaterialTheme.shapes.large,
-                elevation = Elevations.none,
-            )
-        },
-        tools = toolItems(tool, erasing, rulerOn, actions),
-    )
+    PanelToolRow(count = TOOL_COUNT, tools = toolItems(tool, erasing, rulerOn, actions))
 }
 
 /**
@@ -232,9 +198,9 @@ private fun Modifier.shadedEnds(
 
 private const val TOOL_COUNT = 6
 
-/** How tall the whole vertical toolbar is: the bar with its six items and two dividers, and the style button. */
+/** How tall the whole vertical toolbar is, with its six items and two dividers. */
 internal val SideToolbarLength =
-    Spacing.s8 * 2 + Sizes.controlLarge * TOOL_COUNT + Spacing.s2 * 7 + Strokes.hairline * 2 + Spacing.s12 + Sizes.bar
+    Spacing.s8 * 2 + Sizes.controlLarge * TOOL_COUNT + Spacing.s2 * 7 + Strokes.hairline * 2
 
 @Composable
 private fun ToolItem(
@@ -313,37 +279,4 @@ private fun ToolbarDivider() {
             .size(ComponentSizes.toolbarDividerHeight, Strokes.hairline)
             .background(MaterialTheme.colorScheme.outlineVariant),
     )
-}
-
-@Composable
-private fun StyleButton(
-    style: RedactionStyle,
-    onClick: () -> Unit,
-    size: Dp,
-    glyphSize: Dp,
-    shape: Shape,
-    elevation: Dp,
-) {
-    val description = stringResource(R.string.editor_style_button, style.text())
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.size(size).semantics { contentDescription = description },
-        shape = shape,
-        color = MaterialTheme.colorScheme.tertiary,
-        shadowElevation = elevation,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            val glyph =
-                when (style) {
-                    is RedactionStyle.Solid -> Color(0xFF000000 or style.rgb.toLong())
-                    else -> MaterialTheme.colorScheme.onTertiary
-                }
-            // The glyph corner is a quarter of its size, per components.styleButton
-            Box(
-                Modifier
-                    .size(glyphSize)
-                    .background(glyph, RoundedCornerShape(glyphSize / 4)),
-            )
-        }
-    }
 }

@@ -142,7 +142,6 @@ object ComponentSizes {
     val toolbarDividerHeight = 24.dp
     val toolbarShade = 24.dp
     val brushBarMaxWidth = 480.dp
-    val styleGlyph = 28.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
     val styleCardHeight = 100.dp

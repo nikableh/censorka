@@ -41,7 +41,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | onPrimary | #FFFFFF | #241C88 | onPrimary | S.onPri | Content on primary |  |
 | secondaryContainer | #DEDBFF | #45445D | secondaryContainer | S.secC | Selected chips, selected rows, tonal buttons, square export actions, slider inactive track, launcher shortcut icon background |  |
 | onSecondaryContainer | #181737 | #E2DFFD | onSecondaryContainer | S.onSecC | Content on secondaryContainer, launcher shortcut icon glyph |  |
-| tertiaryFixed | #FFD8EA | #EBB9D2 | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Redaction style button next to the toolbar | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
+| tertiaryFixed | #FFD8EA | #EBB9D2 | tertiaryFixed (light), tertiaryFixedDim (dark) | S.ter | Material's tertiary role. No screen draws it | Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary |
 | onTertiaryFixed | #2A1421 | #2A1421 | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
 | tertiaryContainer | #FFDFED | #603B50 | tertiaryContainer | S.terC | Info banner in the style sheet |  |
 | onTertiaryContainer | #2A1421 | #FFD8EA | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
@@ -130,7 +130,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card |  |
 | chip | 14 | ext.chip | Chips, stepper and move keys, layer pill | Own token: 14 on a 44 dp chip instead of M3 8 on 32 dp |
 | large | 16 | large | Rows inside sheets, preview tiles, history steps, snap readout, colour field, selected toolbar tool and pressed ruler button, lead tile in start cards |  |
-| largeIncreased | 20 | largeIncreased | Menus, banners, square export actions, ends of settings groups, redaction style button |  |
+| largeIncreased | 20 | largeIncreased | Menus, banners, square export actions, ends of settings groups |  |
 | panel | 24 | ext.panel | Style cards, adjust panel, Export cards | Own token: large 16 plus 8 padding, so inner tiles stay concentric |
 | extraLarge | 28 | extraLarge | Dialogs, start screen cards, About icon, a wide window's brush bar |  |
 | extraLargeIncreased | 32 | extraLargeIncreased | Top corners of bottom sheets |  |
@@ -166,7 +166,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | control | 44 | Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget |
 | controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet |
 | row | 56 | One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows |
-| bar | 64 | A wide window's toolbar, style button and strips, start screen header |
+| bar | 64 | A wide window's toolbar and strips, start screen header |
 | rowTwoLine | 72 | Two line settings and About rows, ruler band |
 | touchTarget | 48 | Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area |
 
@@ -215,7 +215,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 |---|---|---|---|---|
 | level1 | 0 1px 3px rgba(0,0,0,0.3) | none | 1 dp | Round editor buttons, the zoom chip, option chips and the view hint in light theme |
 | level2 | 0 4px 12px rgba(0,0,0,0.3) | 0 4px 12px rgba(0,0,0,0.3) | 3 dp | Snap readout while turning the ruler |
-| level3 | 0 6px 16px rgba(0,0,0,0.4) | 0 6px 16px rgba(0,0,0,0.4) | 6 dp | A wide window's toolbar, redaction style button and brush bar. The snackbar gets the same 6 dp from Material's default |
+| level3 | 0 6px 16px rgba(0,0,0,0.4) | 0 6px 16px rgba(0,0,0,0.4) | 6 dp | A wide window's toolbar and brush bar. The snackbar gets the same 6 dp from Material's default |
 | level4 | 0 8px 24px rgba(0,0,0,0.25) | 0 8px 24px rgba(0,0,0,0.5) | 8 dp | Menus, dialogs, and in a wide window the adjust panel and strips |
 | dockedPanel | 0 -3px 12px rgba(0,0,0,0.13) | 0 -3px 12px rgba(0,0,0,0.13) | cast upward | The editor's docked panel on a phone |
 | sheet | 0 -8px 24px rgba(0,0,0,0.45) | 0 -8px 24px rgba(0,0,0,0.45) | 8 dp, cast upward | Bottom sheets |
@@ -260,10 +260,10 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | squareAction | size: `size.row`; shape: `shape.largeIncreased`; container: `color.secondaryContainer`; icon: `icon.large`; use: Share and copy next to Save copy; hitArea: `size.touchTarget` |
 | topBarButton | height: `size.controlLarge`; width: 80; shape: `shape.full`; label: `typography.labelLargeEmphasized`; use: Export, Apply, Reset in 48 dp bars |
 | segmented | height: `size.controlLarge`; heightInOptionsRow: `size.control`; gap: `spacing.2`; paddingX: `spacing.14`; iconGap: `spacing.6`; unselectedWidth: 58 in the options row, an icon with the form dots, also for a shape without them. Its icon is centred; outerShape: `shape.full`; innerShape: `shape.small`; selectedShape: `shape.full`; container: `color.surfaceContainerHighest`; selected: `color.primary` with `color.onPrimary`; label: `typography.labelLarge`; hitArea: `size.touchTarget` |
-| editorPanel | shape: `shape.largeIncreased` top corners; container: `color.surfaceContainerHigh`, also under the navigation bar; elevation: `elevation.dockedPanel`; gap: `spacing.8` above the options row, between it and the tool row, and at least that below; optionsRow: `size.control` controls on the screen margins with no shadow of their own, and a tool with no options leaves the tool row alone; toolRow: six `size.controlLarge` tools and a `size.controlLarge` style button spread evenly between the screen margins, or margins down to `spacing.6` on a narrow phone, and narrower than that it scrolls with the toolbar's shade; styleButton: `shape.large`, `color.tertiaryFixed`, glyph `icon.large` with a corner a quarter of its size, no shadow; adjust: grows the panel upwards, `spacing.12` from its edge; size: the brush or eraser size in `typography.monoMedium`, then its slider, then the Loupe button |
+| editorPanel | shape: `shape.largeIncreased` top corners; container: `color.surfaceContainerHigh`, also under the navigation bar; elevation: `elevation.dockedPanel`; gap: `spacing.8` above the options row, between it and the tool row, and at least that below; optionsRow: `size.control` controls on the screen margins with no shadow of their own, and a tool with no options leaves the tool row alone; toolRow: six `size.controlLarge` tools spread evenly between the screen margins, or margins down to `spacing.6` on a narrow phone, and narrower than that it scrolls with the toolbar's shade; adjust: grows the panel upwards, `spacing.12` from its edge; size: the brush or eraser size in `typography.monoMedium`, then its slider, then the settings button; settingsButton: a chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select |
 | brushBar | use: the brush's options row in a wide window, a phone has it in `editorPanel`; maxWidth: 480; width: the free space between the toolbar and the side panel, `layout.screenMargin` from both, up to maxWidth; bottom: `layout.screenMargin` from the bottom edge, or on the navigation bar where that is taller, and the image ends `spacing.8` above the bar; padding: `spacing.8` `layout.screenMargin`, around `size.control` controls with no shadow of their own; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; size: as in `editorPanel`, with the ruler menu's button at the end while the ruler is on |
-| toolbar | use: the side toolbar of a wide window; height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; forms: the picked Brush has the two form dots `spacing.4` from its right edge, the icon stays centred; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone; shade: 24, `color.outlineVariant` fading in to each end that hides something; scroll: a bar longer than its room scrolls, while the style button stays in place |
-| styleButton | size: `size.bar`; shape: `shape.largeIncreased`; container: `color.tertiaryFixed`; elevation: `elevation.level3`; glyph: 28, corner a quarter of the glyph size |
+| toolbar | use: the side toolbar of a wide window; height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; forms: the picked Brush has the two form dots `spacing.4` from its right edge, the icon stays centred; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone; shade: 24, `color.outlineVariant` fading in to each end that hides something; scroll: a bar longer than its room scrolls |
+| loupeButton | base: `components.chip` with its label and its selected look while on; shape: `shape.full`, with the zoom chip's edge; place: on the zoom chip's line at the right, for the brush and the eraser |
 | editorTopBar | y: `layout.editor.topBarY`; height: `size.controlLarge`; gap: `spacing.6`; actionGroup: three 48 dp buttons in one `shape.full` `color.surfaceContainer` pill |
 | zoomChip | height: `size.control`; paddingX: `spacing.14`; gap: `spacing.10`; shape: `shape.full`; label: `typography.monoSmall` `color.onSurfaceVariant`; container: `color.floatingSurface`; note: Crop shows the zoom alone, at the start of the straighten angle's line |
 | badge | minSize: 20; paddingX: `spacing.6`; shape: `shape.full`; container: `color.primary`; label: `typography.labelSmall` `color.onPrimary` |
@@ -412,7 +412,7 @@ data class CensorkaExtras(
 )
 ```
 
-The colour scheme fills every slot in the colour table. Light `tertiaryFixed` and dark `tertiaryFixedDim` both feed `tertiaryFixed` in our table. The redaction style button keeps a light fill with dark content in both themes.
+The colour scheme fills every slot in the colour table. Light `tertiaryFixed` and dark `tertiaryFixedDim` both feed `tertiaryFixed` in our table. It keeps a light fill with dark content in both themes.
 
 ## Migration
 
@@ -466,7 +466,7 @@ Each row folds a stray value into a token or gives a hard-coded value its token 
 | S4 | 3 on slider inner corners | `shape.glyph` (2) | value, shrinks | slider() | Brush, Export, ExportFallback, ExportOverwrite, ExportSaveFailed, ExportSaveTo, ExportSaved, LayerAdjust, LayerMenu, StrokeStyle, Styles | 44 |
 | S6 | 16 on the snap step menu | `shape.largeIncreased` (20), like the other menus | value, grows. Check fit | 45 RulerSnapMenu menu | RulerSnapMenu |  |
 | S7 | 4 on unselected snap menu options | `shape.medium` (12); no visible change, the option has no fill | value | 45 RulerSnapMenu opt() | RulerSnapMenu |  |
-| S8 | 7 and 5 on redaction glyphs | A quarter of the glyph size, part of styleButton | name only | toolbar() style button, SelectEdit Fill | see helpers | 36 |
+| S8 | 7 and 5 on redaction glyphs | A quarter of the glyph size, gone with the style button on 2026-12-22 | name only | toolbar() style button, SelectEdit Fill | see helpers | 36 |
 | S9 | 27 on the 54 dp template strip | `shape.full` on a 56 dp strip, see Z2 | value | Templates block strip() | TemplateApplied, TemplateOffer | 4 |
 | P1 | 5: badge side padding, toolbar divider margin, template strip end padding | `spacing.6` | value, grows. Check fit | topBar badge, toolbar() div, Templates strip() | Brush, CloseConfirm, Compare, CustomColour, Editor, Eyedropper, History, LayerAdjust, LayerMenu, LayerRename, LayerSelect, Layers, Loupe, MatchAngle, RulerAngle, RulerPlace, RulerSnap, RulerSnapMenu, RulerStroke, SelectDraw, SelectEdit, SnapLayers, StrokeStyle, StyleColour, Styles, TemplateApplied, TemplateOffer, TemplateSave | 114 |
 | P2 | 9 below the Off option in the snap menu | `spacing.10`, divider centred in it | value, grows. Check fit | 45 RulerSnapMenu opt() | RulerSnapMenu | 2 |
@@ -534,7 +534,7 @@ The 13 open questions are closed. Each line gives the decision, the migration ro
 
 2026-12-18: the tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and the Motion section lists the app's durations and curves.
 
-2026-12-21: on a phone the toolbar, the options row and the style button are one docked panel, `components.editorPanel`, with `elevation.dockedPanel` and new places in `layout.editor`. Its seven buttons fit a 390 dp and a 360 dp phone. The floating toolbar, 64 dp style button, adjust panel, strips and the brush's bar, `components.brushBar`, are for wide windows. There the toolbar holds six 48 dp items, the selected tool is a 48 square like the others, the dividers have no side margins and the gap between items is 2. A bar with no room scrolls, with a 24 dp shade at each end that hides something.
+2026-12-21: on a phone the toolbar and the options row are one docked panel, `components.editorPanel`, with `elevation.dockedPanel` and new places in `layout.editor`. Its six buttons fit a 390 dp and a 360 dp phone. The floating toolbar, adjust panel, strips and the brush's bar, `components.brushBar`, are for wide windows. There the toolbar holds six 48 dp items, the selected tool is a 48 square like the others, the dividers have no side margins and the gap between items is 2. A bar with no room scrolls, with a 24 dp shade at each end that hides something.
 
 Margin rule: full pages (editor, settings, About, Export, start screen) use `screenMargin` 16. Sheets and the snackbar use `pageMargin` 20 because their 28 corner needs the extra inset.
 

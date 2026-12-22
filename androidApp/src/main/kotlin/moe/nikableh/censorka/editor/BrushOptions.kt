@@ -65,7 +65,6 @@ import kotlin.math.roundToInt
 /** What the brush options call. */
 data class BrushOptionsActions(
     val onNewLayerClick: () -> Unit = {},
-    val onLoupeClick: () -> Unit = {},
     /** The brush size in percent of the image's shorter side. */
     val onSizeChange: (Float) -> Unit = {},
     /** The slider was let go, which keeps the size it left. */
@@ -94,8 +93,8 @@ internal fun BrushBar(
 }
 
 /**
- * The brush's row in the docked panel or the [BrushBar]: the size in image pixels, its slider and the Loupe toggle.
- * [brush] is the eraser while [erasing]. When the current layer takes no strokes, a note says why in their place, with
+ * The brush's row in the docked panel or the [BrushBar]: the size in image pixels, its slider and [options], the button
+ * of the sheet with the rest. [brush] is the eraser while [erasing]. When the current layer takes no strokes, a note says why in their place, with
  * New layer beside it as the way on. The eraser gets the note alone, since a new layer has nothing to erase.
  * [onSizeHold] says whether a finger is on the slider.
  */
@@ -104,9 +103,9 @@ internal fun BrushOptionsRow(
     brush: Brush,
     imageSize: ImageSize,
     draw: Availability,
-    loupe: Boolean,
     actions: BrushOptionsActions,
     onSizeHold: (Boolean) -> Unit,
+    options: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     erasing: Boolean = false,
     end: (@Composable () -> Unit)? = null,
@@ -128,7 +127,7 @@ internal fun BrushOptionsRow(
             }
         } else {
             BrushSize(brush, imageSize, erasing, actions, onSizeHold, Modifier.weight(1f))
-            ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick, raised = false)
+            options()
         }
         end?.invoke()
     }

@@ -139,7 +139,7 @@
       "dark": "#EBB9D2",
       "compose": "tertiaryFixed (light), tertiaryFixedDim (dark)",
       "gen": "S.ter",
-      "use": "Redaction style button next to the toolbar",
+      "use": "Material's tertiary role. No screen draws it",
       "override": "Light fill with dark content in both themes, so it maps to the fixed roles, not tertiary"
     },
     "onTertiaryFixed": {
@@ -514,7 +514,7 @@
     "largeIncreased": {
       "value": 20,
       "compose": "largeIncreased",
-      "use": "Menus, banners, square export actions, ends of settings groups, redaction style button"
+      "use": "Menus, banners, square export actions, ends of settings groups"
     },
     "panel": {
       "value": 24,
@@ -581,7 +581,7 @@
       "control": "Visual height of chips, buttons, text buttons, row icon buttons, stepper keys and snackbar actions. Hit area is touchTarget",
       "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
-      "bar": "A wide window's toolbar, style button and strips, start screen header",
+      "bar": "A wide window's toolbar and strips, start screen header",
       "rowTwoLine": "Two line settings and About rows, ruler band",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
     },
@@ -633,7 +633,7 @@
       "light": "0 6px 16px rgba(0,0,0,0.4)",
       "dark": "0 6px 16px rgba(0,0,0,0.4)",
       "compose": "6 dp",
-      "use": "A wide window's toolbar, redaction style button and brush bar. The snackbar gets the same 6 dp from Material's default"
+      "use": "A wide window's toolbar and brush bar. The snackbar gets the same 6 dp from Material's default"
     },
     "level4": {
       "light": "0 8px 24px rgba(0,0,0,0.25)",
@@ -802,10 +802,10 @@
       "elevation": "{elevation.dockedPanel}",
       "gap": "{spacing.8} above the options row, between it and the tool row, and at least that below",
       "optionsRow": "{size.control} controls on the screen margins, with no shadow of their own. A tool with no options leaves the tool row alone",
-      "toolRow": "Six {size.controlLarge} tools and a {size.controlLarge} style button, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with the toolbar's shade",
-      "styleButton": "{shape.large}, {color.tertiaryFixed}, glyph {icon.large} with a corner a quarter of its size, no shadow",
+      "toolRow": "Six {size.controlLarge} tools, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with the toolbar's shade",
       "adjust": "Grows the panel upwards, {spacing.12} from its edge",
-      "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the Loupe button"
+      "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the settings button",
+      "settingsButton": "A chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select"
     },
     "brushBar": {
       "use": "The brush's options row in a wide window. A phone has it in components.editorPanel",
@@ -831,14 +831,12 @@
       "forms": "The picked Brush has the two form dots {spacing.4} from its right edge, the icon stays centred",
       "divider": "1 by 24, {color.outlineVariant}, spaced by the toolbar gap alone",
       "shade": "24, {color.outlineVariant} fading in to each end that hides something",
-      "scroll": "A bar longer than its room scrolls, while the style button stays in place"
+      "scroll": "A bar longer than its room scrolls"
     },
-    "styleButton": {
-      "size": "{size.bar}",
-      "shape": "{shape.largeIncreased}",
-      "container": "{color.tertiaryFixed}",
-      "elevation": "{elevation.level3}",
-      "glyph": "28, corner a quarter of the glyph size"
+    "loupeButton": {
+      "base": "{components.chip}, with its label and its selected look while on",
+      "shape": "{shape.full}, with the zoom chip's edge",
+      "place": "On the zoom chip's line at the right, for the brush and the eraser"
     },
     "editorTopBar": {
       "y": "{layout.editor.topBarY}",
@@ -2339,7 +2337,7 @@
       "id": "S8",
       "area": "shape",
       "from": "7 and 5 on redaction glyphs",
-      "to": "A quarter of the glyph size, part of styleButton",
+      "to": "A quarter of the glyph size, gone with the style button on 2026-12-22",
       "change": "name",
       "where": "toolbar() style button, SelectEdit Fill",
       "frames": [],
@@ -2898,8 +2896,8 @@
     {
       "row": "none",
       "date": "2026-12-21",
-      "decision": "The toolbar holds six 48 dp items since Hand joined Brush, Select and Pointer. The selected tool is a 48 square like the others, the dividers have no side margins and the gap between items is 2, so the bar and the style button take 396 dp. The bar scrolls and the style button stays in place",
-      "why": "396 dp is more than the 358 dp content width of a 390 dp phone, and items and gaps never shrink to fit. The bar scrolls in 282 dp there and in 252 dp on a 360 dp phone. A 24 dp shade shows at each end that hides something"
+      "decision": "The toolbar holds six 48 dp items since Hand joined Brush, Select and Pointer. The selected tool is a 48 square like the others, the dividers have no side margins and the gap between items is 2, so the bar takes 320 dp and scrolls in less",
+      "why": "Items and gaps never shrink to fit. A 24 dp shade shows at each end that hides something"
     }
   ]
 }

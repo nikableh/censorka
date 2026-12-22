@@ -5,13 +5,14 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 
 /**
- * The Redaction style sheet of frames 3, 4 and 32 while it is open, also while the custom colour dialog or the
- * eyedropper sits over it: the style the next stroke or shape gets, and the brush. [style] shows every change at once.
- * Changes are not history steps.
+ * The style sheet of frames 3, 4 and 32 while it is open, also while the custom colour dialog or the eyedropper sits
+ * over it: the style the next stroke or shape gets, and the brush. [target] says which of them it shows. [style] shows
+ * every change at once. Changes are not history steps.
  */
 data class StyleSheetState(
     val style: RedactionStyle,
     val brush: Brush,
+    val target: StyleTarget,
     /** Whether the image has a blur or pixelate whose strength a tap can take. */
     val strengthPick: Availability = Availability.Available,
 )
@@ -25,4 +26,19 @@ sealed interface StylePick {
     data class Strength(
         val lastTap: Availability = Availability.Available,
     ) : StylePick
+}
+
+/** What a style sheet sets. The brush and shapes share one style. */
+enum class StyleTarget {
+    /** Settings: the style and the whole brush. */
+    Defaults,
+
+    /** The style and the end caps. */
+    Brush,
+
+    /** The end caps alone, since an erase has no style. */
+    Eraser,
+
+    /** The style alone. */
+    Shapes,
 }

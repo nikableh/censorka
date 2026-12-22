@@ -305,7 +305,6 @@ internal fun editorActions(
         brush =
             BrushOptionsActions(
                 onNewLayerClick = viewModel::onNewLayerClicked,
-                onLoupeClick = viewModel::onLoupeToggled,
                 onSizeChange = viewModel::onBrushSizeChanged,
                 onSizeRelease = viewModel::onBrushSizeReleased,
                 onSizeClick = viewModel::onBrushSizeClicked,
@@ -316,6 +315,7 @@ internal fun editorActions(
         onLeave = onLeave,
         onBrushStep = viewModel::onBrushStepped,
         onStyleClick = viewModel::onStyleClicked,
+        onLoupeClick = viewModel::onLoupeToggled,
         onStrokeDrawn = viewModel::onStrokeDrawn,
         style =
             StyleSheetActions(

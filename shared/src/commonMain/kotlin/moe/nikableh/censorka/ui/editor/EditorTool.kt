@@ -13,4 +13,8 @@ enum class EditorTool {
 
     /** Moves and resizes the current layer, and a tap on a layer makes it current. The only tool that edits layers. */
     Pointer,
+    ;
+
+    /** Whether the tool makes strokes or shapes, which take a style. */
+    val draws: Boolean get() = this == Brush || this == Select
 }

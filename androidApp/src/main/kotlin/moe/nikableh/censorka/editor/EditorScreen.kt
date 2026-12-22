@@ -130,6 +130,7 @@ data class EditorActions(
     val onLeave: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
+    val onLoupeClick: () -> Unit = {},
     /** A one finger stroke ended. Points are in source pixels, and the ruler is where it lies, or null with it off. */
     val onStrokeDrawn: (points: List<Point>, ruler: RulerPlace?) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
@@ -768,7 +769,7 @@ private fun ReadyCanvas(
             outputSize = outputSize,
             outputToScreen = outputToScreen,
             overChrome = !sizing,
-            outlineOnly = sizing && state.erasing,
+            outlineOnly = state.erasing,
         )
     }
     val brushScreenWidth = brushWidth * screenScale
@@ -1089,9 +1090,13 @@ private fun ReadyChrome(
                 // The image is centred right of the toolbar, also where the bar runs above the toolbar
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
-                    // It stays while compare is held, since the finger holding it is on it
-                    if (wide == null && state.tool == EditorTool.Hand && state.pick == null) {
-                        OriginalButton(comparing, actions.onCompareChange, pill = true)
+                    when {
+                        state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle) -> Unit
+
+                        // It stays while compare is held, since the finger holding it is on it
+                        state.tool == EditorTool.Hand -> if (wide == null) OriginalButton(comparing, actions.onCompareChange, pill = true)
+
+                        state.tool == EditorTool.Brush && state.draw.isAvailable -> LoupeButton(state.loupe, actions.onLoupeClick)
                     }
                 },
             )
@@ -1106,7 +1111,6 @@ private fun ReadyChrome(
             ) {
                 SideToolbar(
                     tool = state.tool,
-                    newLayerStyle = state.newLayerStyle,
                     actions = actions.toolbar(),
                     erasing = state.erasing,
                     rulerOn = state.ruler.isOn,
@@ -1143,7 +1147,6 @@ private fun EditorActions.toolbar(): ToolbarActions =
         onToolSelect = onToolSelect,
         onRulerClick = ruler.onToggle,
         onCropClick = crop.onCropClick,
-        onStyleClick = onStyleClick,
     )
 
 /** The docked panel of a phone, with what the picked tool, match angle or a pick for the style sheet shows. */
@@ -1206,7 +1209,6 @@ private fun EditorPanel(
         ) {
             DockedToolbar(
                 tool = state.tool,
-                newLayerStyle = state.newLayerStyle,
                 actions = actions.toolbar(),
                 erasing = state.erasing,
                 rulerOn = ruler.isOn,
@@ -1226,9 +1228,11 @@ private fun BrushOptions(
         brush = state.brush,
         imageSize = state.document.imageSize,
         draw = state.draw,
-        loupe = state.loupe,
         actions = actions.brush,
         onSizeHold = onSizeHold,
+        options = {
+            OptionsButton(state.newLayerStyle.takeUnless { state.erasing }, actions.onStyleClick)
+        },
         erasing = state.erasing,
         end = end,
     )
@@ -1356,7 +1360,17 @@ private fun LayerToolOptions(
         }
 
         state.tool == EditorTool.Select -> {
-            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = end)
+            SelectShapeRow(
+                shape = selection.shape,
+                squareForms = selection.squareForms,
+                onSelect = actions.selection.onShapeSelect,
+                end = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+                        OptionsButton(state.newLayerStyle, actions.onStyleClick, raised = !docked)
+                        end()
+                    }
+                },
+            )
         }
 
         else -> {

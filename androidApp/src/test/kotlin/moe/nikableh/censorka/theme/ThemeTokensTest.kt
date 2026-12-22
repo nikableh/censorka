@@ -113,7 +113,6 @@ class ThemeTokensTest {
         val divider = numbersIn(text("components.toolbar.divider"))
         assertDp("components.toolbar.divider height", divider[1], ComponentSizes.toolbarDividerHeight)
         assertDp("components.toolbar.shade", numbersIn(text("components.toolbar.shade"))[0], ComponentSizes.toolbarShade)
-        assertDp("components.styleButton.glyph", numbersIn(text("components.styleButton.glyph"))[0], ComponentSizes.styleGlyph)
         val handle = numbersIn(text("components.sheet.handle"))
         assertDp("components.sheet.handle width", handle[0], ComponentSizes.sheetHandleWidth)
         assertDp("components.sheet.handle height", handle[1], ComponentSizes.sheetHandleHeight)
