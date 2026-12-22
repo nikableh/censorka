@@ -32,6 +32,8 @@ internal data class DraftFileDto(
 @SerialName("source")
 internal data class SourceInfoDto(
     @SerialName("mimeType") val mimeType: String? = null,
+    /** Added in version 23. */
+    @SerialName("takenHere") val takenHere: Boolean = false,
 )
 
 @Serializable

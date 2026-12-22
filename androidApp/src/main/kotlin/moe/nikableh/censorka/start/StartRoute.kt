@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.R
@@ -30,6 +32,7 @@ import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.OutsideRequest
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.StartRequest
 import moe.nikableh.censorka.ui.start.StartViewModel
 
 @Composable
@@ -56,6 +59,7 @@ fun StartRoute(
             // The import copies the image at once, so the picker's grant does not have to outlive this process
             if (uri != null) viewModel.onImageChosen(uri.toString())
         }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onPhotoReturned)
     // The shortcut opens the picker over the start screen before its draft card is in sight, so the image waits as a
     // share does
     val shortcutPicker =
@@ -86,6 +90,37 @@ fun StartRoute(
             }
         }
         currentOnOutsideRequestTake()
+    }
+    LaunchedEffect(state.request, windowFocused) {
+        when (val request = state.request) {
+            null -> {
+                return@LaunchedEffect
+            }
+
+            StartRequest.PickImage -> {
+                picker.launch(IMAGES_ONLY)
+            }
+
+            StartRequest.PasteImage -> {
+                // "Delete this photo?" still has the focus as it closes, and only the focused window reads the clipboard
+                if (!windowFocused) return@LaunchedEffect
+                val uri = context.clipboardImageUri()
+                if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
+            }
+
+            is StartRequest.TakePhoto -> {
+                try {
+                    camera.launch(request.uri.toUri())
+                } catch (e: ActivityNotFoundException) {
+                    viewModel.onCameraMissing()
+                }
+            }
+        }
+        viewModel.onRequestHandled()
+    }
+    LaunchedEffect(windowFocused) {
+        // A camera app can come or go in Settings while this screen waits
+        if (windowFocused) viewModel.onCameraAppChanged(context.hasCameraApp())
     }
     LaunchedEffect(inView) {
         if (inView) viewModel.onShown()
@@ -121,12 +156,12 @@ fun StartRoute(
             StartActions(
                 onAboutClick = onAboutClick,
                 onSettingsClick = onSettingsClick,
-                onPasteImageClick = {
-                    val uri = context.clipboardImageUri()
-                    if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
-                },
-                onPasteRefusalShow = viewModel::onPasteRefusalShown,
-                onOpenImageClick = { picker.launch(IMAGES_ONLY) },
+                onPasteImageClick = viewModel::onPasteImageClicked,
+                onOpenImageClick = viewModel::onOpenImageClicked,
+                onTakePhotoClick = viewModel::onTakePhotoClicked,
+                onRefusalShow = viewModel::onRefusalShown,
+                onDeletePhotoConfirm = viewModel::onDeletePhotoConfirmed,
+                onDeletePhotoDismiss = viewModel::onDeletePhotoDismissed,
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
                 onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
@@ -135,6 +170,7 @@ fun StartRoute(
                 onShareCrashReportClick = viewModel::onShareCrashReportClicked,
                 onDismissCrashReportClick = viewModel::onCrashReportDismissed,
                 onUserMessageConsume = viewModel::onUserMessageShown,
+                onUserMessageAction = viewModel::onUserMessageAction,
             ),
     )
 }
@@ -150,6 +186,9 @@ private fun Context.clipboardImageUri(): Uri? {
 
 // The description gives the MIME type without the clip, so Android shows no paste toast
 private fun ClipboardManager.holdsImage(): Boolean = primaryClipDescription?.hasMimeType(IMAGE_TYPE) == true
+
+// The manifest's queries entry makes the camera app visible to this check
+private fun Context.hasCameraApp(): Boolean = Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(packageManager) != null
 
 /** Share report on frame 28. The app has no network, so the share sheet is the only way a report leaves. */
 private fun Context.shareReport(

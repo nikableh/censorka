@@ -1,0 +1,367 @@
+package moe.nikableh.censorka.ui.start
+
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import moe.nikableh.censorka.data.crash.FakeCrashReportRepository
+import moe.nikableh.censorka.data.crash.FakeProcessExits
+import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.image.FakePhotoCaptures
+import moe.nikableh.censorka.data.image.FakePhotoDecoder
+import moe.nikableh.censorka.data.image.FakeSourceImporter
+import moe.nikableh.censorka.data.image.ImageOpener
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.ui.message.MessageAction
+import moe.nikableh.censorka.ui.message.MessageKey
+import moe.nikableh.censorka.ui.message.MessageKind
+import moe.nikableh.censorka.ui.message.UserMessage
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Take photo: the camera app and back, a process killed meanwhile, and the question before the only copy goes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class StartPhotoTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val drafts = FakeDraftRepository()
+    private val importer = FakeSourceImporter()
+    private val captures = FakePhotoCaptures(importer)
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    /** A second call with the same [savedState] is the app coming back after Android killed it. */
+    private fun TestScope.start(savedState: SavedStateHandle = SavedStateHandle()): StartViewModel {
+        val autosaver = Autosaver(drafts, backgroundScope)
+        val viewModel =
+            StartViewModel(
+                savedState,
+                drafts,
+                ImageOpener(importer, FakePhotoDecoder(), drafts, autosaver),
+                autosaver,
+                FakeCrashReportRepository(),
+                FakeExportCache(),
+                captures,
+                FakeProcessExits(),
+            )
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        viewModel.onShown()
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private val StartViewModel.state get() = uiState.value
+
+    private suspend fun keepDraft(takenHere: Boolean) {
+        val history = History.start(Document(ImageSize(10, 10)))
+        drafts.save(Draft(SourceInfo("image/jpeg", takenHere), history, hasUnexportedChanges = true))
+    }
+
+    /** Take photo up to the camera app being open, and the URI it writes to. */
+    private fun TestScope.openCamera(viewModel: StartViewModel): String {
+        viewModel.onTakePhotoClicked()
+        advanceUntilIdle()
+        val uri = assertIs<StartRequest.TakePhoto>(viewModel.state.request).uri
+        viewModel.onRequestHandled()
+        advanceUntilIdle()
+        return uri
+    }
+
+    /** A photo that came back while its import fails, as with full storage. */
+    private fun TestScope.failedPhoto(viewModel: StartViewModel) {
+        captures.writeTo(openCamera(viewModel))
+        drafts.failSourceWrites = true
+        viewModel.onPhotoReturned(taken = true)
+        advanceUntilIdle()
+        drafts.failSourceWrites = false
+    }
+
+    private val photoNotOpened = UserMessage(MessageKey.PhotoNotOpened, kind = MessageKind.Sticky, action = MessageAction.TryAgain)
+
+    @Test
+    fun theButtonShowsOnlyWithACameraAppAndWaitsForAnOpeningImage() =
+        runTest(dispatcher) {
+            val viewModel = start()
+            assertNull(viewModel.state.takePhoto)
+
+            viewModel.onCameraAppChanged(true)
+            advanceUntilIdle()
+            assertEquals(Availability.Available, viewModel.state.takePhoto)
+
+            drafts.gates += CompletableDeferred()
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.ImageOpening), viewModel.state.takePhoto)
+        }
+
+    @Test
+    fun aTakenPhotoOpensMarkedAndItsFileGoes() =
+        runTest(dispatcher) {
+            val viewModel = start()
+
+            captures.writeTo(openCamera(viewModel))
+            viewModel.onPhotoReturned(taken = true)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.openEditor)
+            assertTrue(drafts.load()!!.source.takenHere)
+            assertTrue(captures.photos.isEmpty(), "The draft has its copy, so the camera's file goes")
+        }
+
+    @Test
+    fun backingOutOfTheCameraKeepsTheDraftAndDeletesWhatItWrote() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = false)
+            val viewModel = start()
+
+            captures.writeTo(openCamera(viewModel))
+            viewModel.onPhotoReturned(taken = false)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.openEditor)
+            assertNull(viewModel.state.userMessage)
+            assertIs<DraftCard.Restore>(viewModel.state.draftCard)
+            assertTrue(captures.photos.isEmpty())
+        }
+
+    @Test
+    fun aPhotoComesBackToAProcessStartedAnew() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            // The camera app writes before the screen is back, so the cleanup of the new process sees the finished photo
+            captures.writeTo(openCamera(start(savedState)))
+            captures.write("left-by-a-crash.jpg")
+
+            val restored = start(savedState)
+            assertNull(restored.state.request, "The camera would open a second time")
+            assertEquals(1, captures.photos.size, "Only the photo on its way back stays")
+
+            restored.onPhotoReturned(taken = true)
+            advanceUntilIdle()
+
+            assertTrue(restored.state.openEditor)
+            assertTrue(drafts.load()!!.source.takenHere)
+            assertTrue(captures.photos.isEmpty())
+        }
+
+    @Test
+    fun aPhotoNoSavedStateKnowsIsDeleted() =
+        runTest(dispatcher) {
+            captures.write("left-by-a-crash.jpg")
+            start()
+            assertTrue(captures.photos.isEmpty())
+        }
+
+    @Test
+    fun aPhotoThatDoesNotFitIsKeptAndOpensOnTryAgain() =
+        runTest(dispatcher) {
+            val viewModel = start()
+            failedPhoto(viewModel)
+
+            assertEquals(photoNotOpened, viewModel.state.userMessage)
+            assertFalse(viewModel.state.openEditor)
+            assertEquals(1, captures.photos.size)
+
+            viewModel.onUserMessageAction()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.openEditor)
+            assertNull(viewModel.state.userMessage)
+            assertTrue(captures.photos.isEmpty())
+        }
+
+    @Test
+    fun aPhotoThatDidNotOpenIsStillOfferedAfterAKill() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            failedPhoto(start(savedState))
+
+            val restored = start(savedState)
+
+            assertEquals(photoNotOpened, restored.state.userMessage)
+            assertEquals(1, captures.photos.size)
+        }
+
+    @Test
+    fun dismissingTheMessageAsksBeforeThePhotoGoes() =
+        runTest(dispatcher) {
+            val viewModel = start()
+            failedPhoto(viewModel)
+
+            viewModel.onUserMessageShown()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.deletePhotoAsked)
+            assertNull(viewModel.state.userMessage)
+
+            viewModel.onDeletePhotoDismissed()
+            advanceUntilIdle()
+            assertEquals(photoNotOpened, viewModel.state.userMessage, "Keep photo brings Try again back")
+
+            viewModel.onUserMessageShown()
+            viewModel.onDeletePhotoConfirmed()
+            advanceUntilIdle()
+            assertNull(viewModel.state.userMessage)
+            assertTrue(captures.photos.isEmpty())
+        }
+
+    @Test
+    fun aCameraThatWroteNothingSaysSoAndKeepsTheDraft() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = false)
+            val viewModel = start()
+
+            openCamera(viewModel)
+            viewModel.onPhotoReturned(taken = true)
+            advanceUntilIdle()
+
+            assertEquals(UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky), viewModel.state.userMessage)
+            assertIs<DraftCard.Restore>(viewModel.state.draftCard)
+        }
+
+    @Test
+    fun aCameraThatDoesNotOpenSaysWhy() =
+        runTest(dispatcher) {
+            val viewModel = start()
+
+            openCamera(viewModel)
+            viewModel.onCameraMissing()
+            advanceUntilIdle()
+            assertEquals(UnavailableReason.CameraNotOpened, viewModel.state.refused)
+            viewModel.onRefusalShown()
+
+            captures.failNewPhotos = true
+            viewModel.onTakePhotoClicked()
+            advanceUntilIdle()
+            assertEquals(UnavailableReason.CameraNotOpened, viewModel.state.refused)
+            assertNull(viewModel.state.request)
+        }
+
+    @Test
+    fun anOrdinaryDraftGivesWayWithNoQuestion() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = false)
+            val viewModel = start()
+
+            viewModel.onOpenImageClicked()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.deletePhotoAsked)
+            assertEquals(StartRequest.PickImage, viewModel.state.request)
+            assertFalse((viewModel.state.draftCard as DraftCard.Restore).takenHere)
+        }
+
+    @Test
+    fun everyWayInAsksBeforeItReplacesAPhotoTakenHere() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = true)
+            val viewModel = start()
+            viewModel.onClipboardChanged(hasImage = true)
+            assertTrue((viewModel.state.draftCard as DraftCard.Restore).takenHere)
+
+            val ways =
+                listOf(
+                    viewModel::onOpenImageClicked to StartRequest.PickImage,
+                    viewModel::onPasteImageClicked to StartRequest.PasteImage,
+                    viewModel::onTakePhotoClicked to StartRequest.TakePhoto(captures.uriOf("photo-1.jpg")),
+                )
+            ways.forEach { (click, request) ->
+                click()
+                advanceUntilIdle()
+                assertTrue(viewModel.state.deletePhotoAsked)
+                assertNull(viewModel.state.request)
+
+                viewModel.onDeletePhotoDismissed()
+                advanceUntilIdle()
+                assertFalse(viewModel.state.deletePhotoAsked)
+                assertNull(viewModel.state.request)
+
+                click()
+                advanceUntilIdle()
+                viewModel.onDeletePhotoConfirmed()
+                advanceUntilIdle()
+                assertEquals(request, viewModel.state.request)
+                assertTrue(drafts.load()!!.source.takenHere, "The photo stays until another image is there")
+                viewModel.onRequestHandled()
+            }
+        }
+
+    @Test
+    fun discardAsksBeforeItDeletesAPhotoTakenHere() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = true)
+            val viewModel = start()
+
+            viewModel.onDiscardDraftClicked()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.deletePhotoAsked)
+            assertIs<DraftCard.Restore>(viewModel.state.draftCard)
+
+            viewModel.onDeletePhotoConfirmed()
+            advanceUntilIdle()
+            assertNull(viewModel.state.draftCard)
+            assertNull(drafts.load())
+        }
+
+    @Test
+    fun pasteWithNoImageSaysSoAndAsksNothing() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = true)
+            val viewModel = start()
+
+            viewModel.onPasteImageClicked()
+            advanceUntilIdle()
+
+            assertEquals(UnavailableReason.ClipboardHasNoImage, viewModel.state.refused)
+            assertFalse(viewModel.state.deletePhotoAsked)
+        }
+
+    @Test
+    fun aShareThatComesWhileAPhotoOpensWaitsBesideIt() =
+        runTest(dispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val viewModel = start()
+            captures.writeTo(openCamera(viewModel))
+            drafts.gates += gate
+            viewModel.onPhotoReturned(taken = true)
+            advanceUntilIdle()
+
+            viewModel.onImageShared(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            gate.complete(Unit)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertEquals(FakeSourceImporter.URI, viewModel.state.waitingShare)
+            assertFalse(viewModel.state.openEditor)
+            assertTrue(drafts.load()!!.source.takenHere)
+        }
+}

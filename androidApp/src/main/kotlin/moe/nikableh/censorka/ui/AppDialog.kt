@@ -54,6 +54,7 @@ fun DialogTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    destructive: Boolean = false,
 ) {
     TextButton(
         onClick = onClick,
@@ -64,7 +65,12 @@ fun DialogTextButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLargeEmphasized,
-            color = if (enabled) MaterialTheme.colorScheme.primary else CensorkaTheme.colors.onSurfaceDisabled,
+            color =
+                when {
+                    !enabled -> CensorkaTheme.colors.onSurfaceDisabled
+                    destructive -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.primary
+                },
         )
     }
 }

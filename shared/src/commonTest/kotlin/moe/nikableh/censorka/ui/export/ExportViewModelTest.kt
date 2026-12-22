@@ -196,6 +196,13 @@ class ExportViewModelTest {
         }
 
     @Test
+    fun onlyAPhotoTakenHereIsMarkedAsSuch() =
+        runTest(dispatcher) {
+            assertTrue(export(source = jpeg.copy(takenHere = true)).ready().takenHere)
+            assertFalse(export().ready().takenHere)
+        }
+
+    @Test
     fun choicesForThisImageSurviveADraftRoundTrip() =
         runTest(dispatcher) {
             val export = export()

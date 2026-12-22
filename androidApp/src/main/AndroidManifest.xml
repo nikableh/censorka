@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Lets the start screen see whether there is a camera app. Opening one needs no permission -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".CensorkaApplication"
         android:allowBackup="false"
@@ -48,7 +55,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Share and Copy hand other apps a URI to an encoded file, readable only through a grant -->
+        <!-- Share and Copy hand other apps a URI to an encoded file, Take photo hands the camera app one to write to.
+             Each works only through a grant -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

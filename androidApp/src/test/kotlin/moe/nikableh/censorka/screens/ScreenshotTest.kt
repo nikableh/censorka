@@ -729,6 +729,37 @@ class ScreenshotTest(
         })
 
     @Test
+    fun startNoCamera() = shoot("start_no_camera", { StartContent(true, camera = false) })
+
+    @Test
+    fun startRestorePhoto() =
+        shoot("start_restore_photo", {
+            StartContent(
+                true,
+                DraftCard.Restore(layerCount = 3, takenHere = true),
+                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
+            )
+        })
+
+    @Test
+    fun startDeletePhoto() =
+        shoot("start_delete_photo", {
+            StartContent(
+                true,
+                DraftCard.Restore(layerCount = 3, takenHere = true),
+                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
+                deletePhotoAsked = true,
+            )
+        })
+
+    @Test
+    fun startPhotoNotOpened() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.PhotoNotOpened, kind = MessageKind.Sticky, action = MessageAction.TryAgain)
+        shoot("start_photo_not_opened", { StartContent(true, message = message) }) { compose.mainClock.advanceTimeBy(1_000) }
+    }
+
+    @Test
     fun startCrash() = shoot("start_crash", { StartContent(true, crash = true) })
 
     @Test
@@ -821,8 +852,11 @@ class ScreenshotTest(
         opening: Boolean = false,
         crash: Boolean = false,
         shared: ImageBitmap? = null,
+        camera: Boolean = true,
+        deletePhotoAsked: Boolean = false,
     ) {
-        var pasteRefused by remember { mutableStateOf(false) }
+        var refused by remember { mutableStateOf<UnavailableReason?>(null) }
+        val openImage = if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
         StartScreen(
             state =
                 StartUiState(
@@ -833,14 +867,19 @@ class ScreenshotTest(
                             else -> Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
                         },
                     draftCard = card,
-                    pasteRefused = pasteRefused,
+                    refused = refused,
+                    deletePhotoAsked = deletePhotoAsked,
                     waitingShare = shared?.let { "content://test/shared" },
                     userMessage = message,
-                    openImage =
-                        if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available,
+                    openImage = openImage,
+                    takePhoto = openImage.takeIf { camera },
                     crashCard = crash,
                 ),
-            actions = StartActions(onPasteImageClick = { pasteRefused = true }, onPasteRefusalShow = { pasteRefused = false }),
+            actions =
+                StartActions(
+                    onPasteImageClick = { refused = UnavailableReason.ClipboardHasNoImage },
+                    onRefusalShow = { refused = null },
+                ),
             restoreThumbnail = thumbnail,
             sharedThumbnail = shared,
         )

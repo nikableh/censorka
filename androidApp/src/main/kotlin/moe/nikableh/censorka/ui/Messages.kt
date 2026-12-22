@@ -39,6 +39,7 @@ fun UserMessage.text(): String =
         MessageKey.DraftNotDeleted -> stringResource(R.string.message_draft_not_deleted)
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
+        MessageKey.PhotoNotOpened -> stringResource(R.string.message_photo_not_opened)
         MessageKey.ImageNotSupported -> stringResource(R.string.message_image_not_supported)
         MessageKey.SavedTo -> stringResource(R.string.message_saved_to, *args.toTypedArray())
         MessageKey.SaveFailed -> stringResource(R.string.message_save_failed)
@@ -83,6 +84,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.MatchAnglePointsTooClose -> R.string.reason_match_angle_too_close
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid
             UnavailableReason.ImageOpening -> R.string.reason_image_opening
+            UnavailableReason.CameraNotOpened -> R.string.reason_camera_not_opened
             UnavailableReason.ClipboardHasNoImage -> R.string.message_clipboard_has_no_image
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
@@ -132,6 +134,7 @@ fun MessageEffect(
 private fun MessageAction.label(): String =
     when (this) {
         MessageAction.Open -> stringResource(R.string.action_open)
+        MessageAction.TryAgain -> stringResource(R.string.action_try_again)
     }
 
 /**

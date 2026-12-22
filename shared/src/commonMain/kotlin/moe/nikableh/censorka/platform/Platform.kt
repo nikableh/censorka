@@ -9,6 +9,8 @@ class AppPaths(
     val draftDir: String,
     /** Encoded files for a save in progress and for Share and Copy. Cleared when the image closes and at app start. */
     val exportCacheDir: String,
+    /** Photos the camera app is writing, until the draft has its copy. Never a cache, which Android may empty meanwhile. */
+    val captureDir: String,
     /** The report of the last crash, written by the platform's uncaught exception handler. */
     val crashReportFile: String,
 )

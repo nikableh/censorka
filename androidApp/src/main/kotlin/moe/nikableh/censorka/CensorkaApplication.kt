@@ -19,6 +19,7 @@ import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
 import moe.nikableh.censorka.platform.recordCrash
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import moe.nikableh.censorka.shell.sharedFileUri
 
 class CensorkaApplication : Application() {
     /** The editor preview copies and transforms bitmaps on [AppDispatchers.compute]. */
@@ -32,6 +33,8 @@ class CensorkaApplication : Application() {
             settingsFile = filesDir.resolve("settings.json").absolutePath,
             draftDir = noBackupFilesDir.resolve("draft").absolutePath,
             exportCacheDir = cacheDir.resolve("exports").absolutePath,
+            // Not the cache, which Android may empty while the camera is open, and FileProvider cannot reach no_backup
+            captureDir = filesDir.resolve("captures").absolutePath,
             crashReportFile = noBackupFilesDir.resolve("crash-report.txt").absolutePath,
         )
     }
@@ -53,6 +56,7 @@ class CensorkaApplication : Application() {
             appInfo = appInfo,
             dispatchers = dispatchers,
             sourceImporter = AndroidSourceImporter(this, dispatchers),
+            sharedFileUris = { sharedFileUri(it).toString() },
             photoDecoder = photoDecoder,
             maskRasterizer = rasterizer,
             sourceRegionReaders = regionReaders,

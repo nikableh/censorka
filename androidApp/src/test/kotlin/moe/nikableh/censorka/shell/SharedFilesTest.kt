@@ -1,9 +1,7 @@
-package moe.nikableh.censorka.export
+package moe.nikableh.censorka.shell
 
 import android.content.Context
-import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
-import moe.nikableh.censorka.shell.sharedFileUri
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -12,21 +10,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** Share and Copy hand out files from the folder `CensorkaApplication` gives the export cache. */
+/** Other apps reach the folders `CensorkaApplication` gives the export cache and the camera's photos. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class ExportFileProviderTest {
+class SharedFilesTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
     @Test
-    fun theExportCacheIsServedByTheProvider() {
+    fun theExportCacheIsServedByTheProvider() = assertServed(context.cacheDir.resolve("exports/1a2b/image-7f3a.jpg"))
+
+    @Test
+    fun aPhotoFromTheCameraIsServedByTheProvider() = assertServed(context.filesDir.resolve("captures/7f3a.jpg"))
+
+    private fun assertServed(file: File) {
         // FileProvider matches roots with a '/' after the canonical path, which a Windows host never has
         assumeTrue(File.separatorChar == '/')
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val file = context.cacheDir.resolve("exports/1a2b/image-7f3a.jpg")
         file.parentFile!!.mkdirs()
         file.writeBytes(byteArrayOf(1))
         val uri = context.sharedFileUri(file.path)
         assertEquals("content", uri.scheme)
         assertEquals("${context.packageName}.files", uri.authority)
-        assertEquals("image-7f3a.jpg", uri.lastPathSegment)
+        assertEquals(file.name, uri.lastPathSegment)
     }
 }

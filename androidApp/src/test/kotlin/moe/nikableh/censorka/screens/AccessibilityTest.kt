@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -152,7 +153,16 @@ class AccessibilityTest {
     fun editorOnATablet() = editor(layout = WindowLayout.Wide)
 
     @Test
-    fun start() = check { StartScreen(state = StartUiState(draftCard = DraftCard.Restore(3), crashCard = true), actions = StartActions()) }
+    fun start() =
+        check {
+            StartScreen(
+                state = StartUiState(draftCard = DraftCard.Restore(3), crashCard = true, takePhoto = Availability.Available),
+                actions = StartActions(),
+            )
+        }
+
+    @Test
+    fun startDeletePhoto() = check { StartScreen(state = StartUiState(deletePhotoAsked = true), actions = StartActions()) }
 
     @Test
     fun settings() = check { SettingsScreen(state = SettingsUiState(), actions = SettingsActions()) }

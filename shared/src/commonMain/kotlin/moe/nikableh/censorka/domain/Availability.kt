@@ -60,6 +60,9 @@ enum class UnavailableReason {
     /** Paste image while the clipboard holds no image. */
     ClipboardHasNoImage,
 
+    /** Take photo found no camera app to open after all, or no room for the photo. The button hides when there is none. */
+    CameraNotOpened,
+
     /** The rename field holds more than [moe.nikableh.censorka.domain.document.Layer.MAX_NAME_LENGTH] characters. */
     LayerNameTooLong,
 
