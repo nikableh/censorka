@@ -39,7 +39,7 @@ data class PixelRect(
 
 /**
  * Full resolution reads of one image's source pixels, in the source frame: EXIF orientation applied, as
- * `Document.imageSize` and every layer measure it. The editor and export open one per image and close it when done.
+ * `Document.photoSize` measures it, and flat when the document has corners. The editor and export open one per image and close it when done.
  */
 interface SourceRegionReader : AutoCloseable {
     /** The source size, orientation applied. */
@@ -61,7 +61,7 @@ interface SourceRegionReader : AutoCloseable {
 /** Opens a [SourceRegionReader] on an image file. */
 fun interface SourceRegionReaders {
     /**
-     * [imageSize] is the source size the document was measured in. A reader whose own reading of the orientation
+     * [imageSize] is the photo's size the document was measured in. A reader whose own reading of the orientation
      * disagrees falls back to a decoder that agrees, or the open fails. Null when the file does not decode.
      */
     suspend fun open(

@@ -58,6 +58,8 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
 import moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS
+import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.RulerPlace
@@ -263,7 +265,7 @@ class EditorViewModel(
         val document = openDraft()?.history?.document ?: return
         controls.update {
             it.copy(
-                crop = CropState(CropEdit.from(document.imageSize, document.transform)),
+                crop = CropState(CropEdit.from(document)),
                 adjustOpen = false,
                 ruler = it.ruler.leavingMatch(),
                 pick = null,
@@ -928,9 +930,12 @@ class EditorViewModel(
         delta: Point,
     ) = editCrop { it.dragged(grab, delta) }
 
-    /** The size under the title opens a dialog to type another. */
+    /** The size under the title opens a dialog to type another. In the Corners step the corners alone give the size. */
     fun onCropSizeClicked() {
-        controls.update { state -> state.crop?.let { state.copy(dialog = EditorDialog.CropSize(it.edit)) } ?: state }
+        controls.update { state ->
+            val crop = state.crop?.takeIf { it.placing == null } ?: return@update state
+            state.copy(dialog = EditorDialog.CropSize(crop.edit))
+        }
     }
 
     fun onCropSizeTyped(
@@ -941,19 +946,38 @@ class EditorViewModel(
     /** The Keep ratio switch. It lasts as long as the dialog. */
     fun onCropRatioKept(keep: Boolean) = editCropSize { it.keepingRatio(keep) }
 
-    /** Back to the image as opened: no crop, straighten, turns or flips, and Free. Apply still records it. */
-    fun onCropResetClicked() = editCrop { it.reset() }
+    /** Opens the Corners step, frame 12d, on the page the session shows, or on the photo's own corners. */
+    fun onCropCornersClicked() = updateCrop { it.copy(placing = it.edit.corners ?: PageCorners.whole(it.edit.photoSize)) }
 
-    /** Records the session as one Crop step and closes it. Layers keep their source geometry and move with the image. */
+    /** A drag in the Corners step ended after [delta] in photo pixels, as [PageCorners.dragged] drew it live. */
+    fun onCropCornersDragged(
+        grab: PageGrab,
+        delta: Point,
+    ) = updateCrop { it.copy(placing = it.placing?.dragged(grab, delta, it.edit.photoSize)) }
+
+    /** Goes back to crop with the page flattened, or as it was when the corners have not changed. */
+    fun onCropCornersDoneClicked() = updateCrop { it.copy(edit = it.placing?.let(it.edit::withCorners) ?: it.edit, placing = null) }
+
+    /**
+     * Back to the photo as opened: no corners, crop, straighten, turns or flips, and Free. Apply still records it. In the
+     * Corners step only its corners go back to the photo's own.
+     */
+    fun onCropResetClicked() =
+        updateCrop {
+            if (it.placing == null) CropState(it.edit.reset()) else it.copy(placing = PageCorners.whole(it.edit.photoSize))
+        }
+
+    /** Records the session as one Crop step and closes it. Layers stay over the same places of the photo. */
     fun onCropApplyClicked() {
         val crop = controls.value.crop ?: return
-        if (!canEdit()) return
+        if (!canEdit() || crop.placing != null) return
         controls.update { it.copy(crop = null) }
-        changeHistory { it.record(HistoryLabel.Crop, it.document.copy(transform = crop.transform)) }
+        changeHistory { it.record(HistoryLabel.Crop, it.document.withCorners(crop.edit.corners).copy(transform = crop.transform)) }
     }
 
+    /** Leaves the Corners step without a change, or drops the session outside it. System back does the same. */
     fun onCropCancelled() {
-        controls.update { it.copy(crop = null) }
+        controls.update { it.copy(crop = it.crop?.takeIf { crop -> crop.placing != null }?.copy(placing = null)) }
     }
 
     // Dialogs and messages
@@ -1190,9 +1214,11 @@ class EditorViewModel(
         changeHistory(change)
     }
 
-    private fun editCrop(change: (CropEdit) -> CropEdit) {
+    private fun editCrop(change: (CropEdit) -> CropEdit) = updateCrop { it.copy(edit = change(it.edit)) }
+
+    private fun updateCrop(change: (CropState) -> CropState) {
         if (controls.value.leaving) return
-        controls.update { state -> state.crop?.let { state.copy(crop = CropState(change(it.edit))) } ?: state }
+        controls.update { it.copy(crop = it.crop?.let(change)) }
     }
 
     private fun editCropSize(change: (EditorDialog.CropSize) -> EditorDialog.CropSize) {

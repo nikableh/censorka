@@ -127,6 +127,7 @@
     <string name="history_opacity">Провидност: %1$s</string>
     <string name="history_opacity_value">%1$d%% у уређивачу</string>
     <string name="history_crop">Опсецање</string>
+    <string name="history_corners">углови</string>
     <string name="history_straightened">исправљено за %1$s°</string>
     <string name="history_turned">окренуто</string>
     <string name="history_flipped">пресликано</string>
@@ -337,6 +338,9 @@
     <string name="crop_size_height">Висина</string>
     <string name="crop_size_range">од %1$d до %2$d</string>
     <string name="crop_size_keep_ratio">Задржи однос страна</string>
+    <string name="crop_corners">Углови</string>
+    <string name="crop_corners_back">Назад на опсецање</string>
+    <string name="crop_corners_hint">Превуците сваки угао на угао странице</string>
     <string name="message_saved_to">Сачувано у %1$s</string>
     <string name="message_save_failed">Чување није успело.</string>
     <string name="message_share_failed">Дељење није успело.</string>

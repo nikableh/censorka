@@ -129,6 +129,7 @@
     <string name="history_opacity">Прозорість: %1$s</string>
     <string name="history_opacity_value">%1$d%% у редакторі</string>
     <string name="history_crop">Обрізання</string>
+    <string name="history_corners">кути</string>
     <string name="history_straightened">вирівняно на %1$s°</string>
     <string name="history_turned">повернуто</string>
     <string name="history_flipped">віддзеркалено</string>
@@ -351,6 +352,9 @@
     <string name="crop_size_height">Висота</string>
     <string name="crop_size_range">від %1$d до %2$d</string>
     <string name="crop_size_keep_ratio">Зберігати пропорції</string>
+    <string name="crop_corners">Кути</string>
+    <string name="crop_corners_back">Повернутися до обрізання</string>
+    <string name="crop_corners_hint">Перетягніть кожен кут на кут сторінки</string>
     <string name="message_saved_to">Збережено в %1$s</string>
     <string name="message_save_failed">Не вдалося зберегти.</string>
     <string name="message_share_failed">Не вдалося поділитися.</string>

@@ -5,8 +5,11 @@ import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
+import moe.nikableh.censorka.ui.editor.CropState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -81,13 +84,13 @@ class CropMotionTest {
     fun resetEndsARunningTurn() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = true, view)
-        motion.follow(start.turnedRight(), animate = true, view)
+        motion.follow(CropState(start), animate = true, view)
+        motion.follow(CropState(start.turnedRight()), animate = true, view)
         assertEquals(0f, motion.progress.value)
         assertTrue(motion.moving)
-        motion.follow(start.turnedRight().straightened(1f), animate = true, view)
+        motion.follow(CropState(start.turnedRight().straightened(1f)), animate = true, view)
         assertEquals(0f, motion.progress.value)
-        motion.follow(CropEdit(size), animate = true, view)
+        motion.follow(CropState(CropEdit(size)), animate = true, view)
         assertEquals(ImageMotion.Rest, motion.current())
         assertFalse(motion.moving)
         val target = frameOnScreen(CropEdit(size))
@@ -98,13 +101,86 @@ class CropMotionTest {
     fun withAnimationsOffATurnDoesNotMoveAtAll() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = false, view)
-        motion.follow(start.turnedRight(), animate = false, view)
+        motion.follow(CropState(start), animate = false, view)
+        motion.follow(CropState(start.turnedRight()), animate = false, view)
         assertEquals(ImageMotion.Rest, motion.current())
         assertFalse(motion.moving)
-        motion.follow(start.turnedRight().turnedRight(), animate = true, view)
-        motion.follow(start.turnedRight().turnedRight().flippedVertically(), animate = false, view)
+        motion.follow(CropState(start.turnedRight().turnedRight()), animate = true, view)
+        motion.follow(CropState(start.turnedRight().turnedRight().flippedVertically()), animate = false, view)
         assertEquals(ImageMotion.Rest, motion.current())
+    }
+
+    private val page = PageCorners(Point(200f, 100f), Point(900f, 160f), Point(1000f, 800f), Point(120f, 700f))
+
+    private fun pose(
+        scale: Float,
+        cover: Float,
+    ) = CropPose(
+        photo = { Offset(it.x * scale + 30f, it.y * scale + 50f) },
+        hole = page.points.map { it.toOffset() * scale },
+        picture = PageCorners.whole(size).points.map { it.toOffset() * scale },
+        cover = cover,
+    )
+
+    private fun motionAt(crop: CropState) =
+        CropMotion().also {
+            it.area = area
+            it.follow(crop, animate = true, view)
+            it.drawn = pose(0.5f, cover = 0f)
+        }
+
+    @Test
+    fun theCornersStepGlidesInAndOut() {
+        val closed = CropState(CropEdit(size))
+        val open = closed.copy(placing = page)
+        val flat = CropState(closed.edit.withCorners(page))
+        val motion = motionAt(closed)
+        motion.follow(open, animate = true, view)
+        assertEquals(PageCorners.whole(size), motion.glide!!.by)
+        motion.follow(flat, animate = true, view)
+        assertEquals(page, motion.glide!!.by)
+        assertEquals(CORNERS_MILLIS, motion.millis)
+        motion.follow(flat.copy(placing = page), animate = true, view)
+        assertEquals("The flat page is what goes back into the photo", page, motion.glide!!.by)
+        runBlocking { motion.progress.snapTo(1f) }
+        assertNull(motion.glide)
+    }
+
+    @Test
+    fun aDragThatLandsDoesNotGlideButResetOfTheCornersDoes() {
+        val open = CropState(CropEdit(size), placing = page)
+        val dragged = open.copy(placing = page.dragged(PageGrab.TopLeft, Point(-20f, -20f), size))
+        val motion = motionAt(open)
+        motion.landed = dragged
+        motion.follow(dragged, animate = true, view)
+        assertNull(motion.glide)
+        motion.follow(open.copy(placing = PageCorners.whole(size)), animate = true, view)
+        assertTrue(motion.glide != null)
+    }
+
+    @Test
+    fun withAnimationsOffTheStepOpensAtOnceAtTheFit() {
+        val closed = CropState(CropEdit(size))
+        val motion = motionAt(closed)
+        val zoomed = zoomedView()
+        motion.follow(closed.copy(placing = page), animate = false, zoomed)
+        assertNull(motion.glide)
+        assertEquals(1f, zoomed.zoom)
+    }
+
+    @Test
+    fun aGlideRunsFromOnePoseToTheOtherAndTakesThePageStraight() {
+        val from = pose(0.5f, cover = 0f)
+        val to = pose(0.8f, cover = 1f)
+        for (point in page.points) {
+            assertNear(from.photo(point), from.towards(to, page, 0f).photo(point))
+            assertNear((from.photo(point) + to.photo(point)) / 2f, from.towards(to, page, 0.5f).photo(point))
+            assertNear(to.photo(point), from.towards(to, page, 1f).photo(point))
+        }
+        assertEquals(0.5f, from.towards(to, page, 0.5f).cover)
+        assertEquals(to.hole, from.towards(to, page, 1f).hole)
+        val drawn = from.photoMatrix(page)!!
+        for (point in samples) assertNear(from.photo(point), drawn.map(point.toOffset()))
     }
 
     @Test
@@ -118,9 +194,9 @@ class CropMotionTest {
             )
         val motion = CropMotion()
         motion.area = area
-        motion.follow(portrait, animate = true, view)
+        motion.follow(CropState(portrait), animate = true, view)
         val turned = portrait.turnedRight()
-        motion.follow(turned, animate = true, view)
+        motion.follow(CropState(turned), animate = true, view)
         val before = frameOnScreen(portrait)
         val after = frameOnScreen(turned)
         assertEquals(before, motion.frame(after))
@@ -137,8 +213,8 @@ class CropMotionTest {
     fun aFlipCrossesZeroWidthHalfway() {
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = true, view)
-        motion.follow(start.flippedHorizontally(), animate = true, view)
+        motion.follow(CropState(start), animate = true, view)
+        motion.follow(CropState(start.flippedHorizontally()), animate = true, view)
         runBlocking { motion.progress.snapTo(0.25f) }
         assertTrue(motion.current().scaleX < 0f)
         runBlocking { motion.progress.snapTo(0.75f) }
@@ -154,8 +230,8 @@ class CropMotionTest {
             val after = change(start)
             val motion = CropMotion()
             motion.area = area
-            motion.follow(start, animate = true, zoomed)
-            motion.follow(after, animate = true, zoomed)
+            motion.follow(CropState(start), animate = true, zoomed)
+            motion.follow(CropState(after), animate = true, zoomed)
             assertTrue(zoomed.isReset)
             samples.forEachIndexed { i, point -> assertNear(before[i], motion.current().apply(screen(after, point), area.center)) }
             assertEquals(frameBefore, motion.frame(frameOnScreen(after)))
@@ -169,10 +245,10 @@ class CropMotionTest {
         val zoomed = zoomedView()
         val motion = CropMotion()
         motion.area = area
-        motion.follow(start, animate = false, zoomed)
-        motion.follow(start.straightened(3f), animate = false, zoomed)
+        motion.follow(CropState(start), animate = false, zoomed)
+        motion.follow(CropState(start.straightened(3f)), animate = false, zoomed)
         assertEquals(3f, zoomed.zoom)
-        motion.follow(start.straightened(3f).turnedRight(), animate = false, zoomed)
+        motion.follow(CropState(start.straightened(3f).turnedRight()), animate = false, zoomed)
         assertTrue(zoomed.isReset)
     }
 }

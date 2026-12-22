@@ -129,6 +129,7 @@
     <string name="history_opacity">Прозрачность: %1$s</string>
     <string name="history_opacity_value">%1$d%% в редакторе</string>
     <string name="history_crop">Обрезка</string>
+    <string name="history_corners">углы</string>
     <string name="history_straightened">выровнено на %1$s°</string>
     <string name="history_turned">повёрнуто</string>
     <string name="history_flipped">отражено</string>
@@ -351,6 +352,9 @@
     <string name="crop_size_height">Высота</string>
     <string name="crop_size_range">от %1$d до %2$d</string>
     <string name="crop_size_keep_ratio">Сохранять пропорции</string>
+    <string name="crop_corners">Углы</string>
+    <string name="crop_corners_back">Вернуться к обрезке</string>
+    <string name="crop_corners_hint">Перетащите каждый угол на угол страницы</string>
     <string name="message_saved_to">Сохранено в %1$s</string>
     <string name="message_save_failed">Не удалось сохранить.</string>
     <string name="message_share_failed">Не удалось поделиться.</string>

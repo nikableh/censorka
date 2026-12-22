@@ -33,6 +33,8 @@ import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.polygonRegion
@@ -44,6 +46,7 @@ import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSampler
+import moe.nikableh.censorka.editor.CropSource
 import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EffectPatch
@@ -55,6 +58,7 @@ import moe.nikableh.censorka.editor.toLivePatch
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import moe.nikableh.censorka.render.LiveSource
+import moe.nikableh.censorka.render.flattened
 import moe.nikableh.censorka.render.renderPreview
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
@@ -73,6 +77,7 @@ import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -236,7 +241,11 @@ object EditorFixtures {
         }
     }
 
-    fun images(document: Document): EditorImages {
+    /** With [corners] crop also gets the flat page they mark, which crop shows once the Corners step is done. */
+    fun images(
+        document: Document,
+        corners: PageCorners? = null,
+    ): EditorImages {
         val preview = runBlocking { renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined) }
         val redacted = preview.redacted.asImageBitmap()
         // With no transform the preview is already in the source frame that crop draws
@@ -244,9 +253,25 @@ object EditorFixtures {
             preview.original.asImageBitmap(),
             redacted,
             document,
-            cropSource = redacted.takeIf { document.transform.isIdentity },
+            cropSource =
+                if (document.transform.isIdentity) {
+                    CropSource(
+                        redacted,
+                        corners?.let { flatPage(document, it) },
+                        corners,
+                    )
+                } else {
+                    null
+                },
         )
     }
+
+    private fun flatPage(
+        document: Document,
+        corners: PageCorners,
+    ) = runBlocking {
+        renderer.renderPreview(document.withCorners(corners), photo().flattened(imageSize, corners), sampler, Dispatchers.Unconfined)
+    }.redacted.asImageBitmap()
 
     fun thumbnail(document: Document) =
         runBlocking {
@@ -440,6 +465,23 @@ object EditorFixtures {
     val cropTurned: CropState by lazy {
         CropState(CropEdit(imageSize).withAspect(AspectPreset.FourThree))
     }
+
+    /** The receipt's own corners in the photo. */
+    val receipt: PageCorners by lazy {
+        val (a, b, c, d) =
+            listOf(0f to 0f, PAPER_WIDTH to 0f, PAPER_WIDTH to PAPER_HEIGHT, 0f to PAPER_HEIGHT).map { (x, y) ->
+                paper(x, y).let { Point(it.x.roundToInt().toFloat(), it.y.roundToInt().toFloat()) }
+            }
+        PageCorners(a, b, c, d)
+    }
+
+    /** Frame 12d before the drag: three corners on the receipt and the top left one still off it. */
+    val cropCorners: CropState by lazy {
+        CropState(CropEdit(imageSize), placing = receipt.dragged(PageGrab.TopLeft, Point(-40f, -60f), imageSize))
+    }
+
+    /** Frame 12e: the receipt alone, flat. */
+    val cropFlat: CropState by lazy { CropState(CropEdit(imageSize).withCorners(receipt)) }
 
     /** Frames 8 and 9: the receipt's four lines under 17 high lines. */
     val fourLines: History by lazy { lines(17f) }

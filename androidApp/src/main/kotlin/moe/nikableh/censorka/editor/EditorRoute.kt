@@ -3,7 +3,6 @@ package moe.nikableh.censorka.editor
 import android.graphics.Bitmap
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,17 +20,21 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.latestRenders
 import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.PreviewImages
+import moe.nikableh.censorka.render.PreviewPage
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
 import moe.nikableh.censorka.ui.WindowLayout
@@ -64,48 +67,37 @@ fun EditorRoute(
     val window = LocalWindowInfo.current.containerSize
     val maxSide = remember(window) { previewMaxSide(window.width, window.height) }
 
-    val base by produceState<Bitmap?>(null, ready?.sourcePath, maxSide) {
+    val photo by produceState<Bitmap?>(null, ready?.sourcePath, maxSide) {
         val path = ready?.sourcePath ?: return@produceState
         val decoded = previewRendering.decode(path, maxSide)
         if (decoded == null) viewModel.onImageUnreadable() else value = decoded
     }
-    val imageSize = ready?.document?.imageSize
-    // One sampler per image keeps smart fill medians across undo and redraws. It opens on first use, and a source that
-    // does not open then fails that render or read, which reports the image unreadable
-    val sourcePath = ready?.sourcePath
-    val sampler =
-        remember(sourcePath, imageSize) {
-            if (sourcePath == null || imageSize == null) null else previewRendering.sampler(sourcePath, imageSize)
-        }
-    DisposableEffect(sampler) { onDispose { sampler?.close() } }
+    // One page per image keeps smart fill medians across undo and redraws. A source that does not open at full resolution
+    // fails the first render or read that needs it, which reports the image unreadable
+    val photoPage = rememberPage(previewRendering, photo, ready, corners = null)
+    val corners = ready?.document?.corners
+    val flatPage = rememberPage(previewRendering, photo, ready.takeIf { corners != null }, corners)
+    val page = if (corners == null) photoPage else flatPage
     // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas. A slider
     // moving one layer, in the Change style sheet or on preview opacity, lets the running render land, so the canvas
     // follows it. Any other change cancels it, so a preview that an undo made out of date never lands
-    val preview by produceState<PreviewImages?>(null, base, sampler) {
-        val bitmap = base ?: return@produceState
-        val source = sampler ?: return@produceState
+    val preview by produceState<PreviewImages?>(null, page) {
+        val drawnOn = page ?: return@produceState
         var previous: Document? = null
         snapshotFlow {
             (state as? EditorUiState.Ready)?.let { it.document to it.slidingLayer }
         }.filterNotNull()
+            // The page for these corners comes in a moment and starts this over
+            .filter { drawnOn.holds(it.first) }
             .distinctUntilChangedBy { it.first }
             .latestRenders({ (document, restyled) ->
                 val restyle = restyled != null && previous?.without(restyled) == document.without(restyled)
                 previous = document
                 restyle
-            }) { previewRendering.render(it.first, bitmap, source) }
+            }) { previewRendering.render(it.first, drawnOn) }
             .collect { rendered -> if (rendered == null) viewModel.onImageUnreadable() else value = rendered }
     }
-    // Crop turns and flips the image as it is before any transform, so one render lasts the whole session
-    val cropping = ready?.crop != null
-    val cropSource by produceState<ImageBitmap?>(null, base, sampler, ready?.document, cropping) {
-        value = null
-        if (!cropping) return@produceState
-        val bitmap = base ?: return@produceState
-        val source = sampler ?: return@produceState
-        val document = ready?.document ?: return@produceState
-        value = previewRendering.render(document.copy(transform = ImageTransform()), bitmap, source)?.redacted?.asImageBitmap()
-    }
+    val cropSource = rememberCropSource(previewRendering, photo, photoPage, ready)
     val images =
         remember(preview, cropSource) {
             preview?.let {
@@ -123,8 +115,7 @@ fun EditorRoute(
     val toolState = remember { CanvasToolState() }
     val rulerState = remember { RulerViewState() }
     val currentDocument by rememberUpdatedState(ready?.document)
-    val currentSampler by rememberUpdatedState(sampler)
-    val currentBase by rememberUpdatedState(base)
+    val currentPage by rememberUpdatedState(page)
     val pixels =
         remember(previewRendering, viewModel) {
             object : EditorPixels {
@@ -136,8 +127,8 @@ fun EditorRoute(
                     var kept: RenderedArea? = null
                     return EyedropperReads { rect ->
                         val document = currentDocument ?: return@EyedropperReads null
-                        val source = currentSampler ?: return@EyedropperReads null
-                        val area = previewRendering.region(document, source, rect, kept)
+                        val drawnOn = currentPage?.takeIf { it.holds(document) } ?: return@EyedropperReads null
+                        val area = previewRendering.region(document, drawnOn.sampler, rect, kept)
                         if (area == null) {
                             viewModel.onImageUnreadable()
                             return@EyedropperReads null
@@ -165,9 +156,9 @@ fun EditorRoute(
                     visible: PixelRect,
                     screenScale: Float,
                 ): LivePatch? {
-                    val source = liveSource(to, screenScale) ?: return null
-                    val sampled = currentSampler ?: return null
-                    return previewRendering.change(from, to, source, visible, sampled)?.toLivePatch(to.imageSize)
+                    val drawnOn = currentPage?.takeIf { it.holds(to) } ?: return null
+                    val source = liveSource(drawnOn, to, screenScale)
+                    return previewRendering.change(from, to, source, visible, drawnOn.sampler)?.toLivePatch(to.imageSize)
                 }
 
                 override suspend fun heldLook(
@@ -178,18 +169,19 @@ fun EditorRoute(
                     screenScale: Float,
                     kept: HeldLook?,
                 ): HeldLook? {
-                    val source = liveSource(to, screenScale) ?: return null
-                    val sampled = currentSampler ?: return null
-                    return previewRendering.held(images.document, to, held, source, visible, sampled, kept?.render) {
+                    val drawnOn = currentPage?.takeIf { it.holds(to) } ?: return null
+                    val source = liveSource(drawnOn, to, screenScale)
+                    return previewRendering.held(images.document, to, held, source, visible, drawnOn.sampler, kept?.render) {
                         it.toHeldLook(images, to, held, kept)
                     }
                 }
 
                 private fun liveSource(
+                    page: PreviewPage,
                     document: Document,
                     screenScale: Float,
-                ): LiveSource? {
-                    val bitmap = currentBase ?: return null
+                ): LiveSource {
+                    val bitmap = page.bitmap
                     val scale = LiveSource.scaleFor(screenScale * document.imageSize.width / bitmap.width)
                     val source = liveSource?.takeIf { it.base === bitmap && it.scale == scale } ?: LiveSource(bitmap, scale)
                     liveSource = source
@@ -286,6 +278,52 @@ fun EditorRoute(
                 )
             },
     )
+}
+
+/** The page of [corners] in the decoded [photo] of [ready], closed when either changes. Null until it is made. */
+@Composable
+private fun rememberPage(
+    rendering: PreviewRendering,
+    photo: Bitmap?,
+    ready: EditorUiState.Ready?,
+    corners: PageCorners?,
+): PreviewPage? {
+    val path = ready?.sourcePath
+    val photoSize = ready?.document?.photoSize
+    val page by produceState<PreviewPage?>(null, photo, path, photoSize, corners) {
+        value = null
+        if (photo == null || path == null || photoSize == null) return@produceState
+        rendering.page(path, photo, photoSize, corners).use {
+            value = it
+            awaitCancellation()
+        }
+    }
+    return page
+}
+
+/** Crop's pictures for the open session. One render of the photo lasts all of it, and one of the page until its corners change. */
+@Composable
+private fun rememberCropSource(
+    rendering: PreviewRendering,
+    photo: Bitmap?,
+    photoPage: PreviewPage?,
+    ready: EditorUiState.Ready?,
+): CropSource? {
+    val document = ready?.document?.takeIf { ready.crop != null }
+    val corners = ready?.crop?.edit?.corners
+    val whole by produceState<ImageBitmap?>(null, photoPage, document) {
+        value = null
+        if (photoPage == null || document == null) return@produceState
+        value = rendering.render(document.withCorners(null).copy(transform = ImageTransform()), photoPage)?.redacted?.asImageBitmap()
+    }
+    val flat by produceState<Pair<PageCorners, ImageBitmap>?>(null, photo, document, corners) {
+        if (photo == null || document == null || corners == null) return@produceState
+        rendering.page(ready.sourcePath, photo, document.photoSize, corners).use { page ->
+            val rendered = rendering.render(document.withCorners(corners).copy(transform = ImageTransform()), page)
+            value = rendered?.let { corners to it.redacted.asImageBitmap() }
+        }
+    }
+    return remember(whole, flat) { whole?.let { CropSource(it, flat?.second, flat?.first) } }
 }
 
 /** Every editor callback bound to [viewModel]. The Compose tests drive the real ViewModel through it. */
@@ -398,6 +436,9 @@ internal fun editorActions(
                 onSizeClick = viewModel::onCropSizeClicked,
                 onSizeType = viewModel::onCropSizeTyped,
                 onKeepRatioChange = viewModel::onCropRatioKept,
+                onCornersClick = viewModel::onCropCornersClicked,
+                onCornersDrag = viewModel::onCropCornersDragged,
+                onCornersDoneClick = viewModel::onCropCornersDoneClicked,
                 onResetClick = viewModel::onCropResetClicked,
                 onApplyClick = viewModel::onCropApplyClicked,
                 onCancel = viewModel::onCropCancelled,

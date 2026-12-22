@@ -173,6 +173,10 @@ class WideScreenshotTest(
         )
 
     @Test
+    fun editorCropCorners() =
+        editor("editor_crop_corners", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropCorners))
+
+    @Test
     fun editorCrop() = editor("editor_crop", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop))
 
     @Test

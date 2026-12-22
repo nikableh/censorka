@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -25,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.ui.editor.CropState
@@ -58,7 +60,6 @@ class CropSizeTest {
             CensorkaTheme(darkTheme = false) {
                 CropContent(
                     crop = crop,
-                    imageSize = crop.edit.imageSize,
                     source = null,
                     hapticTick = false,
                     actions =
@@ -176,6 +177,14 @@ class CropSizeTest {
         compose.onNodeWithText(context.getString(R.string.action_set)).assertIsNotEnabled()
         field(R.string.crop_size_width).performImeAction()
         assertEquals(0, sets)
+    }
+
+    @Test
+    fun theSizeIsNoButtonInTheCornersStep() {
+        crop = crop.copy(placing = PageCorners.whole(crop.edit.photoSize))
+        show()
+        compose.onNodeWithText(context.getString(R.string.crop_size, 4032, 3024)).assertHasNoClickAction()
+        compose.onNodeWithText(context.getString(R.string.crop_corners)).assertHasNoClickAction()
     }
 
     @Test

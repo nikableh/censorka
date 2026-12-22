@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageChange
+import moe.nikableh.censorka.domain.geometry.PageCorners
 
 /**
  * One state of the open image. [layers] run bottom first, so the last one draws on top. The original image is not a
@@ -9,13 +11,32 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
  * The counters live in the document so undo puts them back with the layers.
  */
 data class Document(
-    val imageSize: ImageSize,
+    /** The size of the opened photo. */
+    val photoSize: ImageSize,
     val transform: ImageTransform = ImageTransform(),
     val layers: List<Layer> = emptyList(),
     val nextLayerId: Long = 1,
     val nextStrokeNumber: Int = 1,
     val nextRegionNumber: Int = 1,
+    /** The page the photo is flattened to. Null keeps the photo as it is. */
+    val corners: PageCorners? = null,
 ) {
+    /**
+     * The size of the image that the layers and the transform are in: the flat page, or the photo without [corners]. The
+     * rest of the app calls its pixels the source, since only opening a page of the photo tells the two apart.
+     */
+    val imageSize: ImageSize = corners?.flatSize(photoSize) ?: photoSize
+
+    /** This document on another page of its photo, with its layers over the same places. */
+    fun withCorners(corners: PageCorners?): Document {
+        if (corners == this.corners) return this
+        val change = PageChange.between(photoSize, this.corners, corners)
+        return copy(corners = corners, layers = layers.mapNotNull { layer -> change.apply(layer.shape)?.let { layer.copy(shape = it) } })
+    }
+
+    /** Whether a picture of this one and a picture of [other] show the photo in the same place. */
+    fun framedAs(other: Document): Boolean = corners == other.corners && transform == other.transform
+
     fun layer(id: LayerId): Layer? = layers.firstOrNull { it.id == id }
 
     /**

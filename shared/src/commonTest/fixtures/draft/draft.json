@@ -1,6 +1,6 @@
 {
-  "formatVersion": 22,
-  "imageSize": { "width": 1200, "height": 900 },
+  "formatVersion": 24,
+  "photoSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg" },
   "hasUnexportedChanges": true,
   "export": { "format": "webp", "quality": 75 },
@@ -448,6 +448,22 @@
         "straightenDegrees": 2.5,
         "crop": { "left": 50, "top": 40, "right": 850, "bottom": 640 },
         "aspect": "fourThree"
+      },
+      "nextLayerId": 8,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "layers": ["4:1", "2:3", "3:2", "5:2", "7:3"]
+    },
+    {
+      "label": { "type": "crop" },
+      "corners": [[100, 80], [1100, 40], [1150, 860], [60, 800]],
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 0,
+        "crop": null,
+        "aspect": "free"
       },
       "nextLayerId": 8,
       "nextStrokeNumber": 4,

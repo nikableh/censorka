@@ -22,6 +22,7 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.strokeOf
@@ -169,9 +170,10 @@ object DraftFixtures {
         layers: List<Layer>,
         counters: Triple<Long, Int, Int>,
         transform: ImageTransform = ImageTransform(),
+        corners: PageCorners? = null,
     ) = HistoryStep(
         label,
-        Document(size, transform, layers, counters.first, counters.second, counters.third),
+        Document(size, transform, layers, counters.first, counters.second, counters.third, corners),
     )
 
     val draft: Draft =
@@ -274,6 +276,13 @@ object DraftFixtures {
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased),
                                 Triple(8, 4, 5),
                                 cropped,
+                            ),
+                            step(
+                                HistoryLabel.Crop,
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased),
+                                Triple(8, 4, 5),
+                                ImageTransform(quarterTurns = 1, flipHorizontal = true),
+                                PageCorners(Point(100f, 80f), Point(1100f, 40f), Point(1150f, 860f), Point(60f, 800f)),
                             ),
                         ),
                     current = 14,

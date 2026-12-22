@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_CATCH_DEGREES
 import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_RELEASE_DEGREES
+import moe.nikableh.censorka.editor.CORNERS_MILLIS
 import moe.nikableh.censorka.editor.FORM_SLIDE_MILLIS
 import moe.nikableh.censorka.editor.FlipEasing
 import moe.nikableh.censorka.editor.StandardEasing
@@ -189,6 +190,7 @@ class ThemeTokensTest {
         assertCurve("splashReveal", SplashMotion.reveal)
 
         assertEquals(leaf("motion.cropTurn.millis"), TURN_MILLIS.toDouble(), 0.0)
+        assertEquals(leaf("motion.cropCorners.millis"), CORNERS_MILLIS.toDouble(), 0.0)
         assertCurve("standard", StandardEasing)
         assertCurve("flip", FlipEasing)
         assertEquals(leaf("motion.formSlide.millis"), FORM_SLIDE_MILLIS.toDouble(), 0.0)

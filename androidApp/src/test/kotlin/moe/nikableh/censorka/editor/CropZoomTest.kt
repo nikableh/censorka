@@ -61,7 +61,6 @@ class CropZoomTest {
             CensorkaTheme(darkTheme = false) {
                 CropContent(
                     crop = crop,
-                    imageSize = size,
                     source = null,
                     hapticTick = true,
                     view = view,

@@ -127,6 +127,7 @@
     <string name="history_opacity">Providnost: %1$s</string>
     <string name="history_opacity_value">%1$d%% u uređivaču</string>
     <string name="history_crop">Opsecanje</string>
+    <string name="history_corners">uglovi</string>
     <string name="history_straightened">ispravljeno za %1$s°</string>
     <string name="history_turned">okrenuto</string>
     <string name="history_flipped">preslikano</string>
@@ -337,6 +338,9 @@
     <string name="crop_size_height">Visina</string>
     <string name="crop_size_range">od %1$d do %2$d</string>
     <string name="crop_size_keep_ratio">Zadrži odnos strana</string>
+    <string name="crop_corners">Uglovi</string>
+    <string name="crop_corners_back">Nazad na opsecanje</string>
+    <string name="crop_corners_hint">Prevucite svaki ugao na ugao stranice</string>
     <string name="message_saved_to">Sačuvano u %1$s</string>
     <string name="message_save_failed">Čuvanje nije uspelo.</string>
     <string name="message_share_failed">Deljenje nije uspelo.</string>

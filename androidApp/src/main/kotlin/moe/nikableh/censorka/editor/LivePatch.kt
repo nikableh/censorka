@@ -86,7 +86,7 @@ internal fun rememberLivePatch(
     pixels: EditorPixels,
 ): LivePatch? {
     val ask =
-        if (images == null || target == null || target.transform != images.document.transform || target == images.document) {
+        if (images == null || target == null || !target.framedAs(images.document) || target == images.document) {
             null
         } else {
             LiveAsk(images.document, target, visible, screenScale)

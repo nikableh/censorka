@@ -65,23 +65,6 @@ internal fun dragCrop(
     }
 }
 
-/** The points with [nx] * x + [ny] * y at most [limit]. */
-internal class Edge(
-    val nx: Double,
-    val ny: Double,
-    val limit: Double,
-) {
-    fun room(
-        x: Double,
-        y: Double,
-    ): Double = limit - nx * x - ny * y
-}
-
-private class Spot(
-    val x: Double,
-    val y: Double,
-)
-
 private class Frame(
     val left: Double,
     val top: Double,
@@ -117,7 +100,7 @@ private fun moved(
 ): Rect? {
     val limits = stepLimits(start, edges)
     val wanted = Spot(delta.x.toDouble(), delta.y.toDouble())
-    val spot = nearest(wanted, limits) ?: return null
+    val spot = nearestInside(wanted, limits) ?: return null
     return wholeNear(spot.x)
         .flatMap { x -> wholeNear(spot.y).map { y -> Spot(x, y) } }
         .filter { step -> limits.all { it.room(step.x, step.y) >= -EDGE_SLACK } }
@@ -146,7 +129,7 @@ internal fun movedInside(
     degrees: Float,
 ): Rect? {
     val edges = imageEdges(size, degrees)
-    val spot = nearest(Spot(0.0, 0.0), stepLimits(frame, edges)) ?: return null
+    val spot = nearestInside(Spot(0.0, 0.0), stepLimits(frame, edges)) ?: return null
     val wayX = size.width / 2.0 - frame.center.x - spot.x
     val wayY = size.height / 2.0 - frame.center.y - spot.y
     val steps = max(1, ceil(max(abs(wayX), abs(wayY))).toInt())
@@ -160,9 +143,6 @@ internal fun movedInside(
             .firstOrNull(edges::hold)
     }
 }
-
-/** The whole numbers round [value], two each way, since a slanted edge can cut off the nearest. */
-private fun wholeNear(value: Double): List<Double> = floor(value).let { (-1..2).map { step -> it + step } }
 
 private fun sideDragged(
     start: Rect,
@@ -237,7 +217,7 @@ private fun cornerDragged(
     return ways
         .mapNotNull { (x, y) ->
             val beyondAnchor = listOf(Edge(-x, 0.0, -x * anchor.x - MIN_CROP_SIZE), Edge(0.0, -y, -y * anchor.y - MIN_CROP_SIZE))
-            nearest(finger, limits + beyondAnchor)
+            nearestInside(finger, limits + beyondAnchor)
         }.minByOrNull { square(it.x - finger.x) + square(it.y - finger.y) }
         ?.let { spot ->
             wholeSides(spot.x, anchor.x)
@@ -333,32 +313,6 @@ private fun grown(
     )
 }
 
-/**
- * The point nearest to [target] inside every one of [limits], or null when they leave none. They bound a convex area, so
- * it is the target, its foot on one edge or a point where two edges meet.
- */
-private fun nearest(
-    target: Spot,
-    limits: List<Edge>,
-): Spot? {
-    fun Spot.fits() = limits.all { it.room(x, y) >= -EDGE_SLACK }
-    if (target.fits()) return target
-    val lines = limits.filter { abs(it.nx) > EPSILON || abs(it.ny) > EPSILON }
-    val candidates = mutableListOf<Spot>()
-    lines.forEachIndexed { i, a ->
-        val step = a.room(target.x, target.y) / (square(a.nx) + square(a.ny))
-        candidates += Spot(target.x + a.nx * step, target.y + a.ny * step)
-        for (j in i + 1 until lines.size) {
-            val b = lines[j]
-            val cross = a.nx * b.ny - a.ny * b.nx
-            if (abs(cross) > EPSILON) {
-                candidates += Spot((a.limit * b.ny - b.limit * a.ny) / cross, (a.nx * b.limit - b.nx * a.limit) / cross)
-            }
-        }
-    }
-    return candidates.filter { it.fits() }.minByOrNull { square(it.x - target.x) + square(it.y - target.y) }
-}
-
 /** Where the held corner of [start] is after [delta]. A side that is not held counts as the right or bottom one. */
 private fun finger(
     start: Rect,
@@ -391,7 +345,5 @@ private fun frameBetween(
 private fun Frame.toRect() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
 private fun Rect.toFrame() = Frame(left.toDouble(), top.toDouble(), right.toDouble(), bottom.toDouble())
-
-private fun square(value: Double): Double = value * value
 
 private const val EPSILON = 1e-9

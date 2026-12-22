@@ -74,7 +74,7 @@ internal fun segmentCorners(
     return listOf(a + side, b + side, b - side, a - side)
 }
 
-private fun RegionPrimitive.Rectangle.corners(): List<Point> =
+internal fun RegionPrimitive.Rectangle.corners(): List<Point> =
     Rect(center.x - width / 2f, center.y - height / 2f, center.x + width / 2f, center.y + height / 2f)
         .corners()
         .map { it.turnedAbout(center, rotationDegrees) }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.TouchInjectionScope
@@ -44,8 +45,10 @@ import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
+import moe.nikableh.censorka.editor.CanvasFit
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
+import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EditorScreen
 import moe.nikableh.censorka.editor.RulerViewState
@@ -721,6 +724,38 @@ class ScreenshotTest(
     fun editorCropTurned() =
         shoot("editor_crop_turned", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropTurned)) })
 
+    /** Frame 12d: the loupe over the top left corner while a finger brings it onto the receipt. */
+    @Test
+    fun editorCropCorners() =
+        shoot(
+            "editor_crop_corners",
+            { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropCorners)) },
+        ) {
+            val from =
+                EditorFixtures.cropCorners.placing!!
+                    .topLeft
+            val to = EditorFixtures.receipt.topLeft
+            val shown = cropCanvasPhoto()
+            compose.onRoot().performTouchInput {
+                down(0, shown(from))
+                repeat(10) { moveTo(0, shown(from + (to - from).let { step -> Point(step.x * (it + 1) / 10, step.y * (it + 1) / 10) })) }
+            }
+        }
+
+    /** The step before a finger is down, with all four knobs. */
+    @Test
+    fun editorCropCornersIdle() =
+        shoot("editor_crop_corners_idle", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropCorners))
+        })
+
+    @Test
+    fun editorCropFlat() =
+        shoot("editor_crop_flat", {
+            val images = remember { EditorFixtures.images(EditorFixtures.fourLayers.document, EditorFixtures.receipt) }
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropFlat), images = images)
+        })
+
     /** Zoomed onto the frame's bottom right corner, so the handles of its two sides leave their middles. */
     @Test
     fun editorCropZoomed() =
@@ -885,10 +920,11 @@ class ScreenshotTest(
         comparing: Boolean = false,
         pixels: EditorPixels = remember { EditorFixtures.pixels(state.document) },
         ruler: RulerViewState? = null,
+        images: EditorImages = remember(state.document) { EditorFixtures.images(state.document) },
         view: CanvasViewState.() -> Unit = {},
     ) = EditorScreen(
         state = state,
-        images = remember(state.document) { EditorFixtures.images(state.document) },
+        images = images,
         comparing = comparing,
         viewState = remember { CanvasViewState().apply(view) },
         actions = EditorActions(),
@@ -921,6 +957,16 @@ class ScreenshotTest(
             down(0, dp(points.first()))
             points.drop(1).forEach { moveTo(0, dp(it)) }
         }
+    }
+
+    /** Where the Corners step shows a photo pixel, between the bar's Close and the zoom chip of the panel. */
+    private fun cropCanvasPhoto(): (Point) -> Offset {
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithContentDescription(string(R.string.crop_corners_back)).fetchSemanticsNode().boundsInRoot
+        val hint = compose.onNodeWithText(string(R.string.crop_corners_hint)).fetchSemanticsNode().boundsInRoot
+        val canvas = Rect(0f, bar.bottom + 8 * DENSITY, root.width, hint.center.y - 28 * DENSITY).deflate(16 * DENSITY)
+        val fit = CanvasFit.of(canvas, EditorFixtures.imageSize)
+        return { CanvasViewState().outputToScreen(Offset(it.x, it.y), fit) }
     }
 
     /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 197). */

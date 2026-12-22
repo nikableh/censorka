@@ -145,8 +145,9 @@ fun Layer.styleDetail(): String =
     }.joinToString(", ").capitalized()
 
 @Composable
-private fun ImageTransform.detail(): String {
+private fun ImageTransform.detail(flattened: Boolean): String {
     val parts = mutableListOf<String>()
+    if (flattened) parts += stringResource(R.string.history_corners)
     if (crop != null) parts += aspect.label(crop).text()
     if (quarterTurns.mod(4) != 0) parts += stringResource(R.string.history_turned)
     if (flipHorizontal || flipVertical) parts += stringResource(R.string.history_flipped)
@@ -294,7 +295,7 @@ fun HistoryRow.text(): HistoryRowText {
         }
 
         HistoryLabel.Crop -> {
-            HistoryRowText(stringResource(R.string.history_crop), transform.detail())
+            HistoryRowText(stringResource(R.string.history_crop), transform.detail(flattened))
         }
 
         is HistoryLabel.ShowHiddenLayers -> {

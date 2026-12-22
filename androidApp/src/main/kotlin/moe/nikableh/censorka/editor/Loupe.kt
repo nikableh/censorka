@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -129,16 +130,49 @@ fun BrushLoupe(
         val radius = ComponentSizes.loupeDiameter.toPx() / 2
         val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
         val zoom = brushLoupeZoom(brushScreenWidth, radius, brushLoupeInset.toPx())
-        drawLoupeFrame(centre, radius, background) {
-            withTransform({
-                translate(centre.x, centre.y)
-                scale(zoom, zoom, pivot = Offset.Zero)
-                translate(-focus.x, -focus.y)
-            }) { drawScene() }
-        }
+        drawLoupeFrame(centre, radius, background) { magnified(focus, centre, zoom, drawScene) }
         drawBrushOutline(centre, brushScreenWidth * zoom / 2, squareDegrees)
     }
 }
+
+/**
+ * Frame 12d. The view round the held corner of the page's [outline] at 2.5 times, with the outline over it, so the corner
+ * shows clear of the finger. [outline] is on screen and [corner] its place in there.
+ */
+@Composable
+internal fun CornerLoupe(
+    outline: () -> List<Offset>,
+    corner: Int,
+    top: Float,
+    drawScene: DrawScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val background = CensorkaTheme.colors.canvas
+    Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
+        val points = outline()
+        val focus = points[corner]
+        val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
+        drawLoupeFrame(centre, ComponentSizes.loupeDiameter.toPx() / 2, background) {
+            magnified(focus, centre, ComponentSizes.LOUPE_ZOOM, drawScene)
+            val path = outlinePath(points.map { centre + (it - focus) * ComponentSizes.LOUPE_ZOOM })
+            val line = Strokes.regular.toPx()
+            drawPath(path, OverlayPalette.ink, style = Stroke(line + 2 * Strokes.hairline.toPx(), join = StrokeJoin.Round))
+            drawPath(path, OverlayPalette.paper, style = Stroke(line, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** [drawScene] at [zoom] times its size, with what is at [focus] moved to [centre]. */
+private fun DrawScope.magnified(
+    focus: Offset,
+    centre: Offset,
+    zoom: Float,
+    drawScene: DrawScope.() -> Unit,
+) = withTransform({
+    translate(centre.x, centre.y)
+    scale(zoom, zoom, pivot = Offset.Zero)
+    translate(-focus.x, -focus.y)
+}) { drawScene() }
 
 /**
  * The brush's outline at its size on screen, round [focus], which is the same point [BrushLoupe] shows. It is a circle,
