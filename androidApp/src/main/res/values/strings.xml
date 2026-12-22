@@ -166,7 +166,7 @@
     <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
     <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
-    <string name="reason_brush_size_invalid">Type a whole number in this range</string>
+    <string name="reason_pixels_out_of_range">Type a whole number in this range</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
@@ -339,6 +339,12 @@
     <string name="crop_turn_right">Turn right 90 degrees</string>
     <string name="crop_flip_horizontal">Flip horizontally</string>
     <string name="crop_flip_vertical">Flip vertically</string>
+    <string name="crop_size_title">Crop size</string>
+    <string name="crop_size_width">Width</string>
+    <string name="crop_size_height">Height</string>
+    <string name="crop_size_range">%1$d to %2$d</string>
+    <string name="crop_size_keep_ratio">Keep ratio</string>
+    <string name="crop_size_times" translatable="false">×</string>
     <string name="aspect_one_one" translatable="false">1:1</string>
     <string name="crop_size" translatable="false">%1$d × %2$d px</string>
     <string name="crop_angle" translatable="false">%1$s°</string>

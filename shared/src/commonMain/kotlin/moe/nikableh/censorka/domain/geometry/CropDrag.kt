@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.AspectPreset
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
@@ -114,8 +115,7 @@ private fun moved(
     delta: Point,
     edges: List<Edge>,
 ): Rect? {
-    val corners = start.toFrame().corners
-    val limits = edges.map { edge -> Edge(edge.nx, edge.ny, corners.minOf { edge.room(it.x, it.y) }) }
+    val limits = stepLimits(start, edges)
     val wanted = Spot(delta.x.toDouble(), delta.y.toDouble())
     val spot = nearest(wanted, limits) ?: return null
     return wholeNear(spot.x)
@@ -124,6 +124,41 @@ private fun moved(
         .minByOrNull { square(it.x - wanted.x) + square(it.y - wanted.y) }
         ?.let { start.translate(Point(it.x.toFloat(), it.y.toFloat())) }
         ?: start
+}
+
+/** How far [frame] may move before a corner leaves [edges]. */
+private fun stepLimits(
+    frame: Rect,
+    edges: List<Edge>,
+): List<Edge> {
+    val corners = frame.toFrame().corners
+    return edges.map { edge -> Edge(edge.nx, edge.ny, corners.minOf { edge.room(it.x, it.y) }) }
+}
+
+/**
+ * [frame], which may cross the edges of the image of [size] turned by [degrees], moved to the nearest place inside it. A
+ * turned image can leave a large frame a strip to move in too narrow for whole pixels, and then the frame goes along it
+ * towards the middle until it finds one. Null when it finds none.
+ */
+internal fun movedInside(
+    frame: Rect,
+    size: ImageSize,
+    degrees: Float,
+): Rect? {
+    val edges = imageEdges(size, degrees)
+    val spot = nearest(Spot(0.0, 0.0), stepLimits(frame, edges)) ?: return null
+    val wayX = size.width / 2.0 - frame.center.x - spot.x
+    val wayY = size.height / 2.0 - frame.center.y - spot.y
+    val steps = max(1, ceil(max(abs(wayX), abs(wayY))).toInt())
+    return (0..steps).firstNotNullOfOrNull { step ->
+        val x = spot.x + wayX * step / steps
+        val y = spot.y + wayY * step / steps
+        wholeNear(x)
+            .flatMap { atX -> wholeNear(y).map { atY -> Spot(atX, atY) } }
+            .sortedBy { square(it.x - x) + square(it.y - y) }
+            .map { frame.translate(Point(it.x.toFloat(), it.y.toFloat())) }
+            .firstOrNull(edges::hold)
+    }
 }
 
 /** The whole numbers round [value], two each way, since a slanted edge can cut off the nearest. */

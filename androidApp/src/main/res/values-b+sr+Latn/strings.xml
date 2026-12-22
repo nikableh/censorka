@@ -152,7 +152,7 @@
     <string name="reason_layer_hidden">Sloj je sakriven</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
     <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
-    <string name="reason_brush_size_invalid">Unesite ceo broj iz ovog opsega</string>
+    <string name="reason_pixels_out_of_range">Unesite ceo broj iz ovog opsega</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
@@ -331,6 +331,11 @@
     <string name="crop_turn_right">Okreni udesno za 90 stepeni</string>
     <string name="crop_flip_horizontal">Prevrni horizontalno</string>
     <string name="crop_flip_vertical">Prevrni vertikalno</string>
+    <string name="crop_size_title">Veličina opsecanja</string>
+    <string name="crop_size_width">Širina</string>
+    <string name="crop_size_height">Visina</string>
+    <string name="crop_size_range">od %1$d do %2$d</string>
+    <string name="crop_size_keep_ratio">Zadrži odnos strana</string>
     <string name="message_saved_to">Sačuvano u %1$s</string>
     <string name="message_save_failed">Čuvanje nije uspelo.</string>
     <string name="message_share_failed">Deljenje nije uspelo.</string>

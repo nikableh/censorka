@@ -154,7 +154,7 @@
     <string name="reason_layer_hidden">Шар сховано</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
     <string name="reason_grow_step_invalid">Введіть ціле число від 1 до 999</string>
-    <string name="reason_brush_size_invalid">Введіть ціле число з цього діапазону</string>
+    <string name="reason_pixels_out_of_range">Введіть ціле число з цього діапазону</string>
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
@@ -345,6 +345,11 @@
     <string name="crop_turn_right">Повернути праворуч на 90 градусів</string>
     <string name="crop_flip_horizontal">Віддзеркалити по горизонталі</string>
     <string name="crop_flip_vertical">Віддзеркалити по вертикалі</string>
+    <string name="crop_size_title">Розмір обрізання</string>
+    <string name="crop_size_width">Ширина</string>
+    <string name="crop_size_height">Висота</string>
+    <string name="crop_size_range">від %1$d до %2$d</string>
+    <string name="crop_size_keep_ratio">Зберігати пропорції</string>
     <string name="message_saved_to">Збережено в %1$s</string>
     <string name="message_save_failed">Не вдалося зберегти.</string>
     <string name="message_share_failed">Не вдалося поділитися.</string>

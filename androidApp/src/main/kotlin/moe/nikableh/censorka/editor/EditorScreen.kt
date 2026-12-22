@@ -387,6 +387,7 @@ fun EditorScreen(
             }
 
             is EditorUiState.Ready if state.crop != null -> {
+                val cropView = remember { CanvasViewState(minZoom = 1f) }
                 state.crop?.let { crop ->
                     CropContent(
                         crop = crop,
@@ -395,9 +396,20 @@ fun EditorScreen(
                         actions = actions.crop,
                         hapticTick = state.hapticTickOnSnap,
                         wide = wide,
+                        view = cropView,
                     )
                 }
-                ReadyDialogs(state, actions)
+                val dialogActions =
+                    remember(actions, cropView) {
+                        actions.copy(
+                            onDialogConfirm = {
+                                // A typed size makes a new frame, which a zoomed view could leave out of sight
+                                cropView.reset()
+                                actions.onDialogConfirm()
+                            },
+                        )
+                    }
+                ReadyDialogs(state, dialogActions)
             }
 
             is EditorUiState.Ready -> {
@@ -1014,6 +1026,16 @@ private fun ReadyDialogs(
 
         is EditorDialog.BrushSize -> {
             BrushSizeDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        is EditorDialog.CropSize -> {
+            CropSizeDialog(
+                dialog = dialog,
+                onType = actions.crop.onSizeType,
+                onKeepRatioChange = actions.crop.onKeepRatioChange,
+                onConfirm = actions.onDialogConfirm,
+                onDismiss = actions.onDialogDismiss,
+            )
         }
 
         is EditorDialog.RenameLayer -> {
