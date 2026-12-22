@@ -2,7 +2,6 @@ package moe.nikableh.censorka.start
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpSize
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -42,6 +39,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.start.DraftCard
 
 private val OutlinedPadding = PaddingValues(horizontal = Spacing.s20)
@@ -60,7 +58,7 @@ fun DraftCardView(
     when (card) {
         is DraftCard.Restore -> {
             StartCard(
-                lead = { ImageThumbnail(thumbnail) },
+                lead = { ImageThumbnail(thumbnail, size = ComponentSizes.imageThumbnailInStartCard) },
                 title = stringResource(R.string.start_restore_title),
                 body = pluralStringResource(R.plurals.start_restore_layers, card.layerCount, card.layerCount),
                 meta = stringResource(if (card.takenHere) R.string.start_restore_meta_photo else R.string.start_restore_meta),
@@ -199,36 +197,6 @@ private fun LeadTile(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(IconSizes.large))
-        }
-    }
-}
-
-/**
- * An image in a slot of [size], frame 15's 52 by 70 dp in the restore card. Until the image has been decoded, or when
- * it does not decode, the slot keeps its size with an icon.
- */
-@Composable
-internal fun ImageThumbnail(
-    thumbnail: ImageBitmap?,
-    modifier: Modifier = Modifier,
-    size: DpSize = DpSize(ComponentSizes.startCardLead, ComponentSizes.startCardThumbnailHeight),
-) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.size(size),
-    ) {
-        if (thumbnail != null) {
-            Image(bitmap = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopStart)
-            return@Surface
-        }
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(R.drawable.ic_image),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSizes.large),
-            )
         }
     }
 }
