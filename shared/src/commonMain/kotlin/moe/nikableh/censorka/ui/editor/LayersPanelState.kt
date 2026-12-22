@@ -7,8 +7,8 @@ import moe.nikableh.censorka.domain.document.LayerRef
 
 /**
  * The layers panel, frames 11 and 20. Filled whenever the editor is ready, because wide layouts keep the panel
- * open. The checked rows are the layers Pointer selected together on the image, and the same set the other way round, see
- * [SelectionState.group]. Delete takes them, and the current layer without any.
+ * open. The checked rows are also the layers Pointer edits together on the image, see [SelectionState.group]. Delete
+ * takes them, and the current layer without any.
  */
 data class LayersPanelState(
     /** Top layer first. The original image row is drawn by the app and is not in this list. */

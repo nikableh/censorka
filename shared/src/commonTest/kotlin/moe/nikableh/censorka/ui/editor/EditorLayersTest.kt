@@ -1141,80 +1141,12 @@ class EditorLayersTest {
             assertEquals(EditorSheet.Layers, editor.ready().sheet)
         }
 
-    private fun frame(
-        left: Float,
-        top: Float,
-        right: Float,
-        bottom: Float,
-    ) = listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom))
-
-    /** Layers 2 and 3 as a group, through their checked rows, which are the same set a rectangle makes. */
+    /** Layers 2 and 3 as a group, through their checked rows. */
     private suspend fun TestScope.groupTwo(editor: Editor) {
         for (id in listOf(two, three)) editor.viewModel.onLayerChecked(id)
         advanceUntilIdle()
         assertEquals(listOf(two, three), editor.ready().selection.group)
     }
-
-    @Test
-    fun aFrameTouchingSeveralLayersSelectsThemTogether() =
-        runTest(dispatcher) {
-            val editor = editor()
-            select(editor, three)
-            // It touches the middle of the bar and lies inside the large rectangle, which both count
-            editor.viewModel.onLayersFramed(frame(240f, 240f, 260f, 260f))
-            advanceUntilIdle()
-            assertEquals(listOf(one, two), editor.ready().selection.group)
-            assertNull(editor.selected())
-            assertEquals(CurrentLayer.Existing(three), editor.ready().current)
-            assertEquals(setOf(one, two), editor.ready().layersPanel.checked)
-            assertEquals(emptyList(), editor.ready().history.rows)
-
-            // Other tools have no group, and Pointer has it again
-            editor.viewModel.onToolSelected(EditorTool.Brush)
-            advanceUntilIdle()
-            assertEquals(emptyList(), editor.ready().selection.group)
-            editor.viewModel.onToolSelected(EditorTool.Pointer)
-            advanceUntilIdle()
-            assertEquals(listOf(one, two), editor.ready().selection.group)
-        }
-
-    @Test
-    fun aFrameTouchingOneLayerSelectsItAndAnEmptyOneDeselects() =
-        runTest(dispatcher) {
-            val editor = editor()
-            groupTwo(editor)
-            editor.viewModel.onLayersFramed(frame(400f, 300f, 450f, 350f))
-            advanceUntilIdle()
-            assertEquals(one, editor.selected()?.id)
-            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
-            assertEquals(emptySet(), editor.ready().layersPanel.checked)
-
-            editor.viewModel.onLayersFramed(frame(700f, 500f, 800f, 600f))
-            advanceUntilIdle()
-            assertNull(editor.selected())
-            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
-        }
-
-    /** The rectangle starts in the margin round the image, past its left and top edges and past the crop. */
-    @Test
-    fun aFrameMayStartOffTheImage() =
-        runTest(dispatcher) {
-            val editor = editor(ImageTransform(crop = Rect(80f, 80f, 600f, 500f)))
-            editor.viewModel.onLayersFramed(frame(-300f, -200f, 520f, 420f))
-            advanceUntilIdle()
-            assertEquals(listOf(one, two, three), editor.ready().selection.group)
-        }
-
-    @Test
-    fun onlyThePointerFramesLayers() =
-        runTest(dispatcher) {
-            val editor = editor()
-            editor.viewModel.onToolSelected(EditorTool.Brush)
-            editor.viewModel.onLayersFramed(frame(0f, 0f, 1000f, 800f))
-            editor.viewModel.onToolSelected(EditorTool.Pointer)
-            advanceUntilIdle()
-            assertEquals(emptySet(), editor.ready().layersPanel.checked)
-        }
 
     @Test
     fun aTapEndsTheGroup() =
@@ -1318,7 +1250,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aHiddenGroupMovesAndDeletesButAFrameLeavesHiddenLayersOut() =
+    fun aHiddenGroupMovesAndDeletes() =
         runTest(dispatcher) {
             val editor = editor()
             groupTwo(editor)
@@ -1330,15 +1262,6 @@ class EditorLayersTest {
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
 
-            miss(editor)
-            // Of the three it touches, only the large rectangle shows
-            editor.viewModel.onLayersFramed(frame(130f, 110f, 470f, 270f))
-            advanceUntilIdle()
-            assertEquals(emptyList(), editor.ready().selection.group)
-            assertEquals(one, editor.selected()?.id)
-
-            for (id in listOf(two, three)) editor.viewModel.onLayerChecked(id)
-            advanceUntilIdle()
             assertTrue(editor.ready().selection.groupHidden)
             editor.viewModel.onGroupDeleteClicked()
             advanceUntilIdle()
@@ -1405,7 +1328,7 @@ class EditorLayersTest {
             assertEquals(listOf(two, three), editor.ready().selection.group)
         }
 
-    /** The rows checked in the panel are the group, so TalkBack reaches it without the rectangle. */
+    /** The rows checked in the panel are the group. */
     @Test
     fun checkedRowsAreAGroupFromTwoOn() =
         runTest(dispatcher) {
@@ -1419,6 +1342,17 @@ class EditorLayersTest {
             advanceUntilIdle()
             assertEquals(listOf(two, three), editor.ready().selection.group)
             assertNull(editor.selected())
+            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
+            assertEquals(emptyList(), editor.ready().history.rows)
+
+            // Other tools have no group, and Pointer has it again
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+
             // As for a single layer, a tap on nothing lets go of everything
             miss(editor)
             assertNull(editor.selected())

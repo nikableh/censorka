@@ -1140,7 +1140,7 @@
       "gap": 5,
       "layerGap": 3,
       "pending": "{spacing.2} dash with the same gap",
-      "use": "Dashes on an area being drawn, the rectangle a held finger draws round layers, and the match angle line. layerGap is how far a selected layer's outline sits outside it"
+      "use": "Dashes on an area being drawn and the match angle line. layerGap is how far a selected layer's outline sits outside it"
     },
     "imageThumbnail": {
       "use": "the draft card, the waiting image sheet and Export's file card",

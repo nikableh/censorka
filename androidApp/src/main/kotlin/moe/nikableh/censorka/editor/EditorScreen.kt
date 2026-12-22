@@ -179,8 +179,6 @@ data class SelectionActions(
     val onLayerRotate: (LayerId, Float) -> Unit = { _, _ -> },
     /** A tap on a polygon's corner, which marks it for Remove corner. */
     val onCornerMark: (Int) -> Unit = {},
-    /** A held finger drew a rectangle with these corners in source pixels, which selects the layers inside. */
-    val onLayersFrame: (List<Point>) -> Unit = {},
     /** A drag of the group ended this far from where it began, in source pixels. */
     val onGroupMove: (Point) -> Unit = {},
 )

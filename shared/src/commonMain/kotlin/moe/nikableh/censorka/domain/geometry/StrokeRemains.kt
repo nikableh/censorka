@@ -36,16 +36,6 @@ internal fun LayerShape.isLeftInside(shown: List<Point>): Boolean {
     return sections.any { it.remains.isAnyIn(Rect.of(shown), within) }
 }
 
-/** True when something of the shape is left inside both the closed outline [shown] and the closed outline [frame]. */
-internal fun LayerShape.isLeftWithin(
-    frame: List<Point>,
-    shown: List<Point>,
-): Boolean {
-    val area = Rect.of(frame).common(Rect.of(shown)) ?: return false
-    val within = listOf(listOf(Outline(shown)), listOf(Outline(frame)))
-    return sections.any { it.remains.isAnyIn(area, within) }
-}
-
 internal sealed interface Extent {
     /** How far inside [point] lies, or outside when negative. Never more than the distance to the edge. */
     fun depth(point: Point): Double

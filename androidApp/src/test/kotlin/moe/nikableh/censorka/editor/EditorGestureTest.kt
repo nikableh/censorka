@@ -196,7 +196,7 @@ class EditorGestureTest {
     }
 
     @Test
-    fun withThePointerAHeldFingerComparesNothingAndDrawsInPlaceOfPanning() {
+    fun withThePointerAHeldFingerComparesNothingAndADragPans() {
         show(EditorTool.Pointer)
         compose.onRoot().performTouchInput { down(0, center) }
         compose.mainClock.advanceTimeBy(HOLD_MILLIS)
@@ -206,7 +206,7 @@ class EditorGestureTest {
         }
         compose.waitForIdle()
         assertEquals(emptyList<Boolean>(), holds)
-        assertEquals(0f, viewState.pan.y)
+        assertEquals(200f, viewState.pan.y, touchSlop + 1f)
     }
 
     @Test

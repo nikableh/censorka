@@ -391,7 +391,6 @@ internal fun editorActions(
                 onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
-                onLayersFrame = viewModel::onLayersFramed,
                 onGroupMove = viewModel::onGroupMoved,
                 onLayerReshape = viewModel::onLayerReshaped,
                 onLayerRotate = viewModel::onLayerRotated,
