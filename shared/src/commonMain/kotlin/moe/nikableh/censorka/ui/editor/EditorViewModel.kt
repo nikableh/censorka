@@ -1397,8 +1397,6 @@ private fun unavailable(reason: UnavailableReason): Availability = Availability.
 
 private fun RulerState.leavingMatch(): RulerState = copy(matchingAngle = false, matchAngleLift = Availability.Available)
 
-/** The snap distance in image pixels at [viewScale] dp per image pixel. */
-
 private const val RGB = 0xFFFFFF
 
 /** A shape a layer can keep: paths of finite points each at least 1 pixel wide, or a valid region. */
