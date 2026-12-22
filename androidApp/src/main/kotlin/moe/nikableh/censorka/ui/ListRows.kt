@@ -188,14 +188,12 @@ fun TrailingIcon(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    size: Dp = IconSizes.small,
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Icon(
         painter = painterResource(icon),
         contentDescription = contentDescription,
-        tint = tint,
-        modifier = modifier.size(size),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.size(IconSizes.small),
     )
 }
 

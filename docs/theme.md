@@ -167,7 +167,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | controlLarge | 48 | Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet |
 | row | 56 | One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows |
 | bar | 64 | A wide window's toolbar and strips, start screen header |
-| rowTwoLine | 72 | Two line settings and About rows, ruler band |
+| rowTwoLine | 72 | Two line About rows, ruler band |
 | touchTarget | 48 | Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area |
 
 | Icon token | dp | Use |

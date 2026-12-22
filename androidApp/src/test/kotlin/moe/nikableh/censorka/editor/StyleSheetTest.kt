@@ -51,31 +51,15 @@ class StyleSheetTest {
     fun stylesStayInPlaceInAShortWindow() = assertStylesStay(newLayers)
 
     @Test
-    fun theBrushSizeIsInTheSheetOfSettingsAlone() {
-        var onSizeChange by mutableStateOf<((Float) -> Unit)?>(null)
+    fun aTapPicksTheEndCaps() {
         val caps = mutableListOf<EndCaps>()
-        compose.setContent {
-            CensorkaTheme(darkTheme = false) {
-                StyleSheet(
-                    state = newLayers,
-                    recentColours = emptyList(),
-                    showHint = false,
-                    actions = StyleSheetActions(onBrushSizeChange = onSizeChange, onBrushCapsSelect = { caps += it }),
-                )
-            }
-        }
-        compose.onNodeWithText(string(R.string.brush_size)).assertDoesNotExist()
+        show(StyleTarget.Brush, StyleSheetActions(onBrushCapsSelect = { caps += it }))
         compose.onNodeWithText(string(R.string.brush_caps_flat)).performClick()
         assertEquals(listOf(EndCaps.Flat), caps)
-
-        onSizeChange = {}
-        compose.onNodeWithText(string(R.string.brush_size)).assertExists()
-        compose.onNodeWithText(string(R.string.brush_size_of_image, 5)).assertExists()
     }
 
     @Test
-    fun theStrengthPickerIsLeftOutOfSettingsAndSaysWhyItIsUnavailable() {
-        var actions by mutableStateOf(StyleSheetActions(onStrengthPickClick = null))
+    fun theStrengthPickerSaysWhyItIsUnavailable() {
         var clicks = 0
         var pick by mutableStateOf<Availability>(Availability.Unavailable(UnavailableReason.NoStrengthOnImage))
         compose.setContent {
@@ -84,14 +68,11 @@ class StyleSheetTest {
                     state = StyleSheetState(RedactionStyle.Blur(), Brush(), StyleTarget.Brush, pick),
                     recentColours = emptyList(),
                     showHint = false,
-                    actions = actions,
+                    actions = StyleSheetActions(onStrengthPickClick = { clicks++ }),
                 )
             }
         }
         val button = compose.onNodeWithContentDescription(string(R.string.strength_pick))
-        button.assertDoesNotExist()
-
-        actions = StyleSheetActions(onStrengthPickClick = { clicks++ })
         button.performClick()
         compose.onNodeWithText(string(R.string.reason_no_strength_on_image)).assertExists()
         assertEquals(0, clicks)
@@ -119,14 +100,17 @@ class StyleSheetTest {
         assertSheet(R.string.style_title, style = true, brush = false)
     }
 
-    private fun show(target: StyleTarget) {
+    private fun show(
+        target: StyleTarget,
+        actions: StyleSheetActions = StyleSheetActions(),
+    ) {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 StyleSheet(
                     state = newLayers.copy(target = target),
                     recentColours = emptyList(),
                     showHint = true,
-                    actions = StyleSheetActions(),
+                    actions = actions,
                 )
             }
         }

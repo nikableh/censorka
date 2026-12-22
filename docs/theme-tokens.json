@@ -582,7 +582,7 @@
       "controlLarge": "Round editor buttons, top bar, toolbar items, segmented groups, menu items, colour swatches, footer buttons in the layers sheet",
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
       "bar": "A wide window's toolbar and strips, start screen header",
-      "rowTwoLine": "Two line settings and About rows, ruler band",
+      "rowTwoLine": "Two line About rows, ruler band",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
     },
     "statusBarInset": 44,
