@@ -13,7 +13,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -305,17 +304,17 @@ fun DrawScope.drawScene(
     liveLook: LiveLook?,
 ) {
     if (image == null) return
-    val scale = viewState.screenScale(fit)
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     // A held look was made over one preview, and a newer one may have landed since
     val shown = if (liveLook is HeldFrame) liveLook.look.images.redacted else image
-    drawOutputImage(shown, outputSize, outputToScreen, if (scale < 1f) FilterQuality.Medium else FilterQuality.Low)
+    drawOutputImage(shown, outputSize, outputToScreen)
     if (liveLook == null) return
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, imageSize, transform)
+    val previewPixel = outputSize.width / shown.width.toFloat()
     clipToImage(outputSize, outputToScreen) {
         when (liveLook) {
-            is LivePatch -> drawLivePatch(liveLook, sourceToScreen)
-            is HeldFrame -> drawHeldFrame(liveLook, sourceToScreen, outputSize, outputToScreen)
+            is LivePatch -> drawLivePatch(liveLook, sourceToScreen, previewPixel)
+            is HeldFrame -> drawHeldFrame(liveLook, sourceToScreen, outputSize, outputToScreen, previewPixel)
         }
     }
 }

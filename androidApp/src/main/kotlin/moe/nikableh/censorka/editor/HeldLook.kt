@@ -231,25 +231,26 @@ internal fun DrawScope.drawHeldFrame(
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
+    previewPixel: Float,
 ) {
     val look = frame.look
-    look.under?.let { drawLivePatch(it, sourceToScreen) }
-    look.near?.let { drawLivePatch(it, sourceToScreen) }
-    drawHeldLayer(frame, sourceToScreen, outputSize, outputToScreen)
+    look.under?.let { drawLivePatch(it, sourceToScreen, previewPixel) }
+    look.near?.let { drawLivePatch(it, sourceToScreen, previewPixel) }
+    drawHeldLayer(frame, sourceToScreen, outputSize, outputToScreen, previewPixel)
     val over = look.over ?: return
     val here = look.overHere
     if (here == null) {
-        drawLivePatch(over, sourceToScreen)
+        drawLivePatch(over, sourceToScreen, previewPixel)
         return
     }
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.inLayer(RectF(0f, 0f, size.width, size.height), Paint()) {
-            drawLivePatch(over, sourceToScreen)
+            drawLivePatch(over, sourceToScreen, previewPixel)
             native.withMatrix(sourceToScreen.toAndroid()) {
                 drawRect(here.area.left, here.area.top, here.area.right, here.area.bottom, clear)
             }
-            drawLivePatch(here, sourceToScreen)
+            drawLivePatch(here, sourceToScreen, previewPixel)
         }
     }
 }
@@ -260,6 +261,7 @@ private fun DrawScope.drawHeldLayer(
     sourceToScreen: Matrix,
     outputSize: ImageSize,
     outputToScreen: Matrix,
+    previewPixel: Float,
 ) {
     val shape = frame.layer.shape
     val bounds = shape.bounds() ?: return
@@ -279,7 +281,8 @@ private fun DrawScope.drawHeldLayer(
     } else {
         colours.shader = frame.look.shader(shape, sourceToScreen, outputSize, outputToScreen)
     }
-    colours.isFilterBitmap = true
+    // The stand-in is a few dozen pixels wide, so it is always smooth
+    colours.isFilterBitmap = frame.look.fill?.filter(sourceToScreen, previewPixel) != FilterQuality.None
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.inLayer(box, opacity) {

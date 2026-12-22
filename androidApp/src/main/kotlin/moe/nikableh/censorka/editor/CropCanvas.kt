@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -180,7 +179,7 @@ internal fun CropCanvas(
         if (motion.moving) clipRect(frame.left, frame.top, frame.right, frame.bottom) { drawRect(OverlayColors.mask) }
         if (source != null) {
             val matrix = sourceToCropScreen(imageSize, crop, view, fit, motion.current())
-            drawOutputImage(source, imageSize, matrix, FilterQuality.Medium)
+            drawOutputImage(source, imageSize, matrix)
         }
         drawCropFrame(frame, reach)
     }

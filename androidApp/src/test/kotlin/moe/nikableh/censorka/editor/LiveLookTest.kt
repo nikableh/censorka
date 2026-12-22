@@ -3,6 +3,7 @@ package moe.nikableh.censorka.editor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -51,6 +52,7 @@ class LiveLookTest {
 
     private val toolState = CanvasToolState()
     private val editState = CanvasEditState()
+    private val viewState = CanvasViewState()
     private val livePixels = EditorFixtures.pixels(Document(EditorFixtures.imageSize))
     private val empty = Document(EditorFixtures.imageSize)
     private var state by mutableStateOf<EditorUiState.Ready?>(null)
@@ -167,6 +169,21 @@ class LiveLookTest {
         }
     }
 
+    @Test
+    fun aStrokeZoomedInLooksAsItWillOnLift() {
+        zoomIn()
+        for (style in listOf(blur, pixelate)) strokeKeepsItsLook(empty, style)
+    }
+
+    @Test
+    fun aLayerDraggedZoomedInLooksAsItWillOnLift() {
+        zoomIn()
+        aDraggedLayerLooksAsItWillOnLift()
+    }
+
+    // At 5 times an edge between two pixels falls on the middle of a screen pixel, which may then go either way
+    private fun zoomIn() = viewState.transformBy(Offset.Zero, Offset.Zero, zoomChange = 4.7f, rotationChange = 0f)
+
     /** Draws the same stroke, or erase for a null [style], into [document] with the finger down and as the recorded document, and compares the two. */
     private fun strokeKeepsItsLook(
         document: Document,
@@ -202,7 +219,7 @@ class LiveLookTest {
                         state = state!!,
                         images = images,
                         comparing = false,
-                        viewState = CanvasViewState(),
+                        viewState = viewState,
                         actions = EditorActions(),
                         toolState = toolState,
                         editState = editState,
