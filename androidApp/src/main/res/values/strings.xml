@@ -118,6 +118,7 @@
     <string name="shape_lasso">lasso</string>
     <string name="shape_polygon">polygon</string>
     <string name="layer_stroke">Stroke %1$d</string>
+    <string name="layer_bar">Bar %1$d</string>
     <string name="layer_region">Region %1$d</string>
     <string name="history_title">History</string>
     <string name="history_subtitle">Tap a step to go back to it</string>
@@ -178,6 +179,18 @@
         <item quantity="one">Delete %d layer</item>
         <item quantity="other">Delete %d layers</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Hide %d layer</item>
+        <item quantity="other">Hide %d layers</item>
+    </plurals>
+    <plurals name="history_show_many">
+        <item quantity="one">Show %d layer</item>
+        <item quantity="other">Show %d layers</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Move %d layer</item>
+        <item quantity="other">Move %d layers</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d layer removed</item>
         <item quantity="other">%d layers removed</item>
@@ -193,6 +206,7 @@
     <string name="style_name_pixelate">Pixelate</string>
     <string name="style_name_smart_fill">Smart fill</string>
     <string name="style_strength">Strength</string>
+    <string name="strength_pick">Pick a strength from the image</string>
     <string name="style_hint">Blur and pixelate over text can sometimes be reversed. Use solid or smart fill for text.</string>
     <string name="style_hint_dismiss">Got it</string>
     <string name="style_colour">Colour</string>
@@ -208,7 +222,7 @@
     <string name="brush_size_field">Size, %1$d to %2$d</string>
     <string name="brush_size_supporting">Pixels in the image</string>
     <string name="brush_size_of_image">%1$d%% of the image</string>
-    <string name="brush_caps">End caps</string>
+    <string name="brush_caps">Brush end caps</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>
     <string name="custom_colour_title">Custom colour</string>
@@ -218,6 +232,8 @@
     <string name="action_done">Done</string>
     <string name="eyedropper_title">Pick a colour</string>
     <string name="eyedropper_hint">Drag to aim, lift to pick</string>
+    <string name="strength_pick_title">Pick a strength</string>
+    <string name="strength_pick_hint">Tap a blur or pixelate</string>
     <string name="editor_angle" translatable="false">%1$d°</string>
     <string name="ruler_angle_suffix" translatable="false">°</string>
     <plurals name="editor_angle_description">
@@ -239,7 +255,9 @@
     <string name="action_set">Set</string>
     <string name="layer_adjust">Adjust position, size and preview opacity</string>
     <string name="layer_duplicate">Duplicate</string>
-    <string name="layer_duplicate_layer">Duplicate layer</string>
+    <string name="group_hide">Hide layers</string>
+    <string name="group_show">Show layers</string>
+    <string name="group_delete">Delete layers</string>
     <string name="layer_hide">Hide layer</string>
     <string name="layer_show">Show layer</string>
     <string name="layer_delete">Delete layer</string>
@@ -267,6 +285,8 @@
     <string name="reason_no_layer_below">There is no layer below</string>
     <string name="reason_layer_below_hidden">The layer below is hidden</string>
     <string name="reason_layer_below_locked">The layer below is locked</string>
+    <string name="reason_no_strength_there">No blur or pixelate there</string>
+    <string name="reason_no_strength_on_image">No blur or pixelate on the image</string>
     <string name="layer_empty">Empty</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d stroke</item>

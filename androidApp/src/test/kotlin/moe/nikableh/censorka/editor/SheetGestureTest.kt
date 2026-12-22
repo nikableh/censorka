@@ -223,11 +223,11 @@ class SheetGestureTest {
     @Test
     fun aTapOnASliderMovesItThere() {
         showStyleSheet()
-        // The track is 350 dp less half the 4 dp handle at each end. Material reports wider bounds for the slider
-        slider.performTouchInput { click(center + Offset(1038 * 0.25f, 0f)) }
+        // The track is 294 dp beside the pick button, less half the 4 dp handle at each end. Material reports wider bounds for the slider
+        slider.performTouchInput { click(center + Offset(870 * 0.25f, 0f)) }
         compose.waitForIdle()
         assertEquals(0.75f, strength, 0.002f)
-        slider.performTouchInput { click(center - Offset(1038 * 0.5f, 0f)) }
+        slider.performTouchInput { click(center - Offset(870 * 0.5f, 0f)) }
         compose.waitForIdle()
         assertEquals(0f, strength, 0.002f)
     }

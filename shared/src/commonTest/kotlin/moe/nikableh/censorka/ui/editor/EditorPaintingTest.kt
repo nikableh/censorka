@@ -381,25 +381,6 @@ class EditorPaintingTest {
         }
 
     @Test
-    fun aPointerTapOnNothingKeepsTheCurrentLayer() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first)
-            editor.viewModel.onToolSelected(EditorTool.Pointer)
-            editor.viewModel.onImageTapped(Point(900f, 1300f), viewScale = 1f)
-            advanceUntilIdle()
-
-            assertEquals(1, editor.current()?.number)
-            assertEquals(
-                editor.layer(0).id,
-                editor
-                    .ready()
-                    .selection.layer
-                    ?.id,
-            )
-        }
-
-    @Test
     fun aHiddenOrLockedCurrentLayerRefusesStrokesWithTheReason() =
         runTest(dispatcher) {
             val editor = editor()

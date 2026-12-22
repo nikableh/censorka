@@ -115,7 +115,7 @@ class EditorLayersCropTest {
         show(EditorFixtures.fourLayers)
         viewModel.onLayersClicked()
         compose.waitForIdle()
-        val name = context.getString(R.string.layer_stroke, 1)
+        val name = context.getString(R.string.layer_bar, 1)
         compose.onNodeWithContentDescription(context.getString(R.string.layers_row_more, name)).performClick()
         compose.onNodeWithText(string(R.string.layer_locate)).performClick()
         compose.waitForIdle()
@@ -133,7 +133,7 @@ class EditorLayersCropTest {
         show(EditorFixtures.fourLayers)
         viewModel.onLayersClicked()
         compose.waitForIdle()
-        val rows = (1..3).map { compose.onNodeWithText(context.getString(R.string.layer_stroke, it)) }
+        val rows = (1..3).map { compose.onNodeWithText(context.getString(R.string.layer_bar, it)) }
         val before = rows.map { it.getBoundsInRoot() }
         // The middle of a row is its Hide button
         rows.last().performTouchInput { longClick(percentOffset(0.1f, 0.5f)) }
@@ -221,7 +221,7 @@ class EditorLayersCropTest {
         show(EditorFixtures.fourLayers)
         viewModel.onLayersClicked()
         compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+        compose.onNodeWithText(context.getString(R.string.layer_bar, 1)).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
         compose.waitForIdle()
         assertEquals(EditorTool.Brush, ready.tool)
         assertEquals(

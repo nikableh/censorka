@@ -68,6 +68,17 @@ class MergeDownTest {
     }
 
     @Test
+    fun aBarBelowTurnsIntoAStrokeLayerWithANumberOfItsOwn() {
+        val document = document(flatBar, line)
+        val (merged, layer) = assertNotNull(document.mergeDown(LayerId(2)))
+
+        assertEquals(LayerRef(LayerKind.Bar, 1, null), document.layers.first().ref)
+        assertEquals(LayerRef(LayerKind.Stroke, 2, null), layer.ref)
+        assertEquals(3, merged.nextStrokeNumber)
+        assertEquals(document.nextBarNumber, merged.nextBarNumber)
+    }
+
+    @Test
     fun anAreaBelowTurnsIntoAStrokeLayerWithANumberOfItsOwn() {
         val document = document(holed, line)
         val (merged, layer) = assertNotNull(document.mergeDown(LayerId(2)))

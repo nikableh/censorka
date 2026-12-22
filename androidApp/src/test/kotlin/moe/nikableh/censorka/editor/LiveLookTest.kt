@@ -139,9 +139,9 @@ class LiveLookTest {
             val document = one.addLayer(box(420f, 520f, 120f, 420f, RedactionStyle.Solid(0x205080))).first
             val moved = layer.shape.translated(Point(70f, 60f))
             start(document, style, EditorTool.Pointer, CurrentLayer.Existing(layer.id), layer.id)
-            editState.layer = LiveLayer(layer.id, moved)
+            editState.layers = listOf(LiveLayer(layer.id, moved))
             val live = capture()
-            editState.layer = null
+            editState.layers = emptyList()
             finish(document.updateLayer(layer.id) { it.copy(shape = moved) }, EditorTool.Pointer, layer.id)
             assertAlike(live, capture())
         }
@@ -159,9 +159,9 @@ class LiveLookTest {
 
             val moved = layer.shape.translated(Point(40f, 60f))
             start(document, style, EditorTool.Pointer, CurrentLayer.Existing(layer.id), layer.id)
-            editState.layer = LiveLayer(layer.id, moved)
+            editState.layers = listOf(LiveLayer(layer.id, moved))
             val live = capture()
-            editState.layer = null
+            editState.layers = emptyList()
             finish(document.updateLayer(layer.id) { it.copy(shape = moved) }, EditorTool.Pointer, layer.id)
             assertAlike(live, capture())
         }

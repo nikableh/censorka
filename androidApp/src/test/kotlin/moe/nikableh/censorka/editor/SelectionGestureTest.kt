@@ -4,11 +4,15 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -22,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -30,8 +35,11 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.hitTest
+import moe.nikableh.censorka.domain.geometry.layersTouching
 import moe.nikableh.censorka.domain.geometry.polygonRegion
+import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.screens.EditorFixtures
@@ -71,6 +79,7 @@ class SelectionGestureTest {
     private fun show(
         initial: EditorUiState.Ready,
         viewState: CanvasViewState = CanvasViewState(),
+        editState: CanvasEditState = CanvasEditState(),
         actions: (get: () -> EditorUiState.Ready, set: (EditorUiState.Ready) -> Unit) -> EditorActions,
     ) {
         var state by mutableStateOf(initial)
@@ -80,7 +89,14 @@ class SelectionGestureTest {
                 // The frames' status bar, so the image sits where the screenshot tests and frames put it
                 Column {
                     Spacer(Modifier.height(Sizes.statusBarInset))
-                    EditorScreen(state = state, images = null, comparing = false, viewState = viewState, actions = editorActions)
+                    EditorScreen(
+                        state = state,
+                        images = null,
+                        comparing = false,
+                        viewState = viewState,
+                        editState = editState,
+                        actions = editorActions,
+                    )
                 }
             }
         }
@@ -404,17 +420,281 @@ class SelectionGestureTest {
         assertTrue(edits.isEmpty())
     }
 
-    @Test
-    fun holdingBeforeDraggingTheSelectedLayerStillMovesIt() {
-        val history = EditorFixtures.fiveLayers
-        val document = history.document
-        val id = document.layers[2].id
-        val changes = mutableListOf<LayerId>()
-        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = EditorFixtures.layerSelection(document, id))) { _, _ ->
-            EditorActions(selection = SelectionActions(onLayerChange = { layer, _ -> changes += layer }))
+    /** What the pointer reported, in the order it did. */
+    private class PointerEdits {
+        val frames = mutableListOf<List<Point>>()
+        val moves = mutableListOf<Point>()
+        val taps = mutableListOf<Point>()
+        val others = mutableListOf<String>()
+
+        val actions =
+            EditorActions(
+                selection =
+                    SelectionActions(
+                        onLayersFrame = { frames += it },
+                        onGroupMove = { moves += it },
+                        onImageTap = { point, _ -> taps += point },
+                        onLayerChange = { _, _ -> others += "layer" },
+                        onLayerRotate = { _, _ -> others += "turn" },
+                    ),
+            )
+
+        fun assertNothing() {
+            assertTrue(frames.isEmpty() && moves.isEmpty() && taps.isEmpty() && others.isEmpty())
         }
+    }
+
+    private fun showPointer(
+        selection: SelectionState = SelectionState(),
+        viewState: CanvasViewState = CanvasViewState(),
+        history: History = EditorFixtures.fiveLayers,
+        editState: CanvasEditState = CanvasEditState(),
+    ): PointerEdits {
+        val edits = PointerEdits()
+        val state = EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)
+        show(state, viewState, editState) { _, _ -> edits.actions }
+        return edits
+    }
+
+    /** The bars 3 and 4 of [EditorFixtures.fiveLayers], the last two that are neither hidden nor locked before the region. */
+    private val group =
+        EditorFixtures.fiveLayers.document.layers
+            .subList(2, 4)
+            .map { it.id }
+
+    @Test
+    fun holdingAndDraggingFramesLayers() {
+        val editState = CanvasEditState()
+        val edits = showPointer(editState = editState)
+        val document = EditorFixtures.fiveLayers.document
+        compose.onRoot().performTouchInput { down(0, dp(image(4f to 4f))) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput { repeat(10) { moveBy(0, Offset(105f, 141f)) } }
+        compose.waitForIdle()
+        // Bar 1 is locked and Bar 2 hidden
+        val open = document.layers.drop(2).map { it.id }
+        assertEquals(open, editState.frame!!.touched)
+        assertTrue(edits.frames.isEmpty())
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        assertEquals(open, document.layersTouching(edits.frames.single()))
+        assertEquals(null, editState.frame)
+        assertTrue(edits.taps.isEmpty() && edits.others.isEmpty())
+    }
+
+    @Test
+    fun aHoldNeedsNoMoveToStart() {
+        val haptics = mutableListOf<HapticFeedbackType>()
+        val edits = PointerEdits()
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalHapticFeedback provides
+                    object : HapticFeedback {
+                        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                            haptics += hapticFeedbackType
+                        }
+                    },
+            ) {
+                CensorkaTheme(darkTheme = false) {
+                    EditorScreen(
+                        state = EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer),
+                        images = null,
+                        comparing = false,
+                        viewState = CanvasViewState(),
+                        actions = edits.actions,
+                    )
+                }
+            }
+        }
+        compose.onRoot().performTouchInput { down(0, dp(image(150f to 200f))) }
+        assertTrue(haptics.isEmpty())
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        assertEquals(listOf(HapticFeedbackType.LongPress), haptics)
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        // Nothing was framed, and it was no tap either
+        edits.assertNothing()
+    }
+
+    @Test
+    fun holdingOnTheSelectedLayerFramesInPlaceOfMovingIt() {
+        val document = EditorFixtures.fiveLayers.document
+        val edits = showPointer(EditorFixtures.layerSelection(document, document.layers[2].id))
         holdThenDrag(onBar(STROKE_3))
-        assertEquals(listOf(id), changes)
+        assertEquals(1, edits.frames.size)
+        assertTrue(edits.others.isEmpty())
+    }
+
+    @Test
+    fun holdingOnALockedLayerFramesToo() {
+        val document = EditorFixtures.fiveLayers.document
+        val edits = showPointer(EditorFixtures.layerSelection(document, document.layers[0].id))
+        holdThenDrag(onBar(72f to 88.5f))
+        assertEquals(1, edits.frames.size)
+    }
+
+    @Test
+    fun holdingOnAHandleStaysWithTheHandle() {
+        val rectangle = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(300f, 400f), 200f, 100f))))
+        val start = EditorFixtures.empty
+        val (document, layer) = start.document.addLayer(rectangle)
+        val history = start.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle), document)
+        val edits = showPointer(EditorFixtures.layerSelection(document, layer.id), history = history)
+        // The bottom right corner, then the rotate knob
+        holdThenDrag(source(Point(400f, 450f)))
+        assertEquals(listOf("layer"), edits.others)
+        holdThenDrag(source(Point(300f, 248f)), Offset(15f, 0f))
+        assertEquals(listOf("layer", "turn"), edits.others)
+        assertTrue(edits.frames.isEmpty())
+    }
+
+    @Test
+    fun holdingOnAPolygonCornerOrMiddleStaysWithIt() {
+        val edits = showCorners(square)
+        holdThenDrag(source(square[0]), Offset(15f, 0f))
+        holdThenDrag(source(Point(350f, 300f)), Offset(0f, -15f))
+        assertEquals(listOf(0, 1), edits.reshapes.map { it.second })
+        assertTrue(edits.others.isEmpty())
+    }
+
+    @Test
+    fun aDragBeforeTheHoldPansAndNeverFrames() {
+        val viewState = CanvasViewState()
+        val edits = showPointer(viewState = viewState)
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(60f to 400f)))
+            repeat(5) { moveBy(0, Offset(20f, 0f)) }
+        }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput {
+            repeat(5) { moveBy(0, Offset(20f, 0f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertTrue(viewState.pan.x > 0f)
+        edits.assertNothing()
+    }
+
+    @Test
+    fun aSecondFingerDropsTheFrame() {
+        val editState = CanvasEditState()
+        val edits = showPointer(editState = editState)
+        compose.onRoot().performTouchInput { down(0, dp(image(4f to 4f))) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput { repeat(10) { moveBy(0, Offset(60f, 60f)) } }
+        compose.waitForIdle()
+        assertTrue(editState.frame != null)
+        compose.onRoot().performTouchInput {
+            down(1, dp(image(300f to 100f)))
+            moveBy(1, Offset(10f, 0f))
+        }
+        compose.waitForIdle()
+        assertEquals(null, editState.frame)
+        compose.onRoot().performTouchInput {
+            up(1)
+            moveBy(0, Offset(60f, 60f))
+            up(0)
+        }
+        compose.waitForIdle()
+        edits.assertNothing()
+    }
+
+    @Test
+    fun aCancelledHoldChangesNothing() {
+        val editState = CanvasEditState()
+        val edits = showPointer(editState = editState)
+        compose.onRoot().performTouchInput { down(0, dp(image(4f to 4f))) }
+        compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+        compose.onRoot().performTouchInput {
+            repeat(10) { moveBy(0, Offset(60f, 60f)) }
+            cancel()
+        }
+        compose.waitForIdle()
+        assertEquals(null, editState.frame)
+        edits.assertNothing()
+    }
+
+    /** The corners are the finger's screen corners, which taps there report too, whatever the view and the image do. */
+    @Test
+    fun theFrameIsUprightOnTheScreenInATurnedView() {
+        val transform = ImageTransform(quarterTurns = 1, flipHorizontal = true, straightenDegrees = 7f, crop = Rect(80f, 60f, 780f, 560f))
+        val viewState = CanvasViewState()
+        viewState.transformBy(Offset(40f, 30f), Offset(10f, 20f), 1.7f, 25f)
+        val document = EditorFixtures.fiveLayers.document.copy(transform = transform)
+        val edits = showPointer(viewState = viewState, history = History.start(document))
+        val from = image(120f to 180f)
+        val to = from.first + 100f to from.second + 120f
+        holdThenDrag(from, Offset(30f, 36f))
+        tapAt(listOf(from, to.first to from.second, to, from.first to to.second))
+        val corners = edits.frames.single()
+        assertEquals(4, edits.taps.size)
+        corners.zip(edits.taps).forEach { (corner, tapped) -> assertEquals(0f, corner.distanceTo(tapped), 0.5f) }
+    }
+
+    @Test
+    fun aDragOnOneLayerOfAGroupMovesTheGroupOnce() {
+        val editState = CanvasEditState()
+        val edits = showPointer(SelectionState(group = group), editState = editState)
+        val document = EditorFixtures.fiveLayers.document
+        compose.onRoot().performTouchInput {
+            down(0, dp(onBar(STROKE_3)))
+            repeat(10) { moveBy(0, Offset(0f, 15f)) }
+        }
+        compose.waitForIdle()
+        assertEquals(group, editState.layers.map { it.id })
+        val live = editState.layers
+        compose.onRoot().performTouchInput { up(0) }
+        compose.waitForIdle()
+        val move = edits.moves.single()
+        assertEquals(100f, move.distanceTo(Point.Zero), SNAP_REACH)
+        assertEquals(live.map { it.shape }, group.map { document.layer(it)!!.shape.translated(move) })
+        assertTrue(edits.taps.isEmpty() && edits.others.isEmpty())
+    }
+
+    @Test
+    fun aDragBesideTheGroupPansAndATapReachesTheImage() {
+        val viewState = CanvasViewState()
+        val edits = showPointer(SelectionState(group = group), viewState)
+        tapAt(listOf(onBar(STROKE_3)))
+        assertEquals(1, edits.taps.size)
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(300f to 440f)))
+            repeat(10) { moveBy(0, Offset(-15f, 0f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertTrue(viewState.pan.x < 0f)
+        assertTrue(edits.moves.isEmpty())
+    }
+
+    @Test
+    fun theGroupsRowCountsHidesAndDeletes() {
+        val clicks = mutableListOf<String>()
+        val ready = EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer, selection = SelectionState(group = group))
+        show(ready) { _, _ ->
+            EditorActions(layers = LayerActions(onGroupHiddenToggle = { clicks += "eye" }, onGroupDeleteClick = { clicks += "delete" }))
+        }
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.layers_selected, 2, 2)).assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.group_show)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.group_hide)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.group_delete)).performClick()
+        assertEquals(listOf("eye", "delete"), clicks)
+        compose.onNodeWithContentDescription(context.getString(R.string.layer_adjust)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aHiddenGroupsEyeIsClosedAndShowsIt() {
+        val clicks = mutableListOf<String>()
+        val ready =
+            EditorFixtures.ready(
+                EditorFixtures.fiveLayers,
+                tool = EditorTool.Pointer,
+                selection = SelectionState(group = group, groupHidden = true),
+            )
+        show(ready) { _, _ -> EditorActions(layers = LayerActions(onGroupHiddenToggle = { clicks += "eye" })) }
+        compose.onNodeWithContentDescription(context.getString(R.string.group_hide)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.group_show)).performClick()
+        assertEquals(listOf("eye"), clicks)
     }
 
     /** A finger held still past the long press timeout on [at], then moved ten [step]s, 50 dp down by default, and lifted. */
@@ -601,7 +881,7 @@ class SelectionGestureTest {
         /** 8 dp of snap at the fit's half dp per source pixel. */
         const val SNAP_REACH = 16f
 
-        /** Stroke 3, the bar from x 16 to 128 at y 124 to 136 on the receipt. */
+        /** Bar 3 from x 16 to 128 at y 124 to 136 on the receipt. */
         val STROKE_3 = 72f to 132.5f
 
         /** The middle of the smart fill region of [EditorFixtures.fourLayers]. */

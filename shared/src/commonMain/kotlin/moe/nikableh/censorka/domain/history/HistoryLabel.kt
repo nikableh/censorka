@@ -54,7 +54,7 @@ sealed interface HistoryLabel {
     ) : HistoryLabel
 
     data class SetHidden(
-        val layer: LayerRef,
+        val layers: List<LayerRef>,
         val hidden: Boolean,
     ) : HistoryLabel
 
@@ -69,7 +69,7 @@ sealed interface HistoryLabel {
 
     /** A drag or a nudge. */
     data class Move(
-        val layer: LayerRef,
+        val layers: List<LayerRef>,
     ) : HistoryLabel
 
     /** A handle drag, a width change or grow and shrink. */

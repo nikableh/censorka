@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.get
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.OverlayColors
@@ -25,6 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The brush's outline under a finger that draws. The image is 358 dp wide on screen, so a brush of n percent is n times
@@ -82,6 +85,47 @@ class BrushOutlineTest {
     }
 
     @Test
+    fun flatCapsShowTheSquareOfTheMark() {
+        show(EditorFixtures.ready(EditorFixtures.empty, brush = Flat))
+        touch { down(0, at(Start)) }
+        assertTrue(outlineAt(Start, Flat.sizePercent))
+        assertTrue(cornersAt(Start))
+    }
+
+    @Test
+    fun theFlatEraserHasASquareToo() {
+        show(EditorFixtures.ready(EditorFixtures.empty, brush = Flat, erasing = true))
+        touch { down(0, at(Start)) }
+        assertTrue(cornersAt(Start))
+    }
+
+    @Test
+    fun roundCapsKeepTheCircle() {
+        show(EditorFixtures.ready(EditorFixtures.empty, brush = Brush(sizePercent = 10f)))
+        touch { down(0, at(Start)) }
+        assertFalse(cornersAt(Start))
+    }
+
+    /** The mark is square to the image, so it turns with the view. */
+    @Test
+    fun theSquareTurnsWithTheView() {
+        viewState.transformBy(Offset.Zero, Offset.Zero, 1f, 25f)
+        show(EditorFixtures.ready(EditorFixtures.empty, brush = Flat))
+        touch { down(0, at(Start)) }
+        assertTrue(cornersAt(Start, degrees = 25f))
+        assertFalse(cornersAt(Start))
+    }
+
+    /** A ruler angle counts counterclockwise. */
+    @Test
+    fun theSquareLiesAlongTheRuler() {
+        show(EditorFixtures.ready(EditorFixtures.empty, brush = Flat, ruler = RulerState(isOn = true, angleDegrees = 20f)))
+        touch { down(0, at(Start)) }
+        assertTrue(cornersAt(Start, degrees = -20f))
+        assertFalse(cornersAt(Start))
+    }
+
+    @Test
     fun aSecondFingerTakesItAway() {
         show(EditorFixtures.ready(EditorFixtures.empty))
         touch { down(0, at(Start)) }
@@ -122,9 +166,29 @@ class BrushOutlineTest {
         }
     }
 
+    /** Whether the white line runs just inside each corner of a [Flat] square round [point], turned [degrees] clockwise. */
+    private fun cornersAt(
+        point: Offset,
+        degrees: Float = 0f,
+    ): Boolean {
+        val shown = compose.onRoot().captureToImage().asAndroidBitmap()
+        val density = compose.density.density
+        val side = Flat.sizePercent * 3.58f / 2
+        val radians = Math.toRadians(degrees.toDouble())
+        val (c, s) = cos(radians).toFloat() to sin(radians).toFloat()
+        val near = side - 1f
+        return listOf(Offset(side, near), Offset(-side, near), Offset(near, side), Offset(-near, -side)).all { corner ->
+            val turned = Offset(corner.x * c - corner.y * s, corner.x * s + corner.y * c)
+            val at = (point + turned) * density + Offset(shown.width / 2f, shown.height / 2f)
+            shown[at.x.toInt(), at.y.toInt()] == OverlayColors.paper.toArgb()
+        }
+    }
+
     private fun TouchInjectionScope.at(point: Offset) = center + Offset(point.x.dp.toPx(), point.y.dp.toPx())
 
     private companion object {
+        val Flat = Brush(sizePercent = 10f, caps = EndCaps.Flat)
+
         /** Clear of the ruler, which lies across the middle of the image. */
         val Start = Offset(-60f, 150f)
     }

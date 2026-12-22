@@ -571,7 +571,7 @@ class RedactionRenderer(
          */
         const val REGION_BUDGET: Long = 4L * 1024 * 1024
 
-        /** Wider than the eyedropper's 24 pixel patch. */
+        /** Wider than the eyedropper's 30 pixel patch. */
         private const val MARGIN = 32
     }
 }

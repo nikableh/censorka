@@ -64,8 +64,10 @@ import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
+import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.isValidRegion
+import moe.nikableh.censorka.domain.geometry.layersTouching
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
@@ -79,6 +81,7 @@ import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.snapTargets
+import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -228,7 +231,8 @@ class EditorViewModel(
     // Toolbar
 
     /**
-     * A tap on the picked Brush switches it to the eraser, and the next one back. On any other picked tool it does nothing.
+     * A tap on the picked Brush switches it to the eraser, and the next one back. On the picked Pointer it closes the
+     * adjust panel, and on any other picked tool it does nothing.
      * Another tool keeps the current layer, while the adjust panel and polygon corners, which only Pointer shows, close.
      * Brush always starts as the brush.
      */
@@ -237,6 +241,7 @@ class EditorViewModel(
             when {
                 tool != it.tool -> it.copy(tool = tool, erasing = false, adjustOpen = false, cornerEdit = null)
                 tool == EditorTool.Brush -> it.copy(erasing = !it.erasing)
+                tool == EditorTool.Pointer -> it.copy(adjustOpen = false)
                 else -> it
             }
         }
@@ -259,7 +264,7 @@ class EditorViewModel(
                 crop = CropState(CropEdit.from(document.imageSize, document.transform)),
                 adjustOpen = false,
                 ruler = it.ruler.leavingMatch(),
-                pickingColour = false,
+                pick = null,
                 dialog = null,
             )
         }
@@ -337,18 +342,42 @@ class EditorViewModel(
     /** Frame 34. The sheet stays open underneath and comes back on pick or cancel. */
     fun onEyedropperClicked() {
         if (editableStyle() == null) return
-        controls.update { it.copy(pickingColour = true) }
+        controls.update { it.copy(pick = StylePick.Colour) }
     }
 
     /** The eyedropper lifted on a pixel. The colour goes to the sheet's target and to the recent colours. */
     fun onColourPicked(rgb: Int) {
-        if (!controls.value.pickingColour) return
-        controls.update { it.copy(pickingColour = false) }
+        if (controls.value.pick != StylePick.Colour) return
+        controls.update { it.copy(pick = null) }
         applyNewColour(rgb)
     }
 
-    fun onColourPickCancelled() {
-        controls.update { it.copy(pickingColour = false) }
+    /** The pick button by the strength slider. The sheet stays open underneath, as for the eyedropper. */
+    fun onStrengthPickClicked() {
+        if (editableStyle() == null || openDraft()?.history?.document?.let(::hasStrengthToPick) != true) return
+        controls.update { it.copy(pick = StylePick.Strength()) }
+    }
+
+    /**
+     * A tap at [point] in source image pixels while a strength is picked, with [viewScale] dp per image pixel. The next
+     * stroke or shape gets the blur or pixelate that [strengthAt] finds there. With none there the tap changes nothing,
+     * and the pick waits for another.
+     */
+    fun onStrengthTapped(
+        point: Point,
+        viewScale: Float,
+    ) {
+        if (controls.value.pick !is StylePick.Strength) return
+        val document = tappableDocument(point) ?: return
+        val picked = strengthAt(document, point, hitSlop(viewScale))
+        controls.update {
+            it.copy(pick = if (picked == null) StylePick.Strength(unavailable(UnavailableReason.NoStrengthThere)) else null)
+        }
+        if (picked != null) editStyle { _, _ -> picked }
+    }
+
+    fun onPickCancelled() {
+        controls.update { it.copy(pick = null) }
     }
 
     // Drawing
@@ -443,7 +472,7 @@ class EditorViewModel(
             addDrawn({ draw(region, it) }) {
                 HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
             }
-        if (added) controls.update { it.copy(tool = EditorTool.Pointer, erasing = false) }
+        if (added) controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -532,8 +561,8 @@ class EditorViewModel(
     /**
      * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it makes
      * the topmost visible layer within [HIT_SLOP_DP] of the finger current, locked ones too. A tap that hits nothing
-     * changes nothing. A tap on the current layer, when it is an unlocked polygon, switches between its box handles
-     * and its corners. Other tools ignore taps.
+     * deselects the current layer, which stays current. Either one ends a group. A tap on the selected layer, when it is an unlocked polygon,
+     * switches between its box handles and its corners. Other tools ignore taps.
      */
     fun onImageTapped(
         point: Point,
@@ -541,18 +570,37 @@ class EditorViewModel(
     ) {
         if (controls.value.tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
-        val hit = hitTest(document, point, hitSlop(viewScale)) ?: return
-        if (hit == pointerLayer() && document.layer(hit)?.cornersEditable() == true) {
+        val hit = hitTest(document, point, hitSlop(viewScale))
+        if (hit == null) {
+            controls.update { it.withNothingSelected(document) }
+        } else if (hit == pointerLayer() && document.layer(hit)?.cornersEditable() == true) {
             controls.update { it.copy(cornerEdit = if (it.cornerEdit == null) CornerEdit() else null) }
         } else {
             onLayerSelected(hit)
         }
     }
 
-    /** Makes the layer [id] current, from a tap on its row or on the image. A tap never changes the tool. */
+    /**
+     * A held finger drew a rectangle on the image with Pointer. [frame] is its four corners in order, in source image
+     * pixels. [layersTouching] says what it selects: several layers together, a single one as a tap on it would, and with
+     * none touched the current layer is deselected, as by a tap on nothing. The current layer changes only for a single
+     * one.
+     */
+    fun onLayersFramed(frame: List<Point>) {
+        if (controls.value.tool != EditorTool.Pointer || frame.any { !it.isFinite }) return
+        val document = tappableDocument(frame.first()) ?: return
+        val touched = document.layersTouching(frame)
+        if (touched.size == 1) {
+            onLayerSelected(touched.single())
+        } else {
+            controls.update { it.withNothingSelected(document).copy(checked = touched.toSet()) }
+        }
+    }
+
+    /** Makes the layer [id] current and selects it alone, from a tap on its row or on the image. A tap never changes the tool. */
     fun onLayerSelected(id: LayerId) {
         if (openDraft()?.history?.document?.layer(id) == null) return
-        makeCurrent(CurrentLayer.Existing(id))
+        select(id)
     }
 
     /**
@@ -566,7 +614,7 @@ class EditorViewModel(
     ) {
         val layer = editableLayer(id) ?: return
         if (!shape.isKeepable() || shape::class != layer.shape::class) return
-        val label = if (layer.shape.translationTo(shape) != null) HistoryLabel.Move(layer.ref) else HistoryLabel.Resize(layer.ref)
+        val label = if (layer.shape.translationTo(shape) != null) HistoryLabel.Move(listOf(layer.ref)) else HistoryLabel.Resize(layer.ref)
         changeHistory { it.record(label, it.document.updateLayer(id) { old -> old.copy(shape = shape) }) }
     }
 
@@ -656,7 +704,37 @@ class EditorViewModel(
     }
 
     /**
-     * An arrow of frame 19 moved the current layer by [delta] pixels in the image as shown, after flips, turns and
+     * A drag of the group ended [delta] source image pixels from where it began, as the app showed it live. It is one
+     * step for all of its layers.
+     */
+    fun onGroupMoved(delta: Point) {
+        val group = group()
+        if (group.isEmpty() || !delta.isFinite || delta == Point.Zero) return
+        moveLayers(group, delta, continues = false)
+    }
+
+    /**
+     * The group's eye, as one step that keeps the group selected. With every layer hidden it shows them all, and
+     * otherwise it hides the ones that show, as [SelectionState.groupHidden] draws it.
+     */
+    fun onGroupHiddenToggled() {
+        val group = group()
+        if (group.isEmpty()) return
+        val hide = group.any { !it.hidden }
+        val changed = group.filter { it.hidden != hide }
+        changeHistory { history ->
+            val next = changed.fold(history.document) { document, layer -> document.updateLayer(layer.id) { it.copy(hidden = hide) } }
+            history.record(HistoryLabel.SetHidden(changed.refs(), hidden = hide), next)
+        }
+    }
+
+    fun onGroupDeleteClicked() {
+        val group = group()
+        if (group.isNotEmpty()) deleteLayers(group)
+    }
+
+    /**
+     * An arrow of frame 19 moved the current layer, or an arrow key that or the group, by [delta] pixels in the image as shown, after flips, turns and
      * straighten, so Left moves it left on screen while the view is not turned. 1 per tap, [LayerSelection.LONG_NUDGE]
      * on long press. Each nudge is one step. One that [continues] a held arrow key grows the key's step instead.
      */
@@ -665,14 +743,22 @@ class EditorViewModel(
         continues: Boolean = false,
     ) {
         val document = openDraft()?.history?.document ?: return
-        val layer = pointerLayer()?.let(::editableLayer) ?: return
-        if (!delta.isFinite) return
-        val move = shownDeltaToSource(delta, document.imageSize, document.transform)
-        val moved = nudge(layer, move.x, move.y)
-        if (moved.reach is EditReach.None) return
-        val label = HistoryLabel.Move(layer.ref)
+        val layers = group().ifEmpty { listOfNotNull(pointerLayer()?.let(::editableLayer)) }
+        if (layers.isEmpty() || !delta.isFinite) return
+        moveLayers(layers, shownDeltaToSource(delta, document.imageSize, document.transform), continues)
+    }
+
+    /** Moves [layers] by [delta] source pixels as one step, or not at all when one of them cannot go there. */
+    private fun moveLayers(
+        layers: List<Layer>,
+        delta: Point,
+        continues: Boolean,
+    ) {
+        val moved = layers.map { nudge(it, delta.x, delta.y) }
+        if (moved.any { it.reach is EditReach.None }) return
+        val label = HistoryLabel.Move(layers.refs())
         changeHistory {
-            val next = it.document.updateLayer(layer.id) { old -> old.copy(shape = moved.value.shape) }
+            val next = moved.fold(it.document) { document, layer -> document.updateLayer(layer.value.id) { layer.value } }
             val held = continues && it.steps[it.current].label == label
             (if (held) it.undo() else it).record(label, next)
         }
@@ -706,7 +792,7 @@ class EditorViewModel(
     }
 
     fun onLayerHiddenToggled(id: LayerId) {
-        changeLayer(id) { layer -> HistoryLabel.SetHidden(layer.ref, !layer.hidden) to layer.copy(hidden = !layer.hidden) }
+        changeLayer(id) { layer -> HistoryLabel.SetHidden(listOf(layer.ref), !layer.hidden) to layer.copy(hidden = !layer.hidden) }
     }
 
     fun onLayerLockedToggled(id: LayerId) {
@@ -755,7 +841,7 @@ class EditorViewModel(
         if (current.leaving || current.crop != null) return
         if (openDraft()?.history?.document?.layer(id) == null) return
         leaveSheet()
-        makeCurrent(CurrentLayer.Existing(id))
+        select(id)
         controls.update { it.copy(tool = EditorTool.Pointer, locateLayer = id) }
     }
 
@@ -763,7 +849,7 @@ class EditorViewModel(
         controls.update { it.copy(locateLayer = null) }
     }
 
-    /** Ticks or unticks a row's check box. Checked rows exist for Delete only. */
+    /** Ticks or unticks a row's check box. With Pointer the checked layers are a group on the image too. */
     fun onLayerChecked(id: LayerId) {
         controls.update { if (id in it.checked) it.copy(checked = it.checked - id) else it.copy(checked = it.checked + id) }
     }
@@ -945,26 +1031,44 @@ class EditorViewModel(
 
     private fun hitSlop(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) HIT_SLOP_DP / viewScale else 0f
 
-    /** The adjust panel and the corner marks belong to one layer, so they close when another becomes current. */
+    /**
+     * The adjust panel, the corner marks and deselecting belong to one layer, so they end when another becomes current. The
+     * layer that is current already stays as it is, as after a stroke into it or a delete of another one.
+     */
     private fun makeCurrent(current: CurrentLayer) {
-        controls.update { if (it.current == current) it else it.copy(current = current, adjustOpen = false, cornerEdit = null) }
+        controls.update {
+            if (it.current == current) it else it.copy(current = current, deselected = false, adjustOpen = false, cornerEdit = null)
+        }
+    }
+
+    /** The user picked the layer [id], so Pointer selects it even when it was current already. */
+    private fun select(id: LayerId) {
+        makeCurrent(CurrentLayer.Existing(id))
+        controls.update { it.copy(deselected = false, checked = emptySet()) }
     }
 
     /** Deletes [layers], bottom first, as one step. When the current layer goes, one next to it becomes current. */
     private fun deleteLayers(layers: List<Layer>) {
         val ids = layers.mapTo(mutableSetOf()) { it.id }
         val next = openDraft()?.history?.document?.currentWithout(ids, controls.value.current) ?: return
-        changeHistory { it.record(HistoryLabel.DeleteLayers(layers.asReversed().map(Layer::ref)), it.document.removeLayers(ids)) }
+        changeHistory { it.record(HistoryLabel.DeleteLayers(layers.refs()), it.document.removeLayers(ids)) }
         makeCurrent(next)
     }
 
     /** The current layer while Pointer edits it, as [SelectionState.layer] shows it. */
-    private fun pointerLayer(): LayerId? {
-        val controls = controls.value
-        if (controls.tool != EditorTool.Pointer || controls.crop != null) return null
-        val document = openDraft()?.history?.document ?: return null
-        return (document.resolve(controls.current) as? CurrentLayer.Existing)?.id
-    }
+    private fun pointerLayer(): LayerId? = openDraft()?.history?.document?.let(controls.value::selected)
+
+    /** The layers [SelectionState.group] names, or none when nothing can be edited. */
+    private fun group(): List<Layer> =
+        if (canEdit()) {
+            openDraft()
+                ?.history
+                ?.document
+                ?.let(controls.value::group)
+                .orEmpty()
+        } else {
+            emptyList()
+        }
 
     /** Records what [draw] makes of the document and the current layer as one step, and makes its layer current. False for nothing. */
     private fun addDrawn(
@@ -1051,9 +1155,9 @@ class EditorViewModel(
         controls.update {
             val checked = it.checked.filterTo(mutableSetOf()) { id -> history.document.layer(id) != null }
             val withChecked = if (checked.size == it.checked.size) it else it.copy(checked = checked)
-            // The current layer comes back on a redo, but its corners must not
-            val gone = it.cornerEdit != null && history.document.resolve(it.current) != it.current
-            if (gone) withChecked.copy(cornerEdit = null) else withChecked
+            // The current layer comes back on a redo, and then selected with its box
+            val gone = history.document.resolve(it.current) != it.current
+            if (gone) withChecked.copy(deselected = false, cornerEdit = null) else withChecked
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
@@ -1102,7 +1206,7 @@ class EditorViewModel(
         controls.update {
             it.copy(
                 sheet = null,
-                pickingColour = false,
+                pick = null,
                 dialog = it.dialog.takeUnless { dialog -> dialog is EditorDialog.CustomColour },
             )
         }
@@ -1196,7 +1300,7 @@ class EditorViewModel(
             current = current,
             draw = controls.draw(document, current),
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
-            selection = controls.selection(document, current),
+            selection = controls.selection(document),
             layersPanel =
                 LayersPanelState(
                     rows =
@@ -1209,10 +1313,19 @@ class EditorViewModel(
                     pending = pending?.let { PendingRow(pendingRef(document), pendingRowIndex(layers, it.below)) },
                 ),
             crop = controls.crop,
-            pickingColour = controls.pickingColour && sheet != null,
+            pick = controls.pick.takeIf { sheet != null },
             styleSheet =
                 if (sheet == EditorSheet.Style) {
-                    StyleSheetState(newLayerStyle, brush)
+                    StyleSheetState(
+                        style = newLayerStyle,
+                        brush = brush,
+                        strengthPick =
+                            if (hasStrengthToPick(document)) {
+                                Availability.Available
+                            } else {
+                                unavailable(UnavailableReason.NoStrengthOnImage)
+                            },
+                    )
                 } else {
                     null
                 },
@@ -1260,16 +1373,8 @@ class EditorViewModel(
         return refusal?.let(::unavailable) ?: Availability.Available
     }
 
-    private fun Controls.selection(
-        document: Document,
-        current: CurrentLayer,
-    ): SelectionState {
-        val layer =
-            (current as? CurrentLayer.Existing)?.takeIf { tool == EditorTool.Pointer && crop == null }?.let {
-                document.layer(
-                    it.id,
-                )
-            }
+    private fun Controls.selection(document: Document): SelectionState {
+        val layer = selected(document)?.let(document::layer)
         val lockable = layer?.lockable() ?: Availability.Available
         val adjust = adjustOpen && layer != null
 
@@ -1316,6 +1421,8 @@ class EditorViewModel(
                         box = it.shape.shownBounds(document.imageSize, document.transform),
                     )
                 },
+            group = group(document).map(Layer::id),
+            groupHidden = group(document).let { group -> group.isNotEmpty() && group.all(Layer::hidden) },
         )
     }
 
@@ -1369,13 +1476,16 @@ class EditorViewModel(
         val squareForms: Set<SelectionShape> = emptySet(),
         /** Read through [Document.resolve], since an undo may have taken the layer away. */
         val current: CurrentLayer = CurrentLayer.Pending(),
+        /** A tap on nothing with Pointer let go of the current layer, which stays current for the other tools. */
+        val deselected: Boolean = false,
         val adjustOpen: Boolean = false,
         /** A second tap on the selected polygon shows its corners in place of the box handles. Null shows the box. */
         val cornerEdit: CornerEdit? = null,
         val growStep: Int = LayerSelection.DEFAULT_GROW_STEP,
+        /** The rows checked in the layers panel, which with Pointer are also the [group] on the image. */
         val checked: Set<LayerId> = emptySet(),
         val crop: CropState? = null,
-        val pickingColour: Boolean = false,
+        val pick: StylePick? = null,
         val sheet: EditorSheet? = null,
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
@@ -1393,6 +1503,37 @@ class EditorViewModel(
         val locateLayer: LayerId? = null,
     ) {
         val leaving: Boolean get() = closing || left
+
+        private val pointing: Boolean get() = tool == EditorTool.Pointer && crop == null
+
+        /** The current layer while Pointer edits it, or null when it edits none. */
+        fun selected(document: Document): LayerId? =
+            (document.resolve(current) as? CurrentLayer.Existing)
+                ?.id
+                ?.takeIf { pointing && !deselected && group(document).isEmpty() }
+
+        /**
+         * The checked layers Pointer edits together, bottom first. Hidden ones belong, so the group's eye can show them
+         * again. A locked one stays checked for the panel's Delete and is left out here, and a single one is no group.
+         */
+        fun group(document: Document): List<Layer> =
+            document.layers
+                .filter { pointing && it.id in checked && !it.locked }
+                .takeIf { it.size > 1 }
+                .orEmpty()
+
+        /** After a tap on nothing. The layer that was current stays current for the other tools. */
+        fun withNothingSelected(document: Document): Controls {
+            val cleared = copy(checked = emptySet())
+            // With nothing selected there is nothing to remember, so a layer a redo brings back shows
+            return if (cleared.selected(document) ==
+                null
+            ) {
+                cleared
+            } else {
+                cleared.copy(deselected = true, adjustOpen = false, cornerEdit = null)
+            }
+        }
 
         val changedBrush: Boolean get() = brush != null || eraserSize != null
 
@@ -1436,6 +1577,9 @@ private fun LayerShape.isKeepable(): Boolean =
             parts.isValidRegion()
         }
     }
+
+/** How history names several layers, top first as the panel lists them. */
+private fun List<Layer>.refs(): List<LayerRef> = asReversed().map(Layer::ref)
 
 private fun Layer.lockable(): Availability = if (locked) unavailable(UnavailableReason.LayerLocked) else Availability.Available
 

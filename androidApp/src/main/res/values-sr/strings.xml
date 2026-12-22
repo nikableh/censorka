@@ -104,6 +104,7 @@
     <string name="shape_lasso">ласо</string>
     <string name="shape_polygon">многоугао</string>
     <string name="layer_stroke">Потез %1$d</string>
+    <string name="layer_bar">Трака %1$d</string>
     <string name="layer_region">Област %1$d</string>
     <string name="history_title">Историја</string>
     <string name="history_subtitle">Додирните корак да се вратите на њега</string>
@@ -165,6 +166,21 @@
         <item quantity="few">Брисање %d слоја</item>
         <item quantity="other">Брисање %d слојева</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Сакривање %d слоја</item>
+        <item quantity="few">Сакривање %d слоја</item>
+        <item quantity="other">Сакривање %d слојева</item>
+    </plurals>
+    <plurals name="history_show_many">
+        <item quantity="one">Приказивање %d слоја</item>
+        <item quantity="few">Приказивање %d слоја</item>
+        <item quantity="other">Приказивање %d слојева</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Померање %d слоја</item>
+        <item quantity="few">Померање %d слоја</item>
+        <item quantity="other">Померање %d слојева</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d слој је уклоњен</item>
         <item quantity="few">%d слоја су уклоњена</item>
@@ -181,6 +197,7 @@
     <string name="style_name_pixelate">Пикселизација</string>
     <string name="style_name_smart_fill">Паметно попуњавање</string>
     <string name="style_strength">Јачина</string>
+    <string name="strength_pick">Узми јачину са слике</string>
     <string name="style_hint">Замућење и пикселизација преко текста понекад могу да се пониште. За текст користите пуну боју или паметно попуњавање.</string>
     <string name="style_hint_dismiss">Важи</string>
     <string name="style_colour">Боја</string>
@@ -196,7 +213,7 @@
     <string name="brush_size_field">Величина, од %1$d до %2$d</string>
     <string name="brush_size_supporting">Пиксела слике</string>
     <string name="brush_size_of_image">%1$d%% слике</string>
-    <string name="brush_caps">Крајеви</string>
+    <string name="brush_caps">Крајеви четкице</string>
     <string name="brush_caps_round">Округли</string>
     <string name="brush_caps_flat">Равни</string>
     <string name="custom_colour_title">Прилагођена боја</string>
@@ -206,6 +223,8 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Изаберите боју</string>
     <string name="eyedropper_hint">Превуците да нациљате, пустите да изаберете</string>
+    <string name="strength_pick_title">Изаберите јачину</string>
+    <string name="strength_pick_hint">Додирните замућење или пикселизацију</string>
     <plurals name="editor_angle_description">
         <item quantity="one">Угао %d степен</item>
         <item quantity="few">Угао %d степена</item>
@@ -226,7 +245,9 @@
     <string name="action_set">Постави</string>
     <string name="layer_adjust">Положај, величина и провидност у уређивачу</string>
     <string name="layer_duplicate">Дуплирај</string>
-    <string name="layer_duplicate_layer">Дуплирај слој</string>
+    <string name="group_hide">Сакриј слојеве</string>
+    <string name="group_show">Прикажи слојеве</string>
+    <string name="group_delete">Обриши слојеве</string>
     <string name="layer_hide">Сакриј слој</string>
     <string name="layer_show">Прикажи слој</string>
     <string name="layer_delete">Обриши слој</string>
@@ -251,6 +272,8 @@
     <string name="reason_no_layer_below">Испод нема слоја</string>
     <string name="reason_layer_below_hidden">Слој испод је сакривен</string>
     <string name="reason_layer_below_locked">Слој испод је закључан</string>
+    <string name="reason_no_strength_there">Овде нема замућења ни пикселизације</string>
+    <string name="reason_no_strength_on_image">На слици нема замућења ни пикселизације</string>
     <string name="layer_empty">Празан</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d потез</item>

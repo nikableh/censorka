@@ -67,6 +67,7 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.PendingRow
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
@@ -194,7 +195,7 @@ object EditorFixtures {
         touchingHistory.record(HistoryLabel.MergeDown(area.ref, layer.ref), document)
     }
 
-    /** Frame 31: seven steps with Stroke 2 current, the two after it undone. */
+    /** Frame 31: seven steps with Bar 2 current, the two after it undone. */
     val history31: History by lazy {
         var history = History.start(Document(imageSize))
         val crop = ImageTransform(straightenDegrees = 2f, aspect = AspectPreset.FourThree, crop = cropFourThree())
@@ -208,9 +209,9 @@ object EditorFixtures {
         history = history.record(HistoryLabel.AddStroke(s2.ref), d3)
         val (d4, s3) = d3.addLayer(bar(124f, 112f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s3.ref), d4)
-        // Frame 31 deletes a Stroke 4 that its list never shows being drawn
-        val deleted = LayerRef(LayerKind.Stroke, number = 4, name = null)
-        history = history.record(HistoryLabel.DeleteLayers(listOf(deleted)), d4.copy(nextStrokeNumber = 5))
+        // Frame 31 deletes a Bar 4 that its list never shows being drawn
+        val deleted = LayerRef(LayerKind.Bar, number = 4, name = null)
+        history = history.record(HistoryLabel.DeleteLayers(listOf(deleted)), d4.copy(nextBarNumber = 5))
         history.jumpTo(5)
     }
 
@@ -338,7 +339,7 @@ object EditorFixtures {
         newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
         styleSheet: StyleSheetState? = null,
         recentColours: List<Int> = emptyList(),
-        pickingColour: Boolean = false,
+        pick: StylePick? = null,
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
@@ -362,7 +363,7 @@ object EditorFixtures {
         newLayerStyle = newLayerStyle,
         styleSheet = styleSheet,
         recentColours = recentColours,
-        pickingColour = pickingColour,
+        pick = pick,
         ruler = ruler,
         loupe = loupe,
         tool = tool,
@@ -442,7 +443,7 @@ object EditorFixtures {
     val fourBars: History by lazy { bars(17f) }
 
     /**
-     * Frames 10, 11, 19, 20 and 39: four 24 px bars and the smart fill region. Stroke 2 is hidden and Stroke 1 locked,
+     * Frames 10, 11, 19, 20 and 39: four 24 px bars and the smart fill region. Bar 2 is hidden and Bar 1 locked,
      * as frame 11 lists them.
      */
     val fiveLayers: History by lazy {
@@ -454,7 +455,7 @@ object EditorFixtures {
             history.document
                 .updateLayer(layers[1].id) { it.copy(hidden = true) }
                 .updateLayer(layers[0].id) { it.copy(locked = true) }
-        history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
+        history.record(HistoryLabel.SetHidden(listOf(layers[1].ref), hidden = true), doc)
     }
 
     /** Four bars and a circle drawn with Circle over the receipt's stamp, the circle last. */

@@ -41,6 +41,8 @@ internal data class StepDto(
     @SerialName("transform") val transform: TransformDto,
     @SerialName("nextLayerId") val nextLayerId: Long,
     @SerialName("nextStrokeNumber") val nextStrokeNumber: Int,
+    /** Added in version 20. */
+    @SerialName("nextBarNumber") val nextBarNumber: Int,
     @SerialName("nextRegionNumber") val nextRegionNumber: Int,
     @SerialName("layers") val layers: List<String>,
 )
@@ -101,6 +103,10 @@ internal data class LayerDto(
 internal enum class LayerKindDto {
     @SerialName("stroke")
     Stroke,
+
+    /** Added in version 20. */
+    @SerialName("bar")
+    Bar,
 
     @SerialName("region")
     Region,
@@ -194,7 +200,7 @@ internal sealed interface LabelDto {
     @Serializable
     @SerialName("setHidden")
     data class SetHidden(
-        @SerialName("layer") val layer: LayerRefDto,
+        @SerialName("layers") val layers: List<LayerRefDto>,
         @SerialName("hidden") val hidden: Boolean,
     ) : LabelDto
 
@@ -214,7 +220,7 @@ internal sealed interface LabelDto {
     @Serializable
     @SerialName("move")
     data class Move(
-        @SerialName("layer") val layer: LayerRefDto,
+        @SerialName("layers") val layers: List<LayerRefDto>,
     ) : LabelDto
 
     @Serializable

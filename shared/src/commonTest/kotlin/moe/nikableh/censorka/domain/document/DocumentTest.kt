@@ -13,6 +13,7 @@ import kotlin.test.assertTrue
 
 class DocumentTest {
     private val stroke = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Round)
+    private val bar = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(10f, 10f)), 8f, EndCaps.Flat, ruler = true)
     private val region =
         LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(5f, 5f), 4f, 4f))))
     private val solid = RedactionStyle.Solid()
@@ -36,16 +37,24 @@ class DocumentTest {
     }
 
     @Test
-    fun strokesAndRegionsAreNumberedSeparately() {
+    fun strokesBarsAndRegionsAreNumberedSeparately() {
         val document =
             empty
                 .add(stroke)
-                .add(stroke)
+                .add(bar)
                 .add(region)
                 .add(stroke)
+                .add(bar)
                 .add(region)
         assertEquals(
-            listOf(LayerKind.Stroke to 1, LayerKind.Stroke to 2, LayerKind.Region to 1, LayerKind.Stroke to 3, LayerKind.Region to 2),
+            listOf(
+                LayerKind.Stroke to 1,
+                LayerKind.Bar to 1,
+                LayerKind.Region to 1,
+                LayerKind.Stroke to 2,
+                LayerKind.Bar to 2,
+                LayerKind.Region to 2,
+            ),
             document.layers.map { it.kind to it.number },
         )
     }
@@ -100,11 +109,13 @@ class DocumentTest {
 
     @Test
     fun duplicateTakesANewIdAndTheNextNumberOfItsKind() {
-        val document = empty.add(region).add(stroke).add(region)
+        val document = empty.add(region).add(bar).add(region)
         val (_, copy) = document.duplicate(document.layers[0].id)!!
         assertEquals(LayerId(4), copy.id)
-        assertEquals(LayerKind.Region, copy.kind)
-        assertEquals(3, copy.number)
+        assertEquals(LayerRef(LayerKind.Region, 3, null), copy.ref)
+        val (copied, bar2) = document.duplicate(document.layers[1].id)!!
+        assertEquals(LayerRef(LayerKind.Bar, 2, null), bar2.ref)
+        assertEquals(3, copied.nextBarNumber)
     }
 
     @Test

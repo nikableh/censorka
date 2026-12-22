@@ -28,6 +28,7 @@ import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
+import moe.nikableh.censorka.ui.editor.SelectionState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,6 +61,7 @@ class EditorPanelTest {
         listOf(
             EditorFixtures.ready(EditorFixtures.empty),
             EditorFixtures.ready(EditorFixtures.empty, ruler = RulerState(isOn = true, matchingAngle = true)),
+            EditorFixtures.ready(EditorFixtures.fourBars, tool = EditorTool.Pointer, selection = SelectionState(group = fourBarIds)),
             EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer, selection = layer),
         ).forEach { next ->
             compose.runOnIdle { state = next }
@@ -141,6 +143,10 @@ class EditorPanelTest {
             it.config.getOrElse(SemanticsProperties.ProgressBarRangeInfo) { ProgressBarRangeInfo.Indeterminate }.range == 0f..1f &&
                 it.config.contains(SemanticsProperties.StateDescription)
         }
+
+    private val fourBarIds =
+        EditorFixtures.fourBars.document.layers
+            .map { it.id }
 
     private fun show(first: EditorUiState.Ready) {
         state = first

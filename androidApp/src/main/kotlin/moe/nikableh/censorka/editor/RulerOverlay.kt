@@ -147,7 +147,7 @@ fun MatchAngleOverlay(
     }
 }
 
-/** The band of frame 5: translucent ink with ticks along its top edge, and the grip and the rotate handle on its middle line. */
+/** The band of frame 5: translucent ink with mirrored ticks along both long edges, and the grip and the rotate handle between them. */
 @Composable
 private fun RulerBand(
     centre: Offset,
@@ -243,6 +243,7 @@ private fun DrawScope.drawBand() {
         val width = if (major) Strokes.regular.toPx() else Strokes.hairline.toPx()
         val tick = if (major) ComponentSizes.rulerMajorTick.toPx() else ComponentSizes.rulerMinorTick.toPx()
         drawLine(overlay.paperStrong, Offset(x, 0f), Offset(x, tick), width)
+        drawLine(overlay.paperStrong, Offset(x, size.height), Offset(x, size.height - tick), width)
     }
 }
 

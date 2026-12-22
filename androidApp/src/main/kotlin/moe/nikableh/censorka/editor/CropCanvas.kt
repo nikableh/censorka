@@ -180,7 +180,9 @@ internal fun CropCanvas(
         if (motion.moving) clipRect(frame.left, frame.top, frame.right, frame.bottom) { drawRect(OverlayColors.mask) }
         if (source != null) {
             val matrix = sourceToCropScreen(imageSize, crop, view, fit, motion.current())
-            drawOutputImage(source, imageSize, matrix, FilterQuality.Medium)
+            // The frame moves by whole pixels, so their edges show. A shrunk preview's pixels are not the image's
+            val pixelsShow = source.width == imageSize.width && source.height == imageSize.height && view.screenScale(fit) > 1f
+            drawOutputImage(source, imageSize, matrix, if (pixelsShow) FilterQuality.None else FilterQuality.Medium)
         }
         drawCropFrame(frame, reach)
     }

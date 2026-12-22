@@ -25,6 +25,7 @@ import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.SelectionState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,7 +61,12 @@ class EditorKeysTest {
                             onRedoClick = { done += "redo" },
                             onBrushStep = { larger -> done += if (larger) "wider" else "narrower" },
                             ruler = RulerActions(onToggle = { done += "ruler" }),
-                            layers = LayerActions(onNudge = { done += "nudge ${it.x} ${it.y}" }),
+                            layers =
+                                LayerActions(
+                                    onNudge = { done += "nudge ${it.x} ${it.y}" },
+                                    onDeleteClick = { done += "delete ${it.value}" },
+                                    onGroupDeleteClick = { done += "delete group" },
+                                ),
                         ),
                     layout = WindowLayout.Wide,
                 )
@@ -80,8 +86,50 @@ class EditorKeysTest {
             pressKey(Key.RightBracket)
             // Nothing is selected, so there is nothing to move
             pressKey(Key.DirectionLeft)
+            pressKey(Key.Delete)
         }
         assertEquals(listOf("undo", "redo", "ruler", "narrower", "wider"), done)
+    }
+
+    private fun showSelected(selection: SelectionState) =
+        show(EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer, selection = selection))
+
+    @Test
+    fun deleteTakesTheSelectedLayer() {
+        val document = EditorFixtures.fiveLayers.document
+        showSelected(EditorFixtures.layerSelection(document, document.layers[2].id))
+        compose.onRoot().performKeyInput { pressKey(Key.Delete) }
+        assertEquals(listOf("delete ${document.layers[2].id.value}"), done)
+    }
+
+    @Test
+    fun deleteOnALockedLayerShowsWhyNot() {
+        val document = EditorFixtures.fiveLayers.document
+        showSelected(EditorFixtures.layerSelection(document, document.layers[0].id))
+        compose.onRoot().performKeyInput { pressKey(Key.Delete) }
+        compose.waitForIdle()
+        assertTrue(done.isEmpty())
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        compose.onNodeWithText(resources.getString(R.string.reason_layer_locked)).assertExists()
+    }
+
+    @Test
+    fun arrowsAndDeleteReachAGroup() {
+        showSelected(
+            SelectionState(
+                group =
+                    EditorFixtures.fiveLayers.document.layers
+                        .drop(2)
+                        .map { it.id },
+            ),
+        )
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        compose.onNodeWithText(resources.getQuantityString(R.plurals.layers_selected, 3, 3)).assertExists()
+        compose.onRoot().performKeyInput {
+            pressKey(Key.DirectionLeft)
+            pressKey(Key.Delete)
+        }
+        assertEquals(listOf("nudge -1.0 0.0", "delete group"), done)
     }
 
     @Test

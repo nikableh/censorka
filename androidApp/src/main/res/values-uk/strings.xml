@@ -106,6 +106,7 @@
     <string name="shape_lasso">ласо</string>
     <string name="shape_polygon">багатокутник</string>
     <string name="layer_stroke">Штрих %1$d</string>
+    <string name="layer_bar">Смуга %1$d</string>
     <string name="layer_region">Область %1$d</string>
     <string name="history_title">Історія</string>
     <string name="history_subtitle">Торкніться кроку, щоб повернутися до нього</string>
@@ -168,6 +169,24 @@
         <item quantity="many">Видалення %d шарів</item>
         <item quantity="other">Видалення %d шару</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Приховання %d шару</item>
+        <item quantity="few">Приховання %d шарів</item>
+        <item quantity="many">Приховання %d шарів</item>
+        <item quantity="other">Приховання %d шару</item>
+    </plurals>
+    <plurals name="history_show_many">
+        <item quantity="one">Показ %d шару</item>
+        <item quantity="few">Показ %d шарів</item>
+        <item quantity="many">Показ %d шарів</item>
+        <item quantity="other">Показ %d шару</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Переміщення %d шару</item>
+        <item quantity="few">Переміщення %d шарів</item>
+        <item quantity="many">Переміщення %d шарів</item>
+        <item quantity="other">Переміщення %d шару</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d шар видалено</item>
         <item quantity="few">%d шари видалено</item>
@@ -186,6 +205,7 @@
     <string name="style_name_pixelate">Пікселізація</string>
     <string name="style_name_smart_fill">Розумна заливка</string>
     <string name="style_strength">Сила</string>
+    <string name="strength_pick">Взяти силу із зображення</string>
     <string name="style_hint">Розмиття та пікселізацію поверх тексту іноді можна обернути. Для тексту використовуйте заливку або розумну заливку.</string>
     <string name="style_hint_dismiss">Зрозуміло</string>
     <string name="style_colour">Колір</string>
@@ -201,7 +221,7 @@
     <string name="brush_size_field">Розмір, від %1$d до %2$d</string>
     <string name="brush_size_supporting">Пікселів зображення</string>
     <string name="brush_size_of_image">%1$d%% зображення</string>
-    <string name="brush_caps">Кінці</string>
+    <string name="brush_caps">Кінці пензля</string>
     <string name="brush_caps_round">Круглі</string>
     <string name="brush_caps_flat">Пласкі</string>
     <string name="custom_colour_title">Свій колір</string>
@@ -211,6 +231,8 @@
     <string name="action_done">Готово</string>
     <string name="eyedropper_title">Виберіть колір</string>
     <string name="eyedropper_hint">Ведіть, щоб націлитися, відпустіть, щоб вибрати</string>
+    <string name="strength_pick_title">Виберіть силу</string>
+    <string name="strength_pick_hint">Торкніться розмиття або пікселізації</string>
     <plurals name="editor_angle_description">
         <item quantity="one">Кут %d градус</item>
         <item quantity="few">Кут %d градуси</item>
@@ -232,7 +254,9 @@
     <string name="action_set">Задати</string>
     <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
     <string name="layer_duplicate">Дублювати</string>
-    <string name="layer_duplicate_layer">Дублювати шар</string>
+    <string name="group_hide">Сховати шари</string>
+    <string name="group_show">Показати шари</string>
+    <string name="group_delete">Видалити шари</string>
     <string name="layer_hide">Сховати шар</string>
     <string name="layer_show">Показати шар</string>
     <string name="layer_delete">Видалити шар</string>
@@ -257,6 +281,8 @@
     <string name="reason_no_layer_below">Нижче немає шару</string>
     <string name="reason_layer_below_hidden">Шар нижче сховано</string>
     <string name="reason_layer_below_locked">Шар нижче закріплено</string>
+    <string name="reason_no_strength_there">Тут немає розмиття чи пікселізації</string>
+    <string name="reason_no_strength_on_image">На зображенні немає розмиття чи пікселізації</string>
     <string name="layer_empty">Порожній</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d штрих</item>

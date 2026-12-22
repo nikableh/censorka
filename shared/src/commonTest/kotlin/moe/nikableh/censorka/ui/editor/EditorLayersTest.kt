@@ -127,8 +127,14 @@ class EditorLayersTest {
         advanceUntilIdle()
     }
 
+    /** A tap where no layer is. */
+    private suspend fun TestScope.miss(editor: Editor) {
+        editor.viewModel.onImageTapped(Point(900f, 750f), viewScale = 1f)
+        advanceUntilIdle()
+    }
+
     @Test
-    fun aTapSelectsTheTopmostVisibleLayerAndAMissKeepsIt() =
+    fun aTapSelectsTheTopmostVisibleLayerAndAMissDeselects() =
         runTest(dispatcher) {
             val editor = editor()
             editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
@@ -140,9 +146,93 @@ class EditorLayersTest {
             advanceUntilIdle()
             assertEquals(two, editor.selected()?.id)
 
-            editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
+            miss(editor)
+            assertNull(editor.selected())
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertEquals(CurrentLayer.Existing(two), editor.ready().current)
+        }
+
+    @Test
+    fun aMissClosesTheAdjustPanel() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            editor.viewModel.onLayerAdjustClicked()
+            miss(editor)
+            tap(editor)
+            assertFalse(editor.selected()!!.adjustOpen)
+        }
+
+    @Test
+    fun nothingMovesTheLayerWhileItIsDeselected() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            miss(editor)
+            val before = editor.ready()
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            editor.viewModel.onLayerGrowClicked()
+            editor.viewModel.onLayerAdjustClicked()
             advanceUntilIdle()
-            assertEquals(two, editor.selected()?.id)
+            assertEquals(before, editor.ready())
+        }
+
+    @Test
+    fun aRowTapLocateOrANewLayerSelectAgain() =
+        runTest(dispatcher) {
+            val editor = editor()
+            val again =
+                listOf<(EditorViewModel) -> Unit>(
+                    { it.onLayerSelected(three) },
+                    { it.onLayerLocateClicked(three) },
+                    { it.onLayerDuplicateClicked(three) },
+                )
+            for (act in again) {
+                select(editor, three)
+                miss(editor)
+                assertNull(editor.selected())
+                act(editor.viewModel)
+                advanceUntilIdle()
+                assertEquals((editor.ready().current as CurrentLayer.Existing).id, editor.selected()?.id)
+            }
+        }
+
+    @Test
+    fun aDeselectedLayerStaysSoThroughAnotherToolABrushStrokeAndADeleteElsewhere() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            val line = listOf(Point(600f, 600f), Point(700f, 600f))
+            editor.viewModel.onStrokeDrawn(line, viewScale = 1f)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            val painted = editor.selected()!!.id
+            miss(editor)
+
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onStrokeDrawn(line.map { it + Point(0f, 50f) }, viewScale = 1f)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            assertIs<HistoryLabel.AddToStroke>(editor.lastLabel())
+            assertNull(editor.selected())
+
+            editor.viewModel.onLayerDeleteClicked(two)
+            advanceUntilIdle()
+            assertEquals(CurrentLayer.Existing(painted), editor.ready().current)
+            assertNull(editor.selected())
+        }
+
+    @Test
+    fun aRedoThatBringsTheDeselectedLayerBackSelectsIt() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerDuplicateClicked(three)
+            advanceUntilIdle()
+            miss(editor)
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(LayerId(4), editor.selected()?.id)
         }
 
     @Test
@@ -239,23 +329,21 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aSecondTapOnThePointerKeepsTheAdjustPanelAndTheCornersOpen() =
+    fun aSecondTapOnThePointerClosesTheAdjustPanelAndNothingElse() =
         runTest(dispatcher) {
-            val adjusting = editor()
-            select(adjusting, three)
-            adjusting.viewModel.onLayerAdjustClicked()
-            val reshaping = polygonEditor()
-            tap(reshaping)
-            tap(reshaping)
-            for (editor in listOf(adjusting, reshaping)) {
-                advanceUntilIdle()
-                val before = editor.ready()
+            val editor = polygonEditor()
+            tap(editor)
+            tap(editor)
+            val before = editor.ready()
+            assertTrue(editor.selected()!!.corners)
+            editor.viewModel.onLayerAdjustClicked()
+            advanceUntilIdle()
+            assertTrue(editor.selected()!!.adjustOpen)
+            repeat(2) {
                 editor.viewModel.onToolSelected(EditorTool.Pointer)
                 advanceUntilIdle()
                 assertEquals(before, editor.ready())
             }
-            assertTrue(adjusting.selected()!!.adjustOpen)
-            assertTrue(reshaping.selected()!!.corners)
         }
 
     @Test
@@ -366,7 +454,7 @@ class EditorLayersTest {
             val editor = editor()
             editor.viewModel.onLayerChanged(three, small.translated(Point(30f, 40f)))
             advanceUntilIdle()
-            assertEquals(HistoryLabel.Move(editor.layer(three).ref), editor.lastLabel())
+            assertEquals(HistoryLabel.Move(listOf(editor.layer(three).ref)), editor.lastLabel())
 
             val resized = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(200f, 120f, 300f, 160f))))
             editor.viewModel.onLayerChanged(three, resized)
@@ -434,7 +522,7 @@ class EditorLayersTest {
         }
 
     @Test
-    fun anotherLayerOrToolLeavesTheCornersAndATapOnNothingKeepsThem() =
+    fun anotherLayerOrToolOrATapOnNothingLeavesTheCorners() =
         runTest(dispatcher) {
             val editor = polygonEditor()
             tap(editor)
@@ -444,10 +532,12 @@ class EditorLayersTest {
             assertFalse(editor.selected()!!.corners, "Selecting another layer kept the corners")
 
             tap(editor)
-            editor.viewModel.onImageTapped(Point(800f, 700f), viewScale = 1f)
-            advanceUntilIdle()
-            assertTrue(editor.selected()!!.corners, "A tap on nothing changed the current layer")
+            assertTrue(editor.selected()!!.corners)
+            miss(editor)
+            tap(editor)
+            assertFalse(editor.selected()!!.corners, "The tap that selects again opened the corners")
 
+            tap(editor)
             editor.viewModel.onToolSelected(EditorTool.Brush)
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             select(editor, three)
@@ -588,7 +678,7 @@ class EditorLayersTest {
             advanceUntilIdle()
             // A clockwise quarter turn shows the source's y axis growing to the left
             assertEquals(small.translated(Point(0f, 10f)), editor.layer(three).shape)
-            assertEquals(HistoryLabel.Move(editor.layer(three).ref), editor.lastLabel())
+            assertEquals(HistoryLabel.Move(listOf(editor.layer(three).ref)), editor.lastLabel())
         }
 
     @Test
@@ -725,7 +815,7 @@ class EditorLayersTest {
             assertEquals(
                 listOf(
                     HistoryLabel.PreviewOpacity(layer.ref, 0.4f),
-                    HistoryLabel.SetHidden(layer.ref, true),
+                    HistoryLabel.SetHidden(listOf(layer.ref), true),
                     HistoryLabel.SetLocked(layer.ref, true),
                 ),
                 editor
@@ -923,7 +1013,7 @@ class EditorLayersTest {
             val merged = editor.layer(one)
             editor.viewModel.onLayerNudged(Point(1f, 0f))
             advanceUntilIdle()
-            assertEquals(HistoryLabel.Move(merged.ref), editor.lastLabel())
+            assertEquals(HistoryLabel.Move(listOf(merged.ref)), editor.lastLabel())
             editor.viewModel.onLayerChanged(one, editor.layer(one).shape.translated(Point(9f, 5f)))
             advanceUntilIdle()
             assertEquals(merged.shape.translated(Point(10f, 5f)), editor.layer(one).shape)
@@ -1049,6 +1139,309 @@ class EditorLayersTest {
             // Both the current layer and the one below it went
             assertEquals(CurrentLayer.Existing(one), editor.ready().current)
             assertEquals(EditorSheet.Layers, editor.ready().sheet)
+        }
+
+    private fun frame(
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+    ) = listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom))
+
+    /** Layers 2 and 3 as a group, through their checked rows, which are the same set a rectangle makes. */
+    private suspend fun TestScope.groupTwo(editor: Editor) {
+        for (id in listOf(two, three)) editor.viewModel.onLayerChecked(id)
+        advanceUntilIdle()
+        assertEquals(listOf(two, three), editor.ready().selection.group)
+    }
+
+    @Test
+    fun aFrameTouchingSeveralLayersSelectsThemTogether() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, three)
+            // It touches the middle of the bar and lies inside the large rectangle, which both count
+            editor.viewModel.onLayersFramed(frame(240f, 240f, 260f, 260f))
+            advanceUntilIdle()
+            assertEquals(listOf(one, two), editor.ready().selection.group)
+            assertNull(editor.selected())
+            assertEquals(CurrentLayer.Existing(three), editor.ready().current)
+            assertEquals(setOf(one, two), editor.ready().layersPanel.checked)
+            assertEquals(emptyList(), editor.ready().history.rows)
+
+            // Other tools have no group, and Pointer has it again
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            assertEquals(listOf(one, two), editor.ready().selection.group)
+        }
+
+    @Test
+    fun aFrameTouchingOneLayerSelectsItAndAnEmptyOneDeselects() =
+        runTest(dispatcher) {
+            val editor = editor()
+            groupTwo(editor)
+            editor.viewModel.onLayersFramed(frame(400f, 300f, 450f, 350f))
+            advanceUntilIdle()
+            assertEquals(one, editor.selected()?.id)
+            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
+            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+
+            editor.viewModel.onLayersFramed(frame(700f, 500f, 800f, 600f))
+            advanceUntilIdle()
+            assertNull(editor.selected())
+            assertEquals(CurrentLayer.Existing(one), editor.ready().current)
+        }
+
+    /** The rectangle starts in the margin round the image, past its left and top edges and past the crop. */
+    @Test
+    fun aFrameMayStartOffTheImage() =
+        runTest(dispatcher) {
+            val editor = editor(ImageTransform(crop = Rect(80f, 80f, 600f, 500f)))
+            editor.viewModel.onLayersFramed(frame(-300f, -200f, 520f, 420f))
+            advanceUntilIdle()
+            assertEquals(listOf(one, two, three), editor.ready().selection.group)
+        }
+
+    @Test
+    fun onlyThePointerFramesLayers() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onLayersFramed(frame(0f, 0f, 1000f, 800f))
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            advanceUntilIdle()
+            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+        }
+
+    @Test
+    fun aTapEndsTheGroup() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, one)
+            groupTwo(editor)
+            miss(editor)
+            assertEquals(emptyList(), editor.ready().selection.group)
+            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+            assertNull(editor.selected())
+
+            groupTwo(editor)
+            editor.viewModel.onImageTapped(Point(230f, 140f), viewScale = 1f)
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
+            assertEquals(three, editor.selected()?.id)
+        }
+
+    @Test
+    fun aGroupMovesAsOneStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            groupTwo(editor)
+            editor.viewModel.onGroupMoved(Point(30f, 40f))
+            advanceUntilIdle()
+            assertEquals(bar.translated(Point(30f, 40f)), editor.layer(two).shape)
+            assertEquals(small.translated(Point(30f, 40f)), editor.layer(three).shape)
+            assertEquals(wide, editor.layer(one).shape)
+            assertEquals(HistoryLabel.Move(listOf(editor.layer(three).ref, editor.layer(two).ref)), editor.lastLabel())
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(bar, editor.layer(two).shape)
+            assertEquals(small, editor.layer(three).shape)
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+        }
+
+    @Test
+    fun aHeldArrowMovesTheGroupInOneStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            groupTwo(editor)
+            editor.viewModel.onLayerNudged(Point(1f, 0f))
+            repeat(3) { editor.viewModel.onLayerNudged(Point(1f, 0f), continues = true) }
+            advanceUntilIdle()
+            assertEquals(bar.translated(Point(4f, 0f)), editor.layer(two).shape)
+            assertEquals(small.translated(Point(4f, 0f)), editor.layer(three).shape)
+            assertEquals(
+                1,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+        }
+
+    @Test
+    fun theGroupsEyeHidesAndShowsItAndKeepsItSelected() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, one)
+            groupTwo(editor)
+            val refs = listOf(editor.layer(three).ref, editor.layer(two).ref)
+            editor.viewModel.onGroupHiddenToggled()
+            advanceUntilIdle()
+            assertEquals(listOf(false, true, true), listOf(one, two, three).map { editor.layer(it).hidden })
+            assertEquals(HistoryLabel.SetHidden(refs, true), editor.lastLabel())
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+            assertTrue(editor.ready().selection.groupHidden)
+            assertEquals(setOf(two, three), editor.ready().layersPanel.checked)
+
+            editor.viewModel.onGroupHiddenToggled()
+            advanceUntilIdle()
+            assertEquals(listOf(false, false, false), listOf(one, two, three).map { editor.layer(it).hidden })
+            assertEquals(HistoryLabel.SetHidden(refs, false), editor.lastLabel())
+            assertFalse(editor.ready().selection.groupHidden)
+            assertEquals(
+                2,
+                editor
+                    .ready()
+                    .history.rows.size,
+            )
+        }
+
+    /** As with one layer, the eye is closed only while all are hidden, so a mixed group's eye hides the rest. */
+    @Test
+    fun aMixedGroupsEyeHidesTheOnesThatShow() =
+        runTest(dispatcher) {
+            val editor = editor()
+            groupTwo(editor)
+            editor.viewModel.onLayerHiddenToggled(three)
+            advanceUntilIdle()
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+            assertFalse(editor.ready().selection.groupHidden)
+
+            editor.viewModel.onGroupHiddenToggled()
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.SetHidden(listOf(editor.layer(two).ref), true), editor.lastLabel())
+            assertTrue(editor.ready().selection.groupHidden)
+        }
+
+    @Test
+    fun aHiddenGroupMovesAndDeletesButAFrameLeavesHiddenLayersOut() =
+        runTest(dispatcher) {
+            val editor = editor()
+            groupTwo(editor)
+            editor.viewModel.onGroupHiddenToggled()
+            editor.viewModel.onGroupMoved(Point(30f, 0f))
+            advanceUntilIdle()
+            assertEquals(bar.translated(Point(30f, 0f)), editor.layer(two).shape)
+            assertEquals(small.translated(Point(30f, 0f)), editor.layer(three).shape)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+
+            miss(editor)
+            // Of the three it touches, only the large rectangle shows
+            editor.viewModel.onLayersFramed(frame(130f, 110f, 470f, 270f))
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
+            assertEquals(one, editor.selected()?.id)
+
+            for (id in listOf(two, three)) editor.viewModel.onLayerChecked(id)
+            advanceUntilIdle()
+            assertTrue(editor.ready().selection.groupHidden)
+            editor.viewModel.onGroupDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(one),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun deletingTheGroupIsOneStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, one)
+            groupTwo(editor)
+            editor.viewModel.onGroupDeleteClicked()
+            advanceUntilIdle()
+            assertEquals(
+                listOf(one),
+                editor
+                    .ready()
+                    .document.layers
+                    .map { it.id },
+            )
+            assertEquals(2, assertIs<HistoryLabel.DeleteLayers>(editor.lastLabel()).layers.size)
+            assertEquals(emptyList(), editor.ready().selection.group)
+            // Checking rows never deselected the current layer
+            assertEquals(one, editor.selected()?.id)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(3, editor.ready().layerCount)
+            assertEquals(emptyList(), editor.ready().selection.group)
+        }
+
+    @Test
+    fun aLockOrAnUndoTakesALayerOutOfTheGroupAndAHideDoesNot() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerDuplicateClicked(three)
+            advanceUntilIdle()
+            val copy =
+                editor
+                    .ready()
+                    .document.layers
+                    .last()
+                    .id
+            for (id in listOf(two, three, copy)) editor.viewModel.onLayerChecked(id)
+            advanceUntilIdle()
+            assertEquals(listOf(two, three, copy), editor.ready().selection.group)
+
+            editor.viewModel.onLayerLockedToggled(two)
+            advanceUntilIdle()
+            assertEquals(listOf(three, copy), editor.ready().selection.group)
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onLayerHiddenToggled(three)
+            advanceUntilIdle()
+            assertEquals(listOf(two, three, copy), editor.ready().selection.group)
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+        }
+
+    /** The rows checked in the panel are the group, so TalkBack reaches it without the rectangle. */
+    @Test
+    fun checkedRowsAreAGroupFromTwoOn() =
+        runTest(dispatcher) {
+            val editor = editor()
+            select(editor, one)
+            editor.viewModel.onLayerChecked(three)
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
+            assertEquals(one, editor.selected()?.id)
+            editor.viewModel.onLayerChecked(two)
+            advanceUntilIdle()
+            assertEquals(listOf(two, three), editor.ready().selection.group)
+            assertNull(editor.selected())
+            // As for a single layer, a tap on nothing lets go of everything
+            miss(editor)
+            assertNull(editor.selected())
+            assertEquals(emptySet(), editor.ready().layersPanel.checked)
+        }
+
+    @Test
+    fun aNewAreaIsSelectedInPlaceOfTheGroup() =
+        runTest(dispatcher) {
+            val editor = editor()
+            groupTwo(editor)
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            editor.viewModel.onRegionDrawn(rectangle(600f, 500f, 700f, 600f))
+            advanceUntilIdle()
+            assertEquals(emptyList(), editor.ready().selection.group)
+            assertEquals(
+                editor
+                    .ready()
+                    .document.layers
+                    .last()
+                    .id,
+                editor.selected()?.id,
+            )
         }
 
     @Test

@@ -53,27 +53,29 @@ object DraftFixtures {
         )
     private val stroke1Named = stroke1.copy(name = "Card number")
 
-    private val stroke2 =
+    private val bar1 =
         Layer(
             id = LayerId(2),
-            number = 2,
+            number = 1,
             shape =
                 (
                     LayerShape.Stroke.single(
                         listOf(Point(300f, 700f), Point(700f, 700f)),
                         12f,
                         EndCaps.Flat,
+                        ruler = true,
                     )
                 ).withStyle(RedactionStyle.Blur(0.5f)),
         )
-    private val stroke2Locked = stroke2.copy(locked = true)
-    private val stroke2Moved =
-        stroke2Locked.copy(
+    private val bar1Locked = bar1.copy(locked = true)
+    private val bar1Moved =
+        bar1Locked.copy(
             shape =
                 LayerShape.Stroke.single(
                     listOf(Point(320f, 690f), Point(720f, 690f)),
                     12f,
                     EndCaps.Flat,
+                    ruler = true,
                     style = RedactionStyle.Blur(0.5f),
                 ),
         )
@@ -86,10 +88,10 @@ object DraftFixtures {
             ),
         )
 
-    private val stroke3 =
+    private val stroke2 =
         Layer(
             id = LayerId(7),
-            number = 3,
+            number = 2,
             shape =
                 (
                     LayerShape.Stroke.single(
@@ -100,18 +102,18 @@ object DraftFixtures {
                 ).withStyle(RedactionStyle.Solid()),
         )
 
-    // A second stroke painted into stroke 3. Its first path, which both revisions hold, is stored once
-    private val stroke3Painted =
-        stroke3.copy(
+    // A second stroke painted into stroke 2. Its first path, which both revisions hold, is stored once
+    private val stroke2Painted =
+        stroke2.copy(
             shape =
                 strokeOf(listOf(listOf(Point(100f, 800f), Point(400f, 800f)), listOf(Point(100f, 850f), Point(400f, 850f))), 12f),
         )
 
-    private val stroke3Erased =
-        stroke3Painted.copy(
+    private val stroke2Erased =
+        stroke2Painted.copy(
             shape =
                 LayerShape.Stroke(
-                    (stroke3Painted.shape as LayerShape.Stroke).paths +
+                    (stroke2Painted.shape as LayerShape.Stroke).paths +
                         StrokePath(listOf(Point(200f, 780f), Point(200f, 870f)), 30f, EndCaps.Round, style = null),
                 ),
         )
@@ -162,16 +164,26 @@ object DraftFixtures {
 
     private fun stroke(number: Int) = LayerRef(LayerKind.Stroke, number, null)
 
+    private fun bar(number: Int) = LayerRef(LayerKind.Bar, number, null)
+
     private fun region(number: Int) = LayerRef(LayerKind.Region, number, null)
+
+    /** The next layer id and the next number of each kind. */
+    private class Counters(
+        val id: Long,
+        val stroke: Int,
+        val bar: Int,
+        val region: Int,
+    )
 
     private fun step(
         label: HistoryLabel,
         layers: List<Layer>,
-        counters: Triple<Long, Int, Int>,
+        counters: Counters,
         transform: ImageTransform = ImageTransform(),
     ) = HistoryStep(
         label,
-        Document(size, transform, layers, counters.first, counters.second, counters.third),
+        Document(size, transform, layers, counters.id, counters.stroke, counters.bar, counters.region),
     )
 
     val draft: Draft =
@@ -181,98 +193,98 @@ object DraftFixtures {
                 History(
                     steps =
                         listOf(
-                            step(HistoryLabel.Opened, emptyList(), Triple(1, 1, 1)),
-                            step(HistoryLabel.AddStroke(stroke(1)), listOf(stroke1), Triple(2, 2, 1)),
-                            step(HistoryLabel.AddStroke(stroke(2)), listOf(stroke1, stroke2), Triple(3, 3, 1)),
+                            step(HistoryLabel.Opened, emptyList(), Counters(1, 1, 1, 1)),
+                            step(HistoryLabel.AddStroke(stroke(1)), listOf(stroke1), Counters(2, 2, 1, 1)),
+                            step(HistoryLabel.AddStroke(bar(1)), listOf(stroke1, bar1), Counters(3, 2, 2, 1)),
                             step(
                                 HistoryLabel.AddRegion(region(1), SelectionShape.Rectangle),
-                                listOf(stroke1, stroke2, region1),
-                                Triple(4, 3, 2),
+                                listOf(stroke1, bar1, region1),
+                                Counters(4, 2, 2, 2),
                             ),
                             step(
                                 HistoryLabel.AddRegion(region(2), SelectionShape.Lasso),
-                                listOf(stroke1, stroke2, region1, region2),
-                                Triple(5, 3, 3),
+                                listOf(stroke1, bar1, region1, region2),
+                                Counters(5, 2, 2, 3),
                             ),
                             step(
                                 HistoryLabel.AddRegion(region(3), SelectionShape.Polygon),
-                                listOf(stroke1, stroke2, region1, region2, region3),
-                                Triple(6, 3, 4),
+                                listOf(stroke1, bar1, region1, region2, region3),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
                                 HistoryLabel.Rename(stroke(1), "Card number"),
-                                listOf(stroke1Named, stroke2, region1, region2, region3),
-                                Triple(6, 3, 4),
+                                listOf(stroke1Named, bar1, region1, region2, region3),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
-                                HistoryLabel.SetHidden(region(2), true),
-                                listOf(stroke1Named, stroke2, region1, region2Hidden, region3),
-                                Triple(6, 3, 4),
+                                HistoryLabel.SetHidden(listOf(region(2)), true),
+                                listOf(stroke1Named, bar1, region1, region2Hidden, region3),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
-                                HistoryLabel.SetLocked(stroke(2), true),
-                                listOf(stroke1Named, stroke2Locked, region1, region2Hidden, region3),
-                                Triple(6, 3, 4),
+                                HistoryLabel.SetLocked(bar(1), true),
+                                listOf(stroke1Named, bar1Locked, region1, region2Hidden, region3),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
                                 HistoryLabel.PreviewOpacity(region(1), 0.5f),
-                                listOf(stroke1Named, stroke2Locked, region1Faded, region2Hidden, region3),
-                                Triple(6, 3, 4),
+                                listOf(stroke1Named, bar1Locked, region1Faded, region2Hidden, region3),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
-                                HistoryLabel.Move(stroke(2)),
-                                listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3),
-                                Triple(6, 3, 4),
+                                HistoryLabel.Move(listOf(bar(1))),
+                                listOf(stroke1Named, bar1Moved, region1Faded, region2Hidden, region3),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
                                 HistoryLabel.Resize(region(3)),
-                                listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3Resized),
-                                Triple(6, 3, 4),
+                                listOf(stroke1Named, bar1Moved, region1Faded, region2Hidden, region3Resized),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
                                 HistoryLabel.Reorder(region(2)),
-                                listOf(region2Hidden, stroke1Named, stroke2Moved, region1Faded, region3Resized),
-                                Triple(6, 3, 4),
+                                listOf(region2Hidden, stroke1Named, bar1Moved, region1Faded, region3Resized),
+                                Counters(6, 2, 2, 4),
                             ),
                             step(
                                 HistoryLabel.Duplicate(region(1), region(4)),
-                                listOf(region2Hidden, stroke1Named, stroke2Moved, region1Faded, region4, region3Resized),
-                                Triple(7, 3, 5),
+                                listOf(region2Hidden, stroke1Named, bar1Moved, region1Faded, region4, region3Resized),
+                                Counters(7, 2, 2, 5),
                             ),
                             step(
                                 HistoryLabel.Crop,
-                                listOf(region2Hidden, stroke1Named, stroke2Moved, region1Faded, region4, region3Resized),
-                                Triple(7, 3, 5),
+                                listOf(region2Hidden, stroke1Named, bar1Moved, region1Faded, region4, region3Resized),
+                                Counters(7, 2, 2, 5),
                                 cropped,
                             ),
                             step(
                                 HistoryLabel.DeleteLayers(listOf(region(4), LayerRef(LayerKind.Stroke, 1, "Card number"))),
-                                listOf(region2Hidden, stroke2Moved, region1Faded, region3Resized),
-                                Triple(7, 3, 5),
+                                listOf(region2Hidden, bar1Moved, region1Faded, region3Resized),
+                                Counters(7, 2, 2, 5),
                                 cropped,
                             ),
                             step(
                                 HistoryLabel.ShowHiddenLayers(1),
-                                listOf(region2, stroke2Moved, region1Faded, region3Resized),
-                                Triple(7, 3, 5),
+                                listOf(region2, bar1Moved, region1Faded, region3Resized),
+                                Counters(7, 2, 2, 5),
                                 cropped,
                             ),
                             step(
-                                HistoryLabel.AddStroke(stroke(3)),
-                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3),
-                                Triple(8, 4, 5),
+                                HistoryLabel.AddStroke(stroke(2)),
+                                listOf(region2, bar1Moved, region1Faded, region3Resized, stroke2),
+                                Counters(8, 3, 2, 5),
                                 cropped,
                             ),
                             step(
-                                HistoryLabel.AddToStroke(stroke(3)),
-                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Painted),
-                                Triple(8, 4, 5),
+                                HistoryLabel.AddToStroke(stroke(2)),
+                                listOf(region2, bar1Moved, region1Faded, region3Resized, stroke2Painted),
+                                Counters(8, 3, 2, 5),
                                 cropped,
                             ),
                             step(
-                                HistoryLabel.Erase(stroke(3)),
-                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased),
-                                Triple(8, 4, 5),
+                                HistoryLabel.Erase(stroke(2)),
+                                listOf(region2, bar1Moved, region1Faded, region3Resized, stroke2Erased),
+                                Counters(8, 3, 2, 5),
                                 cropped,
                             ),
                         ),

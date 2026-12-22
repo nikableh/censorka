@@ -70,7 +70,7 @@ data class SettingsActions(
     val onDefaultFormatSelect: (DefaultFormat) -> Unit = {},
     val onHapticTickChange: (Boolean) -> Unit = {},
     val onSnapToLayersChange: (Boolean) -> Unit = {},
-    val style: StyleSheetActions = StyleSheetActions(onBrushSizeChange = {}, onEyedropperClick = null),
+    val style: StyleSheetActions = StyleSheetActions(onBrushSizeChange = {}, onEyedropperClick = null, onStrengthPickClick = null),
     val onCustomColourTextChange: (String) -> Unit = {},
     val onCustomColourConfirm: () -> Unit = {},
     val onCustomColourDismiss: () -> Unit = {},

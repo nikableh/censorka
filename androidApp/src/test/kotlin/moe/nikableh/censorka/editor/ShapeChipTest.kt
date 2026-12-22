@@ -60,6 +60,22 @@ class ShapeChipTest {
         assertTrue("$before > $halfway > $after", halfway < before && halfway > after)
     }
 
+    /** Rectangle and Ellipse end with the form dots. Lasso and Polygon have none. */
+    @Test
+    fun everyUnselectedShapeHasOneWidth() {
+        var shape by mutableStateOf(SelectionShape.Rectangle)
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) { SelectShapeRow(shape = shape, squareForms = emptySet(), onSelect = {}) }
+        }
+        val labels = listOf(R.string.shape_rectangle, R.string.shape_ellipse, R.string.shape_lasso, R.string.shape_polygon)
+        SelectionShape.entries.forEachIndexed { picked, option ->
+            shape = option
+            compose.waitForIdle()
+            val widths = labels.filterIndexed { index, _ -> index != picked }.map { chipWidth(text(it).capitalized()) }
+            widths.forEach { assertEquals("with $option picked", 58f * compose.density.density, it, 1f) }
+        }
+    }
+
     private fun names(name: String): Int = compose.onAllNodesWithText(name, useUnmergedTree = true).fetchSemanticsNodes().size
 
     private fun chipWidth(name: String): Float =
