@@ -108,7 +108,7 @@ private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + St
 
 /**
  * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, and the brush outline.
- * [focus] is the finger, or on a ruler stroke the finger's point on the bar, and the loupe sits above it.
+ * [focus] is the finger, or the point on the ruler's edge while the finger is over the band, and the loupe sits above it.
  */
 @Composable
 fun BrushLoupe(

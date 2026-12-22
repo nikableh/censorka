@@ -327,8 +327,20 @@ class ScreenshotTest(
         shoot("editor_ruler_stroke", {
             EditorContent(rulerState(EditorFixtures.threeLines, angle = 30f), ruler = rulerAtStroke())
         }) {
-            // Frame 7: the finger wanders below the line, and the bar runs along the ruler from where it landed
-            drag(listOf(16f to 168.5f, 34f to 172.5f, 50f to 181.5f, 66f to 186.5f, 82f to 190f, 92f to 193.5f, 104f to 198.5f))
+            // Frame 7: the stroke starts free above the ruler, comes down to its edge and runs along it under the finger
+            drag(
+                listOf(
+                    -34f to 112f,
+                    -36f to 130f,
+                    -28f to 148f,
+                    -12f to 165f,
+                    12f to 178f,
+                    40f to 186f,
+                    66f to 189f,
+                    88f to 192f,
+                    104f to 196f,
+                ),
+            )
         }
 
     @Test
@@ -829,8 +841,8 @@ class ScreenshotTest(
     /** Frame 5's ruler centre, 179 and 318 into the 358 by 478 image, in output pixels. */
     private fun rulerPlace() = RulerViewState(Offset(RULER_PLACE.first * 2, RULER_PLACE.second * 2))
 
-    /** Frames 7 and 18's ruler centre, 224 and 408 into the image. */
-    private fun rulerAtStroke() = RulerViewState(Offset(224f * 2, 408f * 2))
+    /** Frame 7's ruler, with its upper edge just under the paper's fourth line of text. */
+    private fun rulerAtStroke() = RulerViewState(EditorFixtures.paper(130f, 203.7f).let { Offset(it.x, it.y) })
 
     /** One finger down along [path] in the frames' paper coordinates, still down at the end. */
     private fun drag(path: List<Pair<Float, Float>>) {

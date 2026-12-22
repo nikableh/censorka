@@ -121,7 +121,7 @@ class EditorStyleTest {
             editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             advanceUntilIdle()
 
-            editor.viewModel.onStrokeDrawn(line)
+            editor.viewModel.onStrokeDrawn(line, ruler = null)
             advanceUntilIdle()
 
             val ready = editor.ready()
@@ -141,8 +141,8 @@ class EditorStyleTest {
     fun emptyOrBrokenStrokesCommitNothing() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(emptyList())
-            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)))
+            editor.viewModel.onStrokeDrawn(emptyList(), ruler = null)
+            editor.viewModel.onStrokeDrawn(listOf(Point(1f, 1f), Point(Float.NaN, 2f)), ruler = null)
             advanceUntilIdle()
 
             assertEquals(2, editor.ready().layerCount)
@@ -153,7 +153,7 @@ class EditorStyleTest {
     fun aTapLeavesAOnePointStroke() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)))
+            editor.viewModel.onStrokeDrawn(listOf(Point(5f, 5f)), ruler = null)
             advanceUntilIdle()
 
             assertEquals(

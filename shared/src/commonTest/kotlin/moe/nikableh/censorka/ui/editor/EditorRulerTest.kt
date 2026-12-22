@@ -15,16 +15,20 @@ import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.RulerPlace
+import moe.nikableh.censorka.domain.geometry.assertClose
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -318,7 +322,7 @@ class EditorRulerTest {
             rulerOn(editor)
             editor.viewModel.onMatchAngleClicked()
             editor.viewModel.onRulerRotated(60f)
-            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)))
+            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), ruler = null)
             advanceUntilIdle()
             assertEquals(0f, editor.ruler().angleDegrees)
             assertTrue(
@@ -327,5 +331,55 @@ class EditorRulerTest {
                     .document.layers
                     .isEmpty(),
             )
+        }
+
+    private val place = RulerPlace(Point(500f, 400f), halfHeight = 50f)
+
+    private fun Editor.paths(index: Int = 0) = (ready().document.layers[index].shape as LayerShape.Stroke).paths
+
+    @Test
+    fun aStrokeOverTheRulerRunsAlongItsEdgeAtItsOwnAngle() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(defaultBrush = Brush(sizePercent = 5f, caps = EndCaps.Flat)))
+            rulerOn(editor)
+            editor.viewModel.onRulerRotated(90f)
+            // Left of an upright ruler whose left edge is at x 450, with a brush 40 wide
+            editor.viewModel.onStrokeDrawn(listOf(Point(300f, 200f), Point(500f, 300f), Point(480f, 600f)), place)
+            advanceUntilIdle()
+
+            val path = editor.paths().single()
+            assertEquals(Point(300f, 200f), path.points.first())
+            assertClose(Point(430f, 600f), path.points.last(), 0.01f)
+            assertTrue(path.points.all { it.x <= 430.01f }, "${path.points}")
+            assertEquals(90f, abs(path.stampDegrees), 0.01f)
+            assertEquals(1, editor.ready().history.current)
+            assertEquals(1, editor.drafts.saved.size)
+        }
+
+    @Test
+    fun strokesWithTheRulerOnJoinTheCurrentLayer() =
+        runTest(dispatcher) {
+            val editor = editor()
+            val free = listOf(Point(100f, 100f), Point(200f, 140f))
+            editor.viewModel.onStrokeDrawn(free, ruler = null)
+            rulerOn(editor)
+            editor.viewModel.onStrokeDrawn(free, place)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 390f), Point(300f, 390f)), place)
+            advanceUntilIdle()
+            assertEquals(1, editor.ready().layerCount)
+            assertEquals(3, editor.paths().size)
+            assertEquals(free, editor.paths()[1].points)
+        }
+
+    @Test
+    fun aRegionRefusesTheBrushWithTheRulerOnToo() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onRegionDrawn(RegionPrimitive.Rectangle(Point(400f, 400f), 100f, 50f))
+            rulerOn(editor)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
+            editor.viewModel.onStrokeDrawn(listOf(Point(100f, 100f), Point(400f, 100f)), place)
+            advanceUntilIdle()
+            assertEquals(1, editor.ready().layerCount)
         }
 }

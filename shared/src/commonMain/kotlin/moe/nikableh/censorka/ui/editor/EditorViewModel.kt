@@ -59,6 +59,7 @@ import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
 import moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.RulerPlace
 import moe.nikableh.censorka.domain.geometry.growShrink
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
@@ -355,9 +356,13 @@ class EditorViewModel(
      * image's shorter side. A brush stroke goes into the current layer as [paintTarget] says, and one it refuses, as
      * [EditorUiState.Ready.draw] says, records nothing. Neither does a stroke that lies whole off the image as shown, while
      * one that crosses its edge keeps every point, for when a crop is undone. An erase goes into the current layer the same
-     * way, unless [eraseRefusal] says why not.
+     * way, unless [eraseRefusal] says why not. [ruler] is where the ruler lay under the stroke, null with it off, and holds
+     * both off its band as [strokePath] says.
      */
-    fun onStrokeDrawn(points: List<Point>) {
+    fun onStrokeDrawn(
+        points: List<Point>,
+        ruler: RulerPlace?,
+    ) {
         if (points.isEmpty() || points.any { !it.isFinite }) return
         val ready = uiState.value as? EditorUiState.Ready ?: return
         if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
@@ -365,6 +370,7 @@ class EditorViewModel(
             StrokeTool(
                 brush = activeBrush() ?: ready.brush,
                 style = if (controls.value.erasing) null else controls.value.newLayerStyle ?: ready.newLayerStyle,
+                ruler = ruler?.let { StrokeTool.Ruler(controls.value.ruler.angleDegrees, it) },
             )
         addDrawn({ drawStroke(points, tool, it) }) {
             when {

@@ -345,7 +345,7 @@ class SelectionGestureTest {
         val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
         show(EditorFixtures.ready(history, tool = tool, selection = selection, currentLayer = null)) { _, _ ->
             EditorActions(
-                onStrokeDrawn = { edits += "stroke" },
+                onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =
                     SelectionActions(
                         onRegionDraw = { edits += "area" },
@@ -376,7 +376,7 @@ class SelectionGestureTest {
         val selection = EditorFixtures.layerSelection(document, id)
         show(EditorFixtures.ready(History.start(document), tool = EditorTool.Pointer, selection = selection)) { _, _ ->
             EditorActions(
-                onStrokeDrawn = { edits += "stroke" },
+                onStrokeDrawn = { _, _ -> edits += "stroke" },
                 selection =
                     SelectionActions(
                         onRegionDraw = { edits += "area" },

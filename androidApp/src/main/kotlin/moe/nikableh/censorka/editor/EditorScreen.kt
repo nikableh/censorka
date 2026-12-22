@@ -70,8 +70,10 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
+import moe.nikableh.censorka.domain.document.strokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.RulerPlace
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
@@ -125,8 +127,8 @@ data class EditorActions(
     val onLeave: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
-    /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
-    val onStrokeDrawn: (points: List<Point>) -> Unit = {},
+    /** A one finger stroke ended. Points are in source pixels, and the ruler is where it lies, or null with it off. */
+    val onStrokeDrawn: (points: List<Point>, ruler: RulerPlace?) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
     val onColourPickCancel: () -> Unit = {},
@@ -657,7 +659,13 @@ private fun ReadyCanvas(
     val previewPaint = rememberBrushPreviewPaint(state, images, brushWidth, pixels, mark, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
-    val strokeTool = StrokeTool(state.brush, state.newLayerStyle.takeUnless { state.erasing })
+    val rulerPlace = rulerFrame?.let { rulerState.place(it, document.imageSize, document.transform) }
+    val strokeTool =
+        StrokeTool(
+            brush = state.brush,
+            style = state.newLayerStyle.takeUnless { state.erasing },
+            ruler = rulerPlace?.let { StrokeTool.Ruler(state.ruler.angleDegrees, it) },
+        )
     val livePoints = toolState.livePoints.toList()
     val liveArea = editState.shownArea
     val shown =
@@ -713,7 +721,7 @@ private fun ReadyCanvas(
         liveLook = liveLook,
         onStrokeDraw = { points ->
             editState.committed = document.drawStroke(points, strokeTool, state.current)?.let { CommittedEdit(it.document, document) }
-            actions.onStrokeDrawn(points)
+            actions.onStrokeDrawn(points, rulerPlace)
         },
         onAimLift = { toolState.pendingPick = it },
         rulerState = rulerState,
@@ -750,8 +758,19 @@ private fun ReadyCanvas(
         )
     }
     val brushScreenWidth = brushWidth * screenScale
+    // Where the brush draws: under the finger, or on the ruler's edge while the finger is over the band
+    val pen =
+        if (rulerPlace == null || livePoints.isEmpty()) {
+            toolState.touch
+        } else {
+            document
+                .strokePath(livePoints, strokeTool)
+                .points
+                .last()
+                .let { sourceToScreen.map(Offset(it.x, it.y)) }
+        }
     if (rulerFrame != null) {
-        RulerOverlay(rulerState = rulerState, frame = rulerFrame)
+        RulerOverlay(rulerState = rulerState, frame = rulerFrame, finger = toolState.touch, pen = pen)
         RulerTurnTicks(state.hapticTickOnSnap, rulerState)
     }
     if (matching) {
@@ -770,11 +789,11 @@ private fun ReadyCanvas(
             sourceToScreen = sourceToScreen,
             screenScale = screenScale,
         )
-    } else if (toolState.drawing) {
-        BrushOutline(touch, brushScreenWidth)
+    } else if (toolState.drawing && pen != null) {
+        BrushOutline(pen, brushScreenWidth)
         if (state.loupe && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }) {
             BrushLoupe(
-                focus = touch,
+                focus = pen,
                 top = loupeTop,
                 brushScreenWidth = brushScreenWidth,
                 drawScene = {

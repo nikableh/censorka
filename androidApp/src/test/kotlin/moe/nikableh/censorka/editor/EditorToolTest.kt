@@ -60,7 +60,7 @@ class EditorToolTest {
                     viewState = CanvasViewState(),
                     actions =
                         EditorActions(
-                            onStrokeDrawn = { strokes += it },
+                            onStrokeDrawn = { points, _ -> strokes += points },
                             onColourPick = onColourPick,
                         ),
                     toolState = toolState,
@@ -125,7 +125,7 @@ class EditorToolTest {
                     viewState = CanvasViewState(),
                     actions =
                         EditorActions(
-                            onStrokeDrawn = { points ->
+                            onStrokeDrawn = { points, _ ->
                                 strokes += points
                                 drawnWidth = editState.drawnStroke()?.width
                             },

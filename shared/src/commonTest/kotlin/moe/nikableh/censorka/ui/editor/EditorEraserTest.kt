@@ -92,7 +92,7 @@ class EditorEraserTest {
         vararg paths: List<Point>,
     ) {
         for (path in paths) {
-            editor.viewModel.onStrokeDrawn(path)
+            editor.viewModel.onStrokeDrawn(path, ruler = null)
             advanceUntilIdle()
         }
     }

@@ -82,7 +82,7 @@ class EditorRulerTest {
                         viewState = viewState,
                         actions =
                             EditorActions(
-                                onStrokeDrawn = { strokes += it },
+                                onStrokeDrawn = { points, _ -> strokes += points },
                                 ruler =
                                     RulerActions(
                                         onRotate = {
@@ -425,6 +425,34 @@ class EditorRulerTest {
         assertEquals(1, resets)
         assertTrue((controlCentre(R.string.ruler_move) - middle).getDistance() < 3f)
         assertTrue(strokes.isEmpty())
+    }
+
+    /** Down above the ruler, through its band and past it: freehand first, then straight along the upper edge at 30 degrees. */
+    @Test
+    fun aStrokeThroughTheRulerRunsAlongItsEdge() {
+        show(ready(RulerState(isOn = true, angleDegrees = 30f)))
+        val middle = rulerCentre()
+        compose.onRoot().performTouchInput {
+            down(0, middle + Offset(-300f, -500f))
+            listOf(Offset(-320f, -300f), Offset(-280f, 160f), Offset(-100f, 60f), Offset(100f, 160f)).forEach { moveTo(0, middle + it) }
+            up(0)
+        }
+        compose.waitForIdle()
+        assertEquals(5, strokes.single().size)
+        val drawn = editState.drawnStroke()!!.points
+        assertEquals(strokes.single().take(2), drawn.take(2))
+        val run = drawn.drop(2)
+        assertEquals(4, run.size)
+        val (from, to) = run.first() to run.last()
+        assertEquals(30.0, Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble())), 0.01)
+        // The band's half height of 28 dp is 56 source pixels, and the brush adds half its width
+        val direction = Point(cos(Math.toRadians(30.0)).toFloat(), -sin(Math.toRadians(30.0)).toFloat())
+        val reach = 56f + editState.drawnStroke()!!.width / 2
+        val centre = Point(EditorFixtures.imageSize.width / 2f, EditorFixtures.imageSize.height / 2f)
+        for (point in run) {
+            val offset = point - centre
+            assertEquals(-reach, offset.y * direction.x - offset.x * direction.y, 0.1f)
+        }
     }
 
     @Test

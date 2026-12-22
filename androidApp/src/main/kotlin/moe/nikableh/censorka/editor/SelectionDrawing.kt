@@ -229,7 +229,7 @@ private fun DrawScope.knob(
     drawCircle(OverlayColors.ink, radius - keyline / 2, centre, style = Stroke(keyline))
 }
 
-private fun DrawScope.dashes(
+fun DrawScope.dashes(
     dash: Dp,
     gap: Dp,
 ): PathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), gap.toPx()))

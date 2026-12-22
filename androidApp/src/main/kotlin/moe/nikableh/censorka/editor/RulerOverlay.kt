@@ -21,7 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -46,11 +47,16 @@ import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/** Frames 5 to 7: the ruler over the image. */
+/**
+ * Frames 5 to 7: the ruler over the image, and the dashed line from the [finger] to the [pen], the point the brush draws
+ * at, while the ruler holds the two apart. Both are in canvas pixels and null with no stroke in progress.
+ */
 @Composable
 fun RulerOverlay(
     rulerState: RulerViewState,
     frame: RulerFrame,
+    finger: Offset?,
+    pen: Offset?,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(rulerState, frame.angle) { rulerState.onStateAngle(frame.angle) }
@@ -65,6 +71,12 @@ fun RulerOverlay(
             degrees = screenDegrees(rulerState.shownAngle(frame.angle), frame.view),
             showControls = twist == null,
         )
+        if (finger != null && pen != null) {
+            val overlay = CensorkaTheme.colors.overlay
+            Canvas(Modifier.fillMaxSize()) {
+                drawDashedLine(finger, pen, overlay.paper, overlay.ink, OneOffSizes.connectorDash, OneOffSizes.connectorDash)
+            }
+        }
     }
 }
 
@@ -80,17 +92,7 @@ fun MatchAngleOverlay(
         Canvas(Modifier.fillMaxSize()) {
             val from = drag.fromScreen
             val to = drag.toScreen
-            drawLine(overlay.ink, from, to, strokeWidth = Strokes.regular.toPx() * 2)
-            drawLine(
-                overlay.accent,
-                from,
-                to,
-                strokeWidth = Strokes.regular.toPx(),
-                pathEffect =
-                    PathEffect.dashPathEffect(
-                        floatArrayOf(ComponentSizes.editOutlineDash.toPx(), ComponentSizes.editOutlineGap.toPx()),
-                    ),
-            )
+            drawDashedLine(from, to, overlay.accent, overlay.ink, ComponentSizes.editOutlineDash, ComponentSizes.editOutlineGap)
             val radius = ComponentSizes.editHandleCorner.toPx() / 2
             listOf(from, to).forEach { point ->
                 drawCircle(overlay.accent, radius, point)
@@ -116,6 +118,25 @@ fun MatchAngleOverlay(
             }
         }
     }
+}
+
+/** Dashes in [colour] on a line of [ink] twice as wide, so they read on any image. */
+private fun DrawScope.drawDashedLine(
+    from: Offset,
+    to: Offset,
+    colour: Color,
+    ink: Color,
+    dash: Dp,
+    gap: Dp,
+) {
+    drawLine(ink, from, to, strokeWidth = Strokes.regular.toPx() * 2)
+    drawLine(
+        colour,
+        from,
+        to,
+        strokeWidth = Strokes.regular.toPx(),
+        pathEffect = dashes(dash, gap),
+    )
 }
 
 /** The band of frame 5: translucent ink with ticks along its top edge, and the grip and the rotate handle on its middle line. */
