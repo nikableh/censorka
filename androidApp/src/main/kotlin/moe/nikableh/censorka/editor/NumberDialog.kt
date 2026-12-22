@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -151,10 +152,7 @@ private fun NumberDialog(
             suffix = { Text(suffix) },
             supportingText = { Text(reason?.text() ?: supporting) },
             isError = reason != null,
-            inputTransformation =
-                InputTransformation.maxLength(digits).then {
-                    if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
-                },
+            inputTransformation = wholeNumber(digits),
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = NumberKeyboard,
             onKeyboardAction = { if (dialog.confirm.isAvailable) onConfirm() },
@@ -173,6 +171,7 @@ internal fun NumberDialogFrame(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    actionsGap: Dp = Spacing.s24,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
@@ -189,7 +188,7 @@ internal fun NumberDialogFrame(
                 Spacer(Modifier.height(Spacing.s12))
                 content()
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
+                    modifier = Modifier.fillMaxWidth().padding(top = actionsGap),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
                 ) {
                     DialogTextButton(stringResource(R.string.action_cancel), true, onDismiss)
@@ -209,6 +208,11 @@ internal fun numberFieldColours(): TextFieldColors {
         errorContainerColor = container,
     )
 }
+
+internal fun wholeNumber(digits: Int): InputTransformation =
+    InputTransformation.maxLength(digits).then {
+        if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
+    }
 
 internal val NumberKeyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
 

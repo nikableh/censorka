@@ -30,7 +30,7 @@ internal fun wholeSize(
     longer: Int,
     ratio: Float,
 ): Pair<Int, Int> {
-    val shorter = nearest(if (ratio >= 1f) longer.toDouble() / ratio else longer.toDouble() * ratio).coerceAtLeast(1)
+    val shorter = nearestPixel(if (ratio >= 1f) longer.toDouble() / ratio else longer.toDouble() * ratio).coerceAtLeast(1)
     return if (ratio >= 1f) longer to shorter else shorter to longer
 }
 
@@ -68,7 +68,14 @@ internal fun largestOfRatio(
     height: Int,
     ratio: Float,
 ): Pair<Int, Int> {
-    val longest = if (ratio >= 1f) min(width, nearest(height.toDouble() * ratio)) else min(height, nearest(width.toDouble() / ratio))
+    val longest =
+        if (ratio >=
+            1f
+        ) {
+            min(width, nearestPixel(height.toDouble() * ratio))
+        } else {
+            min(height, nearestPixel(width.toDouble() / ratio))
+        }
     // Rounding the longer side up can round the shorter one past the space
     var longer = longest.coerceAtLeast(1)
     var size = wholeSize(longer, ratio)
@@ -86,7 +93,7 @@ internal fun startAbout(
 ): Int = floor(middle + WHOLE_SLACK).toInt() - size / 2
 
 /** Half a pixel goes up whichever way the ratio lies, where 4:3 and 3:4 as floats would round it apart. */
-private fun nearest(size: Double): Int = floor(size + 0.5 + TIE_SLACK).toInt()
+internal fun nearestPixel(size: Double): Int = floor(size + 0.5 + TIE_SLACK).toInt()
 
 private const val TIE_SLACK = 1e-3
 

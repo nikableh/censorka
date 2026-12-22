@@ -257,7 +257,7 @@ class EditorEraserTest {
                 editor.viewModel.onDialogConfirmed()
                 advanceUntilIdle()
                 val dialog = assertIs<EditorDialog.BrushSize>(editor.ready().dialog, text)
-                assertEquals(Availability.Unavailable(UnavailableReason.BrushSizeInvalid), dialog.confirm, text)
+                assertEquals(Availability.Unavailable(UnavailableReason.PixelsOutOfRange), dialog.confirm, text)
             }
             editor.viewModel.onDialogTextChanged("61")
             editor.viewModel.onDialogConfirmed()
