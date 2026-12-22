@@ -275,7 +275,7 @@ Evidence for this section is in [research/languages-and-stores.md](research/lang
 - Every count uses `<plurals>`. Russian and Ukrainian need the `one`, `few`, `many` and `other` forms, Serbian needs `one`, `few` and `other`, and English needs two. Source: CLDR plural rules
 - The phone screenshots run in Russian as well as English, to catch clipped labels. The wide ones run in Russian only at the smallest size
 - Drafted translations get a native speaker's review before release
-- Store listings for F-Droid live as fastlane metadata in all four languages (see release)
+- Store titles, descriptions and changelogs are in English only. Localisation is for the app itself
 
 ## Build and quality
 
@@ -337,7 +337,7 @@ One build for both stores, with no product flavors. Play's libraries offer nothi
 - Play gets an Android App Bundle, F-Droid gets an APK, both from the same release variant
 - `dependenciesInfo { includeInApk = false }`, because F-Droid's scanner reports that block. It stays in the bundle for Play's SDK reports
 - `bundle { language { enableSplit = false } }`, so picking an app language that differs from the system's works offline on Play installs
-- fastlane metadata in the repo root under `fastlane/metadata/android/<locale>/`, in all shipped languages. F-Droid reads it, and the Play listing can be filled from it by hand
+- fastlane metadata in the repo root under `fastlane/metadata/android/en-US/`, in English only. F-Droid reads it, and the Play listing can be filled from it by hand
 - One version code scheme
 
 **Baseline Profile and reproducibility**
@@ -641,7 +641,7 @@ From milestone 6, 2026-12-13.
 - **Accessibility test.** Compose's `enableAccessibilityChecks` does not run on Robolectric. `AccessibilityTest` is our own check instead. Each control has a label, and each one but the sliders, which are 44 dp tall, has a 48 dp touch target. It covers Start, Settings and the editor with its layers, history and style sheets. Export, About, crop, the other sheets, the dialogs and contrast are not covered
 - **Baseline and Startup Profiles.** The generator puts a made-up letter in the gallery, shares it to the app and walks brush, style, ruler, an area with Select, crop, undo, Export and Copy. One profile for all variants is committed, so a release build needs no device. The start screen and the editor both report when they are fully drawn. All four startup benchmarks run on the emulator, whose timings say nothing about a phone
 - **Release checks.** `scripts/check_release.py` compares the tag, the certificates and the 16 KB alignment. Without a key the release build is unsigned rather than signed with the debug key, so F-Droid's own build is the same file before signing. The steps are in [releasing.md](releasing.md)
-- **Store texts.** `fastlane/metadata/android` has title, descriptions and the first changelog in `en-US`, `ru`, `uk`, `sr` and `sr-Latn`. Play has one Serbian listing, so it gets `sr`. There are no store screenshots yet
+- **Store texts.** `fastlane/metadata/android/en-US` has the title, descriptions and the first changelog. There are no store screenshots yet
 - **Reproducible builds.** Two clean clones of one commit at different paths, built without the build cache, gave the same unsigned APK and the same bundle byte for byte. Both ran on one Windows machine with one JDK and SDK. A Linux build, which is what F-Droid runs, was not compared
 
 ## Build order
@@ -660,5 +660,5 @@ One milestone at a time, each ending in local commits on `main` and a short repo
    Done when every listed frame has a screenshot test and a manual pass on a phone works through each tool once.
 5. **Export and saving.** Export (13, 47), metadata stripping, formats, the blur and pixelate strength, Share and Copy, `PhotoSaver` (26), save failures (30) and the crash report card (28).
    Done when the metadata fixture test, the strength test and the `FakePhotoSaver` cases pass, and a manual save works on a phone.
-6. **Wide layouts and release.** Chromebook and tablet layouts, keyboard and mouse, Baseline Profile, the release workflow, fastlane metadata in all languages, and the reproducibility check.
+6. **Wide layouts and release.** Chromebook and tablet layouts, keyboard and mouse, Baseline Profile, the release workflow, fastlane metadata in English, and the reproducibility check.
    Done when the release workflow builds a signed bundle and APK from a tag locally or in CI, and a tablet or Chromebook emulator pass works through the editor.

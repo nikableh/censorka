@@ -3,7 +3,7 @@
 A tag named `v<versionName>` starts [the release workflow](../.github/workflows/release.yml). It builds the Play bundle and the F-Droid APK from that commit, checks them, attests them and publishes a GitHub release with both files and the R8 mapping. Uploading the bundle to Play is done by hand.
 
 1. Raise `versionCode` and `versionName` in `androidApp/build.gradle.kts`. They stay literals, so F-Droid's update checker can read them
-2. Add `changelogs/<versionCode>.txt`, at most 500 characters, for each language under `fastlane/metadata/android`
+2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, in English and at most 500 characters
 3. Commit, tag and push the tag
 
 ## One-time setup
