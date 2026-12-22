@@ -29,7 +29,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,11 +62,8 @@ fun CropSizeDialog(
         modifier = modifier,
         actionsGap = Spacing.s16,
     ) {
-        // In here, since the dialog's content comes up after an effect outside it has run
-        val focus = remember { FocusRequester() }
-        LaunchedEffect(focus) { focus.requestFocus() }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-            SizeField(CropSide.Width, dialog, onType, onConfirm, Modifier.weight(1f).focusRequester(focus))
+            SizeField(CropSide.Width, dialog, onType, onConfirm, Modifier.weight(1f).focusRequester(rememberOpeningFocus()))
             // Level with the borders, which lie under the floating labels
             Box(Modifier.padding(top = Spacing.s8).height(Sizes.row), contentAlignment = Alignment.Center) {
                 Text(

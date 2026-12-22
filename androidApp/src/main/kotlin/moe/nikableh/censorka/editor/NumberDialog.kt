@@ -138,15 +138,13 @@ private fun NumberDialog(
     modifier: Modifier = Modifier,
 ) {
     val state = rememberTextFieldState(dialog.text)
-    val focus = remember { FocusRequester() }
     val currentOnTextChange by rememberUpdatedState(onTextChange)
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnTextChange(it) } }
-    LaunchedEffect(focus) { focus.requestFocus() }
     val reason = (dialog.confirm as? Availability.Unavailable)?.reason
     NumberDialogFrame(title, dialog.confirm, onConfirm, onDismiss, modifier) {
         OutlinedTextField(
             state = state,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().focusRequester(rememberOpeningFocus()),
             textStyle = MaterialTheme.typography.bodyLarge,
             label = { Text(field) },
             suffix = { Text(suffix) },
@@ -197,6 +195,17 @@ internal fun NumberDialogFrame(
             }
         }
     }
+}
+
+/**
+ * Goes on the field a dialog opens with. Call it inside the dialog, whose content comes up only after the effects outside
+ * it have run, so a request made there finds no field.
+ */
+@Composable
+internal fun rememberOpeningFocus(): FocusRequester {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { focus.requestFocus() }
+    return focus
 }
 
 @Composable
