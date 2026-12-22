@@ -63,7 +63,7 @@ fun DraftCardView(
                 lead = { ImageThumbnail(thumbnail) },
                 title = stringResource(R.string.start_restore_title),
                 body = pluralStringResource(R.plurals.start_restore_layers, card.layerCount, card.layerCount),
-                meta = stringResource(R.string.start_restore_meta),
+                meta = stringResource(if (card.takenHere) R.string.start_restore_meta_photo else R.string.start_restore_meta),
                 modifier = modifier,
             ) {
                 CardOutlinedButton(stringResource(R.string.action_discard), onDiscardClick)

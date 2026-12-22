@@ -18,6 +18,9 @@ data class UserMessage(
 enum class MessageAction {
     /** Views a saved file, frame 26. */
     Open,
+
+    /** Imports a photo again that came back from the camera app and could not be opened. */
+    TryAgain,
 }
 
 enum class MessageKey {
@@ -30,6 +33,9 @@ enum class MessageKey {
 
     /** An opened, pasted or shared image could not be read or copied into app storage. */
     ImageNotOpened,
+
+    /** A photo from the camera app could not be opened. It is kept. Comes with Try again. */
+    PhotoNotOpened,
 
     /** The image does not decode, for example a format the platform cannot read. */
     ImageNotSupported,

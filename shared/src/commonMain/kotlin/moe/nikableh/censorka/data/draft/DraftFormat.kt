@@ -33,13 +33,15 @@ internal data class DraftFileDto(
 @SerialName("source")
 internal data class SourceInfoDto(
     @SerialName("mimeType") val mimeType: String? = null,
+    /** Added in version 25. */
+    @SerialName("takenHere") val takenHere: Boolean = false,
 )
 
 @Serializable
 @SerialName("step")
 internal data class StepDto(
     @SerialName("label") val label: LabelDto,
-    /** Clockwise from the top left, in photo pixels. Null keeps the photo as it is. Added in version 23. */
+    /** Clockwise from the top left, in photo pixels. Null keeps the photo as it is. Added in version 25. */
     @SerialName("corners") val corners: List<PointDto>? = null,
     @SerialName("transform") val transform: TransformDto,
     @SerialName("nextLayerId") val nextLayerId: Long,

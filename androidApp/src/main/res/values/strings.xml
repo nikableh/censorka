@@ -11,6 +11,7 @@
     <string name="start_body">Cover names, faces and numbers, then save or share the result</string>
     <string name="start_paste_image">Paste image</string>
     <string name="start_open_image">Open image</string>
+    <string name="start_take_photo">Take photo</string>
     <!-- Launcher shortcut labels on a pinned icon. Long press shows start_open_image and start_paste_image -->
     <string name="shortcut_open_image_short">Open image</string>
     <string name="shortcut_paste_image_short">Paste image</string>
@@ -60,6 +61,7 @@
         <item quantity="other">%d redaction layers</item>
     </plurals>
     <string name="start_restore_meta">Saved automatically</string>
+    <string name="start_restore_meta_photo">Saved automatically, may be the only copy</string>
     <string name="start_share_replace_title">Replace your draft?</string>
     <plurals name="start_share_unexported">
         <item quantity="one">%d redaction layer is not exported</item>
@@ -67,12 +69,18 @@
     </plurals>
     <string name="action_keep_draft">Keep draft</string>
     <string name="action_replace">Replace</string>
+    <string name="start_delete_photo_title">Delete this photo?</string>
+    <string name="start_delete_photo_body">You took it from Censorka, and it may not be saved anywhere else.</string>
+    <string name="action_keep_photo">Keep photo</string>
+    <string name="action_delete">Delete</string>
     <string name="start_shared_title">Shared image</string>
     <string name="start_damaged_title">Your last edit could not be restored</string>
     <string name="start_damaged_body">The autosaved draft is damaged. The original image was not changed.</string>
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
+    <string name="message_photo_not_opened">The photo could not be opened</string>
+    <string name="action_try_again">Try again</string>
     <string name="message_clipboard_has_no_image">No image in the clipboard</string>
     <string name="message_image_not_supported">This image format is not supported</string>
     <!-- editor -->
@@ -172,6 +180,7 @@
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
     <string name="reason_image_opening">An image is still opening</string>
+    <string name="reason_camera_not_opened">The camera app could not be opened</string>
     <string name="reason_layer_name_too_long">The name is longer than 64 characters</string>
     <string name="reason_crop_open">Apply or cancel the crop first</string>
     <plurals name="history_delete_many">
@@ -378,6 +387,7 @@
         <item quantity="other">%1$d hidden layers leave their areas uncovered</item>
     </plurals>
     <string name="export_show">Show</string>
+    <string name="export_photo_notice">Once you export and close the image, Censorka deletes the original photo. It may be the only copy.</string>
     <string name="export_saves_as">Saves as</string>
     <string name="export_file_detail">One flattened layer, redactions fully opaque</string>
     <string name="export_format">Format</string>

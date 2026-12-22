@@ -770,7 +770,7 @@
       "shape": "{shape.largeIncreased}",
       "container": "{color.secondaryContainer}",
       "icon": "{icon.large}",
-      "use": "Share and copy next to Save copy",
+      "use": "Share and copy next to Save copy, Take photo next to Open image",
       "hitArea": "{size.touchTarget}"
     },
     "topBarButton": {
@@ -1031,6 +1031,7 @@
       "width": "full, {layout.screenMargin} from each side",
       "paste": "tonal, {color.secondaryContainer}, greyed in the disabled colours while the clipboard holds no image",
       "open": "filled, {color.primary}",
+      "takePhoto": "{components.squareAction} beside open, hidden with no camera app",
       "gap": "{spacing.8}"
     },
     "startCard": {

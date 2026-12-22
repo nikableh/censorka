@@ -178,7 +178,7 @@ object DraftFixtures {
 
     val draft: Draft =
         Draft(
-            source = SourceInfo("image/jpeg"),
+            source = SourceInfo("image/jpeg", takenHere = true),
             history =
                 History(
                     steps =

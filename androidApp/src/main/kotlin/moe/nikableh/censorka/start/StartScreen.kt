@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -57,6 +58,7 @@ import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.ReasonToast
+import moe.nikableh.censorka.ui.SquareAction
 import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.pageWidth
@@ -78,7 +80,12 @@ fun StartScreen(
     covered: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    MessageEffect(message = state.userMessage, hostState = snackbar, onConsume = actions.onUserMessageConsume)
+    MessageEffect(
+        message = state.userMessage,
+        hostState = snackbar,
+        onConsume = actions.onUserMessageConsume,
+        onAction = actions.onUserMessageAction,
+    )
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints {
             val card = state.draftCard
@@ -142,6 +149,7 @@ fun StartScreen(
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
+    if (state.deletePhotoAsked) DeletePhotoDialog(onDelete = actions.onDeletePhotoConfirm, onKeep = actions.onDeletePhotoDismiss)
     if (state.waitingShare != null) {
         SharedImageSheet(
             draft = state.draftCard as? DraftCard.Restore,
@@ -156,9 +164,9 @@ fun StartScreen(
 }
 
 /**
- * Open image above Paste image. While an image opens both are disabled with the reason under them. Otherwise a Paste
- * with no image in the clipboard draws greyed. A tap on it, or the launcher shortcut, says why in a toast above the
- * buttons.
+ * Open image with Take photo beside it, above Paste image. While an image opens all are disabled with the reason under
+ * them. Otherwise a Paste with no image in the clipboard draws greyed. A tap on it, or the launcher shortcut, says why
+ * in a toast above the buttons, as does a camera app that does not open.
  */
 @Composable
 private fun StartButtons(
@@ -169,21 +177,34 @@ private fun StartButtons(
     val openReason = (state.openImage as? Availability.Unavailable)?.reason
     val pasteRefusal = (state.pasteImage as? Availability.Unavailable)?.reason?.text()
     var refusals by remember { mutableIntStateOf(0) }
-    val currentOnPasteRefusalShow by rememberUpdatedState(actions.onPasteRefusalShow)
-    LaunchedEffect(state.pasteRefused) {
-        if (state.pasteRefused) {
+    var refused by remember { mutableStateOf<UnavailableReason?>(null) }
+    val currentOnRefusalShow by rememberUpdatedState(actions.onRefusalShow)
+    LaunchedEffect(state.refused) {
+        if (state.refused != null) {
+            refused = state.refused
             refusals++
-            currentOnPasteRefusalShow()
+            currentOnRefusalShow()
         }
     }
     Box(modifier = Modifier.padding(horizontal = Layout.screenMargin), contentAlignment = Alignment.TopCenter) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-            LargeButton(
-                text = stringResource(R.string.start_open_image),
-                icon = R.drawable.ic_add_photo_alternate,
-                onClick = actions.onOpenImageClick,
-                enabled = openReason == null,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8), verticalAlignment = Alignment.CenterVertically) {
+                LargeButton(
+                    text = stringResource(R.string.start_open_image),
+                    icon = R.drawable.ic_add_photo_alternate,
+                    onClick = actions.onOpenImageClick,
+                    modifier = Modifier.weight(1f),
+                    enabled = openReason == null,
+                )
+                if (state.takePhoto != null) {
+                    SquareAction(
+                        icon = R.drawable.ic_photo_camera,
+                        label = stringResource(R.string.start_take_photo),
+                        onClick = actions.onTakePhotoClick,
+                        enabled = openReason == null,
+                    )
+                }
+            }
             LargeButton(
                 text = stringResource(R.string.start_paste_image),
                 icon = R.drawable.ic_content_paste,
@@ -202,8 +223,8 @@ private fun StartButtons(
                 )
             }
         }
-        val noImage = UnavailableReason.ClipboardHasNoImage.text().takeIf { openReason == null }
-        ReasonToast(text = noImage, shows = refusals, modifier = Modifier.aboveAnchor(Spacing.s12), covered = covered)
+        val refusal = refused?.text().takeIf { openReason == null }
+        ReasonToast(text = refusal, shows = refusals, modifier = Modifier.aboveAnchor(Spacing.s12), covered = covered)
     }
 }
 
@@ -212,8 +233,11 @@ data class StartActions(
     val onAboutClick: () -> Unit = {},
     val onSettingsClick: () -> Unit = {},
     val onPasteImageClick: () -> Unit = {},
-    val onPasteRefusalShow: () -> Unit = {},
     val onOpenImageClick: () -> Unit = {},
+    val onTakePhotoClick: () -> Unit = {},
+    val onRefusalShow: () -> Unit = {},
+    val onDeletePhotoConfirm: () -> Unit = {},
+    val onDeletePhotoDismiss: () -> Unit = {},
     val onRestoreDraftClick: () -> Unit = {},
     val onDiscardDraftClick: () -> Unit = {},
     val onDismissDamagedDraftClick: () -> Unit = {},
@@ -222,6 +246,7 @@ data class StartActions(
     val onShareCrashReportClick: () -> Unit = {},
     val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
+    val onUserMessageAction: () -> Unit = {},
 )
 
 @Composable
@@ -292,8 +317,9 @@ private fun EmptyState(
 internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
     override val values =
         sequenceOf(
-            StartUiState(pasteImage = Availability.Available),
+            StartUiState(pasteImage = Availability.Available, takePhoto = Availability.Available),
             StartUiState(),
+            StartUiState(draftCard = DraftCard.Restore(layerCount = 3, takenHere = true), deletePhotoAsked = true),
             StartUiState(pasteImage = Availability.Available, draftCard = DraftCard.Restore(layerCount = 3)),
             StartUiState(pasteImage = Availability.Available, draftCard = DraftCard.Damaged),
             StartUiState(pasteImage = Availability.Available, crashCard = true),

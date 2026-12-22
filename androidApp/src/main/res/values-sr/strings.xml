@@ -10,6 +10,7 @@
     <string name="start_body">Прекријте имена, лица и бројеве, па сачувајте или поделите резултат</string>
     <string name="start_paste_image">Налепи слику</string>
     <string name="start_open_image">Отвори слику</string>
+    <string name="start_take_photo">Направи фотографију</string>
     <string name="shortcut_open_image_short">Отвори</string>
     <string name="shortcut_paste_image_short">Налепи</string>
     <string name="settings_title">Подешавања</string>
@@ -54,6 +55,7 @@
         <item quantity="other">%d слојева цензуре</item>
     </plurals>
     <string name="start_restore_meta">Аутоматски сачувано</string>
+    <string name="start_restore_meta_photo">Аутоматски сачувано, можда је једина копија</string>
     <string name="start_share_replace_title">Заменити радну верзију?</string>
     <plurals name="start_share_unexported">
         <item quantity="one">%d слој цензуре није извезен</item>
@@ -62,12 +64,18 @@
     </plurals>
     <string name="action_keep_draft">Задржи</string>
     <string name="action_replace">Замени</string>
+    <string name="start_delete_photo_title">Обрисати ову фотографију?</string>
+    <string name="start_delete_photo_body">Снимили сте је из апликације Censorka и можда није сачувана нигде другде.</string>
+    <string name="action_keep_photo">Задржи</string>
+    <string name="action_delete">Обриши</string>
     <string name="start_shared_title">Подељена слика</string>
     <string name="start_damaged_title">Последња измена није могла да се врати</string>
     <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
+    <string name="message_photo_not_opened">Фотографија није могла да се отвори</string>
+    <string name="action_try_again">Покушај поново</string>
     <string name="message_clipboard_has_no_image">У привременој меморији нема слике</string>
     <string name="message_image_not_supported">Овај формат слике није подржан</string>
     <!-- editor -->
@@ -158,6 +166,7 @@
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
+    <string name="reason_camera_not_opened">Апликација камере није могла да се отвори</string>
     <string name="reason_layer_name_too_long">Назив је дужи од 64 знака</string>
     <string name="reason_crop_open">Прво примените или откажите опсецање</string>
     <plurals name="history_delete_many">
@@ -367,6 +376,7 @@
         <item quantity="other">%1$d скривених слојева остављају своје области откривеним</item>
     </plurals>
     <string name="export_show">Прикажи</string>
+    <string name="export_photo_notice">Када извезете и затворите слику, Censorka брише оригиналну фотографију. Можда је то једина копија.</string>
     <string name="export_saves_as">Чува се као</string>
     <string name="export_file_detail">Један спојени слој, прекривено потпуно непровидно</string>
     <string name="export_format">Формат</string>

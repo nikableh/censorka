@@ -10,6 +10,7 @@
     <string name="start_body">Закрийте імена, обличчя й номери, потім збережіть або надішліть результат</string>
     <string name="start_paste_image">Вставити зображення</string>
     <string name="start_open_image">Відкрити зображення</string>
+    <string name="start_take_photo">Зробити фото</string>
     <string name="shortcut_open_image_short">Відкрити</string>
     <string name="shortcut_paste_image_short">Вставити</string>
     <string name="settings_title">Налаштування</string>
@@ -55,6 +56,7 @@
         <item quantity="other">%d шару цензури</item>
     </plurals>
     <string name="start_restore_meta">Збережено автоматично</string>
+    <string name="start_restore_meta_photo">Збережено автоматично, можливо, це єдина копія</string>
     <string name="start_share_replace_title">Замінити чернетку?</string>
     <plurals name="start_share_unexported">
         <item quantity="one">%d шар цензури не експортовано</item>
@@ -64,12 +66,18 @@
     </plurals>
     <string name="action_keep_draft">Залишити</string>
     <string name="action_replace">Замінити</string>
+    <string name="start_delete_photo_title">Видалити це фото?</string>
+    <string name="start_delete_photo_body">Ви зняли його з Censorka, і, можливо, більше воно ніде не збережене.</string>
+    <string name="action_keep_photo">Залишити</string>
+    <string name="action_delete">Видалити</string>
     <string name="start_shared_title">Надіслане зображення</string>
     <string name="start_damaged_title">Не вдалося відновити останнє редагування</string>
     <string name="start_damaged_body">Автозбережена чернетка пошкоджена. Оригінальне зображення не змінено.</string>
     <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>
     <string name="message_draft_not_saved">Не вдалося зберегти зміни</string>
     <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
+    <string name="message_photo_not_opened">Не вдалося відкрити фото</string>
+    <string name="action_try_again">Спробувати ще раз</string>
     <string name="message_clipboard_has_no_image">У буфері обміну немає зображення</string>
     <string name="message_image_not_supported">Цей формат зображень не підтримується</string>
     <!-- editor -->
@@ -160,6 +168,7 @@
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
     <string name="reason_image_opening">Зображення ще відкривається</string>
+    <string name="reason_camera_not_opened">Не вдалося відкрити застосунок камери</string>
     <string name="reason_layer_name_too_long">Назва довша за 64 символи</string>
     <string name="reason_crop_open">Спершу застосуйте або скасуйте обрізання</string>
     <plurals name="history_delete_many">
@@ -382,6 +391,7 @@
         <item quantity="other">%1$d прихованого шару залишають свої ділянки відкритими</item>
     </plurals>
     <string name="export_show">Показати</string>
+    <string name="export_photo_notice">Коли ви експортуєте й закриєте зображення, Censorka видалить оригінальне фото. Можливо, це єдина копія.</string>
     <string name="export_saves_as">Збережеться як</string>
     <string name="export_file_detail">Один зведений шар, цензура повністю непрозора</string>
     <string name="export_format">Формат</string>

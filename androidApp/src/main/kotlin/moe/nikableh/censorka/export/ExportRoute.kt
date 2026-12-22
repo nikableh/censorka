@@ -17,7 +17,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -25,6 +24,7 @@ import moe.nikableh.censorka.MainActivity
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
+import moe.nikableh.censorka.shell.sharedFileUri
 import moe.nikableh.censorka.ui.export.EditorRequest
 import moe.nikableh.censorka.ui.export.ExportHandOff
 import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
@@ -33,7 +33,6 @@ import moe.nikableh.censorka.ui.export.ExportViewModel
 import moe.nikableh.censorka.ui.export.HandOffKind
 import moe.nikableh.censorka.ui.export.HandOffResult
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
-import java.io.File
 
 /**
  * Frame 13's route. Show leaves Export and hand [onEditorRequest] the request, which the editor applies,
@@ -108,7 +107,7 @@ private fun Context.handOff(
 ): HandOffResult {
     val uri =
         try {
-            FileProvider.getUriForFile(this, "$packageName.exports", File(handOff.path))
+            sharedFileUri(handOff.path)
         } catch (e: IllegalArgumentException) {
             return HandOffResult.Failed
         }

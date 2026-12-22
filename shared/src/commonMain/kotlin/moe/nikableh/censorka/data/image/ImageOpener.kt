@@ -27,7 +27,7 @@ sealed interface OpenResult {
 }
 
 /**
- * Starts a new draft from an opened, pasted or shared image. The editor then loads it from the draft like a restore,
+ * Starts a new draft from an opened, taken, pasted or shared image. The editor then loads it from the draft like a restore,
  * so both paths are one. Any draft that was there before is replaced.
  */
 @Inject
@@ -37,7 +37,11 @@ class ImageOpener(
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
 ) {
-    suspend fun open(uri: String): OpenResult {
+    /** [takenHere] marks a photo that came from Take photo, see [moe.nikableh.censorka.domain.draft.SourceInfo]. */
+    suspend fun open(
+        uri: String,
+        takenHere: Boolean = false,
+    ): OpenResult {
         // Opened before anything is deleted, so a URI that no longer reads leaves the old draft restorable
         val imported = importer.open(uri) ?: return OpenResult.Failed(OpenFailure.NotReadable)
         var sourceHandedOver = false
@@ -51,7 +55,7 @@ class ImageOpener(
         }
         val size = decoder.readSize(drafts.sourcePath) ?: return failed(OpenFailure.NotAnImage)
         // Nothing of it has been exported yet, so back keeps it for the restore card like an edited image
-        val draft = Draft(imported.info, History.start(Document(size)), hasUnexportedChanges = true)
+        val draft = Draft(imported.info.copy(takenHere = takenHere), History.start(Document(size)), hasUnexportedChanges = true)
         // Through the autosaver, so its failure flag starts this image from the result of this write
         autosaver.submit(draft)
         autosaver.flush()

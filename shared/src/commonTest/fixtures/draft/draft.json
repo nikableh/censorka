@@ -1,7 +1,7 @@
 {
-  "formatVersion": 24,
+  "formatVersion": 25,
   "photoSize": { "width": 1200, "height": 900 },
-  "source": { "mimeType": "image/jpeg" },
+  "source": { "mimeType": "image/jpeg", "takenHere": true },
   "hasUnexportedChanges": true,
   "export": { "format": "webp", "quality": 75 },
   "current": 14,

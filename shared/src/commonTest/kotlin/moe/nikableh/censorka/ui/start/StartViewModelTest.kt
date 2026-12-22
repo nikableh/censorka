@@ -22,6 +22,7 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.image.FakePhotoCaptures
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
 import moe.nikableh.censorka.data.image.FakeSourceImporter
 import moe.nikableh.censorka.data.image.ImageOpener
@@ -73,8 +74,18 @@ class StartViewModelTest {
         importer: FakeSourceImporter = FakeSourceImporter(),
         autosaver: Autosaver = Autosaver(drafts, backgroundScope),
         savedState: SavedStateHandle = SavedStateHandle(),
+        captures: FakePhotoCaptures = FakePhotoCaptures(importer),
     ): StartViewModel =
-        StartViewModel(savedState, drafts, ImageOpener(importer, decoder, drafts, autosaver), autosaver, crashReports, cache, exits)
+        StartViewModel(
+            savedState,
+            drafts,
+            ImageOpener(importer, decoder, drafts, autosaver),
+            autosaver,
+            crashReports,
+            cache,
+            captures,
+            exits,
+        )
 
     private fun oneStroke(): History {
         val start = History.start(Document(ImageSize(10, 10)))
@@ -599,13 +610,13 @@ class StartViewModelTest {
             viewModel.onClipboardImageMissing()
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.pasteRefused)
+            assertEquals(UnavailableReason.ClipboardHasNoImage, viewModel.uiState.value.refused)
             assertNull(viewModel.uiState.value.userMessage)
             assertFalse(viewModel.uiState.value.openEditor)
 
-            viewModel.onPasteRefusalShown()
+            viewModel.onRefusalShown()
             advanceUntilIdle()
-            assertFalse(viewModel.uiState.value.pasteRefused)
+            assertNull(viewModel.uiState.value.refused)
         }
 
     @Test

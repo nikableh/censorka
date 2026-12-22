@@ -182,7 +182,13 @@ class WideScreenshotTest(
     @Test
     fun start() =
         shoot("start") {
-            StartScreen(StartUiState(pasteImage = Availability.Available, draftCard = DraftCard.Restore(layerCount = 3)), StartActions())
+            val state =
+                StartUiState(
+                    pasteImage = Availability.Available,
+                    takePhoto = Availability.Available,
+                    draftCard = DraftCard.Restore(layerCount = 3),
+                )
+            StartScreen(state, StartActions())
         }
 
     @Test

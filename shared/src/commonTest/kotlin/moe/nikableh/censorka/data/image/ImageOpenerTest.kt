@@ -58,9 +58,24 @@ class ImageOpenerTest {
             val draft = setup.drafts.load()!!
             assertEquals(History.start(Document(ImageSize(1080, 1440))), draft.history)
             assertEquals("image/png", draft.source.mimeType)
+            assertFalse(draft.source.takenHere)
             assertTrue(draft.hasUnexportedChanges, "Back keeps an image that was never exported, even with no edit")
             assertEquals("image bytes".encodeUtf8(), setup.drafts.sourceBytes)
             assertEquals(listOf(setup.drafts.sourcePath), setup.decoder.read)
+        }
+
+    @Test
+    fun aPhotoTakenHereIsMarkedInTheDraft() =
+        runTest {
+            val setup = setup()
+
+            setup.opener.open(FakeSourceImporter.URI, takenHere = true)
+
+            assertTrue(
+                setup.drafts
+                    .load()!!
+                    .source.takenHere,
+            )
         }
 
     @Test

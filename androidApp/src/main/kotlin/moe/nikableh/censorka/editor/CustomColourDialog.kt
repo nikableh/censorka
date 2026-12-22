@@ -7,13 +7,10 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,12 +22,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.then
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,11 +57,11 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.theme.ArtColors
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
-import moe.nikableh.censorka.ui.DialogScrim
+import moe.nikableh.censorka.ui.AppDialog
+import moe.nikableh.censorka.ui.DialogTextButton
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
@@ -77,7 +70,6 @@ import kotlin.math.roundToInt
  * Frame 33. The square and the hue slider write the hex field, and the hex field is what the ViewModel checks and
  * confirms. Hue and saturation are kept here, so the slider still moves while the colour is black or grey.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomColourDialog(
     dialog: EditorDialog.CustomColour,
@@ -111,76 +103,46 @@ fun CustomColourDialog(
         }
     }
 
-    BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        DialogScrim()
-        Surface(
-            modifier = Modifier.width(ComponentSizes.dialogWidth),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = Elevations.level4,
-        ) {
-            Column(modifier = Modifier.padding(start = Spacing.s24, top = Spacing.s24, end = Spacing.s24, bottom = Spacing.s20)) {
-                SheetTitle(stringResource(R.string.custom_colour_title))
-                SaturationValueSquare(
-                    hue = hue,
-                    saturation = saturation,
-                    value = value,
-                    onChange = { s, v ->
-                        saturation = s
-                        value = v
-                        writeHex()
-                    },
-                    modifier = Modifier.padding(top = Spacing.s16),
-                )
-                HueSlider(
-                    hue = hue,
-                    onChange = {
-                        hue = it
-                        writeHex()
-                    },
-                    modifier = Modifier.padding(top = Spacing.s16),
-                )
-                val newRgb = parseHex(field.text.toString())
-                Row(
-                    modifier = Modifier.padding(top = Spacing.s16),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
-                ) {
-                    ColourPair(dialog.currentRgb, newRgb ?: dialog.currentRgb)
-                    HexField(field = field, modifier = Modifier.weight(1f))
-                }
-                (dialog.confirm as? Availability.Unavailable)?.let {
-                    ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
-                ) {
-                    DialogButton(stringResource(R.string.action_cancel), true, onDismiss)
-                    DialogButton(stringResource(R.string.action_done), dialog.confirm.isAvailable, onConfirm)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DialogButton(
-    text: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = Sizes.control),
-        contentPadding = PaddingValues(horizontal = Spacing.s12),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            color = if (enabled) MaterialTheme.colorScheme.primary else CensorkaTheme.colors.onSurfaceDisabled,
+    AppDialog(onDismiss = onDismiss, modifier = modifier) {
+        SheetTitle(stringResource(R.string.custom_colour_title))
+        SaturationValueSquare(
+            hue = hue,
+            saturation = saturation,
+            value = value,
+            onChange = { s, v ->
+                saturation = s
+                value = v
+                writeHex()
+            },
+            modifier = Modifier.padding(top = Spacing.s16),
         )
+        HueSlider(
+            hue = hue,
+            onChange = {
+                hue = it
+                writeHex()
+            },
+            modifier = Modifier.padding(top = Spacing.s16),
+        )
+        val newRgb = parseHex(field.text.toString())
+        Row(
+            modifier = Modifier.padding(top = Spacing.s16),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            ColourPair(dialog.currentRgb, newRgb ?: dialog.currentRgb)
+            HexField(field = field, modifier = Modifier.weight(1f))
+        }
+        (dialog.confirm as? Availability.Unavailable)?.let {
+            ReasonText(it.reason.text(), Modifier.padding(top = Spacing.s8))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
+        ) {
+            DialogTextButton(stringResource(R.string.action_cancel), onDismiss)
+            DialogTextButton(stringResource(R.string.action_done), onConfirm, enabled = dialog.confirm.isAvailable)
+        }
     }
 }
 

@@ -23,6 +23,8 @@ sealed interface ExportUiState {
         val fileName: String,
         /** Frame 13's warning, "1 hidden layer leaves its area uncovered", with Show. Zero hides it. */
         val hiddenLayerCount: Int,
+        /** The original is a photo taken from Censorka, which goes with the draft. Export says so. */
+        val takenHere: Boolean,
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,

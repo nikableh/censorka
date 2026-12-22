@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,28 +14,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.window.DialogWindowProvider
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
@@ -49,7 +39,6 @@ data class Choice<T>(
 )
 
 /** A radio list dialog. Picking an option applies it and closes the dialog. Cancel keeps the current value. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ChoiceDialog(
     title: String,
@@ -59,45 +48,24 @@ fun <T> ChoiceDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        DialogScrim()
-        Surface(
-            modifier = Modifier.width(ComponentSizes.dialogWidth),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = Elevations.level4,
+    AppDialog(onDismiss = onDismiss, modifier = modifier, contentModifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(text = title, style = MaterialTheme.typography.headlineSmallEmphasized)
+        Column(
+            modifier =
+                Modifier
+                    .padding(top = Spacing.s16)
+                    .bleedStart(Spacing.s12)
+                    .selectableGroup(),
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = Spacing.s24, top = Spacing.s24, end = Spacing.s24, bottom = Spacing.s20),
-            ) {
-                Text(text = title, style = MaterialTheme.typography.headlineSmallEmphasized)
-                Column(
-                    modifier =
-                        Modifier
-                            .padding(top = Spacing.s16)
-                            .bleedStart(Spacing.s12)
-                            .selectableGroup(),
-                ) {
-                    choices.forEach { choice ->
-                        ChoiceRow(choice = choice, selected = choice.value == selected, onClick = { onSelect(choice.value) })
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.heightIn(min = Sizes.control),
-                        contentPadding = PaddingValues(horizontal = Spacing.s12),
-                    ) {
-                        Text(text = stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLargeEmphasized)
-                    }
-                }
+            choices.forEach { choice ->
+                ChoiceRow(choice = choice, selected = choice.value == selected, onClick = { onSelect(choice.value) })
             }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            DialogTextButton(stringResource(R.string.action_cancel), onDismiss)
         }
     }
 }
@@ -165,11 +133,3 @@ private fun Modifier.bleedStart(amount: Dp) =
             )
         layout(placeable.width - bleed, placeable.height) { placeable.place(-bleed, 0) }
     }
-
-/** Sets the dialog window's dim to the theme scrim, which differs between light and dark. */
-@Composable
-internal fun DialogScrim() {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    val alpha = CensorkaTheme.colors.scrim.alpha
-    SideEffect { window?.setDimAmount(alpha) }
-}

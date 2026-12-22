@@ -69,6 +69,7 @@ class FileDraftRepositoryTest {
                 settingsFile = (root / "settings.json").toString(),
                 draftDir = draftDir.toString(),
                 exportCacheDir = "",
+                captureDir = "",
                 crashReportFile = "",
             ),
             AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),

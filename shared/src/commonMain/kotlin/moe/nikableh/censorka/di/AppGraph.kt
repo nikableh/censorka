@@ -36,7 +36,10 @@ import moe.nikableh.censorka.data.export.ExportFlattener
 import moe.nikableh.censorka.data.export.FileExportCache
 import moe.nikableh.censorka.data.export.PhotoEncoder
 import moe.nikableh.censorka.data.export.PhotoSaver
+import moe.nikableh.censorka.data.image.FilePhotoCaptures
+import moe.nikableh.censorka.data.image.PhotoCaptures
 import moe.nikableh.censorka.data.image.PhotoDecoder
+import moe.nikableh.censorka.data.image.SharedFileUris
 import moe.nikableh.censorka.data.image.SourceImporter
 import moe.nikableh.censorka.data.settings.DataStoreSettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsRepository
@@ -81,6 +84,9 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     val FileExportCache.bind: ExportCache
+
+    @Binds
+    val FilePhotoCaptures.bind: PhotoCaptures
 
     @Binds
     @IntoMap
@@ -172,6 +178,7 @@ interface AppGraph : ViewModelGraph {
             @Provides appInfo: AppInfo,
             @Provides dispatchers: AppDispatchers,
             @Provides sourceImporter: SourceImporter,
+            @Provides sharedFileUris: SharedFileUris,
             @Provides photoDecoder: PhotoDecoder,
             @Provides maskRasterizer: MaskRasterizer,
             @Provides sourceRegionReaders: SourceRegionReaders,

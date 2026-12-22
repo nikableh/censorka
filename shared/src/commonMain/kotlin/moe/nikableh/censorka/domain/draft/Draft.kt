@@ -9,6 +9,11 @@ import moe.nikableh.censorka.domain.history.History
  */
 data class SourceInfo(
     val mimeType: String?,
+    /**
+     * Taken through Take photo, so the draft may hold the only copy. The start screen asks before it goes, and Export
+     * says when it will.
+     */
+    val takenHere: Boolean = false,
 )
 
 /** Everything autosave keeps for the open image, the whole undo history included. */

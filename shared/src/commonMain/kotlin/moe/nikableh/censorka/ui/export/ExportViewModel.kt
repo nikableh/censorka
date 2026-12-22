@@ -273,6 +273,7 @@ class ExportViewModel(
             preview = DraftPreview(draft.history.document, drafts.sourcePath),
             fileName = neutralName(format),
             hiddenLayerCount = layers.count { it.hidden },
+            takenHere = draft.source.takenHere,
             format = format,
             quality = choices.qualityFor(format),
             save = action,

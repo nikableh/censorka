@@ -26,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -67,6 +66,7 @@ import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.TextTooltip
 import moe.nikableh.censorka.ui.text
 
 /** `elevation.level1`, which the dark theme leaves out. */
@@ -196,15 +196,7 @@ fun EditorIconButton(
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below, Spacing.s6),
         tooltip = {
-            if (reason != null) {
-                PlainTooltip(
-                    shape = MaterialTheme.shapes.extraSmall,
-                    containerColor = MaterialTheme.colorScheme.inverseSurface,
-                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                ) {
-                    Text(text = reason, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            if (reason != null) TextTooltip(reason)
         },
         state = tooltip,
         enableUserInput = false,
