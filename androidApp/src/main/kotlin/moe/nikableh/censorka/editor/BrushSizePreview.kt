@@ -6,15 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.zIndex
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -53,8 +48,9 @@ fun BrushSizePreview(
         val paper = Strokes.overlayKeyline.toPx() / screenScale
         val ink = Strokes.hairline.toPx() / screenScale
         withTransform({ transform(sourceToScreen) }) {
-            drawOutline(centre, look, look.width / 2 + paper + ink / 2, ink, overlay.ink)
-            drawOutline(centre, look, (look.width + paper) / 2, paper, overlay.paper)
+            val at = Offset(centre.x, centre.y)
+            drawStampOutline(at, look.caps, look.width / 2 + paper + ink / 2, ink, overlay.ink)
+            drawStampOutline(at, look.caps, (look.width + paper) / 2, paper, overlay.paper)
         }
     }
 }
@@ -66,23 +62,9 @@ private fun Matrix.shifted(by: Offset): Matrix =
         values[Matrix.TranslateY] += by.y
     }
 
-private fun DrawScope.drawOutline(
-    centre: Point,
-    look: StrokeLook,
-    reach: Float,
-    line: Float,
-    color: Color,
-) {
-    val at = Offset(centre.x, centre.y)
-    when (look.caps) {
-        EndCaps.Round -> drawCircle(color, reach, at, style = Stroke(line))
-        EndCaps.Flat -> drawRect(color, at - Offset(reach, reach), Size(reach * 2, reach * 2), style = Stroke(line))
-    }
-}
-
 /**
  * The preview shows with any tool picked, since the sheet sets the brush for whichever comes next. It hides while the
- * eyedropper aims, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
+ * image waits for a pick, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
  * beside a wide window's panel it would cover what the finger does.
  */
 internal fun brushPreviewShows(
@@ -92,7 +74,7 @@ internal fun brushPreviewShows(
     !busy &&
         when (tool) {
             CanvasTool.Brush, CanvasTool.Select, CanvasTool.Pointer, CanvasTool.View -> true
-            CanvasTool.Eyedropper, CanvasTool.MatchAngle, CanvasTool.None -> false
+            CanvasTool.Eyedropper, CanvasTool.StrengthPicker, CanvasTool.MatchAngle, CanvasTool.None -> false
         }
 
 /**

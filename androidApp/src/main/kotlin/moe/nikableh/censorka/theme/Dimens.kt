@@ -161,14 +161,14 @@ object ComponentSizes {
     val colourKnob = 24.dp
     val colourPairWidth = 72.dp
     val readoutSwatch = 20.dp
-    val loupeDiameter = 128.dp
-    val loupeOffset = 104.dp
-    val loupeOffsetWithReadout = 120.dp
+    val loupeDiameter = 160.dp
+    val loupeOffset = 144.dp
+    val loupeOffsetWithReadout = 160.dp
     val eyedropperCell = 8.dp
     val loupeShadowY = 10.dp
     val loupeShadowBlur = 24.dp
-    val rulerMinorTick = 6.dp
-    val rulerMajorTick = 10.dp
+    val rulerMinorTick = 8.dp
+    val rulerMajorTick = 14.dp
     val rulerMinorSpacing = 10.dp
     val rulerControl = 32.dp
     val rulerMajorSpacing = 50.dp
@@ -269,7 +269,7 @@ object OneOffSizes {
      * The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it magnify less, so the
      * outline takes at most half the loupe and the area round the stroke stays in view.
      */
-    val loupeBrushMargin = 32.dp
+    val loupeBrushMargin = 40.dp
 
     /** Clear room round a menu inside its popup, as far as the level 4 shadow reaches, so the shadow fades with the menu. */
     val menuShadowRoom = 24.dp

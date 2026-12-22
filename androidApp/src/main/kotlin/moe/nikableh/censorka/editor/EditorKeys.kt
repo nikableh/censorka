@@ -29,15 +29,15 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerSelection
 
 /**
- * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush and the arrows for the selected layer. They do what
- * the buttons do, so they wait while a dialog, crop or the eyedropper has the editor. A focused control gets its keys
- * first, and the arrows move a layer and Space holds to compare with the Hand only while no control has the focus.
+ * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush, and the arrows and Delete for the selected layer or
+ * group. They do what the buttons do, so they wait while a dialog, crop or a pick for the style sheet has the editor. A focused control gets its keys
+ * first, and the arrows and Delete reach a layer and Space holds to compare with the Hand only while no control has the focus.
  */
 @Composable
 internal fun Modifier.editorKeys(
     state: EditorUiState.Ready?,
     actions: EditorActions,
-    onLockedNudge: () -> Unit,
+    onLockedEdit: () -> Unit,
 ): Modifier {
     val focus = remember { FocusRequester() }
     var anyFocused by remember { mutableStateOf(false) }
@@ -64,7 +64,7 @@ internal fun Modifier.editorKeys(
                 actions.onCompareChange(false)
                 return@onKeyEvent true
             }
-            val ready = current?.takeIf { it.crop == null && it.dialog == null && !it.pickingColour } ?: return@onKeyEvent false
+            val ready = current?.takeIf { it.crop == null && it.dialog == null && it.pick == null } ?: return@onKeyEvent false
             if (event.key == Key.Spacebar && selfFocused && ready.tool == EditorTool.Hand) {
                 if (event.type == KeyEventType.KeyDown && !spaceHeld) {
                     spaceHeld = true
@@ -72,7 +72,7 @@ internal fun Modifier.editorKeys(
                 }
                 return@onKeyEvent true
             }
-            handleKey(event, ready, actions, arrows = selfFocused, onLockedNudge)
+            handleKey(event, ready, actions, onLayers = selfFocused, onLockedEdit)
         }.focusRequester(focus)
         .focusable()
         .pointerInput(Unit) {
@@ -88,8 +88,8 @@ private fun handleKey(
     event: KeyEvent,
     state: EditorUiState.Ready,
     actions: EditorActions,
-    arrows: Boolean,
-    onLockedNudge: () -> Unit,
+    onLayers: Boolean,
+    onLockedEdit: () -> Unit,
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val repeated = event.nativeKeyEvent.repeatCount > 0
@@ -112,12 +112,24 @@ private fun handleKey(
         }
 
         else -> {
-            val layer = state.selection.layer?.takeIf { arrows } ?: return false
+            val layer = state.selection.layer
+            val group = state.selection.group.isNotEmpty()
+            if (!onLayers || (layer == null && !group)) return false
+            val locked = layer != null && !layer.edit.isAvailable
+            if (event.key == Key.Delete) {
+                when {
+                    repeated -> Unit
+                    locked -> onLockedEdit()
+                    group -> actions.layers.onGroupDeleteClick()
+                    layer != null -> actions.layers.onDeleteClick(layer.id)
+                }
+                return true
+            }
             val direction = event.key.direction() ?: return false
             val step = if (event.isShiftPressed) LayerSelection.LONG_NUDGE else 1f
             val delta = Point(direction.x * step, direction.y * step)
             when {
-                !layer.edit.isAvailable -> onLockedNudge()
+                locked -> onLockedEdit()
                 repeated -> actions.layers.onNudgeRepeat(delta)
                 else -> actions.layers.onNudge(delta)
             }

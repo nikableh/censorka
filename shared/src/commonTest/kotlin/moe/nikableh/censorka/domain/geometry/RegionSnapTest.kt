@@ -90,7 +90,7 @@ class RegionSnapTest {
     @Test
     fun aDraggedEdgeSnapsToAnAlignedRectangle() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(400f, 100f, 500f, 200f))))))
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         val drawn = drawnPrimitive(SelectionShape.Rectangle, Point(100f, 300f), Point(395f, 350f), upright, targets, tolerance = 8f)
         val rectangle = assertIs<RegionPrimitive.Rectangle>(drawn.primitive)
         assertClose(400f, rectangle.center.x + rectangle.width / 2)
@@ -106,7 +106,7 @@ class RegionSnapTest {
     @Test
     fun aTiltedRectangleOffersItsCornersAndNotItsBox() {
         val tilted = RegionPrimitive.Rectangle(Point(200f, 200f), 200f, 40f, rotationDegrees = 30f)
-        val targets = snapTargetsIn(Document(size, layers = listOf(testLayer(1, region(add(tilted))))), upright, exclude = null)
+        val targets = snapTargetsIn(Document(size, layers = listOf(testLayer(1, region(add(tilted))))), upright, exclude = emptySet())
         val corner = Point(200f + 100f * 0.8660254f - 20f * 0.5f, 200f + 100f * 0.5f + 20f * 0.8660254f)
         assertEquals(4, targets.x.size)
         assertTrue(targets.x.all { it.from == it.to })
@@ -134,11 +134,11 @@ class RegionSnapTest {
         val onScreen = RegionPrimitive.Rectangle(frame.fromFrame(Point(300f, 600f)), 100f, 100f, frame.degrees)
         val document =
             Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))), testLayer(2, region(add(onScreen)))))
-        val targets = snapTargetsIn(document, frame, exclude = null)
+        val targets = snapTargetsIn(document, frame, exclude = emptySet())
 
         // Squares upright on screen whose source box edges come within reach of the tilted rectangle's source box,
         // while their own edges stay out of reach of its corners on screen: source axis snap would catch them all
-        val tiltedOnly = snapTargetsIn(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), frame, null)
+        val tiltedOnly = snapTargetsIn(Document(size, transform, layers = listOf(testLayer(1, region(add(tilted))))), frame, emptySet())
         val sourceAxes =
             SnapTargets(
                 x = listOf(SnapLine(500f, 100f, 300f), SnapLine(700f, 100f, 300f)),
@@ -191,7 +191,7 @@ class RegionSnapTest {
                         testLayer(3, region(add(lasso))),
                     ),
             )
-        assertEquals(SnapTargets(emptyList(), emptyList()), snapTargetsIn(document, upright, exclude = LayerId(2)))
+        assertEquals(SnapTargets(emptyList(), emptyList()), snapTargetsIn(document, upright, exclude = setOf(LayerId(2))))
     }
 
     /** Several strokes scribbled over one spot hold ends that nothing on screen marks. */
@@ -207,7 +207,7 @@ class RegionSnapTest {
                 46f,
             )
         val document = Document(size, layers = listOf(testLayer(1, scribble), testLayer(2, stroke(Point(300f, 500f), Point(400f, 500f)))))
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         val parts = region(add(rectangle(0f, 0f, 150f, 200f))).parts
         for (x in 100..450 step 3) {
             for (y in 100..450 step 3) {
@@ -218,10 +218,34 @@ class RegionSnapTest {
     }
 
     @Test
+    fun aGroupSnapsByTheBoxRoundIt() {
+        val left = testLayer(1, region(add(rectangle(100f, 300f, 150f, 350f))))
+        val right = testLayer(2, region(add(rectangle(200f, 395f, 240f, 405f))))
+        val document = Document(size, layers = listOf(left, right, testLayer(3, region(add(rectangle(400f, 100f, 500f, 200f))))))
+        val targets = snapTargetsIn(document, upright, exclude = setOf(left.id, right.id))
+        val box = groupBox(listOf(left.shape, right.shape), upright)
+        assertEquals(Rect(100f, 300f, 240f, 405f), box)
+
+        // The second region's right edge is the group's, 5 from the other region's left one
+        val moved = moveGroup(box, Point(155f, 60f), upright, targets, tolerance = 8f)
+        assertClose(Point(160f, 60f), moved.delta)
+        assertEquals(listOf(Segment(Point(400f, 100f), Point(400f, 465f))), moved.guides)
+        assertEquals(MoveSnap(Point(130f, 60f), emptyList()), moveGroup(box, Point(130f, 60f), upright, targets, tolerance = 8f))
+        assertEquals(MoveSnap(Point(155f, 60f), emptyList()), moveGroup(box, Point(155f, 60f), upright, targets = null))
+    }
+
+    @Test
+    fun strokesInAGroupDoNotSnap() {
+        val line = stroke(Point(0f, 0f), Point(100f, 0f))
+        assertEquals(null, groupBox(listOf(line), upright))
+        assertEquals(Rect(200f, 0f, 250f, 50f), groupBox(listOf(line, region(add(rectangle(200f, 0f, 250f, 50f)))), upright))
+    }
+
+    @Test
     fun aMovedRegionSnapsItsBoxAndCarriesEveryPart() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(400f, 100f, 500f, 200f))))))
         val parts = region(add(rectangle(100f, 100f, 200f, 150f)), subtract(rectangle(120f, 110f, 130f, 120f))).parts
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
 
         val moved = moveRegion(parts, Point(194f, 3f), upright, targets, tolerance = 8f)
         assertTrue(moved.snapped)
@@ -281,7 +305,7 @@ class RegionSnapTest {
     fun aResizeMovesOutlinePointsAndSnapsTheMovingEdge() {
         val lasso = RegionPrimitive.Lasso(listOf(Point(100f, 100f), Point(200f, 100f), Point(150f, 200f)))
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(300f, 0f, 400f, 50f))))))
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
 
         val resized = resizeRegion(region(add(lasso)).parts, upright, setOf(BoxEdge.Right), Point(296f, 150f), targets, 8f)
         assertTrue(resized.snapped)
@@ -325,7 +349,7 @@ class RegionSnapTest {
                         testLayer(2, region(add(rectangle(0f, 302f, 50f, 400f)))),
                     ),
             )
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         val drawn = drawnPrimitive(SelectionShape.Rectangle, Point(100f, 100f), Point(305f, 292f), upright, targets, 8f, square = true)
         val square = assertIs<RegionPrimitive.Rectangle>(drawn.primitive)
         assertTrue(drawn.snapped)
@@ -381,7 +405,7 @@ class RegionSnapTest {
     @Test
     fun aSquareCornerSnapsToTheNearerLineAndTheOtherSideFollows() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(0f, 0f, 50f, 157f))))))
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         val square = region(add(RegionPrimitive.Rectangle(Point(150f, 150f), 100f, 100f, square = true))).parts
         // The top left corner pulled to (52, 52) is 2 from the edge at x 50, and the top follows it to y 50
         val snapped = resizeRegion(square, upright, setOf(BoxEdge.Left, BoxEdge.Top), Point(52f, 52f), targets, 8f)
@@ -394,7 +418,7 @@ class RegionSnapTest {
     @Test
     fun aPolygonCornerSnapsOnEachAxis() {
         val document = Document(size, layers = listOf(testLayer(1, region(add(rectangle(300f, 100f, 400f, 200f))))))
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         val snap = snapCorner(Point(303f, 500f), upright, targets, 8f)
         assertTrue(snap.snapped)
         assertClose(Point(300f, 500f), snap.point)
@@ -412,7 +436,7 @@ class RegionSnapTest {
                         testLayer(2, region(add(RegionPrimitive.Ellipse(Point(500f, 500f), 40f, 20f, 45f)))),
                     ),
             )
-        val targets = snapTargetsIn(document, upright, exclude = null)
+        val targets = snapTargetsIn(document, upright, exclude = emptySet())
         // A quarter turn swaps the ellipse's width and height in the frame
         assertEquals(listOf(90f, 110f), targets.x.map { it.position })
         assertEquals(listOf(80f, 120f), targets.y.map { it.position })

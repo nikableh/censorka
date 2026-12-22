@@ -55,8 +55,8 @@ sealed interface EditorUiState {
         val layersPanel: LayersPanelState,
         /** Non-null while crop and straighten is open. The toolbar gives way to frame 12's controls. */
         val crop: CropState? = null,
-        /** The eyedropper of frame 34 is aiming. The sheet it came from stays in [sheet] and returns on pick. */
-        val pickingColour: Boolean = false,
+        /** The canvas waits for a tap that picks for the style sheet. The sheet stays in [sheet] and returns on pick. */
+        val pick: StylePick? = null,
         /** Set while [sheet] is [EditorSheet.Style]. */
         val styleSheet: StyleSheetState? = null,
         /** The blur and pixelate hint in the style sheet. From Settings, until "Got it" hides it for good. */

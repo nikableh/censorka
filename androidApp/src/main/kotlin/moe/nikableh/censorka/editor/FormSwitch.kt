@@ -67,6 +67,9 @@ internal fun formChange(down: Boolean): ContentTransform {
     )
 }
 
+/** What the dots take at the end of a chip, with the gap before them. */
+internal val FormDotsRoom = Spacing.s4 + Spacing.s4
+
 /** Two dots stacked at the end of a chip or of the Brush button. The lit one slides down for the second form. */
 @Composable
 internal fun FormDots(

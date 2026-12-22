@@ -27,9 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.shadow.DropShadowPainter
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -132,7 +129,7 @@ private class HandlePosition {
 
 /**
  * `elevation.sheet`. Material moves and scales the sheet inside the modifier it is given, so the shadow follows both
- * itself. It moves one cached painter, because `Modifier.dropShadow` would build a new one on every frame of a drag.
+ * itself.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 private fun Modifier.sheetShadow(
@@ -140,19 +137,14 @@ private fun Modifier.sheetShadow(
     handle: HandlePosition,
 ): Modifier =
     drawWithCache {
-        val painter = DropShadowPainter(SheetShape, Shadow(radius = SheetShadow.blur, color = SheetShadow.color))
+        val shadow =
+            BottomEdgeShadow(SheetShadow.offsetY.toPx(), SheetShadow.blur.toPx(), Radii.extraLargeIncreased.toPx(), SheetShadow.color)
         onDrawBehind {
             val shrunk = handle.scale < SHRUNK_SCALE
             val sheetTop = if (shrunk) handle.top else sheetState.requireOffset()
             // A sheet still below the screen would cast its shadow over the bottom edge
             val alpha = ((handle.windowHeight - sheetTop) / SheetShadow.blur.toPx()).coerceIn(0f, 1f)
-            val shadowTop = sheetTop + SheetShadow.offsetY.toPx()
-            withTransform({
-                translate(top = shadowTop)
-                if (shrunk) scale(scaleX = handle.scale, scaleY = 1f)
-            }) {
-                with(painter) { draw(size, alpha) }
-            }
+            with(shadow) { draw(size, sheetTop, if (shrunk) handle.scale else 1f, alpha) }
         }
     }
 

@@ -4,7 +4,9 @@ import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.ImageTransform
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -18,6 +20,9 @@ import kotlin.math.sin
  * frame. [askedFrame] is that frame cut to the ratio, and [crop] is the asked frame shrunk about its centre until it fits
  * inside the straightened image, so the output never has empty corners, and straightening back to 0 gives the asked
  * frame again.
+ *
+ * All three lie on whole pixels, so an exported pixel at 0 degrees is one source pixel and none of a pixel cut away. A
+ * ratio may then be off by under a pixel.
  */
 data class CropEdit(
     val imageSize: ImageSize,
@@ -31,10 +36,28 @@ data class CropEdit(
     val orientedSize: ImageSize get() = orientedSize(imageSize, quarterTurns)
 
     /** [frame] cut to the aspect ratio. */
-    val askedFrame: Rect get() = aspectRatio?.let { frame.centredWithRatio(it) } ?: frame
+    val askedFrame: Rect get() = aspectRatio?.let(::cutTo) ?: frame
 
     /** The crop Apply records, in oriented image pixels. */
-    val crop: Rect get() = fitCropToImage(askedFrame, orientedSize, straightenDegrees)
+    val crop: Rect
+        get() {
+            val asked = askedFrame
+            if (asked.liesInside(orientedSize, straightenDegrees)) return asked
+            val fitted = fitCropToImage(asked, orientedSize, straightenDegrees)
+            val inside = fitted.pixelsInside() ?: return pixelAt(fitted.center, orientedSize, straightenDegrees)
+            return aspectRatio?.let { inside.cutTo(it) } ?: inside
+        }
+
+    private fun cutTo(ratio: Float): Rect = frame.cutTo(ratio)
+
+    /** An odd pixel left over stays on the same side of the source through turns and flips. */
+    private fun Rect.cutTo(ratio: Float): Rect {
+        val turns = quarterTurns.mod(4)
+        val sidesSwapped = turns % 2 == 1
+        val againstX = (if (sidesSwapped) flipVertical else flipHorizontal) != (turns == 1 || turns == 2)
+        val againstY = (if (sidesSwapped) flipHorizontal else flipVertical) != (turns == 2 || turns == 3)
+        return centredWithRatio(ratio, againstX, againstY)
+    }
 
     /** Width over height that crop drags keep, or null for Free. */
     val aspectRatio: Float? get() = aspect.ratio(orientedSize, frame)
@@ -47,7 +70,7 @@ data class CropEdit(
         get() {
             val bothFlips = flipHorizontal && flipVertical
             val turns = (quarterTurns + if (bothFlips) 2 else 0).mod(4)
-            val crop = crop.takeUnless { straightenDegrees == 0f && it.isWhole(orientedSize) }
+            val crop = crop.takeUnless { straightenDegrees == 0f && it == fullFrame(orientedSize) }
             return ImageTransform(
                 quarterTurns = turns,
                 flipHorizontal = flipHorizontal && !bothFlips,
@@ -57,6 +80,9 @@ data class CropEdit(
                 aspect = aspect,
             )
         }
+
+    /** The size of the file an export after Apply writes. */
+    val outputSize: ImageSize get() = outputSize(imageSize, transform)
 
     /** Turns the shown image 90 degrees clockwise. The frame turns with it. */
     fun turnedRight(): CropEdit {
@@ -128,14 +154,12 @@ data class CropEdit(
      */
     private fun turnedAspect(): CropEdit {
         val ratio = 1f / (aspectRatio ?: return this)
-        val width = orientedSize.width.toFloat()
-        val height = orientedSize.height.toFloat()
-        val w = min(width, height * ratio)
-        val h = min(height, width / ratio)
+        val size = orientedSize
+        val (w, h) = largestOfRatio(size.width, size.height, ratio)
         val centre = askedFrame.center
-        val left = max(min(centre.x - w / 2f, width - w), 0f)
-        val top = max(min(centre.y - h / 2f, height - h), 0f)
-        return copy(frame = Rect(left, top, left + w, top + h))
+        val left = startAbout(centre.x.toDouble(), w).coerceIn(0, size.width - w)
+        val top = startAbout(centre.y.toDouble(), h).coerceIn(0, size.height - h)
+        return copy(frame = wholeRect(left, top, w, h))
     }
 
     /**
@@ -166,7 +190,7 @@ data class CropEdit(
                 flipHorizontal = transform.flipHorizontal,
                 flipVertical = transform.flipVertical,
                 straightenDegrees = transform.straightenDegrees,
-                frame = transform.crop ?: fullFrame(orientedSize(imageSize, turns)),
+                frame = transform.crop?.pixelsInside() ?: fullFrame(orientedSize(imageSize, turns)),
                 aspect = transform.aspect,
             )
         }
@@ -230,8 +254,6 @@ fun fitCropToImage(
     val turnedCorners =
         listOf(-halfW to -halfH, halfW to -halfH, halfW to halfH, -halfW to halfH)
             .map { (dx, dy) -> (dx * c - dy * s) to (dx * s + dy * c) }
-    val withinW = -EDGE_SLACK..w + EDGE_SLACK
-    val withinH = -EDGE_SLACK..h + EDGE_SLACK
 
     // How far the frame can grow about an unturned centre before a corner leaves the image
     fun scaleAt(
@@ -250,9 +272,8 @@ fun fitCropToImage(
     var centreY = (rect.top + rect.bottom) / 2.0
     var (ux, uy) = back(centreX - cx, centreY - cy)
     var scale = scaleAt(ux, uy)
-    // A crop that already fits comes back unchanged, so reopening a straightened crop and applying records nothing
-    if (scale >= 1.0 - FIT_TOLERANCE || turnedCorners.all { (vx, vy) -> ux + vx in withinW && uy + vy in withinH }) return rect
-    // The inset keeps the shrunk crop's minimum size inside the image. An image too small for it keeps its centre.
+    if (scale >= 1.0) return rect
+    // The inset keeps a crop of the minimum size inside the image. An image too small for it keeps its centre.
     val inset = MIN_CROP_SIZE.toDouble()
     if (ux !in inset..w - inset || uy !in inset..h - inset) {
         ux = if (w > 2 * inset) ux.coerceIn(inset, w - inset) else cx
@@ -264,10 +285,16 @@ fun fitCropToImage(
         centreY = cy - dx * s + dy * c
         scale = scaleAt(ux, uy)
     }
-    val fitW = max(halfW * scale, MIN_CROP_SIZE / 2.0)
-    val fitH = max(halfH * scale, MIN_CROP_SIZE / 2.0)
+    val fitW = halfW * scale
+    val fitH = halfH * scale
     return Rect((centreX - fitW).toFloat(), (centreY - fitH).toFloat(), (centreX + fitW).toFloat(), (centreY + fitH).toFloat())
 }
+
+/** Whether every corner of this frame lies in the oriented image of [size] turned clockwise by [degrees] about its centre. */
+private fun Rect.liesInside(
+    size: ImageSize,
+    degrees: Float,
+): Boolean = imageEdges(size, degrees).hold(this)
 
 /** The largest scale of [v] from [u] that stays within 0 to [extent]. */
 private fun limit(
@@ -288,38 +315,31 @@ private fun orientedSize(
 
 private fun fullFrame(size: ImageSize): Rect = Rect(0f, 0f, size.width.toFloat(), size.height.toFloat())
 
-private fun Rect.isWhole(size: ImageSize): Boolean =
-    abs(left) < WHOLE_TOLERANCE &&
-        abs(top) < WHOLE_TOLERANCE &&
-        abs(right - size.width) < WHOLE_TOLERANCE &&
-        abs(bottom - size.height) < WHOLE_TOLERANCE
-
-/** The largest rect of [ratio] centred in this one. A rect already of that ratio comes back unchanged. */
-private fun Rect.centredWithRatio(ratio: Float): Rect {
-    val w: Float
-    val h: Float
-    if (width / height > ratio) {
-        h = height
-        w = height * ratio
-    } else {
-        w = width
-        h = width / ratio
+/**
+ * The pixel nearest to [point] that lies whole inside the oriented image of [size] turned by [degrees], looking towards
+ * the image's middle, for a frame too small to hold one after straighten. A turned image a pixel or two across may hold
+ * none, and then the one in its middle has to do, with an empty corner.
+ */
+private fun pixelAt(
+    point: Point,
+    size: ImageSize,
+    degrees: Float,
+): Rect {
+    val middle = Point(size.width / 2f, size.height / 2f)
+    val steps = max(1, ceil(max(abs(middle.x - point.x), abs(middle.y - point.y))).toInt())
+    for (step in 0..steps) {
+        val at = point + (middle - point) * (step / steps.toFloat())
+        for (left in listOf(floor(at.x).toInt(), floor(at.x).toInt() - 1)) {
+            for (top in listOf(floor(at.y).toInt(), floor(at.y).toInt() - 1)) {
+                val pixel = wholeRect(left, top, 1, 1)
+                if (pixel.liesInside(size, degrees)) return pixel
+            }
+        }
     }
-    if (abs(w - width) < CUT_TOLERANCE && abs(h - height) < CUT_TOLERANCE) return this
-    val centre = center
-    return Rect(centre.x - w / 2f, centre.y - h / 2f, centre.x + w / 2f, centre.y + h / 2f)
+    return wholeRect((size.width - 1) / 2, (size.height - 1) / 2, 1, 1)
 }
 
 private const val EPSILON = 1e-9
 
-/** A stored crop cut to a ratio before reads back a few float steps off it, in pixels, which is no new cut. */
-private const val CUT_TOLERANCE = 1e-2f
-
-/** Float rounding of a stored crop that was fitted before can ask for a shrink this small, which is no shrink. */
-private const val FIT_TOLERANCE = 1e-4
-
 /** Pixels. A frame resting on an edge reads back a few float steps past it, and must still count as inside. */
 internal const val EDGE_SLACK = 2e-3
-
-/** Float noise from the turn and flip arithmetic is far below a pixel. */
-private const val WHOLE_TOLERANCE = 1e-3f

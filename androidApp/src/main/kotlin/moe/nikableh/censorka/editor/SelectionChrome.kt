@@ -51,9 +51,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -189,6 +191,7 @@ private fun OptionSegment(
             Modifier
                 .minimumInteractiveComponentSize()
                 .height(Sizes.control)
+                .widthIn(min = SegmentWidth)
                 .clip(shape)
                 .background(container)
                 .then(
@@ -205,7 +208,7 @@ private fun OptionSegment(
                     this.selected = selected
                 }.padding(horizontal = Spacing.s14),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+        horizontalArrangement = Arrangement.Center,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
@@ -214,6 +217,9 @@ private fun OptionSegment(
         }
     }
 }
+
+/** An icon with the form dots, so the unselected shapes without dots are as wide as those with them. */
+private val SegmentWidth = Spacing.s14 + IconSizes.medium + FormDotsRoom + Spacing.s14
 
 private fun segmentShape(
     index: Int,
@@ -277,7 +283,6 @@ data class LayerOptionsActions(
     val onAdjustClick: () -> Unit = {},
     /** Shows only while a polygon's corners do. */
     val onRemoveCornerClick: () -> Unit = {},
-    val onDuplicateClick: () -> Unit = {},
     val onHiddenToggle: () -> Unit = {},
     val onDeleteClick: () -> Unit = {},
     /** Pixels in the image as shown, 1 on tap and [LayerSelection.LONG_NUDGE] on long press. */
@@ -322,33 +327,11 @@ fun LayerOptionsRow(
     // Anchored to the whole row, so the reason sits over its middle and not clamped to the screen edge over the pill
     ReasonTooltipBox(lockReason, tooltip, modifier) {
         OptionsRow(gap = Spacing.s2, end = end) {
-            Column(
-                modifier =
-                    Modifier
-                        .padding(end = Spacing.s4)
-                        .widthIn(max = OneOffSizes.layerPillMaxWidth)
-                        .heightIn(min = Sizes.control)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
-                        .reasonOnHover(tooltip, lockReason != null)
-                        .padding(horizontal = Spacing.s14),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val content = MaterialTheme.colorScheme.onSecondaryContainer
-                Text(
-                    text = layer.ref.displayName(),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = layer.styleDetail(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            SelectionPill(
+                title = layer.ref.displayName(),
+                detail = layer.styleDetail(),
+                modifier = Modifier.reasonOnHover(tooltip, lockReason != null),
+            )
             RowIconButton(
                 R.drawable.ic_adjust,
                 stringResource(R.string.layer_adjust),
@@ -363,7 +346,6 @@ fun LayerOptionsRow(
                     availability = selection.removeCorner,
                 )
             }
-            RowIconButton(R.drawable.ic_duplicate, stringResource(R.string.layer_duplicate_layer), actions.onDuplicateClick)
             if (layer.hidden) {
                 RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.layer_show), actions.onHiddenToggle)
             } else {
@@ -374,6 +356,71 @@ fun LayerOptionsRow(
                 stringResource(R.string.layer_delete),
                 actions.onDeleteClick,
                 availability = selection.delete,
+            )
+        }
+    }
+}
+
+/**
+ * The options row of several layers selected together: how many, the eye and delete. The eye is closed while every one
+ * of them is [hidden]. None of them is locked.
+ */
+@Composable
+fun GroupOptionsRow(
+    count: Int,
+    hidden: Boolean,
+    onHiddenToggle: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    end: (@Composable () -> Unit)? = null,
+) {
+    OptionsRow(modifier = modifier, gap = Spacing.s2, end = end) {
+        SelectionPill(
+            title = pluralStringResource(R.plurals.layers_selected, count, count),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (hidden) {
+            RowIconButton(R.drawable.ic_visibility_off, stringResource(R.string.group_show), onHiddenToggle)
+        } else {
+            RowIconButton(R.drawable.ic_visibility, stringResource(R.string.group_hide), onHiddenToggle)
+        }
+        RowIconButton(R.drawable.ic_delete, stringResource(R.string.group_delete), onDeleteClick)
+    }
+}
+
+/** What the options row's buttons act on. */
+@Composable
+private fun SelectionPill(
+    title: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+) {
+    Column(
+        modifier =
+            Modifier
+                .padding(end = Spacing.s4)
+                .widthIn(max = OneOffSizes.layerPillMaxWidth)
+                .heightIn(min = Sizes.control)
+                .background(MaterialTheme.colorScheme.secondaryContainer, CensorkaTheme.extras.chip)
+                .then(modifier)
+                .padding(horizontal = Spacing.s14),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val content = MaterialTheme.colorScheme.onSecondaryContainer
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

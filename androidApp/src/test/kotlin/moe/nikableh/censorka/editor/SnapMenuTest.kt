@@ -90,6 +90,23 @@ class SnapMenuTest {
         compose.onNodeWithText(text(R.string.snap_off)).assertDoesNotExist()
     }
 
+    /** Rows swapped inside one popup move its window, and Android slides a window that moves in from where it was. */
+    @Test
+    fun theStepsOpenInAMenuOfTheirOwn() {
+        show(snapStep = 15)
+        compose.onNodeWithContentDescription(text(R.string.ruler_actions)).performClick()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(text(R.string.editor_snap_step)).performClick()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        // One fades out while the other grows
+        compose.onNodeWithText(text(R.string.ruler_type_angle)).assertExists()
+        compose.onNodeWithText(text(R.string.snap_off)).assertExists()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.ruler_type_angle)).assertDoesNotExist()
+    }
+
     @Test
     fun theRulerMenuOpensOnItsActionsAgain() {
         show(snapStep = null)

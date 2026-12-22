@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.toSize
+import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
@@ -71,9 +72,10 @@ internal fun cropPanLimit(
 
 /**
  * The image as the crop session shows it and the frame over it. Two fingers or the wheel zoom and pan [view]. One finger
- * on the frame drags it: [CropState.edit]'s dragged frame draws live, and how far it went is reported once on lift. One
- * finger outside the frame pans. A cancelled stream or a session that changes under the drag reports nothing, and
- * neither does a second finger, which drops the drag and moves the view until every finger is up.
+ * on the frame drags it: every move gives [onLive] the edit a lift would leave, [live] draws it, and how far it went is
+ * reported once on lift, when [onLive] gets null. One finger outside the frame pans. A cancelled stream or a session that
+ * changes under the drag reports nothing, and neither does a second finger, which drops the drag and moves the view
+ * until every finger is up.
  */
 @Composable
 internal fun CropCanvas(
@@ -81,20 +83,22 @@ internal fun CropCanvas(
     imageSize: ImageSize,
     source: ImageBitmap?,
     view: CanvasViewState,
+    live: () -> CropEdit?,
+    onLive: (CropEdit?) -> Unit,
     onDrag: (CropGrab, Point) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var canvasSize by remember { mutableStateOf(Size.Zero) }
-    var live by remember { mutableStateOf<CropRect?>(null) }
-    // A new frame from the ViewModel ends any drawn drag, such as one that a turn arrived in the middle of
-    LaunchedEffect(crop) { live = null }
     val motion = remember { CropMotion() }
     val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     motion.follow(crop.edit, animate = motionScale > 0f, view)
     val progress = motion.progress
     LaunchedEffect(progress) { progress.animateTo(1f, tween(TURN_MILLIS, easing = LinearEasing)) }
     val currentCrop by rememberUpdatedState(crop)
+    val currentOnLive by rememberUpdatedState(onLive)
     val currentOnDrag by rememberUpdatedState(onDrag)
+    // A new frame from the ViewModel ends any drawn drag, such as one that a turn arrived in the middle of
+    LaunchedEffect(crop) { currentOnLive(null) }
     val density = LocalDensity.current
     val inset = with(density) { Layout.screenMargin.toPx() }
     val reach = with(density) { Sizes.touchTarget.toPx() / 2 }
@@ -142,7 +146,7 @@ internal fun CropCanvas(
                             if (fingers == 0) break
                             if (fingers > 1 || (grab != null && currentCrop != session)) {
                                 dropped = true
-                                live = null
+                                currentOnLive(null)
                             }
                             if (fingers > 1) {
                                 moveView(event.calculateCentroid(useCurrent = false), event.calculatePan(), event.calculateZoom())
@@ -150,7 +154,7 @@ internal fun CropCanvas(
                             } else if (!dropped && last.positionChanged()) {
                                 if (grab != null) {
                                     val moved = view.screenToOutput(last.position, fit()) - start
-                                    dragged = moved.toPoint().also { live = session.edit.dragged(grab, it).crop }
+                                    dragged = moved.toPoint().also { currentOnLive(session.edit.dragged(grab, it)) }
                                     last.consume()
                                 } else {
                                     panning = panning || (last.position - down.position).getDistance() > viewConfiguration.touchSlop
@@ -161,7 +165,7 @@ internal fun CropCanvas(
                                 }
                             }
                         }
-                        live = null
+                        currentOnLive(null)
                         // A cancelled stream ends with a consumed up, which is no real lift
                         if (grab != null && !dropped && !last.isConsumed) dragged?.let { currentOnDrag(grab, it) }
                     }
@@ -170,13 +174,15 @@ internal fun CropCanvas(
         val area = area(size)
         motion.area = area
         val fit = CanvasFit.of(area, crop.orientedSize)
-        val shown = live ?: crop.rect
+        val shown = live()?.crop ?: crop.rect
         val frame = motion.frame(view.cropToScreen(shown, fit))
         // A squeezed or turning image leaves parts of the frame bare, which must read as the surround, not the canvas
         if (motion.moving) clipRect(frame.left, frame.top, frame.right, frame.bottom) { drawRect(OverlayColors.mask) }
         if (source != null) {
             val matrix = sourceToCropScreen(imageSize, crop, view, fit, motion.current())
-            drawOutputImage(source, imageSize, matrix, FilterQuality.Medium)
+            // The frame moves by whole pixels, so their edges show. A shrunk preview's pixels are not the image's
+            val pixelsShow = source.width == imageSize.width && source.height == imageSize.height && view.screenScale(fit) > 1f
+            drawOutputImage(source, imageSize, matrix, if (pixelsShow) FilterQuality.None else FilterQuality.Medium)
         }
         drawCropFrame(frame, reach)
     }

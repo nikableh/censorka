@@ -206,12 +206,12 @@ fun EditorRoute(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = ready != null && !ready.closed,
         onBackCompleted = {
-            // Back while the eyedropper aims, match angle waits or crop is open leaves that mode, as its Cancel does. A
+            // Back while the image waits for a pick, match angle waits or crop is open leaves that mode, as its Cancel does. A
             // bottom sheet takes back itself, and a side panel goes back to the layers here
             val current = viewModel.uiState.value as? EditorUiState.Ready
             when {
-                current?.pickingColour == true -> {
-                    viewModel.onColourPickCancelled()
+                current?.pick != null -> {
+                    viewModel.onPickCancelled()
                 }
 
                 current?.ruler?.matchingAngle == true -> {
@@ -325,10 +325,12 @@ internal fun editorActions(
                 onBrushCapsSelect = viewModel::onBrushCapsSelected,
                 onCustomColourClick = viewModel::onCustomColourClicked,
                 onEyedropperClick = viewModel::onEyedropperClicked,
+                onStrengthPickClick = viewModel::onStrengthPickClicked,
                 onHintDismiss = viewModel::onStyleHintDismissed,
             ),
         onColourPick = viewModel::onColourPicked,
-        onColourPickCancel = viewModel::onColourPickCancelled,
+        onStrengthTap = viewModel::onStrengthTapped,
+        onPickCancel = viewModel::onPickCancelled,
         onDialogTextChange = viewModel::onDialogTextChanged,
         onDialogConfirm = viewModel::onDialogConfirmed,
         ruler =
@@ -351,6 +353,8 @@ internal fun editorActions(
                 onRegionDraw = viewModel::onRegionDrawn,
                 onImageTap = viewModel::onImageTapped,
                 onLayerChange = viewModel::onLayerChanged,
+                onLayersFrame = viewModel::onLayersFramed,
+                onGroupMove = viewModel::onGroupMoved,
                 onLayerReshape = viewModel::onLayerReshaped,
                 onLayerRotate = viewModel::onLayerRotated,
                 onCornerMark = viewModel::onCornerMarked,
@@ -358,6 +362,8 @@ internal fun editorActions(
         layers =
             LayerActions(
                 onAdjustClick = viewModel::onLayerAdjustClicked,
+                onGroupHiddenToggle = viewModel::onGroupHiddenToggled,
+                onGroupDeleteClick = viewModel::onGroupDeleteClicked,
                 onNudge = { viewModel.onLayerNudged(it) },
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
                 onGrowClick = viewModel::onLayerGrowClicked,

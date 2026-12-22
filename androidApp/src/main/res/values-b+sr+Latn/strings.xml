@@ -164,6 +164,21 @@
         <item quantity="few">Brisanje %d sloja</item>
         <item quantity="other">Brisanje %d slojeva</item>
     </plurals>
+    <plurals name="history_hide_many">
+        <item quantity="one">Sakrivanje %d sloja</item>
+        <item quantity="few">Sakrivanje %d sloja</item>
+        <item quantity="other">Sakrivanje %d slojeva</item>
+    </plurals>
+    <plurals name="history_show_many">
+        <item quantity="one">Prikazivanje %d sloja</item>
+        <item quantity="few">Prikazivanje %d sloja</item>
+        <item quantity="other">Prikazivanje %d slojeva</item>
+    </plurals>
+    <plurals name="history_move_many">
+        <item quantity="one">Pomeranje %d sloja</item>
+        <item quantity="few">Pomeranje %d sloja</item>
+        <item quantity="other">Pomeranje %d slojeva</item>
+    </plurals>
     <plurals name="history_layers_removed">
         <item quantity="one">%d sloj je uklonjen</item>
         <item quantity="few">%d sloja su uklonjena</item>
@@ -180,6 +195,7 @@
     <string name="style_name_pixelate">Pikselizacija</string>
     <string name="style_name_smart_fill">Pametno popunjavanje</string>
     <string name="style_strength">Jačina</string>
+    <string name="strength_pick">Uzmi jačinu sa slike</string>
     <string name="style_hint">Zamućenje i pikselizacija preko teksta ponekad mogu da se ponište. Za tekst koristite punu boju ili pametno popunjavanje.</string>
     <string name="style_hint_dismiss">Važi</string>
     <string name="style_colour">Boja</string>
@@ -195,7 +211,7 @@
     <string name="brush_size_field">Veličina, od %1$d do %2$d</string>
     <string name="brush_size_supporting">Piksela slike</string>
     <string name="brush_size_of_image">%1$d%% slike</string>
-    <string name="brush_caps">Krajevi</string>
+    <string name="brush_caps">Krajevi četkice</string>
     <string name="brush_caps_round">Okrugli</string>
     <string name="brush_caps_flat">Ravni</string>
     <string name="custom_colour_title">Prilagođena boja</string>
@@ -205,6 +221,8 @@
     <string name="action_done">Gotovo</string>
     <string name="eyedropper_title">Izaberite boju</string>
     <string name="eyedropper_hint">Prevucite da naciljate, pustite da izaberete</string>
+    <string name="strength_pick_title">Izaberite jačinu</string>
+    <string name="strength_pick_hint">Dodirnite zamućenje ili pikselizaciju</string>
     <plurals name="editor_angle_description">
         <item quantity="one">Ugao %d stepen</item>
         <item quantity="few">Ugao %d stepena</item>
@@ -225,7 +243,9 @@
     <string name="action_set">Postavi</string>
     <string name="layer_adjust">Položaj, veličina i providnost u uređivaču</string>
     <string name="layer_duplicate">Dupliraj</string>
-    <string name="layer_duplicate_layer">Dupliraj sloj</string>
+    <string name="group_hide">Sakrij slojeve</string>
+    <string name="group_show">Prikaži slojeve</string>
+    <string name="group_delete">Obriši slojeve</string>
     <string name="layer_hide">Sakrij sloj</string>
     <string name="layer_show">Prikaži sloj</string>
     <string name="layer_delete">Obriši sloj</string>
@@ -250,6 +270,8 @@
     <string name="reason_no_layer_below">Ispod nema sloja</string>
     <string name="reason_layer_below_hidden">Sloj ispod je sakriven</string>
     <string name="reason_layer_below_locked">Sloj ispod je zaključan</string>
+    <string name="reason_no_strength_there">Ovde nema zamućenja ni pikselizacije</string>
+    <string name="reason_no_strength_on_image">Na slici nema zamućenja ni pikselizacije</string>
     <string name="layer_empty">Prazan</string>
     <plurals name="layer_strokes">
         <item quantity="one">%1$d potez</item>

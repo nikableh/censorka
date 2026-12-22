@@ -93,6 +93,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.NoLayerBelow -> R.string.reason_no_layer_below
             UnavailableReason.LayerBelowHidden -> R.string.reason_layer_below_hidden
             UnavailableReason.LayerBelowLocked -> R.string.reason_layer_below_locked
+            UnavailableReason.NoStrengthThere -> R.string.reason_no_strength_there
+            UnavailableReason.NoStrengthOnImage -> R.string.reason_no_strength_on_image
         },
     )
 

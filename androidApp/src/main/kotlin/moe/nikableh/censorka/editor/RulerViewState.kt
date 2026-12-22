@@ -28,8 +28,8 @@ enum class RulerHit {
 
 /**
  * What the ruler gestures need from the current composition. [angle] is the ruler angle in `UiState`, [step] the active
- * snap step. Sizes are in canvas pixels. The grip sits in the middle of the ruler and the rotate handle [handleAlong] along
- * its middle line.
+ * snap step. Sizes are in canvas pixels. The grip sits halfway along the ruler and the rotate handle [handleAlong] from it, both
+ * on the ruler's middle line. The ruler turns about its own middle.
  */
 class RulerFrame(
     val fit: CanvasFit,

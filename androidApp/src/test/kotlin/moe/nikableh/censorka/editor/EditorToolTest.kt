@@ -6,11 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.IntOffset
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
@@ -26,6 +28,7 @@ import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.StylePick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +52,7 @@ class EditorToolTest {
     private fun show(
         state: () -> EditorUiState,
         pixels: EditorPixels = EditorPixels.None,
+        onStrengthTap: (Point, Float) -> Unit = { _, _ -> },
         onColourPick: (Int) -> Unit = {},
     ) {
         compose.setContent {
@@ -62,6 +66,7 @@ class EditorToolTest {
                         EditorActions(
                             onStrokeDrawn = { points, _ -> strokes += points },
                             onColourPick = onColourPick,
+                            onStrengthTap = onStrengthTap,
                         ),
                     toolState = toolState,
                     pixels = pixels,
@@ -241,7 +246,7 @@ class EditorToolTest {
                 EditorFixtures.idleHistory,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
-                pickingColour = true,
+                pick = StylePick.Colour,
             ),
         )
         val picked = mutableListOf<Int>()
@@ -268,7 +273,7 @@ class EditorToolTest {
             }
         show({ state }, pixels) { rgb ->
             picked += rgb
-            state = state.copy(pickingColour = false, styleSheet = state.styleSheet?.copy(style = RedactionStyle.Solid(rgb)))
+            state = state.copy(pick = null, styleSheet = state.styleSheet?.copy(style = RedactionStyle.Solid(rgb)))
         }
         compose.onRoot().performTouchInput {
             down(0, center)
@@ -280,12 +285,30 @@ class EditorToolTest {
         compose.onNodeWithText(title).assertExists()
     }
 
+    @Test
+    fun aStrengthIsPickedByATapAndADragPans() {
+        val state = pickingState().copy(pick = StylePick.Strength())
+        val taps = mutableListOf<Point>()
+        show({ state }, onStrengthTap = { point, _ -> taps += point })
+        compose.onRoot().performTouchInput { swipe(center, center + Offset(200f, 0f)) }
+        compose.waitForIdle()
+        assertTrue(taps.isEmpty())
+        assertTrue(strokes.isEmpty())
+        compose.onRoot().performTouchInput { click(center) }
+        compose.waitForIdle()
+        assertEquals(1, taps.size)
+        // The sheet is away and the strip says what to do
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        compose.onNodeWithText(context.getString(R.string.style_title)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.strength_pick_hint)).assertExists()
+    }
+
     private fun pickingState(): EditorUiState.Ready =
         EditorFixtures.ready(
             EditorFixtures.idleHistory,
             sheet = EditorSheet.Style,
             styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
-            pickingColour = true,
+            pick = StylePick.Colour,
         )
 
     private fun solidPixels(): EditorPixels =

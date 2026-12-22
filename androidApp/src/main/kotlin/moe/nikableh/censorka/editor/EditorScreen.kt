@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -98,6 +99,8 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.StylePick
+import moe.nikableh.censorka.ui.sidesBeyond
 import kotlin.math.roundToInt
 
 /** The editor's two bitmaps in the output frame. [original] has no layers and shows while compare is held. */
@@ -131,7 +134,9 @@ data class EditorActions(
     val onStrokeDrawn: (points: List<Point>, ruler: RulerPlace?) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
-    val onColourPickCancel: () -> Unit = {},
+    /** A tap while a strength is picked, in source pixels, with dp per source pixel. */
+    val onStrengthTap: (point: Point, viewScale: Float) -> Unit = { _, _ -> },
+    val onPickCancel: () -> Unit = {},
     val onDialogTextChange: (String) -> Unit = {},
     val onDialogConfirm: () -> Unit = {},
     val ruler: RulerActions = RulerActions(),
@@ -157,6 +162,10 @@ data class SelectionActions(
     val onLayerRotate: (LayerId, Float) -> Unit = { _, _ -> },
     /** A tap on a polygon's corner, which marks it for Remove corner. */
     val onCornerMark: (Int) -> Unit = {},
+    /** A held finger drew a rectangle with these corners in source pixels, which selects the layers inside. */
+    val onLayersFrame: (List<Point>) -> Unit = {},
+    /** A drag of the group ended this far from where it began, in source pixels. */
+    val onGroupMove: (Point) -> Unit = {},
 )
 
 /** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
@@ -174,6 +183,9 @@ data class LayerActions(
     val onHiddenToggle: (LayerId) -> Unit = {},
     val onLockedToggle: (LayerId) -> Unit = {},
     val onDeleteClick: (LayerId) -> Unit = {},
+    /** The eye and Delete for the layers selected together. */
+    val onGroupHiddenToggle: () -> Unit = {},
+    val onGroupDeleteClick: () -> Unit = {},
     /** A preview opacity slider moved, 0 to 1. */
     val onOpacityChange: (LayerId, Float) -> Unit = { _, _ -> },
     /** The preview opacity slider was released, which makes its moves one step. */
@@ -197,7 +209,6 @@ fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
         onAdjustClick = onAdjustClick,
         onRemoveCornerClick = onRemoveCornerClick,
-        onDuplicateClick = { onDuplicateClick(id) },
         onHiddenToggle = { onHiddenToggle(id) },
         onDeleteClick = { onDeleteClick(id) },
         onNudge = onNudge,
@@ -363,8 +374,8 @@ fun EditorScreen(
     )
     // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
     // the snackbar
-    val sheetHostsMessages = !wide && ready != null && !ready.pickingColour && ready.sheet == EditorSheet.Layers
-    val keys = Modifier.editorKeys(ready, actions, onLockedNudge = { editState.lockedDrag = true })
+    val sheetHostsMessages = !wide && ready != null && ready.pick == null && ready.sheet == EditorSheet.Layers
+    val keys = Modifier.editorKeys(ready, actions, onLockedEdit = { editState.lockedDrag = true })
     Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
         when (state) {
             EditorUiState.Loading -> {
@@ -460,15 +471,15 @@ private fun ReadyEditor(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
-        val bars = WindowInsets.barsAndCutout
-        val top = (if (wide) bars else WindowInsets.statusBars).getTop(density)
+        val top = (if (wide) WindowInsets.barsAndCutout else WindowInsets.statusBars).getTop(density)
+        val leftInset = WindowInsets.sidesBeyond(Layout.screenMargin).getLeft(density, direction)
         val bottomInset = (if (wide) brushBarInsets else panelInsets).getBottom(density).toFloat()
         // A finger on the brush row's size slider
         var sizing by remember { mutableStateOf(false) }
         val chrome =
             if (wide) {
                 WideChrome.of(
-                    maxWidth - with(density) { bars.getLeft(density, direction).toDp() },
+                    maxWidth - with(density) { leftInset.toDp() },
                     maxHeight - with(density) { top.toDp() },
                 )
             } else {
@@ -480,7 +491,7 @@ private fun ReadyEditor(
         val area =
             if (wide) {
                 Rect(
-                    left = bars.getLeft(density, direction) + with(density) { SideToolbarSpace.toPx() },
+                    left = leftInset + with(density) { SideToolbarSpace.toPx() },
                     top = top + with(density) { WideImageAreaTop.toPx() },
                     right = width - margin,
                     bottom = height - bottomInset - with(density) { WideImageAreaBottom.toPx() },
@@ -607,11 +618,13 @@ private fun ReadyCanvas(
     val fit = CanvasFit.of(area, outputSize)
     val density = LocalDensity.current.density
     // Compare shows the original alone, and the eyedropper and crop have the canvas to themselves
-    val rulerShown = state.ruler.isOn && state.crop == null && !comparing && !state.pickingColour
+    val rulerShown = state.ruler.isOn && state.crop == null && !comparing && state.pick == null
     val matching = rulerShown && state.ruler.matchingAngle
     val tool =
         when {
-            state.pickingColour -> CanvasTool.Eyedropper
+            state.pick == StylePick.Colour -> CanvasTool.Eyedropper
+
+            state.pick is StylePick.Strength -> CanvasTool.StrengthPicker
 
             matching -> CanvasTool.MatchAngle
 
@@ -657,7 +670,7 @@ private fun ReadyCanvas(
             brushSwatch(box, output)
         }
     val previewPaint = rememberBrushPreviewPaint(state, images, brushWidth, pixels, mark, screenScale)
-    if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
+    if (state.pick == StylePick.Colour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
     val rulerPlace = rulerFrame?.let { rulerState.place(it, document.imageSize, document.transform) }
     val strokeTool =
@@ -675,7 +688,7 @@ private fun ReadyCanvas(
                 when {
                     livePoints.isNotEmpty() -> document.drawStroke(livePoints, strokeTool, state.current)?.document
                     liveArea != null -> document.draw(state.areaShape(liveArea), state.current)?.document
-                    else -> editState.layer?.let(document::with)
+                    else -> editState.layers.takeIf { it.isNotEmpty() }?.let(document::with)
                 },
             editState = editState,
         )
@@ -727,11 +740,12 @@ private fun ReadyCanvas(
         rulerState = rulerState,
         ruler = rulerFrame,
         onMatchFinish = actions.ruler.onMatchAngleFinish,
+        onStrengthTap = actions.onStrengthTap,
         edits = edits,
         editState = editState,
         modifier = Modifier.fillMaxSize(),
     )
-    if (!comparing && !state.pickingColour) {
+    if (!comparing && state.pick == null) {
         EditOverlay(
             document = shown,
             selection = state.selection,
@@ -758,17 +772,15 @@ private fun ReadyCanvas(
         )
     }
     val brushScreenWidth = brushWidth * screenScale
+    val livePath = if (livePoints.isEmpty()) null else document.strokePath(livePoints, strokeTool)
     // Where the brush draws: under the finger, or on the ruler's edge while the finger is over the band
     val pen =
-        if (rulerPlace == null || livePoints.isEmpty()) {
+        if (rulerPlace == null || livePath == null) {
             toolState.touch
         } else {
-            document
-                .strokePath(livePoints, strokeTool)
-                .points
-                .last()
-                .let { sourceToScreen.map(Offset(it.x, it.y)) }
+            livePath.points.last().let { sourceToScreen.map(Offset(it.x, it.y)) }
         }
+    val squareDegrees = livePath?.takeIf { it.caps == EndCaps.Flat }?.let { sourceToScreen.squareDegreesOnScreen(it.stampDegrees) }
     if (rulerFrame != null) {
         RulerOverlay(rulerState = rulerState, frame = rulerFrame, finger = toolState.touch, pen = pen)
         RulerTurnTicks(state.hapticTickOnSnap, rulerState)
@@ -780,7 +792,7 @@ private fun ReadyCanvas(
     }
     LaunchedEffect(matching) { if (!matching) rulerState.cancelMatch() }
     val touch = toolState.touch ?: return
-    if (state.pickingColour) {
+    if (state.pick == StylePick.Colour) {
         EyedropperLoupe(
             touch = touch,
             top = loupeTop,
@@ -790,12 +802,13 @@ private fun ReadyCanvas(
             screenScale = screenScale,
         )
     } else if (toolState.drawing && pen != null) {
-        BrushOutline(pen, brushScreenWidth)
+        BrushOutline(pen, brushScreenWidth, squareDegrees)
         if (state.loupe && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }) {
             BrushLoupe(
                 focus = pen,
                 top = loupeTop,
                 brushScreenWidth = brushScreenWidth,
+                squareDegrees = squareDegrees,
                 drawScene = {
                     drawScene(
                         image = image,
@@ -843,7 +856,7 @@ private fun rulerFrame(
             view = viewState,
             angle = state.ruler.angleDegrees,
             step = state.ruler.activeSnapStep,
-            halfHeight = Sizes.row.toPx() / 2,
+            halfHeight = Sizes.rowTwoLine.toPx() / 2,
             controlReach = Sizes.touchTarget.toPx() / 2,
             handleAlong = OneOffSizes.rulerHandleAlong.toPx(),
             onRotated = onRotate,
@@ -939,9 +952,9 @@ private fun ReadySheets(
     wide: Boolean,
     onStyleSheetHeightChange: (Int) -> Unit,
 ) {
-    // The eyedropper hides the sheet it came from without closing it, so the style step stays open. A panel covers none
+    // A pick from the image hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
-    if (wide || !state.pickingColour) {
+    if (wide || state.pick == null) {
         when (state.sheet ?: EditorSheet.Layers.takeIf { wide }) {
             EditorSheet.History -> {
                 HistorySheet(state.history, actions.onHistoryStepClick, actions.onSheetDismiss, inPanel = wide)
@@ -1029,7 +1042,8 @@ private fun ReadyChrome(
     val zoomChip: @Composable () -> Unit = {
         ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
     }
-    Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Left)) else Modifier)) {
+    val left = WindowInsets.sidesBeyond(Layout.screenMargin).only(WindowInsetsSides.Left)
+    Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(left) else Modifier)) {
         val top =
             if (wide != null) {
                 Modifier.windowInsetsPadding(bars.only(WindowInsetsSides.Top)).padding(top = Spacing.s8)
@@ -1076,13 +1090,13 @@ private fun ReadyChrome(
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
                     // It stays while compare is held, since the finger holding it is on it
-                    if (wide == null && state.tool == EditorTool.Hand && !state.pickingColour) {
+                    if (wide == null && state.tool == EditorTool.Hand && state.pick == null) {
                         OriginalButton(comparing, actions.onCompareChange, pill = true)
                     }
                 },
             )
         }
-        if (wide != null && !state.pickingColour) {
+        if (wide != null && state.pick == null) {
             Box(
                 modifier =
                     Modifier
@@ -1132,7 +1146,7 @@ private fun EditorActions.toolbar(): ToolbarActions =
         onStyleClick = onStyleClick,
     )
 
-/** The docked panel of a phone, with what the picked tool, match angle or the eyedropper shows. */
+/** The docked panel of a phone, with what the picked tool, match angle or a pick for the style sheet shows. */
 @Composable
 private fun EditorPanel(
     state: EditorUiState.Ready,
@@ -1143,8 +1157,8 @@ private fun EditorPanel(
     onSizeHold: (Boolean) -> Unit,
 ) {
     DockedPanel {
-        if (state.pickingColour) {
-            EyedropperStrip(onCancel = actions.onColourPickCancel, docked = true)
+        state.pick?.let { pick ->
+            PickStrip(pick, actions.onPickCancel, docked = true)
             return@DockedPanel
         }
         val ruler = state.ruler
@@ -1236,16 +1250,16 @@ private fun FloatingOptions(
     onSizeHold: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasBar = state.tool == EditorTool.Brush && !state.pickingColour
+    val hasBar = state.tool == EditorTool.Brush && state.pick == null
     val insets = if (hasBar) brushBarInsets else WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset))
     val bottom =
         modifier
             .fillMaxWidth()
-            .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom))
             .padding(start = SideToolbarSpace - Layout.screenMargin)
     val strip = Modifier.padding(horizontal = Layout.screenMargin).widthIn(max = Layout.editorContentWidth)
-    if (state.pickingColour) {
-        Box(bottom, contentAlignment = Alignment.Center) { EyedropperStrip(onCancel = actions.onColourPickCancel, modifier = strip) }
+    state.pick?.let { pick ->
+        Box(bottom, contentAlignment = Alignment.Center) { PickStrip(pick, actions.onPickCancel, strip) }
         return
     }
     Column(
@@ -1295,8 +1309,8 @@ private fun rulerMenu(
 }
 
 /**
- * The options of Select and the pointer: the selected layer's, the four shapes or the pointer's hint. These two tools snap
- * to layers, so the switch for it stands at the row's end, before the ruler menu's button in [rulerMenu].
+ * The options of Select and the pointer: the selected layer's or group's, the four shapes or the pointer's hint. These two
+ * tools snap to layers, so the switch for it stands at the row's end, before the ruler menu's button in [rulerMenu].
  */
 @Composable
 private fun LayerToolOptions(
@@ -1327,6 +1341,16 @@ private fun LayerToolOptions(
                 actions = actions.layers.forLayer(layer.id),
                 lockedDrag = editState.lockedDrag,
                 onLockedDragShow = { editState.lockedDrag = false },
+                end = end,
+            )
+        }
+
+        selection.group.isNotEmpty() -> {
+            GroupOptionsRow(
+                count = selection.group.size,
+                hidden = selection.groupHidden,
+                onHiddenToggle = actions.layers.onGroupHiddenToggle,
+                onDeleteClick = actions.layers.onGroupDeleteClick,
                 end = end,
             )
         }

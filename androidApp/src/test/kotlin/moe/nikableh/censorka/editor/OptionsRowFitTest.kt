@@ -28,6 +28,7 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
+import moe.nikableh.censorka.ui.editor.SelectionState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -38,8 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * With the ruler on, the Select and pointer rows on a 360 dp phone keep the snap switch and the ruler button inside the
- * right margin. The pointer hint fits left of them. The Select shapes and the current layer's row scroll under the two
- * pinned buttons instead, so their last control is reachable. [EditorPanelTest] has the brush row.
+ * right margin. The pointer hint and the group row fit left of them. The Select shapes and the current layer's row scroll
+ * under the two pinned buttons instead, so their last control is reachable. [EditorPanelTest] has the brush row.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -63,7 +64,7 @@ class OptionsRowFitTest {
     }
 
     @Test
-    fun theSelectedLayerRowScrollsUnderThePinnedButton() {
+    fun theSelectedLayerRowScrollsUnderThePinnedButtons() {
         val document = EditorFixtures.fiveLayers.document
         show(
             EditorFixtures.ready(
@@ -103,6 +104,35 @@ class OptionsRowFitTest {
             ),
         )
         assertReachable(compose.onNodeWithContentDescription(text(R.string.layer_delete)))
+    }
+
+    @Test
+    fun theGroupRowFits() {
+        val layers = EditorFixtures.fourLines.document.layers
+        show(
+            EditorFixtures.ready(
+                EditorFixtures.fourLines,
+                ruler = RulerOn,
+                tool = EditorTool.Pointer,
+                selection = SelectionState(group = layers.map { it.id }),
+            ),
+        )
+        assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.group_delete)).fetchSemanticsNode()))
+    }
+
+    @Test
+    @Config(qualifiers = "+ru")
+    fun inRussianTheGroupRowFits() {
+        val layers = EditorFixtures.fourLines.document.layers
+        show(
+            EditorFixtures.ready(
+                EditorFixtures.fourLines,
+                ruler = RulerOn,
+                tool = EditorTool.Pointer,
+                selection = SelectionState(group = layers.map { it.id }),
+            ),
+        )
+        assertFits(listOf(compose.onNodeWithContentDescription(text(R.string.group_delete)).fetchSemanticsNode()))
     }
 
     /** Both layer tools show it with the ruler off too, since they are the ones that snap. */

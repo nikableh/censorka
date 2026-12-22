@@ -205,7 +205,7 @@ object DraftFixtures {
                                 Triple(6, 3, 4),
                             ),
                             step(
-                                HistoryLabel.SetHidden(region(2), true),
+                                HistoryLabel.SetHidden(listOf(region(2)), true),
                                 listOf(stroke1Named, stroke2, region1, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),
@@ -220,7 +220,7 @@ object DraftFixtures {
                                 Triple(6, 3, 4),
                             ),
                             step(
-                                HistoryLabel.Move(stroke(2)),
+                                HistoryLabel.Move(listOf(stroke(2))),
                                 listOf(stroke1Named, stroke2Moved, region1Faded, region2Hidden, region3),
                                 Triple(6, 3, 4),
                             ),

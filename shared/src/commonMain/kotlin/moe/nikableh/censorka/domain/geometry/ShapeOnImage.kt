@@ -93,7 +93,7 @@ private fun RegionPrimitive.Ellipse.meets(outline: List<Point>): Boolean {
     return windingNumber(round, centre) != 0 || distanceToPolyline(centre, round, closed = true) < 1.0
 }
 
-private fun Rect.corners(): List<Point> = listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom))
+internal fun Rect.corners(): List<Point> = listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom))
 
 private fun Rect.distanceTo(point: Point): Float = hypot(point.x - point.x.coerceIn(left, right), point.y - point.y.coerceIn(top, bottom))
 

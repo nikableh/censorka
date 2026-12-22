@@ -100,12 +100,12 @@ data class RegionHandle(
  * What other layers offer a region in [frame], in that frame's coordinates. Only what the user can see lined up with
  * the frame counts: the box edges of rectangles and ellipses that lie along it, and the corners of rectangles
  * and polygons. A tilted ellipse's box and a lasso's box are left out, because their edges sit where nothing on screen
- * marks them, and so is all of a stroke. Hidden layers and [exclude] give nothing.
+ * marks them, and so is all of a stroke. Hidden layers and those in [exclude] give nothing.
  */
 fun snapTargetsIn(
     document: Document,
     frame: SnapFrame,
-    exclude: LayerId?,
+    exclude: Set<LayerId>,
 ): SnapTargets {
     val x = mutableListOf<SnapLine>()
     val y = mutableListOf<SnapLine>()
@@ -125,7 +125,7 @@ fun snapTargetsIn(
 
     val regions =
         document.layers
-            .filter { !it.hidden && it.id != exclude }
+            .filter { !it.hidden && it.id !in exclude }
             .mapNotNull { it.shape as? LayerShape.Region }
     for (part in regions.flatMap { it.parts }) {
         if (part.op != CombineOp.Add) continue
@@ -292,6 +292,41 @@ fun moveRegion(
     val shift = frame.fromFrame(Point(snap.box.left - box.left, snap.box.top - box.top))
     return RegionSnap(moved.translated(shift), snap.guides.map { it.fromFrame(frame) }, true)
 }
+
+/** A move after a snap: the whole way moved in source pixels and the guides to draw. */
+data class MoveSnap(
+    val delta: Point,
+    val guides: List<Segment>,
+)
+
+/**
+ * Moves a group of layers by [delta] source pixels and snaps [box], its [groupBox] in [frame] before the move, as
+ * [snapMove] does.
+ */
+fun moveGroup(
+    box: Rect?,
+    delta: Point,
+    frame: SnapFrame,
+    targets: SnapTargets? = null,
+    tolerance: Float = 0f,
+): MoveSnap {
+    if (targets == null || box == null) return MoveSnap(delta, emptyList())
+    val moved = box.translate(frame.toFrame(delta))
+    val snap = snapMove(moved, targets.near(moved, tolerance), tolerance)
+    if (!snap.snapped) return MoveSnap(delta, emptyList())
+    val shift = frame.fromFrame(Point(snap.box.left - moved.left, snap.box.top - moved.top))
+    return MoveSnap(delta + shift, snap.guides.map { it.fromFrame(frame) })
+}
+
+/** The box round the regions among [shapes] in [frame], or null without one. Strokes do not count, as they do not snap alone. */
+fun groupBox(
+    shapes: List<LayerShape>,
+    frame: SnapFrame,
+): Rect? =
+    shapes
+        .filterIsInstance<LayerShape.Region>()
+        .mapNotNull { regionBox(it.parts, frame) }
+        .reduceOrNull(Rect::union)
 
 /** The region's box in [frame], from its Add parts, in that frame's coordinates. */
 fun regionBox(

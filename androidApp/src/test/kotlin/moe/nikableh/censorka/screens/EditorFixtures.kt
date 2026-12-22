@@ -67,6 +67,7 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.PendingRow
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
@@ -338,7 +339,7 @@ object EditorFixtures {
         newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
         styleSheet: StyleSheetState? = null,
         recentColours: List<Int> = emptyList(),
-        pickingColour: Boolean = false,
+        pick: StylePick? = null,
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
@@ -362,7 +363,7 @@ object EditorFixtures {
         newLayerStyle = newLayerStyle,
         styleSheet = styleSheet,
         recentColours = recentColours,
-        pickingColour = pickingColour,
+        pick = pick,
         ruler = ruler,
         loupe = loupe,
         tool = tool,
@@ -439,7 +440,7 @@ object EditorFixtures {
     }
 
     /** Frames 8 and 9: the receipt's four lines under 17 high lines. */
-    val fourBars: History by lazy { lines(17f) }
+    val fourLines: History by lazy { lines(17f) }
 
     /**
      * Frames 10, 11, 19, 20 and 39: four 24 px lines and the smart fill region. Stroke 2 is hidden and Stroke 1 locked,
@@ -454,7 +455,7 @@ object EditorFixtures {
             history.document
                 .updateLayer(layers[1].id) { it.copy(hidden = true) }
                 .updateLayer(layers[0].id) { it.copy(locked = true) }
-        history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
+        history.record(HistoryLabel.SetHidden(listOf(layers[1].ref), hidden = true), doc)
     }
 
     /** Four lines and a circle drawn with Circle over the receipt's stamp, the circle last. */
