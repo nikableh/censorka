@@ -62,7 +62,7 @@ Sections in order. Quoted lines are starting points taken from the store text in
 
 1. **Header.** The icon at 96 px, the name, and one line: "Cover names, faces and numbers in images"
 2. **Four light screenshots in a row**
-3. **Two short paragraphs.** First what it does: "Censorka covers the parts of an image that other people should not see. You open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it". Then why to trust it: the app has no internet permission, and the export is one flat image that does not hold the covered pixels
+3. **Two short paragraphs.** First what it does: "Censorka covers the parts of an image that other people should not see. You open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it". Then why to trust it: the app works offline, and the export is one flat image that does not hold the covered pixels. The internet permission comes once, under Privacy
 4. **How it works.** Four steps: open, cover, check, export. Open covers the picker, the camera app, paste and sharing from another app. Check covers the loupe, compare and changing a layer afterwards
 5. **Features.** Five or six bullets a person can picture. The ruler that follows a tilted line of text, the four styles, layers that stay editable, history, crop with flattening of a page shot at an angle, and tablet and Chromebook layouts
 6. **Three dark screenshots**, the middle one with the ruler and the loupe

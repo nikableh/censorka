@@ -17,14 +17,14 @@
 
 Censorka is an Android app that covers the parts of an image other people should not see. Open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it
 
-It works offline and has no internet permission. The file it saves is one flat image, and the covered pixels are not in it
+It works offline, and the file it saves is one flat image without the covered pixels
 
 ## How it works
 
-1. **Open** an image from the gallery, take a photo, paste one, or share it to Censorka from another app
-2. **Cover** what should stay private with the brush, or select an area
-3. **Check** the small details in the loupe. Everything you draw stays on layers you can move, restyle, hide or delete
-4. **Export** a copy to the Censorka album, share it, or copy it to the clipboard
+1. Open an image from the gallery, take a photo, paste one, or share it to Censorka from another app
+2. Cover what should stay private with the brush, or select an area
+3. Check the small details in the loupe. Everything you draw stays on layers you can move, restyle, hide or delete
+4. Export a copy to the Censorka album, share it, or copy it to the clipboard
 
 ## Features
 
@@ -54,7 +54,7 @@ It works offline and has no internet permission. The file it saves is one flat i
 
 ## Privacy
 
-Censorka has no internet permission, so your images cannot leave the device through it. A CI check fails if that permission ever appears. There are no ads, accounts or tracking
+Censorka has no internet permission, so your images cannot leave the device through it. A CI check fails if that permission appears. There are no ads, accounts or tracking
 
 Every export is a new file without the metadata of the original:
 
@@ -68,7 +68,7 @@ Every export is a new file without the metadata of the original:
 
 ## Requirements
 
-Android 13 or newer. The app speaks English, Russian, Ukrainian and Serbian, the last in Cyrillic and Latin
+Android 13 or newer. The app is available in English, Russian, Ukrainian and Serbian (Cyrillic and Latin)
 
 ## Building
 
