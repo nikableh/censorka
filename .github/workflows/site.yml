@@ -1,0 +1,47 @@
+name: Site
+
+# Publishes site/ to https://censorka.nikableh.moe
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - "branding/svg/censorka-icon.svg"
+      - "branding/web/favicon.ico"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Add the icons
+        run: cp branding/svg/censorka-icon.svg branding/web/favicon.ico site/
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -133,6 +133,7 @@ censorka/
   baselineprofile/      com.android.test, the profile generator and the startup benchmark
   scripts/              the release check the workflow and a local run share
   fastlane/             store texts
+  site/                 the privacy policy page
 ```
 
 - Start with one `shared` module. Split only when build time or ownership asks for it ([Google, module layout](research/google-guidance.md#module-layout))
@@ -339,6 +340,10 @@ One build for both stores, with no product flavors. Play's libraries offer nothi
 - `bundle { language { enableSplit = false } }`, so picking an app language that differs from the system's works offline on Play installs
 - fastlane metadata in the repo root under `fastlane/metadata/android/en-US/`, in English only. F-Droid reads it, and the Play listing can be filled from it by hand
 - One version code scheme
+
+**Privacy policy**
+
+Play asks for a public privacy policy even from an app that collects nothing. It is one static page, `site/index.html`, at https://censorka.nikableh.moe. `.github/workflows/site.yml` publishes it to GitHub Pages when a push to `main` changes it, and adds the icons from `branding/`. The page loads nothing from other hosts. It says what the app reads, keeps, shares and deletes, so a change to any of these updates the page and its date in the same commit.
 
 **Baseline Profile and reproducibility**
 
