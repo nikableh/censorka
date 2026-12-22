@@ -70,7 +70,7 @@ fun DraftCardView(
                     modifier = Modifier.heightIn(min = Sizes.control),
                     contentPadding = IconPadding,
                 ) {
-                    Icon(painterResource(R.drawable.ic_history), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+                    Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(IconSizes.small))
                     Spacer(Modifier.width(Spacing.s8))
                     ButtonLabel(stringResource(R.string.action_continue))
                 }
