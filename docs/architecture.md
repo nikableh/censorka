@@ -398,8 +398,6 @@ Defaults picked before the build. They are all in use now.
 - Decoder API levels for HEIC, AVIF and Ultra HDR were not looked up
 - The save location section rests on the MediaStore reference pages and the bootstrap probes on API 37.0. Encoder support for HEIC and AVIF was not checked
 - Which permissions the Play library AARs merge into the manifest. Their POMs were read, their manifests were not. The CI check above covers this
-- How F-Droid's client picks `sr-Latn`. Its server takes folder names in RFC 5646 form, so that is the folder's name, but which text a Serbian Latin phone then shows was not seen
-- The release workflow on GitHub. Its build and its checks ran on Windows with a throwaway key, the YAML itself never ran
 - Reproducible builds across machines. See [Wide layouts and release results](#wide-layouts-and-release-results)
 - Startup timings on a physical phone, and how much the Baseline Profile saves
 - [Text](#editor-results) on a phone. Everything ran on the API 37.0 emulator alone: keyboards other than Gboard, right to left scripts, a hardware keyboard and font files from other makers
@@ -703,7 +701,7 @@ From milestone 6, 2026-12-13.
 - **Mouse.** Four wheel notches double the zoom, about the pointer, in crop too. Resting on an unavailable control shows its reason. Panning and turning the view still take two fingers or a trackpad, except in crop, where a drag outside the frame pans
 - **Accessibility test.** Compose's `enableAccessibilityChecks` does not run on Robolectric. `AccessibilityTest` is our own check instead. Each control has a label, and each one but the sliders, which are 44 dp tall, has a 48 dp touch target. It covers Start, Settings and the editor with its layers, history and style sheets. Export, About, crop, the other sheets, the dialogs and contrast are not covered
 - **Baseline and Startup Profiles.** The generator puts a made-up letter in the gallery, shares it to the app and walks brush, style, ruler, an area with Select, crop, undo, Export and Copy. One profile for all variants is committed, so a release build needs no device. The start screen and the editor both report when they are fully drawn. All four startup benchmarks run on the emulator, whose timings say nothing about a phone
-- **Release checks.** `scripts/check_release.py` compares the tag, the certificates and the 16 KB alignment, and fails when `fixtures/released` lacks a file of the format the release writes. Without a key the release build is unsigned rather than signed with the debug key, so F-Droid's own build is the same file before signing. The steps are in [releasing.md](releasing.md)
+- **Release checks.** `scripts/check_release.py` compares the tag, the certificates and the 16 KB alignment, and fails when `fixtures/released` lacks a file of the format the release writes. Without a key the release build is unsigned rather than signed with the debug key, so F-Droid's own build is the same file before signing. The workflow published 1.0.0 from its tag on 2026-12-22. The steps are in [releasing.md](releasing.md)
 - **Store texts.** `fastlane/metadata/android/en-US` has the title, descriptions and the first changelog. There are no store screenshots yet
 - **Reproducible builds.** Two clean clones of one commit at different paths, built without the build cache, gave the same unsigned APK and the same bundle byte for byte. Both ran on one Windows machine with one JDK and SDK. A Linux build, which is what F-Droid runs, was not compared
 
