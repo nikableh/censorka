@@ -4,127 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Censorka</title>
-<meta name="description" content="Censorka is an offline Android app that covers names, faces and numbers in images.">
+<meta name="description" content="An Android app that covers names, faces and numbers in images. It works offline.">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://censorka.nikableh.moe/">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="censorka-icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <style>
-.wrap { max-width: 68rem; margin: 0 auto; padding-inline: 1.25rem; }
-section { padding-block: clamp(3.5rem, 8vw, 6rem); }
-h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.25; font-weight: 700; text-wrap: balance; }
-h3 { font-size: 1.25rem; line-height: 1.4; font-weight: 600; }
-p { max-width: 34rem; }
-
-.name { display: flex; align-items: center; gap: .75rem; padding-top: 1.5rem; font-size: 1.375rem; font-weight: 600; }
-.hero { display: grid; gap: 2.5rem; align-items: center; padding-block: 2.5rem 0; }
-h1 { font-size: clamp(2.25rem, 5.5vw, 3.75rem); line-height: 1.08; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
-.hero p { margin-top: 1.25rem; font-size: 1.125rem; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 2rem; }
-.button { padding: 1rem 2rem; border-radius: 2rem; background: var(--primary); color: var(--on-primary); line-height: 1.5rem; font-weight: 600; text-decoration: none; }
-.button:focus-visible { outline-color: var(--text); border-radius: 2rem; }
-.hero .needs { font-size: 1rem; color: var(--supporting); }
-
-.photo { display: block; width: 100%; height: auto; border-radius: 1.75rem; }
-.photo path { fill: none; stroke: #000; stroke-linecap: round; stroke-dasharray: 1; animation: draw .5s cubic-bezier(.3, 0, .3, 1) backwards; }
-.photo rect { transform-box: fill-box; transform-origin: 0 0; animation: drag .6s cubic-bezier(.3, 0, .3, 1) 3.1s backwards; }
-@keyframes draw { from { stroke-dashoffset: 1; visibility: hidden; } 1% { visibility: visible; } }
-@keyframes drag { from { transform: scale(0); } }
-@media (prefers-reduced-motion: reduce) { .photo path, .photo rect { animation: none; } }
-
-.screens { display: grid; gap: 3.5rem 2.5rem; }
-.phone { width: 270px; max-width: 100%; height: auto; }
-.screens h3 { margin-top: 1.5rem; }
-.screens p { margin-top: .5rem; color: var(--supporting); }
-
-.ruler { background: light-dark(#131318, #201F25); color: #E5E1E8; }
-.ruler .wrap { display: grid; gap: 3rem; align-items: center; }
-.ruler p { margin-top: 1rem; font-size: 1.125rem; color: #C8C5D0; }
-
-.private p { margin-top: 1rem; font-size: 1.125rem; }
-footer { padding-block: 2rem; background: var(--container); color: var(--supporting); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; }
-footer span { margin-right: auto; }
-
-@media (min-width: 44rem) {
-  .screens { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ruler .wrap { grid-template-columns: 270px 1fr; column-gap: 5rem; }
+main {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 3rem 1.25rem;
+  text-align: center;
 }
-@media (min-width: 56rem) {
-  .hero { grid-template-columns: 1.05fr 1fr; gap: 4rem; }
+h1 { margin-top: 1rem; font-size: 3rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+p { max-width: 25rem; margin-top: .75rem; font-size: 1.25rem; line-height: 1.5; color: var(--supporting); text-wrap: balance; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2.5rem; }
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  box-sizing: border-box;
+  height: 3.5rem;
+  padding: 0 1.75rem 0 1.5rem;
+  border-radius: 1.75rem;
+  background: var(--tonal);
+  color: var(--on-tonal);
+  font-weight: 600;
+  text-decoration: none;
+}
+nav a:first-child { background: var(--primary); color: var(--on-primary); }
+nav a:hover { background-image: linear-gradient(rgb(from currentColor r g b / .08) 0 100%); }
+nav a:focus-visible { outline-color: var(--text); border-radius: 1.75rem; }
+nav svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 40rem) {
+  nav { flex-direction: column; align-self: stretch; width: 100%; max-width: 20rem; }
 }
 </style>
 </head>
 <body>
-<header class="wrap">
-<div class="name"><img src="censorka-icon.svg" width="48" height="48" alt="">Censorka</div>
-</header>
-
 <main>
-<section class="wrap hero">
-<div>
-<h1>Cover names, faces and numbers in images</h1>
-<p>Open a screenshot or a photo, draw over what other people should not see, then save a copy or share it. Censorka is an Android app, and it works offline</p>
-<div class="actions">
-<a class="button" href="https://github.com/nikableh/censorka/releases/latest">Download</a>
-<a href="https://github.com/nikableh/censorka">Source code</a>
-</div>
-<p class="needs">For Android 13 or newer. Free, with no ads</p>
-</div>
-<svg class="photo" viewBox="60 290 1380 1480" role="img" aria-label="A photo of a parcel label. Black strokes cover the name, address and phone number, and a black area covers the barcode">
-<image href="parcel.webp" x="60" y="290" width="1380" height="1480"/>
-<g transform="rotate(-7 760 1010)">
-<path pathLength="1" d="M230 916H700" stroke-width="104" style="animation-delay:.7s"/>
-<path pathLength="1" d="M228 1012H782" stroke-width="72" style="animation-delay:1.3s"/>
-<path pathLength="1" d="M228 1091H580" stroke-width="72" style="animation-delay:1.9s"/>
-<path pathLength="1" d="M418 1188H602" stroke-width="74" style="animation-delay:2.5s"/>
-<rect x="188" y="1280" width="1124" height="282"/>
-</g>
-</svg>
-</section>
-
-<section class="wrap screens">
-<div>
-<img class="phone" src="styles.png" width="540" height="1200" loading="lazy" alt="The redaction style sheet with solid, blur, pixelate and smart fill">
-<h3>Four styles</h3>
-<p>For text, use solid or smart fill. Blur and pixelate over text can sometimes be reversed</p>
-</div>
-<div>
-<img class="phone" src="layers.png" width="540" height="1200" loading="lazy" alt="The layers sheet with Barcode, Phone, Address and Name. Phone is hidden">
-<h3>Layers you can change later</h3>
-<p>Move, restyle, hide or delete anything you drew. The history takes you back to any step</p>
-</div>
-<div>
-<img class="phone" src="export.png" width="540" height="1200" loading="lazy" alt="The export screen with the list of metadata the file will not have">
-<h3>A clean copy</h3>
-<p>The export is one flat image without the covered pixels. The location, camera details and dates of the original are gone too</p>
-</div>
-</section>
-
-<section class="ruler">
-<div class="wrap">
-<img class="phone" src="ruler-dark.png" width="540" height="1200" loading="lazy" alt="The editor in the dark theme. A stroke follows the ruler along a tilted tracking number, and the loupe enlarges the brush">
-<div>
-<h2>A ruler for tilted text</h2>
-<p>Lay it along the line, and strokes that touch it come out straight. The loupe shows the edge of the brush up close, so you can see that every digit is covered</p>
-</div>
-</div>
-</section>
-
-<section class="wrap private">
-<h2>Your images stay on your device</h2>
-<p>Censorka has no internet permission, so it cannot send them anywhere. It has no accounts and no tracking. The <a href="privacy">privacy policy</a> says what the app keeps on your device and how to delete it</p>
-</section>
+<img src="censorka-mark.svg" width="160" height="160" alt="">
+<h1>Censorka</h1>
+<p>An Android app that covers names, faces and numbers in images. It works offline</p>
+<nav>
+<a href="https://github.com/nikableh/censorka/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,4v11M7,10.5l5,5 5,-5M5,20h14"/></svg>Download</a>
+<a href="https://github.com/nikableh/censorka"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8,7l-5,5 5,5M16,7l5,5 -5,5"/></svg>Source code</a>
+<a href="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,3l7,3v5c0,4.6 -3,8.5 -7,10c-4,-1.5 -7,-5.4 -7,-10V6z"/><path d="M8.75,12l2.25,2.25 4.25,-4.25"/></svg>Privacy policy</a>
+</nav>
 </main>
-
-<footer>
-<div class="wrap">
-<span>&copy; 2026 Nika Krasnova</span>
-<a href="https://github.com/nikableh/censorka/issues">Send feedback</a>
-<a href="https://github.com/nikableh/censorka">Source code</a>
-<a href="privacy">Privacy policy</a>
-</div>
-</footer>
 </body>
 </html>

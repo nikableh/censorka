@@ -343,7 +343,7 @@ One build for both stores, with no product flavors. Play's libraries offer nothi
 
 **Privacy policy**
 
-Play asks for a public privacy policy even from an app that collects nothing. It is `site/privacy.html`, served at https://censorka.nikableh.moe/privacy, beside a start page that links to it, the latest release and the source. `.github/workflows/site.yml` publishes `site/` to GitHub Pages when a push to `main` changes it, and adds the icons from `branding/` and four of the README's screenshots from `docs/images/`. `site/parcel.webp` is [images/parcel.html](images/parcel.html) rendered at 1500 by 2000 px and cropped. The pages load nothing from other hosts. The policy says what the app reads, keeps, shares and deletes, so a change to any of these updates the policy and its date in the same commit.
+Play asks for a public privacy policy even from an app that collects nothing. It is `site/privacy.html`, served at https://censorka.nikableh.moe/privacy, beside a start page that links to it, the latest release and the source. `.github/workflows/site.yml` publishes `site/` to GitHub Pages when a push to `main` changes it, and adds the icons from `branding/`. The pages load nothing from other hosts. The policy says what the app reads, keeps, shares and deletes, so a change to any of these updates the policy and its date in the same commit.
 
 **Baseline Profile and reproducibility**
 

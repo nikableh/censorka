@@ -9,8 +9,8 @@ on:
     paths:
       - "site/**"
       - "branding/svg/censorka-icon.svg"
+      - "branding/svg/censorka-mark.svg"
       - "branding/web/favicon.ico"
-      - "docs/images/*.png"
       - ".github/workflows/site.yml"
   workflow_dispatch:
 
@@ -36,10 +36,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Add the icons and the README's screenshots
-        run: |
-          cp branding/svg/censorka-icon.svg branding/web/favicon.ico site/
-          cp docs/images/{styles,layers,export,ruler-dark}.png site/
+      - name: Add the icons
+        run: cp branding/svg/censorka-icon.svg branding/svg/censorka-mark.svg branding/web/favicon.ico site/
 
       - uses: actions/upload-pages-artifact@v5
         with:
