@@ -31,7 +31,7 @@ Set `CENSORKA_KEYSTORE_FILE`, `CENSORKA_KEYSTORE_PASSWORD` and `CENSORKA_KEY_ALI
 
 ```sh
 ./gradlew :androidApp:bundleRelease :androidApp:assembleRelease --no-configuration-cache
-python scripts/check_release.py v0.1.0 <fingerprint> androidApp/build/outputs/apk/release/androidApp-release.apk androidApp/build/outputs/bundle/release/androidApp-release.aab
+python scripts/check_release.py v1.0.0 <fingerprint> androidApp/build/outputs/apk/release/androidApp-release.apk androidApp/build/outputs/bundle/release/androidApp-release.aab
 ```
 
 Without those variables the release build is unsigned. `--no-configuration-cache` keeps the password out of Gradle's cache on disk.
