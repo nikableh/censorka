@@ -22,8 +22,7 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 
 /**
  * The edge of the area Select draws, frame 8, and the outline of the selected layer, frame 10, drawn over the canvas.
- * Each layer of a group has an outline without handles. While a held finger draws a rectangle, that and the layers it
- * would select show instead.
+ * Each layer of a group has an outline without handles.
  * [document] is the one the canvas shows, so the outline follows a drag of its layer and stays with it after lift.
  */
 @Composable
@@ -37,8 +36,7 @@ fun EditOverlay(
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier.fillMaxSize()) {
-        val frame = editState.frame
-        val selectedLayer = selection.layer?.layer?.takeIf { frame == null }
+        val selectedLayer = selection.layer?.layer
         // A polygon in progress has its own dashed corners
         editState.area?.let { drawAreaOutline(it.path(), sourceToScreen) }
 
@@ -75,14 +73,13 @@ fun EditOverlay(
             }
         }
 
-        for (id in frame?.touched ?: selection.group) {
+        for (id in selection.group) {
             val shape = document.layer(id)?.shape ?: continue
             val outline = editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / scale, Strokes.regular.value / scale)
             if (outline != null) {
                 drawLayerOutline(outline.corners.map(sourceToScreen::map), outline.keyline.map(sourceToScreen::map), handles = emptyList())
             }
         }
-        frame?.let { drawFrame(it.corners.map(sourceToScreen::map)) }
 
         drawPolygonDraft(editState.polygon.map(sourceToScreen::map), editState.polygonFinger?.let(sourceToScreen::map))
         editState.guides.forEach { drawSnapGuide(sourceToScreen.map(it.start), sourceToScreen.map(it.end)) }

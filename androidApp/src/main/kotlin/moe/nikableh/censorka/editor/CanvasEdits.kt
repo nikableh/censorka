@@ -31,7 +31,6 @@ import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.insertCorner
 import moe.nikableh.censorka.domain.geometry.isHit
-import moe.nikableh.censorka.domain.geometry.layersTouching
 import moe.nikableh.censorka.domain.geometry.moveCorner
 import moe.nikableh.censorka.domain.geometry.moveGroup
 import moe.nikableh.censorka.domain.geometry.moveRegion
@@ -65,9 +64,6 @@ interface CanvasDrag {
 
     fun cancel()
 
-    /** A handle's knob has the finger, so holding it still starts nothing else. */
-    val onHandle: Boolean get() = false
-
     /** The finger lifted without moving. True when the drag uses that, as a polygon corner does. */
     fun tap(): Boolean = false
 }
@@ -76,12 +72,6 @@ interface CanvasDrag {
 data class LiveLayer(
     val id: LayerId,
     val shape: LayerShape,
-)
-
-/** A rectangle a held finger draws, by its [corners] in source pixels, and the layers it would select if the finger lifted now. */
-data class LiveFrame(
-    val corners: List<Point>,
-    val touched: List<LayerId>,
 )
 
 /** A rotate drag so far: [degrees] clockwise in source pixels about [pivot]. */
@@ -102,8 +92,6 @@ class CanvasEditState {
     /** The layers a drag changes, as it has them. */
     var layers by mutableStateOf(emptyList<LiveLayer>())
 
-    var frame by mutableStateOf<LiveFrame?>(null)
-
     /** The last edit handed to the ViewModel, a brush stroke too, until the ViewModel's document has it. */
     var committed by mutableStateOf<CommittedEdit?>(null)
 
@@ -116,8 +104,8 @@ class CanvasEditState {
     /** A drag on the selected layer was refused because it is locked, until the options row shows the reason. */
     var lockedDrag by mutableStateOf(false)
 
-    /** An area, a layer edit or a rectangle round layers is drawn live, from the drag until the ViewModel takes it. */
-    val dragging: Boolean get() = area != null || layers.isNotEmpty() || frame != null
+    /** An area or a layer edit is drawn live, from the drag until the ViewModel takes it. */
+    val dragging: Boolean get() = area != null || layers.isNotEmpty()
 
     /** The area a drag draws, or the polygon once it has enough corners to fill. */
     val shownArea: RegionPrimitive?
@@ -126,7 +114,6 @@ class CanvasEditState {
     fun clearDrag() {
         area = null
         layers = emptyList()
-        frame = null
         turn = null
         guides = emptyList()
         polygonFinger = null
@@ -353,12 +340,6 @@ class CanvasEdits(
         }
     }
 
-    /**
-     * A finger that went down at [source] was held still. With Pointer it goes on to draw a rectangle that selects the
-     * layers it touches.
-     */
-    fun hold(source: Point): CanvasDrag? = if (state.tool == EditorTool.Pointer) FrameDrag(sourceToScreen.map(source)) else null
-
     /** A lift without movement that no drag took. With Pointer it picks the layer under the finger, or deselects. */
     fun tap(source: Point) {
         if (state.tool == EditorTool.Pointer) actions.selection.onImageTap(source, viewScale)
@@ -426,13 +407,13 @@ class CanvasEdits(
             is LayerShape.Region -> {
                 val frame = SnapFrame.of(shape.parts, document.imageSize, document.transform)
                 val targets = targetsIn(frame, setOf(layer.id))
-                LayerDrag(layer.id, shape, onHandle = false) { finger ->
+                LayerDrag(layer.id, shape) { finger ->
                     moveRegion(shape.parts, finger - source, frame, targets, tolerance).let { shape.copy(parts = it.parts) to it.guides }
                 }
             }
 
             is LayerShape.Stroke -> {
-                LayerDrag(layer.id, shape, onHandle = false) { finger -> shape.translated(finger - source) to emptyList() }
+                LayerDrag(layer.id, shape) { finger -> shape.translated(finger - source) to emptyList() }
             }
         }
     }
@@ -489,7 +470,6 @@ class CanvasEdits(
     private inner class LayerDrag(
         private val id: LayerId,
         private val start: LayerShape,
-        override val onHandle: Boolean = true,
         private val reshapedCorner: Int? = null,
         private val tapped: (() -> Unit)? = null,
         private val shapeAt: (Point) -> Pair<LayerShape, List<Segment>>,
@@ -533,8 +513,6 @@ class CanvasEdits(
         private val pivot: Point,
         grab: Point,
     ) : CanvasDrag {
-        override val onHandle get() = true
-
         private val from = (grab - pivot).degrees()
 
         override fun moveTo(source: Point) {
@@ -584,35 +562,6 @@ class CanvasEdits(
             if (delta == Point.Zero) return
             editState.committed = CommittedEdit(moved, document)
             actions.selection.onGroupMove(delta)
-        }
-
-        override fun cancel() = editState.clearDrag()
-    }
-
-    /** Draws the rectangle of [hold], upright on the screen from [anchor], where the finger went down. */
-    private inner class FrameDrag(
-        private val anchor: Offset,
-    ) : CanvasDrag {
-        private val toSource = Matrix(sourceToScreen.values.copyOf()).apply { invert() }
-
-        override fun moveTo(source: Point) {
-            val finger = sourceToScreen.map(source)
-            val corners =
-                listOf(anchor, Offset(finger.x, anchor.y), finger, Offset(anchor.x, finger.y))
-                    .map { toSource.map(it).let { at -> Point(at.x, at.y) } }
-            editState.frame = LiveFrame(corners, document.layersTouching(corners))
-        }
-
-        override fun end() {
-            val corners = editState.frame?.corners
-            editState.clearDrag()
-            if (corners != null) actions.selection.onLayersFrame(corners)
-        }
-
-        // A held finger that never moved is no tap on what is under it
-        override fun tap(): Boolean {
-            editState.clearDrag()
-            return true
         }
 
         override fun cancel() = editState.clearDrag()
