@@ -497,12 +497,6 @@ private fun aligned(
     return off < ALIGNED_DEGREES || off > 90.0 - ALIGNED_DEGREES
 }
 
-private fun RegionPrimitive.Rectangle.corners(): List<Point> {
-    val a = width / 2f
-    val b = height / 2f
-    return listOf(Point(-a, -b), Point(a, -b), Point(a, b), Point(-a, b)).map { center + it.turned(rotationDegrees) }
-}
-
 /** The primitive's box in [frame]. */
 internal fun RegionPrimitive.extentIn(frame: SnapFrame): Rect? =
     when (this) {
