@@ -63,12 +63,12 @@ The same in both themes, because the photo under them does not change with the t
 |---|---|---|---|
 | accent | #C3C0FF | LIME | Corner knobs on polygons and match angle ends, layer handles, polygon close ring, snap guides and their diamonds, match angle line, snap and match angle readouts |
 | onAccent | #241C88 | hard-coded | Text on the snap and match angle readouts, and the snap readout's magnet |
-| ink | #131318 | hard-coded | Keyline around white strokes and accent knobs, loupe ring, line from the finger to a ruler stroke, rotate icon on the ruler, check mark on light swatches |
+| ink | #131318 | hard-coded | Keyline around white strokes and accent knobs, loupe ring, edge of the dashed line from the finger to a stroke the ruler holds off, rotate icon on the ruler, check mark on light swatches |
 | inkFaint | rgba(19,19,24,0.16) | rgba(0,0,0,0.16) | Pixel grid in the eyedropper loupe |
 | inkSoft | rgba(19,19,24,0.3) | touchAt | The stand-in for blur and pixelate in the brush size preview until its effect is made, and in layer thumbnails |
 | mask | rgba(19,19,24,0.62) | ruler body, crop mask rgba(0,0,0,0.62) | Ruler body, area outside the crop and under a turning crop image |
 | pill | rgba(19,19,24,0.86) | 0.86 readout, 0.82 compare | Original pill while comparing in the editor, eyedropper readout |
-| paper | #FFFFFF | hard-coded | Dashes round an area being drawn, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
+| paper | #FFFFFF | hard-coded | Dashes round an area being drawn and from the finger to a stroke the ruler holds off, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches |
 | paperStrong | rgba(255,255,255,0.9) | 0.9 edges and major ticks, 0.8 minor ticks | Ruler edges and ticks |
 | paperSoft | rgba(255,255,255,0.45) | crop thirds | Rule of thirds lines |
 | paperFaint | rgba(255,255,255,0.16) | ruler grip | Move ruler button fill |
