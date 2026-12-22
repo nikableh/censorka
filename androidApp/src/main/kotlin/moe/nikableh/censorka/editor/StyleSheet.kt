@@ -37,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StyleKind
@@ -57,22 +56,18 @@ data class StyleSheetActions(
     val onKindSelect: (StyleKind) -> Unit = {},
     val onStrengthChange: (Float) -> Unit = {},
     val onColourSelect: (Int) -> Unit = {},
-    /** The brush size in whole percent. Null leaves the size out, as in the editor, whose brush row has it. */
-    val onBrushSizeChange: ((Float) -> Unit)? = null,
     val onBrushCapsSelect: (EndCaps) -> Unit = {},
     val onCustomColourClick: () -> Unit = {},
-    /** Null leaves the eyedropper out. */
-    val onEyedropperClick: (() -> Unit)? = {},
-    /** Null leaves out the button that takes a strength from the image. */
-    val onStrengthPickClick: (() -> Unit)? = {},
+    val onEyedropperClick: () -> Unit = {},
+    val onStrengthPickClick: () -> Unit = {},
     val onHintDismiss: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
 
 /**
- * Frames 3, 4 and 32, the style the next stroke or shape gets and the brush. Solid shows the colour row, blur and
- * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them, in Settings with the
- * brush size over them. [StyleSheetState.target] leaves the end caps out for shapes, and the style out for the eraser.
+ * Frames 3, 4 and 32, the style the next stroke or shape gets and the end caps. Solid shows the colour row, blur and
+ * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them.
+ * [StyleSheetState.target] leaves the end caps out for shapes, and the style out for the eraser.
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
@@ -94,7 +89,7 @@ fun StyleSheet(
     val title =
         stringResource(
             when (state.target) {
-                StyleTarget.Defaults, StyleTarget.Shapes -> R.string.style_title
+                StyleTarget.Shapes -> R.string.style_title
                 StyleTarget.Brush -> R.string.editor_tool_brush
                 StyleTarget.Eraser -> R.string.editor_tool_eraser
             },
@@ -102,7 +97,7 @@ fun StyleSheet(
     if (state.target == StyleTarget.Eraser) {
         EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = inPanel) {
             SheetTitle(title)
-            BrushRows(state, actions, inPanel)
+            BrushRows(state, actions)
         }
     } else if (inPanel) {
         EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = true) {
@@ -110,7 +105,7 @@ fun StyleSheet(
             StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
             StyleControls(state, recentColours, actions, inPanel = true)
             if (hint) StyleHint(actions.onHintDismiss)
-            BrushRows(state, actions, inPanel = true)
+            BrushRows(state, actions)
         }
     } else {
         EditorBottomSheet(
@@ -124,7 +119,7 @@ fun StyleSheet(
             SheetTitle(title)
             if (hint) StyleHint(actions.onHintDismiss)
             StyleControls(state, recentColours, actions, inPanel = false)
-            BrushRows(state, actions, inPanel = false, underStrength = hasStrength)
+            BrushRows(state, actions, underStrength = hasStrength)
         }
     }
 }
@@ -172,49 +167,21 @@ private fun SectionGap(holdsSheet: Boolean) {
     Spacer((if (holdsSheet) Modifier.holdsSheet() else Modifier).fillMaxWidth().height(Spacing.s20))
 }
 
-/** Frame 4's rows, which shapes have none of. [underStrength] says that the strength slider is right above. */
+/** Frame 4's end caps, which shapes have none of. [underStrength] says that a sheet's strength slider is right above. */
 @Composable
 private fun ColumnScope.BrushRows(
     state: StyleSheetState,
     actions: StyleSheetActions,
-    inPanel: Boolean,
     underStrength: Boolean = false,
 ) {
     if (state.target == StyleTarget.Shapes) return
-    val brush = state.brush
-    actions.onBrushSizeChange?.let { BrushSizeRow(brush, it, inPanel) }
-    SectionGap(holdsSheet = !inPanel && (underStrength || actions.onBrushSizeChange != null))
+    SectionGap(holdsSheet = underStrength)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         ValueLabel(stringResource(R.string.brush_caps), null)
         SegmentedRow(
             options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
-            selected = EndCaps.entries.indexOf(brush.caps),
+            selected = EndCaps.entries.indexOf(state.brush.caps),
             onSelect = { actions.onBrushCapsSelect(EndCaps.entries[it]) },
-        )
-    }
-}
-
-@Composable
-private fun BrushSizeRow(
-    brush: Brush,
-    onSizeChange: (Float) -> Unit,
-    inPanel: Boolean,
-) {
-    val sizeLabel = stringResource(R.string.brush_size)
-    Column(Modifier.aroundSlider(inPanel).padding(top = Spacing.s20)) {
-        ValueLabel(sizeLabel, stringResource(R.string.brush_size_of_image, brush.sizePercent.roundToInt()))
-        SheetSlider(
-            value = Brush.sizeScale.position(brush.sizePercent),
-            onValueChange = {
-                onSizeChange(
-                    Brush.sizeScale
-                        .valueAt(it)
-                        .roundToInt()
-                        .toFloat(),
-                )
-            },
-            label = sizeLabel,
-            modifier = Modifier.padding(top = Spacing.s6),
         )
     }
 }
@@ -235,9 +202,7 @@ private fun StrengthControl(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SheetSlider(value = strength, onValueChange = actions.onStrengthChange, label = label, modifier = Modifier.weight(1f))
-            actions.onStrengthPickClick?.let { onClick ->
-                SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.strength_pick), onClick, pick)
-            }
+            SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.strength_pick), actions.onStrengthPickClick, pick)
         }
     }
 }

@@ -352,8 +352,7 @@ private fun SegmentedGroup(
 
 /**
  * Frame 32's colour row: black, white and grey, the recent colours, then custom colour and the eyedropper. The
- * selected swatch shrinks inside a primary ring and carries a check. Settings has no image to pick from, so there
- * [onEyedropperClick] is null and the button is left out.
+ * selected swatch shrinks inside a primary ring and carries a check.
  */
 @Composable
 fun ColourRow(
@@ -361,7 +360,7 @@ fun ColourRow(
     recentColours: List<Int>,
     onColourSelect: (Int) -> Unit,
     onCustomClick: () -> Unit,
-    onEyedropperClick: (() -> Unit)?,
+    onEyedropperClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
@@ -373,9 +372,7 @@ fun ColourRow(
             Swatch(rgb, stringResource(R.string.colour_recent, rgb), rgb == selectedRgb, enabled) { onColourSelect(rgb) }
         }
         SheetIconButton(R.drawable.ic_add, stringResource(R.string.colour_custom), onCustomClick, enabled = enabled)
-        if (onEyedropperClick != null) {
-            SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.colour_pick), onEyedropperClick, enabled = enabled)
-        }
+        SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.colour_pick), onEyedropperClick, enabled = enabled)
     }
 }
 

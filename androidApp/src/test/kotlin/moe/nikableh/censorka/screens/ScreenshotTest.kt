@@ -26,7 +26,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -871,14 +870,6 @@ class ScreenshotTest(
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
 
     @Test
-    fun settingsEnd() =
-        shoot("settings_end", { SettingsContent(SettingsUiState()) }) {
-            val label = ApplicationProvider.getApplicationContext<Context>().getString(R.string.settings_no_network_supporting)
-            compose.onNodeWithText(label).performScrollTo()
-            compose.onRoot().performTouchInput { swipeUp() }
-        }
-
-    @Test
     fun settingsTheme() = shoot("settings_theme", { SettingsContent(SettingsUiState(dialog = SettingsDialog.Theme)) })
 
     @Test
@@ -886,10 +877,6 @@ class ScreenshotTest(
 
     @Test
     fun settingsFormat() = shoot("settings_format", { SettingsContent(SettingsUiState(dialog = SettingsDialog.DefaultFormat)) })
-
-    @Test
-    fun settingsStyle() =
-        shoot("settings_style", { SettingsContent(SettingsUiState(dialog = SettingsDialog.Style(RedactionStyle.Solid(), Brush()))) })
 
     @Test
     fun settingsNotSaved() {
