@@ -125,11 +125,14 @@ internal fun BrushOptionsRow(
                 RefusalNote(refusal, Modifier.weight(1f, fill = false))
                 if (!erasing) NewLayerChip(actions.onNewLayerClick)
             }
+            end?.invoke()
         } else {
             BrushSize(brush, imageSize, erasing, actions, onSizeHold, Modifier.weight(1f))
-            options()
+            Row {
+                options()
+                end?.invoke()
+            }
         }
-        end?.invoke()
     }
 }
 

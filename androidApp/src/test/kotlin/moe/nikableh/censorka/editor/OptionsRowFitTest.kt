@@ -29,6 +29,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +56,18 @@ class OptionsRowFitTest {
     fun theSelectShapesScrollUnderThePinnedButton() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
         assertReachable(shapes().onLast())
+    }
+
+    @Test
+    fun theSelectButtonsStand4DpApart() {
+        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
+        assert4DpApart(R.string.style_title, R.string.settings_snap_to_layers, R.string.ruler_actions)
+    }
+
+    @Test
+    fun theBrushButtonsStand4DpApart() {
+        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Brush))
+        assert4DpApart(R.string.style_title, R.string.ruler_actions)
     }
 
     @Test
@@ -217,6 +230,18 @@ class OptionsRowFitTest {
         val gap = px(Spacing.s8.value)
         assertTrue("The row starts at ${left.dp}", left >= margin - 1f)
         assertTrue("The row ends at ${right.dp}, the snap switch starts at ${pinned.left.dp}", right <= pinned.left - gap + 1f)
+    }
+
+    /** The buttons are 44 dp wide, so 4 dp between them puts their middles 48 dp apart. */
+    private fun assert4DpApart(vararg labels: Int) {
+        val middles =
+            labels.map {
+                compose
+                    .onNodeWithContentDescription(text(it), substring = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.center.x
+            }
+        middles.zipWithNext { a, b -> assertEquals(48f, (b - a) / compose.density.density, 0.5f) }
     }
 
     private fun node(text: String) = compose.onNodeWithText(text).fetchSemanticsNode()

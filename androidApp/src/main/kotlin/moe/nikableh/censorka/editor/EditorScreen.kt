@@ -1325,8 +1325,9 @@ private fun LayerToolOptions(
     docked: Boolean,
 ) {
     val selection = state.selection
+    // The buttons' touch areas meet, which leaves 4 dp between their edges
     val end: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        Row {
             ToggleChip(
                 icon = R.drawable.ic_magnet,
                 label = stringResource(R.string.settings_snap_to_layers),
@@ -1365,7 +1366,7 @@ private fun LayerToolOptions(
                 squareForms = selection.squareForms,
                 onSelect = actions.selection.onShapeSelect,
                 end = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+                    Row {
                         OptionsButton(state.newLayerStyle, actions.onStyleClick, raised = !docked)
                         end()
                     }

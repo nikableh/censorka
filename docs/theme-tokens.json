@@ -104,7 +104,7 @@
       "dark": "#47464E",
       "compose": "outlineVariant",
       "gen": "S.outVar",
-      "use": "Chip and icon button borders, toolbar dividers and the shade at a scrolled toolbar's ends, Snap menu dividers, light theme hairline"
+      "use": "Chip and icon button borders, toolbar dividers and the shade at the ends of a scrolled toolbar or options row, Snap menu dividers, light theme hairline"
     },
     "primary": {
       "light": "#6E6BD3",
@@ -555,7 +555,7 @@
     "_note": "One scale for padding, gaps and margins. Steps of 2 up to 16, then steps of 4",
     "use": {
       "2": "Gap between segments, between grouped list items and between toolbar items",
-      "4": "Gap between rows in a sheet and between crop ratio chips, gap before the form dots",
+      "4": "Gap between rows in a sheet and between crop ratio chips, gap before the form dots, gap between the buttons at the end of an options row",
       "6": "Editor top bar gap, options row gap for the layer row, slider gap, gap inside segments",
       "8": "Default gap between chips and buttons, toolbar padding, menu padding, icon gap in buttons of every size",
       "10": "Gap in the zoom chip, start padding of the Original pill, sides of the match angle readout, gap above the eyedropper readout, inside Export cards",
@@ -805,7 +805,8 @@
       "toolRow": "Six {size.controlLarge} tools, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with {components.scrollShade}",
       "adjust": "Grows the panel upwards, {spacing.12} from its edge",
       "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the settings button",
-      "settingsButton": "A chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select"
+      "settingsButton": "A chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select",
+      "endButtons": "The settings, snap and ruler buttons stand {spacing.4} apart, so their {size.touchTarget} touch areas meet"
     },
     "brushBar": {
       "use": "The brush's options row in a wide window. A phone has it in components.editorPanel",
@@ -833,9 +834,9 @@
       "scroll": "A bar longer than its room scrolls, with {components.scrollShade}"
     },
     "scrollShade": {
-      "use": "Each end that hides something, in the toolbar and a phone's tool row",
+      "use": "Each end that hides something, in the toolbar, a phone's tool row and the options row",
       "size": 24,
-      "color": "{color.outlineVariant}, fading in to the end"
+      "color": "{color.outlineVariant}, fading in to the end. In the options row it covers the controls alone, not what is behind them"
     },
     "loupeButton": {
       "base": "{components.chip}, with its label and its selected look while on",
