@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -75,6 +76,9 @@ data class StyleSheetActions(
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
+ *
+ * A drag anywhere but around a slider moves the sheet, see [holdsSheet]. A panel does not move, and there the same drag
+ * scrolls.
  */
 @Composable
 fun StyleSheet(
@@ -85,7 +89,8 @@ fun StyleSheet(
     modifier: Modifier = Modifier,
     inPanel: Boolean = false,
 ) {
-    val hint = showHint && (state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate)
+    val hasStrength = state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate
+    val hint = showHint && hasStrength
     val title =
         stringResource(
             when (state.target) {
@@ -97,27 +102,29 @@ fun StyleSheet(
     if (state.target == StyleTarget.Eraser) {
         EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = inPanel) {
             SheetTitle(title)
-            BrushRows(state, actions)
+            BrushRows(state, actions, inPanel)
         }
     } else if (inPanel) {
         EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = true) {
             SheetTitle(title)
             StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
-            StyleControls(state, recentColours, actions)
+            StyleControls(state, recentColours, actions, inPanel = true)
             if (hint) StyleHint(actions.onHintDismiss)
-            BrushRows(state, actions)
+            BrushRows(state, actions, inPanel = true)
         }
     } else {
         EditorBottomSheet(
             onDismiss = actions.onDismiss,
             modifier = modifier,
-            closesByHandleOnly = true,
-            footer = { StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s20)) },
+            footer = {
+                SectionGap(holdsSheet = hasStrength && state.target == StyleTarget.Shapes)
+                StyleCards(state.style.kind, actions.onKindSelect)
+            },
         ) {
             SheetTitle(title)
             if (hint) StyleHint(actions.onHintDismiss)
-            StyleControls(state, recentColours, actions)
-            BrushRows(state, actions)
+            StyleControls(state, recentColours, actions, inPanel = false)
+            BrushRows(state, actions, inPanel = false, underStrength = hasStrength)
         }
     }
 }
@@ -128,6 +135,7 @@ private fun ColumnScope.StyleControls(
     state: StyleSheetState,
     recentColours: List<Int>,
     actions: StyleSheetActions,
+    inPanel: Boolean,
 ) {
     when (val style = state.style) {
         is RedactionStyle.Solid -> {
@@ -143,11 +151,11 @@ private fun ColumnScope.StyleControls(
         }
 
         is RedactionStyle.Blur -> {
-            StrengthControl(style.strength, state.strengthPick, actions)
+            StrengthControl(style.strength, state.strengthPick, actions, inPanel)
         }
 
         is RedactionStyle.Pixelate -> {
-            StrengthControl(style.strength, state.strengthPick, actions)
+            StrengthControl(style.strength, state.strengthPick, actions, inPanel)
         }
 
         RedactionStyle.SmartFill -> {
@@ -156,16 +164,27 @@ private fun ColumnScope.StyleControls(
     }
 }
 
-/** Frame 4's rows, which shapes have none of. */
+private fun Modifier.aroundSlider(inPanel: Boolean): Modifier = if (inPanel) this else holdsSheet()
+
+/** The space between two sections, which [holdsSheet] under a slider. */
+@Composable
+private fun SectionGap(holdsSheet: Boolean) {
+    Spacer((if (holdsSheet) Modifier.holdsSheet() else Modifier).fillMaxWidth().height(Spacing.s20))
+}
+
+/** Frame 4's rows, which shapes have none of. [underStrength] says that the strength slider is right above. */
 @Composable
 private fun ColumnScope.BrushRows(
     state: StyleSheetState,
     actions: StyleSheetActions,
+    inPanel: Boolean,
+    underStrength: Boolean = false,
 ) {
     if (state.target == StyleTarget.Shapes) return
     val brush = state.brush
-    actions.onBrushSizeChange?.let { BrushSizeRow(brush, it) }
-    Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+    actions.onBrushSizeChange?.let { BrushSizeRow(brush, it, inPanel) }
+    SectionGap(holdsSheet = !inPanel && (underStrength || actions.onBrushSizeChange != null))
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         ValueLabel(stringResource(R.string.brush_caps), null)
         SegmentedRow(
             options = listOf(stringResource(R.string.brush_caps_round), stringResource(R.string.brush_caps_flat)),
@@ -176,47 +195,49 @@ private fun ColumnScope.BrushRows(
 }
 
 @Composable
-private fun ColumnScope.BrushSizeRow(
+private fun BrushSizeRow(
     brush: Brush,
     onSizeChange: (Float) -> Unit,
+    inPanel: Boolean,
 ) {
     val sizeLabel = stringResource(R.string.brush_size)
-    ValueLabel(sizeLabel, stringResource(R.string.brush_size_of_image, brush.sizePercent.roundToInt()), Modifier.padding(top = Spacing.s20))
-    SheetSlider(
-        value = Brush.sizeScale.position(brush.sizePercent),
-        onValueChange = {
-            onSizeChange(
-                Brush.sizeScale
-                    .valueAt(it)
-                    .roundToInt()
-                    .toFloat(),
-            )
-        },
-        label = sizeLabel,
-        modifier = Modifier.padding(top = Spacing.s6),
-    )
+    Column(Modifier.aroundSlider(inPanel).padding(top = Spacing.s20)) {
+        ValueLabel(sizeLabel, stringResource(R.string.brush_size_of_image, brush.sizePercent.roundToInt()))
+        SheetSlider(
+            value = Brush.sizeScale.position(brush.sizePercent),
+            onValueChange = {
+                onSizeChange(
+                    Brush.sizeScale
+                        .valueAt(it)
+                        .roundToInt()
+                        .toFloat(),
+                )
+            },
+            label = sizeLabel,
+            modifier = Modifier.padding(top = Spacing.s6),
+        )
+    }
 }
 
 @Composable
-private fun ColumnScope.StrengthControl(
+private fun StrengthControl(
     strength: Float,
     pick: Availability,
     actions: StyleSheetActions,
+    inPanel: Boolean,
 ) {
     val label = stringResource(R.string.style_strength)
-    ValueLabel(
-        label,
-        stringResource(R.string.style_strength_value, (strength * 100).roundToInt()),
-        Modifier.padding(top = Spacing.s20),
-    )
-    Row(
-        modifier = Modifier.padding(top = Spacing.s8),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SheetSlider(value = strength, onValueChange = actions.onStrengthChange, label = label, modifier = Modifier.weight(1f))
-        actions.onStrengthPickClick?.let { onClick ->
-            SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.strength_pick), onClick, pick)
+    Column(Modifier.aroundSlider(inPanel).padding(top = Spacing.s20)) {
+        ValueLabel(label, stringResource(R.string.style_strength_value, (strength * 100).roundToInt()))
+        Row(
+            modifier = Modifier.padding(top = Spacing.s8),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SheetSlider(value = strength, onValueChange = actions.onStrengthChange, label = label, modifier = Modifier.weight(1f))
+            actions.onStrengthPickClick?.let { onClick ->
+                SheetIconButton(R.drawable.ic_colorize, stringResource(R.string.strength_pick), onClick, pick)
+            }
         }
     }
 }
