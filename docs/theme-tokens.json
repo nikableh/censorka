@@ -488,12 +488,12 @@
     "extraSmall": {
       "value": 4,
       "compose": "extraSmall",
-      "use": "Text field, tooltip, inner corners of settings groups"
+      "use": "Text field, tooltip, inner corners of settings groups, image thumbnails"
     },
     "small": {
       "value": 8,
       "compose": "small",
-      "use": "Snackbar, inner corners of segmented groups, image thumbnails"
+      "use": "Snackbar, inner corners of segmented groups"
     },
     "medium": {
       "value": 12,
@@ -1147,7 +1147,7 @@
       "size": 96,
       "sizeInStartCard": 72,
       "fit": "the whole image, never cropped, in the middle of a square slot that stays empty around it",
-      "shape": "{shape.small}, on the image itself",
+      "shape": "{shape.extraSmall}, on the image itself",
       "edge": "{stroke.hairline} {color.outline}",
       "placeholder": "a {color.surfaceContainerHigh} tile the size of the slot with an {icon.large} {color.onSurfaceVariant} image icon, until the image is decoded"
     },

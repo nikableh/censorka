@@ -296,7 +296,7 @@ private fun FileCard(
                 thumbnail = thumbnail,
                 modifier =
                     Modifier
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .clickable(
                             onClickLabel = stringResource(R.string.export_preview_row),
                             role = Role.Button,

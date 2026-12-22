@@ -31,7 +31,7 @@ fun ImageThumbnail(
     modifier: Modifier = Modifier,
     size: Dp = ComponentSizes.imageThumbnail,
 ) {
-    val shape = MaterialTheme.shapes.small
+    val shape = MaterialTheme.shapes.extraSmall
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         if (thumbnail != null) {
             Image(
