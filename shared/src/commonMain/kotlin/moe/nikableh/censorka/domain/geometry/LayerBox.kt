@@ -14,7 +14,7 @@ import kotlin.math.sin
 
 /**
  * The shape's box in the image as shown, in output pixels from the top left of the crop: frame 19's X, Y, W and H.
- * A bar's flat caps end at its ends, unlike in [bounds], which only has to be large enough. Ellipses are measured on 64 points of their outline, close enough for whole pixel numbers.
+ * Ellipses are measured on 64 points of their outline, close enough for whole pixel numbers.
  */
 fun LayerShape.shownBounds(
     imageSize: ImageSize,
@@ -28,8 +28,8 @@ fun LayerShape.shownBounds(
 }
 
 /**
- * The box of what a stroke layer covers, in the frame [toFrame] takes its points to: each segment, with round joins and the
- * caps it has, or the corners of the outline that flat caps sweep along a freehand stroke. Erases cut it down to what
+ * The box of what a stroke layer covers, in the frame [toFrame] takes its points to: half its width out from
+ * its points, or the corners of the outline that flat caps sweep. Erases cut it down to what
  * they left, and a layer they emptied keeps the box of its strokes, so it can still be found.
  */
 fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
@@ -58,7 +58,7 @@ fun LayerShape.Stroke.strokeBox(toFrame: (Point) -> Point): Rect? {
 private fun LayerShape.paintedBox(toFrame: (Point) -> Point): Rect? =
     when (this) {
         is LayerShape.Stroke -> {
-            (merged.mapNotNull { it.shape.paintedBox(toFrame) } + painted.mapNotNull { pathBox(it, toFrame) })
+            (merged.mapNotNull { it.shape.paintedBox(toFrame) } + painted.mapNotNull { it.box(toFrame) })
                 .reduceOrNull(Rect::union)
         }
 
@@ -68,30 +68,15 @@ private fun LayerShape.paintedBox(toFrame: (Point) -> Point): Rect? =
         }
     }
 
-private fun LayerShape.Stroke.pathBox(
-    path: StrokePath,
-    toFrame: (Point) -> Point,
-): Rect? {
-    val points = path.points
-    if (points.isEmpty()) return null
-    val half = path.width / 2f
-    // The square's sides follow the source and its stamp angle, so a straightened frame tilts it
-    if (path.sweepsSquare(ruler)) return Rect.of(path.sweep().flatMap { it.corners() }.map(toFrame))
-    val at = points.map(toFrame)
-    // A stroke that goes nowhere draws a dot with either cap
-    if (at.all { it.distanceTo(at.first()) <= SAME_POINT }) return Rect.of(at).inflate(half)
-    val segments =
-        at.zipWithNext().filter { (from, to) -> from.distanceTo(to) > SAME_POINT }.flatMap { (from, to) ->
-            val side = Point(from.y - to.y, to.x - from.x) * (half / from.distanceTo(to))
-            listOf(from - side, from + side, to - side, to + side)
-        }
-    val round =
-        at.filterIndexed { i, _ ->
-            path.caps == EndCaps.Round || (i != 0 && i != at.lastIndex)
-        }
-    val box = Rect.of(segments)
-    return if (round.isEmpty()) box else box.union(Rect.of(round).inflate(half))
-}
+private fun StrokePath.box(toFrame: (Point) -> Point): Rect? =
+    when {
+        points.isEmpty() -> null
+
+        // The square's sides follow the source and its stamp angle, so a straightened frame tilts it
+        caps == EndCaps.Flat -> Rect.of(sweep().flatMap { it.corners() }.map(toFrame))
+
+        else -> Rect.of(points.map(toFrame)).inflate(width / 2f)
+    }
 
 /** A move of [delta] pixels in the image as shown, such as a nudge arrow, as a move in source pixels. */
 fun shownDeltaToSource(

@@ -67,7 +67,7 @@ fun EditorCanvas(
     modifier: Modifier = Modifier,
     tool: CanvasTool = CanvasTool.None,
     liveLook: LiveLook? = null,
-    onStrokeDraw: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
+    onStrokeDraw: (points: List<Point>) -> Unit = {},
     onAimLift: (IntOffset) -> Unit = {},
     rulerState: RulerViewState = RulerViewState(),
     ruler: RulerFrame? = null,
@@ -235,8 +235,7 @@ fun EditorCanvas(
                     }
                     when (gestureTool) {
                         CanvasTool.Brush -> {
-                            val viewScale = viewState.screenScale(gestureFit) / density
-                            currentOnStrokeDrawn(toolState.endStroke(), viewScale)
+                            currentOnStrokeDrawn(toolState.endStroke())
                         }
 
                         CanvasTool.Eyedropper -> {

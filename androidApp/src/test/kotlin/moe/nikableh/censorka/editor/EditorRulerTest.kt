@@ -40,7 +40,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Two fingers twist the ruler and snap it, a stroke locks to it, and match angle measures a drag. */
+/** Two fingers twist the ruler and snap it, and match angle measures a drag. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -82,7 +82,7 @@ class EditorRulerTest {
                         viewState = viewState,
                         actions =
                             EditorActions(
-                                onStrokeDrawn = { points, _ -> strokes += points },
+                                onStrokeDrawn = { strokes += it },
                                 ruler =
                                     RulerActions(
                                         onRotate = {
@@ -425,24 +425,6 @@ class EditorRulerTest {
         assertEquals(1, resets)
         assertTrue((controlCentre(R.string.ruler_move) - middle).getDistance() < 3f)
         assertTrue(strokes.isEmpty())
-    }
-
-    @Test
-    fun lockedStrokeRunsAlongTheRuler() {
-        show(ready(RulerState(isOn = true, angleDegrees = 30f)))
-        compose.onRoot().performTouchInput {
-            val start = center - Offset(150f, 400f)
-            down(0, start)
-            listOf(Offset(60f, -10f), Offset(120f, 30f), Offset(200f, 10f), Offset(300f, 60f)).forEach { moveTo(0, start + it) }
-            up(0)
-        }
-        compose.waitForIdle()
-        assertEquals(1, strokes.size)
-        val locked = editState.drawnStroke()!!.points
-        assertEquals(2, locked.size)
-        val (from, to) = locked
-        val degrees = Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble()))
-        assertEquals(30.0, degrees, 0.01)
     }
 
     @Test

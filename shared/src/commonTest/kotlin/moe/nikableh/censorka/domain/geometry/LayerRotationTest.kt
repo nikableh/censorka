@@ -33,7 +33,6 @@ class LayerRotationTest {
                     StrokePath(listOf(Point(150f, 30f)), 14f, EndCaps.Flat),
                 ),
             ),
-            LayerShape.Stroke.single(listOf(Point(30f, 40f), Point(150f, 60f)), 12f, EndCaps.Flat, ruler = true),
             region(RegionPrimitive.Rectangle(Point(80f, 60f), 70f, 30f, rotationDegrees = 10f)),
             region(RegionPrimitive.Ellipse(Point(80f, 60f), 70f, 30f)),
             region(RegionPrimitive.Lasso(lasso)),
@@ -100,10 +99,9 @@ class LayerRotationTest {
     }
 
     @Test
-    fun aStrokeTurnsItsStampAndABarStaysABar() {
-        val bar = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(100f, 0f)), 10f, EndCaps.Flat, ruler = true)
-        val turned = bar.rotated(Point(50f, 0f), 90f) as LayerShape.Stroke
-        assertTrue(turned.ruler)
+    fun aStrokeTurnsItsStamp() {
+        val line = LayerShape.Stroke.single(listOf(Point(0f, 0f), Point(100f, 0f)), 10f, EndCaps.Flat)
+        val turned = line.rotated(Point(50f, 0f), 90f) as LayerShape.Stroke
         val path = turned.paths.single()
         assertEquals(10f, path.width)
         assertEquals(90f, path.stampDegrees)
@@ -172,7 +170,7 @@ class LayerRotationTest {
                 ImageTransform(quarterTurns = 3, flipHorizontal = true),
                 ImageTransform(straightenDegrees = 12f),
             )
-        val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(200f, 140f)), 8f, EndCaps.Round, ruler = true)
+        val bar = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(200f, 140f)), 8f, EndCaps.Round)
         for (transform in transforms) {
             fun screenAngle(shape: LayerShape.Stroke): Double {
                 val (a, b) =

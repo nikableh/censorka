@@ -272,7 +272,7 @@ class ScreenshotTest(
     @Test
     fun editorEyedropper() =
         eyedropper("editor_eyedropper") {
-            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
+            // The finger rests on the paper right of the lines, as frame 34 aims at the paper
             down(0, dp(264f to 404f))
             moveTo(0, dp(260f to 400f))
         }
@@ -291,7 +291,7 @@ class ScreenshotTest(
     ) {
         val state =
             EditorFixtures.ready(
-                EditorFixtures.twoBars,
+                EditorFixtures.twoLines,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
                 pickingColour = true,
@@ -325,17 +325,10 @@ class ScreenshotTest(
     @Test
     fun editorrulerAtStroke() =
         shoot("editor_ruler_stroke", {
-            EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f), ruler = rulerAtStroke())
+            EditorContent(rulerState(EditorFixtures.threeLines, angle = 30f), ruler = rulerAtStroke())
         }) {
             // Frame 7: the finger wanders below the line, and the bar runs along the ruler from where it landed
             drag(listOf(16f to 168.5f, 34f to 172.5f, 50f to 181.5f, 66f to 186.5f, 82f to 190f, 92f to 193.5f, 104f to 198.5f))
-        }
-
-    @Test
-    fun editorSnapLayers() =
-        shoot("editor_snap_layers", { EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f), ruler = rulerAtStroke()) }) {
-            // Frame 18: the bar's end slides onto the end of the bar above
-            drag(listOf(16f to 168.5f, 50f to 175f, 90f to 183f, 135f to 192.5f))
         }
 
     @Test
@@ -828,7 +821,7 @@ class ScreenshotTest(
         matching: Boolean = false,
     ) = EditorFixtures.ready(
         history,
-        brush = if (history === EditorFixtures.empty) Brush() else BarBrush,
+        brush = if (history === EditorFixtures.empty) Brush() else LineBrush,
         ruler = RulerState(isOn = true, angleDegrees = angle, matchingAngle = matching),
         loupe = false,
     )
@@ -885,7 +878,7 @@ class ScreenshotTest(
         private val BlurStyle = RedactionStyle.Blur(strength = 0.6f)
         private val RecentColours = listOf(0xEDEBE3, 0x1C2B3A)
         private const val DENSITY = 3f
-        private val BarBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
+        private val LineBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
         private const val IMAGE_LEFT = 16f
         private const val IMAGE_TOP = 197f
         private val RULER_PLACE = 179f to 318f

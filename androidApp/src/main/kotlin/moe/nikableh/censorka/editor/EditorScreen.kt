@@ -72,16 +72,11 @@ import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.RulerStroke
-import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
-import moe.nikableh.censorka.domain.geometry.Segment
-import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownTurnToSource
-import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -131,7 +126,7 @@ data class EditorActions(
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
     /** A one finger stroke ended. Points are in source pixels, [viewScale] in dp per source pixel. */
-    val onStrokeDrawn: (points: List<Point>, viewScale: Float) -> Unit = { _, _ -> },
+    val onStrokeDrawn: (points: List<Point>) -> Unit = {},
     val style: StyleSheetActions = StyleSheetActions(),
     val onColourPick: (Int) -> Unit = {},
     val onColourPickCancel: () -> Unit = {},
@@ -635,11 +630,7 @@ private fun ReadyCanvas(
         editState.clearDrag()
     }
     val rulerFrame = if (rulerShown && !matching) rulerFrame(state, fit, viewState, actions.ruler.onRotate) else null
-    val targets =
-        remember(document, state.snapToLayers) { if (state.snapToLayers) snapTargets(document, exclude = null) else SnapTargets.None }
     val screenScale = viewState.screenScale(fit)
-    val snapDistance = if (screenScale > 0f) SNAP_DISTANCE_DP * density / screenScale else 0f
-    val strokeRuler = if (rulerFrame == null) null else StrokeTool.Ruler(state.ruler.angleDegrees, targets, snapDistance)
     val brushWidth = state.brush.imageWidth(document.imageSize)
     val outputToScreen = viewState.outputToScreenMatrix(fit)
     val output = Rect(0f, 0f, outputSize.width.toFloat(), outputSize.height.toFloat())
@@ -666,7 +657,7 @@ private fun ReadyCanvas(
     val previewPaint = rememberBrushPreviewPaint(state, images, brushWidth, pixels, mark, screenScale)
     if (state.pickingColour) EyedropperSampling(document.imageSize, toolState, pixels, actions.onColourPick)
     val sourceToScreen = sourceToScreenMatrix(viewState, fit, document.imageSize, document.transform)
-    val strokeTool = StrokeTool(state.brush, state.newLayerStyle.takeUnless { state.erasing }, strokeRuler)
+    val strokeTool = StrokeTool(state.brush, state.newLayerStyle.takeUnless { state.erasing })
     val livePoints = toolState.livePoints.toList()
     val liveArea = editState.shownArea
     val shown =
@@ -720,9 +711,9 @@ private fun ReadyCanvas(
         toolState = toolState,
         tool = tool,
         liveLook = liveLook,
-        onStrokeDraw = { points, viewScale ->
+        onStrokeDraw = { points ->
             editState.committed = document.drawStroke(points, strokeTool, state.current)?.let { CommittedEdit(it.document, document) }
-            actions.onStrokeDrawn(points, viewScale)
+            actions.onStrokeDrawn(points)
         },
         onAimLift = { toolState.pendingPick = it },
         rulerState = rulerState,
@@ -759,16 +750,9 @@ private fun ReadyCanvas(
         )
     }
     val brushScreenWidth = brushWidth * screenScale
-    val locked = if (livePoints.isEmpty()) null else strokeRuler?.lock(livePoints, document)
     if (rulerFrame != null) {
-        RulerOverlay(
-            rulerState = rulerState,
-            frame = rulerFrame,
-            toolState = toolState,
-            locked = locked,
-            sourceToScreen = sourceToScreen,
-        )
-        SnapTicks(state.hapticTickOnSnap, rulerState, locked)
+        RulerOverlay(rulerState = rulerState, frame = rulerFrame)
+        RulerTurnTicks(state.hapticTickOnSnap, rulerState)
     }
     if (matching) {
         rulerState.match?.let { drag ->
@@ -787,11 +771,10 @@ private fun ReadyCanvas(
             screenScale = screenScale,
         )
     } else if (toolState.drawing) {
-        val focus = locked?.finger?.let { sourceToScreen.map(Offset(it.x, it.y)) } ?: touch
-        BrushOutline(focus, brushScreenWidth)
+        BrushOutline(touch, brushScreenWidth)
         if (state.loupe && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }) {
             BrushLoupe(
-                focus = focus,
+                focus = touch,
                 top = loupeTop,
                 brushScreenWidth = brushScreenWidth,
                 drawScene = {
@@ -864,25 +847,14 @@ private fun ViewTurnTicks(
     }
 }
 
-/**
- * The haptic tick of frames 6 and 18, driven from state: the twist's shown angle moving onto another step, or a
- * live bar end landing on a snap target it was not on.
- */
+/** Frame 6's haptic tick, driven from state: the twist's shown angle moving onto another step. */
 @Composable
-private fun SnapTicks(
+private fun RulerTurnTicks(
     enabled: Boolean,
     rulerState: RulerViewState,
-    locked: RulerStroke?,
 ) {
     val haptics = LocalHapticFeedback.current
     val currentEnabled by rememberUpdatedState(enabled)
-    val guides = locked?.guides.orEmpty()
-    var lastGuides by remember { mutableStateOf(emptyList<Segment>()) }
-    LaunchedEffect(guides) {
-        // Leaving a target changes the guides too, but only landing on one ticks
-        if (guides.any { it !in lastGuides } && currentEnabled) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        lastGuides = guides
-    }
     LaunchedEffect(rulerState) {
         var previous: Float? = null
         snapshotFlow { rulerState.twist }.collect { twist ->

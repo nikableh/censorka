@@ -6,6 +6,7 @@ import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,10 +17,7 @@ class ShapeOnImageTest {
 
     private fun LayerShape.shows(transform: ImageTransform = ImageTransform()) = showsOnImage(size, transform)
 
-    private fun flat(
-        vararg points: Point,
-        ruler: Boolean = false,
-    ) = LayerShape.Stroke.single(points.toList(), 20f, EndCaps.Flat, ruler)
+    private fun flat(vararg points: Point) = LayerShape.Stroke.single(points.toList(), 20f, EndCaps.Flat)
 
     @Test
     fun aTapPastTheEdgeShowsOnlyWhenItsWidthReachesTheImage() {
@@ -42,7 +40,6 @@ class ShapeOnImageTest {
         val across = arrayOf(Point(-50f, 50f), Point(250f, 50f))
         assertTrue(stroke(*across, width = 2f).shows())
         assertTrue(flat(*across).shows())
-        assertTrue(flat(*across, ruler = true).shows())
     }
 
     @Test
@@ -50,17 +47,8 @@ class ShapeOnImageTest {
         // Its box covers the image's corner, the stroke itself does not
         val around = arrayOf(Point(-40f, 30f), Point(30f, -40f))
         assertFalse(stroke(*around, width = 12f).shows())
-        assertFalse(flat(*around, ruler = true).withWidth(12f).shows())
         assertTrue(stroke(*around, width = 20f).shows())
         assertFalse(stroke(Point(-30f, 130f), Point(-30f, -30f), Point(230f, -30f), width = 20f).shows())
-    }
-
-    @Test
-    fun aBarsButtEndStopsAtItsPoint() {
-        val short = arrayOf(Point(-60f, 50f), Point(-5f, 50f))
-        assertFalse(flat(*short, ruler = true).shows())
-        assertTrue(flat(*short).shows())
-        assertTrue(stroke(*short, width = 20f).shows())
     }
 
     @Test
@@ -80,8 +68,10 @@ class ShapeOnImageTest {
         for ((x, shows) in listOf(-9f to true, -11f to false, 69f to true, 71f to false)) {
             for (caps in EndCaps.entries) {
                 val points = listOf(Point(x, 20f), Point(x, 60f)).map { outputToSource(it, size, transform) }
-                val bar = LayerShape.Stroke.single(points, 20f, caps, ruler = true)
-                assertEquals(shows, bar.shows(transform), "$caps $x")
+                // The stamp stands upright on screen, so flat caps reach half the width as round ones do
+                val stamp = SnapFrame.shown(size, transform).degrees
+                val line = LayerShape.Stroke(listOf(StrokePath(points, 20f, caps, stampDegrees = stamp)))
+                assertEquals(shows, line.shows(transform), "$caps $x")
             }
         }
     }

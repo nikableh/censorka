@@ -1,17 +1,13 @@
 package moe.nikableh.censorka.domain.geometry
 
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.sqrt
 
 /**
- * Flat caps draw a stroke as a square stamp slid along its points, with the square's sides turned [StrokePath.stampDegrees]
- * from the source axes and its side the stroke's width, so the ends are whole squares and a tap is one square. A bar the ruler drew keeps butt
- * ends across the ruler instead, a rectangle along it.
+ * [squareSweep] of this path. Flat caps draw a stroke as a square stamp slid along its points, with the square's sides
+ * turned [StrokePath.stampDegrees] from the source axes and its side the stroke's width, so the ends are whole squares
+ * and a tap is one square.
  */
-fun StrokePath.sweepsSquare(ruler: Boolean): Boolean = caps == EndCaps.Flat && !(ruler && points.size > 1)
-
-/** [squareSweep] of this path, with its stamp turned. */
 fun StrokePath.sweep(grow: Float = 0f): List<FloatArray> = squareSweep(points, width, grow, stampDegrees)
 
 /**

@@ -61,29 +61,4 @@ class RulerTest {
         assertNull(matchAngle(Point(5f, 5f), Point(5.5f, 5.5f)))
         assertClose(45f, matchAngle(Point(5f, 5f), Point(5.5f, 4.5f), minDistance = 0.1f)!!)
     }
-
-    @Test
-    fun directionLockDropsSidewaysMovement() {
-        assertEquals(Point(10f, 0f), directionLock(Point.Zero, Point(10f, 5f), 0f))
-        assertClose(Point(0f, -10f), directionLock(Point.Zero, Point(3f, -10f), 90f))
-        assertClose(Point(20f, 20f), directionLock(Point(10f, 10f), Point(30f, 10f), 135f))
-    }
-
-    @Test
-    fun directionLockLandsOnTheRulerLine() {
-        val random = Random(5)
-        repeat(300) { case ->
-            val angle = random.nextFloat() * 180
-            val origin = Point(random.nextFloat() * 500, random.nextFloat() * 500)
-            val finger = Point(random.nextFloat() * 500, random.nextFloat() * 500)
-            val locked = directionLock(origin, finger, angle)
-            val radians = angle * PI / 180
-            val ux = cos(radians)
-            val uy = -sin(radians)
-            val sideways = (locked.x - origin.x) * uy - (locked.y - origin.y) * ux
-            val dropped = (finger.x - locked.x) * ux + (finger.y - locked.y) * uy
-            assertTrue(abs(sideways) < 1e-3, "case $case off the line by $sideways")
-            assertTrue(abs(dropped) < 1e-3, "case $case kept $dropped along the line")
-        }
-    }
 }

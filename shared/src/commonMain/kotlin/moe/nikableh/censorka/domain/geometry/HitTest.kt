@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.MergedPart
@@ -34,9 +35,9 @@ fun LayerShape.isHit(
         is LayerShape.Stroke -> {
             when {
                 merged.isNotEmpty() -> sections.any { it.isHit(point, slop) }
-                !hasErases -> paths.any { it.covers(point, slop, ruler) }
+                !hasErases -> paths.any { it.covers(point, slop) }
                 slop > 0f -> sections.single().remains.isAnyNear(point, slop)
-                else -> paths.fold(false) { covered, path -> if (path.covers(point, slop, ruler)) !path.erases else covered }
+                else -> paths.fold(false) { covered, path -> if (path.covers(point, slop)) !path.erases else covered }
             }
         }
 
@@ -55,17 +56,16 @@ private fun MergedPart.isHit(
     when {
         erases.isEmpty() -> shape.isHit(point, slop)
         slop > 0f -> remains.isAnyNear(point, slop)
-        else -> shape.isHit(point, slop) && erases.none { it.covers(point, slop, ruler = false) }
+        else -> shape.isHit(point, slop) && erases.none { it.covers(point, slop) }
     }
 
 private fun StrokePath.covers(
     point: Point,
     slop: Float,
-    ruler: Boolean,
 ): Boolean =
     when {
         points.isEmpty() -> false
-        sweepsSquare(ruler) -> squareSweepCovers(points, width, point, slop, stampDegrees)
+        caps == EndCaps.Flat -> squareSweepCovers(points, width, point, slop, stampDegrees)
         else -> distanceToPolyline(point, points, closed = false) <= width / 2.0 + slop
     }
 

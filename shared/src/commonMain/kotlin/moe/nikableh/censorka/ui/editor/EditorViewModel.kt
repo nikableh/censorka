@@ -59,8 +59,6 @@ import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
 import moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
-import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
-import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.growShrink
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
@@ -78,7 +76,6 @@ import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
-import moe.nikableh.censorka.domain.geometry.snapTargets
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -354,31 +351,20 @@ class EditorViewModel(
     // Drawing
 
     /**
-     * A brush or ruler stroke ended. Points are in source image pixels. [viewScale] is how many dp one image pixel spans
-     * on screen at the end of the gesture, and sets the snap distance. The brush's size turns into image pixels by the
+     * A brush stroke or an erase ended. Points are in source image pixels. The brush's size turns into image pixels by the
      * image's shorter side. A brush stroke goes into the current layer as [paintTarget] says, and one it refuses, as
      * [EditorUiState.Ready.draw] says, records nothing. Neither does a stroke that lies whole off the image as shown, while
-     * one that crosses its edge keeps every point, for when a crop is undone. With the ruler on, the stroke is locked to it through
-     * [rulerStroke], its ends snap to other layers while snap to layers is on, and it becomes a bar layer of its own
-     * just above the current layer, which it then is. The eraser goes the same way into the current layer, along the ruler
-     * when it is on, unless [eraseRefusal] says why not. The app may pass the raw finger points or what [rulerStroke] gave
-     * its live bar, since both lock to the same two points.
+     * one that crosses its edge keeps every point, for when a crop is undone. An erase goes into the current layer the same
+     * way, unless [eraseRefusal] says why not.
      */
-    fun onStrokeDrawn(
-        points: List<Point>,
-        viewScale: Float,
-    ) {
+    fun onStrokeDrawn(points: List<Point>) {
         if (points.isEmpty() || points.any { !it.isFinite }) return
         val ready = uiState.value as? EditorUiState.Ready ?: return
-        val ruler = controls.value.ruler
-        if (controls.value.crop != null || ruler.matchingAngle) return
-        val snap = controls.value.snapToLayers ?: ready.snapToLayers
-        val targets = if (ruler.isOn && snap) snapTargets(ready.document, exclude = null) else SnapTargets.None
+        if (controls.value.crop != null || controls.value.ruler.matchingAngle) return
         val tool =
             StrokeTool(
                 brush = activeBrush() ?: ready.brush,
                 style = if (controls.value.erasing) null else controls.value.newLayerStyle ?: ready.newLayerStyle,
-                ruler = if (ruler.isOn) StrokeTool.Ruler(ruler.angleDegrees, targets, snapDistance(viewScale)) else null,
             )
         addDrawn({ drawStroke(points, tool, it) }) {
             when {
@@ -497,7 +483,7 @@ class EditorViewModel(
 
     /**
      * The finger lifted in match angle mode. [from] is where it went down and [to] where it lifted, in source image
-     * pixels, and [viewScale] is dp per image pixel as for [onStrokeDrawn]. The ruler takes the angle of that line as
+     * pixels, and [viewScale] is dp per image pixel. The ruler takes the angle of that line as
      * shown on the image, exactly and without snapping, and the mode ends. Points closer than
      * [MATCH_MIN_DISTANCE_DP] on screen set nothing and keep the mode open, with the reason in
      * [RulerState.matchAngleLift].
@@ -1246,17 +1232,12 @@ class EditorViewModel(
         )
     }
 
-    /** A bar is a layer of its own, so with the ruler on no current layer refuses it. An erase along the ruler makes none. */
     private fun Controls.draw(
         document: Document,
         current: CurrentLayer,
     ): Availability {
         val refusal =
-            when {
-                erasing -> document.eraseRefusal(current)
-                ruler.isOn -> null
-                else -> (document.paintTarget(current) as? PaintTarget.Refused)?.reason
-            }
+            if (erasing) document.eraseRefusal(current) else (document.paintTarget(current) as? PaintTarget.Refused)?.reason
         return refusal?.let(::unavailable) ?: Availability.Available
     }
 
@@ -1417,7 +1398,6 @@ private fun unavailable(reason: UnavailableReason): Availability = Availability.
 private fun RulerState.leavingMatch(): RulerState = copy(matchingAngle = false, matchAngleLift = Availability.Available)
 
 /** The snap distance in image pixels at [viewScale] dp per image pixel. */
-private fun snapDistance(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) SNAP_DISTANCE_DP / viewScale else 0f
 
 private const val RGB = 0xFFFFFF
 

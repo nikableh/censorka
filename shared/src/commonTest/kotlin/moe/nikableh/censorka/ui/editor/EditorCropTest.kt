@@ -297,7 +297,7 @@ class EditorCropTest {
             val editor = editor()
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             editor.viewModel.onCropClicked()
-            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)), viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(listOf(Point(10f, 10f), Point(90f, 10f)))
             editor.viewModel.onImageTapped(Point(300f, 200f), viewScale = 1f)
             advanceUntilIdle()
             assertEquals(2, editor.ready().layerCount)

@@ -97,7 +97,7 @@ class EditorPaintingTest {
         vararg paths: List<Point>,
     ) {
         for (path in paths) {
-            editor.viewModel.onStrokeDrawn(path, viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(path)
             advanceUntilIdle()
         }
     }
@@ -289,33 +289,6 @@ class EditorPaintingTest {
                     .history.rows
                     .count { it.label is HistoryLabel.AddToStroke },
             )
-        }
-
-    @Test
-    fun aBarGoesAboveTheCurrentLayerAndTheBrushThenSaysWhy() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first)
-            editor.viewModel.onNewLayerClicked()
-            draw(editor, second)
-            editor.viewModel.onLayerSelected(editor.layer(0).id)
-            editor.viewModel.onRulerToggled()
-            draw(editor, third)
-
-            assertEquals(
-                listOf(false, true, false),
-                editor
-                    .ready()
-                    .document.layers
-                    .map { (it.shape as LayerShape.Stroke).ruler },
-            )
-            assertEquals(editor.layer(1).id, editor.current()?.id)
-
-            editor.viewModel.onRulerToggled()
-            advanceUntilIdle()
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
-            draw(editor, first)
-            assertEquals(3, editor.ready().layerCount)
         }
 
     @Test

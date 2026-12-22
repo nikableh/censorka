@@ -44,7 +44,7 @@ class EditorToolTest {
     val compose = createComposeRule()
 
     private val toolState = CanvasToolState()
-    private val strokes = mutableListOf<Pair<List<Point>, Float>>()
+    private val strokes = mutableListOf<List<Point>>()
 
     private fun show(
         state: () -> EditorUiState,
@@ -60,7 +60,7 @@ class EditorToolTest {
                     viewState = CanvasViewState(),
                     actions =
                         EditorActions(
-                            onStrokeDrawn = { points, scale -> strokes += points to scale },
+                            onStrokeDrawn = { strokes += it },
                             onColourPick = onColourPick,
                         ),
                     toolState = toolState,
@@ -82,10 +82,10 @@ class EditorToolTest {
         }
         compose.waitForIdle()
         assertEquals(1, strokes.size)
-        val (points, viewScale) = strokes.single()
+        val points = strokes.single()
         assertTrue(points.size > 2)
-        // 300 px at xxhdpi is 100 dp, so the stroke spans 100 dp at the reported dp per source pixel
-        assertEquals(100f, points.first().distanceTo(points.last()) * viewScale, 1f)
+        // 300 px at xxhdpi is 100 dp, and the image shows 2 source pixels per dp
+        assertEquals(200f, points.first().distanceTo(points.last()), 1f)
         assertTrue(toolState.livePoints.isEmpty())
     }
 
@@ -125,8 +125,8 @@ class EditorToolTest {
                     viewState = CanvasViewState(),
                     actions =
                         EditorActions(
-                            onStrokeDrawn = { points, scale ->
-                                strokes += points to scale
+                            onStrokeDrawn = { points ->
+                                strokes += points
                                 drawnWidth = editState.drawnStroke()?.width
                             },
                         ),

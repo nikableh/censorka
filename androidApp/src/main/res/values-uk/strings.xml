@@ -150,7 +150,6 @@
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
     <string name="reason_layer_is_not_a_stroke">Пензель не малює на фігурах</string>
     <string name="reason_only_strokes_erase">Стирати можна лише штрихи пензля</string>
-    <string name="reason_stroke_has_no_direction">Штрих не має напрямку</string>
     <string name="reason_no_layers_to_delete">Немає шарів для видалення</string>
     <string name="reason_layer_locked">Шар закріплено</string>
     <string name="reason_layer_hidden">Шар сховано</string>

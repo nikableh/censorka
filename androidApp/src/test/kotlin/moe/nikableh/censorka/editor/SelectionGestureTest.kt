@@ -194,7 +194,7 @@ class SelectionGestureTest {
                 .single()
                 .points
                 .first()
-        // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the bars around it
+        // 150 px down at xxhdpi is 50 dp, 100 source pixels, give or take a snap to the layers around it
         assertEquals(100f, after.distanceTo(before), SNAP_REACH)
     }
 
@@ -345,7 +345,7 @@ class SelectionGestureTest {
         val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
         show(EditorFixtures.ready(history, tool = tool, selection = selection, currentLayer = null)) { _, _ ->
             EditorActions(
-                onStrokeDrawn = { _, _ -> edits += "stroke" },
+                onStrokeDrawn = { edits += "stroke" },
                 selection =
                     SelectionActions(
                         onRegionDraw = { edits += "area" },
@@ -376,7 +376,7 @@ class SelectionGestureTest {
         val selection = EditorFixtures.layerSelection(document, id)
         show(EditorFixtures.ready(History.start(document), tool = EditorTool.Pointer, selection = selection)) { _, _ ->
             EditorActions(
-                onStrokeDrawn = { _, _ -> edits += "stroke" },
+                onStrokeDrawn = { edits += "stroke" },
                 selection =
                     SelectionActions(
                         onRegionDraw = { edits += "area" },

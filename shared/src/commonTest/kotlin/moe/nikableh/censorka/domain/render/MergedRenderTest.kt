@@ -16,7 +16,6 @@ import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.add
-import moe.nikableh.censorka.domain.geometry.bar
 import moe.nikableh.censorka.domain.geometry.eraser
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.region
@@ -119,13 +118,13 @@ class MergedRenderTest {
     @Test
     fun aMergeOfOtherStylesChangesNoPixel() =
         runTest {
-            val bar = bar(Point(20f, 60f), Point(180f, 120f), width = 30f).withCaps(EndCaps.Flat)
+            val flat = stroke(Point(20f, 60f), Point(180f, 120f), width = 30f).withCaps(EndCaps.Flat)
             val shapes =
                 listOf(
                     region(add(rectangle(20f, 20f, 120f, 120f)), subtract(rectangle(50f, 50f, 80f, 80f))),
                     region(add(RegionPrimitive.Ellipse(Point(150f, 110f), 120f, 60f, rotationDegrees = 25f))),
                     region(add(RegionPrimitive.Rectangle(Point(120f, 90f), 90f, 40f, rotationDegrees = 40f))),
-                    bar,
+                    flat,
                     stroke(Point(20f, 150f), Point(230f, 60f), width = 26f).then(eraser(Point(120f, 60f), Point(120f, 160f), width = 40f)),
                 )
             val styles = listOf(RedactionStyle.Solid(0x112233), RedactionStyle.Solid(0xAABBCC), RedactionStyle.Blur(0.7f))

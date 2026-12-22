@@ -145,11 +145,10 @@ class HeldLayerTest {
     }
 
     @Test
-    fun aLengthenedBarFillsItsOutline() {
-        fun bar(end: Float) =
-            LayerShape.Stroke.single(listOf(Point(200f, 440f), Point(end, 440f)), 90f, EndCaps.Round, ruler = true, style = solid)
-        val (document, layer) = empty.addLayer(bar(340f))
-        changes(document, layer, bar(520f), exact = true)
+    fun aLengthenedStrokeFillsItsOutline() {
+        fun line(end: Float) = LayerShape.Stroke.single(listOf(Point(200f, 440f), Point(end, 440f)), 90f, EndCaps.Round, style = solid)
+        val (document, layer) = empty.addLayer(line(340f))
+        changes(document, layer, line(520f), exact = true)
     }
 
     @Test

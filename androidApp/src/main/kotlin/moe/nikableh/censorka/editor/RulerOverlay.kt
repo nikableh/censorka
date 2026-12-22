@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,8 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.RulerStroke
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
@@ -49,41 +46,15 @@ import moe.nikableh.censorka.theme.Strokes
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/**
- * Frames 5 to 7 and 18: the ruler over the image, its snap guides and the dashed line from the finger to the bar.
- * [locked] is the live stroke locked to the ruler, or null when no stroke is in progress.
- */
+/** Frames 5 to 7: the ruler over the image. */
 @Composable
 fun RulerOverlay(
     rulerState: RulerViewState,
     frame: RulerFrame,
-    toolState: CanvasToolState,
-    locked: RulerStroke?,
-    sourceToScreen: Matrix,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(rulerState, frame.angle) { rulerState.onStateAngle(frame.angle) }
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val overlay = CensorkaTheme.colors.overlay
-        val finger = toolState.livePoints.lastOrNull()
-        Canvas(Modifier.fillMaxSize()) {
-            locked?.guides?.forEach { guide ->
-                drawSnapGuide(sourceToScreen.map(guide.start.offset()), sourceToScreen.map(guide.end.offset()))
-            }
-            val onBar = locked?.finger
-            if (finger != null && onBar != null) {
-                drawLine(
-                    overlay.ink,
-                    sourceToScreen.map(finger.offset()),
-                    sourceToScreen.map(onBar.offset()),
-                    strokeWidth = Strokes.overlayKeyline.toPx(),
-                    pathEffect =
-                        PathEffect.dashPathEffect(
-                            floatArrayOf(OneOffSizes.connectorDash.toPx(), OneOffSizes.connectorDash.toPx()),
-                        ),
-                )
-            }
-        }
         val density = LocalDensity.current
         val length = with(density) { hypot(maxWidth.toPx(), maxHeight.toPx()) * 2 }
         val twist = rulerState.twist
@@ -254,7 +225,5 @@ private fun Modifier.centredAt(point: Offset): Modifier =
             placeable.place((point.x - placeable.width / 2f).roundToInt(), (point.y - placeable.height / 2f).roundToInt())
         }
     }
-
-private fun Point.offset(): Offset = Offset(x, y)
 
 private val OverlayPaletteForRuler = moe.nikableh.censorka.theme.OverlayColors

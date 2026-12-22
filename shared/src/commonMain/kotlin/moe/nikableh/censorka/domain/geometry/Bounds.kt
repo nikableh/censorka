@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.CombineOp
+import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -22,7 +23,7 @@ fun Layer.bounds(): Rect? = shape.bounds()
 fun LayerShape.bounds(): Rect? =
     when (this) {
         is LayerShape.Stroke -> {
-            (merged.mapNotNull { it.shape.bounds() } + painted.mapNotNull { it.bounds(ruler) }).reduceOrNull(Rect::union)
+            (merged.mapNotNull { it.shape.bounds() } + painted.mapNotNull { it.bounds() }).reduceOrNull(Rect::union)
         }
 
         is LayerShape.Region -> {
@@ -33,10 +34,10 @@ fun LayerShape.bounds(): Rect? =
         }
     }
 
-internal fun StrokePath.bounds(ruler: Boolean): Rect? =
+internal fun StrokePath.bounds(): Rect? =
     when {
         points.isEmpty() -> null
-        stampDegrees != 0f && sweepsSquare(ruler) -> Rect.of(sweep().flatMap { it.corners() })
+        stampDegrees != 0f && caps == EndCaps.Flat -> Rect.of(sweep().flatMap { it.corners() })
         else -> Rect.of(points).inflate(width / 2f)
     }
 

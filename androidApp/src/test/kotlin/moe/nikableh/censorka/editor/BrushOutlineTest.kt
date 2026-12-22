@@ -73,15 +73,6 @@ class BrushOutlineTest {
     }
 
     @Test
-    fun onARulerStrokeItStandsOnTheBar() {
-        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerState(isOn = true)))
-        touch { down(0, at(Start)) }
-        touch { moveTo(0, at(Offset(40f, 190f))) }
-        assertTrue(outlineAt(Offset(40f, 150f)))
-        assertFalse(outlineAt(Offset(40f, 190f)))
-    }
-
-    @Test
     fun aSecondFingerTakesItAway() {
         show(EditorFixtures.ready(EditorFixtures.empty))
         touch { down(0, at(Start)) }

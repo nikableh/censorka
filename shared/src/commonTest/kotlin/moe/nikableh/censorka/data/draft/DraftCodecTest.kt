@@ -58,15 +58,15 @@ class DraftCodecTest {
 
     @Test
     fun aRotateStepReadsBack() {
-        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
-        val (withBar, layer) = Document(ImageSize(400, 300)).addLayer(bar)
+        val line = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat)
+        val (withLine, layer) = Document(ImageSize(400, 300)).addLayer(line)
         val turned =
-            withBar.updateLayer(layer.id) {
+            withLine.updateLayer(layer.id) {
                 it.copy(
                     shape =
-                        bar.copy(
+                        line.copy(
                             paths =
-                                bar.paths.map { path ->
+                                line.paths.map { path ->
                                     path.copy(stampDegrees = 30f)
                                 },
                         ),
@@ -75,7 +75,7 @@ class DraftCodecTest {
         val history =
             History
                 .start(Document(ImageSize(400, 300)))
-                .record(HistoryLabel.AddStroke(layer.ref), withBar)
+                .record(HistoryLabel.AddStroke(layer.ref), withLine)
                 .record(HistoryLabel.Rotate(layer.ref), turned)
         val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
         val text = DraftCodec.encode(draft)
@@ -86,14 +86,14 @@ class DraftCodecTest {
     @Test
     fun aMergeStepReadsBack() {
         val size = ImageSize(400, 300)
-        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+        val line = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat)
         val hole = RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(100f, 100f), 20f, 20f))
         val area = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(100f, 100f), 90f, 50f)), hole))
-        val (withBar, lower) = Document(size).addLayer(bar)
-        val (withArea, upper) = withBar.addLayer(area)
+        val (withLine, lower) = Document(size).addLayer(line)
+        val (withArea, upper) = withLine.addLayer(area)
         val (merged, layer) = assertNotNull(withArea.mergeDown(upper.id))
         val erased = merged.addPath(layer.id, StrokePath(listOf(Point(100f, 0f), Point(100f, 150f)), 9f, EndCaps.Round, style = null))
-        val (withTop, top) = erased.addLayer(bar)
+        val (withTop, top) = erased.addLayer(line)
         val (again, _) = assertNotNull(withTop.mergeDown(top.id))
         val history =
             History
@@ -136,17 +136,17 @@ class DraftCodecTest {
     }
 
     @Test
-    fun rulerStrokesSquaresAndCirclesReadBack() {
-        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
+    fun squaresAndCirclesReadBack() {
+        val line = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat)
         val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, 15f, square = true)
         val circle = RegionPrimitive.Ellipse(Point(200f, 100f), 40f, 40f, square = true)
         val region = LayerShape.Region(listOf(RegionPart(CombineOp.Add, square), RegionPart(CombineOp.Add, circle)))
-        val (withBar, barLayer) = Document(ImageSize(400, 300)).addLayer(bar)
-        val (document, regionLayer) = withBar.addLayer(region)
+        val (withLine, lineLayer) = Document(ImageSize(400, 300)).addLayer(line)
+        val (document, regionLayer) = withLine.addLayer(region)
         val history =
             History
                 .start(Document(ImageSize(400, 300)))
-                .record(HistoryLabel.AddStroke(barLayer.ref), withBar)
+                .record(HistoryLabel.AddStroke(lineLayer.ref), withLine)
                 .record(HistoryLabel.AddRegion(regionLayer.ref, SelectionShape.Rectangle, square = true), document)
         val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
         assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
@@ -193,16 +193,5 @@ class DraftCodecTest {
         assertNull(DraftCodec.decode(encodedFixture.replace(erase, """"style":{"type":"smartFill"},"erases":true""")))
         // A layer that starts with an erase would show nothing there
         assertNull(DraftCodec.decode(encodedFixture.replace(""""paths":["4","5","6"]""", """"paths":["6","4","5"]""")))
-    }
-
-    @Test
-    fun aBarOfTwoPathsIsDamaged() {
-        val bar = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat, ruler = true)
-        val (document, layer) = Document(ImageSize(400, 300)).addLayer(bar)
-        val history = History.start(Document(ImageSize(400, 300))).record(HistoryLabel.AddStroke(layer.ref), document)
-        val text = DraftCodec.encode(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
-        val twoPaths = text.replaceFirst(""""paths":["1"]""", """"paths":["1","1"]""")
-        assertNotEquals(text, twoPaths)
-        assertNull(DraftCodec.decode(twoPaths))
     }
 }

@@ -24,13 +24,11 @@ enum class UnavailableReason {
     /** A coordinate or size would stop being a finite float. */
     LayerOutOfRange,
 
-    /** A brush stroke into a region or a ruler bar. */
+    /** A brush stroke into a region. */
     LayerIsNotAStroke,
 
-    /** An erase on a region or a ruler bar. */
+    /** An erase on a region. */
     OnlyStrokesErase,
-
-    StrokeHasNoDirection,
 
     /** Delete in the layers panel while the image has no layers. */
     NoLayersToDelete,

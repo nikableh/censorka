@@ -28,12 +28,10 @@ class PaintTargetTest {
     }
 
     @Test
-    fun aRegionOrABarIsRefused() {
+    fun aRegionIsRefused() {
         val (withRegion, regionLayer) = document.addLayer(region)
-        val (withBar, bar) = withRegion.addLayer(LayerShape.Stroke.single(path, 24f, EndCaps.Round, ruler = true))
         val refused = PaintTarget.Refused(UnavailableReason.LayerIsNotAStroke)
-        assertEquals(refused, withBar.paintTarget(CurrentLayer.Existing(regionLayer.id)))
-        assertEquals(refused, withBar.paintTarget(CurrentLayer.Existing(bar.id)))
+        assertEquals(refused, withRegion.paintTarget(CurrentLayer.Existing(regionLayer.id)))
     }
 
     @Test
@@ -86,12 +84,11 @@ class PaintTargetTest {
         assertEquals(stroke, joined.layer.id)
         assertEquals(true, joined.joined)
 
-        for (shape in listOf(region.withStyle(style), line.copy(ruler = true))) {
-            val drawn = covered.draw(shape, current)!!
-            assertEquals(1, drawn.document.layers.indexOf(drawn.layer))
-            assertEquals(shape, drawn.layer.shape)
-            assertEquals(false, drawn.joined)
-        }
+        val area = region.withStyle(style)
+        val drawn = covered.draw(area, current)!!
+        assertEquals(1, drawn.document.layers.indexOf(drawn.layer))
+        assertEquals(area, drawn.layer.shape)
+        assertEquals(false, drawn.joined)
     }
 
     @Test
