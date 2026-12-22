@@ -1,27 +1,19 @@
 package moe.nikableh.censorka.editor
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.then
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,12 +29,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.theme.CensorkaTheme
-import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.Elevations
-import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.ui.DialogScrim
+import moe.nikableh.censorka.ui.AppDialog
+import moe.nikableh.censorka.ui.DialogTextButton
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.text
 
@@ -119,7 +108,6 @@ fun BrushSizeDialog(
  * One whole number field with the number keyboard up, as frame 37 draws it. The ViewModel checks the text and says
  * why Set is unavailable, and the reason takes the [supporting] line's place.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NumberDialog(
     dialog: EditorDialog.TextDialog,
@@ -138,71 +126,41 @@ private fun NumberDialog(
     val currentOnTextChange by rememberUpdatedState(onTextChange)
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnTextChange(it) } }
     LaunchedEffect(focus) { focus.requestFocus() }
-    BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        DialogScrim()
-        Surface(
-            modifier = Modifier.width(ComponentSizes.dialogWidth),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = Elevations.level4,
-        ) {
-            Column(modifier = Modifier.padding(start = Spacing.s24, top = Spacing.s24, end = Spacing.s24, bottom = Spacing.s20)) {
-                SheetTitle(title)
-                val reason = (dialog.confirm as? Availability.Unavailable)?.reason
-                val container = MaterialTheme.colorScheme.surfaceContainerHigh
-                // The floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
-                OutlinedTextField(
-                    state = state,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(focus),
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                    label = { Text(field) },
-                    suffix = { Text(suffix) },
-                    supportingText = { Text(reason?.text() ?: supporting) },
-                    isError = reason != null,
-                    inputTransformation =
-                        InputTransformation.maxLength(digits).then {
-                            if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
-                        },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    onKeyboardAction = { if (dialog.confirm.isAvailable) onConfirm() },
-                    shape = MaterialTheme.shapes.extraSmall,
-                    colors =
-                        OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = container,
-                            unfocusedContainerColor = container,
-                            errorContainerColor = container,
-                        ),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
-                ) {
-                    DialogTextButton(stringResource(R.string.action_cancel), true, onDismiss)
-                    DialogTextButton(stringResource(R.string.action_set), dialog.confirm.isAvailable, onConfirm)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun DialogTextButton(
-    text: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = Sizes.control),
-        contentPadding = PaddingValues(horizontal = Spacing.s12),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            color = if (enabled) MaterialTheme.colorScheme.primary else CensorkaTheme.colors.onSurfaceDisabled,
+    AppDialog(onDismiss = onDismiss, modifier = modifier) {
+        SheetTitle(title)
+        val reason = (dialog.confirm as? Availability.Unavailable)?.reason
+        val container = MaterialTheme.colorScheme.surfaceContainerHigh
+        // The floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
+        OutlinedTextField(
+            state = state,
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(focus),
+            textStyle = MaterialTheme.typography.bodyLarge,
+            label = { Text(field) },
+            suffix = { Text(suffix) },
+            supportingText = { Text(reason?.text() ?: supporting) },
+            isError = reason != null,
+            inputTransformation =
+                InputTransformation.maxLength(digits).then {
+                    if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
+                },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            onKeyboardAction = { if (dialog.confirm.isAvailable) onConfirm() },
+            shape = MaterialTheme.shapes.extraSmall,
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = container,
+                    unfocusedContainerColor = container,
+                    errorContainerColor = container,
+                ),
         )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
+        ) {
+            DialogTextButton(stringResource(R.string.action_cancel), onDismiss)
+            DialogTextButton(stringResource(R.string.action_set), onConfirm, enabled = dialog.confirm.isAvailable)
+        }
     }
 }
 

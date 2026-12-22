@@ -3,6 +3,7 @@ package moe.nikableh.censorka.export
 import android.content.Context
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
+import moe.nikableh.censorka.shell.sharedFileUri
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -23,9 +24,9 @@ class ExportFileProviderTest {
         val file = context.cacheDir.resolve("exports/1a2b/image-7f3a.jpg")
         file.parentFile!!.mkdirs()
         file.writeBytes(byteArrayOf(1))
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
+        val uri = context.sharedFileUri(file.path)
         assertEquals("content", uri.scheme)
-        assertEquals("${context.packageName}.exports", uri.authority)
+        assertEquals("${context.packageName}.files", uri.authority)
         assertEquals("image-7f3a.jpg", uri.lastPathSegment)
     }
 }
