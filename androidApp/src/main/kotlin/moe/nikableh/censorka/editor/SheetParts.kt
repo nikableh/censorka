@@ -3,6 +3,9 @@ package moe.nikableh.censorka.editor
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.DraggableState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -57,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.offset
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.PaletteColour
@@ -85,8 +90,6 @@ import moe.nikableh.censorka.ui.text
  * [footer] stays at the sheet's bottom edge while the content above it scrolls or changes height. A panel hangs from its
  * top edge and draws no footer.
  *
- * [closesByHandleOnly] is for a sheet with a slider, as [CensorkaBottomSheet] says.
- *
  * The start screen's shared image sheet uses it too, with [dimBehind] as it has no image behind it.
  */
 @Composable
@@ -97,7 +100,6 @@ fun EditorBottomSheet(
     inPanel: Boolean = false,
     closable: Boolean = true,
     dimBehind: Boolean = false,
-    closesByHandleOnly: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -117,7 +119,6 @@ fun EditorBottomSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         dimBehind = dimBehind,
-        closesByHandleOnly = closesByHandleOnly,
     ) {
         val showsMessage = snackbar?.currentSnackbarData != null
         val bottomInset = if (showsMessage) Spacing.s14 else Sizes.bottomInset
@@ -126,15 +127,27 @@ fun EditorBottomSheet(
                 Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = Spacing.s20, end = Spacing.s20, bottom = if (footer == null) bottomInset else Spacing.s0),
+                    .padding(start = SheetMargin, end = SheetMargin, bottom = if (footer == null) bottomInset else Spacing.s0),
             content = content,
         )
         if (footer != null) {
-            Column(Modifier.padding(start = Spacing.s20, end = Spacing.s20, bottom = bottomInset), content = footer)
+            Column(Modifier.padding(start = SheetMargin, end = SheetMargin, bottom = bottomInset), content = footer)
         }
         if (snackbar != null && showsMessage) MessageHost(snackbar, bottomOffset = Sizes.bottomInset)
     }
 }
+
+/**
+ * Keeps a vertical drag that starts here from moving the sheet. It goes around a slider, where a finger that just misses
+ * it lands, and reaches over the sheet's side margins, since a slider's ends lie next to them.
+ */
+fun Modifier.holdsSheet(): Modifier =
+    layout { measurable, constraints ->
+        val margin = SheetMargin.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = 2 * margin))
+        layout(placeable.width - 2 * margin, placeable.height) { placeable.place(-margin, 0) }
+    }.draggable(IgnoredDrag, Orientation.Vertical)
+        .padding(horizontal = SheetMargin)
 
 /** The panel at the right of a wide window, in the sheets' colour and corners. [contentMargin] is what [content] keeps at its sides. */
 @Composable
@@ -502,6 +515,10 @@ fun colourLabel(rgb: Int): String {
     val named = PaletteColour.entries.firstOrNull { it.rgb == rgb and 0xFFFFFF } ?: return hex
     return listOf(named.displayName(), hex).joinToString(", ")
 }
+
+private val SheetMargin = Spacing.s20
+
+private val IgnoredDrag = DraggableState {}
 
 private const val OPAQUE = 0xFF000000.toInt()
 

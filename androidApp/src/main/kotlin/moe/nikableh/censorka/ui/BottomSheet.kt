@@ -1,11 +1,7 @@
 package moe.nikableh.censorka.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,16 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Velocity
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -48,9 +40,6 @@ import moe.nikableh.censorka.theme.Spacing
 /**
  * `components.sheet` without its content. The scrim is transparent, so the image behind stays true to colour. With no
  * image behind, [dimBehind] uses the dialogs' scrim, so the screen behind does not look as if it takes taps.
- *
- * With [closesByHandleOnly] a drag on the content never moves the sheet, so a finger that misses a slider does not close
- * it. The handle, a tap outside and Back still do.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +47,6 @@ fun CensorkaBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     dimBehind: Boolean = false,
-    closesByHandleOnly: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -72,37 +60,8 @@ fun CensorkaBottomSheet(
         scrimColor = if (dimBehind) CensorkaTheme.colors.scrim else Color.Transparent,
         tonalElevation = Elevations.none,
         dragHandle = { SheetHandle(Modifier.onGloballyPositioned(handlePosition::update)) },
-        content = {
-            if (closesByHandleOnly) {
-                Column(
-                    modifier =
-                        Modifier
-                            .nestedScroll(KeepScrollFromSheet)
-                            .draggable(rememberDraggableState {}, Orientation.Vertical),
-                    content = content,
-                )
-            } else {
-                content()
-            }
-        },
+        content = content,
     )
-}
-
-/**
- * Takes what a scroll in the content has left over when it reaches its top, which would drag the sheet down. Material's
- * `sheetGesturesEnabled` would also turn off the handle's drag and its close action for TalkBack.
- */
-private object KeepScrollFromSheet : NestedScrollConnection {
-    override fun onPostScroll(
-        consumed: Offset,
-        available: Offset,
-        source: NestedScrollSource,
-    ): Offset = Offset(0f, available.y.coerceAtLeast(0f))
-
-    override suspend fun onPostFling(
-        consumed: Velocity,
-        available: Velocity,
-    ): Velocity = Velocity(0f, available.y.coerceAtLeast(0f))
 }
 
 /**
