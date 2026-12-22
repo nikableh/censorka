@@ -210,7 +210,7 @@
       "dark": "rgba(0,0,0,0.5)",
       "compose": "ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000",
       "gen": "SCRIM",
-      "use": "Behind dialogs, and behind the start screen's shared image sheet",
+      "use": "Behind dialogs, and behind the start screen's waiting image sheet",
       "override": "Dark uses 50% so the dialog separates from a busy photo"
     }
   },
@@ -488,17 +488,17 @@
     "extraSmall": {
       "value": 4,
       "compose": "extraSmall",
-      "use": "Text field, tooltip, inner corners of settings groups"
+      "use": "Text field, tooltip, inner corners of settings groups, image thumbnails"
     },
     "small": {
       "value": 8,
       "compose": "small",
-      "use": "Snackbar, inner corners of segmented groups, document thumbnails"
+      "use": "Snackbar, inner corners of segmented groups"
     },
     "medium": {
       "value": 12,
       "compose": "medium",
-      "use": "Menu items, list thumbnails, colour pair, selected menu option, restore thumbnail in the start card"
+      "use": "Menu items, list thumbnails, colour pair, selected menu option"
     },
     "chip": {
       "value": 14,
@@ -906,8 +906,8 @@
       "sectionGap": "{spacing.24}"
     },
     "imageSwap": {
-      "use": "the start screen's shared image sheet",
-      "thumbnail": "{components.exportThumbnail.width} by {components.exportThumbnail.height}, {shape.medium}",
+      "use": "the start screen's waiting image sheet",
+      "thumbnail": "{components.imageThumbnail.size}",
       "gap": "{spacing.16} around the arrow",
       "arrow": "{icon.large} {color.onSurfaceVariant}",
       "replacedAlpha": 0.55,
@@ -1044,11 +1044,10 @@
       "title": "{typography.titleMedium}",
       "body": "{typography.bodyMedium} {color.onSurfaceVariant}",
       "meta": "{typography.bodySmall} {color.onSurfaceVariant}",
-      "lead": "52 dp tile at {shape.large} on {color.surfaceContainerHigh}, or a 52 by 70 thumbnail at {shape.medium}",
+      "lead": "52 dp tile at {shape.large} on {color.surfaceContainerHigh}, or {components.imageThumbnail} at sizeInStartCard",
       "actions": "outlined and filled 44 dp buttons, end aligned, {spacing.8} apart",
       "note": "Roomier than the Export card (14 and 10) because it sits alone on the start screen",
-      "leadSize": 52,
-      "thumbnailHeight": 70
+      "leadSize": 52
     },
     "emptyState": {
       "art": "The app icon, as on About, in a 200 dp box, 140 when a start card is shown",
@@ -1143,10 +1142,14 @@
       "pending": "{spacing.2} dash with the same gap",
       "use": "Dashes on an area being drawn, the rectangle a held finger draws round layers, and the match angle line. layerGap is how far a selected layer's outline sits outside it"
     },
-    "exportThumbnail": {
-      "width": 72,
-      "height": 96,
-      "shape": "{shape.small}"
+    "imageThumbnail": {
+      "use": "the draft card, the waiting image sheet and Export's file card",
+      "size": 96,
+      "sizeInStartCard": 72,
+      "fit": "the whole image, never cropped, in the middle of a square slot that stays empty around it",
+      "shape": "{shape.extraSmall}, on the image itself",
+      "edge": "{stroke.hairline} {color.outline}",
+      "placeholder": "a {color.surfaceContainerHigh} tile the size of the slot with an {icon.large} {color.onSurfaceVariant} image icon, until the image is decoded"
     },
     "bullet": {
       "size": 6,
@@ -2820,7 +2823,7 @@
         "resolution": "Dropped, the app has no recent images list"
       },
       {
-        "value": "Restore card padding 16, gap 12, thumbnail corner 12",
+        "value": "Restore card padding 16, gap 12",
         "resolution": "Kept as drawn, all on the scale: {components.startCard}"
       },
       {

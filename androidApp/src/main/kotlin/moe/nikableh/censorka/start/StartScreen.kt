@@ -67,7 +67,7 @@ import moe.nikableh.censorka.ui.start.StartUiState
 import moe.nikableh.censorka.ui.text
 
 /**
- * Frames 1, 15, 28, 29 and 46, and the shared image sheet over them. Paste image is greyed while the clipboard holds no
+ * Frames 1, 15, 28, 29 and 46, and the waiting image sheet over them. Paste image is greyed while the clipboard holds no
  * image.
  */
 @Composable
@@ -76,7 +76,7 @@ fun StartScreen(
     actions: StartActions,
     modifier: Modifier = Modifier,
     restoreThumbnail: ImageBitmap? = null,
-    sharedThumbnail: ImageBitmap? = null,
+    waitingThumbnail: ImageBitmap? = null,
     covered: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -150,15 +150,15 @@ fun StartScreen(
         }
     }
     if (state.deletePhotoAsked) DeletePhotoDialog(onDelete = actions.onDeletePhotoConfirm, onKeep = actions.onDeletePhotoDismiss)
-    if (state.waitingShare != null) {
-        SharedImageSheet(
+    if (state.waitingImage != null) {
+        WaitingImageSheet(
             draft = state.draftCard as? DraftCard.Restore,
             draftThumbnail = restoreThumbnail,
-            sharedThumbnail = sharedThumbnail,
+            waitingThumbnail = waitingThumbnail,
             snackbar = snackbar,
             onKeepDraftClick = actions.onRestoreDraftClick,
-            onOpenClick = actions.onOpenSharedImageClick,
-            onDismiss = actions.onDismissSharedImageClick,
+            onOpenClick = actions.onOpenWaitingImageClick,
+            onDismiss = actions.onDismissWaitingImageClick,
         )
     }
 }
@@ -241,8 +241,8 @@ data class StartActions(
     val onRestoreDraftClick: () -> Unit = {},
     val onDiscardDraftClick: () -> Unit = {},
     val onDismissDamagedDraftClick: () -> Unit = {},
-    val onOpenSharedImageClick: () -> Unit = {},
-    val onDismissSharedImageClick: () -> Unit = {},
+    val onOpenWaitingImageClick: () -> Unit = {},
+    val onDismissWaitingImageClick: () -> Unit = {},
     val onShareCrashReportClick: () -> Unit = {},
     val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
@@ -326,7 +326,7 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             StartUiState(
                 pasteImage = Availability.Available,
                 draftCard = DraftCard.Restore(layerCount = 3),
-                waitingShare = "content://preview/shared",
+                waitingImage = "content://preview/waiting",
             ),
         )
 }

@@ -859,12 +859,12 @@ class ScreenshotTest(
                 true,
                 DraftCard.Restore(layerCount = 3),
                 thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                shared = EditorFixtures.landscape().asImageBitmap(),
+                waiting = EditorFixtures.landscape().asImageBitmap(),
             )
         })
 
     @Test
-    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = EditorFixtures.landscape().asImageBitmap()) })
+    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, waiting = EditorFixtures.landscape().asImageBitmap()) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
@@ -906,7 +906,7 @@ class ScreenshotTest(
         thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
         crash: Boolean = false,
-        shared: ImageBitmap? = null,
+        waiting: ImageBitmap? = null,
         camera: Boolean = true,
         deletePhotoAsked: Boolean = false,
     ) {
@@ -924,7 +924,7 @@ class ScreenshotTest(
                     draftCard = card,
                     refused = refused,
                     deletePhotoAsked = deletePhotoAsked,
-                    waitingShare = shared?.let { "content://test/shared" },
+                    waitingImage = waiting?.let { "content://test/waiting" },
                     userMessage = message,
                     openImage = openImage,
                     takePhoto = openImage.takeIf { camera },
@@ -936,7 +936,7 @@ class ScreenshotTest(
                     onRefusalShow = { refused = null },
                 ),
             restoreThumbnail = thumbnail,
-            sharedThumbnail = shared,
+            waitingThumbnail = waiting,
         )
     }
 

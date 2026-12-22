@@ -21,7 +21,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.editor.EditorBottomSheet
 import moe.nikableh.censorka.editor.SheetTitle
@@ -29,21 +28,20 @@ import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.start.DraftCard
 
-private val SwapThumbnail = DpSize(ComponentSizes.exportThumbnailWidth, ComponentSizes.exportThumbnailHeight)
-
 /**
- * `components.imageSwap`: a share waiting beside a draft with unexported changes, shown as the draft giving way to
- * the shared image. Keep draft continues the draft and keeps the share waiting for the return, and Replace opens the
- * share in its place. With no draft left only the shared image and Not now and Open remain. Swiping the sheet away
- * or back drops the share. It hosts [snackbar], since a failed open leaves the sheet up.
+ * `components.imageSwap`: an image waiting beside a draft with unexported changes, shown as the draft giving way to it.
+ * Keep draft continues the draft and keeps the image waiting for the return, and Replace opens the image in its place.
+ * With no draft left only the image and Not now and Open remain. Swiping the sheet away or back drops the image, and
+ * asks first when it is a photo from the camera app. It hosts [snackbar], since a failed open leaves the sheet up.
  */
 @Composable
-fun SharedImageSheet(
+fun WaitingImageSheet(
     draft: DraftCard.Restore?,
     draftThumbnail: ImageBitmap?,
-    sharedThumbnail: ImageBitmap?,
+    waitingThumbnail: ImageBitmap?,
     snackbar: SnackbarHostState,
     onKeepDraftClick: () -> Unit,
     onOpenClick: () -> Unit,
@@ -54,7 +52,7 @@ fun SharedImageSheet(
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s16)) {
                 if (draft != null) {
-                    ImageThumbnail(draftThumbnail, Modifier.alpha(ComponentSizes.REPLACED_IMAGE_ALPHA), SwapThumbnail)
+                    ImageThumbnail(draftThumbnail, Modifier.alpha(ComponentSizes.REPLACED_IMAGE_ALPHA))
                     Icon(
                         painterResource(R.drawable.ic_arrow_forward),
                         contentDescription = null,
@@ -62,16 +60,16 @@ fun SharedImageSheet(
                         modifier = Modifier.size(IconSizes.large),
                     )
                 }
-                ImageThumbnail(sharedThumbnail, size = SwapThumbnail)
+                ImageThumbnail(waitingThumbnail)
             }
             SheetTitle(
-                text = stringResource(if (draft != null) R.string.start_share_replace_title else R.string.start_shared_title),
+                text = stringResource(if (draft != null) R.string.start_replace_title else R.string.start_open_waiting_title),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = Spacing.s16),
             )
             if (draft != null) {
                 Text(
-                    text = pluralStringResource(R.plurals.start_share_unexported, draft.layerCount, draft.layerCount),
+                    text = pluralStringResource(R.plurals.start_replace_unexported, draft.layerCount, draft.layerCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
