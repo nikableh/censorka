@@ -16,9 +16,6 @@
     <string name="shortcut_open_image_short">Open image</string>
     <string name="shortcut_paste_image_short">Paste image</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_section_redaction">Redaction</string>
-    <string name="settings_brush_round_ends">%1$s, round ends</string>
-    <string name="settings_brush_flat_ends">%1$s, flat ends</string>
     <string name="settings_section_ruler">Ruler and snapping</string>
     <string name="settings_snap_step">Snap step</string>
     <string name="settings_snap_step_value" translatable="false">%1$d°</string>
@@ -86,7 +83,6 @@
     <!-- editor -->
     <string name="editor_zoom" translatable="false">%1$d%%</string>
     <string name="editor_rotation" translatable="false">%1$d°</string>
-    <string name="editor_brush_size" translatable="false">%1$d%%</string>
     <string name="editor_pixels" translatable="false">%1$d px</string>
     <string name="aspect_four_three" translatable="false">4:3</string>
     <string name="aspect_sixteen_nine" translatable="false">16:9</string>
@@ -229,7 +225,6 @@
     <string name="eraser_size">Eraser size</string>
     <string name="brush_size_field">Size, %1$d to %2$d</string>
     <string name="brush_size_supporting">Pixels in the image</string>
-    <string name="brush_size_of_image">%1$d%% of the image</string>
     <string name="brush_caps">End caps</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>

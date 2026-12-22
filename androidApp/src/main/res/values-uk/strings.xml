@@ -14,9 +14,6 @@
     <string name="shortcut_open_image_short">Відкрити</string>
     <string name="shortcut_paste_image_short">Вставити</string>
     <string name="settings_title">Налаштування</string>
-    <string name="settings_section_redaction">Цензура</string>
-    <string name="settings_brush_round_ends">%1$s, круглі кінці</string>
-    <string name="settings_brush_flat_ends">%1$s, пласкі кінці</string>
     <string name="settings_section_ruler">Лінійка та прив\'язка</string>
     <string name="settings_snap_step">Крок прив\'язки</string>
     <string name="settings_haptic_tick">Вібрація під час прив\'язки</string>
@@ -228,7 +225,6 @@
     <string name="eraser_size">Розмір гумки</string>
     <string name="brush_size_field">Розмір, від %1$d до %2$d</string>
     <string name="brush_size_supporting">Пікселів зображення</string>
-    <string name="brush_size_of_image">%1$d%% зображення</string>
     <string name="brush_caps">Кінці</string>
     <string name="brush_caps_round">Круглі</string>
     <string name="brush_caps_flat">Пласкі</string>

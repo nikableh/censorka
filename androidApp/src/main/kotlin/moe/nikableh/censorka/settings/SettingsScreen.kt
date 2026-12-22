@@ -25,15 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
-import moe.nikableh.censorka.editor.CustomColourDialog
-import moe.nikableh.censorka.editor.StyleSheet
-import moe.nikableh.censorka.editor.StyleSheetActions
-import moe.nikableh.censorka.editor.capitalized
-import moe.nikableh.censorka.editor.text
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
@@ -51,12 +45,9 @@ import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
 import moe.nikableh.censorka.ui.barsAndCutout
-import moe.nikableh.censorka.ui.editor.StyleSheetState
-import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
-import kotlin.math.roundToInt
 
 /** Callbacks of the Settings screen. The Language row is the app's, since it opens a system page. */
 data class SettingsActions(
@@ -64,22 +55,17 @@ data class SettingsActions(
     val onThemeClick: () -> Unit = {},
     val onSnapStepClick: () -> Unit = {},
     val onDefaultFormatClick: () -> Unit = {},
-    val onRedactionStyleClick: () -> Unit = {},
     val onLanguageClick: () -> Unit = {},
     val onThemeModeSelect: (ThemeMode) -> Unit = {},
     val onSnapStepSelect: (Int) -> Unit = {},
     val onDefaultFormatSelect: (DefaultFormat) -> Unit = {},
     val onHapticTickChange: (Boolean) -> Unit = {},
     val onSnapToLayersChange: (Boolean) -> Unit = {},
-    val style: StyleSheetActions = StyleSheetActions(onBrushSizeChange = {}, onEyedropperClick = null, onStrengthPickClick = null),
-    val onCustomColourTextChange: (String) -> Unit = {},
-    val onCustomColourConfirm: () -> Unit = {},
-    val onCustomColourDismiss: () -> Unit = {},
     val onDialogDismiss: () -> Unit = {},
     val onUserMessageShown: () -> Unit = {},
 )
 
-/** Frames 14 to 14d, 42 and 43. */
+/** Frames 14, 14b, 42 and 43. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -127,22 +113,6 @@ private fun SettingsContent(
     actions: SettingsActions,
 ) {
     val settings = state.settings
-    ListSection(title = stringResource(R.string.settings_section_redaction)) {
-        val size = stringResource(R.string.editor_brush_size, settings.defaultBrush.sizePercent.roundToInt())
-        ValueRow(
-            title = stringResource(R.string.style_title),
-            value =
-                stringResource(
-                    when (settings.defaultBrush.caps) {
-                        EndCaps.Round -> R.string.settings_brush_round_ends
-                        EndCaps.Flat -> R.string.settings_brush_flat_ends
-                    },
-                    listOf(settings.defaultStyle.text().capitalized(), size).joinToString(", "),
-                ),
-            position = GroupPosition.Single,
-            onClick = actions.onRedactionStyleClick,
-        )
-    }
     ListSection(title = stringResource(R.string.settings_section_ruler)) {
         ValueRow(
             title = stringResource(R.string.settings_snap_step),
@@ -209,7 +179,7 @@ private fun SettingsDialogs(
     actions: SettingsActions,
 ) {
     val settings = state.settings
-    when (val dialog = state.dialog) {
+    when (state.dialog) {
         SettingsDialog.Theme -> {
             ChoiceDialog(
                 title = stringResource(R.string.settings_theme),
@@ -238,18 +208,6 @@ private fun SettingsDialogs(
                 onSelect = actions.onDefaultFormatSelect,
                 onDismiss = actions.onDialogDismiss,
             )
-        }
-
-        is SettingsDialog.Style -> {
-            StyleSheet(
-                state = StyleSheetState(dialog.style, dialog.brush, StyleTarget.Defaults),
-                recentColours = settings.recentColours,
-                showHint = state.showStyleHint,
-                actions = actions.style.copy(onDismiss = actions.onDialogDismiss),
-            )
-            dialog.customColour?.let {
-                CustomColourDialog(it, actions.onCustomColourTextChange, actions.onCustomColourConfirm, actions.onCustomColourDismiss)
-            }
         }
 
         null -> {

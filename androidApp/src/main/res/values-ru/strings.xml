@@ -14,9 +14,6 @@
     <string name="shortcut_open_image_short">Открыть</string>
     <string name="shortcut_paste_image_short">Вставить</string>
     <string name="settings_title">Настройки</string>
-    <string name="settings_section_redaction">Цензура</string>
-    <string name="settings_brush_round_ends">%1$s, круглые концы</string>
-    <string name="settings_brush_flat_ends">%1$s, плоские концы</string>
     <string name="settings_section_ruler">Линейка и привязка</string>
     <string name="settings_snap_step">Шаг привязки</string>
     <string name="settings_haptic_tick">Вибрация при привязке</string>
@@ -228,7 +225,6 @@
     <string name="eraser_size">Размер ластика</string>
     <string name="brush_size_field">Размер, от %1$d до %2$d</string>
     <string name="brush_size_supporting">Пикселей изображения</string>
-    <string name="brush_size_of_image">%1$d%% изображения</string>
     <string name="brush_caps">Концы</string>
     <string name="brush_caps_round">Круглые</string>
     <string name="brush_caps_flat">Плоские</string>
