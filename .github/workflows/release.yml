@@ -76,7 +76,7 @@ jobs:
       - name: Name the release files
         run: |
           mkdir dist
-          name="dist/censorka-${GITHUB_REF_NAME#v}"
+          name="dist/censorka-$GITHUB_REF_NAME"
           cp androidApp/build/outputs/apk/release/androidApp-release.apk "$name.apk"
           cp androidApp/build/outputs/bundle/release/androidApp-release.aab "$name.aab"
           cp androidApp/build/outputs/mapping/release/mapping.txt "$name-mapping.txt"

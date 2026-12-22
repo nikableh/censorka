@@ -91,7 +91,7 @@ Download the APK from the [latest release](https://github.com/nikableh/censorka/
 GitHub Actions builds the APK and signs a record of which commit it came from. With the [GitHub CLI](https://cli.github.com) you can check your file against it:
 
 ```sh
-gh attestation verify censorka-<version>.apk -R nikableh/censorka
+gh attestation verify censorka-v<version>.apk -R nikableh/censorka
 ```
 
 ## Building
