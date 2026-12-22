@@ -2,11 +2,9 @@ package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +17,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -32,11 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -81,7 +74,7 @@ fun SideToolbar(
         shadowElevation = Elevations.level3,
     ) {
         Column(
-            modifier = Modifier.scrollingTools(scroll, vertical = true).width(Sizes.bar).padding(Spacing.s8),
+            modifier = Modifier.shadedScroll(scroll, vertical = true).width(Sizes.bar).padding(Spacing.s8),
             verticalArrangement = Arrangement.spacedBy(Spacing.s2),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -146,55 +139,15 @@ private fun toolItems(
         )
     }
 
-/** The tools that scroll when the window is too small for them, with the ends that hide something shaded. */
-@Composable
-internal fun Modifier.scrollingTools(
-    scroll: ScrollState,
-    vertical: Boolean,
-): Modifier =
-    shadedEnds(scroll, vertical, MaterialTheme.colorScheme.outlineVariant)
-        .then(if (vertical) Modifier.verticalScroll(scroll) else Modifier.horizontalScroll(scroll))
-
 /** Scrolls the bar until this item is clear of its shaded ends, whenever it becomes the [picked] one. */
 @Composable
 private fun Modifier.scrolledIntoView(picked: Boolean): Modifier {
     val requester = remember { BringIntoViewRequester() }
-    val shade = with(LocalDensity.current) { ComponentSizes.toolbarShade.toPx() }
+    val shade = with(LocalDensity.current) { ComponentSizes.scrollShade.toPx() }
     val size = with(LocalDensity.current) { Sizes.controlLarge.toPx() }
     LaunchedEffect(picked) { if (picked) requester.bringIntoView(Rect(-shade, -shade, size + shade, size + shade)) }
     return bringIntoViewRequester(requester)
 }
-
-/**
- * Shades each end the bar can still scroll to, since on a common phone the bar's edge falls between two icons and
- * nothing looks cut off. The shade grows with the first pixels scrolled, so it never pops in.
- */
-private fun Modifier.shadedEnds(
-    scroll: ScrollState,
-    vertical: Boolean,
-    shade: Color,
-): Modifier =
-    drawWithContent {
-        drawContent()
-        val length = if (vertical) size.height else size.width
-        val full = ComponentSizes.toolbarShade.toPx()
-        val start = minOf(full, scroll.value.toFloat())
-        val end = minOf(full, (scroll.maxValue - scroll.value).toFloat())
-        val clear = shade.copy(alpha = 0f)
-
-        fun shadeBand(
-            from: Float,
-            to: Float,
-            colors: List<Color>,
-        ) {
-            val topLeft = if (vertical) Offset(0f, from) else Offset(from, 0f)
-            val band = if (vertical) Size(size.width, to - from) else Size(to - from, size.height)
-            val brush = if (vertical) Brush.verticalGradient(colors, from, to) else Brush.horizontalGradient(colors, from, to)
-            drawRect(brush, topLeft, band)
-        }
-        if (start > 0f) shadeBand(0f, start, listOf(shade, clear))
-        if (end > 0f) shadeBand(length - end, length, listOf(clear, shade))
-    }
 
 private const val TOOL_COUNT = 6
 

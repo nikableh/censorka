@@ -135,7 +135,7 @@ internal fun PanelToolRow(
                     .padding(horizontal = margin)
                     .fillMaxWidth()
                     .height(Sizes.controlLarge)
-                    .scrollingTools(scroll, vertical = false),
+                    .shadedScroll(scroll, vertical = false),
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) { tools() }
     }

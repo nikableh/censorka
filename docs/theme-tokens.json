@@ -802,7 +802,7 @@
       "elevation": "{elevation.dockedPanel}",
       "gap": "{spacing.8} above the options row, between it and the tool row, and at least that below",
       "optionsRow": "{size.control} controls on the screen margins, with no shadow of their own. A tool with no options leaves the tool row alone",
-      "toolRow": "Six {size.controlLarge} tools, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with the toolbar's shade",
+      "toolRow": "Six {size.controlLarge} tools, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with {components.scrollShade}",
       "adjust": "Grows the panel upwards, {spacing.12} from its edge",
       "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the settings button",
       "settingsButton": "A chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select"
@@ -830,8 +830,12 @@
       "selectedItem": "{size.controlLarge} square, {shape.large}, {color.primary}",
       "forms": "The picked Brush has the two form dots {spacing.4} from its right edge, the icon stays centred",
       "divider": "1 by 24, {color.outlineVariant}, spaced by the toolbar gap alone",
-      "shade": "24, {color.outlineVariant} fading in to each end that hides something",
-      "scroll": "A bar longer than its room scrolls"
+      "scroll": "A bar longer than its room scrolls, with {components.scrollShade}"
+    },
+    "scrollShade": {
+      "use": "Each end that hides something, in the toolbar and a phone's tool row",
+      "size": 24,
+      "color": "{color.outlineVariant}, fading in to the end"
     },
     "loupeButton": {
       "base": "{components.chip}, with its label and its selected look while on",

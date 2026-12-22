@@ -140,7 +140,7 @@ object ComponentSizes {
     val badgeMin = 20.dp
     val tooltipHeight = 24.dp
     val toolbarDividerHeight = 24.dp
-    val toolbarShade = 24.dp
+    val scrollShade = 24.dp
     val brushBarMaxWidth = 480.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
