@@ -430,6 +430,7 @@ From milestone 2, 2026-12-11.
 - **Copy confirmation.** On Android 13 and later the system shows its own clipboard confirmation, so the Commit copied snackbar of frame 44b appears beside it. Kept as drawn until the design decides
 - **Inert controls.** Paste image and Open image work since milestone 4, and the crash card's Share report and Not now since milestone 5
 - **Redaction style.** The Settings screen has no row for the style or the brush. The editor keeps both as last used, so a row could only set the same values a second time. Decided by the user on 2026-12-22, replacing a Redaction style row that opened a sheet with the style, the brush size and the end caps, which matched none of the editor's three sheets and had no image to preview or pick from
+- **No privacy section.** The Settings screen does not say that the app has no network access. The row had nothing to set. Removed by the user on 2026-12-22
 - **Adaptive icon folder.** The launcher icon XML lives in `res/mipmap`. In `mipmap-anydpi` AGP 9.5.3 dropped it from the build, and `mipmap-anydpi-v26` fails lint's `ObsoleteSdkInt` at `minSdk` 33
 - **Screenshots.** `./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records the images in `androidApp/src/test/screenshots`, every phone screen and dialog in light, dark and Russian, plus the wide layouts. `verifyRoborazzi` is not part of `check`, because images recorded on Windows may differ from a Linux CI run
 

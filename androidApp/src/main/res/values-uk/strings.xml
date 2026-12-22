@@ -31,10 +31,6 @@
     <string name="settings_format_png_supporting">Без втрат, більші файли</string>
     <string name="settings_format_jpeg_supporting">Менші файли, якість 90</string>
     <string name="settings_format_webp_supporting">Малі файли, з втратами чи без</string>
-    <string name="settings_section_privacy">Конфіденційність</string>
-    <string name="settings_no_network">Без доступу до мережі</string>
-    <string name="settings_no_network_supporting">Застосунок не може під\'єднатися до інтернету</string>
-    <string name="settings_no_network_always_on">Завжди ввімкнено</string>
     <string name="message_settings_not_saved">Не вдалося зберегти налаштування</string>
     <string name="about_title">Про застосунок</string>
     <string name="about_version">Версія %1$s</string>

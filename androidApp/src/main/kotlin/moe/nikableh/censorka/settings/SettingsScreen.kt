@@ -21,15 +21,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.domain.settings.ThemeMode
 import moe.nikableh.censorka.theme.CensorkaTheme
-import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
@@ -155,21 +152,6 @@ private fun SettingsContent(
             position = GroupPosition.Single,
             onClick = actions.onDefaultFormatClick,
         )
-    }
-    ListSection(title = stringResource(R.string.settings_section_privacy)) {
-        val alwaysOn = stringResource(R.string.settings_no_network_always_on)
-        ListRow(
-            title = stringResource(R.string.settings_no_network),
-            supporting = stringResource(R.string.settings_no_network_supporting),
-            position = GroupPosition.Single,
-        ) {
-            TrailingIcon(
-                icon = R.drawable.ic_verified_user,
-                size = IconSizes.large,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.semantics { contentDescription = alwaysOn },
-            )
-        }
     }
 }
 

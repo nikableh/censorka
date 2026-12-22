@@ -31,10 +31,6 @@
     <string name="settings_format_png_supporting">Bez gubitaka, veći fajlovi</string>
     <string name="settings_format_jpeg_supporting">Manji fajlovi, kvalitet 90</string>
     <string name="settings_format_webp_supporting">Mali fajlovi, sa gubicima ili bez</string>
-    <string name="settings_section_privacy">Privatnost</string>
-    <string name="settings_no_network">Bez pristupa mreži</string>
-    <string name="settings_no_network_supporting">Aplikacija ne može da se poveže na internet</string>
-    <string name="settings_no_network_always_on">Uvek uključeno</string>
     <string name="message_settings_not_saved">Podešavanja nisu sačuvana</string>
     <string name="about_title">O aplikaciji</string>
     <string name="about_version">Verzija %1$s</string>

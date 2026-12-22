@@ -37,10 +37,6 @@
     <string name="settings_format_jpeg_supporting">Smaller files, quality 90</string>
     <string name="settings_format_webp" translatable="false">WebP</string>
     <string name="settings_format_webp_supporting">Small files, lossless or lossy</string>
-    <string name="settings_section_privacy">Privacy</string>
-    <string name="settings_no_network">No network access</string>
-    <string name="settings_no_network_supporting">The app cannot connect to the internet</string>
-    <string name="settings_no_network_always_on">Always on</string>
     <string name="message_settings_not_saved">Settings could not be saved</string>
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>
