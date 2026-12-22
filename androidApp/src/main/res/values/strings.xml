@@ -67,6 +67,7 @@
     <string name="action_keep_photo">Keep photo</string>
     <string name="action_delete">Delete</string>
     <string name="start_shared_title">Shared image</string>
+    <string name="start_photo_title">Your photo</string>
     <string name="start_damaged_title">Your last edit could not be restored</string>
     <string name="start_damaged_body">The autosaved draft is damaged. The original image was not changed.</string>
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>

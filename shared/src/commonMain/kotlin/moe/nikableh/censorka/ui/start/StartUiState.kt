@@ -24,10 +24,10 @@ data class StartUiState(
     val deletePhotoAsked: Boolean = false,
     val draftCard: DraftCard? = null,
     /**
-     * The content URI of a share waiting in the waiting image sheet, beside the draft of [draftCard] when it is a
-     * [DraftCard.Restore]. Null while an image opens, so the sheet does not show between a tap and the editor.
+     * The image in the waiting image sheet, beside the draft of [draftCard] when it is a [DraftCard.Restore]. Null
+     * while an image opens, so the sheet does not show between a tap and the editor.
      */
-    val waitingImage: String? = null,
+    val waitingImage: WaitingImage? = null,
     val userMessage: UserMessage? = null,
     /** Open image. Unavailable while an image is being copied into a new draft. */
     val openImage: Availability = Availability.Available,
@@ -41,6 +41,14 @@ data class StartUiState(
      * picks an app.
      */
     val shareCrashReport: String? = null,
+)
+
+/** A share, or a photo from the camera app, that would replace a draft with unexported changes. */
+data class WaitingImage(
+    /** Its content URI. */
+    val uri: String,
+    /** The image was taken from Censorka, so the sheet does not call it shared. */
+    val takenHere: Boolean = false,
 )
 
 /** What only the app can do for a button on the start screen. */

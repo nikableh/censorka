@@ -143,8 +143,8 @@ fun StartRoute(
     val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
     val waitingThumbnail by produceState<ImageBitmap?>(null, state.waitingImage) {
         value = null
-        val share = state.waitingImage ?: return@produceState
-        value = previewRendering.decodeWaiting(context.contentResolver, share, THUMBNAIL_SIDE)?.asImageBitmap()
+        val waiting = state.waitingImage ?: return@produceState
+        value = previewRendering.decodeWaiting(context.contentResolver, waiting.uri, THUMBNAIL_SIDE)?.asImageBitmap()
     }
 
     StartScreen(

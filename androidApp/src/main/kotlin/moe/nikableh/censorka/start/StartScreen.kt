@@ -64,6 +64,7 @@ import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
+import moe.nikableh.censorka.ui.start.WaitingImage
 import moe.nikableh.censorka.ui.text
 
 /**
@@ -150,8 +151,9 @@ fun StartScreen(
         }
     }
     if (state.deletePhotoAsked) DeletePhotoDialog(onDelete = actions.onDeletePhotoConfirm, onKeep = actions.onDeletePhotoDismiss)
-    if (state.waitingImage != null) {
+    state.waitingImage?.let { waiting ->
         WaitingImageSheet(
+            takenHere = waiting.takenHere,
             draft = state.draftCard as? DraftCard.Restore,
             draftThumbnail = restoreThumbnail,
             waitingThumbnail = waitingThumbnail,
@@ -326,7 +328,7 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             StartUiState(
                 pasteImage = Availability.Available,
                 draftCard = DraftCard.Restore(layerCount = 3),
-                waitingImage = "content://preview/shared",
+                waitingImage = WaitingImage("content://preview/shared"),
             ),
         )
 }

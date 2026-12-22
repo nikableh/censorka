@@ -76,6 +76,7 @@ import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
+import moe.nikableh.censorka.ui.start.WaitingImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -859,12 +860,16 @@ class ScreenshotTest(
                 true,
                 DraftCard.Restore(layerCount = 3),
                 thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                shared = EditorFixtures.landscape().asImageBitmap(),
+                waiting = EditorFixtures.landscape().asImageBitmap(),
             )
         })
 
     @Test
-    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, shared = EditorFixtures.landscape().asImageBitmap()) })
+    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, waiting = EditorFixtures.landscape().asImageBitmap()) })
+
+    @Test
+    fun startPhotoWaiting() =
+        shoot("start_photo_waiting", { StartContent(true, waiting = EditorFixtures.landscape().asImageBitmap(), takenHere = true) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
@@ -906,7 +911,8 @@ class ScreenshotTest(
         thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
         crash: Boolean = false,
-        shared: ImageBitmap? = null,
+        waiting: ImageBitmap? = null,
+        takenHere: Boolean = false,
         camera: Boolean = true,
         deletePhotoAsked: Boolean = false,
     ) {
@@ -924,7 +930,7 @@ class ScreenshotTest(
                     draftCard = card,
                     refused = refused,
                     deletePhotoAsked = deletePhotoAsked,
-                    waitingImage = shared?.let { "content://test/shared" },
+                    waitingImage = waiting?.let { WaitingImage("content://test/waiting", takenHere) },
                     userMessage = message,
                     openImage = openImage,
                     takePhoto = openImage.takeIf { camera },
@@ -936,7 +942,7 @@ class ScreenshotTest(
                     onRefusalShow = { refused = null },
                 ),
             restoreThumbnail = thumbnail,
-            waitingThumbnail = shared,
+            waitingThumbnail = waiting,
         )
     }
 
