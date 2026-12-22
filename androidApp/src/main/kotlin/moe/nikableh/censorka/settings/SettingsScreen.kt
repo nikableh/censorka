@@ -52,6 +52,7 @@ import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.ValueRow
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
@@ -241,7 +242,7 @@ private fun SettingsDialogs(
 
         is SettingsDialog.Style -> {
             StyleSheet(
-                state = StyleSheetState(dialog.style, dialog.brush),
+                state = StyleSheetState(dialog.style, dialog.brush, StyleTarget.Defaults),
                 recentColours = settings.recentColours,
                 showHint = state.showStyleHint,
                 actions = actions.style.copy(onDismiss = actions.onDialogDismiss),

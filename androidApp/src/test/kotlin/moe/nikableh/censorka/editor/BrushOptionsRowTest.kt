@@ -45,6 +45,7 @@ class BrushOptionsRowTest {
     private val painted = EditorFixtures.paintedHistory.document
     private val shapes = EditorFixtures.fourLayers.document
     private var newLayers = 0
+    private var erasing = false
     private var layout = WindowLayout.Phone
 
     @Test
@@ -158,6 +159,7 @@ class BrushOptionsRowTest {
         rulerOn: Boolean = false,
         erasing: Boolean = false,
     ) {
+        this.erasing = erasing
         val state =
             EditorFixtures.ready(History.start(document), ruler = RulerState(isOn = rulerOn), erasing = erasing, currentLayer = current)
         compose.setContent {
@@ -195,9 +197,11 @@ class BrushOptionsRowTest {
         }
         // The layers panel of a wide window names the layers
         if (layout == WindowLayout.Phone) compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).assertDoesNotExist()
-        // The size and the loupe are of no use to a brush that draws nothing
-        val loupe = compose.onNodeWithContentDescription(text(R.string.editor_loupe))
-        if (reason == null) loupe.assertIsDisplayed() else loupe.assertDoesNotExist()
+        // The size and the style are of no use to a brush that draws nothing, and the eraser has no style
+        val style = compose.onNodeWithContentDescription(text(R.string.style_title), substring = true)
+        if (reason == null && !erasing) style.assertIsDisplayed() else style.assertDoesNotExist()
+        val eraser = compose.onNodeWithContentDescription(text(R.string.editor_eraser_options))
+        if (reason == null && erasing) eraser.assertIsDisplayed() else eraser.assertDoesNotExist()
         val ruler = compose.onNodeWithContentDescription(text(R.string.ruler_actions))
         if (rulerOn) ruler.assertIsDisplayed() else ruler.assertDoesNotExist()
     }

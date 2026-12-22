@@ -65,6 +65,7 @@ import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -192,19 +193,29 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorStyleHand() =
-        shoot("editor_style_hand", {
-            // A 100 px pixelate brush with the Hand picked, as the user reported the mark missing
-            val brush = Brush(sizePercent = 100f * 100f / EditorFixtures.imageSize.width)
-            val style = RedactionStyle.Pixelate(0.2f)
+    fun editorStyleShapes() =
+        shoot("editor_style_shapes", {
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
-                    tool = EditorTool.Hand,
+                    tool = EditorTool.Select,
                     sheet = EditorSheet.Style,
-                    brush = brush,
-                    newLayerStyle = style,
-                    styleSheet = EditorFixtures.newLayersSheet(style, brush),
+                    newLayerStyle = BlurStyle,
+                    styleSheet = EditorFixtures.newLayersSheet(BlurStyle, target = StyleTarget.Shapes),
+                ),
+            )
+        })
+
+    @Test
+    fun editorStyleEraser() =
+        shoot("editor_style_eraser", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.paintedHistory,
+                    erasing = true,
+                    sheet = EditorSheet.Style,
+                    currentLayer = EditorFixtures.paintedLayer,
+                    styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid(), target = StyleTarget.Eraser),
                 ),
             )
         })

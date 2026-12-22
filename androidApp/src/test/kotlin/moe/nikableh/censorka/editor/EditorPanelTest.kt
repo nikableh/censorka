@@ -75,7 +75,7 @@ class EditorPanelTest {
     }
 
     @Test
-    fun theBrushRowHasTheSizeItsSliderAndTheLoupe() = assertBrushRow(R.string.brush_size)
+    fun theBrushRowHasTheSizeItsSliderAndTheStyle() = assertBrushRow(R.string.brush_size)
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-xxhdpi")
@@ -120,12 +120,12 @@ class EditorPanelTest {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = ruler))
         val value = context.getString(R.string.editor_pixels, 36)
         val number = compose.onNodeWithContentDescription("${context.getString(name)}, $value")
-        val loupe = bounds(R.string.editor_loupe)
+        val style = bounds(R.string.style_title)
         val slider = compose.onNode(slider()).fetchSemanticsNode()
         val left = number.fetchSemanticsNode().positionInRoot.x / compose.density.density
         assertEquals(Layout.screenMargin.value, left, 0.5f)
         assertTrue("The slider is ${slider.size.width / compose.density.density} dp", slider.size.width / compose.density.density >= 120f)
-        val last = if (ruler.isOn) bounds(R.string.ruler_actions) else loupe
+        val last = if (ruler.isOn) bounds(R.string.ruler_actions) else style
         val width =
             compose
                 .onRoot()
@@ -175,7 +175,12 @@ class EditorPanelTest {
 
     /** In dp. */
     private fun bounds(label: Int): Rect {
-        val node = compose.onNodeWithContentDescription(context.getString(label)).fetchSemanticsNode()
+        val node =
+            compose
+                .onNodeWithContentDescription(
+                    context.getString(label),
+                    substring = label == R.string.style_title,
+                ).fetchSemanticsNode()
         val density = compose.density.density
         val size: Size = node.size.toSize() / density
         return Rect(node.positionInRoot / density, size)

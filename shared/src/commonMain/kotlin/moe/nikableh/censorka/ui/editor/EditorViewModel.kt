@@ -234,9 +234,11 @@ class EditorViewModel(
      * A tap on the picked Brush switches it to the eraser, and the next one back. On the picked Pointer it closes the
      * adjust panel, and on any other picked tool it does nothing.
      * Another tool keeps the current layer, while the adjust panel and polygon corners, which only Pointer shows, close.
+     * So does the style sheet for a tool that draws nothing.
      * Brush always starts as the brush.
      */
     fun onToolSelected(tool: EditorTool) {
+        leaveStyleSheetFor(tool)
         controls.update {
             when {
                 tool != it.tool -> it.copy(tool = tool, erasing = false, adjustOpen = false, cornerEdit = null)
@@ -270,7 +272,10 @@ class EditorViewModel(
         }
     }
 
-    fun onStyleClicked() = openSheet(EditorSheet.Style)
+    /** The style button of the brush and shape rows, and the eraser's options button. The other tools have neither. */
+    fun onStyleClicked() {
+        if (controls.value.tool.draws) openSheet(EditorSheet.Style)
+    }
 
     fun onLayersClicked() = openSheet(EditorSheet.Layers)
 
@@ -466,7 +471,10 @@ class EditorViewModel(
             addDrawn({ draw(region, it) }) {
                 HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
             }
-        if (added) controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
+        if (added) {
+            leaveStyleSheetFor(EditorTool.Pointer)
+            controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
+        }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -1229,6 +1237,11 @@ class EditorViewModel(
         }
     }
 
+    /** A wide window's style panel stays open while its user picks another tool, so it goes with the last one that draws. */
+    private fun leaveStyleSheetFor(tool: EditorTool) {
+        if (controls.value.sheet == EditorSheet.Style && !tool.draws) leaveSheet()
+    }
+
     private fun writeSettings(change: (Settings) -> Settings) {
         viewModelScope.launch {
             if (!settings.update(change)) {
@@ -1336,6 +1349,7 @@ class EditorViewModel(
                     StyleSheetState(
                         style = newLayerStyle,
                         brush = brush,
+                        target = controls.styleTarget,
                         strengthPick =
                             if (hasStrengthToPick(document)) {
                                 Availability.Available
@@ -1548,6 +1562,14 @@ class EditorViewModel(
         }
 
         val changedBrush: Boolean get() = brush != null || eraserSize != null
+
+        val styleTarget: StyleTarget
+            get() =
+                when {
+                    erasing -> StyleTarget.Eraser
+                    tool == EditorTool.Select -> StyleTarget.Shapes
+                    else -> StyleTarget.Brush
+                }
 
         /** The brush, or the eraser while it is on, which has a size of its own and the brush's caps. */
         fun activeBrush(settings: Settings): Brush {
