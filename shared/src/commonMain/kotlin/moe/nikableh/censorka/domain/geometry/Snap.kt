@@ -1,8 +1,5 @@
 package moe.nikableh.censorka.domain.geometry
 
-import moe.nikableh.censorka.domain.document.Document
-import moe.nikableh.censorka.domain.document.LayerId
-import moe.nikableh.censorka.domain.document.LayerShape
 import kotlin.math.abs
 
 /** How far a feature reaches for a target, in dp on screen. Divide by the view scale for image pixels. */
@@ -16,7 +13,7 @@ data class Segment(
 
 /**
  * One feature another layer offers to snap to. For x it is the vertical line x = [position], and the feature runs from
- * y = [from] to y = [to]. For y the axes swap. A bar end is a feature with [from] equal to [to].
+ * y = [from] to y = [to]. For y the axes swap. A corner is a feature with [from] equal to [to].
  */
 data class SnapLine(
     val position: Float,
@@ -24,14 +21,10 @@ data class SnapLine(
     val to: Float,
 )
 
-/**
- * What other layers offer to snap to. [x] and [y] are source axis lines for regions. [points] are the features ruler
- * bars measure in the ruler's own frame: bar ends, and the box corners of layers that are not strokes.
- */
+/** What other layers offer to snap to, as lines on the axes of the frame they are measured in, see [snapTargetsIn]. */
 data class SnapTargets(
     val x: List<SnapLine>,
     val y: List<SnapLine>,
-    val points: List<Point> = emptyList(),
 ) {
     companion object {
         val None: SnapTargets = SnapTargets(emptyList(), emptyList())
@@ -58,50 +51,7 @@ enum class BoxEdge {
     Bottom,
 }
 
-/**
- * The bounding box edges of every visible layer except [exclude], plus the end points of ruler bars. A freehand stroke
- * offers nothing, since its ends and box sit where nothing on screen marks them. A stroke still being drawn has no id
- * yet, so [exclude] may be null.
- */
-fun snapTargets(
-    document: Document,
-    exclude: LayerId?,
-): SnapTargets {
-    val x = mutableListOf<SnapLine>()
-    val y = mutableListOf<SnapLine>()
-    val points = mutableListOf<Point>()
-    for (layer in document.layers) {
-        val shape = layer.shape
-        if (layer.hidden || layer.id == exclude || shape.isFreehand) continue
-        layer.bounds()?.let { box ->
-            x += SnapLine(box.left, box.top, box.bottom)
-            x += SnapLine(box.right, box.top, box.bottom)
-            y += SnapLine(box.top, box.left, box.right)
-            y += SnapLine(box.bottom, box.left, box.right)
-            // A tilted stroke's box corners sit off the stroke, where nothing on screen marks them
-            if (shape !is LayerShape.Stroke) {
-                points +=
-                    listOf(Point(box.left, box.top), Point(box.right, box.top), Point(box.right, box.bottom), Point(box.left, box.bottom))
-            }
-        }
-        if (shape is LayerShape.Stroke) {
-            for (end in shape.ends()) {
-                x += SnapLine(end.x, end.y, end.y)
-                y += SnapLine(end.y, end.x, end.x)
-                points += end
-            }
-        }
-    }
-    return SnapTargets(x, y, points)
-}
-
-internal val LayerShape.isFreehand: Boolean get() = this is LayerShape.Stroke && !ruler
-
-/** Where a bar starts and ends, one point for a ruler tap. */
-internal fun LayerShape.Stroke.ends(): List<Point> =
-    paths.single().points.let { listOfNotNull(it.firstOrNull(), it.lastOrNull()).distinct() }
-
-/** Snaps a moving point on the source axes. x and y snap independently to the nearest target. */
+/** Snaps a moving point. x and y snap independently to the nearest target. */
 fun snapPoint(
     point: Point,
     targets: SnapTargets,

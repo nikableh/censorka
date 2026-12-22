@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Strokes
@@ -12,20 +13,23 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Where the loupes of frames 16 and 34 go, in dp: a reach of 69, the eyedropper with 38 for its readout. */
+/** Where the loupes of frames 16 and 34 go, in dp: a reach of 85, the eyedropper with 38 for its readout. */
 class LoupeTest {
     private val portrait = Size(390f, 844f)
     private val landscape = Size(844f, 390f)
 
+    /** What the side panel leaves of the narrowest window that has one. */
+    private val besideThePanel = Size(360f, 360f)
+
     @Test
     fun itSitsAboveTheFingerAndBelowItNearTheTop() {
-        assertEquals(Offset(190f, 215f), loupeCentre(Offset(190f, 319f), BRUSH, REACH, TOP, portrait))
-        assertEquals(Offset(190f, 264f), loupeCentre(Offset(190f, 160f), BRUSH, REACH, TOP, portrait))
+        assertEquals(Offset(190f, 175f), loupeCentre(Offset(190f, 319f), BRUSH, REACH, TOP, portrait))
+        assertEquals(Offset(190f, 304f), loupeCentre(Offset(190f, 160f), BRUSH, REACH, TOP, portrait))
     }
 
     @Test
     fun itStaysWholeWithTheFingerAnywhereUnderTheStatusBar() {
-        for (canvas in listOf(portrait, landscape)) {
+        for (canvas in listOf(portrait, landscape, besideThePanel)) {
             for (x in 0..canvas.width.toInt() step 5) {
                 for (y in TOP.toInt()..canvas.height.toInt() step 5) {
                     val touch = Offset(x.toFloat(), y.toFloat())
@@ -45,7 +49,7 @@ class LoupeTest {
     @Test
     fun theBrushLoupeHidesOnceItWouldShowTheBrushNoLarger() {
         with(Density(1f)) {
-            // The loupe can show a brush 59 dp wide, so one that wide on screen gains nothing from it
+            // The loupe can show a brush 75 dp wide, so one that wide on screen gains nothing from it
             val widest = (ComponentSizes.loupeDiameter - brushLoupeInset * 2).toPx()
             assertTrue(brushLoupeShows(0f))
             assertTrue(brushLoupeShows(widest - 0.1f))
@@ -54,8 +58,8 @@ class LoupeTest {
         }
         // The brush width comes in pixels
         with(Density(3f)) {
-            assertTrue(brushLoupeShows(58.9.dp.toPx()))
-            assertFalse(brushLoupeShows(59.1.dp.toPx()))
+            assertTrue(brushLoupeShows(74.9.dp.toPx()))
+            assertFalse(brushLoupeShows(75.1.dp.toPx()))
         }
     }
 
@@ -77,10 +81,26 @@ class LoupeTest {
             val outline = width * zoom / 2 + Strokes.overlayKeyline.value + Strokes.hairline.value / 2
             assertTrue("width $width at $zoom", zoom <= 2.5f && outline * 2 <= diameter / 2 + 1e-3f)
         }
-        // 128 dp less 34.5 dp each side leaves 59 dp for the brush, so 23.6 dp is the widest shown at the full 2.5
-        assertEquals(59f, diameter - inset * 2, 1e-4f)
-        assertEquals(2.5f, brushLoupeZoom(23.6f, diameter / 2, inset), 1e-4f)
-        assertEquals(1f, brushLoupeZoom(59f, diameter / 2, inset), 1e-4f)
+        // 160 dp less 42.5 dp each side leaves 75 dp for the brush, so 30 dp is the widest shown at the full 2.5
+        assertEquals(75f, diameter - inset * 2, 1e-4f)
+        assertEquals(2.5f, brushLoupeZoom(30f, diameter / 2, inset), 1e-4f)
+        assertEquals(1f, brushLoupeZoom(75f, diameter / 2, inset), 1e-4f)
+    }
+
+    @Test
+    fun theBrushLoupesCircleStands64DpAboveTheFinger() {
+        assertEquals(64f, ComponentSizes.loupeOffset.value - ComponentSizes.loupeDiameter.value / 2, 0f)
+        assertEquals(16f, ComponentSizes.loupeOffsetWithReadout.value - ComponentSizes.loupeOffset.value, 0f)
+    }
+
+    /** The pixel the finger is on lies in the middle of the loupe, so the patch reaches half a pixel less on one side. */
+    @Test
+    fun theEyedroppersPatchFillsItsLoupeAtAnyAngle() {
+        val patch = ColourPatch.rectAround(IntOffset(100, 100))
+        val reach = ComponentSizes.loupeDiameter / 2 / ComponentSizes.eyedropperCell
+        for (side in listOf(100.5f - patch.left, patch.right - 100.5f, 100.5f - patch.top, patch.bottom - 100.5f)) {
+            assertTrue("$side of $reach", side >= reach)
+        }
     }
 
     private fun assertWhole(
@@ -96,12 +116,12 @@ class LoupeTest {
     }
 
     private companion object {
-        const val REACH = 69f
+        const val REACH = 85f
         const val READOUT = 38f
-        const val BRUSH = 104f
-        const val EYEDROPPER = 120f
+        const val BRUSH = 144f
+        const val EYEDROPPER = 160f
         const val TOP = 44f
-        const val RADIUS = 64f
+        const val RADIUS = 80f
         const val INSET = 12f
     }
 }

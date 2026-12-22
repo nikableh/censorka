@@ -69,11 +69,13 @@ internal data class Held(
 
 /**
  * The layer the canvas draws itself: the one that [shown] has otherwise than the ViewModel's document, or the one the
- * next touch would move. With Select that is the area it would draw, which has no shape yet. Null with any other tool.
+ * next touch would move. With Select that is the area it would draw, which has no shape yet. Null with any other tool,
+ * and for a group that moves, which goes through [rememberLivePatch].
  */
 internal fun EditorUiState.Ready.heldLayer(shown: Document): Held? {
     if (tool != EditorTool.Select && tool != EditorTool.Pointer) return null
-    shown.changedLayer(document)?.let { return Held(shown, it.id, moving = true) }
+    val changed = shown.layers.filter { document.layer(it.id) != it }
+    if (changed.isNotEmpty()) return changed.singleOrNull()?.let { Held(shown, it.id, moving = true) }
     if (tool == EditorTool.Pointer) {
         val layer = selection.layer?.takeIf { it.edit == Availability.Available } ?: return null
         return Held(shown, layer.id, moving = false)
@@ -84,8 +86,6 @@ internal fun EditorUiState.Ready.heldLayer(shown: Document): Held? {
     val document = next.document.updateLayer(next.layer.id) { it.copy(shape = LayerShape.Region(emptyList(), newLayerStyle)) }
     return Held(document, next.layer.id, moving = false)
 }
-
-private fun Document.changedLayer(before: Document): Layer? = layers.firstOrNull { before.layer(it.id) != it }
 
 /**
  * The picture taken apart round the layer [held], made over [images]. It shows any document that differs from [document]

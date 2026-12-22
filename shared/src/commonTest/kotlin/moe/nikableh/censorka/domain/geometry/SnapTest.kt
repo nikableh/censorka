@@ -8,42 +8,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SnapTest {
-    private val box = testLayer(1, region(add(rectangle(100f, 100f, 200f, 150f))))
-    private val line = testLayer(2, bar(Point(300f, 400f), Point(350f, 420f), width = 2f))
-
-    private val targets = snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line)), exclude = null)
-
-    @Test
-    fun targetsAreBoxEdgesAndStrokeEnds() {
-        assertEquals(
-            listOf(100f, 200f, 299f, 351f, 300f, 350f),
-            targets.x.map { it.position },
+    /** The box from (100, 100) to (200, 150) and the corners (300, 400) and (350, 420). */
+    private val targets =
+        SnapTargets(
+            x = listOf(SnapLine(100f, 100f, 150f), SnapLine(200f, 100f, 150f), SnapLine(300f, 400f, 400f), SnapLine(350f, 420f, 420f)),
+            y = listOf(SnapLine(100f, 100f, 200f), SnapLine(150f, 100f, 200f), SnapLine(400f, 300f, 300f), SnapLine(420f, 350f, 350f)),
         )
-        assertEquals(SnapLine(100f, 100f, 150f), targets.x.first())
-        assertEquals(SnapLine(400f, 300f, 300f), targets.y.first { it.position == 400f })
-    }
-
-    @Test
-    fun rulerFeaturesAreBoxCornersOfRegionsAndStrokeEnds() {
-        assertEquals(
-            listOf(Point(100f, 100f), Point(200f, 100f), Point(200f, 150f), Point(100f, 150f), Point(300f, 400f), Point(350f, 420f)),
-            targets.points,
-        )
-    }
-
-    @Test
-    fun targetsSkipHiddenLayersAndTheMovingOne() {
-        val hidden = testLayer(3, region(add(rectangle(0f, 0f, 10f, 10f))), hidden = true)
-        val result = snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line, hidden)), exclude = LayerId(2))
-        assertEquals(listOf(100f, 200f), result.x.map { it.position })
-        assertEquals(listOf(100f, 150f), result.y.map { it.position })
-    }
-
-    @Test
-    fun aFreehandStrokeOffersNothing() {
-        val scribble = testLayer(3, stroke(Point(500f, 500f), Point(600f, 500f)))
-        assertEquals(targets, snapTargets(Document(ImageSize(1000, 1000), layers = listOf(box, line, scribble)), exclude = null))
-    }
 
     @Test
     fun pointSnapsEachAxisToItsNearestTarget() {

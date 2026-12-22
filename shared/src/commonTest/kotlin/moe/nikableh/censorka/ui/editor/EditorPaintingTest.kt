@@ -97,7 +97,7 @@ class EditorPaintingTest {
         vararg paths: List<Point>,
     ) {
         for (path in paths) {
-            editor.viewModel.onStrokeDrawn(path, viewScale = 1f)
+            editor.viewModel.onStrokeDrawn(path, ruler = null)
             advanceUntilIdle()
         }
     }
@@ -292,33 +292,6 @@ class EditorPaintingTest {
         }
 
     @Test
-    fun aBarGoesAboveTheCurrentLayerAndTheBrushThenSaysWhy() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first)
-            editor.viewModel.onNewLayerClicked()
-            draw(editor, second)
-            editor.viewModel.onLayerSelected(editor.layer(0).id)
-            editor.viewModel.onRulerToggled()
-            draw(editor, third)
-
-            assertEquals(
-                listOf(false, true, false),
-                editor
-                    .ready()
-                    .document.layers
-                    .map { (it.shape as LayerShape.Stroke).ruler },
-            )
-            assertEquals(editor.layer(1).id, editor.current()?.id)
-
-            editor.viewModel.onRulerToggled()
-            advanceUntilIdle()
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), editor.ready().draw)
-            draw(editor, first)
-            assertEquals(3, editor.ready().layerCount)
-        }
-
-    @Test
     fun aRegionGoesAboveTheCurrentLayerAndBecomesCurrent() =
         runTest(dispatcher) {
             val editor = editor()
@@ -378,25 +351,6 @@ class EditorPaintingTest {
             draw(editor, third)
             assertEquals(listOf(first, third), editor.paths(0))
             assertEquals(listOf(second), editor.paths(1))
-        }
-
-    @Test
-    fun aPointerTapOnNothingKeepsTheCurrentLayer() =
-        runTest(dispatcher) {
-            val editor = editor()
-            draw(editor, first)
-            editor.viewModel.onToolSelected(EditorTool.Pointer)
-            editor.viewModel.onImageTapped(Point(900f, 1300f), viewScale = 1f)
-            advanceUntilIdle()
-
-            assertEquals(1, editor.current()?.number)
-            assertEquals(
-                editor.layer(0).id,
-                editor
-                    .ready()
-                    .selection.layer
-                    ?.id,
-            )
         }
 
     @Test

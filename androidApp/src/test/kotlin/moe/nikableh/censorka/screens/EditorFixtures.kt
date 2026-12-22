@@ -67,6 +67,7 @@ import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.editor.PendingRow
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
@@ -200,13 +201,13 @@ object EditorFixtures {
         val crop = ImageTransform(straightenDegrees = 2f, aspect = AspectPreset.FourThree, crop = cropFourThree())
         var doc = history.document.copy(transform = crop)
         history = history.record(HistoryLabel.Crop, doc)
-        val (d1, s1) = doc.addLayer(bar(80f, 124f).withStyle(RedactionStyle.Solid()))
+        val (d1, s1) = doc.addLayer(line(80f, 124f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s1.ref), d1)
         val (d2, r1) = d1.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history = history.record(HistoryLabel.AddRegion(r1.ref, r1.shape.let { (it as LayerShape.Region).firstShape }), d2)
-        val (d3, s2) = d2.addLayer(bar(102f, 156f).withStyle(RedactionStyle.Solid()))
+        val (d3, s2) = d2.addLayer(line(102f, 156f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s2.ref), d3)
-        val (d4, s3) = d3.addLayer(bar(124f, 112f).withStyle(RedactionStyle.Solid()))
+        val (d4, s3) = d3.addLayer(line(124f, 112f).withStyle(RedactionStyle.Solid()))
         history = history.record(HistoryLabel.AddStroke(s3.ref), d4)
         // Frame 31 deletes a Stroke 4 that its list never shows being drawn
         val deleted = LayerRef(LayerKind.Stroke, number = 4, name = null)
@@ -214,11 +215,11 @@ object EditorFixtures {
         history.jumpTo(5)
     }
 
-    /** Frames 17 and 36: three bars and the smart fill region. */
+    /** Frames 17 and 36: three lines and the smart fill region. */
     val fourLayers: History by lazy {
         var history = History.start(Document(imageSize))
         var doc = history.document
-        listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).forEach { shape ->
+        listOf(line(80f, 124f), line(102f, 156f), line(124f, 112f)).forEach { shape ->
             val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
@@ -227,9 +228,9 @@ object EditorFixtures {
         history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
     }
 
-    /** Frame 15's thumbnail: three bars on the receipt. */
+    /** Frame 15's thumbnail: three lines on the receipt. */
     val restoreDocument: Document by lazy {
-        listOf(bar(80f, 124f), bar(102f, 156f), bar(124f, 112f)).fold(Document(imageSize)) { doc, shape ->
+        listOf(line(80f, 124f), line(102f, 156f), line(124f, 112f)).fold(Document(imageSize)) { doc, shape ->
             doc.addLayer(shape.withStyle(RedactionStyle.Solid())).first
         }
     }
@@ -251,11 +252,11 @@ object EditorFixtures {
             renderer.renderPreview(document, photo(), sampler, Dispatchers.Unconfined)
         }.redacted.asImageBitmap()
 
-    /** Frame 34: the receipt's two top lines under black bars. */
-    val twoBars: History by lazy {
+    /** Frame 34: the receipt's two top lines under black lines. */
+    val twoLines: History by lazy {
         var history = History.start(Document(imageSize))
         var doc = history.document
-        listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f)).forEach { shape ->
+        listOf(line(80f, 124f, height = 17f), line(102f, 156f, height = 17f)).forEach { shape ->
             val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
@@ -265,11 +266,11 @@ object EditorFixtures {
 
     val empty: History = History.start(Document(imageSize))
 
-    /** Frames 7 and 18: the receipt's top three lines under 17 high bars. */
-    val threeBars: History by lazy {
+    /** Frames 7 and 18: the receipt's top three lines under 17 high lines. */
+    val threeLines: History by lazy {
         var history = History.start(Document(imageSize))
         var doc = history.document
-        listOf(bar(80f, 124f, height = 17f), bar(102f, 156f, height = 17f), bar(124f, 112f, height = 17f)).forEach { shape ->
+        listOf(line(80f, 124f, height = 17f), line(102f, 156f, height = 17f), line(124f, 112f, height = 17f)).forEach { shape ->
             val (next, layer) = doc.addLayer(shape.withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
@@ -338,7 +339,7 @@ object EditorFixtures {
         newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
         styleSheet: StyleSheetState? = null,
         recentColours: List<Int> = emptyList(),
-        pickingColour: Boolean = false,
+        pick: StylePick? = null,
         ruler: RulerState = RulerState(),
         loupe: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
@@ -362,7 +363,7 @@ object EditorFixtures {
         newLayerStyle = newLayerStyle,
         styleSheet = styleSheet,
         recentColours = recentColours,
-        pickingColour = pickingColour,
+        pick = pick,
         ruler = ruler,
         loupe = loupe,
         tool = tool,
@@ -438,15 +439,15 @@ object EditorFixtures {
         CropState(CropEdit(imageSize).withAspect(AspectPreset.FourThree))
     }
 
-    /** Frames 8 and 9: the receipt's four lines under 17 high bars. */
-    val fourBars: History by lazy { bars(17f) }
+    /** Frames 8 and 9: the receipt's four lines under 17 high lines. */
+    val fourLines: History by lazy { lines(17f) }
 
     /**
-     * Frames 10, 11, 19, 20 and 39: four 24 px bars and the smart fill region. Stroke 2 is hidden and Stroke 1 locked,
+     * Frames 10, 11, 19, 20 and 39: four 24 px lines and the smart fill region. Stroke 2 is hidden and Stroke 1 locked,
      * as frame 11 lists them.
      */
     val fiveLayers: History by lazy {
-        var history = bars(12f)
+        var history = lines(12f)
         val (next, region) = history.document.addLayer(region(16f, 194f, 132f, 74f).withStyle(RedactionStyle.SmartFill))
         history = history.record(HistoryLabel.AddRegion(region.ref, (region.shape as LayerShape.Region).firstShape), next)
         val layers = history.document.layers
@@ -454,12 +455,12 @@ object EditorFixtures {
             history.document
                 .updateLayer(layers[1].id) { it.copy(hidden = true) }
                 .updateLayer(layers[0].id) { it.copy(locked = true) }
-        history.record(HistoryLabel.SetHidden(layers[1].ref, hidden = true), doc)
+        history.record(HistoryLabel.SetHidden(listOf(layers[1].ref), hidden = true), doc)
     }
 
-    /** Four bars and a circle drawn with Circle over the receipt's stamp, the circle last. */
+    /** Four lines and a circle drawn with Circle over the receipt's stamp, the circle last. */
     val circleLayer: History by lazy {
-        val history = bars(17f)
+        val history = lines(17f)
         val circle =
             LayerShape.Region(
                 listOf(
@@ -473,19 +474,19 @@ object EditorFixtures {
         history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Ellipse, square = true), next)
     }
 
-    /** Four bars and a polygon over the receipt's address block, the polygon last. Its last side is short. */
+    /** Four lines and a polygon over the receipt's address block, the polygon last. Its last side is short. */
     val polygonLayer: History by lazy {
-        val history = bars(17f)
+        val history = lines(17f)
         val corners = listOf(16f to 196f, 150f to 190f, 156f to 262f, 70f to 278f, 60f to 270f).map { (x, y) -> paperToImage(x, y) }
         val (next, layer) = history.document.addLayer(polygonRegion(corners, RedactionStyle.Solid()))
         history.record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Polygon), next)
     }
 
-    private fun bars(height: Float): History {
+    private fun lines(height: Float): History {
         var history = History.start(Document(imageSize))
         var doc = history.document
         listOf(80f to 124f, 102f to 156f, 124f to 112f, 160f to 124f).forEach { (top, width) ->
-            val (next, layer) = doc.addLayer(bar(top, width, height).withStyle(RedactionStyle.Solid()))
+            val (next, layer) = doc.addLayer(line(top, width, height).withStyle(RedactionStyle.Solid()))
             history = history.record(HistoryLabel.AddStroke(layer.ref), next)
             doc = next
         }
@@ -503,20 +504,23 @@ object EditorFixtures {
         points: List<Pair<Float, Float>>,
         width: Float,
         round: Boolean,
-        ruler: Boolean = false,
     ) = LayerShape.Stroke.single(
         points = points.map { (x, y) -> paperToImage(x, y) },
         width = width * SCALE,
         caps = if (round) EndCaps.Round else EndCaps.Flat,
-        ruler = ruler,
     )
 
-    /** A 12 high (24 image pixels) black bar the ruler drew on the receipt from x 16, as frames 31 and 36 draw them. */
-    private fun bar(
+    /** A 12 high (24 image pixels) black line along the ruler on the receipt from x 16, as frames 31 and 36 draw them. */
+    private fun line(
         top: Float,
         width: Float,
         height: Float = 12f,
-    ) = stroke(listOf(16f to top + 8.5f, 16f + width to top + 8.5f), width = height, round = false, ruler = true)
+    ): LayerShape.Stroke {
+        // Flat caps reach half the width past the points
+        val ends = listOf(16f + height / 2 to top + 8.5f, 16f + width - height / 2 to top + 8.5f)
+        val drawn = stroke(ends, width = height, round = false)
+        return drawn.copy(paths = drawn.paths.map { it.copy(stampDegrees = -30f) })
+    }
 
     private fun region(
         left: Float,

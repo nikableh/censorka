@@ -194,7 +194,7 @@ internal sealed interface LabelDto {
     @Serializable
     @SerialName("setHidden")
     data class SetHidden(
-        @SerialName("layer") val layer: LayerRefDto,
+        @SerialName("layers") val layers: List<LayerRefDto>,
         @SerialName("hidden") val hidden: Boolean,
     ) : LabelDto
 
@@ -214,7 +214,7 @@ internal sealed interface LabelDto {
     @Serializable
     @SerialName("move")
     data class Move(
-        @SerialName("layer") val layer: LayerRefDto,
+        @SerialName("layers") val layers: List<LayerRefDto>,
     ) : LabelDto
 
     @Serializable

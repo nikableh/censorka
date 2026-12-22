@@ -55,7 +55,6 @@ class HitTestTest {
         assertFalse(flat.withCaps(EndCaps.Round).isHit(Point(-4.9f, 4.9f), 0f))
         assertTrue(flat.isHit(Point(-5.9f, 5.9f), 1f))
         assertFalse(flat.isHit(Point(-6.1f, 0f), 1f))
-        assertFalse(flat.copy(ruler = true).isHit(Point(-4.9f, 4.9f), 0f))
     }
 
     @Test

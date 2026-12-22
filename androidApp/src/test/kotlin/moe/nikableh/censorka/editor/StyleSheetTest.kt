@@ -6,10 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -67,6 +70,34 @@ class StyleSheetTest {
         onSizeChange = {}
         compose.onNodeWithText(string(R.string.brush_size)).assertExists()
         compose.onNodeWithText(string(R.string.brush_size_of_image, 5)).assertExists()
+    }
+
+    @Test
+    fun theStrengthPickerIsLeftOutOfSettingsAndSaysWhyItIsUnavailable() {
+        var actions by mutableStateOf(StyleSheetActions(onStrengthPickClick = null))
+        var clicks = 0
+        var pick by mutableStateOf<Availability>(Availability.Unavailable(UnavailableReason.NoStrengthOnImage))
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                StyleSheet(
+                    state = StyleSheetState(RedactionStyle.Blur(), Brush(), pick),
+                    recentColours = emptyList(),
+                    showHint = false,
+                    actions = actions,
+                )
+            }
+        }
+        val button = compose.onNodeWithContentDescription(string(R.string.strength_pick))
+        button.assertDoesNotExist()
+
+        actions = StyleSheetActions(onStrengthPickClick = { clicks++ })
+        button.performClick()
+        compose.onNodeWithText(string(R.string.reason_no_strength_on_image)).assertExists()
+        assertEquals(0, clicks)
+
+        pick = Availability.Available
+        button.performClick()
+        assertEquals(1, clicks)
     }
 
     private fun string(

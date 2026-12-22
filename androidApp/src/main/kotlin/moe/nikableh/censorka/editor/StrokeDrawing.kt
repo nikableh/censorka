@@ -130,11 +130,7 @@ fun DrawScope.drawMark(
                 }
 
                 is StrokeGeometry.Line -> {
-                    Stroke(
-                        width = geometry.width,
-                        cap = if (geometry.cap == android.graphics.Paint.Cap.ROUND) StrokeCap.Round else StrokeCap.Butt,
-                        join = StrokeJoin.Round,
-                    )
+                    Stroke(width = geometry.width, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 }
             }
         val path = geometry.path.asComposePath()

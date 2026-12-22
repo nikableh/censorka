@@ -24,13 +24,11 @@ enum class UnavailableReason {
     /** A coordinate or size would stop being a finite float. */
     LayerOutOfRange,
 
-    /** A brush stroke into a region or a ruler bar. */
+    /** A brush stroke into a region. */
     LayerIsNotAStroke,
 
-    /** An erase on a region or a ruler bar. */
+    /** An erase on a region. */
     OnlyStrokesErase,
-
-    StrokeHasNoDirection,
 
     /** Delete in the layers panel while the image has no layers. */
     NoLayersToDelete,
@@ -88,4 +86,10 @@ enum class UnavailableReason {
 
     /** Merge down into a locked layer. */
     LayerBelowLocked,
+
+    /** A tap that picks a strength landed on no blur or pixelate. */
+    NoStrengthThere,
+
+    /** Picking a strength while no blur or pixelate shows on the image. */
+    NoStrengthOnImage,
 }

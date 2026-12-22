@@ -24,9 +24,25 @@ internal fun LayerShape.Stroke.isLeftUnder(
     path: StrokePath,
     shown: List<Point>,
 ): Boolean {
-    val reach = path.bounds(ruler = false) ?: return false
+    val reach = path.bounds() ?: return false
     val area = reach.common(Rect.of(shown)) ?: return false
-    val within = listOf(path.extents(ruler = false) { it }, listOf(Outline(shown)))
+    val within = listOf(path.extents { it }, listOf(Outline(shown)))
+    return sections.any { it.remains.isAnyIn(area, within) }
+}
+
+/** True when something of the shape is left inside the closed outline [shown]. */
+internal fun LayerShape.isLeftInside(shown: List<Point>): Boolean {
+    val within = listOf(listOf(Outline(shown)))
+    return sections.any { it.remains.isAnyIn(Rect.of(shown), within) }
+}
+
+/** True when something of the shape is left inside both the closed outline [shown] and the closed outline [frame]. */
+internal fun LayerShape.isLeftWithin(
+    frame: List<Point>,
+    shown: List<Point>,
+): Boolean {
+    val area = Rect.of(frame).common(Rect.of(shown)) ?: return false
+    val within = listOf(listOf(Outline(shown)), listOf(Outline(frame)))
     return sections.any { it.remains.isAnyIn(area, within) }
 }
 
@@ -80,21 +96,14 @@ private fun RegionPrimitive.extent(toFrame: (Point) -> Point): Extent =
         Outline(outline().map(toFrame))
     }
 
-/** Pieces that together cover what the path does, which the [ruler] drew or a finger. */
-private fun StrokePath.extents(
-    ruler: Boolean,
-    toFrame: (Point) -> Point,
-): List<Extent> =
+/** Pieces that together cover what the path does. */
+private fun StrokePath.extents(toFrame: (Point) -> Point): List<Extent> =
     when {
         points.isEmpty() -> {
             emptyList()
         }
 
-        ruler && caps == EndCaps.Flat && points.first() != points.last() -> {
-            listOf(Outline(segmentCorners(points.first(), points.last(), width).map(toFrame)))
-        }
-
-        sweepsSquare(ruler) -> {
+        caps == EndCaps.Flat -> {
             sweep().map { Outline(it.corners().map(toFrame)) }
         }
 
@@ -111,10 +120,7 @@ private class Piece(
     val erases: Boolean,
 )
 
-private fun StrokePath.pieces(
-    ruler: Boolean,
-    toFrame: (Point) -> Point,
-): List<Piece> = extents(ruler, toFrame).map { Piece(it, erases) }
+private fun StrokePath.pieces(toFrame: (Point) -> Point): List<Piece> = extents(toFrame).map { Piece(it, erases) }
 
 /**
  * A square cell with what still has to be decided in it: whether it is [covered] up to here, and the [pieces] left to
@@ -182,9 +188,9 @@ internal class Remains(
     private val bounds = part.shape.bounds()
     private val pieces =
         when (val shape = part.shape) {
-            is LayerShape.Stroke -> shape.paths.flatMap { it.pieces(shape.ruler, toFrame) }
+            is LayerShape.Stroke -> shape.paths.flatMap { it.pieces(toFrame) }
             is LayerShape.Region -> shape.parts.map { Piece(it.primitive.extent(toFrame), it.op == CombineOp.Subtract) }
-        } + part.erases.flatMap { it.pieces(ruler = false, toFrame) }
+        } + part.erases.flatMap { it.pieces(toFrame) }
 
     /** Whether something is left within [slop] of [point]. */
     fun isAnyNear(

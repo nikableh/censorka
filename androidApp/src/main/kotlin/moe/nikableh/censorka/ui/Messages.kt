@@ -74,7 +74,6 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerOutOfRange -> R.string.reason_layer_out_of_range
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
             UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
-            UnavailableReason.StrokeHasNoDirection -> R.string.reason_stroke_has_no_direction
             UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
             UnavailableReason.LayerHidden -> R.string.reason_layer_hidden
@@ -94,6 +93,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.NoLayerBelow -> R.string.reason_no_layer_below
             UnavailableReason.LayerBelowHidden -> R.string.reason_layer_below_hidden
             UnavailableReason.LayerBelowLocked -> R.string.reason_layer_below_locked
+            UnavailableReason.NoStrengthThere -> R.string.reason_no_strength_there
+            UnavailableReason.NoStrengthOnImage -> R.string.reason_no_strength_on_image
         },
     )
 

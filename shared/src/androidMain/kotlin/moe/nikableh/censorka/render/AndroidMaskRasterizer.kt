@@ -87,10 +87,10 @@ fun drawCoverage(
         // An erase takes away all it finds on its canvas, so each of several parts has one of its own
         val saved = if (sections.size > 1) canvas.saveLayer(null, null) else canvas.save()
         when (val plain = part.shape) {
-            is LayerShape.Stroke -> drawPaths(canvas, plain.paths, plain.ruler)
+            is LayerShape.Stroke -> drawPaths(canvas, plain.paths)
             is LayerShape.Region -> drawRegion(canvas, plain)
         }
-        if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases, ruler = false)
+        if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases)
         canvas.restoreToCount(saved)
     }
 }
@@ -98,9 +98,8 @@ fun drawCoverage(
 private fun drawPaths(
     canvas: Canvas,
     paths: List<StrokePath>,
-    ruler: Boolean,
 ) {
-    for (geometry in paths.geometry(ruler)) draw(canvas, geometry, hardPaint(erases = geometry.erases))
+    for (geometry in paths.geometry()) draw(canvas, geometry, hardPaint(erases = geometry.erases))
 }
 
 // Paint() antialiases by default from Android 10 on
@@ -120,7 +119,7 @@ private fun draw(
         paint.strokeWidth = geometry.width
         // A miter would reach past half the width, outside the bounds that hit testing and the mask box use
         paint.strokeJoin = Paint.Join.ROUND
-        paint.strokeCap = geometry.cap
+        paint.strokeCap = Paint.Cap.ROUND
     }
     canvas.drawPath(geometry.path, paint)
 }

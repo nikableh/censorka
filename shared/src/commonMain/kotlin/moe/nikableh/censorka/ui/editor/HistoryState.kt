@@ -73,10 +73,10 @@ private fun HistoryLabel.namedLayer(): LayerRef? =
         is HistoryLabel.Duplicate -> copy
         is HistoryLabel.MergeDown -> layer
         is HistoryLabel.Rename -> layer
-        is HistoryLabel.SetHidden -> layer
+        is HistoryLabel.SetHidden -> layers.singleOrNull()
         is HistoryLabel.SetLocked -> layer
         is HistoryLabel.Reorder -> layer
-        is HistoryLabel.Move -> layer
+        is HistoryLabel.Move -> layers.singleOrNull()
         is HistoryLabel.Resize -> layer
         is HistoryLabel.Rotate -> layer
         is HistoryLabel.Reshape -> layer

@@ -317,32 +317,6 @@ private fun LayerShape.Stroke.widestSetTo(width: Float): LayerShape.Stroke {
     )
 }
 
-/**
- * Moves the start or end of [stroke] along its end tangent to the projection of [newEnd] onto it. The end segment
- * stays at least [MIN_LAYER_SIZE] long. A stroke with no two distinct points has no tangent and comes back unchanged,
- * and so does one of several paths, which has no one end.
- */
-fun extendStrokeEnd(
-    stroke: LayerShape.Stroke,
-    atStart: Boolean,
-    newEnd: Point,
-): EditResult<LayerShape.Stroke> {
-    val points = stroke.onlyPath
-    val end =
-        points?.let { strokeEnd(it.points, atStart) } ?: return EditResult(stroke, EditReach.None(UnavailableReason.StrokeHasNoDirection))
-    val wanted = (newEnd.x - end.neighbour.x) * end.ux + (newEnd.y - end.neighbour.y) * end.uy
-    val along = wanted.coerceAtLeast(MIN_LAYER_SIZE.toDouble())
-    val moved = end.neighbour.offset(end.ux, end.uy, along)
-    val reach =
-        when {
-            !moved.isFinite -> return EditResult(stroke, EditReach.None(UnavailableReason.LayerOutOfRange))
-            along == wanted -> EditReach.Full
-            moved == end.tip -> EditReach.None(UnavailableReason.LayerAtMinimumSize)
-            else -> EditReach.Partial(UnavailableReason.LayerAtMinimumSize)
-        }
-    return EditResult(stroke.copy(paths = listOf(stroke.paths.single().copy(points = end.replace(points.points, moved)))), reach)
-}
-
 private fun grownSize(
     size: Float,
     amount: Float,
@@ -456,16 +430,14 @@ private fun List<Point>.keepFirst(length: Double): List<Point> {
 }
 
 /**
- * One end of a stroke. Points at the very end that sit on [tip] form a run that moves together. [neighbour]
- * is the first point past that run and (ux, uy) points from it to the end.
+ * One end of a stroke. Points at the very end that sit on [tip] form a run that moves together, and (ux, uy) points
+ * from the first point past that run to the end.
  */
 private class StrokeEnd(
     val run: IntRange,
     val tip: Point,
-    val neighbour: Point,
     val ux: Double,
     val uy: Double,
-    val length: Double,
 ) {
     fun replace(
         points: List<Point>,
@@ -484,7 +456,7 @@ private fun strokeEnd(
     val neighbour = points[neighbourIndex]
     val length = distance(tip, neighbour)
     val run = if (atStart) 0 until neighbourIndex else (neighbourIndex + 1)..points.lastIndex
-    return StrokeEnd(run, tip, neighbour, (tip.x - neighbour.x) / length, (tip.y - neighbour.y) / length, length)
+    return StrokeEnd(run, tip, (tip.x - neighbour.x) / length, (tip.y - neighbour.y) / length)
 }
 
 private fun LayerShape.isFinite(): Boolean =

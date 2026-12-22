@@ -33,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.roundToInt
 import moe.nikableh.censorka.domain.geometry.Rect as CropRect
 
 /** Zoom and pan of the crop view, and frame drags in it. */
@@ -192,9 +193,9 @@ class CropZoomTest {
             up(0)
         }
         assertEquals(CropGrab.Left, drags.single().first)
-        assertEquals(120f / scale, crop.rect.left, 0.1f)
+        assertEquals((120f / scale).roundToInt().toFloat(), crop.rect.left)
         assertEquals(CropRect(crop.rect.left, 0f, 1200f, 1600f), crop.rect)
-        assertEquals(left + 120f, frame.left, 0.5f)
+        assertEquals(left + 120f, frame.left, scale / 2 + 0.5f)
     }
 
     @Test
@@ -243,7 +244,7 @@ class CropZoomTest {
             up(0)
         }
         assertEquals(CropGrab.Move, drags.single().first)
-        assertEquals(50f / view.screenScale(fit), crop.rect.left - inset.left, 0.1f)
+        assertEquals((50f / view.screenScale(fit)).roundToInt().toFloat(), crop.rect.left - inset.left)
     }
 
     @Test

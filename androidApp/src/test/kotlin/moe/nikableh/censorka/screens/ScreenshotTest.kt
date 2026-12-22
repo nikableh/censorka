@@ -60,6 +60,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -272,7 +273,7 @@ class ScreenshotTest(
     @Test
     fun editorEyedropper() =
         eyedropper("editor_eyedropper") {
-            // The finger rests on the paper right of the bars, as frame 34 aims at the paper
+            // The finger rests on the paper right of the lines, as frame 34 aims at the paper
             down(0, dp(264f to 404f))
             moveTo(0, dp(260f to 400f))
         }
@@ -285,16 +286,31 @@ class ScreenshotTest(
             moveTo(0, dp(imageDp(357f to 477f)))
         }
 
+    /** A tap that found no blur or pixelate, as the strip says. */
+    @Test
+    fun editorStrengthPick() =
+        shoot("editor_strength_pick", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.idleHistory,
+                    sheet = EditorSheet.Style,
+                    newLayerStyle = BlurStyle,
+                    styleSheet = EditorFixtures.newLayersSheet(BlurStyle),
+                    pick = StylePick.Strength(Availability.Unavailable(UnavailableReason.NoStrengthThere)),
+                ),
+            )
+        })
+
     private fun eyedropper(
         name: String,
         gesture: TouchInjectionScope.() -> Unit,
     ) {
         val state =
             EditorFixtures.ready(
-                EditorFixtures.twoBars,
+                EditorFixtures.twoLines,
                 sheet = EditorSheet.Style,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
-                pickingColour = true,
+                pick = StylePick.Colour,
             )
         shoot(name, { EditorContent(state, pixels = EditorFixtures.pixels(state.document)) }) {
             compose.onRoot().performTouchInput(gesture)
@@ -325,17 +341,22 @@ class ScreenshotTest(
     @Test
     fun editorrulerAtStroke() =
         shoot("editor_ruler_stroke", {
-            EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f), ruler = rulerAtStroke())
+            EditorContent(rulerState(EditorFixtures.threeLines, angle = 30f), ruler = rulerAtStroke())
         }) {
-            // Frame 7: the finger wanders below the line, and the bar runs along the ruler from where it landed
-            drag(listOf(16f to 168.5f, 34f to 172.5f, 50f to 181.5f, 66f to 186.5f, 82f to 190f, 92f to 193.5f, 104f to 198.5f))
-        }
-
-    @Test
-    fun editorSnapLayers() =
-        shoot("editor_snap_layers", { EditorContent(rulerState(EditorFixtures.threeBars, angle = 30f), ruler = rulerAtStroke()) }) {
-            // Frame 18: the bar's end slides onto the end of the bar above
-            drag(listOf(16f to 168.5f, 50f to 175f, 90f to 183f, 135f to 192.5f))
+            // Frame 7: the stroke starts free above the ruler, comes down to its edge and runs along it under the finger
+            drag(
+                listOf(
+                    -34f to 112f,
+                    -36f to 130f,
+                    -28f to 148f,
+                    -12f to 165f,
+                    12f to 178f,
+                    40f to 186f,
+                    66f to 189f,
+                    88f to 192f,
+                    104f to 196f,
+                ),
+            )
         }
 
     @Test
@@ -369,7 +390,7 @@ class ScreenshotTest(
         shoot("editor_select_draw", {
             EditorContent(
                 EditorFixtures.ready(
-                    EditorFixtures.fourBars,
+                    EditorFixtures.fourLines,
                     tool = EditorTool.Select,
                     selection = SelectionState(shape = SelectionShape.Polygon),
                     loupe = false,
@@ -390,7 +411,7 @@ class ScreenshotTest(
         shoot("editor_select_square", {
             EditorContent(
                 EditorFixtures.ready(
-                    EditorFixtures.fourBars,
+                    EditorFixtures.fourLines,
                     tool = EditorTool.Select,
                     selection = SelectionState(shape = SelectionShape.Rectangle, squareForms = setOf(SelectionShape.Rectangle)),
                     loupe = false,
@@ -441,6 +462,27 @@ class ScreenshotTest(
                     tool = EditorTool.Pointer,
                     selection = EditorFixtures.layerSelection(document, document.layers[2].id),
                 ),
+            )
+        })
+
+    @Test
+    fun editorGroupFrame() =
+        shoot("editor_group_frame", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Pointer)) }) {
+            // Held on the desk above the receipt's top line, then dragged over the lines but not all of the region
+            compose.onRoot().performTouchInput { down(0, dp(imageDp(FrameFrom))) }
+            compose.mainClock.advanceTimeBy(HOLD_MILLIS)
+            compose.onRoot().performTouchInput { moveTo(0, dp(imageDp(FrameTo))) }
+        }
+
+    @Test
+    fun editorGroupSelect() =
+        shoot("editor_group_select", {
+            val lines =
+                EditorFixtures.fourLayers.document.layers
+                    .take(3)
+                    .map { it.id }
+            EditorContent(
+                EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Pointer, selection = SelectionState(group = lines)),
             )
         })
 
@@ -828,7 +870,7 @@ class ScreenshotTest(
         matching: Boolean = false,
     ) = EditorFixtures.ready(
         history,
-        brush = if (history === EditorFixtures.empty) Brush() else BarBrush,
+        brush = if (history === EditorFixtures.empty) Brush() else LineBrush,
         ruler = RulerState(isOn = true, angleDegrees = angle, matchingAngle = matching),
         loupe = false,
     )
@@ -836,8 +878,8 @@ class ScreenshotTest(
     /** Frame 5's ruler centre, 179 and 318 into the 358 by 478 image, in output pixels. */
     private fun rulerPlace() = RulerViewState(Offset(RULER_PLACE.first * 2, RULER_PLACE.second * 2))
 
-    /** Frames 7 and 18's ruler centre, 224 and 408 into the image. */
-    private fun rulerAtStroke() = RulerViewState(Offset(224f * 2, 408f * 2))
+    /** Frame 7's ruler, with its upper edge just under the paper's fourth line of text. */
+    private fun rulerAtStroke() = RulerViewState(EditorFixtures.paper(130f, 211.7f).let { Offset(it.x, it.y) })
 
     /** One finger down along [path] in the frames' paper coordinates, still down at the end. */
     private fun drag(path: List<Pair<Float, Float>>) {
@@ -885,7 +927,7 @@ class ScreenshotTest(
         private val BlurStyle = RedactionStyle.Blur(strength = 0.6f)
         private val RecentColours = listOf(0xEDEBE3, 0x1C2B3A)
         private const val DENSITY = 3f
-        private val BarBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
+        private val LineBrush = Brush(sizePercent = 4f, caps = EndCaps.Flat)
         private const val IMAGE_LEFT = 16f
         private const val IMAGE_TOP = 197f
         private val RULER_PLACE = 179f to 318f
@@ -899,6 +941,13 @@ class ScreenshotTest(
         private val PolygonCorners = listOf(122.1f to 321.4f, 236.4f to 255.4f, 273.4f to 319.5f)
         private val PolygonFinger = 170f to 388.4f
         private val SquareFrom = 110f to 290f
+
+        /** Where a held finger goes down and where it is now, round the three lines and through the region. */
+        private val FrameFrom = 50f to 140f
+        private val FrameTo = 240f to 300f
+
+        /** Past the 400 ms long press timeout. */
+        private const val HOLD_MILLIS = 1000L
 
         private const val FRAME_OPACITY = 0.4f
 

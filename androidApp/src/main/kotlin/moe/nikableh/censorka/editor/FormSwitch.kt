@@ -9,7 +9,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +71,9 @@ internal fun formChange(down: Boolean): ContentTransform {
     )
 }
 
+/** What the dots take at the end of a chip, with the gap before them. */
+internal val FormDotsRoom = Spacing.s4 + Spacing.s4
+
 /** Two dots stacked at the end of a chip or of the Brush button. The lit one slides down for the second form. */
 @Composable
 internal fun FormDots(
@@ -87,6 +94,25 @@ internal fun FormDots(
         Box(Modifier.offset { IntOffset(0, lit.value.roundToPx()) }.size(Spacing.s4).background(colour, CircleShape))
     }
 }
+
+/**
+ * A swipe up or down on a picked button with two forms does what a second tap does, once per swipe. Either way flips
+ * it, since a user who swipes expects the other form and not a direction. Goes before the button's click.
+ */
+@Composable
+internal fun Modifier.formSwipe(
+    enabled: Boolean,
+    onSwipe: () -> Unit,
+): Modifier =
+    draggable(
+        state = rememberDraggableState {},
+        orientation = Orientation.Vertical,
+        enabled = enabled,
+        onDragStarted = { onSwipe() },
+    )
+
+/** Nothing to scroll, so an upright drag is free for [formSwipe]. */
+internal val ScrollState.isStill: Boolean get() = maxValue == 0
 
 internal const val FORM_SLIDE_MILLIS = 200
 

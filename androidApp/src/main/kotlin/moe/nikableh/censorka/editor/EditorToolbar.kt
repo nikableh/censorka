@@ -96,7 +96,7 @@ fun SideToolbar(
                 verticalArrangement = Arrangement.spacedBy(Spacing.s2),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                toolItems(tool, erasing, rulerOn, actions, divider = { ToolbarDivider() })()
+                toolItems(tool, erasing, rulerOn, actions, swipes = scroll.isStill, divider = { ToolbarDivider() })()
             }
         }
         StyleButton(
@@ -137,13 +137,14 @@ fun DockedToolbar(
 
 /**
  * Hand, Brush, Select and Pointer pick the tool. Brush shows as the eraser while [erasing]. Ruler toggles the ruler,
- * frame 5, and Crop opens frame 12.
+ * frame 5, and Crop opens frame 12. Without [swipes] an upright drag on Brush is left to the bar's scroll.
  */
 private fun toolItems(
     tool: EditorTool,
     erasing: Boolean,
     rulerOn: Boolean,
     actions: ToolbarActions,
+    swipes: Boolean = true,
     divider: @Composable () -> Unit = {},
 ): @Composable () -> Unit =
     {
@@ -165,6 +166,7 @@ private fun toolItems(
                 modifier = Modifier.scrolledIntoView(tool == option),
                 // Only a picked brush switches on a tap, so only then do the dots promise it
                 secondForm = erasing.takeIf { option == EditorTool.Brush && tool == option },
+                swipes = swipes,
             )
         }
         divider()
@@ -242,6 +244,7 @@ private fun ToolItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     secondForm: Boolean? = null,
+    swipes: Boolean = false,
 ) {
     val shape = if (selected) MaterialTheme.shapes.large else CircleShape
     val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -251,6 +254,7 @@ private fun ToolItem(
                 .size(Sizes.controlLarge)
                 .clip(shape)
                 .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                .formSwipe(enabled = swipes && secondForm != null, onSwipe = onClick)
                 .combinedClickable(role = Role.Button, onClick = onClick)
                 .semantics {
                     contentDescription = label

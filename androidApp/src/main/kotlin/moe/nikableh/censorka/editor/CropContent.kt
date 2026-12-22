@@ -94,6 +94,7 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.EndWrapRow
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.CropState
+import moe.nikableh.censorka.ui.sidesBeyond
 import kotlin.math.min
 import kotlin.math.roundToInt
 import moe.nikableh.censorka.domain.geometry.Rect as CropRect
@@ -154,17 +155,19 @@ fun CropContent(
             Column(
                 Modifier
                     .weight(1f)
-                    .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical + WindowInsetsSides.Left))
+                    .windowInsetsPadding(WindowInsets.barsAndCutout.only(WindowInsetsSides.Vertical))
+                    .windowInsetsPadding(WindowInsets.sidesBeyond(Layout.screenMargin).only(WindowInsetsSides.Left))
                     .padding(top = Spacing.s8),
             ) {
                 topBar(Modifier.padding(horizontal = Layout.screenMargin))
                 Box(Modifier.weight(1f).fillMaxWidth()) { canvas() }
             }
-            SidePanel {
+            SidePanel(contentMargin = Layout.screenMargin) {
+                val scroll = rememberScrollState()
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Sizes.bottomInset),
+                    modifier = Modifier.verticalScroll(scroll).padding(bottom = Sizes.bottomInset),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                ) { CropControls(crop, view, actions, hapticTick, wide = true) }
+                ) { CropControls(crop, view, actions, hapticTick, wide = true, swipes = scroll.isStill) }
             }
         }
         return
@@ -284,6 +287,7 @@ private fun ColumnScope.CropControls(
     actions: CropActions,
     hapticTick: Boolean,
     wide: Boolean = false,
+    swipes: Boolean = true,
 ) {
     val degrees = crop.edit.straightenDegrees
     ZoomRow(
@@ -301,7 +305,7 @@ private fun ColumnScope.CropControls(
     Spacer(Modifier.height(Spacing.s2))
     StraightenDial(degrees, hapticTick, actions.onStraightenChange)
     Spacer(Modifier.height(Spacing.s12))
-    AspectRow(crop.edit.aspect, crop.rect, actions.onAspectSelect)
+    AspectRow(crop.edit.aspect, crop.rect, swipes, actions.onAspectSelect)
     if (wide) {
         Spacer(Modifier.height(Spacing.s14))
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -433,11 +437,15 @@ private fun StraightenDial(
 private fun straightenStep(degrees: Float): Float =
     (degrees.coerceIn(-MAX_STRAIGHTEN, MAX_STRAIGHTEN) * STEPS_PER_DEGREE).roundToInt() / STEPS_PER_DEGREE.toFloat() + 0f
 
-/** The ratio chips. The picked one reads the way [frame] lies, so a second tap on 4:3 or 16:9 shows 3:4 or 9:16. */
+/**
+ * The ratio chips. The picked one reads the way [frame] lies, so a second tap on 4:3 or 16:9 shows 3:4 or 9:16. Without
+ * [swipes] an upright drag on it is left to the panel's scroll.
+ */
 @Composable
 private fun AspectRow(
     selected: AspectPreset,
     frame: CropRect,
+    swipes: Boolean,
     onSelect: (AspectPreset) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -452,7 +460,7 @@ private fun AspectRow(
         ) {
             AspectPreset.entries.forEach { preset ->
                 val on = preset == selected
-                AspectChip(preset, preset.label(if (on) frame else null), on) { onSelect(preset) }
+                AspectChip(preset, preset.label(if (on) frame else null), on, swipes) { onSelect(preset) }
             }
         }
     }
@@ -486,6 +494,7 @@ private fun AspectChip(
     preset: AspectPreset,
     label: AspectLabel,
     on: Boolean,
+    swipes: Boolean,
     onClick: () -> Unit,
 ) {
     val portrait = label.portrait
@@ -509,6 +518,7 @@ private fun AspectChip(
                 .height(Sizes.control)
                 .semantics { selected = on }
                 .clip(shape)
+                .formSwipe(enabled = swipes && on && portrait != null, onSwipe = onClick)
                 .clickable(onClickLabel = turnLabel, onClick = onClick),
         shape = shape,
         color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,

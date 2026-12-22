@@ -217,20 +217,19 @@ class EditorLayersCropTest {
     }
 
     @Test
-    fun aBarRowTapMakesTheBrushSayWhy() {
+    fun aRegionRowTapMakesTheBrushSayWhy() {
         show(EditorFixtures.fourLayers)
         viewModel.onLayersClicked()
         compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.layer_stroke, 1)).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
-        compose.waitForIdle()
-        assertEquals(EditorTool.Brush, ready.tool)
-        assertEquals(
-            1,
-            ready.layersPanel.rows
-                .single { it.current }
-                .layer.number,
-        )
-        assertEquals(Availability.Unavailable(UnavailableReason.LayerIsNotAStroke), ready.draw)
+        for ((name, draw) in listOf(
+            R.string.layer_stroke to Availability.Available,
+            R.string.layer_region to Availability.Unavailable(UnavailableReason.LayerIsNotAStroke),
+        )) {
+            compose.onNodeWithText(context.getString(name, 1)).performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+            compose.waitForIdle()
+            assertEquals(EditorTool.Brush, ready.tool)
+            assertEquals(draw, ready.draw)
+        }
     }
 
     @Test

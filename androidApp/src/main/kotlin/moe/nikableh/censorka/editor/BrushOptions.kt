@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.editor
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -127,19 +128,7 @@ internal fun BrushOptionsRow(
             }
         } else {
             BrushSize(brush, imageSize, erasing, actions, onSizeHold, Modifier.weight(1f))
-            val label = stringResource(R.string.editor_loupe)
-            OptionChip(
-                onClick = actions.onLoupeClick,
-                on = loupe,
-                square = true,
-                raised = false,
-                modifier =
-                    Modifier.semantics {
-                        role = Role.Switch
-                        toggleableState = ToggleableState(loupe)
-                        contentDescription = label
-                    },
-            ) { Icon(painterResource(R.drawable.ic_loupe), contentDescription = null, modifier = Modifier.size(IconSizes.medium)) }
+            ToggleChip(R.drawable.ic_loupe, stringResource(R.string.editor_loupe), loupe, actions.onLoupeClick, raised = false)
         }
         end?.invoke()
     }
@@ -261,6 +250,30 @@ fun PointerHint(
             )
         }
     }
+}
+
+/** An [OptionChip] with one icon that switches something, named [label], on and off. */
+@Composable
+internal fun ToggleChip(
+    @DrawableRes icon: Int,
+    label: String,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    raised: Boolean = true,
+) {
+    OptionChip(
+        onClick = onClick,
+        on = on,
+        square = true,
+        raised = raised,
+        modifier =
+            modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(on)
+                contentDescription = label
+            },
+    ) { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.medium)) }
 }
 
 /**

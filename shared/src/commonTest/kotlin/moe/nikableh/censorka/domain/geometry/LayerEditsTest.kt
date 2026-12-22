@@ -739,36 +739,6 @@ class LayerEditsTest {
         assertEquals(EditReach.Full, nudge(layer, -1f, 0f).reach)
     }
 
-    @Test
-    fun extendStrokeEndProjectsOntoTheEndTangent() {
-        val line = stroke(Point(0f, 0f), Point(10f, 0f))
-        assertEquals(
-            EditResult(stroke(Point(0f, 0f), Point(20f, 0f)), EditReach.Full),
-            extendStrokeEnd(line, atStart = false, newEnd = Point(20f, 5f)),
-        )
-        assertEquals(stroke(Point(-4f, 0f), Point(10f, 0f)), extendStrokeEnd(line, atStart = true, newEnd = Point(-4f, 2f)).value)
-        val bent = stroke(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f))
-        assertEquals(
-            stroke(Point(0f, 0f), Point(10f, 0f), Point(10f, 25f)),
-            extendStrokeEnd(bent, atStart = false, newEnd = Point(3f, 25f)).value,
-        )
-    }
-
-    @Test
-    fun extendStrokeEndKeepsOnePixelAndNeedsATangent() {
-        val line = stroke(Point(0f, 0f), Point(10f, 0f))
-        val short = extendStrokeEnd(line, atStart = false, newEnd = Point(-5f, 3f))
-        assertEquals(EditResult(stroke(Point(0f, 0f), Point(1f, 0f)), EditReach.Partial(UnavailableReason.LayerAtMinimumSize)), short)
-        assertEquals(
-            EditReach.None(UnavailableReason.LayerAtMinimumSize),
-            extendStrokeEnd(short.value, atStart = false, newEnd = Point(-5f, 0f)).reach,
-        )
-        val dot = stroke(Point(2f, 2f), Point(2f, 2f))
-        val refused = extendStrokeEnd(dot, atStart = true, newEnd = Point(9f, 9f))
-        assertSame(dot, refused.value)
-        assertEquals(EditReach.None(UnavailableReason.StrokeHasNoDirection), refused.reach)
-    }
-
     /** Tries [primitive] as an Add and as a Subtract part under a rectangle that leaves part of it out, both ways. */
     private fun assertCoverageUnderARectangle(
         primitive: RegionPrimitive,

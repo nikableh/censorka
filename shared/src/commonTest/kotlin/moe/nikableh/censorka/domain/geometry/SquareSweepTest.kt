@@ -27,19 +27,6 @@ class SquareSweepTest {
     private val backAndForth = listOf(Point(20f, 50f), Point(80f, 50f), Point(30f, 52f), Point(90f, 70f), Point(40f, 30f))
 
     @Test
-    fun onlyFlatCapsOffTheRulerSweepASquare() {
-        assertTrue(LayerShape.Stroke.single(diagonal, 10f, EndCaps.Flat).let { it.paths.single().sweepsSquare(it.ruler) })
-        assertFalse(LayerShape.Stroke.single(diagonal, 10f, EndCaps.Round).let { it.paths.single().sweepsSquare(it.ruler) })
-        assertFalse(
-            LayerShape.Stroke.single(diagonal.take(2), 10f, EndCaps.Flat, ruler = true).let { it.paths.single().sweepsSquare(it.ruler) },
-        )
-        // A ruler tap has no direction for butt ends, so it is a square as before
-        assertTrue(
-            LayerShape.Stroke.single(diagonal.take(1), 10f, EndCaps.Flat, ruler = true).let { it.paths.single().sweepsSquare(it.ruler) },
-        )
-    }
-
-    @Test
     fun aTapIsOneUprightSquare() {
         val polygons = squareSweep(listOf(Point(30f, 40f)), 10f)
         assertEquals(1, polygons.size)

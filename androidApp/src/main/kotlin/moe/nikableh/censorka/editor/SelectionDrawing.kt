@@ -101,6 +101,11 @@ fun DrawScope.drawAreaOutline(
     sourceToScreen: Matrix,
 ) = drawDashedEdge(Path().apply { addPath(path) }.also { it.transform(sourceToScreen) })
 
+/** The rectangle a held finger draws round layers, by its [corners] on screen, with the edge of an area being drawn. */
+fun DrawScope.drawFrame(corners: List<Offset>) {
+    closedPath(corners)?.let { drawDashedEdge(it) }
+}
+
 /** Frame 8's dashed white line on an ink keyline along [path], which is on screen. */
 private fun DrawScope.drawDashedEdge(path: Path) {
     val overlay = OverlayColors
@@ -229,7 +234,7 @@ private fun DrawScope.knob(
     drawCircle(OverlayColors.ink, radius - keyline / 2, centre, style = Stroke(keyline))
 }
 
-private fun DrawScope.dashes(
+fun DrawScope.dashes(
     dash: Dp,
     gap: Dp,
 ): PathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), gap.toPx()))

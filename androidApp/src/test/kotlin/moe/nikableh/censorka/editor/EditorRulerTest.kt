@@ -29,6 +29,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +41,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Two fingers twist the ruler and snap it, a stroke locks to it, and match angle measures a drag. */
+/** Two fingers twist the ruler and snap it, and match angle measures a drag. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -154,9 +155,9 @@ class EditorRulerTest {
     }
 
     @Test
-    fun theBandReaches28DpFromItsMiddle() {
+    fun theBandReaches36DpFromItsMiddle() {
         show(ready(RulerState(isOn = true)))
-        twistBelowTheMiddle(30f)
+        twistBelowTheMiddle(38f)
         assertTrue(rotations.isEmpty())
         assertTrue(viewState.rotationDegrees != 0f)
     }
@@ -176,7 +177,7 @@ class EditorRulerTest {
     @Test
     fun aTwistNearTheBandsEdgeStillTurnsTheRuler() {
         show(ready(RulerState(isOn = true)))
-        twistBelowTheMiddle(26f)
+        twistBelowTheMiddle(34f)
         assertEquals(listOf(30f), rotations)
         assertEquals(0f, viewState.rotationDegrees, 0f)
     }
@@ -192,20 +193,15 @@ class EditorRulerTest {
     @Test
     fun handleDragTurnsTheRulerAboutItsMiddleAndTicksEachStep() {
         show(ready(RulerState(isOn = true)))
-        // The ruler turns about its middle, a little above the grip
+        // The ruler turns about its middle, where the grip sits
         val pivot = rulerCentre()
         val handle = controlCentre(R.string.ruler_rotate)
-        val reach = handle.x - pivot.x
-        assertEquals(76f * resources.displayMetrics.density, reach, 1f)
+        val reach = handle - pivot
+        assertEquals(76f * resources.displayMetrics.density, reach.x, 1f)
+        assertEquals(0f, reach.y, 1f)
         compose.onRoot().performTouchInput { down(0, handle) }
         for (step in 1..8) {
-            val radians = Math.toRadians(47.0 * step / 8)
-            compose.onRoot().performTouchInput {
-                moveTo(
-                    0,
-                    pivot + Offset(reach * cos(radians).toFloat(), -reach * sin(radians).toFloat()),
-                )
-            }
+            compose.onRoot().performTouchInput { moveTo(0, pivot + reach.turned(-47.0 * step / 8)) }
             compose.waitForIdle()
         }
         compose.onRoot().performTouchInput { up(0) }
@@ -291,10 +287,7 @@ class EditorRulerTest {
         val handle = controlCentre(R.string.ruler_rotate)
         val reach = handle - pivot
 
-        fun clockwise(degrees: Double): Offset {
-            val (sin, cos) = Math.toRadians(degrees).let { sin(it).toFloat() to cos(it).toFloat() }
-            return pivot + Offset(reach.x * cos - reach.y * sin, reach.x * sin + reach.y * cos)
-        }
+        fun clockwise(degrees: Double): Offset = pivot + reach.turned(degrees)
 
         fun turn(
             from: Double,
@@ -319,20 +312,27 @@ class EditorRulerTest {
         assertTrue(strokes.isEmpty())
     }
 
+    /** The middle of the ruler, which it turns about and where the grip sits. */
     private fun rulerCentre(): Offset = controlCentre(R.string.ruler_move)
 
+    /** This turned clockwise on screen. */
+    private fun Offset.turned(degrees: Double): Offset {
+        val (sin, cos) = Math.toRadians(degrees).let { sin(it).toFloat() to cos(it).toFloat() }
+        return Offset(x * cos - y * sin, x * sin + y * cos)
+    }
+
     @Test
-    fun theControlsSitInTheMiddleOfTheBandClearOfTheTicks() {
+    fun theControlsSitOnTheMiddleLineClearOfTheTicks() {
         show(ready(RulerState(isOn = true)))
         val density = resources.displayMetrics.density
         val band = bandOnScreen()
-        assertEquals(56f, (band.endInclusive - band.start) / density, 0.5f)
+        assertEquals(72f, (band.endInclusive - band.start) / density, 0.5f)
         listOf(R.string.ruler_move, R.string.ruler_rotate).forEach { id ->
             val circle = compose.onNodeWithContentDescription(resources.getString(id)).fetchSemanticsNode().boundsInRoot
             assertEquals(32f, circle.height / density, 0.5f)
-            // The long ticks end 10 dp from the band's top edge
-            assertEquals(12f, (circle.top - band.start) / density, 0.5f)
-            assertEquals(12f, (band.endInclusive - circle.bottom) / density, 0.5f)
+            // The long ticks reach 14 dp in from both edges, so 6 dp stay between them and a circle on each side
+            assertEquals(20f, (circle.top - band.start) / density, 0.5f)
+            assertEquals(20f, (band.endInclusive - circle.bottom) / density, 0.5f)
         }
     }
 
@@ -354,17 +354,45 @@ class EditorRulerTest {
         val from = controlCentre(R.string.ruler_rotate) + Offset(0f, 23f * resources.displayMetrics.density)
         compose.onRoot().performTouchInput { down(0, from) }
         for (step in 1..8) {
-            val radians = Math.toRadians(-32.0 * step / 8)
-            val reach = from - pivot
-            compose.onRoot().performTouchInput {
-                val (sin, cos) = sin(radians).toFloat() to cos(radians).toFloat()
-                moveTo(0, pivot + Offset(reach.x * cos - reach.y * sin, reach.x * sin + reach.y * cos))
-            }
+            compose.onRoot().performTouchInput { moveTo(0, pivot + (from - pivot).turned(-32.0 * step / 8)) }
             compose.waitForIdle()
         }
         compose.onRoot().performTouchInput { up(0) }
         compose.waitForIdle()
         assertEquals(listOf(30f), rotations)
+    }
+
+    @Test
+    fun theControlsAreHitWhereTheyAreDrawnAtAnyAngle() {
+        viewState.transformBy(Offset.Zero, Offset.Zero, 1f, 20f)
+        var state by mutableStateOf(ready(RulerState(isOn = true)))
+        show({ state })
+        for (angle in listOf(0f, 45f, 90f, 180f, 270f)) {
+            state = ready(RulerState(isOn = true, angleDegrees = angle))
+            compose.waitForIdle()
+            // 23 dp to each side, which a circle off the middle line would miss on one side
+            for (side in listOf(-23f, 23f)) {
+                val off = Offset(0f, side * resources.displayMetrics.density).turned(viewState.rotationDegrees - angle.toDouble())
+                val handle = controlCentre(R.string.ruler_rotate) + off
+                compose.onRoot().performTouchInput { down(0, handle) }
+                compose.waitForIdle()
+                assertNotNull("handle at $angle, $side dp", rulerState.twist)
+                compose.onRoot().performTouchInput { up(0) }
+                compose.waitForIdle()
+
+                val grip = controlCentre(R.string.ruler_move)
+                val before = rulerState.centre
+                compose.onRoot().performTouchInput {
+                    down(0, grip + off)
+                    moveBy(0, Offset(6f, 0f))
+                    up(0)
+                }
+                compose.waitForIdle()
+                assertTrue("grip at $angle, $side dp", rulerState.centre != before)
+            }
+        }
+        assertTrue(strokes.isEmpty())
+        assertTrue(rotations.isEmpty())
     }
 
     private fun controlCentre(id: Int) =
@@ -427,22 +455,32 @@ class EditorRulerTest {
         assertTrue(strokes.isEmpty())
     }
 
+    /** Down above the ruler, through its band and past it: freehand first, then straight along the upper edge at 30 degrees. */
     @Test
-    fun lockedStrokeRunsAlongTheRuler() {
+    fun aStrokeThroughTheRulerRunsAlongItsEdge() {
         show(ready(RulerState(isOn = true, angleDegrees = 30f)))
+        val middle = rulerCentre()
         compose.onRoot().performTouchInput {
-            val start = center - Offset(150f, 400f)
-            down(0, start)
-            listOf(Offset(60f, -10f), Offset(120f, 30f), Offset(200f, 10f), Offset(300f, 60f)).forEach { moveTo(0, start + it) }
+            down(0, middle + Offset(-300f, -500f))
+            listOf(Offset(-320f, -300f), Offset(-280f, 160f), Offset(-100f, 60f), Offset(100f, 160f)).forEach { moveTo(0, middle + it) }
             up(0)
         }
         compose.waitForIdle()
-        assertEquals(1, strokes.size)
-        val locked = editState.drawnStroke()!!.points
-        assertEquals(2, locked.size)
-        val (from, to) = locked
-        val degrees = Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble()))
-        assertEquals(30.0, degrees, 0.01)
+        assertEquals(5, strokes.single().size)
+        val drawn = editState.drawnStroke()!!.points
+        assertEquals(strokes.single().take(2), drawn.take(2))
+        val run = drawn.drop(2)
+        assertEquals(4, run.size)
+        val (from, to) = run.first() to run.last()
+        assertEquals(30.0, Math.toDegrees(atan2((from.y - to.y).toDouble(), (to.x - from.x).toDouble())), 0.01)
+        // The band's half height of 36 dp is 72 source pixels, and the brush adds half its width
+        val direction = Point(cos(Math.toRadians(30.0)).toFloat(), -sin(Math.toRadians(30.0)).toFloat())
+        val reach = 72f + editState.drawnStroke()!!.width / 2
+        val centre = Point(EditorFixtures.imageSize.width / 2f, EditorFixtures.imageSize.height / 2f)
+        for (point in run) {
+            val offset = point - centre
+            assertEquals(-reach, offset.y * direction.x - offset.x * direction.y, 0.1f)
+        }
     }
 
     @Test

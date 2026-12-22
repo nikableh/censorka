@@ -145,11 +145,10 @@ class HeldLayerTest {
     }
 
     @Test
-    fun aLengthenedBarFillsItsOutline() {
-        fun bar(end: Float) =
-            LayerShape.Stroke.single(listOf(Point(200f, 440f), Point(end, 440f)), 90f, EndCaps.Round, ruler = true, style = solid)
-        val (document, layer) = empty.addLayer(bar(340f))
-        changes(document, layer, bar(520f), exact = true)
+    fun aLengthenedStrokeFillsItsOutline() {
+        fun line(end: Float) = LayerShape.Stroke.single(listOf(Point(200f, 440f), Point(end, 440f)), 90f, EndCaps.Round, style = solid)
+        val (document, layer) = empty.addLayer(line(340f))
+        changes(document, layer, line(520f), exact = true)
     }
 
     @Test
@@ -178,10 +177,10 @@ class HeldLayerTest {
         start(document, EditorTool.Pointer, layer.id)
         settle()
         gate = CompletableDeferred()
-        editState.layer = LiveLayer(layer.id, layer.shape.translated(move))
+        editState.layers = listOf(LiveLayer(layer.id, layer.shape.translated(move)))
         compose.waitForIdle()
         editState.committed = CommittedEdit(moved, document)
-        editState.layer = null
+        editState.layers = emptyList()
         val lifted = capture()
         state = ready(moved, EditorTool.Pointer, layer.id)
         val recorded = capture()
@@ -244,9 +243,9 @@ class HeldLayerTest {
         start(document, EditorTool.Pointer, layer.id)
         settle()
         gate = CompletableDeferred()
-        editState.layer = LiveLayer(layer.id, shape)
+        editState.layers = listOf(LiveLayer(layer.id, shape))
         val live = capture()
-        editState.layer = null
+        editState.layers = emptyList()
         finish(document.updateLayer(layer.id) { it.copy(shape = shape) }, layer.id)
         val final = capture()
         if (exact) assertSame(live, final) else assertFilled(live, final, shape, smooth)

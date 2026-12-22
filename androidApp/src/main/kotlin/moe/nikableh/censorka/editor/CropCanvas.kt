@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -179,7 +180,9 @@ internal fun CropCanvas(
         if (motion.moving) clipRect(frame.left, frame.top, frame.right, frame.bottom) { drawRect(OverlayColors.mask) }
         if (source != null) {
             val matrix = sourceToCropScreen(imageSize, crop, view, fit, motion.current())
-            drawOutputImage(source, imageSize, matrix)
+            // The frame moves by whole pixels, so their edges show. A shrunk preview's pixels are not the image's
+            val pixelsShow = source.width == imageSize.width && source.height == imageSize.height && view.screenScale(fit) > 1f
+            drawOutputImage(source, imageSize, matrix, if (pixelsShow) FilterQuality.None else FilterQuality.Medium)
         }
         drawCropFrame(frame, reach)
     }

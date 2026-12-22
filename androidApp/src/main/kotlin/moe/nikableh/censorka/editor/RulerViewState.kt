@@ -5,8 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import moe.nikableh.censorka.domain.document.ImageTransform
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.RulerPlace
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
+import moe.nikableh.censorka.domain.geometry.outputToSource
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import kotlin.math.PI
 import kotlin.math.abs
@@ -24,8 +28,8 @@ enum class RulerHit {
 
 /**
  * What the ruler gestures need from the current composition. [angle] is the ruler angle in `UiState`, [step] the active
- * snap step. Sizes are in canvas pixels. The grip sits in the middle of the ruler and the rotate handle [handleAlong] along
- * its middle line.
+ * snap step. Sizes are in canvas pixels. The grip sits halfway along the ruler and the rotate handle [handleAlong] from it, both
+ * on the ruler's middle line. The ruler turns about its own middle.
  */
 class RulerFrame(
     val fit: CanvasFit,
@@ -98,6 +102,16 @@ class RulerViewState(
     }
 
     fun screenCentre(frame: RulerFrame): Offset = frame.view.outputToScreen(centre ?: frame.fit.outputCentre, frame.fit)
+
+    /** Where the ruler lies on the image, for a stroke to run along. */
+    fun place(
+        frame: RulerFrame,
+        imageSize: ImageSize,
+        transform: ImageTransform,
+    ): RulerPlace {
+        val (x, y) = centre ?: frame.fit.outputCentre
+        return RulerPlace(outputToSource(Point(x, y), imageSize, transform), frame.halfHeight / frame.view.screenScale(frame.fit))
+    }
 
     fun hit(
         at: Offset,

@@ -26,16 +26,15 @@ class ShapeWarpTest {
     }
 
     @Test
-    fun aBarKeepsItsWidthWhileItGrows() {
-        fun bar(end: Float) =
+    fun aStraightStrokeKeepsItsWidthWhileItGrows() {
+        fun line(end: Float) =
             LayerShape.Stroke.single(
                 listOf(Point(10f, 50f), Point(end, 50f)),
                 20f,
                 EndCaps.Flat,
-                ruler = true,
                 style = RedactionStyle.Solid(),
             )
-        val warp = bar(110f).warpTo(bar(210f))
+        val warp = line(110f).warpTo(line(210f))
         assertClose(Point(210f, 60f), warp.map(Point(110f, 60f)), 1e-2f)
         assertClose(Point(10f, 40f), warp.map(Point(10f, 40f)), 1e-2f)
     }

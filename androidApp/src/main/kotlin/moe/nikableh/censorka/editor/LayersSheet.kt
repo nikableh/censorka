@@ -437,7 +437,7 @@ private fun RowAction(
 
 /**
  * `components.sheetRow`'s 40 dp thumbnail: the layer alone in its colour over the original image around its box. Frame
- * 11 draws a plain paper tile, which tells two bars apart only by angle.
+ * 11 draws a plain paper tile, which tells two lines apart only by angle.
  */
 @Composable
 private fun LayerThumbnail(
