@@ -67,7 +67,7 @@ import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.isValidRegion
-import moe.nikableh.censorka.domain.geometry.layersInside
+import moe.nikableh.censorka.domain.geometry.layersTouching
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
@@ -582,18 +582,18 @@ class EditorViewModel(
 
     /**
      * A held finger drew a rectangle on the image with Pointer. [frame] is its four corners in order, in source image
-     * pixels. [layersInside] says what it selects: several layers together, a single one as a tap on it would, and with
-     * none inside the current layer is deselected, as by a tap on nothing. The current layer changes only for a single
+     * pixels. [layersTouching] says what it selects: several layers together, a single one as a tap on it would, and with
+     * none touched the current layer is deselected, as by a tap on nothing. The current layer changes only for a single
      * one.
      */
     fun onLayersFramed(frame: List<Point>) {
         if (controls.value.tool != EditorTool.Pointer || frame.any { !it.isFinite }) return
         val document = tappableDocument(frame.first()) ?: return
-        val inside = document.layersInside(frame)
-        if (inside.size == 1) {
-            onLayerSelected(inside.single())
+        val touched = document.layersTouching(frame)
+        if (touched.size == 1) {
+            onLayerSelected(touched.single())
         } else {
-            controls.update { it.withNothingSelected(document).copy(checked = inside.toSet()) }
+            controls.update { it.withNothingSelected(document).copy(checked = touched.toSet()) }
         }
     }
 

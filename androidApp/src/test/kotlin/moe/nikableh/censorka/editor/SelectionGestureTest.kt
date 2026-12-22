@@ -37,7 +37,7 @@ import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.hitTest
-import moe.nikableh.censorka.domain.geometry.layersInside
+import moe.nikableh.censorka.domain.geometry.layersTouching
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
@@ -473,11 +473,11 @@ class SelectionGestureTest {
         compose.waitForIdle()
         // Bar 1 is locked and Bar 2 hidden
         val open = document.layers.drop(2).map { it.id }
-        assertEquals(open, editState.frame!!.inside)
+        assertEquals(open, editState.frame!!.touched)
         assertTrue(edits.frames.isEmpty())
         compose.onRoot().performTouchInput { up(0) }
         compose.waitForIdle()
-        assertEquals(open, document.layersInside(edits.frames.single()))
+        assertEquals(open, document.layersTouching(edits.frames.single()))
         assertEquals(null, editState.frame)
         assertTrue(edits.taps.isEmpty() && edits.others.isEmpty())
     }

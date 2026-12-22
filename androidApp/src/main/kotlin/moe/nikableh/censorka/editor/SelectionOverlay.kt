@@ -75,7 +75,7 @@ fun EditOverlay(
             }
         }
 
-        for (id in frame?.inside ?: selection.group) {
+        for (id in frame?.touched ?: selection.group) {
             val shape = document.layer(id)?.shape ?: continue
             val outline = editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / scale, Strokes.regular.value / scale)
             if (outline != null) {

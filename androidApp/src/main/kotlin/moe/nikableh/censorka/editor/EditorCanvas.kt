@@ -41,7 +41,7 @@ enum class CanvasTool {
     /**
      * Selects a layer on a tap and moves or resizes the selected ones through [CanvasEdits]. A drag anywhere else pans
      * the view once it passes the touch slop. A finger held still first, on a layer too but not on a handle, draws a
-     * rectangle that selects the layers inside it.
+     * rectangle that selects the layers it touches.
      */
     Pointer,
 

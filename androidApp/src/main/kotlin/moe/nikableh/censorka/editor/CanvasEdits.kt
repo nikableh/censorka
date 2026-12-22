@@ -35,7 +35,7 @@ import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.insertCorner
 import moe.nikableh.censorka.domain.geometry.isHit
-import moe.nikableh.censorka.domain.geometry.layersInside
+import moe.nikableh.censorka.domain.geometry.layersTouching
 import moe.nikableh.censorka.domain.geometry.moveCorner
 import moe.nikableh.censorka.domain.geometry.moveGroup
 import moe.nikableh.censorka.domain.geometry.moveRegion
@@ -86,7 +86,7 @@ data class LiveLayer(
 /** A rectangle a held finger draws, by its [corners] in source pixels, and the layers it would select if the finger lifted now. */
 data class LiveFrame(
     val corners: List<Point>,
-    val inside: List<LayerId>,
+    val touched: List<LayerId>,
 )
 
 /** A rotate drag so far: [degrees] clockwise in source pixels about [pivot]. */
@@ -431,7 +431,7 @@ class CanvasEdits(
 
     /**
      * A finger that went down at [source] was held still. With Pointer it goes on to draw a rectangle that selects the
-     * layers inside it.
+     * layers it touches.
      */
     fun hold(source: Point): CanvasDrag? = if (state.tool == EditorTool.Pointer) FrameDrag(sourceToScreen.map(source)) else null
 
@@ -696,7 +696,7 @@ class CanvasEdits(
             val corners =
                 listOf(anchor, Offset(finger.x, anchor.y), finger, Offset(anchor.x, finger.y))
                     .map { toSource.map(it).let { at -> Point(at.x, at.y) } }
-            editState.frame = LiveFrame(corners, document.layersInside(corners))
+            editState.frame = LiveFrame(corners, document.layersTouching(corners))
         }
 
         override fun end() {
