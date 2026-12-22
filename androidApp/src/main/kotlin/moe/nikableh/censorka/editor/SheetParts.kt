@@ -90,7 +90,7 @@ import moe.nikableh.censorka.ui.text
  * [footer] stays at the sheet's bottom edge while the content above it scrolls or changes height. A panel hangs from its
  * top edge and draws no footer.
  *
- * The start screen's shared image sheet uses it too, with [dimBehind] as it has no image behind it.
+ * The start screen's waiting image sheet uses it too, with [dimBehind] as it has no image behind it.
  */
 @Composable
 fun EditorBottomSheet(

@@ -189,7 +189,7 @@ object ComponentSizes {
     /** How much the drawing loupe magnifies the view. */
     const val LOUPE_ZOOM = 2.5f
 
-    /** How faded the draft's image is in the shared image sheet, beside the image that would replace it. */
+    /** How faded the draft's image is in the waiting image sheet, beside the image that would replace it. */
     const val REPLACED_IMAGE_ALPHA = 0.55f
     val loupeShadow = Color(red = 0, green = 0, blue = 0, alpha = 128)
 

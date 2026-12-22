@@ -210,7 +210,7 @@
       "dark": "rgba(0,0,0,0.5)",
       "compose": "ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000",
       "gen": "SCRIM",
-      "use": "Behind dialogs, and behind the start screen's shared image sheet",
+      "use": "Behind dialogs, and behind the start screen's waiting image sheet",
       "override": "Dark uses 50% so the dialog separates from a busy photo"
     }
   },
@@ -906,7 +906,7 @@
       "sectionGap": "{spacing.24}"
     },
     "imageSwap": {
-      "use": "the start screen's shared image sheet",
+      "use": "the start screen's waiting image sheet",
       "thumbnail": "{components.imageThumbnail.size}",
       "gap": "{spacing.16} around the arrow",
       "arrow": "{icon.large} {color.onSurfaceVariant}",
@@ -1143,7 +1143,7 @@
       "use": "Dashes on an area being drawn, the rectangle a held finger draws round layers, and the match angle line. layerGap is how far a selected layer's outline sits outside it"
     },
     "imageThumbnail": {
-      "use": "the draft card, the shared image sheet and Export's file card",
+      "use": "the draft card, the waiting image sheet and Export's file card",
       "size": 96,
       "sizeInStartCard": 72,
       "fit": "the whole image, never cropped, in the middle of a square slot that stays empty around it",

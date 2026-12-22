@@ -51,17 +51,17 @@ fun StartRoute(
     val context = LocalContext.current
     // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its sheet
     val passesThrough = remember { outsideRequest is OutsideRequest.Image }
-    ReportDrawnWhen { !passesThrough || state.waitingShare != null }
+    ReportDrawnWhen { !passesThrough || state.waitingImage != null }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            // The import copies the image at once, so the picker's grant does not have to outlive this process
+            // The picker's grant ends with this process. An image that waits in its sheet past that says it could not open
             if (uri != null) viewModel.onImageChosen(uri.toString())
         }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onPhotoReturned)
-    // The shortcut opens the picker over the start screen before its draft card is in sight, so the image waits as a
-    // share does
+    // The shortcut opens the picker without asking about a draft with a photo from here, so the image waits as a share
+    // does
     val shortcutPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) viewModel.onImageShared(uri.toString())
@@ -141,16 +141,16 @@ fun StartRoute(
     }
 
     val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
-    val sharedThumbnail by produceState<ImageBitmap?>(null, state.waitingShare) {
+    val waitingThumbnail by produceState<ImageBitmap?>(null, state.waitingImage) {
         value = null
-        val share = state.waitingShare ?: return@produceState
-        value = previewRendering.decodeShared(context.contentResolver, share, THUMBNAIL_SIDE)?.asImageBitmap()
+        val waiting = state.waitingImage ?: return@produceState
+        value = previewRendering.decodeWaiting(context.contentResolver, waiting, THUMBNAIL_SIDE)?.asImageBitmap()
     }
 
     StartScreen(
         state = state,
         restoreThumbnail = thumbnail,
-        sharedThumbnail = sharedThumbnail,
+        waitingThumbnail = waitingThumbnail,
         covered = splashShowing,
         actions =
             StartActions(
@@ -165,8 +165,8 @@ fun StartRoute(
                 onRestoreDraftClick = viewModel::onRestoreClicked,
                 onDiscardDraftClick = viewModel::onDiscardDraftClicked,
                 onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
-                onOpenSharedImageClick = viewModel::onSharedImageOpenClicked,
-                onDismissSharedImageClick = viewModel::onSharedImageDismissed,
+                onOpenWaitingImageClick = viewModel::onWaitingImageOpenClicked,
+                onDismissWaitingImageClick = viewModel::onWaitingImageDismissed,
                 onShareCrashReportClick = viewModel::onShareCrashReportClicked,
                 onDismissCrashReportClick = viewModel::onCrashReportDismissed,
                 onUserMessageConsume = viewModel::onUserMessageShown,
@@ -213,7 +213,7 @@ private val IMAGES_ONLY = PickVisualMediaRequest(ActivityResultContracts.PickVis
 
 private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
 
-// The 70 dp of frame 15's slot and the 96 dp of the shared image sheet's, at up to 4 pixels a dp
+// The 70 dp of frame 15's slot and the 96 dp of the waiting image sheet's, at up to 4 pixels a dp
 private const val THUMBNAIL_SIDE = 512
 
 @Composable
