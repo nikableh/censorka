@@ -155,7 +155,7 @@ private fun ShapeSegments(
                 shape = segmentShape(index, shapes.lastIndex, on),
                 description = name,
                 onClick = { onSelect(option) },
-                modifier = Modifier.formSwipe(enabled = on && option.hasSquareForm) { onSelect(option) },
+                modifier = Modifier.scrolledIntoView(on).formSwipe(enabled = on && option.hasSquareForm) { onSelect(option) },
             ) {
                 FormSwitch(second = square, twoForms = option.hasSquareForm) { form ->
                     Icon(painterResource(option.icon(form)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))

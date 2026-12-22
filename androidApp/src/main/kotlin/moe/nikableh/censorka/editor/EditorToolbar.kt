@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -24,14 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -138,16 +132,6 @@ private fun toolItems(
             onClick = actions.onCropClick,
         )
     }
-
-/** Scrolls the bar until this item is clear of its shaded ends, whenever it becomes the [picked] one. */
-@Composable
-private fun Modifier.scrolledIntoView(picked: Boolean): Modifier {
-    val requester = remember { BringIntoViewRequester() }
-    val shade = with(LocalDensity.current) { ComponentSizes.scrollShade.toPx() }
-    val size = with(LocalDensity.current) { Sizes.controlLarge.toPx() }
-    LaunchedEffect(picked) { if (picked) requester.bringIntoView(Rect(-shade, -shade, size + shade, size + shade)) }
-    return bringIntoViewRequester(requester)
-}
 
 private const val TOOL_COUNT = 6
 

@@ -2,20 +2,32 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.withSaveLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import moe.nikableh.censorka.theme.ComponentSizes
 
 /**
@@ -31,6 +43,25 @@ internal fun Modifier.shadedScroll(
     then(if (onControls) Modifier.ownLayer(scroll) else Modifier)
         .shadedEnds(scroll, vertical, MaterialTheme.colorScheme.outlineVariant, onControls)
         .then(if (vertical) Modifier.verticalScroll(scroll) else Modifier.horizontalScroll(scroll))
+
+/**
+ * Scrolls until this item is clear of the shaded ends, whenever it becomes the [picked] one. It follows an item that
+ * grows as it is picked, since a shape's name slides in.
+ */
+@Composable
+internal fun Modifier.scrolledIntoView(picked: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val shade = with(LocalDensity.current) { ComponentSizes.scrollShade.toPx() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(picked, size) {
+        if (picked && size != IntSize.Zero) {
+            requester.bringIntoView(Rect(-shade, -shade, size.width + shade, size.height + shade))
+            // Where the item and the room for both shades do not fit, the item alone still has to
+            requester.bringIntoView(size.toSize().toRect())
+        }
+    }
+    return bringIntoViewRequester(requester).onSizeChanged { size = it }
+}
 
 /**
  * Shades each end the content can still scroll to, since the edge often falls between two controls and nothing looks
