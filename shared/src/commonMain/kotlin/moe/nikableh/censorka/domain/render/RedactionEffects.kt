@@ -27,51 +27,30 @@ fun fillSolid(
     }
 }
 
-/**
- * The per channel median of the pixels the mask covers more than half, or of every covered pixel when none is covered
- * that much. Null when the mask covers nothing.
- */
+/** The per channel median of the pixels the mask covers. Null when it covers nothing. */
 fun medianColour(
     pixels: Pixels,
     mask: Mask,
 ): Int? = MedianAccumulator().apply { add(pixels, mask) }.median()
 
-/**
- * [medianColour] over several pieces of one layer, such as tiles read one at a time from a large image. Both
- * thresholds count at once, so the pieces are read once.
- */
+/** [medianColour] over several pieces of one layer, such as tiles read one at a time from a large image. */
 class MedianAccumulator {
-    private val halfCovered = Array(CHANNELS) { IntArray(LEVELS) }
-    private val anyCovered = Array(CHANNELS) { IntArray(LEVELS) }
-    private var halfCount = 0
-    private var anyCount = 0
+    private val histograms = Array(CHANNELS) { IntArray(LEVELS) }
+    private var count = 0
 
     fun add(
         pixels: Pixels,
         mask: Mask,
     ) {
-        forEachCovered(pixels, mask) { index, coverage ->
+        forEachCovered(pixels, mask) { index, _ ->
             val pixel = pixels.argb[index]
-            if (coverage >= HALF_COVERED) {
-                for (channel in 0 until CHANNELS) halfCovered[channel][pixel.channel(channel)]++
-                halfCount++
-            }
-            for (channel in 0 until CHANNELS) anyCovered[channel][pixel.channel(channel)]++
-            anyCount++
+            for (channel in 0 until CHANNELS) histograms[channel][pixel.channel(channel)]++
+            count++
         }
     }
 
-    fun median(): Int? =
-        when {
-            halfCount > 0 -> median(halfCovered, halfCount)
-            anyCount > 0 -> median(anyCovered, anyCount)
-            else -> null
-        }
-
-    private fun median(
-        histograms: Array<IntArray>,
-        count: Int,
-    ): Int {
+    fun median(): Int? {
+        if (count == 0) return null
         var result = 0
         for (channel in 0 until CHANNELS) {
             val middle = (count + 1) / 2
@@ -777,7 +756,6 @@ private const val CHANNELS = 4
 private const val ALPHA = 3
 private const val BITS = 8
 private const val LEVELS = 256
-private const val HALF_COVERED = 128
 private const val BOX_PASSES = 3
 
 /**

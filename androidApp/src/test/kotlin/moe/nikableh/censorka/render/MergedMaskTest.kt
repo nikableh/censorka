@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** Merge down through the antialiased mask rasterizer the app uses. The shared tests draw masks from the hit test instead. */
+/** Merge down through the mask rasterizer the app uses. The shared tests draw masks from the hit test instead. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -86,10 +86,7 @@ class MergedMaskTest {
         }
     }
 
-    /**
-     * A dragged layer is drawn from this one mask of all the parts. Only straight edges, since how the rasterizer softens
-     * a curve depends on how large its canvas is, for one shape too.
-     */
+    /** A dragged layer is drawn from this one mask of all the parts. */
     @Test
     fun theWholeLayerCoversWhatItsPartsAddUpTo() {
         val straight =
@@ -116,7 +113,7 @@ class MergedMaskTest {
             for (y in 0 until height) {
                 for (x in 0 until width) {
                     val sum = parts.sumOf { it.reach(x, y) }.coerceAtMost(255)
-                    assertEquals("$x, $y at $scale", sum.toFloat(), whole.reach(x, y).toFloat(), 1f)
+                    assertEquals("$x, $y at $scale", sum, whole.reach(x, y))
                 }
             }
         }

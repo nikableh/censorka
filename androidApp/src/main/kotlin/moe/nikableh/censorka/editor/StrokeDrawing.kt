@@ -32,6 +32,8 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.render.StrokeGeometry
 import moe.nikableh.censorka.render.geometry
+import kotlin.math.hypot
+import kotlin.math.max
 
 /** How the brush size preview's mark looks. [width] is in source pixels. */
 data class StrokeLook(
@@ -59,12 +61,15 @@ sealed interface StrokePaint {
     ) : StrokePaint
 }
 
-/** Draws the image in the output frame, scaled to [outputSize] and placed by [outputToScreen]. */
+/**
+ * Draws the image in the output frame, scaled to [outputSize] and placed by [outputToScreen]. Zoomed in, it shows its
+ * pixels as [zoomFilter] says.
+ */
 fun DrawScope.drawOutputImage(
     image: ImageBitmap,
     outputSize: ImageSize,
     outputToScreen: Matrix,
-    filterQuality: FilterQuality,
+    filterQuality: FilterQuality = zoomFilter(outputToScreen, outputSize.width / image.width.toFloat()),
     blendMode: BlendMode = BlendMode.SrcOver,
     alpha: Float = 1f,
 ) = withTransform({ transform(outputToScreen) }) {
@@ -78,6 +83,20 @@ fun DrawScope.drawOutputImage(
         blendMode = blendMode,
         alpha = alpha,
     )
+}
+
+/**
+ * How to draw an image whose pixels are [pixelSize] wide before [toScreen]: as sharp squares once each is [SHARP_FROM]
+ * screen pixels wide, and smooth below that, where squares would come out one or two screen pixels wide by turns.
+ */
+fun zoomFilter(
+    toScreen: Matrix,
+    pixelSize: Float,
+): FilterQuality {
+    val across = hypot(toScreen.values[Matrix.ScaleX], toScreen.values[Matrix.SkewY])
+    val down = hypot(toScreen.values[Matrix.SkewX], toScreen.values[Matrix.ScaleY])
+    // A flip in crop squeezes one side through zero, which is no zoom
+    return if (max(across, down) * pixelSize >= SHARP_FROM) FilterQuality.None else FilterQuality.Low
 }
 
 /** Clips [draw] to the image's edge on screen, since the renderer draws nothing past it. */
@@ -162,3 +181,5 @@ class EffectPatch(
     val image: ImageBitmap,
     val area: PixelRect,
 )
+
+private const val SHARP_FROM = 2f
