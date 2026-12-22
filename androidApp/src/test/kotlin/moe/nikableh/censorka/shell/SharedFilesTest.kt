@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,6 +16,12 @@ import java.io.File
 @Config(sdk = [36])
 class SharedFilesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    // Robolectric creates a provider on first use. Until then FileProvider keeps the folders of the test before
+    @Before
+    fun startTheProvider() {
+        context.contentResolver.acquireContentProviderClient("${context.packageName}.files")!!.close()
+    }
 
     @Test
     fun theExportCacheIsServedByTheProvider() = assertServed(context.cacheDir.resolve("exports/1a2b/image-7f3a.jpg"))
