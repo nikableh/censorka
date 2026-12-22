@@ -32,7 +32,8 @@ class HeldRender internal constructor(
 /** What does not change while the layer moves. */
 class HeldRest internal constructor(
     internal val from: Document,
-    internal val frame: ImageSize,
+    /** The size of the whole source at the scale these parts were rendered. */
+    val frame: ImageSize,
     internal val within: PixelRect,
     internal val order: HeldOrder,
     /** Opaque where the preview shows otherwise than the layers under the held one do alone. */

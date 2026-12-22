@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** Two bars that meet inside a pixel, through the antialiased mask rasterizer the app uses. */
+/** Two bars that meet inside a pixel, through the mask rasterizer the app uses. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -37,7 +37,7 @@ class GroupSeamTest {
         for (style in listOf(RedactionStyle.Blur(1f), RedactionStyle.Pixelate(1f))) {
             val alone = render(one, style)
             val met = render(two, style)
-            // Each bar covers half of column 100, so a union that kept the larger coverage would leave half of it bare
+            // The bars meet at the middle of column 100, which one of them has to cover
             val seam = (24 until 56).maxOf { y -> difference(alone[100, y], met[100, y]) }
             assertTrue("$style leaves a seam of $seam levels", seam <= 2)
         }

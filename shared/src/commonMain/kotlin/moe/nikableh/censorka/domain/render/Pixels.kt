@@ -40,7 +40,7 @@ class Mask(
     ): Int = coverage[(y - top) * width + (x - left)].toInt() and 0xFF
 }
 
-/** Turns layer geometry into coverage. Lasso and polygon parts fill by nonzero winding, as the doc's fill rule says. */
+/** Turns layer geometry into coverage, each pixel whole or not at all. Lasso and polygon parts fill by nonzero winding, as the doc's fill rule says. */
 fun interface MaskRasterizer {
     /**
      * Rasterises [shape] onto [width] by [height] pixels, where one image pixel spans [scale] pixels. Null when the

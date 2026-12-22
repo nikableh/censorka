@@ -115,7 +115,7 @@ internal fun Paint.meets(other: Paint): Boolean {
     return a.meets(b)
 }
 
-/** The pixels of a preview at [scale] the paint may cover, antialiased edges included. */
+/** The pixels of a preview at [scale] the paint may cover, with one of slack for how the rasterizer rounds. */
 internal fun Paint.boxAt(
     scale: Float,
     image: PixelRect,

@@ -51,6 +51,7 @@ import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
+import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -80,6 +81,7 @@ import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
+import moe.nikableh.censorka.domain.geometry.sized
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.translationTo
@@ -920,6 +922,22 @@ class EditorViewModel(
         delta: Point,
     ) = editCrop { it.dragged(grab, delta) }
 
+    /** The size under the title opens a dialog to type another. In the Corners step the corners alone give the size. */
+    fun onCropSizeClicked() {
+        controls.update { state ->
+            val crop = state.crop?.takeIf { it.placing == null } ?: return@update state
+            state.copy(dialog = EditorDialog.CropSize(crop.edit))
+        }
+    }
+
+    fun onCropSizeTyped(
+        side: CropSide,
+        text: String,
+    ) = editCropSize { it.typed(side, text) }
+
+    /** The Keep ratio switch. It lasts as long as the dialog. */
+    fun onCropRatioKept(keep: Boolean) = editCropSize { it.keepingRatio(keep) }
+
     /** Opens the Corners step, frame 12d, on the page the session shows, or on the photo's own corners. */
     fun onCropCornersClicked() = updateCrop { it.copy(placing = it.edit.corners ?: PageCorners.whole(it.edit.photoSize)) }
 
@@ -957,7 +975,7 @@ class EditorViewModel(
     // Dialogs and messages
 
     fun onDialogTextChanged(text: String) {
-        controls.update { it.copy(dialog = it.dialog?.withText(text)) }
+        controls.update { state -> (state.dialog as? EditorDialog.TextDialog)?.let { state.copy(dialog = it.withText(text)) } ?: state }
     }
 
     fun onDialogConfirmed() {
@@ -988,6 +1006,12 @@ class EditorViewModel(
                 controls.update { it.copy(dialog = null) }
                 editBrush { it.withImageWidth(width, imageSize) }
                 keepBrush()
+            }
+
+            is EditorDialog.CropSize -> {
+                val size = dialog.size?.takeIf { dialog.confirm.isAvailable } ?: return
+                controls.update { it.copy(dialog = null) }
+                editCrop { it.sized(size) }
             }
 
             is EditorDialog.RenameLayer -> {
@@ -1187,6 +1211,10 @@ class EditorViewModel(
     private fun updateCrop(change: (CropState) -> CropState) {
         if (controls.value.leaving) return
         controls.update { it.copy(crop = it.crop?.let(change)) }
+    }
+
+    private fun editCropSize(change: (EditorDialog.CropSize) -> EditorDialog.CropSize) {
+        controls.update { state -> (state.dialog as? EditorDialog.CropSize)?.let { state.copy(dialog = change(it)) } ?: state }
     }
 
     private fun showFailure(key: MessageKey) {
@@ -1616,7 +1644,7 @@ private fun pendingRowIndex(
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 
 /** Checks the text the way Confirm will read it, so the dialog can say why Confirm is unavailable. */
-internal fun EditorDialog.withText(text: String): EditorDialog =
+internal fun EditorDialog.TextDialog.withText(text: String): EditorDialog.TextDialog =
     when (this) {
         is EditorDialog.RulerAngle -> {
             copy(text = text, confirm = availableIf(text.trim().toIntOrNull() in 0..359, UnavailableReason.RulerAngleInvalid))
@@ -1632,7 +1660,7 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
         is EditorDialog.BrushSize -> {
             copy(
                 text = text,
-                confirm = availableIf(text.trim().toIntOrNull()?.let(widths::contains) == true, UnavailableReason.BrushSizeInvalid),
+                confirm = availableIf(text.trim().toIntOrNull()?.let(widths::contains) == true, UnavailableReason.PixelsOutOfRange),
             )
         }
 

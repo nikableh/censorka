@@ -108,16 +108,26 @@ private data class LiveAsk(
     val screenScale: Float,
 )
 
-/** Draws [patch] where [sourceToScreen] puts its part of the image. */
+/**
+ * How to draw this patch over a preview whose pixels are [previewPixel] source pixels wide: as the preview, or smooth
+ * when a large change was rendered at a half or a quarter of its size, whose pixels would show as blocks.
+ */
+internal fun LivePatch.filter(
+    sourceToScreen: Matrix,
+    previewPixel: Float,
+): FilterQuality = if (area.width / image.width > previewPixel * COARSER) FilterQuality.Low else zoomFilter(sourceToScreen, previewPixel)
+
+/** Draws [patch] where [sourceToScreen] puts its part of the image, over a preview as [filter] says. */
 fun DrawScope.drawLivePatch(
     patch: LivePatch,
     sourceToScreen: Matrix,
+    previewPixel: Float,
 ) = withTransform({
     transform(sourceToScreen)
     translate(patch.area.left, patch.area.top)
     scale(patch.area.width / patch.image.width, patch.area.height / patch.image.height, Offset.Zero)
 }) {
-    drawImage(patch.image, filterQuality = FilterQuality.Low)
+    drawImage(patch.image, filterQuality = patch.filter(sourceToScreen, previewPixel))
 }
 
 /** The source pixels a canvas of [size] shows. */
@@ -132,3 +142,6 @@ internal fun visibleSource(
 }
 
 private const val COMMITTED_TIMEOUT_MS = 5_000L
+
+// Between 1 and the 2 of a render at half size, since the sizes are rounded to whole pixels
+private const val COARSER = 1.5f

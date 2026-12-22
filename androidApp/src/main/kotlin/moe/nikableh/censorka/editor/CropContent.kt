@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -79,6 +80,7 @@ import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.label
 import moe.nikableh.censorka.domain.geometry.CropGrab
+import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageGrab
@@ -111,6 +113,10 @@ data class CropActions(
     val onAspectSelect: (AspectPreset) -> Unit = {},
     /** A frame drag ended this far from where it began, in oriented image pixels. Called once per gesture. */
     val onDrag: (CropGrab, Point) -> Unit = { _, _ -> },
+    /** The size under the title opens the crop size dialog. */
+    val onSizeClick: () -> Unit = {},
+    val onSizeType: (CropSide, String) -> Unit = { _, _ -> },
+    val onKeepRatioChange: (Boolean) -> Unit = {},
     val onCornersClick: () -> Unit = {},
     /** A drag in the Corners step ended this far from where it began, in photo pixels. Called once per gesture. */
     val onCornersDrag: (PageGrab, Point) -> Unit = { _, _ -> },
@@ -199,8 +205,9 @@ fun CropContent(
 }
 
 /**
- * Frame 12's bar, with the [size] of the file under the title. In the Corners step Close goes back to crop and Done takes
- * the place of Apply. A language too long for one line puts Reset and Apply on a line under the title.
+ * Frame 12's bar, with the [size] of the file under the title. The title and the size are one button, which opens the crop
+ * size dialog. In the Corners step the size follows from the corners, so there it is only shown. Close then goes back to
+ * crop and Done takes the place of Apply. A language too long for one line puts Reset and Apply on a line under the title.
  */
 @Composable
 private fun CropTopBar(
@@ -210,16 +217,22 @@ private fun CropTopBar(
     modifier: Modifier = Modifier,
 ) {
     val step = crop.placing != null
+    val opensSize =
+        Modifier.clickable(
+            onClickLabel = stringResource(R.string.crop_size_title),
+            role = Role.Button,
+            onClick = actions.onSizeClick,
+        )
     EndWrapRow(
-        // Reset's own padding adds to it, and 8 would put the buttons on a second line on a 360 dp phone
-        gap = Spacing.s4,
+        // Reset's own padding and the title's add to it, and 4 would put the buttons on a second line on a 360 dp phone
+        gap = Spacing.s0,
         lineGap = Spacing.s8,
         modifier = modifier.fillMaxWidth(),
         lead = {
             Row(
                 modifier = Modifier.heightIn(min = Sizes.controlLarge),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
             ) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
                     EditorIconButton(
@@ -228,7 +241,15 @@ private fun CropTopBar(
                         onClick = actions.onCancel,
                     )
                 }
-                Column(Modifier.padding(start = Spacing.s4)) {
+                Column(
+                    modifier =
+                        Modifier
+                            .heightIn(min = Sizes.touchTarget)
+                            .clip(CensorkaTheme.extras.chip)
+                            .then(if (step) Modifier else opensSize)
+                            .padding(start = Spacing.s8, end = Spacing.s4),
+                    verticalArrangement = Arrangement.Center,
+                ) {
                     Text(
                         text = stringResource(if (step) R.string.crop_corners else R.string.crop_title),
                         style = MaterialTheme.typography.titleLarge,

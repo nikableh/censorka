@@ -577,6 +577,78 @@ class CropEditTest {
     ): Boolean = abs(a - b) < 0.01f
 
     @Test
+    fun aTypedSizeIsTheExactCropInsideTheImage() {
+        val random = kotlin.random.Random(7)
+        forEachSession { edit, message ->
+            for (side in CropSide.entries) {
+                val value = random.nextInt(edit.largest(side, 1, null)) + 1
+                val other = random.nextInt(edit.largest(side.other, value, null)) + 1
+                val asked = sizeOf(side, value, other)
+                // A turned image a pixel or two across holds none
+                if (!edit.fits(asked)) continue
+                val sized = edit.sized(asked)
+                assertEquals(asked, sized.outputSize, message)
+                assertTrue(imageEdges(edit.orientedSize, edit.straightenDegrees).hold(sized.crop), "$message ${sized.crop}")
+                sized.aspectRatio?.let { assertRatio(it, sized.crop, message) }
+            }
+        }
+    }
+
+    @Test
+    fun theLargestSideFitsAndOnePixelMoreDoesNot() {
+        for (degrees in listOf(0f, 0.1f, -10f, 45f)) {
+            val edit = CropEdit(ImageSize(716, 956)).straightened(degrees)
+            for (side in CropSide.entries) {
+                for (other in listOf(1, 200, 481)) {
+                    val most = edit.largest(side, other, null)
+                    assertTrue(edit.fits(sizeOf(side, most, other)), "$degrees $side $other")
+                    assertTrue(!edit.fits(sizeOf(side, most + 1, other)), "$degrees $side $other")
+                }
+                val most = edit.largest(side, 1, 4f / 3f)
+                assertTrue(edit.fits(sizeOfRatio(side, most, 4f / 3f)), "$degrees $side")
+                assertTrue(!edit.fits(sizeOfRatio(side, most + 1, 4f / 3f)), "$degrees $side")
+            }
+        }
+    }
+
+    @Test
+    fun aTypedSizeKeepsTheMiddleAndMovesInsideAtAnEdge() {
+        val edit = CropEdit(size, frame = Rect(100f, 200f, 300f, 400f))
+        assertEquals(Rect(150f, 250f, 250f, 350f), edit.sized(ImageSize(100, 100)).crop)
+        assertEquals(Rect(0f, 250f, 600f, 350f), edit.sized(ImageSize(600, 100)).crop)
+        assertEquals(edit, edit.sized(ImageSize(200, 200)))
+        assertEquals(edit, edit.sized(ImageSize(1081, 100)))
+    }
+
+    /** The widest frame of a turned image only fits a few pixels round the middle, and takes the one nearest the crop. */
+    @Test
+    fun theWidestTypedSizeOfATurnedImageMovesNoFurtherThanItHasTo() {
+        val turned = CropEdit(ImageSize(716, 956)).straightened(10f)
+        val edit = turned.copy(frame = Rect(300f, 250f, 400f, 300f))
+        val sized = edit.sized(ImageSize(edit.largest(CropSide.Width, 50, null), 50))
+        val edges = imageEdges(edit.orientedSize, edit.straightenDegrees)
+        assertTrue(edges.hold(sized.crop), "${sized.crop}")
+        assertTrue(!edges.hold(sized.crop.translate(Point(0f, -1f))), "${sized.crop}")
+    }
+
+    @Test
+    fun aTypedSizeKeepsThePickedRatioOnlyWhereItHasIt() {
+        val edit = CropEdit(size).withAspect(AspectPreset.FourThree)
+        assertEquals(AspectPreset.FourThree, edit.sized(ImageSize(444, 333)).aspect)
+        assertEquals(AspectPreset.FourThree, edit.sized(ImageSize(300, 400)).aspect)
+        assertEquals(AspectPreset.Free, edit.sized(ImageSize(600, 300)).aspect)
+        assertEquals(ImageSize(600, 300), edit.sized(ImageSize(600, 300)).outputSize)
+    }
+
+    @Test
+    fun keepingAShapeUsesThePickedRatioRatherThanItsRounding() {
+        val edit = CropEdit(size).withAspect(AspectPreset.FourThree)
+        assertEquals(4f / 3f, edit.ratioOf(ImageSize(445, 334)))
+        assertEquals(3f / 4f, edit.ratioOf(ImageSize(3, 4)))
+        assertEquals(2f, edit.ratioOf(ImageSize(600, 300)))
+    }
+
+    @Test
     fun straightenIsClampedAndNeverNegativeZero() {
         assertEquals(45f, CropEdit(size).straightened(80f).straightenDegrees)
         assertEquals(-45f, CropEdit(size).straightened(-80f).straightenDegrees)

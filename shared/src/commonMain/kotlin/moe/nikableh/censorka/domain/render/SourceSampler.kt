@@ -92,7 +92,7 @@ class SourceSampler(
     )
 
     private companion object {
-        /** Antialiased edges may reach a pixel past the geometric bounds. */
+        /** The rasterizer may round an edge into the pixel past the geometric bounds. */
         const val EDGE = 1f
 
         /** 4 MB of ARGB per read. */

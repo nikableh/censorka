@@ -67,9 +67,9 @@ class EraseMaskTest {
         for (y in 0 until size.height) {
             for (x in 0 until size.width) {
                 val hits = listOf(0f, 0.5f, 1f).flatMap { dx -> listOf(0f, 0.5f, 1f).map { dy -> shape.isHit(Point(x + dx, y + dy), 0f) } }
-                // Antialiasing blends only the pixels an edge runs through
+                // Which side a pixel falls on is the rasterizer's to round where an edge runs through it
                 if (hits.distinct().size != 1) continue
-                assertEquals("at $x, $y", if (hits.first()) 255f else 0f, mask.reach(x, y).toFloat(), 16f)
+                assertEquals("at $x, $y", if (hits.first()) 255 else 0, mask.reach(x, y))
                 if (hits.first()) covered++
             }
         }
@@ -98,7 +98,6 @@ class EraseMaskTest {
         }
     }
 
-    /** The soft edges of both run through the same pixels, where multiplying the two would leave a quarter. */
     @Test
     fun anEraseExactlyAlongAStrokeLeavesNoOutline() {
         for (caps in EndCaps.entries) {
@@ -110,11 +109,10 @@ class EraseMaskTest {
                     val stroke = erase.copy(style = RedactionStyle.Solid())
                     assertEquals("$caps at $degrees, $scale", 0, coverage(scale, stroke, erase).max())
 
-                    // A finger's many points make a slightly different edge, so a trace of it may stay
+                    // A finger's many points make a slightly different edge, so a pixel of it may stay here and there
                     val finger = stroke.copy(points = (0..40).map { from + along * (it / 40f) })
-                    val edge = coverage(scale, finger).withIndex().filter { it.value in 1..254 }.map { it.index }
-                    val left = coverage(scale, finger, erase).let { all -> edge.map { all[it] }.average() }
-                    assertTrue("$caps at $degrees, $scale leaves $left", left < 12)
+                    val left = coverage(scale, finger, erase).count { it > 0 }
+                    assertTrue("$caps at $degrees, $scale leaves $left pixels", left <= 6)
                 }
             }
         }
