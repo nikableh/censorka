@@ -60,8 +60,9 @@ class StartViewModel(
     private val openedDraftHidden = MutableStateFlow(false)
     private val crashShare = MutableStateFlow<String?>(null)
 
-    // Saved state comes back with the task, as the share's read grant does, so a restore from Recents shows the sheet again
-    private val pendingShare = savedState.getMutableStateFlow<String?>(PENDING_SHARE, null)
+    // A share, or an image picked or pasted, that waits for an answer in the sheet. Saved state comes back with the
+    // task, as a share's read grant does, so a restore from Recents shows the sheet again
+    private val pendingImage = savedState.getMutableStateFlow<String?>(PENDING_IMAGE, null)
 
     // The names of a photo the camera app has yet to give back, and of one it gave back that no draft holds yet.
     // Android may kill this process while the camera is open, and both have to outlive that
@@ -75,8 +76,8 @@ class StartViewModel(
     val uiState: StateFlow<StartUiState> =
         combine(
             // An image waits with the card, so its sheet never shows without the draft it would replace
-            combine(draftCard(), pendingShare, arrivedPhoto, photoWaits, openedDraftHidden) { card, share, photo, photoWaits, hidden ->
-                if (hidden) Waiting() else Waiting(card, share, photo, photoWaits)
+            combine(draftCard(), pendingImage, arrivedPhoto, photoWaits, openedDraftHidden) { card, pending, photo, photoWaits, hidden ->
+                if (hidden) Waiting() else Waiting(card, pending, photo, photoWaits)
             },
             combine(clipboardHasImage, hasCameraApp, ::Pair),
             combine(userMessage, refused, asking, request, ::Prompts),
@@ -186,9 +187,7 @@ class StartViewModel(
                 return@launch
             }
             val replaced = arrivedPhoto.value
-            val draft = autosaver.load()
-            // A draft with a photo from here was asked about before the camera opened
-            photoWaits.value = draft?.hasUnexportedChanges == true && !draft.source.takenHere
+            photoWaits.value = draftNeedsAnswer()
             arrivedPhoto.value = photo
             awaitedPhoto.compareAndSet(photo, null)
             if (!photoWaits.value) openArrivedPhoto()
@@ -225,29 +224,44 @@ class StartViewModel(
     }
 
     /**
-     * Open image and Paste end here with a content URI. The image replaces any draft that was there, and the editor
-     * opens once its copy is saved.
+     * Open image and Paste end here with a content URI. The image waits in the waiting image sheet when a draft with
+     * unexported changes is there. Otherwise the editor opens once its copy is saved.
      */
-    fun onImageChosen(uri: String) = open(uri, From.StartScreen)
+    fun onImageChosen(uri: String) {
+        viewModelScope.launch {
+            if (draftNeedsAnswer()) {
+                // The user let a photo that did not open go before the picker opened
+                dropArrivedPhoto()
+                pendingImage.value = uri
+            } else {
+                open(uri, From.StartScreen)
+            }
+        }
+    }
+
+    /** Whether the sheet asks before the draft goes. One with a photo from here was asked about in [begin]. */
+    private suspend fun draftNeedsAnswer(): Boolean {
+        val draft = autosaver.load() ?: return false
+        return draft.hasUnexportedChanges && !draft.source.takenHere
+    }
 
     /**
-     * A share, an edit request from another app, or a pick or paste from a launcher shortcut. Open image sits beside
-     * the restore card, but these come from outside the start screen, where the card was not in sight, so they never
-     * replace a draft with unexported changes on their own. The image waits in the waiting image sheet instead. The draft
-     * in memory is read first, since the file can lag behind it. A share that comes while another image opens follows
-     * it, as that image has no edits yet. A second share takes the place of the first.
+     * A share, an edit request from another app, or a pick or paste from a launcher shortcut. None of them passed
+     * [begin], so any draft with unexported changes makes the image wait in the waiting image sheet. The draft in memory
+     * is read first, since the file can lag behind it. A share that comes while another image opens follows it, as that
+     * image has no edits yet. A second share takes the place of the first.
      */
     fun onImageShared(uri: String) {
-        pendingShare.value = uri
+        pendingImage.value = uri
         viewModelScope.launch {
             val waits = autosaver.load()?.hasUnexportedChanges == true
-            if (!waits && pendingShare.value == uri) open(uri, From.Share)
+            if (!waits && pendingImage.value == uri) open(uri, From.Pending)
         }
     }
 
     /** Replace in the sheet, or Open when no draft is left. It discards the draft. */
     fun onWaitingImageOpenClicked() {
-        if (photoInSheet()) openArrivedPhoto() else pendingShare.value?.let { open(it, From.Share) }
+        if (photoInSheet()) openArrivedPhoto() else pendingImage.value?.let { open(it, From.Pending) }
     }
 
     /**
@@ -255,10 +269,10 @@ class StartViewModel(
      * the only copy, so it asks first.
      */
     fun onWaitingImageDismissed() {
-        if (photoInSheet()) asking.value = Step.DropArrivedPhoto else pendingShare.value = null
+        if (photoInSheet()) asking.value = Step.DropArrivedPhoto else pendingImage.value = null
     }
 
-    // The photo comes before a share, as in Waiting.image
+    // The photo comes before any other image, as in Waiting.image
     private fun photoInSheet(): Boolean = arrivedPhoto.value != null && photoWaits.value
 
     private fun open(
@@ -272,24 +286,24 @@ class StartViewModel(
         viewModelScope.launch {
             val result = opener.open(uri, takenHere = from == From.Camera)
             // A draft that could not be deleted can be retried, an image that does not read cannot
-            val keepsShare = result is OpenResult.Failed && result.reason == OpenFailure.DraftNotDeleted
-            if (from == From.Share && !keepsShare) pendingShare.compareAndSet(uri, null)
+            val keepsPending = result is OpenResult.Failed && result.reason == OpenFailure.DraftNotDeleted
+            if (from == From.Pending && !keepsPending) pendingImage.compareAndSet(uri, null)
             when (result) {
                 OpenResult.Opened -> {
                     // The draft has its copy of the photo, or the user let the photo go for this image
-                    if (from != From.Share) dropArrivedPhoto()
-                    val next = pendingShare.value
+                    if (from != From.Pending) dropArrivedPhoto()
+                    val next = pendingImage.value
                     opening.value = if (next == null) Opening.Done else Opening.Idle
                     when {
                         next == null -> {}
 
-                        // The share would replace a photo that may be the only copy, so it waits in its sheet
+                        // It would replace a photo that may be the only copy, so it waits in its sheet
                         from == From.Camera -> {
                             openedDraftHidden.value = false
                         }
 
                         else -> {
-                            open(next, From.Share)
+                            open(next, From.Pending)
                         }
                     }
                 }
@@ -398,14 +412,13 @@ class StartViewModel(
     /** What the start screen holds back while an image opened from it is on its way to the editor. */
     private class Waiting(
         val card: DraftCard? = null,
-        val share: String? = null,
+        val pending: String? = null,
         val photo: String? = null,
         val photoWaits: Boolean = false,
     )
 
-    /** What the sheet shows. A share that waits too follows once the photo is opened or dropped. */
-    private fun Waiting.image(): WaitingImage? =
-        if (photo != null && photoWaits) WaitingImage(captures.uriOf(photo), takenHere = true) else share?.let { WaitingImage(it) }
+    /** What the sheet shows. Another image that waits too follows once the photo is opened or dropped. */
+    private fun Waiting.image(): String? = if (photo != null && photoWaits) captures.uriOf(photo) else pending
 
     private class Prompts(
         val message: UserMessage?,
@@ -416,12 +429,12 @@ class StartViewModel(
 
     private enum class Step { OpenImage, PasteImage, TakePhoto, DiscardDraft, DropArrivedPhoto }
 
-    private enum class From { StartScreen, Camera, Share }
+    private enum class From { StartScreen, Camera, Pending }
 
     private enum class Opening { Idle, Running, Done }
 
     private companion object {
-        const val PENDING_SHARE = "pendingShare"
+        const val PENDING_IMAGE = "pendingImage"
         const val AWAITED_PHOTO = "awaitedPhoto"
         const val ARRIVED_PHOTO = "arrivedPhoto"
         const val PHOTO_WAITS = "photoWaits"

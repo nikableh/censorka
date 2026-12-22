@@ -61,8 +61,7 @@
     <string name="start_delete_photo_body">Snimili ste je iz aplikacije Censorka i možda nije sačuvana nigde drugde.</string>
     <string name="action_keep_photo">Zadrži</string>
     <string name="action_delete">Obriši</string>
-    <string name="start_shared_title">Podeljena slika</string>
-    <string name="start_photo_title">Vaša fotografija</string>
+    <string name="start_open_waiting_title">Otvoriti ovu sliku?</string>
     <string name="start_damaged_title">Poslednja izmena nije mogla da se vrati</string>
     <string name="start_damaged_body">Automatski sačuvana radna verzija je oštećena. Originalna slika nije promenjena.</string>
     <string name="message_draft_not_deleted">Sačuvana kopija nije obrisana</string>

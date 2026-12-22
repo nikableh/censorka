@@ -76,7 +76,6 @@ import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
-import moe.nikableh.censorka.ui.start.WaitingImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -868,10 +867,6 @@ class ScreenshotTest(
     fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, waiting = EditorFixtures.landscape().asImageBitmap()) })
 
     @Test
-    fun startPhotoWaiting() =
-        shoot("start_photo_waiting", { StartContent(true, waiting = EditorFixtures.landscape().asImageBitmap(), takenHere = true) })
-
-    @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
 
     @Test
@@ -912,7 +907,6 @@ class ScreenshotTest(
         opening: Boolean = false,
         crash: Boolean = false,
         waiting: ImageBitmap? = null,
-        takenHere: Boolean = false,
         camera: Boolean = true,
         deletePhotoAsked: Boolean = false,
     ) {
@@ -930,7 +924,7 @@ class ScreenshotTest(
                     draftCard = card,
                     refused = refused,
                     deletePhotoAsked = deletePhotoAsked,
-                    waitingImage = waiting?.let { WaitingImage("content://test/waiting", takenHere) },
+                    waitingImage = waiting?.let { "content://test/waiting" },
                     userMessage = message,
                     openImage = openImage,
                     takePhoto = openImage.takeIf { camera },

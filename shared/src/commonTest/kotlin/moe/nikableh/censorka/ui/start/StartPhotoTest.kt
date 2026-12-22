@@ -153,7 +153,7 @@ class StartPhotoTest {
 
             assertFalse(viewModel.state.openEditor)
             assertFalse(drafts.load()!!.source.takenHere, "The draft stays until the user picks Replace")
-            assertEquals(WaitingImage(uri, takenHere = true), viewModel.state.waitingImage)
+            assertEquals(uri, viewModel.state.waitingImage)
             assertNull(viewModel.state.userMessage, "A photo that waits has not failed to open")
 
             viewModel.onWaitingImageOpenClicked()
@@ -180,7 +180,7 @@ class StartPhotoTest {
             viewModel.onEditorOpened()
             viewModel.onShown()
             advanceUntilIdle()
-            assertEquals(uri, viewModel.state.waitingImage?.uri)
+            assertEquals(uri, viewModel.state.waitingImage)
             assertEquals(1, captures.photos.size)
         }
 
@@ -198,7 +198,7 @@ class StartPhotoTest {
 
             viewModel.onDeletePhotoDismissed()
             advanceUntilIdle()
-            assertEquals(uri, viewModel.state.waitingImage?.uri, "Keep photo brings the sheet back")
+            assertEquals(uri, viewModel.state.waitingImage, "Keep photo brings the sheet back")
 
             viewModel.onWaitingImageDismissed()
             viewModel.onDeletePhotoConfirmed()
@@ -218,7 +218,7 @@ class StartPhotoTest {
 
             val restored = start(savedState)
 
-            assertEquals(uri, restored.state.waitingImage?.uri)
+            assertEquals(uri, restored.state.waitingImage)
             assertNull(restored.state.userMessage)
             assertFalse(restored.state.openEditor)
             assertEquals(1, captures.photos.size)
@@ -260,12 +260,12 @@ class StartPhotoTest {
 
             viewModel.onImageShared(FakeSourceImporter.URI)
             advanceUntilIdle()
-            assertEquals(uri, viewModel.state.waitingImage?.uri)
+            assertEquals(uri, viewModel.state.waitingImage)
 
             viewModel.onWaitingImageOpenClicked()
             advanceUntilIdle()
             assertTrue(drafts.load()!!.source.takenHere)
-            assertEquals(WaitingImage(FakeSourceImporter.URI), viewModel.state.waitingImage)
+            assertEquals(FakeSourceImporter.URI, viewModel.state.waitingImage)
         }
 
     @Test
@@ -465,6 +465,44 @@ class StartPhotoTest {
         }
 
     @Test
+    fun anImageChosenOverAPhotoTakenHereAsksOnlyBeforeThePicker() =
+        runTest(dispatcher) {
+            keepDraft(takenHere = true)
+            val viewModel = start()
+
+            viewModel.onOpenImageClicked()
+            advanceUntilIdle()
+            viewModel.onDeletePhotoConfirmed()
+            advanceUntilIdle()
+            viewModel.onRequestHandled()
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.waitingImage)
+            assertTrue(viewModel.state.openEditor)
+        }
+
+    @Test
+    fun aChosenImageThatWaitsLetsAPhotoGoThatDidNotOpen() =
+        runTest(dispatcher) {
+            val viewModel = start()
+            failedPhoto(viewModel)
+            keepDraft(takenHere = false)
+
+            viewModel.onOpenImageClicked()
+            advanceUntilIdle()
+            viewModel.onDeletePhotoConfirmed()
+            advanceUntilIdle()
+            viewModel.onRequestHandled()
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.openEditor)
+            assertTrue(captures.photos.isEmpty(), "The user let the photo go for this image")
+            assertNull(viewModel.state.userMessage)
+        }
+
+    @Test
     fun discardAsksBeforeItDeletesAPhotoTakenHere() =
         runTest(dispatcher) {
             keepDraft(takenHere = true)
@@ -510,7 +548,7 @@ class StartPhotoTest {
             runCurrent()
             advanceUntilIdle()
 
-            assertEquals(FakeSourceImporter.URI, viewModel.state.waitingImage?.uri)
+            assertEquals(FakeSourceImporter.URI, viewModel.state.waitingImage)
             assertFalse(viewModel.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
         }

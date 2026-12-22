@@ -63,8 +63,7 @@
     <string name="start_delete_photo_body">Вы сняли его из Censorka, и, возможно, больше оно нигде не сохранено.</string>
     <string name="action_keep_photo">Оставить</string>
     <string name="action_delete">Удалить</string>
-    <string name="start_shared_title">Присланное изображение</string>
-    <string name="start_photo_title">Ваше фото</string>
+    <string name="start_open_waiting_title">Открыть это изображение?</string>
     <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
     <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>

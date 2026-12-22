@@ -56,12 +56,12 @@ fun StartRoute(
 
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            // The import copies the image at once, so the picker's grant does not have to outlive this process
+            // The picker's grant ends with this process. An image that waits in its sheet past that says it could not open
             if (uri != null) viewModel.onImageChosen(uri.toString())
         }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onPhotoReturned)
-    // The shortcut opens the picker over the start screen before its draft card is in sight, so the image waits as a
-    // share does
+    // The shortcut opens the picker without asking about a draft with a photo from here, so the image waits as a share
+    // does
     val shortcutPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) viewModel.onImageShared(uri.toString())
@@ -144,7 +144,7 @@ fun StartRoute(
     val waitingThumbnail by produceState<ImageBitmap?>(null, state.waitingImage) {
         value = null
         val waiting = state.waitingImage ?: return@produceState
-        value = previewRendering.decodeWaiting(context.contentResolver, waiting.uri, THUMBNAIL_SIDE)?.asImageBitmap()
+        value = previewRendering.decodeWaiting(context.contentResolver, waiting, THUMBNAIL_SIDE)?.asImageBitmap()
     }
 
     StartScreen(

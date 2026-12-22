@@ -34,15 +34,13 @@ import moe.nikableh.censorka.ui.start.DraftCard
 private val SwapThumbnail = DpSize(ComponentSizes.exportThumbnailWidth, ComponentSizes.exportThumbnailHeight)
 
 /**
- * `components.imageSwap`: a share or a photo from the camera app waiting beside a draft with unexported changes,
- * shown as the draft giving way to it. Keep draft continues the draft and keeps the image waiting for the return, and
- * Replace opens the image in its place. With no draft left only the image and Not now and Open remain. Swiping the
- * sheet away or back drops a share and asks before a photo goes. It hosts [snackbar], since a failed open leaves the
- * sheet up.
+ * `components.imageSwap`: an image waiting beside a draft with unexported changes, shown as the draft giving way to it.
+ * Keep draft continues the draft and keeps the image waiting for the return, and Replace opens the image in its place.
+ * With no draft left only the image and Not now and Open remain. Swiping the sheet away or back drops the image, and
+ * asks first when it is a photo from the camera app. It hosts [snackbar], since a failed open leaves the sheet up.
  */
 @Composable
 fun WaitingImageSheet(
-    takenHere: Boolean,
     draft: DraftCard.Restore?,
     draftThumbnail: ImageBitmap?,
     waitingThumbnail: ImageBitmap?,
@@ -67,14 +65,7 @@ fun WaitingImageSheet(
                 ImageThumbnail(waitingThumbnail, size = SwapThumbnail)
             }
             SheetTitle(
-                text =
-                    stringResource(
-                        when {
-                            draft != null -> R.string.start_replace_title
-                            takenHere -> R.string.start_photo_title
-                            else -> R.string.start_shared_title
-                        },
-                    ),
+                text = stringResource(if (draft != null) R.string.start_replace_title else R.string.start_open_waiting_title),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = Spacing.s16),
             )
