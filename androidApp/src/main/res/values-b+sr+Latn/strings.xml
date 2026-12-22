@@ -98,6 +98,7 @@
     <string name="editor_ruler">Lenjir</string>
     <string name="editor_crop">Opsecanje i ispravljanje</string>
     <string name="editor_style_button">Stil cenzure: %1$s</string>
+    <string name="editor_eraser_options">Podešavanja gumice</string>
     <string name="style_solid">puna boja</string>
     <string name="style_blur">zamućenje</string>
     <string name="style_pixelate">pikselizacija</string>
@@ -134,6 +135,7 @@
     <string name="history_opacity">Providnost: %1$s</string>
     <string name="history_opacity_value">%1$d%% u uređivaču</string>
     <string name="history_crop">Opsecanje</string>
+    <string name="history_corners">uglovi</string>
     <string name="history_straightened">ispravljeno za %1$s°</string>
     <string name="history_turned">okrenuto</string>
     <string name="history_flipped">preslikano</string>
@@ -160,7 +162,7 @@
     <string name="reason_layer_hidden">Sloj je sakriven</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
     <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
-    <string name="reason_brush_size_invalid">Unesite ceo broj iz ovog opsega</string>
+    <string name="reason_pixels_out_of_range">Unesite ceo broj iz ovog opsega</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
     <string name="reason_image_opening">Slika se još otvara</string>
@@ -219,7 +221,7 @@
     <string name="brush_size_field">Veličina, od %1$d do %2$d</string>
     <string name="brush_size_supporting">Piksela slike</string>
     <string name="brush_size_of_image">%1$d%% slike</string>
-    <string name="brush_caps">Krajevi četkice</string>
+    <string name="brush_caps">Krajevi</string>
     <string name="brush_caps_round">Okrugli</string>
     <string name="brush_caps_flat">Ravni</string>
     <string name="custom_colour_title">Prilagođena boja</string>
@@ -340,6 +342,14 @@
     <string name="crop_turn_right">Okreni udesno za 90 stepeni</string>
     <string name="crop_flip_horizontal">Prevrni horizontalno</string>
     <string name="crop_flip_vertical">Prevrni vertikalno</string>
+    <string name="crop_size_title">Veličina opsecanja</string>
+    <string name="crop_size_width">Širina</string>
+    <string name="crop_size_height">Visina</string>
+    <string name="crop_size_range">od %1$d do %2$d</string>
+    <string name="crop_size_keep_ratio">Zadrži odnos strana</string>
+    <string name="crop_corners">Uglovi</string>
+    <string name="crop_corners_back">Nazad na opsecanje</string>
+    <string name="crop_corners_hint">Prevucite svaki ugao na ugao stranice</string>
     <string name="message_saved_to">Sačuvano u %1$s</string>
     <string name="message_save_failed">Čuvanje nije uspelo.</string>
     <string name="message_share_failed">Deljenje nije uspelo.</string>

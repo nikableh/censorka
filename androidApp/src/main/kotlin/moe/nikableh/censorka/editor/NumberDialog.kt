@@ -1,8 +1,11 @@
 package moe.nikableh.censorka.editor
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -14,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.theme.Spacing
@@ -122,47 +127,81 @@ private fun NumberDialog(
     modifier: Modifier = Modifier,
 ) {
     val state = rememberTextFieldState(dialog.text)
-    val focus = remember { FocusRequester() }
     val currentOnTextChange by rememberUpdatedState(onTextChange)
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnTextChange(it) } }
-    LaunchedEffect(focus) { focus.requestFocus() }
-    AppDialog(onDismiss = onDismiss, modifier = modifier) {
-        SheetTitle(title)
-        val reason = (dialog.confirm as? Availability.Unavailable)?.reason
-        val container = MaterialTheme.colorScheme.surfaceContainerHigh
-        // The floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
+    val reason = (dialog.confirm as? Availability.Unavailable)?.reason
+    NumberDialogFrame(title, dialog.confirm, onConfirm, onDismiss, modifier) {
         OutlinedTextField(
             state = state,
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().focusRequester(rememberOpeningFocus()),
             textStyle = MaterialTheme.typography.bodyLarge,
             label = { Text(field) },
             suffix = { Text(suffix) },
             supportingText = { Text(reason?.text() ?: supporting) },
             isError = reason != null,
-            inputTransformation =
-                InputTransformation.maxLength(digits).then {
-                    if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
-                },
+            inputTransformation = wholeNumber(digits),
             lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardOptions = NumberKeyboard,
             onKeyboardAction = { if (dialog.confirm.isAvailable) onConfirm() },
             shape = MaterialTheme.shapes.extraSmall,
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = container,
-                    unfocusedContainerColor = container,
-                    errorContainerColor = container,
-                ),
+            colors = numberFieldColours(),
         )
+    }
+}
+
+/** Frame 37 round the fields in [content], with Cancel and a Set that waits for [confirm]. */
+@Composable
+internal fun NumberDialogFrame(
+    title: String,
+    confirm: Availability,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    actionsGap: Dp = Spacing.s24,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AppDialog(onDismiss = onDismiss, modifier = modifier) {
+        SheetTitle(title)
+        // A field's floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
+        Spacer(Modifier.height(Spacing.s12))
+        content()
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s24),
+            modifier = Modifier.fillMaxWidth().padding(top = actionsGap),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s8, Alignment.End),
         ) {
             DialogTextButton(stringResource(R.string.action_cancel), onDismiss)
-            DialogTextButton(stringResource(R.string.action_set), onConfirm, enabled = dialog.confirm.isAvailable)
+            DialogTextButton(stringResource(R.string.action_set), onConfirm, enabled = confirm.isAvailable)
         }
     }
 }
+
+/**
+ * Goes on the field a dialog opens with. Call it inside the dialog, whose content comes up only after the effects outside
+ * it have run, so a request made there finds no field.
+ */
+@Composable
+internal fun rememberOpeningFocus(): FocusRequester {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) { focus.requestFocus() }
+    return focus
+}
+
+@Composable
+internal fun numberFieldColours(): TextFieldColors {
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    return OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = container,
+        unfocusedContainerColor = container,
+        errorContainerColor = container,
+    )
+}
+
+internal fun wholeNumber(digits: Int): InputTransformation =
+    InputTransformation.maxLength(digits).then {
+        if (!asCharSequence().all { it in '0'..'9' }) revertAllChanges()
+    }
+
+internal val NumberKeyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
 
 private const val ANGLE_DIGITS = 3
 private const val GROW_STEP_DIGITS = 3

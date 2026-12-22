@@ -64,7 +64,7 @@ class ZoomedPixelsTest {
     fun cropShowsSharpPixels() {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
-                CropContent(CropState(CropEdit(imageSize)), imageSize, preview, CropActions(), hapticTick = false)
+                CropContent(CropState(CropEdit(imageSize)), CropSource(preview), CropActions(), hapticTick = false)
             }
         }
         compose.waitForIdle()

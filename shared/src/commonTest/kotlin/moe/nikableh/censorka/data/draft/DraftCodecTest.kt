@@ -113,6 +113,16 @@ class DraftCodecTest {
     }
 
     @Test
+    fun cornersThatMakeNoPageAreDamaged() {
+        val corners = "[[100.0,80.0],[1100.0,40.0],[1150.0,860.0],[60.0,800.0]]"
+        assertTrue(corners in encodedFixture)
+        val outside = "[[100.0,80.0],[1201.0,40.0],[1150.0,860.0],[60.0,800.0]]"
+        val folded = "[[1100.0,40.0],[100.0,80.0],[1150.0,860.0],[60.0,800.0]]"
+        val three = "[[100.0,80.0],[1100.0,40.0],[1150.0,860.0]]"
+        for (bad in listOf(outside, folded, three)) assertNull(DraftCodec.decode(encodedFixture.replace(corners, bad)), bad)
+    }
+
+    @Test
     fun aTurnedStampReadsBack() {
         val text =
             encodedFixture.replaceFirst(

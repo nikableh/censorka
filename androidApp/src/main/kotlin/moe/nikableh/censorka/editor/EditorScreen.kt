@@ -73,6 +73,7 @@ import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.document.strokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerPlace
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
@@ -109,9 +110,24 @@ class EditorImages(
     val redacted: ImageBitmap,
     /** The document [redacted] shows, which trails the editor's own while a preview renders. */
     val document: Document,
-    /** The image with its layers in the source frame, which crop turns and flips without a new render. */
-    val cropSource: ImageBitmap? = null,
+    val cropSource: CropSource? = null,
 )
+
+/** What crop draws: the photo with its layers and no transform, which it turns and flips without a new render. */
+class CropSource(
+    val photo: ImageBitmap,
+    /** The page that [corners] mark in the photo, flat, with its layers. */
+    private val page: ImageBitmap? = null,
+    private val corners: PageCorners? = null,
+) {
+    /** The image of a session with these [corners], or null while its page is not rendered yet. */
+    fun imageFor(corners: PageCorners?): ImageBitmap? =
+        when (corners) {
+            null -> photo
+            this.corners -> page
+            else -> null
+        }
+}
 
 /** Callbacks of the editor screen. */
 data class EditorActions(
@@ -130,6 +146,7 @@ data class EditorActions(
     val onLeave: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
+    val onLoupeClick: () -> Unit = {},
     /** A one finger stroke ended. Points are in source pixels, and the ruler is where it lies, or null with it off. */
     val onStrokeDrawn: (points: List<Point>, ruler: RulerPlace?) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
@@ -387,17 +404,28 @@ fun EditorScreen(
             }
 
             is EditorUiState.Ready if state.crop != null -> {
+                val cropView = remember { CanvasViewState(minZoom = 1f) }
                 state.crop?.let { crop ->
                     CropContent(
                         crop = crop,
-                        imageSize = state.document.imageSize,
                         source = images?.cropSource,
                         actions = actions.crop,
                         hapticTick = state.hapticTickOnSnap,
                         wide = wide,
+                        view = cropView,
                     )
                 }
-                ReadyDialogs(state, actions)
+                val dialogActions =
+                    remember(actions, cropView) {
+                        actions.copy(
+                            onDialogConfirm = {
+                                // A typed size makes a new frame, which a zoomed view could leave out of sight
+                                cropView.reset()
+                                actions.onDialogConfirm()
+                            },
+                        )
+                    }
+                ReadyDialogs(state, dialogActions)
             }
 
             is EditorUiState.Ready -> {
@@ -768,7 +796,7 @@ private fun ReadyCanvas(
             outputSize = outputSize,
             outputToScreen = outputToScreen,
             overChrome = !sizing,
-            outlineOnly = sizing && state.erasing,
+            outlineOnly = state.erasing,
         )
     }
     val brushScreenWidth = brushWidth * screenScale
@@ -1016,6 +1044,16 @@ private fun ReadyDialogs(
             BrushSizeDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
+        is EditorDialog.CropSize -> {
+            CropSizeDialog(
+                dialog = dialog,
+                onType = actions.crop.onSizeType,
+                onKeepRatioChange = actions.crop.onKeepRatioChange,
+                onConfirm = actions.onDialogConfirm,
+                onDismiss = actions.onDialogDismiss,
+            )
+        }
+
         is EditorDialog.RenameLayer -> {
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
@@ -1089,9 +1127,13 @@ private fun ReadyChrome(
                 // The image is centred right of the toolbar, also where the bar runs above the toolbar
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
-                    // It stays while compare is held, since the finger holding it is on it
-                    if (wide == null && state.tool == EditorTool.Hand && state.pick == null) {
-                        OriginalButton(comparing, actions.onCompareChange, pill = true)
+                    when {
+                        state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle) -> Unit
+
+                        // It stays while compare is held, since the finger holding it is on it
+                        state.tool == EditorTool.Hand -> if (wide == null) OriginalButton(comparing, actions.onCompareChange, pill = true)
+
+                        state.tool == EditorTool.Brush && state.draw.isAvailable -> LoupeButton(state.loupe, actions.onLoupeClick)
                     }
                 },
             )
@@ -1106,7 +1148,6 @@ private fun ReadyChrome(
             ) {
                 SideToolbar(
                     tool = state.tool,
-                    newLayerStyle = state.newLayerStyle,
                     actions = actions.toolbar(),
                     erasing = state.erasing,
                     rulerOn = state.ruler.isOn,
@@ -1143,7 +1184,6 @@ private fun EditorActions.toolbar(): ToolbarActions =
         onToolSelect = onToolSelect,
         onRulerClick = ruler.onToggle,
         onCropClick = crop.onCropClick,
-        onStyleClick = onStyleClick,
     )
 
 /** The docked panel of a phone, with what the picked tool, match angle or a pick for the style sheet shows. */
@@ -1206,7 +1246,6 @@ private fun EditorPanel(
         ) {
             DockedToolbar(
                 tool = state.tool,
-                newLayerStyle = state.newLayerStyle,
                 actions = actions.toolbar(),
                 erasing = state.erasing,
                 rulerOn = ruler.isOn,
@@ -1226,9 +1265,11 @@ private fun BrushOptions(
         brush = state.brush,
         imageSize = state.document.imageSize,
         draw = state.draw,
-        loupe = state.loupe,
         actions = actions.brush,
         onSizeHold = onSizeHold,
+        options = {
+            OptionsButton(state.newLayerStyle.takeUnless { state.erasing }, actions.onStyleClick)
+        },
         erasing = state.erasing,
         end = end,
     )
@@ -1321,8 +1362,9 @@ private fun LayerToolOptions(
     docked: Boolean,
 ) {
     val selection = state.selection
+    // The buttons' touch areas meet, which leaves 4 dp between their edges
     val end: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        Row {
             ToggleChip(
                 icon = R.drawable.ic_magnet,
                 label = stringResource(R.string.settings_snap_to_layers),
@@ -1356,7 +1398,17 @@ private fun LayerToolOptions(
         }
 
         state.tool == EditorTool.Select -> {
-            SelectShapeRow(selection.shape, selection.squareForms, actions.selection.onShapeSelect, end = end)
+            SelectShapeRow(
+                shape = selection.shape,
+                squareForms = selection.squareForms,
+                onSelect = actions.selection.onShapeSelect,
+                end = {
+                    Row {
+                        OptionsButton(state.newLayerStyle, actions.onStyleClick, raised = !docked)
+                        end()
+                    }
+                },
+            )
         }
 
         else -> {

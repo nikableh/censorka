@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,8 +29,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * All seven buttons fit a phone, evenly spread. In a narrower window the tools keep their size and scroll, the style
- * button stays in place, and a picked tool scrolls into view. On its side a phone does the same upwards.
+ * All six tools fit a phone, evenly spread. In a narrower window they keep their size and scroll, and a picked tool
+ * scrolls into view. On its side a phone does the same upwards.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,39 +42,31 @@ class ToolbarScrollTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var tool by mutableStateOf(EditorTool.Brush)
     private var erasing by mutableStateOf(false)
-    private var styleName = ""
 
     @Test
     fun everyButtonFitsA390DpPhone() = fits(margin = 16f)
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-xxhdpi")
-    fun everyButtonFitsA360DpPhone() = fits(margin = 6f)
+    fun everyButtonFitsA360DpPhone() = fits(margin = 16f)
 
     @Test
-    @Config(qualifiers = "w320dp-h740dp-xxhdpi")
+    @Config(qualifiers = "w280dp-h740dp-xxhdpi")
     fun theToolsScrollInANarrowerWindow() {
         show()
-        val style = bounds(styleLabel())
-        assertEquals(root().width - 6f, style.right, 0.5f)
-        assertTrue(bounds(text(R.string.editor_crop)).right > style.left)
+        assertTrue(bounds(text(R.string.editor_crop)).right > root().width)
         compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
         assertWhole(R.string.editor_crop)
-        assertTrue(bounds(text(R.string.editor_crop)).right <= style.left)
-        assertEquals("The style button moved", style, bounds(styleLabel()))
+        assertTrue(bounds(text(R.string.editor_crop)).right <= root().width - 6f + 0.5f)
     }
 
     @Test
-    @Config(qualifiers = "w844dp-h390dp-xxhdpi")
+    @Config(qualifiers = "w740dp-h280dp-xxhdpi")
     fun theBarScrollsOnAPhoneOnItsSide() {
         show(WindowLayout.Wide)
-        val style = bounds(styleLabel())
-        assertEquals(Size(64f, 64f), style.size)
-        assertTrue("The style button ends at ${style.bottom} of ${root().height}", style.bottom <= root().height)
-
+        assertTrue(bounds(text(R.string.editor_crop)).bottom > root().height)
         compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
         assertWhole(R.string.editor_crop)
-        assertEquals(style, bounds(styleLabel()))
     }
 
     @Test
@@ -83,7 +74,7 @@ class ToolbarScrollTest {
     fun theWholeBarFitsATablet() {
         show(WindowLayout.Wide)
         ITEMS.forEach(::assertWhole)
-        val length = bounds(styleLabel()).bottom - bounds(text(ITEMS.first())).top + 8
+        val length = bounds(text(ITEMS.last())).bottom - bounds(text(ITEMS.first())).top + 16
         assertEquals(SideToolbarLength.value, length, 0.5f)
     }
 
@@ -121,7 +112,7 @@ class ToolbarScrollTest {
 
     private fun fits(margin: Float) {
         show()
-        val items = ITEMS.map { bounds(text(it)) } + bounds(styleLabel())
+        val items = ITEMS.map { bounds(text(it)) }
         items.forEach {
             assertEquals(48f, it.width, 0.1f)
             assertEquals(48f, it.height, 0.1f)
@@ -138,7 +129,6 @@ class ToolbarScrollTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 val state = EditorFixtures.ready(EditorFixtures.fourLayers, tool = tool, erasing = erasing)
-                styleName = state.newLayerStyle.text()
                 EditorScreen(
                     state = state,
                     images = remember { EditorFixtures.images(state.document) },
@@ -173,8 +163,6 @@ class ToolbarScrollTest {
             .fetchSemanticsNode()
             .size
             .toSize() / compose.density.density
-
-    private fun styleLabel() = context.getString(R.string.editor_style_button, styleName)
 
     private fun text(id: Int): String = context.getString(id)
 

@@ -52,7 +52,7 @@ class BrushBarTest {
     private val sizes = mutableListOf<Float>()
     private var releases = 0
     private var sizeClicks = 0
-    private var loupeClicks = 0
+    private var styleClicks = 0
 
     @Test
     fun onATabletTheBarIsAtMost480Wide() {
@@ -122,27 +122,27 @@ class BrushBarTest {
         number(R.string.brush_size, 36).assertIsDisplayed()
     }
 
-    /** The number, the slider, Loupe and the ruler's button, in this order and [width] dp in all. */
+    /** The number, the slider, the style button and the ruler's button, in this order and [width] dp in all. */
     private fun assertRow(
         name: Int,
         pixels: Int,
         width: Float,
     ) {
-        val loupe = compose.onNodeWithContentDescription(context.getString(R.string.editor_loupe))
+        val style = compose.onNodeWithContentDescription(context.getString(R.string.style_title), substring = true)
         val row =
             listOf(
                 number(name, pixels),
                 slider(name),
-                loupe,
+                style,
                 compose.onNodeWithContentDescription(context.getString(R.string.ruler_actions)),
             ).map { it.getUnclippedBoundsInRoot() }
         assertEquals(row, row.sortedBy { it.left })
         assertTrue("The slider is ${row[1].width} wide", row[1].width >= 120.dp)
         // A 44 dp chip stands 2 dp inside its hit area
         assertEquals(width - 2f, (row.last().right - row.first().left).value, 0.5f)
-        loupe.performClick()
+        style.performClick()
         number(name, pixels).performClick()
-        assertEquals(1, loupeClicks)
+        assertEquals(1, styleClicks)
         assertEquals(1, sizeClicks)
     }
 
@@ -168,9 +168,9 @@ class BrushBarTest {
                     viewState = remember { CanvasViewState() },
                     actions =
                         EditorActions(
+                            onStyleClick = { styleClicks++ },
                             brush =
                                 BrushOptionsActions(
-                                    onLoupeClick = { loupeClicks++ },
                                     onSizeChange = { sizes += it },
                                     onSizeRelease = { releases++ },
                                     onSizeClick = { sizeClicks++ },

@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_CATCH_DEGREES
 import moe.nikableh.censorka.domain.geometry.ZERO_DETENT_RELEASE_DEGREES
+import moe.nikableh.censorka.editor.CORNERS_MILLIS
 import moe.nikableh.censorka.editor.FORM_SLIDE_MILLIS
 import moe.nikableh.censorka.editor.FlipEasing
 import moe.nikableh.censorka.editor.StandardEasing
@@ -112,8 +113,7 @@ class ThemeTokensTest {
         assertDp("components.menu.width", leaf("components.menu.width"), ComponentSizes.menuWidth)
         val divider = numbersIn(text("components.toolbar.divider"))
         assertDp("components.toolbar.divider height", divider[1], ComponentSizes.toolbarDividerHeight)
-        assertDp("components.toolbar.shade", numbersIn(text("components.toolbar.shade"))[0], ComponentSizes.toolbarShade)
-        assertDp("components.styleButton.glyph", numbersIn(text("components.styleButton.glyph"))[0], ComponentSizes.styleGlyph)
+        assertDp("components.scrollShade.size", numbersIn(text("components.scrollShade.size"))[0], ComponentSizes.scrollShade)
         val handle = numbersIn(text("components.sheet.handle"))
         assertDp("components.sheet.handle width", handle[0], ComponentSizes.sheetHandleWidth)
         assertDp("components.sheet.handle height", handle[1], ComponentSizes.sheetHandleHeight)
@@ -190,6 +190,7 @@ class ThemeTokensTest {
         assertCurve("splashReveal", SplashMotion.reveal)
 
         assertEquals(leaf("motion.cropTurn.millis"), TURN_MILLIS.toDouble(), 0.0)
+        assertEquals(leaf("motion.cropCorners.millis"), CORNERS_MILLIS.toDouble(), 0.0)
         assertCurve("standard", StandardEasing)
         assertCurve("flip", FlipEasing)
         assertEquals(leaf("motion.formSlide.millis"), FORM_SLIDE_MILLIS.toDouble(), 0.0)

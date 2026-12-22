@@ -29,6 +29,7 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StylePick
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -181,13 +182,13 @@ class EditorToolTest {
     }
 
     @Test
-    fun theSizePreviewShowsWithTheHandPicked() {
+    fun theStyleSheetOfShapesShowsNoBrushMark() {
         val state =
             EditorFixtures.ready(
                 EditorFixtures.idleHistory,
-                tool = EditorTool.Hand,
+                tool = EditorTool.Select,
                 sheet = EditorSheet.Style,
-                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid(), target = StyleTarget.Shapes),
             )
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
@@ -201,7 +202,7 @@ class EditorToolTest {
                 )
             }
         }
-        compose.onNodeWithTag(BRUSH_SIZE_PREVIEW).assertExists()
+        compose.onNodeWithTag(BRUSH_SIZE_PREVIEW).assertDoesNotExist()
     }
 
     @Test
@@ -281,7 +282,7 @@ class EditorToolTest {
         }
         compose.waitForIdle()
         assertEquals(listOf(PICKED and 0xFFFFFF), picked)
-        val title = ApplicationProvider.getApplicationContext<Context>().getString(R.string.style_title)
+        val title = ApplicationProvider.getApplicationContext<Context>().getString(R.string.style_colour)
         compose.onNodeWithText(title).assertExists()
     }
 

@@ -98,6 +98,7 @@
     <string name="editor_ruler">Лењир</string>
     <string name="editor_crop">Опсецање и исправљање</string>
     <string name="editor_style_button">Стил цензуре: %1$s</string>
+    <string name="editor_eraser_options">Подешавања гумице</string>
     <string name="style_solid">пуна боја</string>
     <string name="style_blur">замућење</string>
     <string name="style_pixelate">пикселизација</string>
@@ -134,6 +135,7 @@
     <string name="history_opacity">Провидност: %1$s</string>
     <string name="history_opacity_value">%1$d%% у уређивачу</string>
     <string name="history_crop">Опсецање</string>
+    <string name="history_corners">углови</string>
     <string name="history_straightened">исправљено за %1$s°</string>
     <string name="history_turned">окренуто</string>
     <string name="history_flipped">пресликано</string>
@@ -160,7 +162,7 @@
     <string name="reason_layer_hidden">Слој је сакривен</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
     <string name="reason_grow_step_invalid">Унесите цео број од 1 до 999</string>
-    <string name="reason_brush_size_invalid">Унесите цео број из овог опсега</string>
+    <string name="reason_pixels_out_of_range">Унесите цео број из овог опсега</string>
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
@@ -219,7 +221,7 @@
     <string name="brush_size_field">Величина, од %1$d до %2$d</string>
     <string name="brush_size_supporting">Пиксела слике</string>
     <string name="brush_size_of_image">%1$d%% слике</string>
-    <string name="brush_caps">Крајеви четкице</string>
+    <string name="brush_caps">Крајеви</string>
     <string name="brush_caps_round">Округли</string>
     <string name="brush_caps_flat">Равни</string>
     <string name="custom_colour_title">Прилагођена боја</string>
@@ -340,6 +342,14 @@
     <string name="crop_turn_right">Окрени удесно за 90 степени</string>
     <string name="crop_flip_horizontal">Преврни хоризонтално</string>
     <string name="crop_flip_vertical">Преврни вертикално</string>
+    <string name="crop_size_title">Величина опсецања</string>
+    <string name="crop_size_width">Ширина</string>
+    <string name="crop_size_height">Висина</string>
+    <string name="crop_size_range">од %1$d до %2$d</string>
+    <string name="crop_size_keep_ratio">Задржи однос страна</string>
+    <string name="crop_corners">Углови</string>
+    <string name="crop_corners_back">Назад на опсецање</string>
+    <string name="crop_corners_hint">Превуците сваки угао на угао странице</string>
     <string name="message_saved_to">Сачувано у %1$s</string>
     <string name="message_save_failed">Чување није успело.</string>
     <string name="message_share_failed">Дељење није успело.</string>

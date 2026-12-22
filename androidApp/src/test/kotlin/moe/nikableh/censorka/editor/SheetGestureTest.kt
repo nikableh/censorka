@@ -54,7 +54,7 @@ class SheetGestureTest {
     private var dismissals = 0
 
     private val slider get() = compose.onNodeWithContentDescription(string(R.string.style_strength))
-    private val title get() = compose.onNodeWithText(string(R.string.style_title))
+    private val title get() = compose.onNodeWithText(string(R.string.editor_tool_brush))
     private val handle get() = compose.onNodeWithContentDescription(string(R.string.action_close))
 
     @Test

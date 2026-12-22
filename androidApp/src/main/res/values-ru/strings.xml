@@ -100,6 +100,7 @@
     <string name="editor_ruler">Линейка</string>
     <string name="editor_crop">Обрезка и выравнивание</string>
     <string name="editor_style_button">Стиль цензуры: %1$s</string>
+    <string name="editor_eraser_options">Настройки ластика</string>
     <string name="style_solid">заливка</string>
     <string name="style_blur">размытие</string>
     <string name="style_pixelate">пикселизация</string>
@@ -136,6 +137,7 @@
     <string name="history_opacity">Прозрачность: %1$s</string>
     <string name="history_opacity_value">%1$d%% в редакторе</string>
     <string name="history_crop">Обрезка</string>
+    <string name="history_corners">углы</string>
     <string name="history_straightened">выровнено на %1$s°</string>
     <string name="history_turned">повёрнуто</string>
     <string name="history_flipped">отражено</string>
@@ -162,7 +164,7 @@
     <string name="reason_layer_hidden">Слой скрыт</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
     <string name="reason_grow_step_invalid">Введите целое число от 1 до 999</string>
-    <string name="reason_brush_size_invalid">Введите целое число из этого диапазона</string>
+    <string name="reason_pixels_out_of_range">Введите целое число из этого диапазона</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
@@ -227,7 +229,7 @@
     <string name="brush_size_field">Размер, от %1$d до %2$d</string>
     <string name="brush_size_supporting">Пикселей изображения</string>
     <string name="brush_size_of_image">%1$d%% изображения</string>
-    <string name="brush_caps">Концы кисти</string>
+    <string name="brush_caps">Концы</string>
     <string name="brush_caps_round">Круглые</string>
     <string name="brush_caps_flat">Плоские</string>
     <string name="custom_colour_title">Свой цвет</string>
@@ -354,6 +356,14 @@
     <string name="crop_turn_right">Повернуть вправо на 90 градусов</string>
     <string name="crop_flip_horizontal">Отразить по горизонтали</string>
     <string name="crop_flip_vertical">Отразить по вертикали</string>
+    <string name="crop_size_title">Размер обрезки</string>
+    <string name="crop_size_width">Ширина</string>
+    <string name="crop_size_height">Высота</string>
+    <string name="crop_size_range">от %1$d до %2$d</string>
+    <string name="crop_size_keep_ratio">Сохранять пропорции</string>
+    <string name="crop_corners">Углы</string>
+    <string name="crop_corners_back">Вернуться к обрезке</string>
+    <string name="crop_corners_hint">Перетащите каждый угол на угол страницы</string>
     <string name="message_saved_to">Сохранено в %1$s</string>
     <string name="message_save_failed">Не удалось сохранить.</string>
     <string name="message_share_failed">Не удалось поделиться.</string>

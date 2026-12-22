@@ -6,21 +6,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
@@ -29,6 +34,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +61,32 @@ class OptionsRowFitTest {
     fun theSelectShapesScrollUnderThePinnedButton() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
         assertReachable(shapes().onLast())
+    }
+
+    @Test
+    fun aPickedShapeScrollsIntoView() = pickedShapesShowWhole()
+
+    @Test
+    @Config(qualifiers = "+ru")
+    fun inRussianAPickedShapeScrollsIntoView() = pickedShapesShowWhole()
+
+    @Test
+    fun theRowOpensWithThePickedShapeInView() {
+        val selection = SelectionState(shape = SelectionShape.Polygon)
+        show(EditorFixtures.ready(EditorFixtures.empty, tool = EditorTool.Select, selection = selection))
+        assertWhole(shapes().onLast())
+    }
+
+    @Test
+    fun theSelectButtonsStand4DpApart() {
+        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
+        assert4DpApart(R.string.style_title, R.string.settings_snap_to_layers, R.string.ruler_actions)
+    }
+
+    @Test
+    fun theBrushButtonsStand4DpApart() {
+        show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Brush))
+        assert4DpApart(R.string.style_title, R.string.ruler_actions)
     }
 
     @Test
@@ -206,6 +238,27 @@ class OptionsRowFitTest {
         assertTrue("The last control ends at ${right.dp}, the snap switch starts at ${pinned.left.dp}", right <= pinned.left + 1f)
     }
 
+    /** The last shape and then the first, each of which is out of view when it is tapped. */
+    private fun pickedShapesShowWhole() {
+        var state by mutableStateOf(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerOn, tool = EditorTool.Select))
+        show(
+            { state },
+            EditorActions(
+                selection = SelectionActions(onShapeSelect = { state = state.copy(selection = state.selection.copy(shape = it)) }),
+            ),
+        )
+        listOf(shapes().onLast(), shapes().onFirst()).forEach { chip ->
+            chip.performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+            assertWhole(chip.assertIsSelected())
+        }
+    }
+
+    private fun assertWhole(chip: SemanticsNodeInteraction) {
+        val node = chip.fetchSemanticsNode()
+        assertEquals("The chip is cut", node.size.width.toFloat(), node.boundsInRoot.width, 1f)
+    }
+
     private fun shapes() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
 
     private fun assertFits(controls: List<SemanticsNode>) {
@@ -217,6 +270,18 @@ class OptionsRowFitTest {
         val gap = px(Spacing.s8.value)
         assertTrue("The row starts at ${left.dp}", left >= margin - 1f)
         assertTrue("The row ends at ${right.dp}, the snap switch starts at ${pinned.left.dp}", right <= pinned.left - gap + 1f)
+    }
+
+    /** The buttons are 44 dp wide, so 4 dp between them puts their middles 48 dp apart. */
+    private fun assert4DpApart(vararg labels: Int) {
+        val middles =
+            labels.map {
+                compose
+                    .onNodeWithContentDescription(text(it), substring = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.center.x
+            }
+        middles.zipWithNext { a, b -> assertEquals(48f, (b - a) / compose.density.density, 0.5f) }
     }
 
     private fun node(text: String) = compose.onNodeWithText(text).fetchSemanticsNode()

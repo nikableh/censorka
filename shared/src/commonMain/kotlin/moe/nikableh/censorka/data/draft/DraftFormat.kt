@@ -3,6 +3,7 @@ package moe.nikableh.censorka.data.draft
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.data.format.ImageSizeDto
+import moe.nikableh.censorka.data.format.PointDto
 import moe.nikableh.censorka.data.format.ShapeDto
 import moe.nikableh.censorka.data.format.StrokePathDto
 
@@ -18,7 +19,7 @@ import moe.nikableh.censorka.data.format.StrokePathDto
 @SerialName("draft")
 internal data class DraftFileDto(
     @SerialName("formatVersion") val formatVersion: Int,
-    @SerialName("imageSize") val imageSize: ImageSizeDto,
+    @SerialName("photoSize") val photoSize: ImageSizeDto,
     @SerialName("source") val source: SourceInfoDto,
     @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
@@ -32,7 +33,7 @@ internal data class DraftFileDto(
 @SerialName("source")
 internal data class SourceInfoDto(
     @SerialName("mimeType") val mimeType: String? = null,
-    /** Added in version 23. */
+    /** Added in version 25. */
     @SerialName("takenHere") val takenHere: Boolean = false,
 )
 
@@ -40,6 +41,8 @@ internal data class SourceInfoDto(
 @SerialName("step")
 internal data class StepDto(
     @SerialName("label") val label: LabelDto,
+    /** Clockwise from the top left, in photo pixels. Null keeps the photo as it is. Added in version 25. */
+    @SerialName("corners") val corners: List<PointDto>? = null,
     @SerialName("transform") val transform: TransformDto,
     @SerialName("nextLayerId") val nextLayerId: Long,
     @SerialName("nextStrokeNumber") val nextStrokeNumber: Int,

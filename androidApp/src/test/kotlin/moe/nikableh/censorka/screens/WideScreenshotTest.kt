@@ -146,6 +146,14 @@ class WideScreenshotTest(
         )
     }
 
+    /** The shapes scroll beside the pinned buttons, with the shade on the chips and not on the image. */
+    @Test
+    fun editorSelect() =
+        editor(
+            "editor_select",
+            EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Select, ruler = RulerState(isOn = true)),
+        )
+
     /** Zoomed and turned, so the zoom chip is near its widest beside the Original pill. */
     @Test
     fun editorCompare() =
@@ -163,6 +171,10 @@ class WideScreenshotTest(
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid()),
             ),
         )
+
+    @Test
+    fun editorCropCorners() =
+        editor("editor_crop_corners", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropCorners))
 
     @Test
     fun editorCrop() = editor("editor_crop", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop))

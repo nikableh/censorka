@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.TouchInjectionScope
@@ -33,17 +34,21 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
+import moe.nikableh.censorka.editor.CanvasFit
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
+import moe.nikableh.censorka.editor.EditorImages
 import moe.nikableh.censorka.editor.EditorPixels
 import moe.nikableh.censorka.editor.EditorScreen
 import moe.nikableh.censorka.editor.RulerViewState
@@ -54,6 +59,7 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
+import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
@@ -62,6 +68,7 @@ import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -189,19 +196,29 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorStyleHand() =
-        shoot("editor_style_hand", {
-            // A 100 px pixelate brush with the Hand picked, as the user reported the mark missing
-            val brush = Brush(sizePercent = 100f * 100f / EditorFixtures.imageSize.width)
-            val style = RedactionStyle.Pixelate(0.2f)
+    fun editorStyleShapes() =
+        shoot("editor_style_shapes", {
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,
-                    tool = EditorTool.Hand,
+                    tool = EditorTool.Select,
                     sheet = EditorSheet.Style,
-                    brush = brush,
-                    newLayerStyle = style,
-                    styleSheet = EditorFixtures.newLayersSheet(style, brush),
+                    newLayerStyle = BlurStyle,
+                    styleSheet = EditorFixtures.newLayersSheet(BlurStyle, target = StyleTarget.Shapes),
+                ),
+            )
+        })
+
+    @Test
+    fun editorStyleEraser() =
+        shoot("editor_style_eraser", {
+            EditorContent(
+                EditorFixtures.ready(
+                    EditorFixtures.paintedHistory,
+                    erasing = true,
+                    sheet = EditorSheet.Style,
+                    currentLayer = EditorFixtures.paintedLayer,
+                    styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.Solid(), target = StyleTarget.Eraser),
                 ),
             )
         })
@@ -685,8 +702,59 @@ class ScreenshotTest(
     fun editorCrop() = shoot("editor_crop", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop)) })
 
     @Test
+    fun editorCropSize() = shoot("editor_crop_size", { CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit)) })
+
+    @Test
+    fun editorCropSizeKept() =
+        shoot("editor_crop_size_kept", {
+            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.withAspect(AspectPreset.FourThree)).typed(CropSide.Width, "300"))
+        })
+
+    @Test
+    fun editorCropSizeRefused() =
+        shoot("editor_crop_size_refused", {
+            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.straightened(-10f)).typed(CropSide.Width, "650"))
+        })
+
+    @Composable
+    private fun CropSizeContent(dialog: EditorDialog.CropSize) =
+        EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = CropState(dialog.edit), dialog = dialog))
+
+    @Test
     fun editorCropTurned() =
         shoot("editor_crop_turned", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropTurned)) })
+
+    /** Frame 12d: the loupe over the top left corner while a finger brings it onto the receipt. */
+    @Test
+    fun editorCropCorners() =
+        shoot(
+            "editor_crop_corners",
+            { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropCorners)) },
+        ) {
+            val from =
+                EditorFixtures.cropCorners.placing!!
+                    .topLeft
+            val to = EditorFixtures.receipt.topLeft
+            val shown = cropCanvasPhoto()
+            compose.onRoot().performTouchInput {
+                down(0, shown(from))
+                repeat(10) { moveTo(0, shown(from + (to - from).let { step -> Point(step.x * (it + 1) / 10, step.y * (it + 1) / 10) })) }
+            }
+        }
+
+    /** The step before a finger is down, with all four knobs. */
+    @Test
+    fun editorCropCornersIdle() =
+        shoot("editor_crop_corners_idle", {
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropCorners))
+        })
+
+    @Test
+    fun editorCropFlat() =
+        shoot("editor_crop_flat", {
+            val images = remember { EditorFixtures.images(EditorFixtures.fourLayers.document, EditorFixtures.receipt) }
+            EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropFlat), images = images)
+        })
 
     /** Zoomed onto the frame's bottom right corner, so the handles of its two sides leave their middles. */
     @Test
@@ -891,10 +959,11 @@ class ScreenshotTest(
         comparing: Boolean = false,
         pixels: EditorPixels = remember { EditorFixtures.pixels(state.document) },
         ruler: RulerViewState? = null,
+        images: EditorImages = remember(state.document) { EditorFixtures.images(state.document) },
         view: CanvasViewState.() -> Unit = {},
     ) = EditorScreen(
         state = state,
-        images = remember(state.document) { EditorFixtures.images(state.document) },
+        images = images,
         comparing = comparing,
         viewState = remember { CanvasViewState().apply(view) },
         actions = EditorActions(),
@@ -927,6 +996,16 @@ class ScreenshotTest(
             down(0, dp(points.first()))
             points.drop(1).forEach { moveTo(0, dp(it)) }
         }
+    }
+
+    /** Where the Corners step shows a photo pixel, between the bar's Close and the zoom chip of the panel. */
+    private fun cropCanvasPhoto(): (Point) -> Offset {
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithContentDescription(string(R.string.crop_corners_back)).fetchSemanticsNode().boundsInRoot
+        val hint = compose.onNodeWithText(string(R.string.crop_corners_hint)).fetchSemanticsNode().boundsInRoot
+        val canvas = Rect(0f, bar.bottom + 8 * DENSITY, root.width, hint.center.y - 28 * DENSITY).deflate(16 * DENSITY)
+        val fit = CanvasFit.of(canvas, EditorFixtures.imageSize)
+        return { CanvasViewState().outputToScreen(Offset(it.x, it.y), fit) }
     }
 
     /** A point in the frames' 358 by 478 image as screen dp, where the editor centres the image (from y 197). */

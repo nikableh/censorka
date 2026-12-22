@@ -38,7 +38,7 @@ class AspectChipTest {
         var crop by mutableStateOf(CropState(CropEdit(ImageSize(400, 300)).withAspect(AspectPreset.FourThree)))
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
-                CropContent(crop = crop, imageSize = crop.edit.imageSize, source = null, actions = CropActions(), hapticTick = false)
+                CropContent(crop = crop, source = null, actions = CropActions(), hapticTick = false)
             }
         }
         compose.waitForIdle()

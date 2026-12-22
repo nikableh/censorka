@@ -22,9 +22,10 @@ fun rememberRedactedThumbnail(
     val thumbnail by produceState<Bitmap?>(null, preview, maxSide) {
         value = null
         if (preview == null) return@produceState
-        val base = rendering.decode(preview.sourcePath, maxSide) ?: return@produceState
+        val document = preview.document
+        val photo = rendering.decode(preview.sourcePath, maxSide) ?: return@produceState
         value =
-            rendering.sampler(preview.sourcePath, preview.document.imageSize).use { rendering.render(preview.document, base, it)?.redacted }
+            rendering.page(preview.sourcePath, photo, document.photoSize, document.corners).use { rendering.render(document, it)?.redacted }
     }
     return remember(thumbnail) { thumbnail?.asImageBitmap() }
 }

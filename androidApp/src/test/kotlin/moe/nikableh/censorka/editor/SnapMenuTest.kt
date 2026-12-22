@@ -3,13 +3,8 @@ package moe.nikableh.censorka.editor
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Loupe button toggles the loupe, and the ruler menu's Step row leads to the angle steps. */
+/** The ruler menu's Step row leads to the angle steps. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -36,7 +31,6 @@ class SnapMenuTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var loupe by mutableStateOf(true)
     private val steps = mutableListOf<Int?>()
 
     private fun show(snapStep: Int?) {
@@ -47,9 +41,9 @@ class SnapMenuTest {
                         brush = Brush(),
                         imageSize = ImageSize(1000, 1000),
                         draw = Availability.Available,
-                        loupe = loupe,
-                        actions = BrushOptionsActions(onLoupeClick = { loupe = !loupe }),
+                        actions = BrushOptionsActions(),
                         onSizeHold = {},
+                        options = {},
                         end = {
                             RulerMenuButton(
                                 snapStep = snapStep,
@@ -60,19 +54,6 @@ class SnapMenuTest {
                 }
             }
         }
-    }
-
-    @Test
-    fun theLoupeButtonTogglesTheLoupe() {
-        show(snapStep = 15)
-        val button = compose.onNodeWithContentDescription(text(R.string.editor_loupe))
-        button.assertIsOn()
-        button.performClick()
-        compose.waitForIdle()
-        button.assertIsOff()
-        button.performClick()
-        compose.waitForIdle()
-        button.assertIsOn()
     }
 
     @Test

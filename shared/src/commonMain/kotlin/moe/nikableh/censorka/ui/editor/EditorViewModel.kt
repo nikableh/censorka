@@ -51,12 +51,15 @@ import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
+import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.MATCH_MIN_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
 import moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS
+import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.RulerPlace
@@ -78,6 +81,7 @@ import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
+import moe.nikableh.censorka.domain.geometry.sized
 import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.translationTo
@@ -232,9 +236,11 @@ class EditorViewModel(
      * A tap on the picked Brush switches it to the eraser, and the next one back. On the picked Pointer it closes the
      * adjust panel, and on any other picked tool it does nothing.
      * Another tool keeps the current layer, while the adjust panel and polygon corners, which only Pointer shows, close.
+     * So does the style sheet for a tool that draws nothing.
      * Brush always starts as the brush.
      */
     fun onToolSelected(tool: EditorTool) {
+        leaveStyleSheetFor(tool)
         controls.update {
             when {
                 tool != it.tool -> it.copy(tool = tool, erasing = false, adjustOpen = false, cornerEdit = null)
@@ -259,7 +265,7 @@ class EditorViewModel(
         val document = openDraft()?.history?.document ?: return
         controls.update {
             it.copy(
-                crop = CropState(CropEdit.from(document.imageSize, document.transform)),
+                crop = CropState(CropEdit.from(document)),
                 adjustOpen = false,
                 ruler = it.ruler.leavingMatch(),
                 pick = null,
@@ -268,7 +274,10 @@ class EditorViewModel(
         }
     }
 
-    fun onStyleClicked() = openSheet(EditorSheet.Style)
+    /** The style button of the brush and shape rows, and the eraser's options button. The other tools have neither. */
+    fun onStyleClicked() {
+        if (controls.value.tool.draws) openSheet(EditorSheet.Style)
+    }
 
     fun onLayersClicked() = openSheet(EditorSheet.Layers)
 
@@ -464,7 +473,10 @@ class EditorViewModel(
             addDrawn({ draw(region, it) }) {
                 HistoryLabel.AddRegion(it.layer.ref, primitive.selectionShape, primitive.square)
             }
-        if (added) controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
+        if (added) {
+            leaveStyleSheetFor(EditorTool.Pointer)
+            controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
+        }
     }
 
     // Ruler, frames 5 to 7, 37, 38 and 45
@@ -918,25 +930,60 @@ class EditorViewModel(
         delta: Point,
     ) = editCrop { it.dragged(grab, delta) }
 
-    /** Back to the image as opened: no crop, straighten, turns or flips, and Free. Apply still records it. */
-    fun onCropResetClicked() = editCrop { it.reset() }
-
-    /** Records the session as one Crop step and closes it. Layers keep their source geometry and move with the image. */
-    fun onCropApplyClicked() {
-        val crop = controls.value.crop ?: return
-        if (!canEdit()) return
-        controls.update { it.copy(crop = null) }
-        changeHistory { it.record(HistoryLabel.Crop, it.document.copy(transform = crop.transform)) }
+    /** The size under the title opens a dialog to type another. In the Corners step the corners alone give the size. */
+    fun onCropSizeClicked() {
+        controls.update { state ->
+            val crop = state.crop?.takeIf { it.placing == null } ?: return@update state
+            state.copy(dialog = EditorDialog.CropSize(crop.edit))
+        }
     }
 
-    fun onCropCancelled() {
+    fun onCropSizeTyped(
+        side: CropSide,
+        text: String,
+    ) = editCropSize { it.typed(side, text) }
+
+    /** The Keep ratio switch. It lasts as long as the dialog. */
+    fun onCropRatioKept(keep: Boolean) = editCropSize { it.keepingRatio(keep) }
+
+    /** Opens the Corners step, frame 12d, on the page the session shows, or on the photo's own corners. */
+    fun onCropCornersClicked() = updateCrop { it.copy(placing = it.edit.corners ?: PageCorners.whole(it.edit.photoSize)) }
+
+    /** A drag in the Corners step ended after [delta] in photo pixels, as [PageCorners.dragged] drew it live. */
+    fun onCropCornersDragged(
+        grab: PageGrab,
+        delta: Point,
+    ) = updateCrop { it.copy(placing = it.placing?.dragged(grab, delta, it.edit.photoSize)) }
+
+    /** Goes back to crop with the page flattened, or as it was when the corners have not changed. */
+    fun onCropCornersDoneClicked() = updateCrop { it.copy(edit = it.placing?.let(it.edit::withCorners) ?: it.edit, placing = null) }
+
+    /**
+     * Back to the photo as opened: no corners, crop, straighten, turns or flips, and Free. Apply still records it. In the
+     * Corners step only its corners go back to the photo's own.
+     */
+    fun onCropResetClicked() =
+        updateCrop {
+            if (it.placing == null) CropState(it.edit.reset()) else it.copy(placing = PageCorners.whole(it.edit.photoSize))
+        }
+
+    /** Records the session as one Crop step and closes it. Layers stay over the same places of the photo. */
+    fun onCropApplyClicked() {
+        val crop = controls.value.crop ?: return
+        if (!canEdit() || crop.placing != null) return
         controls.update { it.copy(crop = null) }
+        changeHistory { it.record(HistoryLabel.Crop, it.document.withCorners(crop.edit.corners).copy(transform = crop.transform)) }
+    }
+
+    /** Leaves the Corners step without a change, or drops the session outside it. System back does the same. */
+    fun onCropCancelled() {
+        controls.update { it.copy(crop = it.crop?.takeIf { crop -> crop.placing != null }?.copy(placing = null)) }
     }
 
     // Dialogs and messages
 
     fun onDialogTextChanged(text: String) {
-        controls.update { it.copy(dialog = it.dialog?.withText(text)) }
+        controls.update { state -> (state.dialog as? EditorDialog.TextDialog)?.let { state.copy(dialog = it.withText(text)) } ?: state }
     }
 
     fun onDialogConfirmed() {
@@ -967,6 +1014,12 @@ class EditorViewModel(
                 controls.update { it.copy(dialog = null) }
                 editBrush { it.withImageWidth(width, imageSize) }
                 keepBrush()
+            }
+
+            is EditorDialog.CropSize -> {
+                val size = dialog.size?.takeIf { dialog.confirm.isAvailable } ?: return
+                controls.update { it.copy(dialog = null) }
+                editCrop { it.sized(size) }
             }
 
             is EditorDialog.RenameLayer -> {
@@ -1161,9 +1214,15 @@ class EditorViewModel(
         changeHistory(change)
     }
 
-    private fun editCrop(change: (CropEdit) -> CropEdit) {
+    private fun editCrop(change: (CropEdit) -> CropEdit) = updateCrop { it.copy(edit = change(it.edit)) }
+
+    private fun updateCrop(change: (CropState) -> CropState) {
         if (controls.value.leaving) return
-        controls.update { state -> state.crop?.let { state.copy(crop = CropState(change(it.edit))) } ?: state }
+        controls.update { it.copy(crop = it.crop?.let(change)) }
+    }
+
+    private fun editCropSize(change: (EditorDialog.CropSize) -> EditorDialog.CropSize) {
+        controls.update { state -> (state.dialog as? EditorDialog.CropSize)?.let { state.copy(dialog = change(it)) } ?: state }
     }
 
     private fun showFailure(key: MessageKey) {
@@ -1202,6 +1261,11 @@ class EditorViewModel(
                 dialog = it.dialog.takeUnless { dialog -> dialog is EditorDialog.CustomColour },
             )
         }
+    }
+
+    /** A wide window's style panel stays open while its user picks another tool, so it goes with the last one that draws. */
+    private fun leaveStyleSheetFor(tool: EditorTool) {
+        if (controls.value.sheet == EditorSheet.Style && !tool.draws) leaveSheet()
     }
 
     private fun writeSettings(change: (Settings) -> Settings) {
@@ -1311,6 +1375,7 @@ class EditorViewModel(
                     StyleSheetState(
                         style = newLayerStyle,
                         brush = brush,
+                        target = controls.styleTarget,
                         strengthPick =
                             if (hasStrengthToPick(document)) {
                                 Availability.Available
@@ -1524,6 +1589,14 @@ class EditorViewModel(
 
         val changedBrush: Boolean get() = brush != null || eraserSize != null
 
+        val styleTarget: StyleTarget
+            get() =
+                when {
+                    erasing -> StyleTarget.Eraser
+                    tool == EditorTool.Select -> StyleTarget.Shapes
+                    else -> StyleTarget.Brush
+                }
+
         /** The brush, or the eraser while it is on, which has a size of its own and the brush's caps. */
         fun activeBrush(settings: Settings): Brush {
             val brush = brush ?: settings.defaultBrush
@@ -1593,7 +1666,7 @@ private fun pendingRowIndex(
 private val HEX_COLOUR = Regex("[0-9A-Fa-f]{6}")
 
 /** Checks the text the way Confirm will read it, so the dialog can say why Confirm is unavailable. */
-internal fun EditorDialog.withText(text: String): EditorDialog =
+internal fun EditorDialog.TextDialog.withText(text: String): EditorDialog.TextDialog =
     when (this) {
         is EditorDialog.RulerAngle -> {
             copy(text = text, confirm = availableIf(text.trim().toIntOrNull() in 0..359, UnavailableReason.RulerAngleInvalid))
@@ -1609,7 +1682,7 @@ internal fun EditorDialog.withText(text: String): EditorDialog =
         is EditorDialog.BrushSize -> {
             copy(
                 text = text,
-                confirm = availableIf(text.trim().toIntOrNull()?.let(widths::contains) == true, UnavailableReason.BrushSizeInvalid),
+                confirm = availableIf(text.trim().toIntOrNull()?.let(widths::contains) == true, UnavailableReason.PixelsOutOfRange),
             )
         }
 

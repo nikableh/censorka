@@ -21,7 +21,7 @@ internal const val BRUSH_SIZE_PREVIEW = "brushSizePreview"
 private const val PREVIEW_Z = 1f
 
 /**
- * The mark a tap would leave at [centre], in source pixels, shown on the image while the Redaction style sheet is open
+ * The mark a tap would leave at [centre], in source pixels, shown on the image while the brush's sheet is open
  * or a finger holds the size slider,
  * [shift] screen pixels away from [centre]. A shift other than zero shows the mark off the image as a swatch of the image
  * at [centre], see [brushSwatch]. The outline keeps it visible on an image of its own colour, and lies outside the mark
@@ -63,8 +63,8 @@ private fun Matrix.shifted(by: Offset): Matrix =
     }
 
 /**
- * The preview shows with any tool picked, since the sheet sets the brush for whichever comes next. It hides while the
- * image waits for a pick, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
+ * The preview shows for the brush alone, also one the current layer refuses, which a wide window's panel can still set.
+ * It hides while the image waits for a pick, during match angle and crop, and while the canvas is [busy] with a finger or with compare, since
  * beside a wide window's panel it would cover what the finger does.
  */
 internal fun brushPreviewShows(
@@ -73,8 +73,11 @@ internal fun brushPreviewShows(
 ): Boolean =
     !busy &&
         when (tool) {
-            CanvasTool.Brush, CanvasTool.Select, CanvasTool.Pointer, CanvasTool.View -> true
-            CanvasTool.Eyedropper, CanvasTool.StrengthPicker, CanvasTool.MatchAngle, CanvasTool.None -> false
+            CanvasTool.Brush, CanvasTool.View -> true
+
+            CanvasTool.Select, CanvasTool.Pointer, CanvasTool.Eyedropper, CanvasTool.StrengthPicker, CanvasTool.MatchAngle,
+            CanvasTool.None,
+            -> false
         }
 
 /**

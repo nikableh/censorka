@@ -47,10 +47,11 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
-/** Callbacks of the Redaction style sheet, frames 3, 4 and 32. */
+/** Callbacks of the style sheet, frames 3, 4 and 32. */
 data class StyleSheetActions(
     val onKindSelect: (StyleKind) -> Unit = {},
     val onStrengthChange: (Float) -> Unit = {},
@@ -70,7 +71,7 @@ data class StyleSheetActions(
 /**
  * Frames 3, 4 and 32, the style the next stroke or shape gets and the brush. Solid shows the colour row, blur and
  * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them, in Settings with the
- * brush size over them.
+ * brush size over them. [StyleSheetState.target] leaves the end caps out for shapes, and the style out for the eraser.
  *
  * The four styles sit at the edge the container hangs from, so they stay under the finger while the controls of each
  * style change height. That is the bottom of a sheet and the top of a side panel.
@@ -85,13 +86,26 @@ fun StyleSheet(
     inPanel: Boolean = false,
 ) {
     val hint = showHint && (state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate)
-    if (inPanel) {
+    val title =
+        stringResource(
+            when (state.target) {
+                StyleTarget.Defaults, StyleTarget.Shapes -> R.string.style_title
+                StyleTarget.Brush -> R.string.editor_tool_brush
+                StyleTarget.Eraser -> R.string.editor_tool_eraser
+            },
+        )
+    if (state.target == StyleTarget.Eraser) {
+        EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = inPanel) {
+            SheetTitle(title)
+            BrushRows(state, actions)
+        }
+    } else if (inPanel) {
         EditorBottomSheet(onDismiss = actions.onDismiss, modifier = modifier, inPanel = true) {
-            SheetTitle(stringResource(R.string.style_title))
+            SheetTitle(title)
             StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s16))
             StyleControls(state, recentColours, actions)
             if (hint) StyleHint(actions.onHintDismiss)
-            BrushRows(state.brush, actions)
+            BrushRows(state, actions)
         }
     } else {
         EditorBottomSheet(
@@ -100,10 +114,10 @@ fun StyleSheet(
             closesByHandleOnly = true,
             footer = { StyleCards(state.style.kind, actions.onKindSelect, Modifier.padding(top = Spacing.s20)) },
         ) {
-            SheetTitle(stringResource(R.string.style_title))
+            SheetTitle(title)
             if (hint) StyleHint(actions.onHintDismiss)
             StyleControls(state, recentColours, actions)
-            BrushRows(state.brush, actions)
+            BrushRows(state, actions)
         }
     }
 }
@@ -142,12 +156,14 @@ private fun ColumnScope.StyleControls(
     }
 }
 
-/** Frame 4's rows. */
+/** Frame 4's rows, which shapes have none of. */
 @Composable
 private fun ColumnScope.BrushRows(
-    brush: Brush,
+    state: StyleSheetState,
     actions: StyleSheetActions,
 ) {
+    if (state.target == StyleTarget.Shapes) return
+    val brush = state.brush
     actions.onBrushSizeChange?.let { BrushSizeRow(brush, it) }
     Column(Modifier.padding(top = Spacing.s20), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         ValueLabel(stringResource(R.string.brush_caps), null)

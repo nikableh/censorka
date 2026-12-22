@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,8 +80,8 @@ import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
 /**
- * A row of options above the toolbar that scrolls sideways when a long language does not fit. An [end] control stays
- * at the right end outside the scroll, so a long row stops short of it instead of running under it.
+ * A row of options above the toolbar that scrolls sideways when it does not fit, with a shade at the ends that hide
+ * something. An [end] control stays at the right end outside the scroll, so a long row stops short of it.
  */
 @Composable
 fun OptionsRow(
@@ -93,7 +92,7 @@ fun OptionsRow(
 ) {
     OptionsPlace(modifier, end) { padding ->
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(padding),
+            modifier = Modifier.shadedScroll(rememberScrollState(), vertical = false, onControls = true).padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) { content() }
@@ -156,7 +155,7 @@ private fun ShapeSegments(
                 shape = segmentShape(index, shapes.lastIndex, on),
                 description = name,
                 onClick = { onSelect(option) },
-                modifier = Modifier.formSwipe(enabled = on && option.hasSquareForm) { onSelect(option) },
+                modifier = Modifier.scrolledIntoView(on).formSwipe(enabled = on && option.hasSquareForm) { onSelect(option) },
             ) {
                 FormSwitch(second = square, twoForms = option.hasSquareForm) { form ->
                     Icon(painterResource(option.icon(form)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))

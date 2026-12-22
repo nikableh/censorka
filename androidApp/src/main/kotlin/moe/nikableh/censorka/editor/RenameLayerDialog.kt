@@ -15,12 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -43,13 +41,9 @@ fun RenameLayerDialog(
     modifier: Modifier = Modifier,
 ) {
     val field = rememberTextFieldState(dialog.text)
-    val focus = remember { FocusRequester() }
     val currentOnTextChange by rememberUpdatedState(onTextChange)
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnTextChange(it) } }
-    LaunchedEffect(focus) {
-        field.edit { selectAll() }
-        focus.requestFocus()
-    }
+    LaunchedEffect(field) { field.edit { selectAll() } }
     AppDialog(onDismiss = onDismiss, modifier = modifier) {
         SheetTitle(stringResource(R.string.rename_layer_title))
         val reason = (dialog.confirm as? Availability.Unavailable)?.reason
@@ -57,7 +51,7 @@ fun RenameLayerDialog(
         // The floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
         OutlinedTextField(
             state = field,
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.s12).focusRequester(rememberOpeningFocus()),
             textStyle = MaterialTheme.typography.bodyLarge,
             label = { Text(stringResource(R.string.rename_layer_field)) },
             supportingText = reason?.let { { Text(it.text()) } },
