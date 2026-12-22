@@ -155,7 +155,6 @@ object ComponentSizes {
     val sheetRowThumbnail = 40.dp
     val aboutIcon = 96.dp
     val startCardLead = 52.dp
-    val startCardThumbnailHeight = 70.dp
     val colourSquareHeight = 160.dp
     val colourKnob = 24.dp
     val colourPairWidth = 72.dp
@@ -183,8 +182,8 @@ object ComponentSizes {
     val editOutlineDash = 6.dp
     val editOutlineGap = 5.dp
     val editOutlineLayerGap = 3.dp
-    val exportThumbnailWidth = 72.dp
-    val exportThumbnailHeight = 96.dp
+    val imageThumbnail = 96.dp
+    val imageThumbnailInStartCard = 72.dp
     val bullet = 6.dp
 
     /** How much the drawing loupe magnifies the view. */
@@ -204,7 +203,6 @@ object ComponentSizes {
                 "radio.dot" to radioDot,
                 "aboutIcon.size" to aboutIcon,
                 "startCard.leadSize" to startCardLead,
-                "startCard.thumbnailHeight" to startCardThumbnailHeight,
                 "colourPicker.squareHeight" to colourSquareHeight,
                 "colourPicker.knob" to colourKnob,
                 "colourPicker.pairWidth" to colourPairWidth,
@@ -232,8 +230,8 @@ object ComponentSizes {
                 "editOutline.dash" to editOutlineDash,
                 "editOutline.gap" to editOutlineGap,
                 "editOutline.layerGap" to editOutlineLayerGap,
-                "exportThumbnail.width" to exportThumbnailWidth,
-                "exportThumbnail.height" to exportThumbnailHeight,
+                "imageThumbnail.size" to imageThumbnail,
+                "imageThumbnail.sizeInStartCard" to imageThumbnailInStartCard,
                 "bullet.size" to bullet,
                 "brushBar.maxWidth" to brushBarMaxWidth,
             )

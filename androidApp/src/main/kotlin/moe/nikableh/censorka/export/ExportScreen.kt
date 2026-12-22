@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -78,6 +76,7 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.GroupPosition
+import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -293,27 +292,17 @@ private fun FileCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
         ) {
-            Box(
+            ImageThumbnail(
+                thumbnail = thumbnail,
                 modifier =
                     Modifier
-                        .size(width = ComponentSizes.exportThumbnailWidth, height = ComponentSizes.exportThumbnailHeight)
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .clickable(
                             onClickLabel = stringResource(R.string.export_preview_row),
                             role = Role.Button,
                             onClick = onPreviewClick,
                         ).semantics { contentDescription = thumbnailLabel },
-            ) {
-                if (thumbnail != null) {
-                    Image(
-                        bitmap = thumbnail,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
+            )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
                 val muted = MaterialTheme.colorScheme.onSurfaceVariant
                 val compact = CensorkaTheme.extras.bodyCompact
