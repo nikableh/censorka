@@ -194,7 +194,7 @@ class EditorCropTest {
 
             val flat = editor.ready()
             assertEquals(corners, flat.document.corners)
-            assertEquals(corners.flatSize, flat.document.imageSize)
+            assertEquals(corners.flatSize(size), flat.document.imageSize)
             assertEquals(size, flat.document.photoSize)
             assertEquals(listOf(HistoryLabel.Crop), flat.history.rows.map { it.label })
             assertTrue(
@@ -202,8 +202,8 @@ class EditorCropTest {
                     .single()
                     .flattened,
             )
-            assertEquals(LayerId(1), hitTest(flat.document, corners.toFlat().map(Point(300f, 200f)), 0f))
-            assertEquals(LayerId(2), hitTest(flat.document, corners.toFlat().map(Point(310f, 610f)), 0f))
+            assertEquals(LayerId(1), hitTest(flat.document, corners.toFlat(size).map(Point(300f, 200f)), 0f))
+            assertEquals(LayerId(2), hitTest(flat.document, corners.toFlat(size).map(Point(310f, 610f)), 0f))
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()

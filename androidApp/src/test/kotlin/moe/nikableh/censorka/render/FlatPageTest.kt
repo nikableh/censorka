@@ -48,8 +48,8 @@ class FlatPageTest {
         corners.points.forEachIndexed { i, (x, y) -> if (i == 0) outline.moveTo(x / 2, y / 2) else outline.lineTo(x / 2, y / 2) }
         canvas.drawPath(outline, Paint().apply { color = PAPER })
         val page = photo.flattened(photoSize, corners)
-        assertEquals((corners.flatSize.width / 2f).toDouble(), page.width.toDouble(), 1.0)
-        assertEquals((corners.flatSize.height / 2f).toDouble(), page.height.toDouble(), 1.0)
+        assertEquals((corners.flatSize(photoSize).width / 2f).toDouble(), page.width.toDouble(), 1.0)
+        assertEquals((corners.flatSize(photoSize).height / 2f).toDouble(), page.height.toDouble(), 1.0)
         // The outermost pixels blend with the desk, as they do in the photo
         for (y in 3 until page.height - 3) for (x in 3 until page.width - 3) assertEquals("($x, $y)", PAPER, page[x, y])
     }

@@ -2,7 +2,9 @@ package moe.nikableh.censorka.domain.geometry
 
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * The four corners of a page in a photo taken at an angle, in photo pixels. The page they mark is flattened into an
@@ -17,19 +19,56 @@ data class PageCorners(
     /** Clockwise from the top left. */
     val points: List<Point> get() = listOf(topLeft, topRight, bottomRight, bottomLeft)
 
-    /** As wide and as tall as the longer of the page's two sides each way. */
-    val flatSize: ImageSize
-        get() =
-            ImageSize(
-                width = max(topLeft.distanceTo(topRight), bottomLeft.distanceTo(bottomRight)).roundToInt().coerceAtLeast(1),
-                height = max(topLeft.distanceTo(bottomLeft), topRight.distanceTo(bottomRight)).roundToInt().coerceAtLeast(1),
+    /**
+     * The size of the flat page, in the page's own proportions and with no side shorter than it is in the photo of
+     * [photoSize]. A page seen nearly edge on would grow without end, so it holds no more pixels than the photo and is no
+     * longer than the photo's diagonal. Saved layers are in this page's pixels, so another rule needs another draft format.
+     */
+    fun flatSize(photoSize: ImageSize): ImageSize {
+        val ratio = aspectRatio(photoSize)
+        val acrossInPhoto = max(topLeft.distanceTo(topRight), bottomLeft.distanceTo(bottomRight)).toDouble()
+        val downInPhoto = max(topLeft.distanceTo(bottomLeft), topRight.distanceTo(bottomRight)).toDouble()
+        val width = max(acrossInPhoto, downInPhoto * ratio)
+        val height = width / ratio
+        val most = min(sqrt(photoSize.width.toDouble() * photoSize.height / (width * height)), photoSize.diagonal / max(width, height))
+        val scale = min(1.0, most)
+        return ImageSize(
+            width = (width * scale).roundToInt().coerceAtLeast(1),
+            height = (height * scale).roundToInt().coerceAtLeast(1),
+        )
+    }
+
+    /**
+     * Width over height of the page itself. The camera looked at the middle of the photo, and the page's sides meet at
+     * right angles, which gives the focal length and with it the two sides. A page that leans only one way says nothing
+     * about the focal length, so the less it says the nearer the guess stays to a phone's main camera.
+     */
+    private fun aspectRatio(photoSize: ImageSize): Double {
+        val m = Perspective.between(UNIT_SQUARE, points).rows()
+
+        // How far one side of the page goes across, down and away from the camera, in photo diagonals
+        fun side(column: Int): List<Double> {
+            val away = m[6 + column]
+            return listOf(
+                (m[column] - away * photoSize.width / 2) / photoSize.diagonal,
+                (m[3 + column] - away * photoSize.height / 2) / photoSize.diagonal,
+                away,
             )
+        }
+        val (ax, ay, az) = side(0)
+        val (bx, by, bz) = side(1)
+        val lean = az * bz
+        val focalSquared =
+            ((PHONE_FOCAL * PHONE_FOCAL * LEAST_LEAN - (ax * bx + ay * by) * lean) / (lean * lean + LEAST_LEAN))
+                .coerceIn(SHORTEST_FOCAL * SHORTEST_FOCAL, LONGEST_FOCAL * LONGEST_FOCAL)
+        return sqrt((ax * ax + ay * ay + focalSquared * az * az) / (bx * bx + by * by + focalSquared * bz * bz))
+    }
 
     /** Photo pixels to those of the flat page. */
-    fun toFlat(): Perspective = Perspective.between(points, whole(flatSize).points)
+    fun toFlat(photoSize: ImageSize): Perspective = Perspective.between(points, whole(flatSize(photoSize)).points)
 
     /** Pixels of the flat page to those of the photo. */
-    fun toPhoto(): Perspective = Perspective.between(whole(flatSize).points, points)
+    fun toPhoto(photoSize: ImageSize): Perspective = Perspective.between(whole(flatSize(photoSize)).points, points)
 
     /** Whether a photo of [photoSize] can be flattened by these. */
     fun fits(photoSize: ImageSize): Boolean =
@@ -154,3 +193,15 @@ private fun roomRound(
 private fun leastBend(photoSize: ImageSize): Double = photoSize.width.toDouble() * photoSize.height * LEAST_BEND
 
 private const val LEAST_BEND = 0.002
+
+private val ImageSize.diagonal: Double get() = hypot(width.toDouble(), height.toDouble())
+
+private val UNIT_SQUARE = Rect(0f, 0f, 1f, 1f).corners()
+
+// Focal lengths in photo diagonals. A phone's main camera is near 28 mm on a 43 mm full frame diagonal
+private const val PHONE_FOCAL = 0.65
+private const val SHORTEST_FOCAL = 0.4
+private const val LONGEST_FOCAL = 2.0
+
+/** Corners placed by a finger are off by a few pixels, and a lean near this, squared, is as much error as lean. */
+private const val LEAST_LEAN = 0.02 * 0.02

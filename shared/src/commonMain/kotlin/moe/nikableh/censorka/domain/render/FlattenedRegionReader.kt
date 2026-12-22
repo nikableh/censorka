@@ -12,8 +12,8 @@ class FlattenedRegionReader(
     private val photo: SourceRegionReader,
     corners: PageCorners,
 ) : SourceRegionReader {
-    override val imageSize: ImageSize = corners.flatSize
-    private val toPhoto = corners.toPhoto()
+    override val imageSize: ImageSize = corners.flatSize(photo.imageSize)
+    private val toPhoto = corners.toPhoto(photo.imageSize)
 
     override suspend fun read(
         rect: PixelRect,

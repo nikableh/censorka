@@ -23,7 +23,7 @@ fun Bitmap.flattened(
 ): Bitmap {
     val scaleX = width / photoSize.width.toFloat()
     val scaleY = height / photoSize.height.toFloat()
-    val flat = corners.flatSize
+    val flat = corners.flatSize(photoSize)
     val page =
         createBitmap(
             max(1, (flat.width * scaleX).roundToInt()),

@@ -246,7 +246,7 @@ internal fun CropCanvas(
         val fit = CanvasFit.of(area, edit.orientedSize)
         val matrix = imageToScreen(edit, size)
         val frame = motion.frame(view.cropToScreen(shown.rect, fit))
-        val toFlat = edit.corners?.toFlat()
+        val toFlat = edit.corners?.toFlat(edit.photoSize)
         val pose =
             CropPose(
                 photo = { matrix.map((toFlat?.map(it) ?: it).toOffset()) },

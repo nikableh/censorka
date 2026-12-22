@@ -34,10 +34,10 @@ data class CropEdit(
     val flipHorizontal: Boolean = false,
     val flipVertical: Boolean = false,
     val straightenDegrees: Float = 0f,
-    val frame: Rect = fullFrame(orientedSize(corners?.flatSize ?: photoSize, quarterTurns)),
+    val frame: Rect = fullFrame(orientedSize(corners?.flatSize(photoSize) ?: photoSize, quarterTurns)),
     val aspect: AspectPreset = AspectPreset.Free,
 ) {
-    val imageSize: ImageSize get() = corners?.flatSize ?: photoSize
+    val imageSize: ImageSize get() = corners?.flatSize(photoSize) ?: photoSize
 
     val orientedSize: ImageSize get() = orientedSize(imageSize, quarterTurns)
 

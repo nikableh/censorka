@@ -55,9 +55,8 @@ class AndroidExportFlattener(
     ): FlattenResult {
         val visible = document.layers.any { !it.hidden }
         val stored = withContext(dispatchers.io) { storedSize(sourcePath) } ?: return FlattenResult.Failed(ExportFailure.SourceUnreadable)
-        // A page may come out larger than its photo, and the layers are drawn on the page
-        val drawn = if (document.corners == null) stored else document.imageSize
-        if (visible && drawn.width.toLong() * drawn.height * BYTES_PER_PIXEL > freeHeap()) {
+        // A flat page holds no more pixels than its photo
+        if (visible && stored.width.toLong() * stored.height * BYTES_PER_PIXEL > freeHeap()) {
             return FlattenResult.Failed(ExportFailure.NotEnoughMemory)
         }
         val photo =

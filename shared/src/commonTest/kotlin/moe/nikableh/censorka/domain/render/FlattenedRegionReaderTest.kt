@@ -31,12 +31,12 @@ class FlattenedRegionReaderTest {
     fun aPixelOfThePageHasTheColourUnderItInThePhoto() =
         runTest {
             val reader = reader(page)
-            assertEquals(page.flatSize, reader.imageSize)
+            assertEquals(page.flatSize(size), reader.imageSize)
             val rect = PixelRect(20, 10, 90, 70)
             val pixels = reader.read(rect)
             for (y in 0 until rect.height step 7) {
                 for (x in 0 until rect.width step 7) {
-                    val from = page.toPhoto().map(Point(rect.left + x + 0.5f, rect.top + y + 0.5f))
+                    val from = page.toPhoto(size).map(Point(rect.left + x + 0.5f, rect.top + y + 0.5f))
                     assertTrue(abs((pixels[x, y] shr 16 and 0xFF) - (from.x - 0.5f)) <= 0.6f, "red at $x, $y")
                     assertTrue(abs((pixels[x, y] shr 8 and 0xFF) - (from.y - 0.5f)) <= 0.6f, "green at $x, $y")
                 }
@@ -54,7 +54,7 @@ class FlattenedRegionReaderTest {
     @Test
     fun aSampledReadIsThatMuchSmaller() =
         runTest {
-            val rect = PixelRect.of(page.flatSize)
+            val rect = PixelRect.of(page.flatSize(size))
             val pixels = reader(page).read(rect, sampleSize = 4)
             assertEquals((rect.width + 3) / 4, pixels.width)
             assertEquals((rect.height + 3) / 4, pixels.height)

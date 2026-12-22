@@ -230,7 +230,7 @@ class MetadataStripTest {
             }
             val whole = decode(export(source, Document(size), ExportFormat.Png))
             val page = decode(export(source, Document(size).withCorners(quadrant), ExportFormat.Png))
-            assertEquals(quadrant.flatSize, ImageSize(page.width, page.height))
+            assertEquals(quadrant.flatSize(size), ImageSize(page.width, page.height))
             for (y in 0 until page.height) for (x in 0 until page.width) assertEquals(whole.getPixel(x + 52, y + 36), page.getPixel(x, y))
         }
 

@@ -60,7 +60,7 @@ class PageChangeTest {
     fun whatWasCoveredStaysCovered() {
         for (corners in listOf(page, steep)) {
             val change = PageChange.between(photo, null, corners)
-            val map = corners.toFlat()
+            val map = corners.toFlat(photo)
             for ((name, shape) in shapes) {
                 val flat = assertNotNull(change.apply(shape), name)
                 val covered = samples().filter { shape.isHit(it, 0f) && it in corners }
@@ -73,7 +73,7 @@ class PageChangeTest {
     @Test
     fun aMildPageCoversLittleMore() {
         val change = PageChange.between(photo, null, page)
-        val map = page.toFlat()
+        val map = page.toFlat(photo)
         for ((name, shape) in shapes) {
             val flat = assertNotNull(change.apply(shape), name)
             val inPage = samples().filter { it in page }
@@ -146,8 +146,8 @@ class PageChangeTest {
         val flat = document.withCorners(tall)
         val kept = flat.layers.single()
         assertEquals(document.layers.last().id, kept.id)
-        assertTrue(kept.shape.isHit(tall.toFlat().map(Point(600f, 690f)), 0f))
-        assertTrue(kept.shape.isHit(tall.toFlat().map(Point(600f, 510f)), 0f))
+        assertTrue(kept.shape.isHit(tall.toFlat(photo).map(Point(600f, 690f)), 0f))
+        assertTrue(kept.shape.isHit(tall.toFlat(photo).map(Point(600f, 510f)), 0f))
         val bounds = assertNotNull(kept.shape.bounds())
         assertTrue(listOf(bounds.left, bounds.top, bounds.right, bounds.bottom).all { it.isFinite() })
     }

@@ -27,7 +27,7 @@ data class CropState(
     val orientedSize: ImageSize get() = shown.orientedSize
 
     /** The size of the file, or in the Corners step that of the flat page. */
-    val outputSize: ImageSize get() = placing?.let { orientedSize(it.flatSize, edit.quarterTurns) } ?: edit.outputSize
+    val outputSize: ImageSize get() = placing?.let { orientedSize(it.flatSize(edit.photoSize), edit.quarterTurns) } ?: edit.outputSize
 
     /** The crop as shown, in oriented image pixels, inside the straightened image. */
     val rect: Rect get() = edit.crop

@@ -199,12 +199,12 @@ class PageChange private constructor(
             from: PageCorners?,
             to: PageCorners?,
         ): PageChange {
-            val toPhoto = from?.toPhoto()
-            val toPage = to?.toFlat()
+            val toPhoto = from?.toPhoto(photoSize)
+            val toPage = to?.toFlat(photoSize)
             val through =
                 listOfNotNull(toPhoto, toPage).reduceOrNull(Perspective::then)
                     ?: return PageChange(identity(photoSize), emptyList(), Point.Zero)
-            val oldPage = PageCorners.whole(from?.flatSize ?: photoSize).points
+            val oldPage = PageCorners.whole(from?.flatSize(photoSize) ?: photoSize).points
             val limits =
                 listOfNotNull(
                     toPhoto?.let { it.depthEdge(it.farthest(oldPage)) },

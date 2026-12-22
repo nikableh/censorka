@@ -25,7 +25,7 @@ data class Document(
      * The size of the image that the layers and the transform are in: the flat page, or the photo without [corners]. The
      * rest of the app calls its pixels the source, since only opening a page of the photo tells the two apart.
      */
-    val imageSize: ImageSize = corners?.flatSize ?: photoSize
+    val imageSize: ImageSize = corners?.flatSize(photoSize) ?: photoSize
 
     /** This document on another page of its photo, with its layers over the same places. */
     fun withCorners(corners: PageCorners?): Document {
