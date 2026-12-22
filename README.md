@@ -38,7 +38,7 @@ It works offline, and the file it saves is one flat image without the covered pi
 <p align="center">
   <img src="docs/images/start-dark.png" width="170" alt="The start screen in the dark theme, with a card to continue the last edit">
   <img src="docs/images/ruler-dark.png" width="170" alt="The editor in the dark theme. A stroke follows the ruler along a tilted tracking number, and the loupe enlarges the brush">
-  <img src="docs/images/export-dark.png" width="170" alt="The export screen in the dark theme">
+  <img src="docs/images/crop-dark.png" width="170" alt="The crop screen in the dark theme. The parcel label is turned 7 degrees to stand straight, and the crop frame sits around it">
 </p>
 
 ## Choosing a style
@@ -69,6 +69,26 @@ Every export is a new file without the metadata of the original:
 ## Requirements
 
 Android 13 or newer. The app is available in English, Russian, Ukrainian and Serbian (Cyrillic and Latin)
+
+## Installation
+
+Download the APK from the [latest release](https://github.com/nikableh/censorka/releases/latest) and open it on your device. Android may ask you to allow installs from your browser or file manager first
+
+### Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs apps from their release pages and tells you when a new version is out
+
+1. Install Obtainium from [its releases](https://github.com/ImranR98/Obtainium/releases/latest)
+2. Open Add app and paste `https://github.com/nikableh/censorka` into App source URL
+3. Tap Add, then Install
+
+### Checking the download
+
+GitHub Actions builds the APK and signs a record of which commit it came from. With the [GitHub CLI](https://cli.github.com) you can check your file against it:
+
+```sh
+gh attestation verify censorka-<version>.apk -R nikableh/censorka
+```
 
 ## Building
 

@@ -69,7 +69,7 @@ Sections in order. Quoted lines are starting points taken from the store text in
 7. **Choosing a style.** Blur and pixelate over text can sometimes be reversed. Use solid or smart fill for text. This gets its own short section, because a reader who misses it can leak what they meant to hide
 8. **Privacy.** No internet permission, with the CI check that fails if one appears. Then the metadata an export removes, in the words of the Export screen
 9. **Requirements.** Android 13 or newer. English, Russian, Ukrainian and Serbian, in Cyrillic and Latin
-10. **Install.** Only once a release exists. See below
+10. **Installation.** The latest release, then Obtainium in three steps, then the command that checks the download. See below
 11. **Building.** JDK 21, the Android SDK packages, the clone and build commands, where the APK lands, and links to the code map and the architecture
 12. **Feedback.** One line that links to the issues
 13. **License.** One line that links to `LICENSE`
@@ -100,7 +100,7 @@ Sift stores 540 px wide files in `docs/images/` and shows them at `width="170"`,
 | Light | Export | "Metadata removed" opened |
 | Dark | Start | The card that continues the last edit |
 | Dark | Editor | A stroke in progress along the ruler, with the loupe |
-| Dark | Export | The same as in the light row |
+| Dark | Crop | A tilted label turned straight, with the frame pulled in around it |
 
 - Take them on an emulator from a current build. The Roborazzi images do not work here. They have an empty strip where the status bar goes, and their document is grey bars, so nobody can see what is being hidden
 - They all show one invented parcel label, [images/parcel.html](images/parcel.html), rendered at 1500 by 2000 px. Use it again for a retake. Never use a real person's details
@@ -110,15 +110,13 @@ Sift stores 540 px wide files in `docs/images/` and shows them at `width="170"`,
 - Write alt text that says what the screen shows, as in "Export, with the list of metadata the file will not have". Leave the icon's alt text empty, since the name follows it
 - A change to one of these screens retakes its picture in the same piece of work
 
-### Before the first release
+### Installation
 
-There is no release yet, so there is nothing to install. Leave the Install section out, and do not write that a download is coming or add store badges. When the first release is out, add Install above Building with a link to `https://github.com/nikableh/censorka/releases/latest` and the command that checks the download:
+The section links to `https://github.com/nikableh/censorka/releases/latest`. The link opens nothing until the repository is public and has a release, so publish both before sharing the README.
 
-```sh
-gh attestation verify <file>.apk -R nikableh/censorka
-```
+Obtainium reads the same releases. It offers only the APK of a release and skips prereleases unless the user turns them on. The steps name its buttons as the app does: Add app, App source URL, Add and Install.
 
-Add Play and F-Droid links when each listing is live.
+Add Play and F-Droid links when each listing is live. No store badges before that.
 
 ### Claims to check first
 
@@ -144,5 +142,5 @@ Add Play and F-Droid links when each listing is live.
 - [ ] The style warning is there and names solid and smart fill
 - [ ] Every claim was checked against the code or the merged manifest
 - [ ] Every screenshot matches the current app and shows invented data
-- [ ] Every link opens, and none points to something that does not exist yet
+- [ ] Every link opens for a signed-out reader, the latest release included
 - [ ] It looks right on GitHub in the light and the dark theme, and on a phone
