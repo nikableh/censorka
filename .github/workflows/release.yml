@@ -100,6 +100,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v8
         with:
           name: release
@@ -109,8 +113,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          code=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' androidApp/build.gradle.kts)
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "Censorka ${GITHUB_REF_NAME#v}" \
-            --generate-notes
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "fastlane/metadata/android/en-US/changelogs/$code.txt"
