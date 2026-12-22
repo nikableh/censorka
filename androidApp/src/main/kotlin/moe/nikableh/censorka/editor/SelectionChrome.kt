@@ -156,6 +156,7 @@ private fun ShapeSegments(
                 shape = segmentShape(index, shapes.lastIndex, on),
                 description = name,
                 onClick = { onSelect(option) },
+                modifier = Modifier.formSwipe(enabled = on && option.hasSquareForm) { onSelect(option) },
             ) {
                 FormSwitch(second = square, twoForms = option.hasSquareForm) { form ->
                     Icon(painterResource(option.icon(form)), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
@@ -176,6 +177,7 @@ private fun OptionSegment(
     shape: Shape,
     description: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     // The floating look is the light theme's edge. In dark the plain container stands off the photo by colour
@@ -188,7 +190,7 @@ private fun OptionSegment(
         }
     Row(
         modifier =
-            Modifier
+            modifier
                 .minimumInteractiveComponentSize()
                 .height(Sizes.control)
                 .widthIn(min = SegmentWidth)
