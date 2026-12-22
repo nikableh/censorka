@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1500px;height:2000px;overflow:hidden;position:relative;font-family:"Segoe UI",Arial,sans-serif;color:#1b1c20;
+ background:radial-gradient(circle at 25% 15%,#8d9bb0 0,#6d7b92 55%,#556178 100%)}
+.box{position:absolute;left:-60px;top:150px;width:1640px;height:1720px;transform:rotate(-7deg);border-radius:14px;
+ background:
+ repeating-linear-gradient(90deg,rgba(90,55,20,.05) 0 3px,transparent 3px 9px),
+ linear-gradient(160deg,#d9b184,#c4976a 60%,#b48657);
+ box-shadow:0 50px 90px rgba(20,25,40,.55),0 0 0 2px rgba(110,70,30,.25) inset}
+.tape{position:absolute;left:690px;top:0;width:210px;height:100%;background:linear-gradient(90deg,rgba(255,244,214,.55),rgba(255,250,232,.38) 50%,rgba(240,222,180,.55));
+ border-left:2px solid rgba(255,255,255,.35);border-right:2px solid rgba(120,85,40,.25)}
+.label{position:absolute;left:205px;top:255px;width:1210px;height:1240px;background:#fbfbf8;border-radius:16px;box-shadow:0 10px 26px rgba(50,30,10,.35);padding:50px 56px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:62px;font-weight:800;letter-spacing:-1px;color:#22304f}
+.brand span{color:#d2603a}
+.svc{font-size:40px;font-weight:700;border:5px solid #1b1c20;border-radius:12px;padding:8px 26px}
+hr{border:0;border-top:5px solid #1b1c20;margin:30px 0}
+.k{font-size:30px;font-weight:700;color:#5b5e68;letter-spacing:2px;margin-bottom:8px}
+.from{font-size:38px;line-height:1.35}
+.to .n{font-size:82px;font-weight:800;line-height:1.2;margin-bottom:8px}
+.to .a{font-size:58px;font-weight:500;line-height:1.36}
+.to .p{font-size:58px;font-weight:600;margin-top:18px}
+.bars{height:190px;display:flex;align-items:stretch;margin-top:2px}
+.bars i{display:block;background:#111;height:100%}
+.trk{font-size:42px;font-weight:600;letter-spacing:7px;text-align:center;margin-top:12px}
+.stamp{position:absolute;right:70px;top:640px;width:250px;height:250px;border:9px solid #c8473a;border-radius:50%;color:#c8473a;transform:rotate(14deg);opacity:.8;
+ display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:44px;line-height:1.1}
+</style></head><body>
+<div class="box"><div class="tape"></div>
+<div class="label">
+ <div class="row"><div class="brand">Paper<span>Fox</span> Post</div><div class="svc">STANDARD</div></div>
+ <hr>
+ <div class="k">FROM</div>
+ <div class="from">Little Lantern Books<br>3 Harbour Row, Fernvale</div>
+ <hr>
+ <div class="k">DELIVER TO</div>
+ <div class="to"><div class="n">Mira Solberg</div><div class="a">48 Juniper Lane, flat 12<br>Fernvale 00482</div><div class="p">Phone 555 0142</div></div>
+ <hr>
+ <div class="bars" id="b"></div>
+ <div class="trk">PF 0000 4821 7730</div>
+ <div class="stamp">HANDLE<br>GENTLY</div>
+</div></div>
+<script>
+let s=7,r=()=>(s=(s*16807)%2147483647)/2147483647,w=0,b=document.getElementById('b');
+while(w<1090){let a=[5,5,9,14][r()*4|0],g=[5,6,10,14][r()*4|0];let i=document.createElement('i');i.style.width=a+'px';i.style.marginRight=g+'px';i.style.flex='none';b.append(i);w+=a+g}
+</script></body></html>
