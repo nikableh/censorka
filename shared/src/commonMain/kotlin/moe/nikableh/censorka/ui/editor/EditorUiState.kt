@@ -47,7 +47,7 @@ sealed interface EditorUiState {
         val tool: EditorTool = EditorTool.Brush,
         /** The brush is switched to the eraser, with a size of its own and the same caps. Only with [EditorTool.Brush]. */
         val erasing: Boolean = false,
-        /** The style new strokes and regions get, shown on the square button beside the toolbar. Starts from Settings. */
+        /** The style new strokes and regions get, shown on the style button of the brush and shape rows. Starts from Settings. */
         val newLayerStyle: RedactionStyle = RedactionStyle.Solid(),
         /** The brush as it now draws, or erases while [erasing]. Starts from Settings. */
         val brush: Brush = Brush(),
@@ -87,7 +87,7 @@ sealed interface EditorUiState {
         val userMessage: UserMessage? = null,
         /** Back keeps the draft for the restore card only while this is set. */
         val hasUnexportedChanges: Boolean = false,
-        /** From Settings, until the loupe button in the brush row turns it. */
+        /** From Settings, until the brush or eraser sheet's switch turns it. */
         val loupe: Boolean = true,
         /** From Settings. */
         val hapticTickOnSnap: Boolean = true,
@@ -114,7 +114,7 @@ enum class EditorLoadFailure {
 
 /** Bottom sheets. One at a time. */
 sealed interface EditorSheet {
-    /** Frames 3, 4 and 32, the Redaction style sheet: the style for new layers and the brush. */
+    /** Frames 3, 4 and 32: the style the brush and shapes draw in, or the eraser's options, as [StyleSheetState.target] says. */
     data object Style : EditorSheet
 
     /** Frame 31, opened by a long press on Undo. */

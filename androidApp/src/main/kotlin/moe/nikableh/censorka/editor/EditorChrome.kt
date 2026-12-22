@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
@@ -321,6 +323,28 @@ fun OriginalButton(
     ) {
         Icon(painterResource(R.drawable.ic_visibility), contentDescription = null, modifier = Modifier.size(IconSizes.small))
         Text(text = stringResource(R.string.editor_original), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Turns the drawing loupe [on] and off. It stands across from the zoom chip while the brush or the eraser can draw. */
+@Composable
+fun LoupeButton(
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OptionChip(
+        onClick = onClick,
+        on = on,
+        pill = true,
+        modifier =
+            modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(on)
+            },
+    ) {
+        Icon(painterResource(R.drawable.ic_loupe), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = stringResource(R.string.editor_loupe), style = MaterialTheme.typography.labelLarge)
     }
 }
 

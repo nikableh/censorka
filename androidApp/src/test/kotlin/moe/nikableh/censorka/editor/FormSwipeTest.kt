@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectPreset
-import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -121,12 +120,12 @@ class FormSwipeTest {
         compose.onNodeWithText(text(R.string.aspect_four_three)).assertExists()
     }
 
-    private fun showToolbar() = show { DockedToolbar(tool, RedactionStyle.Solid(0), ToolbarActions(onToolSelect = { picks += it })) }
+    private fun showToolbar() = show { DockedToolbar(tool, ToolbarActions(onToolSelect = { picks += it })) }
 
     private fun showSideBar(tall: Boolean) =
         show {
             Box(Modifier.height(if (tall) 700.dp else 300.dp)) {
-                SideToolbar(tool, RedactionStyle.Solid(0), ToolbarActions(onToolSelect = { picks += it }))
+                SideToolbar(tool, ToolbarActions(onToolSelect = { picks += it }))
             }
         }
 

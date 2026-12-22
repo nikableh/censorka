@@ -115,13 +115,12 @@ internal fun ColumnScope.PanelRows(
 }
 
 /**
- * The panel's tool row: [tools] with [style] after them, spread evenly between the screen margins. A narrow phone gets
- * narrower margins first. A window too narrow for all [count] of them scrolls the tools beside [style], which stays.
+ * The panel's tool row: [tools], spread evenly between the screen margins. A narrow phone gets narrower margins first,
+ * and a window too narrow for all [count] of them scrolls them.
  */
 @Composable
 internal fun PanelToolRow(
     count: Int,
-    style: @Composable () -> Unit,
     tools: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -131,16 +130,14 @@ internal fun PanelToolRow(
         val gap = ((maxWidth - margin * 2 - items) / gaps).coerceAtLeast(Spacing.s2)
         val scroll = rememberScrollState()
         Row(
-            modifier = Modifier.padding(horizontal = margin).height(Sizes.controlLarge),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .padding(horizontal = margin)
+                    .fillMaxWidth()
+                    .height(Sizes.controlLarge)
+                    .shadedScroll(scroll, vertical = false),
             horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            Row(
-                modifier = Modifier.weight(1f).scrollingTools(scroll, vertical = false),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) { tools() }
-            style()
-        }
+        ) { tools() }
     }
 }
 

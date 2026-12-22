@@ -92,6 +92,7 @@
     <string name="editor_ruler">Лінійка</string>
     <string name="editor_crop">Обрізання й вирівнювання</string>
     <string name="editor_style_button">Стиль цензури: %1$s</string>
+    <string name="editor_eraser_options">Налаштування гумки</string>
     <string name="style_solid">заливка</string>
     <string name="style_blur">розмиття</string>
     <string name="style_pixelate">пікселізація</string>
@@ -219,7 +220,7 @@
     <string name="brush_size_field">Розмір, від %1$d до %2$d</string>
     <string name="brush_size_supporting">Пікселів зображення</string>
     <string name="brush_size_of_image">%1$d%% зображення</string>
-    <string name="brush_caps">Кінці пензля</string>
+    <string name="brush_caps">Кінці</string>
     <string name="brush_caps_round">Круглі</string>
     <string name="brush_caps_flat">Пласкі</string>
     <string name="custom_colour_title">Свій колір</string>

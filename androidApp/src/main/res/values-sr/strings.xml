@@ -90,6 +90,7 @@
     <string name="editor_ruler">Лењир</string>
     <string name="editor_crop">Опсецање и исправљање</string>
     <string name="editor_style_button">Стил цензуре: %1$s</string>
+    <string name="editor_eraser_options">Подешавања гумице</string>
     <string name="style_solid">пуна боја</string>
     <string name="style_blur">замућење</string>
     <string name="style_pixelate">пикселизација</string>
@@ -211,7 +212,7 @@
     <string name="brush_size_field">Величина, од %1$d до %2$d</string>
     <string name="brush_size_supporting">Пиксела слике</string>
     <string name="brush_size_of_image">%1$d%% слике</string>
-    <string name="brush_caps">Крајеви четкице</string>
+    <string name="brush_caps">Крајеви</string>
     <string name="brush_caps_round">Округли</string>
     <string name="brush_caps_flat">Равни</string>
     <string name="custom_colour_title">Прилагођена боја</string>

@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -80,7 +81,7 @@ class StyleSheetTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 StyleSheet(
-                    state = StyleSheetState(RedactionStyle.Blur(), Brush(), pick),
+                    state = StyleSheetState(RedactionStyle.Blur(), Brush(), StyleTarget.Brush, pick),
                     recentColours = emptyList(),
                     showHint = false,
                     actions = actions,
@@ -98,6 +99,54 @@ class StyleSheetTest {
         pick = Availability.Available
         button.performClick()
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun theBrushHasTheStyleAndTheCaps() {
+        show(StyleTarget.Brush)
+        assertSheet(R.string.editor_tool_brush, style = true, brush = true)
+    }
+
+    @Test
+    fun theEraserHasTheCapsAlone() {
+        show(StyleTarget.Eraser)
+        assertSheet(R.string.editor_tool_eraser, style = false, brush = true)
+    }
+
+    @Test
+    fun shapesHaveTheStyleAlone() {
+        show(StyleTarget.Shapes)
+        assertSheet(R.string.style_title, style = true, brush = false)
+    }
+
+    private fun show(target: StyleTarget) {
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                StyleSheet(
+                    state = newLayers.copy(target = target),
+                    recentColours = emptyList(),
+                    showHint = true,
+                    actions = StyleSheetActions(),
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun assertSheet(
+        title: Int,
+        style: Boolean,
+        brush: Boolean,
+    ) {
+        compose.onNodeWithText(string(title)).assertExists()
+        listOf(
+            R.string.style_name_solid to style,
+            R.string.style_colour to style,
+            R.string.brush_caps to brush,
+        ).forEach { (label, shows) ->
+            val node = compose.onNodeWithText(string(label))
+            if (shows) node.assertExists() else node.assertDoesNotExist()
+        }
     }
 
     private fun string(

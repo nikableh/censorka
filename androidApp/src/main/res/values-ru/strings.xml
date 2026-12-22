@@ -92,6 +92,7 @@
     <string name="editor_ruler">Линейка</string>
     <string name="editor_crop">Обрезка и выравнивание</string>
     <string name="editor_style_button">Стиль цензуры: %1$s</string>
+    <string name="editor_eraser_options">Настройки ластика</string>
     <string name="style_solid">заливка</string>
     <string name="style_blur">размытие</string>
     <string name="style_pixelate">пикселизация</string>
@@ -219,7 +220,7 @@
     <string name="brush_size_field">Размер, от %1$d до %2$d</string>
     <string name="brush_size_supporting">Пикселей изображения</string>
     <string name="brush_size_of_image">%1$d%% изображения</string>
-    <string name="brush_caps">Концы кисти</string>
+    <string name="brush_caps">Концы</string>
     <string name="brush_caps_round">Круглые</string>
     <string name="brush_caps_flat">Плоские</string>
     <string name="custom_colour_title">Свой цвет</string>

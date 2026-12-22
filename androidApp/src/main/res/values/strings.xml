@@ -104,6 +104,7 @@
     <string name="editor_ruler">Ruler</string>
     <string name="editor_crop">Crop and straighten</string>
     <string name="editor_style_button">Redaction style, %1$s</string>
+    <string name="editor_eraser_options">Eraser options</string>
     <string name="style_solid">solid</string>
     <string name="style_blur">blur</string>
     <string name="style_pixelate">pixelate</string>
@@ -220,7 +221,7 @@
     <string name="brush_size_field">Size, %1$d to %2$d</string>
     <string name="brush_size_supporting">Pixels in the image</string>
     <string name="brush_size_of_image">%1$d%% of the image</string>
-    <string name="brush_caps">Brush end caps</string>
+    <string name="brush_caps">End caps</string>
     <string name="brush_caps_round">Round</string>
     <string name="brush_caps_flat">Flat</string>
     <string name="custom_colour_title">Custom colour</string>

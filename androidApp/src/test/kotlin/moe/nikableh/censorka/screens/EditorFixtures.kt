@@ -73,6 +73,7 @@ import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -350,11 +351,12 @@ object EditorFixtures {
             }
         }
 
-    /** The Redaction style sheet on [style] and [brush], as the editor builds it. */
+    /** The style sheet on [style] and [brush] for [target], as the editor builds it. */
     fun newLayersSheet(
         style: RedactionStyle,
         brush: Brush = Brush(),
-    ) = StyleSheetState(style, brush)
+        target: StyleTarget = StyleTarget.Brush,
+    ) = StyleSheetState(style, brush, target)
 
     fun ready(
         history: History,

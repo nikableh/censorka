@@ -285,7 +285,7 @@ class EditorStyleTest {
             val ready = editor.ready()
             assertEquals(RedactionStyle.Blur(0.8f), ready.newLayerStyle)
             assertEquals(
-                StyleSheetState(RedactionStyle.Blur(0.8f), Brush()),
+                StyleSheetState(RedactionStyle.Blur(0.8f), Brush(), StyleTarget.Brush),
                 ready.styleSheet,
             )
             assertEquals(2, ready.history.current)
@@ -393,6 +393,46 @@ class EditorStyleTest {
             editor.viewModel.onStyleStrengthChanged(7f)
             advanceUntilIdle()
             assertEquals(RedactionStyle.Pixelate(1f), editor.ready().newLayerStyle)
+        }
+
+    @Test
+    fun theSheetFollowsTheToolsThatDrawAndClosesForTheOthers() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            advanceUntilIdle()
+            assertEquals(StyleTarget.Brush, editor.ready().styleSheet?.target)
+
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            advanceUntilIdle()
+            assertEquals(StyleTarget.Eraser, editor.ready().styleSheet?.target)
+
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            advanceUntilIdle()
+            assertEquals(StyleTarget.Shapes, editor.ready().styleSheet?.target)
+            assertEquals(RedactionStyle.Solid(), editor.settings.state.value.defaultStyle)
+
+            editor.viewModel.onToolSelected(EditorTool.Hand)
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet)
+            assertEquals(StyleKind.Blur, editor.settings.state.value.defaultStyle.kind)
+
+            editor.viewModel.onStyleClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet)
+        }
+
+    @Test
+    fun aDrawnShapeClosesTheStyleSheet() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onToolSelected(EditorTool.Select)
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onRegionDrawn(RegionPrimitive.Rectangle(Point(400f, 400f), 100f, 50f))
+            advanceUntilIdle()
+            assertEquals(EditorTool.Pointer, editor.ready().tool)
+            assertNull(editor.ready().sheet)
         }
 
     @Test

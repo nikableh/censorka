@@ -90,6 +90,7 @@
     <string name="editor_ruler">Lenjir</string>
     <string name="editor_crop">Opsecanje i ispravljanje</string>
     <string name="editor_style_button">Stil cenzure: %1$s</string>
+    <string name="editor_eraser_options">Podešavanja gumice</string>
     <string name="style_solid">puna boja</string>
     <string name="style_blur">zamućenje</string>
     <string name="style_pixelate">pikselizacija</string>
@@ -211,7 +212,7 @@
     <string name="brush_size_field">Veličina, od %1$d do %2$d</string>
     <string name="brush_size_supporting">Piksela slike</string>
     <string name="brush_size_of_image">%1$d%% slike</string>
-    <string name="brush_caps">Krajevi četkice</string>
+    <string name="brush_caps">Krajevi</string>
     <string name="brush_caps_round">Okrugli</string>
     <string name="brush_caps_flat">Ravni</string>
     <string name="custom_colour_title">Prilagođena boja</string>
