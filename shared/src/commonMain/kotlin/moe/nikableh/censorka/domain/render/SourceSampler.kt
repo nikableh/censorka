@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.bounds
@@ -109,24 +110,30 @@ class SourceSamplers(
     private val rasterizer: MaskRasterizer,
     private val dispatchers: AppDispatchers,
 ) {
-    /** [imageSize] is `Document.imageSize`. Null when the file does not decode at that size. */
+    /**
+     * [photoSize] and [corners] are the document's, and the sampler reads the image they make. Null when the file does not
+     * decode at that size.
+     */
     suspend fun open(
         path: String,
-        imageSize: ImageSize,
+        photoSize: ImageSize,
+        corners: PageCorners?,
     ): SourceSampler? {
-        val reader = readers.open(path, imageSize) ?: return null
-        if (reader.imageSize != imageSize) {
-            reader.close()
+        val photo = readers.open(path, photoSize) ?: return null
+        if (photo.imageSize != photoSize) {
+            photo.close()
             return null
         }
+        val reader = if (corners == null) photo else FlattenedRegionReader(photo, corners)
         return SourceSampler(reader, rasterizer, dispatchers)
     }
 
     /** A sampler that opens on its first use. */
     fun openLazily(
         path: String,
-        imageSize: ImageSize,
-    ): LazySourceSampler = LazySourceSampler { open(path, imageSize) }
+        photoSize: ImageSize,
+        corners: PageCorners?,
+    ): LazySourceSampler = LazySourceSampler { open(path, photoSize, corners) }
 }
 
 /** The whole pixels a shape's bounds touch. */

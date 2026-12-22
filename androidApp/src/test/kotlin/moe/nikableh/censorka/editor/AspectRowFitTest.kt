@@ -32,7 +32,7 @@ class AspectRowFitTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 val crop = CropState(CropEdit(ImageSize(400, 300)))
-                CropContent(crop = crop, imageSize = crop.edit.imageSize, source = null, actions = CropActions(), hapticTick = false)
+                CropContent(crop = crop, source = null, actions = CropActions(), hapticTick = false)
             }
         }
         compose.waitForIdle()

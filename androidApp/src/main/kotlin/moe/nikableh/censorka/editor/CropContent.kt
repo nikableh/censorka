@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -54,7 +55,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -78,10 +78,10 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.label
-import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.crossesMark
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -95,11 +95,11 @@ import moe.nikableh.censorka.ui.EndWrapRow
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.sidesBeyond
-import kotlin.math.min
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import moe.nikableh.censorka.domain.geometry.Rect as CropRect
 
-/** Callbacks of frame 12. */
+/** Callbacks of frame 12 and of the Corners step, frame 12d. */
 data class CropActions(
     val onCropClick: () -> Unit = {},
     val onTurnLeftClick: () -> Unit = {},
@@ -111,6 +111,10 @@ data class CropActions(
     val onAspectSelect: (AspectPreset) -> Unit = {},
     /** A frame drag ended this far from where it began, in oriented image pixels. Called once per gesture. */
     val onDrag: (CropGrab, Point) -> Unit = { _, _ -> },
+    val onCornersClick: () -> Unit = {},
+    /** A drag in the Corners step ended this far from where it began, in photo pixels. Called once per gesture. */
+    val onCornersDrag: (PageGrab, Point) -> Unit = { _, _ -> },
+    val onCornersDoneClick: () -> Unit = {},
     val onResetClick: () -> Unit = {},
     val onApplyClick: () -> Unit = {},
     val onCancel: () -> Unit = {},
@@ -118,14 +122,15 @@ data class CropActions(
 
 /**
  * Frame 12. The image turns, flips and straightens under a crop frame that stays upright, with handles on its corners
- * and sides. [source] is the image with its layers before any transform, so the buttons need no new render. In a [wide]
- * window the controls fill the side panel. [view] is the zoom of this session alone, from the fit up. [hapticTick] is the Haptic tick on snap setting, for the straighten ruler.
+ * and sides. [source] is the image with its layers before any transform, so the buttons need no new render. The Corners
+ * step, frame 12d, shows the photo with the page's four corners in the same place. In a [wide] window the controls fill
+ * the side panel. [view] is the zoom of this session alone, from the fit up. [hapticTick] is the Haptic tick on snap
+ * setting, for the straighten ruler.
  */
 @Composable
 fun CropContent(
     crop: CropState,
-    imageSize: ImageSize,
-    source: ImageBitmap?,
+    source: CropSource?,
     actions: CropActions,
     hapticTick: Boolean,
     modifier: Modifier = Modifier,
@@ -146,10 +151,12 @@ fun CropContent(
                 },
             )
         }
-    // The edit a finger on the frame would leave, for the canvas and the size in the bar
-    var live by remember { mutableStateOf<CropEdit?>(null) }
-    val topBar: @Composable (Modifier) -> Unit = { CropTopBar({ (live ?: crop.edit).outputSize }, crop.orientedSize, actions, it) }
-    val canvas: @Composable () -> Unit = { CropCanvas(crop, imageSize, source, view, { live }, { live = it }, actions.onDrag) }
+    // The session a finger on the frame or a corner would leave, for the canvas and the size in the bar
+    var live by remember { mutableStateOf<CropState?>(null) }
+    val topBar: @Composable (Modifier) -> Unit = { CropTopBar(crop, { (live ?: crop).outputSize }, actions, it) }
+    val canvas: @Composable () -> Unit = {
+        CropCanvas(crop, source, view, { live }, { live = it }, actions.onDrag, actions.onCornersDrag)
+    }
     if (wide) {
         Row(modifier.fillMaxSize()) {
             Column(
@@ -192,16 +199,17 @@ fun CropContent(
 }
 
 /**
- * Frame 12's bar, with the [size] of the file under the title and [largest] the most it can be. A language too long for
- * one line puts Reset and Apply on a line under the title.
+ * Frame 12's bar, with the [size] of the file under the title. In the Corners step Close goes back to crop and Done takes
+ * the place of Apply. A language too long for one line puts Reset and Apply on a line under the title.
  */
 @Composable
 private fun CropTopBar(
+    crop: CropState,
     size: () -> ImageSize,
-    largest: ImageSize,
     actions: CropActions,
     modifier: Modifier = Modifier,
 ) {
+    val step = crop.placing != null
     EndWrapRow(
         // Reset's own padding adds to it, and 8 would put the buttons on a second line on a 360 dp phone
         gap = Spacing.s4,
@@ -214,11 +222,15 @@ private fun CropTopBar(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
             ) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    EditorIconButton(icon = R.drawable.ic_close, label = stringResource(R.string.crop_cancel), onClick = actions.onCancel)
+                    EditorIconButton(
+                        icon = R.drawable.ic_close,
+                        label = stringResource(if (step) R.string.crop_corners_back else R.string.crop_cancel),
+                        onClick = actions.onCancel,
+                    )
                 }
                 Column(Modifier.padding(start = Spacing.s4)) {
                     Text(
-                        text = stringResource(R.string.crop_title),
+                        text = stringResource(if (step) R.string.crop_corners else R.string.crop_title),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -226,7 +238,7 @@ private fun CropTopBar(
                     )
                     Box {
                         // The largest size holds the place, so the buttons never change lines under the finger
-                        SizeText(largest, Color.Transparent, Modifier.clearAndSetSemantics {})
+                        SizeText(crop.largestSize(), Color.Transparent, Modifier.clearAndSetSemantics {})
                         LiveSizeText(size)
                     }
                 }
@@ -246,13 +258,13 @@ private fun CropTopBar(
                     )
                 }
                 Button(
-                    onClick = actions.onApplyClick,
+                    onClick = if (step) actions.onCornersDoneClick else actions.onApplyClick,
                     modifier = Modifier.height(Sizes.controlLarge),
                     contentPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20),
                 ) {
                     Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(IconSizes.small))
                     Text(
-                        text = stringResource(R.string.crop_apply),
+                        text = stringResource(if (step) R.string.action_done else R.string.crop_apply),
                         style = MaterialTheme.typography.labelLargeEmphasized,
                         modifier = Modifier.padding(start = Spacing.s8),
                     )
@@ -260,6 +272,13 @@ private fun CropTopBar(
             }
         },
     )
+}
+
+/** The most the size in the bar can come to. A flat page's sides may run along the photo's diagonal. */
+private fun CropState.largestSize(): ImageSize {
+    if (placing == null) return orientedSize
+    val diagonal = hypot(orientedSize.width.toFloat(), orientedSize.height.toFloat()).roundToInt()
+    return ImageSize(diagonal, diagonal)
 }
 
 /** Reads [size] here alone, so a drag redraws the text and not the bar around it. */
@@ -279,7 +298,10 @@ private fun SizeText(
     modifier = modifier,
 )
 
-/** The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn and flip buttons, in a bar of their own in a [wide] window. */
+/**
+ * The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn, flip and Corners buttons, in a bar
+ * of their own in a [wide] window. The Corners step has the zoom chip and its hint alone.
+ */
 @Composable
 private fun ColumnScope.CropControls(
     crop: CropState,
@@ -289,9 +311,25 @@ private fun ColumnScope.CropControls(
     wide: Boolean = false,
     swipes: Boolean = true,
 ) {
+    val zoomChip: @Composable () -> Unit = { ZoomChip(zoomPercent = view.zoomPercent, rotation = null, onClick = view::reset) }
+    if (crop.placing != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Layout.screenMargin).padding(bottom = Spacing.s8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s14),
+        ) {
+            zoomChip()
+            Text(
+                text = stringResource(R.string.crop_corners_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     val degrees = crop.edit.straightenDegrees
     ZoomRow(
-        zoom = { ZoomChip(zoomPercent = view.zoomPercent, rotation = null, onClick = view::reset) },
+        zoom = zoomChip,
         pill = {
             Text(
                 text = stringResource(R.string.crop_angle, degreesText(degrees)),
@@ -309,16 +347,17 @@ private fun ColumnScope.CropControls(
     if (wide) {
         Spacer(Modifier.height(Spacing.s14))
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            TurnButtons(actions, Modifier.padding(Spacing.s8))
+            TurnButtons(crop, actions, Modifier.padding(Spacing.s8))
         }
     } else {
         Spacer(Modifier.height(Spacing.s6))
-        TurnButtons(actions)
+        ScrollingRow { TurnButtons(crop, actions) }
     }
 }
 
 @Composable
 private fun TurnButtons(
+    crop: CropState,
     actions: CropActions,
     modifier: Modifier = Modifier,
 ) {
@@ -331,6 +370,16 @@ private fun TurnButtons(
         CropToolButton(R.drawable.ic_rotate_right, stringResource(R.string.crop_turn_right), actions.onTurnRightClick)
         CropToolButton(R.drawable.ic_flip_horizontal, stringResource(R.string.crop_flip_horizontal), actions.onFlipHorizontalClick)
         CropToolButton(R.drawable.ic_flip_vertical, stringResource(R.string.crop_flip_vertical), actions.onFlipVerticalClick)
+        CropChip(on = crop.edit.corners != null, onClick = actions.onCornersClick, modifier = Modifier.padding(start = Spacing.s4)) {
+            Row(
+                modifier = Modifier.padding(horizontal = Spacing.s12),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
+            ) {
+                Icon(painterResource(R.drawable.ic_corners), contentDescription = null, modifier = Modifier.size(IconSizes.xsmall))
+                Text(text = stringResource(R.string.crop_corners), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -447,7 +496,16 @@ private fun AspectRow(
     frame: CropRect,
     swipes: Boolean,
     onSelect: (AspectPreset) -> Unit,
-) {
+) = ScrollingRow {
+    AspectPreset.entries.forEach { preset ->
+        val on = preset == selected
+        AspectChip(preset, preset.label(if (on) frame else null), on, swipes) { onSelect(preset) }
+    }
+}
+
+/** A centred row that scrolls sideways once a language or a large font makes it wider than the panel. */
+@Composable
+private fun ScrollingRow(content: @Composable RowScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Row(
             modifier =
@@ -457,12 +515,8 @@ private fun AspectRow(
                     .padding(horizontal = Layout.screenMargin),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s4, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AspectPreset.entries.forEach { preset ->
-                val on = preset == selected
-                AspectChip(preset, preset.label(if (on) frame else null), on, swipes) { onSelect(preset) }
-            }
-        }
+            content = content,
+        )
     }
 }
 
@@ -485,9 +539,8 @@ private val AspectLabel.portrait: Boolean?
         }
 
 /**
- * `components.chip` in its pressed and plain looks, as frame 12 draws the ratios. 4:3 and 16:9 lead with the way they
- * lie and end with the form dots of [FormSwitch], the lower one lit for portrait, and the picked one says what a
- * second tap does.
+ * A ratio of frame 12. 4:3 and 16:9 lead with the way they lie and end with the form dots of [FormSwitch], the lower one
+ * lit for portrait, and the picked one says what a second tap does.
  */
 @Composable
 private fun AspectChip(
@@ -504,26 +557,11 @@ private fun AspectChip(
             portrait -> stringResource(R.string.crop_aspect_to_landscape)
             else -> stringResource(R.string.crop_aspect_to_portrait)
         }
-    val shape = CensorkaTheme.extras.chip
-    val border =
-        when {
-            !on -> MaterialTheme.colorScheme.outlineVariant
-            CensorkaTheme.colors.isDark -> MaterialTheme.colorScheme.secondaryContainer
-            else -> MaterialTheme.colorScheme.primary
-        }
-    Surface(
-        modifier =
-            Modifier
-                .minimumInteractiveComponentSize()
-                .height(Sizes.control)
-                .semantics { selected = on }
-                .clip(shape)
-                .formSwipe(enabled = swipes && on && portrait != null, onSwipe = onClick)
-                .clickable(onClickLabel = turnLabel, onClick = onClick),
-        shape = shape,
-        color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,
-        contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(Strokes.hairline, border),
+    CropChip(
+        on = on,
+        onClick = onClick,
+        onClickLabel = turnLabel,
+        swipes = swipes && on && portrait != null,
     ) {
         FormSwitch(
             second = portrait == true,
@@ -540,6 +578,40 @@ private fun AspectChip(
             Text(text = preset.label(portrait = form).chipText(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
+}
+
+/** `components.chip` in its pressed and plain looks, as frame 12 draws it. With [swipes] a swipe up or down counts as a tap. */
+@Composable
+private fun CropChip(
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
+    swipes: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val shape = CensorkaTheme.extras.chip
+    val border =
+        when {
+            !on -> MaterialTheme.colorScheme.outlineVariant
+            CensorkaTheme.colors.isDark -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.primary
+        }
+    Surface(
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .height(Sizes.control)
+                .semantics { selected = on }
+                .clip(shape)
+                .formSwipe(enabled = swipes, onSwipe = onClick)
+                .clickable(onClickLabel = onClickLabel, onClick = onClick),
+        shape = shape,
+        color = if (on) MaterialTheme.colorScheme.secondaryContainer else CensorkaTheme.colors.floatingSurface,
+        contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(Strokes.hairline, border),
+        content = content,
+    )
 }
 
 private const val MAX_STRAIGHTEN = 45f

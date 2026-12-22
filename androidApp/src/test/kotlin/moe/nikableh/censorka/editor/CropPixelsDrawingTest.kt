@@ -47,7 +47,7 @@ class CropPixelsDrawingTest {
             }
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
-                CropContent(crop = CropState(CropEdit(size)), imageSize = size, source = source, hapticTick = true, actions = CropActions())
+                CropContent(crop = CropState(CropEdit(size)), source = CropSource(source), hapticTick = true, actions = CropActions())
             }
         }
         compose.waitForIdle()

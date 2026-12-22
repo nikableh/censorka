@@ -1090,7 +1090,7 @@
       "shadowColor": "rgba(0,0,0,0.5)",
       "elevation": "{elevation.overlay}",
       "background": "{color.canvas}",
-      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt)"
+      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt). The Corners step of crop shows the held corner in the same loupe, always at zoom"
     },
     "ruler": {
       "height": "{size.rowTwoLine}",
@@ -1122,7 +1122,7 @@
       "sideLength": 28,
       "thickness": 4,
       "color": "{overlay.paper}",
-      "position": "just outside the frame. A side's handle is in the middle of the part between the corners' 24 dp reach that is on screen",
+      "position": "just outside the frame. A side's handle is in the middle of the part between the corners' 24 dp reach that is on screen. The Corners step has a side's handle alone, in the middle of each side with room for one",
       "sideShape": "{shape.glyph}"
     },
     "editHandle": {
@@ -1130,7 +1130,7 @@
       "layer": 16,
       "keyline": "{stroke.regular} {overlay.ink}",
       "fill": "{overlay.accent}",
-      "use": "corner on polygon corners and match angle ends, layer on a selected layer"
+      "use": "corner on polygon corners and match angle ends, layer on a selected layer. The Corners step of crop has corner on the page's four, but for the one under the finger"
     },
     "editOutline": {
       "dash": 6,
@@ -1281,6 +1281,12 @@
       "file": "editor/CropMotion.kt (TURN_MILLIS), run by editor/CropCanvas.kt",
       "easing": "{motion.easing.standard} for a quarter turn, {motion.easing.flip} for a flip",
       "use": "The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0"
+    },
+    "cropCorners": {
+      "millis": 420,
+      "file": "editor/CropMotion.kt (CORNERS_MILLIS), run by editor/CropCanvas.kt",
+      "easing": "1 - (1 - t)^3 (ViewerMotion.glide)",
+      "use": "The photo and the outline move between the Corners step and crop, and the page goes flat or back into the photo on the way. Reset in either glides too. Nothing moves while the system's animator duration scale is 0"
     },
     "formSlide": {
       "millis": 200,

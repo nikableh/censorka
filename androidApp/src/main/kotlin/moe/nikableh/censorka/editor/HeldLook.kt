@@ -109,7 +109,7 @@ class HeldLook internal constructor(
         val at = target.layers.indexOfFirst { it.id == held }
         return at >= 0 && !target.layers[at].hidden && target.layers[at].shape.styles == styles &&
             at == document.layers.indexOfFirst { it.id == held } &&
-            target.transform == document.transform && target.layers.filter { it.id != held } == others
+            target.framedAs(document) && target.layers.filter { it.id != held } == others
     }
 }
 
@@ -168,7 +168,7 @@ internal fun rememberLiveLook(
     pixels: EditorPixels,
 ): LiveLook? {
     val ask =
-        if (images == null || target == null || held == null || held.document.transform != images.document.transform) {
+        if (images == null || target == null || held == null || !held.document.framedAs(images.document)) {
             null
         } else {
             HeldAsk(images, held, visible, screenScale)

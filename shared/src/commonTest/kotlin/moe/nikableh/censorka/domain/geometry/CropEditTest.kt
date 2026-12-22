@@ -2,6 +2,7 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.label
 import kotlin.math.abs
@@ -137,9 +138,9 @@ class CropEditTest {
 
     @Test
     fun anUnchangedSessionGivesTheTransformBack() {
-        assertEquals(ImageTransform(), CropEdit.from(size, ImageTransform()).transform)
+        assertEquals(ImageTransform(), CropEdit.from(Document(size, ImageTransform())).transform)
         val cropped = ImageTransform(quarterTurns = 1, flipHorizontal = true, crop = Rect(10f, 20f, 300f, 400f), aspect = AspectPreset.Free)
-        assertEquals(cropped, CropEdit.from(size, cropped).transform)
+        assertEquals(cropped, CropEdit.from(Document(size, cropped)).transform)
     }
 
     @Test
@@ -156,7 +157,7 @@ class CropEditTest {
             )
         for (session in sessions) {
             val transform = session.transform
-            assertEquals(transform, CropEdit.from(session.imageSize, transform).transform)
+            assertEquals(transform, CropEdit.from(Document(session.imageSize, transform)).transform)
         }
     }
 
@@ -507,7 +508,7 @@ class CropEditTest {
         forEachSession { edit, message ->
             var transform = edit.transform
             repeat(10) {
-                val reopened = CropEdit.from(edit.imageSize, transform).transform
+                val reopened = CropEdit.from(Document(edit.imageSize, transform)).transform
                 assertEquals(transform, reopened, message)
                 transform = reopened
             }

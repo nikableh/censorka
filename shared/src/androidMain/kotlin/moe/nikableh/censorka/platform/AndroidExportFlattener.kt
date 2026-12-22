@@ -17,6 +17,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.render.flattened
 import moe.nikableh.censorka.render.render
 import moe.nikableh.censorka.render.toOutputFrame
 import java.io.File
@@ -35,7 +36,7 @@ class BitmapImage(
 /**
  * Decodes the draft's copy of the source at full size with [ImageDecoder], which applies the EXIF orientation and
  * converts to sRGB as the preview does, so the layers land where the editor drew them. The visible layers are drawn
- * fully opaque in place and the image transform comes last.
+ * fully opaque in place, on the flat page when the document has corners, and the image transform comes last.
  *
  * The renderer reads the pixels into an array on the Java heap, 4 bytes a pixel, so a source that needs more than
  * the heap has free is refused as [ExportFailure.NotEnoughMemory] before anything is decoded. [openSource] exists for
@@ -54,32 +55,39 @@ class AndroidExportFlattener(
     ): FlattenResult {
         val visible = document.layers.any { !it.hidden }
         val stored = withContext(dispatchers.io) { storedSize(sourcePath) } ?: return FlattenResult.Failed(ExportFailure.SourceUnreadable)
-        if (visible && stored.width.toLong() * stored.height * BYTES_PER_PIXEL > freeHeap()) {
+        // A page may come out larger than its photo, and the layers are drawn on the page
+        val drawn = if (document.corners == null) stored else document.imageSize
+        if (visible && drawn.width.toLong() * drawn.height * BYTES_PER_PIXEL > freeHeap()) {
             return FlattenResult.Failed(ExportFailure.NotEnoughMemory)
         }
-        val decoded =
+        val photo =
             when (val result = withContext(dispatchers.io) { decode(sourcePath) }) {
                 is Decoded.Image -> result.bitmap
                 is Decoded.Failed -> return FlattenResult.Failed(result.reason)
             }
-        if (decoded.width != document.imageSize.width || decoded.height != document.imageSize.height) {
-            decoded.recycle()
+        if (photo.width != document.photoSize.width || photo.height != document.photoSize.height) {
+            photo.recycle()
             return FlattenResult.Failed(ExportFailure.SourceUnreadable)
         }
+        var page = photo
         var output: Bitmap? = null
         try {
+            document.corners?.let { corners ->
+                page = withContext(dispatchers.compute) { photo.flattened(document.photoSize, corners) }
+                photo.recycle()
+            }
             if (visible) {
-                samplers.openLazily(sourcePath, document.imageSize).use { sampler ->
-                    renderer.render(document, decoded, RenderMode.Export, sampler)
+                samplers.openLazily(sourcePath, document.photoSize, document.corners).use { sampler ->
+                    renderer.render(document, page, RenderMode.Export, sampler)
                 }
             }
-            output = withContext(dispatchers.compute) { decoded.toOutputFrame(document.imageSize, document.transform) }
+            output = withContext(dispatchers.compute) { page.toOutputFrame(document.imageSize, document.transform) }
         } catch (e: IOException) {
             return FlattenResult.Failed(ExportFailure.SourceUnreadable)
         } catch (e: OutOfMemoryError) {
             return FlattenResult.Failed(ExportFailure.NotEnoughMemory)
         } finally {
-            if (output !== decoded) decoded.recycle()
+            if (output !== page) page.recycle()
         }
         val flattened = output ?: return FlattenResult.Failed(ExportFailure.WriteFailed)
         clearGainmap(flattened)

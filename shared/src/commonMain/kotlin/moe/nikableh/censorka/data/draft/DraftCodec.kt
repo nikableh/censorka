@@ -6,6 +6,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.data.format.PointDto
 import moe.nikableh.censorka.data.format.StrokePathDto
 import moe.nikableh.censorka.data.format.finite
 import moe.nikableh.censorka.data.format.toDomain
@@ -24,6 +25,8 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.history.History
@@ -35,7 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 22
+    const val FORMAT_VERSION: Int = 23
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -47,7 +50,7 @@ internal object DraftCodec {
 
     /**
      * Throws [FormatException] for a draft the format cannot hold, such as a non-finite number or steps of
-     * different image sizes.
+     * different photo sizes.
      */
     fun encode(draft: Draft): String = json.encodeToString(DraftFileDto.serializer(), draft.toDto())
 
@@ -68,20 +71,21 @@ internal object DraftCodec {
         }
 
     private fun Draft.toDto(): DraftFileDto {
-        val imageSize =
+        val photoSize =
             history.steps
                 .first()
-                .document.imageSize
-        val imageSizeDto = imageSize.toDto()
+                .document.photoSize
+        val photoSizeDto = photoSize.toDto()
         val paths = PathKeys()
         val keys = LayerKeys(paths)
         val steps =
             history.steps.map { step ->
                 val document = step.document
-                if (document.imageSize != imageSize) throw FormatException("Steps differ in image size")
+                if (document.photoSize != photoSize) throw FormatException("Steps differ in photo size")
                 checkUniqueIds(document.layers)
                 StepDto(
                     label = step.label.toDto(),
+                    corners = document.corners?.toDto(photoSize),
                     transform = document.transform.toDto(),
                     nextLayerId = document.nextLayerId,
                     nextStrokeNumber = document.nextStrokeNumber,
@@ -91,7 +95,7 @@ internal object DraftCodec {
             }
         return DraftFileDto(
             formatVersion = FORMAT_VERSION,
-            imageSize = imageSizeDto,
+            photoSize = photoSizeDto,
             source = SourceInfoDto(source.mimeType),
             hasUnexportedChanges = hasUnexportedChanges,
             export = export.toDto(),
@@ -135,7 +139,7 @@ internal object DraftCodec {
     }
 
     private fun DraftFileDto.toDomain(): Draft {
-        val size = imageSize.toDomain()
+        val size = photoSize.toDomain()
         val decodedPaths =
             paths.mapValues { (_, path) -> path.toDomain() }
         val pathOf = { key: String -> decodedPaths[key] ?: throw FormatException("No path $key") }
@@ -148,12 +152,13 @@ internal object DraftCodec {
                     label = step.label.toDomain(),
                     document =
                         Document(
-                            imageSize = size,
+                            photoSize = size,
                             transform = step.transform.toDomain(),
                             layers = stepLayers,
                             nextLayerId = step.nextLayerId,
                             nextStrokeNumber = step.nextStrokeNumber,
                             nextRegionNumber = step.nextRegionNumber,
+                            corners = step.corners?.toCorners(size),
                         ),
                 )
             }
@@ -199,6 +204,17 @@ internal object DraftCodec {
         locked = locked,
         previewOpacity = finite(previewOpacity),
     )
+
+    private fun PageCorners.toDto(photoSize: ImageSize): List<PointDto> = checkedFor(photoSize).points.map { PointDto(it.x, it.y) }
+
+    private fun List<PointDto>.toCorners(photoSize: ImageSize): PageCorners {
+        if (size != 4) throw FormatException("A page has 4 corners, found $size")
+        val (a, b, c, d) = map { Point(it.x, it.y) }
+        return PageCorners(a, b, c, d).checkedFor(photoSize)
+    }
+
+    private fun PageCorners.checkedFor(photoSize: ImageSize): PageCorners =
+        if (fits(photoSize)) this else throw FormatException("Corners do not make a page in the photo")
 
     private fun Rect.toDto() = RectDto(finite(left), finite(top), finite(right), finite(bottom))
 

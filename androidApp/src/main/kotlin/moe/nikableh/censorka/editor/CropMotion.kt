@@ -10,6 +10,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.util.lerp
 import moe.nikableh.censorka.domain.geometry.CropEdit
+import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.theme.ViewerMotion
+import moe.nikableh.censorka.ui.editor.CropState
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -105,18 +108,30 @@ internal fun turnOrFlipMotion(
  * during composition, the canvas reads [current] and [frame] while it draws and sets [area] there. Only the image and
  * the frame's place move, so the mask and the frame's lines stay at full strength. A turn or flip in the middle of
  * another one starts from where the image and the frame are, and one in a zoomed view zooms out to the fit on its way, so
- * the whole new frame shows. Other changes keep a running motion, except a jump in
- * turns or flips such as Reset, which ends it. [progress] runs linearly and each motion eases it with its own curve.
+ * the whole new frame shows. Other changes keep a running motion, except a jump in turns or flips such as Reset, which
+ * ends it. The way in and out of the Corners step and any other change of the page glides for [CORNERS_MILLIS], see
+ * [glide]. [progress] runs linearly and each motion eases it with its own curve.
  */
 @Stable
 internal class CropMotion {
     /** Where the canvas last fitted the oriented image. Nothing animates before the first draw. */
     var area: ScreenRect? = null
 
-    private var shown: CropEdit? = null
+    /** What the canvas drew last, where a glide starts. */
+    var drawn: CropPose? = null
+
+    /** What the last drag left. It is on screen already, so nothing moves when the session gets there. */
+    var landed: CropState? = null
+
+    private var shown: CropState? = null
+    private var glideFrom: Glide? = null
     private var from = ImageMotion.Rest
     private var fromFrame: ScreenRect? = null
     private var easing: Easing = StandardEasing
+
+    /** How long the current motion runs. */
+    var millis: Int = TURN_MILLIS
+        private set
 
     /** 0 at the start of the motion and 1 at rest, linear in time. A new turn or flip gets a new one. */
     var progress: Animatable<Float, AnimationVector1D> = Animatable(1f)
@@ -125,33 +140,58 @@ internal class CropMotion {
     /** True while a turn or flip moves the image, so parts of the frame may have no image under them. */
     val moving: Boolean get() = from != ImageMotion.Rest && progress.value < 1f
 
+    /** Set while the picture moves between two ways to show the photo, such as the photo itself and its flat page. */
+    val glide: Glide? get() = glideFrom?.takeIf { progress.value < 1f }
+
     /**
-     * [animate] is false while the system's animator duration scale is 0, so a turn does not move at all. Any change of
-     * turns or flips resets [view].
+     * [animate] is false while the system's animator duration scale is 0, so nothing moves on its way. Any change of
+     * turns, flips or the page resets [view].
      */
     fun follow(
-        edit: CropEdit,
+        crop: CropState,
         animate: Boolean,
         view: CanvasViewState,
     ) {
-        val before = shown
-        shown = edit
-        if (before == null || before == edit) return
+        val last = shown
+        shown = crop
+        if (last == null || last == crop) return
+        val before = last.shown
+        val edit = crop.shown
         val area = area?.takeIf { animate }
         val now = Snapshot.withoutReadObservation { current().overView(view.zoom, view.pan) }
         val turned = !edit.sameTurnsAndFlips(before)
+        val repaged = crop != landed && (crop.placing != last.placing || edit.corners != before.corners)
+        landed = null
         val next = area?.let { turnOrFlipMotion(now, before, edit, it) }
+        val start = drawn
         if (area != null && next != null) {
             fromFrame = Snapshot.withoutReadObservation { frame(view.cropToScreen(before.crop, CanvasFit.of(area, before.orientedSize))) }
-            from = next
-            easing = if (edit.quarterTurns == before.quarterTurns) FlipEasing else StandardEasing
-            progress = Animatable(0f)
-        } else if (!animate || turned) {
+            begin(next, if (edit.quarterTurns == before.quarterTurns) FlipEasing else StandardEasing, TURN_MILLIS)
+        } else if (area != null && start != null && repaged && !turned) {
+            fromFrame = null
+            // The page itself is in front of the camera both ways, which the photo's far corners may not be
+            val by = edit.corners ?: before.corners ?: PageCorners.whole(edit.photoSize)
+            begin(ImageMotion.Rest, ViewerMotion.glide, CORNERS_MILLIS, Glide(start, by))
+        } else if (!animate || turned || repaged) {
             from = ImageMotion.Rest
             fromFrame = null
+            glideFrom = null
             progress = Animatable(1f)
         }
-        if (turned) view.reset()
+        if (turned || repaged) view.reset()
+    }
+
+    private fun begin(
+        motion: ImageMotion,
+        curve: Easing,
+        duration: Int,
+        glide: Glide? = null,
+    ) {
+        from = motion
+        easing = curve
+        millis = duration
+        glideFrom = glide
+        progress = Animatable(0f)
     }
 
     fun current(): ImageMotion = from.remaining(eased())
@@ -163,13 +203,23 @@ internal class CropMotion {
         return if (fraction >= 1f) target else lerp(start, target, fraction)
     }
 
-    private fun eased(): Float = if (progress.value >= 1f) 1f else easing.transform(progress.value)
+    /** How far the current motion is, from 0 to 1. */
+    fun eased(): Float = if (progress.value >= 1f) 1f else easing.transform(progress.value)
 }
+
+/** A move of the picture that starts at [from] and carries the photo by the page of [by], see [CropPose.towards]. */
+internal class Glide(
+    val from: CropPose,
+    val by: PageCorners,
+)
 
 private fun CropEdit.sameTurnsAndFlips(other: CropEdit) =
     quarterTurns == other.quarterTurns && flipHorizontal == other.flipHorizontal && flipVertical == other.flipVertical
 
 internal const val TURN_MILLIS = 240
+
+/** Longer than a turn, since the photo changes its shape on the way. */
+internal const val CORNERS_MILLIS = 420
 
 /** Material's standard curve, as the prototype turns the image. The form slide of two form chips runs on it too. */
 internal val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)

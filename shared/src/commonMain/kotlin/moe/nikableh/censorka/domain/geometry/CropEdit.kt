@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.AspectPreset
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
 import kotlin.math.PI
 import kotlin.math.abs
@@ -23,16 +24,21 @@ import kotlin.math.sin
  *
  * All three lie on whole pixels, so an exported pixel at 0 degrees is one source pixel and none of a pixel cut away. A
  * ratio may then be off by under a pixel.
+ *
+ * With [corners] the image is the flat page they mark in the photo of [photoSize], and all of the above is about that.
  */
 data class CropEdit(
-    val imageSize: ImageSize,
+    val photoSize: ImageSize,
+    val corners: PageCorners? = null,
     val quarterTurns: Int = 0,
     val flipHorizontal: Boolean = false,
     val flipVertical: Boolean = false,
     val straightenDegrees: Float = 0f,
-    val frame: Rect = fullFrame(orientedSize(imageSize, quarterTurns)),
+    val frame: Rect = fullFrame(orientedSize(corners?.flatSize ?: photoSize, quarterTurns)),
     val aspect: AspectPreset = AspectPreset.Free,
 ) {
+    val imageSize: ImageSize get() = corners?.flatSize ?: photoSize
+
     val orientedSize: ImageSize get() = orientedSize(imageSize, quarterTurns)
 
     /** [frame] cut to the aspect ratio. */
@@ -174,23 +180,34 @@ data class CropEdit(
         return dragCrop(crop, grab, delta, orientedSize, straightenDegrees, aspect)?.let { copy(frame = it) } ?: this
     }
 
-    /** The image as opened: no turns, flips, straighten or crop. */
-    fun reset(): CropEdit = CropEdit(imageSize)
+    /**
+     * The session on the page that [page] marks in the photo. Another page has nothing of the old angle and frame, but lies
+     * the same way up. The photo's own corners leave it as opened.
+     */
+    fun withCorners(page: PageCorners): CropEdit {
+        val corners = page.takeUnless { it == PageCorners.whole(photoSize) }
+        return if (corners == this.corners) this else CropEdit(photoSize, corners, quarterTurns, flipHorizontal, flipVertical)
+    }
+
+    /** The whole photo the same way up, with no page, angle or crop. */
+    fun wholePhoto(): CropEdit = CropEdit(photoSize, null, quarterTurns, flipHorizontal, flipVertical)
+
+    /** The photo as opened: no corners, turns, flips, straighten or crop. */
+    fun reset(): CropEdit = CropEdit(photoSize)
 
     companion object {
-        /** Starts a session from the transform the document has now. */
-        fun from(
-            imageSize: ImageSize,
-            transform: ImageTransform,
-        ): CropEdit {
+        /** Starts a session from the corners and the transform [document] has now. */
+        fun from(document: Document): CropEdit {
+            val transform = document.transform
             val turns = transform.normalizedQuarterTurns
             return CropEdit(
-                imageSize = imageSize,
+                photoSize = document.photoSize,
+                corners = document.corners,
                 quarterTurns = turns,
                 flipHorizontal = transform.flipHorizontal,
                 flipVertical = transform.flipVertical,
                 straightenDegrees = transform.straightenDegrees,
-                frame = transform.crop?.pixelsInside() ?: fullFrame(orientedSize(imageSize, turns)),
+                frame = transform.crop?.pixelsInside() ?: fullFrame(orientedSize(document.imageSize, turns)),
                 aspect = transform.aspect,
             )
         }
@@ -308,7 +325,7 @@ private fun limit(
         else -> 1.0
     }.coerceAtLeast(0.0)
 
-private fun orientedSize(
+internal fun orientedSize(
     imageSize: ImageSize,
     quarterTurns: Int,
 ): ImageSize = if (quarterTurns.mod(2) == 0) imageSize else ImageSize(imageSize.height, imageSize.width)

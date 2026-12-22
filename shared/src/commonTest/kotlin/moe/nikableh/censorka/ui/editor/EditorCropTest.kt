@@ -27,11 +27,15 @@ import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.assertClose
+import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import moe.nikableh.censorka.domain.history.History
@@ -159,6 +163,104 @@ class EditorCropTest {
             val transform = editor.ready().document.transform
             // The bar's left end, 100 px right of the crop's left and 100 px below its top, ends up at the right
             assertClose(Point(900f, 0f), sourceToOutput(Point(100f, 200f), size, transform), 0.01f)
+        }
+
+    @Test
+    fun cornersFlattenThePageAsOneCropStepWithTheLayersOverTheSamePlaces() =
+        runTest(dispatcher) {
+            val editor = editor(ImageTransform(quarterTurns = 1, straightenDegrees = 2f, aspect = AspectPreset.Square))
+            val opened = editor.ready().document
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropCornersClicked()
+            advanceUntilIdle()
+            assertEquals(PageCorners.whole(size), editor.crop().placing)
+
+            editor.viewModel.onCropCornersDragged(PageGrab.TopLeft, Point(80f, 100f))
+            editor.viewModel.onCropCornersDragged(PageGrab.Bottom, Point(0f, -200f))
+            // Apply is not on screen in the step, and must not record a half placed page
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+            assertNull(editor.crop().edit.corners)
+            editor.viewModel.onCropCornersDoneClicked()
+            advanceUntilIdle()
+
+            val corners = PageCorners(Point(80f, 100f), Point(1080f, 0f), Point(1080f, 1240f), Point(0f, 1240f))
+            val crop = editor.crop()
+            assertNull(crop.placing)
+            assertEquals(corners, crop.edit.corners)
+            assertEquals(ImageTransform(quarterTurns = 1), crop.transform)
+            editor.viewModel.onCropApplyClicked()
+            advanceUntilIdle()
+
+            val flat = editor.ready()
+            assertEquals(corners, flat.document.corners)
+            assertEquals(corners.flatSize, flat.document.imageSize)
+            assertEquals(size, flat.document.photoSize)
+            assertEquals(listOf(HistoryLabel.Crop), flat.history.rows.map { it.label })
+            assertTrue(
+                flat.history.rows
+                    .single()
+                    .flattened,
+            )
+            assertEquals(LayerId(1), hitTest(flat.document, corners.toFlat().map(Point(300f, 200f)), 0f))
+            assertEquals(LayerId(2), hitTest(flat.document, corners.toFlat().map(Point(310f, 610f)), 0f))
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(opened, editor.ready().document)
+        }
+
+    @Test
+    fun cornersThatWereOnlyLookedAtLeaveCropAsItWas() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropStraightenChanged(3f)
+            advanceUntilIdle()
+            val before = editor.crop()
+
+            editor.viewModel.onCropCornersClicked()
+            editor.viewModel.onCropCornersDoneClicked()
+            advanceUntilIdle()
+            assertEquals(before, editor.crop())
+
+            // Close and system back leave the step first and crop second
+            editor.viewModel.onCropCornersClicked()
+            editor.viewModel.onCropCornersDragged(PageGrab.TopLeft, Point(80f, 100f))
+            editor.viewModel.onCropCancelled()
+            advanceUntilIdle()
+            assertEquals(before, editor.crop())
+            editor.viewModel.onCropCancelled()
+            advanceUntilIdle()
+            assertNull(editor.ready().crop)
+        }
+
+    @Test
+    fun resetInTheStepIsTheWholePhotoAndResetInCropDropsThePage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onCropCornersClicked()
+            editor.viewModel.onCropCornersDragged(PageGrab.TopLeft, Point(80f, 100f))
+            editor.viewModel.onCropCornersDoneClicked()
+            editor.viewModel.onCropCornersClicked()
+            advanceUntilIdle()
+            assertEquals(Point(80f, 100f), editor.crop().placing?.topLeft)
+
+            editor.viewModel.onCropResetClicked()
+            advanceUntilIdle()
+            assertEquals(PageCorners.whole(size), editor.crop().placing)
+            assertNotNull(editor.crop().edit.corners)
+            editor.viewModel.onCropCornersDoneClicked()
+            advanceUntilIdle()
+            assertNull(editor.crop().edit.corners)
+
+            editor.viewModel.onCropCornersClicked()
+            editor.viewModel.onCropCornersDragged(PageGrab.TopLeft, Point(80f, 100f))
+            editor.viewModel.onCropCornersDoneClicked()
+            editor.viewModel.onCropResetClicked()
+            advanceUntilIdle()
+            assertEquals(CropState(CropEdit(size)), editor.crop())
         }
 
     @Test

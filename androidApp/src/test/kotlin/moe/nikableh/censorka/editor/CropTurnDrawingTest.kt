@@ -55,8 +55,7 @@ class CropTurnDrawingTest {
             CensorkaTheme(darkTheme = false) {
                 CropContent(
                     crop = crop,
-                    imageSize = size,
-                    source = source,
+                    source = CropSource(source),
                     hapticTick = true,
                     actions =
                         CropActions(

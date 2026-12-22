@@ -130,8 +130,8 @@ fun DrawScope.drawCornerOutline(
     closedPath(corners)?.let { drawDashedEdge(it) }
     val radius = ComponentSizes.editHandleLayer.toPx() / 2
     val line = Strokes.regular.toPx()
-    middles.forEach { knob(it, radius, OverlayColors.paper, line) }
-    corners.forEach { knob(it, radius, OverlayColors.accent, line) }
+    middles.forEach { drawKnob(it, radius, OverlayColors.paper, line) }
+    corners.forEach { drawKnob(it, radius, OverlayColors.accent, line) }
     corners.getOrNull(marked ?: -1)?.let { drawRing(it) }
 }
 
@@ -167,7 +167,7 @@ fun DrawScope.drawPolygonDraft(
         )
     }
     drawRing(corners.first())
-    corners.drop(1).forEach { knob(it, ComponentSizes.editHandleCorner.toPx() / 2, overlay.accent, Strokes.regular.toPx()) }
+    corners.drop(1).forEach { drawKnob(it, ComponentSizes.editHandleCorner.toPx() / 2, overlay.accent, Strokes.regular.toPx()) }
 }
 
 /**
@@ -189,8 +189,8 @@ fun DrawScope.drawLayerOutline(
         drawLine(overlay.ink, base, end, Strokes.thick.toPx())
         drawLine(overlay.paper, base, end, line)
     }
-    handles.forEach { knob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
-    rotate?.let { (_, end) -> knob(end, ComponentSizes.editHandleCorner.toPx() / 2, overlay.paper, line) }
+    handles.forEach { drawKnob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
+    rotate?.let { (_, end) -> drawKnob(end, ComponentSizes.editHandleCorner.toPx() / 2, overlay.paper, line) }
 }
 
 private fun closedPath(corners: List<Offset>): Path? {
@@ -224,7 +224,8 @@ fun DrawScope.drawSnapGuide(
     }
 }
 
-private fun DrawScope.knob(
+/** A round handle at [centre]: [fill] with an ink [keyline] inside its edge. */
+internal fun DrawScope.drawKnob(
     centre: Offset,
     radius: Float,
     fill: Color,

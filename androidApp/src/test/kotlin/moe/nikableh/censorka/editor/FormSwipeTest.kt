@@ -111,7 +111,6 @@ class FormSwipeTest {
         show {
             CropContent(
                 crop = crop,
-                imageSize = crop.edit.imageSize,
                 source = null,
                 actions = CropActions(onAspectSelect = { crop = CropState(crop.edit.withAspect(it)) }),
                 hapticTick = false,

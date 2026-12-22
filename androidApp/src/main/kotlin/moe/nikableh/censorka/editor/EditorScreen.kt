@@ -73,6 +73,7 @@ import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.document.strokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerPlace
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
@@ -109,9 +110,24 @@ class EditorImages(
     val redacted: ImageBitmap,
     /** The document [redacted] shows, which trails the editor's own while a preview renders. */
     val document: Document,
-    /** The image with its layers in the source frame, which crop turns and flips without a new render. */
-    val cropSource: ImageBitmap? = null,
+    val cropSource: CropSource? = null,
 )
+
+/** What crop draws: the photo with its layers and no transform, which it turns and flips without a new render. */
+class CropSource(
+    val photo: ImageBitmap,
+    /** The page that [corners] mark in the photo, flat, with its layers. */
+    private val page: ImageBitmap? = null,
+    private val corners: PageCorners? = null,
+) {
+    /** The image of a session with these [corners], or null while its page is not rendered yet. */
+    fun imageFor(corners: PageCorners?): ImageBitmap? =
+        when (corners) {
+            null -> photo
+            this.corners -> page
+            else -> null
+        }
+}
 
 /** Callbacks of the editor screen. */
 data class EditorActions(
@@ -390,7 +406,6 @@ fun EditorScreen(
                 state.crop?.let { crop ->
                     CropContent(
                         crop = crop,
-                        imageSize = state.document.imageSize,
                         source = images?.cropSource,
                         actions = actions.crop,
                         hapticTick = state.hapticTickOnSnap,

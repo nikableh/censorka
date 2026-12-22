@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.Coverage
 import moe.nikableh.censorka.domain.render.HeldRender
@@ -67,23 +68,27 @@ class PreviewRendering(
     ): ViewerPicture? = openViewerPicture(path, screen, compute)
 
     /**
-     * Full resolution reads of the source for smart fill and the eyedropper, measured at [imageSize]. It opens on first
-     * use, so a draft with no smart fill layer never decodes the whole source. The caller keeps one per open image, so
-     * medians are read once, and closes it when done.
+     * What documents with [corners] draw on, from [photo], the decoded source at [path] of [photoSize]. Its full resolution
+     * reads, for smart fill and the eyedropper, open on first use, so a draft with no smart fill layer never decodes the
+     * whole source.
      */
-    fun sampler(
+    suspend fun page(
         path: String,
-        imageSize: ImageSize,
-    ): LazySourceSampler = samplers.openLazily(path, imageSize)
+        photo: Bitmap,
+        photoSize: ImageSize,
+        corners: PageCorners?,
+    ): PreviewPage {
+        val bitmap = if (corners == null) photo else withContext(compute) { photo.flattened(photoSize, corners) }
+        return PreviewPage(corners, bitmap, samplers.openLazily(path, photoSize, corners))
+    }
 
-    /** Null when the source can no longer be read for smart fill. */
+    /** [document] on [page], which holds it. Null when the source can no longer be read for smart fill. */
     suspend fun render(
         document: Document,
-        base: Bitmap,
-        sampler: LazySourceSampler,
+        page: PreviewPage,
     ): PreviewImages? =
         try {
-            renderer.renderPreview(document, base, sampler, compute)
+            renderer.renderPreview(document, page.bitmap, page.sampler, compute)
         } catch (e: IOException) {
             null
         }

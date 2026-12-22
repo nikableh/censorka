@@ -43,7 +43,6 @@ class CropSizeTest {
             CensorkaTheme(darkTheme = false) {
                 CropContent(
                     crop = crop,
-                    imageSize = crop.edit.imageSize,
                     source = null,
                     hapticTick = false,
                     actions = CropActions(onDrag = { grab, delta -> crop = CropState(crop.edit.dragged(grab, delta)) }),

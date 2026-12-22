@@ -146,7 +146,6 @@ class SideInsetsTest {
     private fun Crop() =
         CropContent(
             crop = CropState(CropEdit(ImageSize(400, 300))),
-            imageSize = ImageSize(400, 300),
             source = null,
             actions = CropActions(),
             hapticTick = false,

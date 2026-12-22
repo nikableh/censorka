@@ -19,7 +19,7 @@ data class HistoryState(
 
 /**
  * One step of the history list. The app builds the detail line from typed data: [layer] gives "Solid, black, 24 px"
- * or "Rectangle, solid", [transform] gives "4:3, straightened 2°".
+ * or "Rectangle, solid", [flattened] and [transform] give "Corners, 4:3, straightened 2°".
  */
 data class HistoryRow(
     /** Pass to [EditorViewModel.onHistoryStepClicked]. */
@@ -29,6 +29,8 @@ data class HistoryRow(
     /** The layer the label names, as it was at this step. Null when the step removed it or names no single layer. */
     val layer: Layer?,
     val transform: ImageTransform,
+    /** The image is a page flattened by its corners. */
+    val flattened: Boolean,
 )
 
 enum class StepPosition {
@@ -57,6 +59,7 @@ fun History.toHistoryState(): HistoryState =
                         },
                     layer = step.label.namedLayer()?.let(step.document::layerNamed),
                     transform = step.document.transform,
+                    flattened = step.document.corners != null,
                 )
             },
         current = current,

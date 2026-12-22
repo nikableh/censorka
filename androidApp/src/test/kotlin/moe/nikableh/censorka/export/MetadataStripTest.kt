@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
@@ -215,6 +216,22 @@ class MetadataStripTest {
             val turned = decode(export(source, document(oriented).copy(transform = ImageTransform(quarterTurns = 1)), ExportFormat.Jpeg))
             assertEquals(oriented.height, turned.width)
             assertEquals(oriented.width, turned.height)
+        }
+
+    @Test
+    fun theExportHoldsTheFlatPageAndNothingElseOfThePhoto() =
+        runBlocking {
+            val source = folder.newFile("page.png").apply { writeBytes(MetadataFixtures.png()) }
+            val size = ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)
+            // The bottom right quadrant of the fixture, which has one colour of its own
+            val quadrant = PageCorners(Point(52f, 36f), Point(92f, 36f), Point(92f, 60f), Point(52f, 60f))
+            for (format in ExportFormat.entries) {
+                assertClean("a flat page to $format", export(source, Document(size).withCorners(quadrant), format), format)
+            }
+            val whole = decode(export(source, Document(size), ExportFormat.Png))
+            val page = decode(export(source, Document(size).withCorners(quadrant), ExportFormat.Png))
+            assertEquals(quadrant.flatSize, ImageSize(page.width, page.height))
+            for (y in 0 until page.height) for (x in 0 until page.width) assertEquals(whole.getPixel(x + 52, y + 36), page.getPixel(x, y))
         }
 
     private suspend fun export(
