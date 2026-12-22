@@ -153,7 +153,7 @@
     <string name="reason_layer_hidden">Слој је сакривен</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
     <string name="reason_grow_step_invalid">Унесите цео број од 1 до 999</string>
-    <string name="reason_brush_size_invalid">Унесите цео број из овог опсега</string>
+    <string name="reason_pixels_out_of_range">Унесите цео број из овог опсега</string>
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
     <string name="reason_image_opening">Слика се још отвара</string>
@@ -332,6 +332,11 @@
     <string name="crop_turn_right">Окрени удесно за 90 степени</string>
     <string name="crop_flip_horizontal">Преврни хоризонтално</string>
     <string name="crop_flip_vertical">Преврни вертикално</string>
+    <string name="crop_size_title">Величина опсецања</string>
+    <string name="crop_size_width">Ширина</string>
+    <string name="crop_size_height">Висина</string>
+    <string name="crop_size_range">од %1$d до %2$d</string>
+    <string name="crop_size_keep_ratio">Задржи однос страна</string>
     <string name="message_saved_to">Сачувано у %1$s</string>
     <string name="message_save_failed">Чување није успело.</string>
     <string name="message_share_failed">Дељење није успело.</string>

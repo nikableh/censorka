@@ -155,7 +155,7 @@
     <string name="reason_layer_hidden">Слой скрыт</string>
     <string name="reason_ruler_angle_invalid">Введите целое число от 0 до 359</string>
     <string name="reason_grow_step_invalid">Введите целое число от 1 до 999</string>
-    <string name="reason_brush_size_invalid">Введите целое число из этого диапазона</string>
+    <string name="reason_pixels_out_of_range">Введите целое число из этого диапазона</string>
     <string name="reason_match_angle_too_close">Проведите дальше вдоль строки текста</string>
     <string name="reason_colour_hex_invalid">Введите шесть шестнадцатеричных цифр</string>
     <string name="reason_image_opening">Изображение ещё открывается</string>
@@ -346,6 +346,11 @@
     <string name="crop_turn_right">Повернуть вправо на 90 градусов</string>
     <string name="crop_flip_horizontal">Отразить по горизонтали</string>
     <string name="crop_flip_vertical">Отразить по вертикали</string>
+    <string name="crop_size_title">Размер обрезки</string>
+    <string name="crop_size_width">Ширина</string>
+    <string name="crop_size_height">Высота</string>
+    <string name="crop_size_range">от %1$d до %2$d</string>
+    <string name="crop_size_keep_ratio">Сохранять пропорции</string>
     <string name="message_saved_to">Сохранено в %1$s</string>
     <string name="message_save_failed">Не удалось сохранить.</string>
     <string name="message_share_failed">Не удалось поделиться.</string>

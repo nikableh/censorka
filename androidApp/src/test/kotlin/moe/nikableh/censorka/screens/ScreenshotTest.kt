@@ -33,12 +33,14 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.about.AboutScreen
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
@@ -54,6 +56,7 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
+import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
@@ -694,6 +697,25 @@ class ScreenshotTest(
 
     @Test
     fun editorCrop() = shoot("editor_crop", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop)) })
+
+    @Test
+    fun editorCropSize() = shoot("editor_crop_size", { CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit)) })
+
+    @Test
+    fun editorCropSizeKept() =
+        shoot("editor_crop_size_kept", {
+            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.withAspect(AspectPreset.FourThree)).typed(CropSide.Width, "300"))
+        })
+
+    @Test
+    fun editorCropSizeRefused() =
+        shoot("editor_crop_size_refused", {
+            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.straightened(-10f)).typed(CropSide.Width, "650"))
+        })
+
+    @Composable
+    private fun CropSizeContent(dialog: EditorDialog.CropSize) =
+        EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = CropState(dialog.edit), dialog = dialog))
 
     @Test
     fun editorCropTurned() =

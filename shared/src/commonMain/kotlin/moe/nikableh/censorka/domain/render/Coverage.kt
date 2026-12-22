@@ -5,9 +5,8 @@ import kotlin.math.min
 
 /**
  * What one blur or pixelate step covers: its layers, one or a group from docs/architecture.md "Blur and pixelate
- * strength". Coverage adds up where members meet, so two antialiased edges that meet leave no seam. Each pixel takes the
- * strongest effect and the highest opacity among the members covering it. The union is only ever made for one [tile] at
- * a time, so long layers that cross never make a buffer of their joint box.
+ * strength". Each pixel takes the strongest effect and the highest opacity among the members covering it. The union is
+ * only ever made for one [tile] at a time, so long layers that cross never make a buffer of their joint box.
  */
 class Coverage(
     private val members: List<Member>,
