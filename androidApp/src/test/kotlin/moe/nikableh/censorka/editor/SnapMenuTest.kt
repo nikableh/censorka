@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Loupe button toggles the loupe, and the ruler menu snap to layers, while its Step row leads to the angle steps. */
+/** The Loupe button toggles the loupe, and the ruler menu's Step row leads to the angle steps. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -36,7 +36,6 @@ class SnapMenuTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var snapToLayers by mutableStateOf(false)
     private var loupe by mutableStateOf(true)
     private val steps = mutableListOf<Int?>()
 
@@ -54,33 +53,13 @@ class SnapMenuTest {
                         end = {
                             RulerMenuButton(
                                 snapStep = snapStep,
-                                snapToLayers = snapToLayers,
-                                actions =
-                                    RulerActions(
-                                        onSnapStepSelect = { steps += it },
-                                        onSnapToLayersClick = { snapToLayers = !snapToLayers },
-                                    ),
+                                actions = RulerActions(onSnapStepSelect = { steps += it }),
                             )
                         },
                     )
                 }
             }
         }
-    }
-
-    @Test
-    fun theRulerMenuTogglesSnapToLayersAndStaysOpen() {
-        show(snapStep = 15)
-        compose.onNodeWithContentDescription(text(R.string.ruler_actions)).performClick()
-        compose.waitForIdle()
-        val snap = compose.onNodeWithText(text(R.string.settings_snap_to_layers))
-        snap.assertIsOff()
-        snap.performClick()
-        compose.waitForIdle()
-        snap.assertIsOn()
-        snap.performClick()
-        compose.waitForIdle()
-        snap.assertIsOff()
     }
 
     @Test

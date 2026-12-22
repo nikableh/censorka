@@ -1,17 +1,23 @@
 package moe.nikableh.censorka.editor
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
@@ -31,9 +37,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * With the ruler on, every tool's options row on a 360 dp phone keeps the ruler button inside the right margin. The
- * pointer hint fits left of it. [EditorPanelTest] has the brush row. The Select shapes and the current layer's row scroll
- * under the pinned button instead, so their last control is reachable.
+ * With the ruler on, the Select and pointer rows on a 360 dp phone keep the snap switch and the ruler button inside the
+ * right margin. The pointer hint fits left of them. The Select shapes and the current layer's row scroll under the two
+ * pinned buttons instead, so their last control is reachable. [EditorPanelTest] has the brush row.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -99,23 +105,51 @@ class OptionsRowFitTest {
         assertReachable(compose.onNodeWithContentDescription(text(R.string.layer_delete)))
     }
 
-    private fun show(state: EditorUiState.Ready) {
+    /** Both layer tools show it with the ruler off too, since they are the ones that snap. */
+    @Test
+    fun theSnapSwitchStandsInTheLayerToolsRows() {
+        var state by mutableStateOf(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Select).copy(snapToLayers = true))
+        show(
+            { state },
+            EditorActions(
+                selection =
+                    SelectionActions(onSnapToLayersClick = {
+                        state =
+                            state.copy(snapToLayers = !state.snapToLayers)
+                    }),
+            ),
+        )
+        snapSwitch().assertIsOn().performClick().assertIsOff()
+        state = state.copy(tool = EditorTool.Pointer)
+        snapSwitch().assertIsOff().performClick().assertIsOn()
+        state = state.copy(tool = EditorTool.Brush)
+        snapSwitch().assertDoesNotExist()
+        state = state.copy(tool = EditorTool.Hand)
+        snapSwitch().assertDoesNotExist()
+    }
+
+    private fun show(state: EditorUiState.Ready) = show({ state }, EditorActions())
+
+    private fun show(
+        state: () -> EditorUiState.Ready,
+        actions: EditorActions,
+    ) {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 EditorScreen(
-                    state = state,
-                    images = remember { EditorFixtures.images(state.document) },
+                    state = state(),
+                    images = remember { EditorFixtures.images(state().document) },
                     comparing = false,
                     viewState = remember { CanvasViewState() },
-                    actions = EditorActions(),
+                    actions = actions,
                 )
             }
         }
         compose.waitForIdle()
     }
 
-    /** The ruler button inside the right margin, its bounds returned. */
-    private fun rulerButton(): androidx.compose.ui.geometry.Rect {
+    /** The ruler button inside the right margin and the snap switch beside it, whose bounds are returned. */
+    private fun pinnedButtons(): androidx.compose.ui.geometry.Rect {
         val width =
             compose
                 .onRoot()
@@ -125,29 +159,34 @@ class OptionsRowFitTest {
         val margin = px(Layout.screenMargin.value)
         assertTrue("The ruler button ends at ${ruler.right.dp} of ${width.dp}", ruler.right <= width - margin + 1f)
         assertTrue("The ruler button is ${ruler.width.dp} wide", ruler.width >= px(44f) - 1f)
-        return ruler
+        val snap = snapSwitch().fetchSemanticsNode().boundsInRoot
+        assertTrue("The snap switch ends at ${snap.right.dp}, the ruler button starts at ${ruler.left.dp}", snap.right <= ruler.left)
+        assertTrue("The snap switch is ${snap.width.dp} wide", snap.width >= px(44f) - 1f)
+        return snap
     }
 
-    /** The ruler button is inside the margin, and [last] scrolls into view left of it. */
+    private fun snapSwitch() = compose.onNodeWithContentDescription(text(R.string.settings_snap_to_layers))
+
+    /** The pinned buttons are inside the margin, and [last] scrolls into view left of it. */
     private fun assertReachable(last: SemanticsNodeInteraction) {
-        val ruler = rulerButton()
+        val pinned = pinnedButtons()
         last.performScrollTo()
         compose.waitForIdle()
         val right = last.fetchSemanticsNode().right()
-        assertTrue("The last control ends at ${right.dp}, the ruler button starts at ${ruler.left.dp}", right <= ruler.left + 1f)
+        assertTrue("The last control ends at ${right.dp}, the snap switch starts at ${pinned.left.dp}", right <= pinned.left + 1f)
     }
 
     private fun shapes() = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
 
     private fun assertFits(controls: List<SemanticsNode>) {
         assertTrue("No controls found", controls.isNotEmpty())
-        val ruler = rulerButton()
+        val pinned = pinnedButtons()
         val left = controls.minOf { it.positionInRoot.x }
         val right = controls.maxOf { it.right() }
         val margin = px(Layout.screenMargin.value)
         val gap = px(Spacing.s8.value)
         assertTrue("The row starts at ${left.dp}", left >= margin - 1f)
-        assertTrue("The row ends at ${right.dp}, the ruler button starts at ${ruler.left.dp}", right <= ruler.left - gap + 1f)
+        assertTrue("The row ends at ${right.dp}, the snap switch starts at ${pinned.left.dp}", right <= pinned.left - gap + 1f)
     }
 
     private fun node(text: String) = compose.onNodeWithText(text).fetchSemanticsNode()

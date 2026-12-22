@@ -144,6 +144,7 @@ data class EditorActions(
 
 /** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
 data class SelectionActions(
+    val onSnapToLayersClick: () -> Unit = {},
     val onShapeSelect: (SelectionShape) -> Unit = {},
     /** An area was drawn out or a polygon closed. It becomes a region layer. */
     val onRegionDraw: (RegionPrimitive) -> Unit = {},
@@ -216,7 +217,6 @@ data class RulerActions(
     val onReset: () -> Unit = {},
     /** Null is Off. */
     val onSnapStepSelect: (Int?) -> Unit = {},
-    val onSnapToLayersClick: () -> Unit = {},
     val onMatchAngleClick: () -> Unit = {},
     val onMatchAngleFinish: (from: Point, to: Point, viewScale: Float) -> Unit = { _, _, _ -> },
     val onMatchAngleCancel: () -> Unit = {},
@@ -1291,19 +1291,34 @@ private fun rulerMenu(
 ): (@Composable () -> Unit)? {
     val ruler = state.ruler
     if (!ruler.isOn || ruler.matchingAngle) return null
-    return { RulerMenuButton(ruler.activeSnapStep, state.snapToLayers, actions.ruler, raised = raised) }
+    return { RulerMenuButton(ruler.activeSnapStep, actions.ruler, raised = raised) }
 }
 
-/** The options of Select and the pointer: the selected layer's, the four shapes or the pointer's hint. */
+/**
+ * The options of Select and the pointer: the selected layer's, the four shapes or the pointer's hint. These two tools snap
+ * to layers, so the switch for it stands at the row's end, before the ruler menu's button in [rulerMenu].
+ */
 @Composable
 private fun LayerToolOptions(
     state: EditorUiState.Ready,
     editState: CanvasEditState,
     actions: EditorActions,
-    end: (@Composable () -> Unit)?,
+    rulerMenu: (@Composable () -> Unit)?,
     docked: Boolean,
 ) {
     val selection = state.selection
+    val end: @Composable () -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+            ToggleChip(
+                icon = R.drawable.ic_magnet,
+                label = stringResource(R.string.settings_snap_to_layers),
+                on = state.snapToLayers,
+                onClick = actions.selection.onSnapToLayersClick,
+                raised = !docked,
+            )
+            rulerMenu?.invoke()
+        }
+    }
     val layer = selection.layer?.takeIf { it.layer != null }
     when {
         layer != null -> {
