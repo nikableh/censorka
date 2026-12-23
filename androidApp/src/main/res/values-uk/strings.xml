@@ -36,6 +36,7 @@
     <string name="about_version">Версія %1$s</string>
     <string name="about_source_code">Вихідний код</string>
     <string name="about_commit">Коміт</string>
+    <string name="about_privacy_policy">Політика конфіденційності</string>
     <string name="about_send_feedback">Зворотний зв\'язок</string>
     <string name="about_send_feedback_supporting">Повідомляйте про помилки та ідеї на GitHub</string>
     <string name="message_commit_copied">Коміт %1$s скопійовано</string>
