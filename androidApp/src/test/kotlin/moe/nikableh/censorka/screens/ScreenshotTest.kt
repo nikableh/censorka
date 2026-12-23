@@ -1013,6 +1013,7 @@ class ScreenshotTest(
             onBack = {},
             onSourceCodeClick = {},
             onCommitClick = {},
+            onPrivacyPolicyClick = {},
             onFeedbackClick = {},
             onUserMessageConsume = {},
         )

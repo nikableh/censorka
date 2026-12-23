@@ -30,6 +30,7 @@ fun AboutRoute(
                 .setPrimaryClip(ClipData.newPlainText("commit", state.commit))
             viewModel.onCommitCopied()
         },
+        onPrivacyPolicyClick = { context.openInBrowser(PRIVACY_URL) },
         onFeedbackClick = { context.openInBrowser(ISSUES_URL) },
         onUserMessageConsume = viewModel::onUserMessageShown,
     )

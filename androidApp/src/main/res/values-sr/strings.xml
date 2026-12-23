@@ -36,6 +36,7 @@
     <string name="about_version">Верзија %1$s</string>
     <string name="about_source_code">Изворни код</string>
     <string name="about_commit">Комит</string>
+    <string name="about_privacy_policy">Политика приватности</string>
     <string name="about_send_feedback">Пошаљите утиске</string>
     <string name="about_send_feedback_supporting">Пријавите грешке и идеје на GitHub-у</string>
     <string name="message_commit_copied">Комит %1$s је копиран</string>

@@ -47,6 +47,7 @@ import moe.nikableh.censorka.ui.pageWidth
 
 const val SOURCE_URL = "https://github.com/nikableh/censorka"
 const val ISSUES_URL = "$SOURCE_URL/issues"
+const val PRIVACY_URL = "https://censorka.nikableh.moe/privacy"
 
 /** Frames 44 and 44b. */
 @Composable
@@ -55,6 +56,7 @@ fun AboutScreen(
     onBack: () -> Unit,
     onSourceCodeClick: () -> Unit,
     onCommitClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onUserMessageConsume: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,6 +116,13 @@ fun AboutScreen(
                     interactionModifier = Modifier.clickable(onClick = onCommitClick),
                 ) { TrailingIcon(R.drawable.ic_content_copy) }
                 ListRow(
+                    title = stringResource(R.string.about_privacy_policy),
+                    supporting = PRIVACY_URL.removePrefix("https://"),
+                    leadingIcon = R.drawable.ic_verified_user,
+                    position = GroupPosition.Middle,
+                    interactionModifier = Modifier.clickable(onClick = onPrivacyPolicyClick),
+                ) { TrailingIcon(R.drawable.ic_open_in_new) }
+                ListRow(
                     title = stringResource(R.string.about_send_feedback),
                     supporting = stringResource(R.string.about_send_feedback_supporting),
                     leadingIcon = R.drawable.ic_feedback,
@@ -140,6 +149,7 @@ private fun AboutScreenPreview() {
             onBack = {},
             onSourceCodeClick = {},
             onCommitClick = {},
+            onPrivacyPolicyClick = {},
             onFeedbackClick = {},
             onUserMessageConsume = {},
         )

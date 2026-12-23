@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#FCF8FF, #131318);
+  --container: light-dark(#F0EDF5, #201F25);
+  --text: light-dark(#1B1B20, #E5E1E8);
+  --supporting: light-dark(#47454F, #C8C5D0);
+  --primary: light-dark(#6E6BD3, #C3C0FF);
+  --on-primary: light-dark(#FFFFFF, #241C88);
+  --tonal: light-dark(#DEDBFF, #45445D);
+  --on-tonal: light-dark(#181737, #E2DFFD);
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.6 "Roboto Flex", Roboto, system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+img { display: block; }
+h1, h2, p { margin: 0; }
+a { color: var(--primary); text-underline-offset: .15em; }
+a:focus-visible { outline: 2px solid; outline-offset: 2px; border-radius: 2px; }
