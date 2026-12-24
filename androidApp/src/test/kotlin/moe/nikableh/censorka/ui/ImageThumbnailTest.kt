@@ -3,8 +3,13 @@ package moe.nikableh.censorka.ui
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -54,6 +59,41 @@ class ImageThumbnailTest {
         assertEquals(shown.width, shown.height)
     }
 
+    @Test
+    fun anImageThatArrivesLateFadesIn() {
+        var image by mutableStateOf<ImageBitmap?>(null)
+        compose.setContent { Slot(image) }
+        compose.mainClock.autoAdvance = false
+        image = filled(Color.Red)
+        compose.mainClock.advanceTimeBy(THUMBNAIL_FADE_MILLIS / 2L)
+        val halfway = middle()
+        assertTrue("halfway $halfway", halfway != Color.Red.toArgb())
+        compose.mainClock.advanceTimeBy(THUMBNAIL_FADE_MILLIS * 2L)
+        assertEquals(Color.Red.toArgb(), middle())
+    }
+
+    @Test
+    fun anImageThatIsThereFromTheStartShowsAtOnce() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { Slot(filled(Color.Red)) }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(Color.Red.toArgb(), middle())
+    }
+
+    @Composable
+    private fun Slot(image: ImageBitmap?) {
+        CensorkaTheme(darkTheme = false) {
+            Box(Modifier.background(Color.White)) { ImageThumbnail(image, Modifier.testTag(TAG)) }
+        }
+    }
+
+    private fun filled(colour: Color): ImageBitmap = createBitmap(40, 40).apply { eraseColor(colour.toArgb()) }.asImageBitmap()
+
+    private fun middle(): Int {
+        val shown = compose.onNodeWithTag(TAG).captureToImage().asAndroidBitmap()
+        return shown[shown.width / 2, shown.height / 2]
+    }
+
     /** An image whose first fifth along its longer side is red and whose last fifth is blue. */
     private fun show(
         width: Int,
@@ -72,11 +112,7 @@ class ImageThumbnailTest {
                     }.toArgb()
             }
         }
-        compose.setContent {
-            CensorkaTheme(darkTheme = false) {
-                Box(Modifier.background(Color.White)) { ImageThumbnail(image.asImageBitmap(), Modifier.testTag(TAG)) }
-            }
-        }
+        compose.setContent { Slot(image.asImageBitmap()) }
         return compose.onNodeWithTag(TAG).captureToImage().asAndroidBitmap()
     }
 

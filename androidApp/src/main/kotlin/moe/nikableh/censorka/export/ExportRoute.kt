@@ -50,7 +50,7 @@ fun ExportRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ready = state as? ExportUiState.Ready
     val context = LocalContext.current
-    val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering, THUMBNAIL_SIDE)
+    val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering)
     // Collected for the whole of Export, which keeps the preview encoding before it opens
     val previewOpen =
         previewViewModel.uiState
@@ -163,6 +163,3 @@ private fun Context.view(uri: String): Boolean {
 private const val IMAGE_TYPE = "image/*"
 
 private const val SHARE_TARGET_CHOSEN = "EXPORT_SHARE_TARGET_CHOSEN"
-
-// The 64 by 86 dp slot at up to 4 pixels a dp
-private const val THUMBNAIL_SIDE = 344

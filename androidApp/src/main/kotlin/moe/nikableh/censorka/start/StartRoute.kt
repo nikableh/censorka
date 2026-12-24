@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.render.PreviewRendering
+import moe.nikableh.censorka.render.THUMBNAIL_SIDE
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.OutsideRequest
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
@@ -139,7 +140,7 @@ fun StartRoute(
         viewModel.onCrashReportShareHandled()
     }
 
-    val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering, THUMBNAIL_SIDE)
+    val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering)
     val waitingThumbnail by produceState<ImageBitmap?>(null, state.waitingImage) {
         value = null
         val waiting = state.waitingImage ?: return@produceState
@@ -210,9 +211,6 @@ private const val IMAGE_TYPE = "image/*"
 private val IMAGES_ONLY = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
 private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
-
-// The 70 dp of frame 15's slot and the 96 dp of the waiting image sheet's, at up to 4 pixels a dp
-private const val THUMBNAIL_SIDE = 512
 
 @Composable
 private fun ClipboardImageEffect(onClipboardChange: (hasImage: Boolean) -> Unit) {
