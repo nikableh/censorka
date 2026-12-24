@@ -387,6 +387,7 @@ fun EditorScreen(
     val ready = state as? EditorUiState.Ready
     // The sheet is its own window, so the image under it learns its height from here
     var styleSheetHeight by remember { mutableIntStateOf(0) }
+    var restyleSheetHeight by remember { mutableIntStateOf(0) }
     MessageEffect(
         message = ready?.userMessage,
         hostState = snackbar,
@@ -451,6 +452,7 @@ fun EditorScreen(
                             actions = actions,
                             wide = wide,
                             styleSheetHeight = styleSheetHeight,
+                            restyleSheetHeight = restyleSheetHeight,
                         )
                         if (wide) {
                             val aboveBar = brushBarInsets.only(WindowInsetsSides.Bottom)
@@ -468,6 +470,7 @@ fun EditorScreen(
                         snackbar = snackbar,
                         wide = wide,
                         onStyleSheetHeightChange = { styleSheetHeight = it },
+                        onRestyleSheetHeightChange = { restyleSheetHeight = it },
                     )
                 }
                 ReadyDialogs(state, actions)
@@ -498,6 +501,7 @@ private fun ReadyEditor(
     actions: EditorActions,
     wide: Boolean,
     styleSheetHeight: Int,
+    restyleSheetHeight: Int,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -536,14 +540,13 @@ private fun ReadyEditor(
                 )
             }
         // Null until the sheet has been measured. A panel covers none of the image
-        val sheetTop = if (wide || styleSheetHeight == 0) null else height - styleSheetHeight
         val brushPreviewArea =
             when {
                 sizing -> area
                 state.sheet != EditorSheet.Style -> null
                 wide -> area
-                sheetTop == null -> null
-                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, sheetTop).coerceAtLeast(top.toFloat()))
+                styleSheetHeight == 0 -> null
+                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(top.toFloat()))
             }
         ReadyCanvas(
             state = state,
@@ -563,10 +566,9 @@ private fun ReadyEditor(
         )
         val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
         LocateEffect(state, viewState, fit, area, actions.layers.onLocated)
-        // A pick hides the sheet, so the whole image is there to pick from
         val restyleArea =
-            if (sheetTop != null && state.sheet == EditorSheet.LayerStyle && state.pick == null) {
-                val bottom = sheetTop - with(density) { Spacing.s8.toPx() }
+            if (!wide && restyleSheetHeight > 0) {
+                val bottom = height - restyleSheetHeight - with(density) { Spacing.s8.toPx() }
                 val from = minOf(area.top, bottom - with(density) { MinRestyleRoom.toPx() }).coerceAtLeast(top.toFloat())
                 area.copy(top = from, bottom = minOf(area.bottom, bottom).coerceAtLeast(from))
             } else {
@@ -638,8 +640,8 @@ private fun Document.boxInImage(id: LayerId): Rect? {
 }
 
 /**
- * While a phone's Change style sheet covers the image, glides the selected shape into [area], the part above the sheet,
- * and follows the sheet's height. With a null [area] it glides back to the view from before the sheet.
+ * Glides the selected shape into [area], the part of a phone's image that Change style's sheet leaves free with every
+ * style, once each time the sheet is opened. [area] is null until the sheet has been measured.
  */
 @Composable
 private fun RestyleViewEffect(
@@ -648,16 +650,17 @@ private fun RestyleViewEffect(
     fit: CanvasFit,
     area: Rect?,
 ) {
-    var before by remember { mutableStateOf<ViewTarget?>(null) }
-    LaunchedEffect(area) {
-        if (area == null) {
-            before?.let { viewState.glideTo(it) }
-            before = null
-        } else {
-            val box = state.selection.layer?.let { state.document.boxInImage(it.id) } ?: return@LaunchedEffect
-            if (before == null) before = viewState.target
-            viewState.glideTo(viewState.focusTarget(box, fit, area))
-        }
+    val open = state.sheet == EditorSheet.LayerStyle
+    // A pick from the image hides the sheet and brings it back, which is still the same opening
+    var glided by remember(open) { mutableStateOf(false) }
+    // Closing the sheet early lets the glide finish
+    val glides = rememberCoroutineScope()
+    LaunchedEffect(open, area != null) {
+        if (!open || area == null || glided) return@LaunchedEffect
+        glided = true
+        val box = state.selection.layer?.let { state.document.boxInImage(it.id) } ?: return@LaunchedEffect
+        val target = viewState.focusTarget(box, fit, area)
+        glides.launch { viewState.glideTo(target) }
     }
 }
 
@@ -1018,6 +1021,7 @@ private fun ReadySheets(
     snackbar: SnackbarHostState,
     wide: Boolean,
     onStyleSheetHeightChange: (Int) -> Unit,
+    onRestyleSheetHeightChange: (Int) -> Unit,
 ) {
     // A pick from the image hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
@@ -1043,6 +1047,8 @@ private fun ReadySheets(
 
             EditorSheet.Style, EditorSheet.LayerStyle -> {
                 state.styleSheet?.let { sheet ->
+                    val currentOnRestyleHeight by rememberUpdatedState(onRestyleSheetHeightChange)
+                    DisposableEffect(Unit) { onDispose { currentOnRestyleHeight(0) } }
                     StyleSheet(
                         state = sheet,
                         recentColours = state.recentColours,
@@ -1050,6 +1056,7 @@ private fun ReadySheets(
                         actions = actions.style.copy(onDismiss = actions.onSheetDismiss),
                         modifier = Modifier.onSizeChanged { onStyleSheetHeightChange(it.height) },
                         inPanel = wide,
+                        onTallestHeightChange = onRestyleSheetHeightChange,
                     )
                 }
             }

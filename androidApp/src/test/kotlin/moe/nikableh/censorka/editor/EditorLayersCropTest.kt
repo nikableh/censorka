@@ -58,6 +58,7 @@ import moe.nikableh.censorka.ui.editor.EditorViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -134,9 +135,9 @@ class EditorLayersCropTest {
     }
 
     @Test
-    fun changeStyleHoldsTheShapeAboveTheSheetAndGivesTheViewBack() {
+    fun changeStyleMovesTheViewOnceToWhereTheShapeClearsTheSheetOfEveryStyle() {
         view.transformBy(Offset(40f, 90f), Offset(-70f, 60f), zoomChange = 1.3f, rotationChange = 20f)
-        val before = view.target
+        val before = view.zoom to view.pan
         show(EditorFixtures.circleLayer)
         viewModel.onToolSelected(EditorTool.Pointer)
         viewModel.onLayerSelected(
@@ -145,21 +146,31 @@ class EditorLayersCropTest {
                 .id,
         )
         compose.waitForIdle()
-        assertEquals(before, view.target)
+        assertEquals(before, view.zoom to view.pan)
 
         compose.onNodeWithContentDescription(string(R.string.layer_change_style)).performClick()
-        assertShapeAboveSheet()
-        val solidZoom = view.zoom
-        // Blur brings the strength and the hint, so its sheet is taller
+        compose.waitForIdle()
+        val glided = view.zoom to view.pan
+        assertNotEquals(before, glided)
+        // Blur with the hint has the tallest sheet, and the shape sits in the middle of what that one leaves
         compose.onNodeWithText(string(R.string.style_name_blur)).performClick()
         assertShapeAboveSheet()
-        assertTrue("${view.zoom} is not below $solidZoom", view.zoom < solidZoom)
+        listOf(R.string.style_name_pixelate, R.string.style_name_smart_fill, R.string.style_name_solid).forEach {
+            compose.onNodeWithText(string(it)).performClick()
+            compose.waitForIdle()
+            assertEquals(glided, view.zoom to view.pan)
+        }
+
+        compose.onNodeWithContentDescription(string(R.string.colour_pick)).performClick()
+        compose.waitForIdle()
+        assertNotNull(ready.pick)
+        viewModel.onPickCancelled()
+        compose.waitForIdle()
+        assertEquals(glided, view.zoom to view.pan)
 
         viewModel.onSheetDismissed()
         compose.waitForIdle()
-        assertEquals(before.zoom, view.zoom, 0.001f)
-        assertEquals(before.pan.x, view.pan.x, 0.1f)
-        assertEquals(before.pan.y, view.pan.y, 0.1f)
+        assertEquals(glided, view.zoom to view.pan)
         assertEquals(20f, view.rotationDegrees, 0f)
     }
 

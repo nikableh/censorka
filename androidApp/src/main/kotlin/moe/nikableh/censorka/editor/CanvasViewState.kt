@@ -86,8 +86,6 @@ class CanvasViewState(
         pan = Offset.Zero
     }
 
-    val target: ViewTarget get() = ViewTarget(zoom, pan)
-
     /** Counts [reset] and [transformBy], so a glide gives way to a finger or the zoom chip. */
     private var moves = 0
 
