@@ -33,7 +33,7 @@ class SettingsStoreTest {
             snapStepDegrees = 5,
             hapticTickOnSnap = true,
             snapToLayers = false,
-            loupe = true,
+            magnifier = true,
             styleHintDismissed = true,
             defaultStyle = RedactionStyle.Pixelate(0.5f),
             defaultBrush = Brush(sizePercent = 12f, caps = EndCaps.Flat),
@@ -116,6 +116,13 @@ class SettingsStoreTest {
             assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":10,"themeMode":"light"}"""))
         }
 
+    /** Version 1.0.0 called the magnifier a loupe, and its files keep that choice. */
+    @Test
+    fun theMagnifierReadsItsOldKey() =
+        runTest {
+            assertEquals(Settings(magnifier = false), decode("""{"formatVersion":10,"loupe":false}"""))
+        }
+
     @Test
     fun unknownFieldsAndValuesFromANewerVersionAreIgnored() =
         runTest {
@@ -134,10 +141,10 @@ class SettingsStoreTest {
     fun writesTheCurrentFormatVersion() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(Settings(formatVersion = 0, loupe = false), buffer)
+            SettingsSerializer.writeTo(Settings(formatVersion = 0, magnifier = false), buffer)
             val text = buffer.readUtf8()
             assertTrue(""""formatVersion": 10""" in text, text)
-            assertEquals(Settings(loupe = false), decode(text))
+            assertEquals(Settings(magnifier = false), decode(text))
         }
 
     @Test

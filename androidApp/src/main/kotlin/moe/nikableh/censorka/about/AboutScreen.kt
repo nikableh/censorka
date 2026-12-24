@@ -4,13 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +28,6 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
-import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.GroupPosition
@@ -43,6 +38,7 @@ import moe.nikableh.censorka.ui.PageTopBar
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.about.AboutUiState
 import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 
 const val SOURCE_URL = "https://github.com/nikableh/censorka"
@@ -79,9 +75,8 @@ fun AboutScreen(
                 Modifier
                     .padding(padding)
                     .verticalScroll(scroll)
-                    .windowInsetsPadding(
-                        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
-                    ).pageWidth(WindowInsets.barsAndCutout)
+                    .windowInsetsPadding(WindowInsets.pageBottom)
+                    .pageWidth(WindowInsets.barsAndCutout)
                     .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s24),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

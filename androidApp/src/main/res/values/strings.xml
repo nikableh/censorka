@@ -95,7 +95,7 @@
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
-    <string name="editor_loupe">Loupe</string>
+    <string name="editor_magnifier">Magnifier</string>
     <string name="editor_snap_step">Step</string>
     <string name="editor_tool_hand">Hand</string>
     <string name="editor_tool_brush">Brush</string>
@@ -124,6 +124,8 @@
     <string name="history_subtitle">Tap a step to go back to it</string>
     <string name="history_now">Now</string>
     <string name="history_undone">Undone</string>
+    <string name="history_undid">Undone: %1$s</string>
+    <string name="history_redid">Redone: %1$s</string>
     <string name="history_delete">Delete %1$s</string>
     <string name="history_layer_removed">Layer removed</string>
     <string name="history_duplicate">Duplicate %1$s</string>

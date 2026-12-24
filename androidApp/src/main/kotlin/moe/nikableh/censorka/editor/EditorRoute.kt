@@ -337,6 +337,7 @@ internal fun editorActions(
         onExportClick = viewModel::onExportClicked,
         onUndoClick = viewModel::onUndoClicked,
         onRedoClick = viewModel::onRedoClicked,
+        onHistoryMoveShow = viewModel::onHistoryMoveShown,
         onHistoryClick = viewModel::onHistoryClicked,
         onHistoryStepClick = viewModel::onHistoryStepClicked,
         onSheetDismiss = viewModel::onSheetDismissed,
@@ -353,7 +354,7 @@ internal fun editorActions(
         onLeave = onLeave,
         onBrushStep = viewModel::onBrushStepped,
         onStyleClick = viewModel::onStyleClicked,
-        onLoupeClick = viewModel::onLoupeToggled,
+        onMagnifierClick = viewModel::onMagnifierToggled,
         onStrokeDrawn = viewModel::onStrokeDrawn,
         style =
             StyleSheetActions(

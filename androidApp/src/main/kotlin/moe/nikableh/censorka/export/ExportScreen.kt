@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -80,13 +78,14 @@ import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
-import moe.nikableh.censorka.ui.ReasonToast
+import moe.nikableh.censorka.ui.PillToast
 import moe.nikableh.censorka.ui.SquareAction
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
+import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.refusedBy
 import moe.nikableh.censorka.ui.refusedIf
@@ -482,9 +481,8 @@ private fun ExportActionRow(
         modifier =
             Modifier
                 .pageWidth(WindowInsets.barsAndCutout)
-                .windowInsetsPadding(
-                    WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = Sizes.bottomInset)),
-                ).padding(horizontal = Layout.screenMargin),
+                .windowInsetsPadding(WindowInsets.pageBottom)
+                .padding(horizontal = Layout.screenMargin),
         contentAlignment = Alignment.TopCenter,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
@@ -511,7 +509,7 @@ private fun ExportActionRow(
                 refusal = (state.copy as? Availability.Unavailable)?.reason?.text(),
             )
         }
-        ReasonToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
+        PillToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
     }
 }
 

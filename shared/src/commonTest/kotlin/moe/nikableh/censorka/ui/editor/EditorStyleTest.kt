@@ -820,6 +820,7 @@ class EditorStyleTest {
             editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
+            assertIs<HistoryLabel.ChangeStyle>(editor.ready().historyMove?.label)
             assertEquals(RedactionStyle.Blur(0.5f), editor.regionStyle())
             assertEquals(RedactionStyle.Blur(0.5f), editor.ready().styleSheet?.style)
 

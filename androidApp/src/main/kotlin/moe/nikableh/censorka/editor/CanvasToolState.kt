@@ -25,7 +25,7 @@ class CanvasToolState {
     /** The stroke under the finger in source pixels. Empty when no stroke is in progress. */
     val livePoints = mutableStateListOf<Point>()
 
-    /** Where the finger that drives the stroke or the eyedropper is, in canvas pixels. Shows the loupe. */
+    /** Where the finger that drives the stroke or the eyedropper is, in canvas pixels. Shows the magnifier. */
     var touch by mutableStateOf<Offset?>(null)
         private set
 
@@ -119,7 +119,7 @@ class CanvasToolState {
     }
 }
 
-/** Pixels the eyedropper read around [centre], as a bitmap for the loupe. */
+/** Pixels the eyedropper read around [centre], as a bitmap for the magnifier. */
 class ColourPatch(
     val centre: IntOffset,
     val rect: PixelRect,
@@ -135,7 +135,7 @@ class ColourPatch(
     }
 
     companion object {
-        /** 30 source pixels across cover the 160 dp loupe at 8 dp a pixel, turned to any angle, with a few to spare for a late read. */
+        /** 30 source pixels across cover the 160 dp magnifier at 8 dp a pixel, turned to any angle, with a few to spare for a late read. */
         const val SIDE = 30
 
         fun rectAround(pixel: IntOffset): PixelRect = PixelRect(pixel.x - SIDE / 2, pixel.y - SIDE / 2, SIDE, SIDE)
