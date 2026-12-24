@@ -10,16 +10,16 @@ import java.io.File
 class SplashIconTest {
     private val splash = AnimatedVectorTimeline("src/main/res/drawable/splash_icon.xml")
 
-    // The system keeps an animated icon up for 400 ms from the splash's creation, a little before the icon starts
+    // The system waits out an icon that ends within 500 ms and cuts a longer one at 400 ms
     @Test
-    fun theAnimationEndsBeforeTheSystemMayRemoveIt() {
-        assertEquals(320L, splash.steps.maxOf { it.end })
+    fun theAnimationStaysWithinTheSystemsWindow() {
+        assertEquals(450L, splash.steps.maxOf { it.end })
     }
 
     @Test
     fun theIconEndsAsTheLauncherIcon() {
         val last = splash.steps.groupBy { it.target to it.property }.mapValues { (_, steps) -> steps.maxBy { it.end }.to }
-        val rest = mapOf("alpha" to 1f, "rotation" to 0f, "scaleX" to 1f, "scaleY" to 1f)
+        val rest = mapOf("alpha" to 1f, "scaleX" to 1f, "scaleY" to 1f)
         assertEquals(rest, last.mapKeys { (key, _) -> key.second })
     }
 

@@ -352,7 +352,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 
 ### Splash
 
-The icon's own 320 ms fade and swing is brand art in `res/drawable/splash_icon.xml` and `res/interpolator`, not a token. The system runs the exit.
+The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.xml`, not a token. The system runs the exit.
 
 ### Editor
 
