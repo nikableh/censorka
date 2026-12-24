@@ -21,6 +21,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -159,6 +160,14 @@ class WideScreenshotTest(
                 selection = EditorFixtures.layerSelection(document, document.layers.last().id),
             ),
         )
+    }
+
+    /** The transform menu floats as a card over the options row. */
+    @Test
+    fun editorTransform() {
+        val document = EditorFixtures.fourLayers.document
+        val selection = EditorFixtures.layerSelection(document, document.layers.last().id, transform = TransformMenu())
+        editor("editor_transform", EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Pointer, selection = selection))
     }
 
     /** The shapes scroll beside the pinned buttons, with the shade on the chips and not on the image. */

@@ -28,22 +28,20 @@ import moe.nikableh.censorka.theme.Spacing
 
 /**
  * A toast in the platform's look, drawn by the screen so it can sit above its buttons instead of over them. It shows
- * [text] each time [shows] goes up, for as long as the platform's short toast, and hides at once when [text] goes. The
- * time starts once the screen is no longer [covered], as by the splash.
+ * [text] each time [shows] goes up, for as long as the platform's short toast, and hides at once when [text] goes.
  */
 @Composable
 fun PillToast(
     text: String?,
     shows: Int,
     modifier: Modifier = Modifier,
-    covered: Boolean = false,
 ) {
     var timing by remember { mutableStateOf(false) }
     // Each show restarts the timer, so a tap while the toast is up keeps it up for the full time. A new text alone
     // shows nothing, so a reason that changes or comes back does not pop up untapped
     LaunchedEffect(shows) { timing = shows > 0 }
-    LaunchedEffect(shows, timing, covered) {
-        if (timing && !covered) {
+    LaunchedEffect(shows, timing) {
+        if (timing) {
             delay(TOAST_MILLIS)
             timing = false
         }
@@ -76,7 +74,6 @@ fun <T : Any> PillToast(
     text: @Composable (T) -> String?,
     onShow: () -> Unit,
     modifier: Modifier = Modifier,
-    covered: Boolean = false,
 ) {
     var shows by remember { mutableIntStateOf(0) }
     var shown by remember { mutableStateOf<T?>(null) }
@@ -88,7 +85,7 @@ fun <T : Any> PillToast(
             currentOnShow()
         }
     }
-    PillToast(text = shown?.let { text(it) }, shows = shows, modifier = modifier, covered = covered)
+    PillToast(text = shown?.let { text(it) }, shows = shows, modifier = modifier)
 }
 
 /** Takes no height from its parent and draws [gap] above the parent's top edge. */

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,8 +41,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -273,29 +278,20 @@ private fun ReasonTooltipBox(
     )
 }
 
-/** What the layer row and the adjust panel call. */
+/** What the layer row calls. */
 data class LayerOptionsActions(
-    val onAdjustClick: () -> Unit = {},
+    val onTransformClick: () -> Unit = {},
     /** Shows only while a polygon's corners do. */
     val onRemoveCornerClick: () -> Unit = {},
     val onHiddenToggle: () -> Unit = {},
     val onDeleteClick: () -> Unit = {},
-    /** Pixels in the image as shown, 1 on tap and [LayerSelection.LONG_NUDGE] on long press. */
-    val onNudge: (Point) -> Unit = {},
-    val onGrowClick: () -> Unit = {},
-    val onShrinkClick: () -> Unit = {},
-    /** The step between Shrink and Grow opens the grow step dialog. */
-    val onGrowStepClick: () -> Unit = {},
-    /** The preview opacity slider moved. */
-    val onOpacityChange: (Float) -> Unit = {},
-    val onOpacityRelease: () -> Unit = {},
 )
 
 /**
- * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, Remove corner while a polygon's
- * corners show, duplicate, hide and delete.
- * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it centred over
- * the row.
+ * Frames 10 and 19: the selected layer's name and detail, then Transform, Remove corner while a polygon's corners
+ * show, hide and delete. Transform has a badge while a lock holds any of its controls.
+ * Controls a lock refuses stay tappable and show the lock reason. A drag on the image refused for [refusedDrag] shows
+ * that reason centred over the row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -303,36 +299,52 @@ fun LayerOptionsRow(
     selection: LayerSelection,
     actions: LayerOptionsActions,
     modifier: Modifier = Modifier,
-    lockedDrag: Boolean = false,
-    onLockedDragShow: () -> Unit = {},
+    refusedDrag: UnavailableReason? = null,
+    onRefusedDragShow: () -> Unit = {},
     end: (@Composable () -> Unit)? = null,
 ) {
     val layer = selection.layer ?: return
     val lockReason = (selection.edit as? Availability.Unavailable)?.reason?.text()
     val tooltip = rememberTooltipState(isPersistent = false)
     val scope = rememberCoroutineScope()
-    val currentOnShown by rememberUpdatedState(onLockedDragShow)
-    LaunchedEffect(lockedDrag) {
-        if (lockedDrag) {
+    val currentOnShown by rememberUpdatedState(onRefusedDragShow)
+    // Kept while its tooltip is up, after the drag is marked shown
+    var refusal by remember(selection.id) { mutableStateOf(refusedDrag) }
+    LaunchedEffect(refusedDrag) {
+        if (refusedDrag != null) {
+            refusal = refusedDrag
             // Outside this effect, which restarts once the drag is marked shown
             scope.launch { tooltip.show() }
             currentOnShown()
         }
     }
     // Anchored to the whole row, so the reason sits over its middle and not clamped to the screen edge over the pill
-    ReasonTooltipBox(lockReason, tooltip, modifier) {
+    ReasonTooltipBox(lockReason ?: refusal?.text(), tooltip, modifier) {
         OptionsRow(gap = Spacing.s2, end = end) {
             SelectionPill(
                 title = layer.ref.displayName(),
                 detail = layer.styleDetail(),
                 modifier = Modifier.reasonOnHover(tooltip, lockReason != null),
             )
-            RowIconButton(
-                R.drawable.ic_adjust,
-                stringResource(R.string.layer_adjust),
-                actions.onAdjustClick,
-                pressed = selection.adjustOpen,
-            )
+            Box {
+                val locked = selection.locks.isNotEmpty()
+                RowIconButton(
+                    R.drawable.ic_transform,
+                    stringResource(if (locked) R.string.layer_transform_locked else R.string.layer_transform),
+                    actions.onTransformClick,
+                    pressed = selection.transform != null,
+                )
+                if (locked) {
+                    Badge(Modifier.align(Alignment.TopEnd).offset(x = Spacing.s4, y = -Spacing.s4)) {
+                        Icon(
+                            painterResource(R.drawable.ic_lock),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(OneOffSizes.lockBadgeIcon),
+                        )
+                    }
+                }
+            }
             if (selection.corners) {
                 RowIconButton(
                     R.drawable.ic_remove,
@@ -481,217 +493,8 @@ fun RowIconButton(
     }
 }
 
-/** Frame 19 as a card over a wide window's options row, `components.panel`. */
-@Composable
-fun AdjustPanel(
-    selection: LayerSelection,
-    actions: LayerOptionsActions,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CensorkaTheme.extras.panel,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = Elevations.level4,
-        border = if (CensorkaTheme.colors.isDark) null else BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        AdjustControls(selection, actions, Modifier.padding(horizontal = Spacing.s14, vertical = Spacing.s12))
-    }
-}
-
 /**
- * Nudge arrows (1 image pixel per tap, 10 on long press), the grow and shrink stepper, the box in the image as shown
- * and the preview opacity slider, which reports once on release.
- */
-@Composable
-internal fun AdjustControls(
-    selection: LayerSelection,
-    actions: LayerOptionsActions,
-    modifier: Modifier = Modifier,
-) {
-    val layer = selection.layer ?: return
-    Column(modifier) {
-        PanelLine(stringResource(R.string.adjust_move)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-                NudgeKey(R.drawable.ic_nudge_left, R.string.adjust_left, Point(-1f, 0f), selection.edit, actions.onNudge)
-                NudgeKey(R.drawable.ic_nudge_up, R.string.adjust_up, Point(0f, -1f), selection.edit, actions.onNudge)
-                NudgeKey(R.drawable.ic_nudge_down, R.string.adjust_down, Point(0f, 1f), selection.edit, actions.onNudge)
-                NudgeKey(R.drawable.ic_nudge_right, R.string.adjust_right, Point(1f, 0f), selection.edit, actions.onNudge)
-            }
-        }
-        PanelLine(stringResource(R.string.adjust_grow_or_shrink), Modifier.padding(top = Spacing.s8)) {
-            GrowStepper(selection, actions)
-        }
-        selection.box?.let { box ->
-            Row(
-                modifier = Modifier.padding(top = Spacing.s10),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
-            ) {
-                BoxValue(stringResource(R.string.adjust_x), box.left.roundToInt())
-                BoxValue(stringResource(R.string.adjust_y), box.top.roundToInt())
-                BoxValue(stringResource(R.string.adjust_width), box.width.roundToInt())
-                BoxValue(stringResource(R.string.adjust_height), box.height.roundToInt())
-            }
-        }
-        OpacitySlider(
-            opacity = layer.previewOpacity,
-            label = stringResource(R.string.preview_opacity),
-            onChange = actions.onOpacityChange,
-            onRelease = actions.onOpacityRelease,
-            modifier = Modifier.padding(top = Spacing.s10),
-        )
-    }
-}
-
-@Composable
-private fun PanelLine(
-    label: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = Sizes.control),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
-    ) {
-        Text(
-            text = label,
-            style = CensorkaTheme.extras.bodyCompact,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        content()
-    }
-}
-
-/** A 48 by 44 key. A tap nudges 1 pixel and a long press [LayerSelection.LONG_NUDGE]. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun NudgeKey(
-    @DrawableRes icon: Int,
-    label: Int,
-    direction: Point,
-    availability: Availability,
-    onNudge: (Point) -> Unit,
-) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    val description = stringResource(label)
-    ReasonTooltip(reason) { showReason ->
-        Box(
-            modifier =
-                Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(width = Sizes.controlLarge, height = Sizes.control)
-                    .clip(CensorkaTheme.extras.chip)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .combinedClickable(
-                        role = Role.Button,
-                        onClick = { if (reason == null) onNudge(direction) else showReason() },
-                        onLongClick = { if (reason == null) onNudge(direction * LayerSelection.LONG_NUDGE) else showReason() },
-                    ).semantics {
-                        contentDescription = description
-                        if (reason != null) stateDescription = reason
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = if (reason == null) MaterialTheme.colorScheme.onSurface else CensorkaTheme.colors.onSurfaceDisabled,
-                modifier = Modifier.size(IconSizes.medium),
-            )
-        }
-    }
-}
-
-@Composable
-private fun GrowStepper(
-    selection: LayerSelection,
-    actions: LayerOptionsActions,
-) {
-    val step = selection.growStep
-    val stepLabel = pluralStringResource(R.plurals.adjust_grow_step, step, step)
-    Row(
-        modifier = Modifier.height(Sizes.control).background(MaterialTheme.colorScheme.surfaceContainerHighest, CensorkaTheme.extras.chip),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StepperKey(R.drawable.ic_remove, pluralStringResource(R.plurals.adjust_shrink, step, step), selection.shrink, actions.onShrinkClick)
-        Box(
-            modifier =
-                Modifier
-                    .height(Sizes.control)
-                    .widthIn(min = Sizes.controlLarge)
-                    .clip(CensorkaTheme.extras.chip)
-                    .clickable(role = Role.Button, onClick = actions.onGrowStepClick)
-                    .semantics { contentDescription = stepLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.editor_pixels, step),
-                style = CensorkaTheme.extras.monoMedium,
-                modifier = Modifier.padding(horizontal = Spacing.s6).clearAndSetSemantics {},
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        }
-        StepperKey(R.drawable.ic_add, pluralStringResource(R.plurals.adjust_grow, step, step), selection.grow, actions.onGrowClick)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun StepperKey(
-    @DrawableRes icon: Int,
-    label: String,
-    availability: Availability,
-    onClick: () -> Unit,
-) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    ReasonTooltip(reason) { showReason ->
-        Box(
-            modifier =
-                Modifier
-                    .size(width = Sizes.controlLarge, height = Sizes.control)
-                    .clip(CensorkaTheme.extras.chip)
-                    .combinedClickable(
-                        role = Role.Button,
-                        onClick =
-                            if (reason ==
-                                null
-                            ) {
-                                onClick
-                            } else {
-                                showReason
-                            },
-                        onLongClick = reason?.let { showReason },
-                    ).semantics {
-                        contentDescription = label
-                        if (reason != null) stateDescription = reason
-                    },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = if (reason == null) MaterialTheme.colorScheme.onSurface else CensorkaTheme.colors.onSurfaceDisabled,
-                modifier = Modifier.size(IconSizes.medium),
-            )
-        }
-    }
-}
-
-@Composable
-private fun BoxValue(
-    label: String,
-    value: Int,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s6)) {
-        Text(text = label, style = CensorkaTheme.extras.monoSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text = "$value", style = CensorkaTheme.extras.monoSmall, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-/**
- * Frames 19 and 20: "Preview opacity" with the percentage, the slider and the note that export stays opaque. The slider
+ * Frame 20: "Preview opacity" with the percentage, the slider and the note that export stays opaque. The slider
  * reports every move, so the canvas follows it, and [onRelease] makes the moves one step.
  */
 @Composable
@@ -702,7 +505,7 @@ fun OpacitySlider(
     onRelease: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // A slider that leaves mid-move, with its menu or panel, still makes its moves a step
+    // A slider that leaves mid-move, with its menu, still makes its moves a step
     val release by rememberUpdatedState(onRelease)
     DisposableEffect(Unit) { onDispose { release() } }
     Column(modifier) {

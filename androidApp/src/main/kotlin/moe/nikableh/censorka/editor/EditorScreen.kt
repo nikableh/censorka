@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
@@ -74,6 +75,7 @@ import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
 import moe.nikableh.censorka.domain.document.strokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerPlace
@@ -180,24 +182,21 @@ data class SelectionActions(
     val onLayerChange: (LayerId, LayerShape) -> Unit = { _, _ -> },
     /** A polygon's corners after [corner] was moved or added. Called once per gesture. */
     val onLayerReshape: (LayerId, List<Point>, corner: Int) -> Unit = { _, _, _ -> },
-    /** A rotate drag ended, having turned the layer this many degrees clockwise in source pixels. */
-    val onLayerRotate: (LayerId, Float) -> Unit = { _, _ -> },
+    /** The rotate handle, a dial or two fingers changed the layer this way. Called once per gesture. */
+    val onLayerTransform: (LayerId, LayerTransform) -> Unit = { _, _ -> },
     /** A tap on a polygon's corner, which marks it for Remove corner. */
     val onCornerMark: (Int) -> Unit = {},
     /** A drag of the group ended this far from where it began, in source pixels. */
     val onGroupMove: (Point) -> Unit = {},
 )
 
-/** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
+/** Callbacks on layers from the options row, the transform menu, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
 data class LayerActions(
-    val onAdjustClick: () -> Unit = {},
+    val transform: TransformActions = TransformActions(),
     /** Pixels in the image as shown. */
     val onNudge: (Point) -> Unit = {},
     /** A held arrow key repeats. */
     val onNudgeRepeat: (Point) -> Unit = {},
-    val onGrowClick: () -> Unit = {},
-    val onShrinkClick: () -> Unit = {},
-    val onGrowStepClick: () -> Unit = {},
     val onRemoveCornerClick: () -> Unit = {},
     val onDuplicateClick: (LayerId) -> Unit = {},
     val onHiddenToggle: (LayerId) -> Unit = {},
@@ -224,19 +223,13 @@ data class LayerActions(
     val onMergeDownClick: () -> Unit = {},
 )
 
-/** The options row and adjust panel callbacks for the layer [id]. */
+/** The options row callbacks for the layer [id]. */
 fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
-        onAdjustClick = onAdjustClick,
+        onTransformClick = transform.onClick,
         onRemoveCornerClick = onRemoveCornerClick,
         onHiddenToggle = { onHiddenToggle(id) },
         onDeleteClick = { onDeleteClick(id) },
-        onNudge = onNudge,
-        onGrowClick = onGrowClick,
-        onShrinkClick = onShrinkClick,
-        onGrowStepClick = onGrowStepClick,
-        onOpacityChange = { onOpacityChange(id, it) },
-        onOpacityRelease = { onOpacityRelease(id) },
     )
 
 /** Callbacks of the ruler, frames 5 to 7, 37, 38 and 45. */
@@ -395,8 +388,15 @@ fun EditorScreen(
     // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
     // the snackbar
     val sheetHostsMessages = !wide && ready != null && ready.pick == null && ready.sheet == EditorSheet.Layers
-    val keys = Modifier.editorKeys(ready, actions, onLockedEdit = { editState.lockedDrag = true })
-    Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
+    val keys = Modifier.editorKeys(ready, actions, onLockedEdit = { editState.refusedDrag = UnavailableReason.LayerLocked })
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .landsCoast(editState)
+                .then(keys)
+                .background(CensorkaTheme.colors.canvas),
+    ) {
         when (state) {
             EditorUiState.Loading -> {
                 Unit
@@ -1040,10 +1040,6 @@ private fun ReadyDialogs(
             RulerAngleDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
-        is EditorDialog.GrowStep -> {
-            GrowStepDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
-        }
-
         is EditorDialog.BrushSize -> {
             BrushSizeDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
@@ -1117,7 +1113,8 @@ private fun ReadyChrome(
                 zoom = { if (wide?.zoomInBar != true) zoomChip() },
                 pill = {
                     val twist = rulerState.twist
-                    val turn = editState.turn
+                    // The transform menu has the angle on its tab
+                    val turn = editState.turn.takeIf { state.selection.layer?.transform == null }
                     when {
                         // A phone's pressed Original button stands on this line and says the same
                         comparing && wide != null -> ComparePill()
@@ -1168,7 +1165,7 @@ private fun ReadyChrome(
             }
         }
         if (wide == null) {
-            // Under the top bar at most, where a short window scrolls Adjust
+            // Under the top bar at most, where a short window scrolls the transform menu
             Box(
                 modifier =
                     Modifier
@@ -1237,7 +1234,7 @@ private fun EditorPanel(
         }
         val ruler = state.ruler
         val matching = ruler.isOn && ruler.matchingAngle
-        val adjusted = state.selection.layer?.takeIf { it.layer != null && it.adjustOpen && !matching }
+        val transformed = state.selection.layer?.takeIf { it.transform != null && !matching }
         PanelRows(
             options =
                 when {
@@ -1276,7 +1273,7 @@ private fun EditorPanel(
                         }
                     }
                 },
-            adjust = adjusted?.let { layer -> { AdjustControls(layer, actions.layers.forLayer(layer.id)) } },
+            transform = transformed?.let { layer -> { TransformControls(state, layer, editState, actions) } },
         ) {
             DockedToolbar(
                 tool = state.tool,
@@ -1313,7 +1310,7 @@ private fun BrushOptions(
 private val brushBarInsets: WindowInsets
     @Composable get() = WindowInsets.navigationBars.add(WindowInsets(bottom = Layout.screenMargin))
 
-/** What floats at the bottom of a wide window: match angle's strip, the adjust panel, and the options row or the brush's bar. */
+/** What floats at the bottom of a wide window: match angle's strip, the transform menu, and the options row or the brush's bar. */
 @Composable
 private fun FloatingOptions(
     state: EditorUiState.Ready,
@@ -1351,8 +1348,8 @@ private fun FloatingOptions(
                     modifier = strip,
                 )
             }
-            state.selection.layer?.takeIf { it.layer != null && it.adjustOpen }?.let { layer ->
-                AdjustPanel(layer, actions.layers.forLayer(layer.id), strip)
+            state.selection.layer?.takeIf { it.transform != null }?.let { layer ->
+                TransformCard(state, layer, editState, actions, strip)
             }
             val end = rulerMenu(state, actions, raised = !hasBar)
             when (state.tool) {
@@ -1416,8 +1413,8 @@ private fun LayerToolOptions(
             LayerOptionsRow(
                 selection = layer,
                 actions = actions.layers.forLayer(layer.id),
-                lockedDrag = editState.lockedDrag,
-                onLockedDragShow = { editState.lockedDrag = false },
+                refusedDrag = editState.refusedDrag,
+                onRefusedDragShow = { editState.refusedDrag = null },
                 end = end,
             )
         }

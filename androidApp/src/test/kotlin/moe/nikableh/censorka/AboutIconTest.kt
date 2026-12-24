@@ -10,7 +10,6 @@ import org.junit.Test
 
 class AboutIconTest {
     private val icon = AnimatedVectorTimeline("src/main/res/drawable/about_icon.xml")
-    private val splash = AnimatedVectorTimeline("src/main/res/drawable/splash_icon.xml")
 
     private fun page(property: String) = icon.steps.filter { it.target == "page" && it.property == property }.sortedBy { it.start }
 
@@ -25,11 +24,10 @@ class AboutIconTest {
     }
 
     @Test
-    fun theWindUpEndsOnTheSplashsFirstPose() {
-        val windUp = page("rotation").first()
-        val splashRotation = splash.steps.filter { it.target == "page" && it.property == "rotation" }.minBy { it.start }
+    fun theWindUpEndsWhereTheSwingStarts() {
+        val (windUp, swing) = page("rotation")
         assertEquals(260L, windUp.end)
-        assertEquals(splashRotation.from, windUp.to)
+        assertEquals(swing.from, windUp.to)
     }
 
     // The new scribble starts empty and the old one full, so the first frame shows one scribble

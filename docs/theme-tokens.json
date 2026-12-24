@@ -441,7 +441,7 @@
         "tracking": 0,
         "family": "mono",
         "compose": "ext.monoSmall",
-        "use": "Zoom chip with the zoom and the view angle, eyedropper hex readout, X Y W H in the adjust panel"
+        "use": "Zoom chip with the zoom and the view angle, eyedropper hex readout, the values on the transform menu's tabs"
       },
       "monoMedium": {
         "size": 14,
@@ -450,7 +450,7 @@
         "tracking": 0,
         "family": "mono",
         "compose": "ext.monoMedium",
-        "use": "Values next to labels (60%, 5%, 90), adjust step, commit hash"
+        "use": "Values next to labels (60%, 5%, 90), commit hash"
       },
       "monoLarge": {
         "size": 16,
@@ -519,7 +519,7 @@
     "panel": {
       "value": 24,
       "compose": "ext.panel",
-      "use": "Style cards, adjust panel, Export cards",
+      "use": "Style cards, transform menu, Export cards",
       "override": "Own token: large 16 plus 8 padding, so inner tiles stay concentric"
     },
     "extraLarge": {
@@ -640,7 +640,7 @@
       "light": "0 8px 24px rgba(0,0,0,0.25)",
       "dark": "0 8px 24px rgba(0,0,0,0.5)",
       "compose": "8 dp",
-      "use": "Menus, dialogs, and in a wide window the adjust panel and strips"
+      "use": "Menus, dialogs, and in a wide window the transform menu and strips"
     },
     "sheet": {
       "light": "0 -8px 24px rgba(0,0,0,0.45)",
@@ -806,7 +806,7 @@
       "gap": "{spacing.8} above the options row, between it and the tool row, and at least that below",
       "optionsRow": "{size.control} controls on the screen margins, with no shadow of their own. A tool with no options leaves the tool row alone",
       "toolRow": "Six {size.controlLarge} tools, spread evenly between the screen margins, or margins down to {spacing.6} on a narrow phone. Narrower than that it scrolls with {components.scrollShade}",
-      "adjust": "Grows the panel upwards, {spacing.12} from its edge",
+      "transform": "Grows the panel upwards, {spacing.12} from its edge. Its content is components.transformMenu",
       "size": "The brush or eraser size in {typography.monoMedium}, then its slider, then the settings button",
       "settingsButton": "A chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select",
       "endButtons": "The settings, snap and ruler buttons stand {spacing.4} apart, so their {size.touchTarget} touch areas meet"
@@ -913,7 +913,6 @@
       "thumbnail": "{components.imageThumbnail.size}",
       "gap": "{spacing.16} around the arrow",
       "arrow": "{icon.large} {color.onSurfaceVariant}",
-      "replacedAlpha": 0.55,
       "title": "{typography.headlineSmallEmphasized}, centred, {spacing.16} below the images",
       "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}, centred, {spacing.4} below the title",
       "actions": "outlined and filled {components.button} of equal width, {spacing.8} apart, {spacing.20} below the text"
@@ -956,11 +955,20 @@
       "text": "{typography.bodyMedium}"
     },
     "panel": {
-      "use": "Adjust in a wide window. A phone has it in components.editorPanel",
+      "use": "The transform menu in a wide window. A phone has it in components.editorPanel",
       "shape": "{shape.panel}",
       "padding": "12 14",
       "container": "{color.surfaceContainerHigh}",
       "elevation": "{elevation.level4} plus {elevation.edge}"
+    },
+    "transformMenu": {
+      "title": "{typography.titleSmall}, with Reset as a text button at the end, in a {size.control} line, {spacing.8} above the tabs",
+      "tabs": "{size.controlLarge} high, {spacing.2} apart, {shape.small} inside and fully round at the row's two ends. Label {typography.labelLarge}, value {typography.monoSmall}. Picked {color.primary}, others {color.surfaceContainerHighest}. Size is 1.35 times as wide as the others. Where that cuts a value short, each tab is as wide as its text and they share the rest equally",
+      "controls": "{spacing.12} below the tabs, {spacing.4} apart: the lock, a key, the dial, a key",
+      "lock": "A {size.control} square in ext.chip with a {stroke.hairline} edge, {color.secondaryContainer} while on",
+      "key": "{size.controlLarge} by {size.control} in ext.chip, {color.surfaceContainerHighest}",
+      "dial": "{size.control} high, with the ticks and the marker of {components.straightenRuler}. The ticks run under a marker that stays in the middle and fade over 18% of the width at each end. A dp is 1 pixel, or 0.3 degrees",
+      "lockedBadge": "{components.badge} with a lock of {oneOffSizes.lockBadgeIcon} on the transform button while any control is locked"
     },
     "strip": {
       "use": "Match angle and the eyedropper in a wide window. A phone has them in components.editorPanel",
@@ -1196,6 +1204,10 @@
       "value": "40 between the brush outline and the magnifier's edge, so the outline takes at most half the magnifier. A brush too wide for that at {components.magnifier.zoom} makes the brush magnifier enlarge less, and hide once it would not enlarge",
       "frame": "16"
     },
+    "lockBadgeIcon": {
+      "value": "14, the lock in the badge on the transform button",
+      "frame": "19"
+    },
     "menuShadowRoom": {
       "value": "24 of clear room on each side of a menu inside its popup, as far as the {elevation.level4} shadow reaches, so the shadow fades with the menu. Not drawn in a frame",
       "frame": "none"
@@ -1228,18 +1240,6 @@
         "android": "BackGestureInterpolator",
         "file": "theme/ScreenMotion.kt",
         "use": "Turns the back gesture's progress into how far both screens shrink and the leaving one moves"
-      },
-      "splashIconFade": {
-        "cubic": [0.15, 0, 1, 1],
-        "android": "WM Shell ICON_INTERPOLATOR",
-        "file": "theme/SplashMotion.kt",
-        "use": "Splash icon fading out"
-      },
-      "splashReveal": {
-        "cubic": [0, 0, 0.8, 1],
-        "android": "WM Shell Interpolators.ALPHA_OUT",
-        "file": "theme/SplashMotion.kt",
-        "use": "Splash background fading out"
       },
       "linear": {
         "cubic": [0, 0, 1, 1],
@@ -1277,14 +1277,7 @@
       }
     },
     "splash": {
-      "file": "theme/SplashMotion.kt, run by MainActivity.kt",
-      "iconFadeMillis": 133,
-      "revealMillis": 266,
-      "use": {
-        "iconFadeMillis": "Once the icon animation has played, the icon fades out on {motion.easing.splashIconFade}",
-        "revealMillis": "Then the splash background fades out on {motion.easing.splashReveal}, so the icon never shows over the start screen's art"
-      },
-      "iconAnimation": "The icon's own 940 ms tilt and land is brand art in res/drawable/splash_icon.xml and res/interpolator, not a token"
+      "iconAnimation": "The icon's own 450 ms fade and scale is brand art in res/drawable/splash_icon.xml, not a token. The system runs the exit"
     },
     "cropTurn": {
       "millis": 240,
@@ -1309,6 +1302,12 @@
       "file": "ui/ImageThumbnail.kt (THUMBNAIL_FADE_MILLIS)",
       "easing": "{motion.easing.linear}",
       "use": "An image that arrives after its thumbnail slot fades in as the tile fades out. One that is there from the start shows at once"
+    },
+    "dialCoast": {
+      "fromDpPerSecond": 200,
+      "file": "editor/TransformPanel.kt (COAST_FROM_DP)",
+      "easing": "Android's scroll fling, rememberSplineBasedDecay",
+      "use": "The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0"
     },
     "zeroDetent": {
       "catchDegrees": 3,
@@ -2908,8 +2907,8 @@
     },
     {
       "row": "Z5",
-      "decision": "Each layer adjust key is 48 wide, and the panel puts Move and Grow or shrink on separate rows",
-      "why": "Hit areas no longer overlap, and the wider keys no longer fit on one row"
+      "decision": "Each key of the transform menu is 48 wide, one on each side of the dial",
+      "why": "Hit areas do not overlap"
     },
     {
       "row": "none",

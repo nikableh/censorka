@@ -10,18 +10,17 @@ import java.io.File
 class SplashIconTest {
     private val splash = AnimatedVectorTimeline("src/main/res/drawable/splash_icon.xml")
 
-    // The white outline hides the line under the scribble only where both are drawn
+    // The system waits out an icon that ends within 500 ms and cuts a longer one at 400 ms
     @Test
-    fun theOutlineDrawsWithTheScribble() {
-        val outline = splash.steps.single { it.target == "outline" }
-        val scribble = splash.steps.single { it.target == "scribble" }
-        assertEquals(480L, scribble.start)
-        assertEquals(scribble.start to scribble.end, outline.start to outline.end)
+    fun theAnimationStaysWithinTheSystemsWindow() {
+        assertEquals(450L, splash.steps.maxOf { it.end })
     }
 
     @Test
-    fun theAnimationTakesTheDesigned860Ms() {
-        assertEquals(860L, splash.steps.maxOf { it.end })
+    fun theIconEndsAsTheLauncherIcon() {
+        val last = splash.steps.groupBy { it.target to it.property }.mapValues { (_, steps) -> steps.maxBy { it.end }.to }
+        val rest = mapOf("alpha" to 1f, "scaleX" to 1f, "scaleY" to 1f)
+        assertEquals(rest, last.mapKeys { (key, _) -> key.second })
     }
 
     @Test
@@ -30,8 +29,7 @@ class SplashIconTest {
         assertTrue("a <set> with startOffset plays at once", delayed.isEmpty())
     }
 
-    // The system draws windowSplashScreenIconBackgroundColor apart from the icon surface, so the exit's icon fade would
-    // leave it over the start screen
+    // The page's own outline reads on both backgrounds, so the splash has no disc
     @Test
     fun noThemeSetsAnIconBackground() {
         for (folder in listOf("values", "values-night")) {

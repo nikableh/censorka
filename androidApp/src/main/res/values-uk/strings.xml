@@ -129,6 +129,7 @@
     <string name="history_move">Переміщення: %1$s</string>
     <string name="history_resize">Розмір: %1$s</string>
     <string name="history_rotate">Поворот: %1$s</string>
+    <string name="history_transform">Трансформація: %1$s</string>
     <string name="history_reshape">Форма: %1$s</string>
     <string name="history_opacity">Прозорість: %1$s</string>
     <string name="history_opacity_value">%1$d%% у редакторі</string>
@@ -147,6 +148,7 @@
     <string name="editor_failed_unreadable">Збережену копію зображення не вдається прочитати. Оригінальне зображення не змінено.</string>
     <string name="reason_nothing_to_undo">Нічого скасовувати</string>
     <string name="reason_nothing_to_redo">Нічого повторювати</string>
+    <string name="reason_nothing_to_reset">Нічого скидати</string>
     <string name="reason_layer_at_minimum_size">Шар уже мінімального розміру</string>
     <string name="reason_no_corner_marked">Спочатку торкніться кута</string>
     <string name="reason_polygon_min_corners">У багатокутника лишається щонайменше 3 кути</string>
@@ -157,9 +159,9 @@
     <string name="reason_only_strokes_erase">Стирати можна лише штрихи пензля</string>
     <string name="reason_no_layers_to_delete">Немає шарів для видалення</string>
     <string name="reason_layer_locked">Шар закріплено</string>
+    <string name="reason_transform_locked">Закріплено в меню трансформації</string>
     <string name="reason_layer_hidden">Шар сховано</string>
     <string name="reason_ruler_angle_invalid">Введіть ціле число від 0 до 359</string>
-    <string name="reason_grow_step_invalid">Введіть ціле число від 1 до 999</string>
     <string name="reason_pixels_out_of_range">Введіть ціле число з цього діапазону</string>
     <string name="reason_match_angle_too_close">Проведіть далі вздовж рядка тексту</string>
     <string name="reason_colour_hex_invalid">Введіть шість шістнадцяткових цифр</string>
@@ -255,7 +257,8 @@
     <string name="ruler_angle_field">Кут</string>
     <string name="ruler_angle_supporting">Відносно зображення, від 0 до 359</string>
     <string name="action_set">Задати</string>
-    <string name="layer_adjust">Положення, розмір і прозорість у редакторі</string>
+    <string name="layer_transform">Трансформація</string>
+    <string name="layer_transform_locked">Трансформація, частину налаштувань закріплено</string>
     <string name="layer_duplicate">Дублювати</string>
     <string name="group_hide">Сховати шари</string>
     <string name="group_show">Показати шари</string>
@@ -264,17 +267,19 @@
     <string name="layer_show">Показати шар</string>
     <string name="layer_delete">Видалити шар</string>
     <string name="layer_remove_corner">Видалити кут</string>
-    <string name="adjust_move">Зсув, 1 px за натискання</string>
-    <string name="adjust_left">Зсунути ліворуч на 1 піксель</string>
-    <string name="adjust_up">Зсунути вгору на 1 піксель</string>
-    <string name="adjust_down">Зсунути вниз на 1 піксель</string>
-    <string name="adjust_right">Зсунути праворуч на 1 піксель</string>
-    <string name="adjust_grow_or_shrink">Збільшити або зменшити</string>
-    <string name="grow_step_title">Крок збільшення або зменшення</string>
-    <string name="grow_step_field">Крок</string>
-    <string name="grow_step_supporting">Пікселів за натискання, від 1 до 999</string>
-    <string name="adjust_width">Ш</string>
-    <string name="adjust_height">В</string>
+    <string name="transform_left">Зсунути ліворуч на 1 піксель</string>
+    <string name="transform_up">Зсунути вгору на 1 піксель</string>
+    <string name="transform_down">Зсунути вниз на 1 піксель</string>
+    <string name="transform_right">Зсунути праворуч на 1 піксель</string>
+    <string name="transform_size">Розмір</string>
+    <string name="transform_angle">Кут</string>
+    <string name="transform_move_x">Зсув ліворуч і праворуч</string>
+    <string name="transform_move_y">Зсув угору та вниз</string>
+    <string name="transform_shrink">Зменшити на 1 піксель</string>
+    <string name="transform_grow">Збільшити на 1 піксель</string>
+    <string name="transform_turn_left">Повернути ліворуч на 0,1 градуса</string>
+    <string name="transform_turn_right">Повернути праворуч на 0,1 градуса</string>
+    <string name="transform_lock">Закріпити для пальців: %1$s</string>
     <string name="preview_opacity">Прозорість у редакторі</string>
     <string name="preview_opacity_of">Прозорість у редакторі: %1$s</string>
     <string name="preview_opacity_note">Лише в редакторі. Під час експорту шар непрозорий.</string>
@@ -314,24 +319,6 @@
     <string name="rename_layer_title">Перейменувати шар</string>
     <string name="rename_layer_field">Назва</string>
     <string name="rename_layer_confirm">Перейменувати</string>
-    <plurals name="adjust_grow">
-        <item quantity="one">Збільшити на %1$d піксель</item>
-        <item quantity="few">Збільшити на %1$d пікселі</item>
-        <item quantity="many">Збільшити на %1$d пікселів</item>
-        <item quantity="other">Збільшити на %1$d пікселя</item>
-    </plurals>
-    <plurals name="adjust_shrink">
-        <item quantity="one">Зменшити на %1$d піксель</item>
-        <item quantity="few">Зменшити на %1$d пікселі</item>
-        <item quantity="many">Зменшити на %1$d пікселів</item>
-        <item quantity="other">Зменшити на %1$d пікселя</item>
-    </plurals>
-    <plurals name="adjust_grow_step">
-        <item quantity="one">Крок збільшення або зменшення: %1$d піксель, змінити</item>
-        <item quantity="few">Крок збільшення або зменшення: %1$d пікселі, змінити</item>
-        <item quantity="many">Крок збільшення або зменшення: %1$d пікселів, змінити</item>
-        <item quantity="other">Крок збільшення або зменшення: %1$d пікселя, змінити</item>
-    </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Вибрано %1$d</item>
         <item quantity="few">Вибрано %1$d</item>
@@ -340,7 +327,7 @@
     </plurals>
     <string name="crop_title">Обрізання</string>
     <string name="crop_cancel">Скасувати обрізання</string>
-    <string name="crop_reset">Скинути</string>
+    <string name="action_reset">Скинути</string>
     <string name="crop_apply">Застосувати</string>
     <string name="crop_straighten">Вирівнювання</string>
     <string name="crop_aspect_free">Довільно</string>

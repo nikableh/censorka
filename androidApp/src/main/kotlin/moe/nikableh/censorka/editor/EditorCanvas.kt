@@ -16,17 +16,19 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.IntOffset
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.outputSize
 import kotlin.math.floor
 import kotlin.math.pow
 
-/** What one finger does on the canvas. Two fingers always move the view. */
+/** What one finger does on the canvas. Two fingers move the view, the ruler or, with the transform menu open, a layer. */
 enum class CanvasTool {
     None,
     Brush,
@@ -52,8 +54,8 @@ enum class CanvasTool {
 }
 
 /**
- * The image under the editor chrome. Two fingers pan, zoom and turn the view, or turn the ruler when the gesture
- * started on it. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
+ * The image under the editor chrome. Two fingers pan, zoom and turn the view, turn the ruler when the gesture
+ * started on it, or change a layer that [edits] takes them for. One finger draws with the brush, aims the eyedropper, measures match angle, drags the ruler's grip
  * or handle, draws an area or edits a layer through [edits], or with [CanvasTool.View] pans. A second finger landing
  * drops a stroke, aim or measure. [liveLook] is what the finger has changed so far. [area] is the rectangle, in this composable's pixels, the image fits into when the
  * view is reset.
@@ -108,6 +110,8 @@ fun EditorCanvas(
                     var drag = edits?.grab(down.position, toSource(down.position))
                     val gestureTool = if (drag != null || baseTool == CanvasTool.Select) CanvasTool.None else baseTool
                     var oneFinger = true
+                    var pinch: CanvasPinch? = null
+                    var pinching: Pair<PointerId, PointerId>? = null
                     var twisting = false
                     var wandered = false
                     var last = down.position
@@ -124,7 +128,29 @@ fun EditorCanvas(
                             val event = awaitPointerEvent()
                             event.changes.firstOrNull { it.id == down.id }?.let { lastChange = it }
                             val pressed = event.changes.filter { it.pressed }
-                            if (pressed.size >= 2) {
+                            if (oneFinger && pressed.size >= 2 && hit == RulerHit.None) {
+                                val (first, second) = pressed
+                                pinch = edits?.pinch(Segment(toSource(first.position), toSource(second.position)))
+                                if (pinch != null) {
+                                    oneFinger = false
+                                    drag?.cancel()
+                                    drag = null
+                                    pinching = first.id to second.id
+                                }
+                            }
+                            val fingers = pinching
+                            if (fingers != null) {
+                                // The first lift ends the pinch, and what is left on the screen does nothing more
+                                val first = pressed.firstOrNull { it.id == fingers.first }
+                                val second = pressed.firstOrNull { it.id == fingers.second }
+                                if (first != null && second != null) {
+                                    pinch?.moveTo(Segment(toSource(first.position), toSource(second.position)))
+                                } else {
+                                    if (event.changes.any { !it.pressed && it.isConsumed }) pinch?.cancel() else pinch?.end()
+                                    pinch = null
+                                }
+                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            } else if (pressed.size >= 2) {
                                 if (oneFinger) {
                                     oneFinger = false
                                     toolState.cancelStroke()
@@ -212,6 +238,7 @@ fun EditorCanvas(
                         rulerState.cancelMatch()
                         rulerState.cancelTwist()
                         drag?.cancel()
+                        pinch?.cancel()
                         throw e
                     }
                     // A cancelled stream (system gesture, palm rejection) ends with a consumed up, which is no real lift

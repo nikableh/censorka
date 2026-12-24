@@ -18,13 +18,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Frame 10's outline on a handles stroke, which holds the same box as the numbers of the adjust panel. */
+/** Frame 10's outline on a handles stroke, which holds the same box as the numbers of the transform menu. */
 class EditOutlineTest {
     private val size = ImageSize(400, 300)
     private val curve = listOf(Point(100f, 100f), Point(150f, 130f), Point(200f, 130f), Point(250f, 100f))
 
     @Test
-    fun aCurvedStrokeIsOutlinedAtItsAdjustBox() {
+    fun aCurvedStrokeIsOutlinedAtItsBox() {
         val transforms = listOf(ImageTransform(), ImageTransform(straightenDegrees = 20f), ImageTransform(quarterTurns = 1))
         for (transform in transforms) {
             for (caps in EndCaps.entries) {

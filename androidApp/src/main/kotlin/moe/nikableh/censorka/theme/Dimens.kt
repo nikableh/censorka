@@ -189,8 +189,6 @@ object ComponentSizes {
     /** How much the drawing magnifier enlarges the view. */
     const val MAGNIFIER_ZOOM = 2.5f
 
-    /** How faded the draft's image is in the waiting image sheet, beside the image that would replace it. */
-    const val REPLACED_IMAGE_ALPHA = 0.55f
     val magnifierShadow = Color(red = 0, green = 0, blue = 0, alpha = 128)
 
     val byName: Map<String, Dp>
@@ -261,6 +259,9 @@ object OneOffSizes {
 
     /** The name pill of frame 10 has no width. The row scrolls, so this only limits how far a long name pushes the buttons. */
     val layerPillMaxWidth = 160.dp
+
+    /** Frame 19's lock in the badge on the transform button. */
+    val lockBadgeIcon = 14.dp
 
     /**
      * The gap the brush magnifier keeps between the brush outline and its edge when a wide brush makes it enlarge less, so the

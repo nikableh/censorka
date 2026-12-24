@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -24,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.editor.EditorBottomSheet
 import moe.nikableh.censorka.editor.SheetTitle
-import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
@@ -52,7 +50,7 @@ fun WaitingImageSheet(
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s16)) {
                 if (draft != null) {
-                    ImageThumbnail(draftThumbnail, Modifier.alpha(ComponentSizes.REPLACED_IMAGE_ALPHA))
+                    ImageThumbnail(draftThumbnail)
                     Icon(
                         painterResource(R.drawable.ic_arrow_forward),
                         contentDescription = null,

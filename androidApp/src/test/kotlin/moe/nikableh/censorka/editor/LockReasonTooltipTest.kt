@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import org.junit.Assert.assertEquals
@@ -43,7 +44,7 @@ class LockReasonTooltipTest {
                         selection = selection,
                         actions = LayerOptionsActions(),
                         modifier = Modifier.testTag(ROW),
-                        lockedDrag = true,
+                        refusedDrag = UnavailableReason.LayerLocked,
                     )
                 }
             }
