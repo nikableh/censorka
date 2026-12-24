@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -152,8 +154,11 @@ class EditorLayersCropTest {
     }
 
     private fun openNewLayerMenu() {
-        compose.onNodeWithText(string(R.string.editor_new_layer)).performClick()
+        val button = compose.onNodeWithText(string(R.string.editor_new_layer))
+        button.assert(hasStateDescription(string(R.string.state_collapsed)))
+        button.performClick()
         compose.waitForIdle()
+        button.assert(hasStateDescription(string(R.string.state_expanded)))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
@@ -196,6 +200,24 @@ fun TrailingIcon(
         modifier = modifier.size(IconSizes.small),
     )
 }
+
+/** An arrow that points down while closed and turns up while [open]. */
+@Composable
+fun ExpandIcon(
+    open: Boolean,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) {
+    val turn by animateFloatAsState(if (open) HALF_TURN else 0f, label = "arrow")
+    Icon(
+        painter = painterResource(R.drawable.ic_expand_more),
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier.size(IconSizes.small).rotate(turn),
+    )
+}
+
+private const val HALF_TURN = 180f
 
 // Caps a trailing value at half the width left to it, so a long value cannot squeeze the title into a narrow column.
 private fun Modifier.atMostHalfWidth() =

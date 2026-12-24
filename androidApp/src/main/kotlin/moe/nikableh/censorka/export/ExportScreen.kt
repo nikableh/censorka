@@ -1,7 +1,6 @@
 package moe.nikableh.censorka.export
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
@@ -45,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -73,6 +71,7 @@ import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.ExpandIcon
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.ListRow
@@ -376,13 +375,12 @@ private val removedItems =
         R.string.export_removed_hdr,
     )
 
-/** What export always drops, folded to its title until opened. The chevron turns as it opens. */
+/** What export always drops, folded to its title until opened. The arrow turns as it opens. */
 @Composable
 private fun MetadataRemovedCard(
     open: Boolean,
     onToggle: () -> Unit,
 ) {
-    val turn by animateFloatAsState(if (open) HALF_TURN else 0f, label = "chevron")
     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
     Column(
         modifier =
@@ -415,7 +413,7 @@ private fun MetadataRemovedCard(
                         }
                     },
         ) {
-            TrailingIcon(R.drawable.ic_expand_more, modifier = Modifier.rotate(turn))
+            ExpandIcon(open, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         AnimatedVisibility(visible = open, enter = expandVertically(), exit = shrinkVertically()) {
             Column(
@@ -441,8 +439,6 @@ private fun MetadataRemovedCard(
         }
     }
 }
-
-private const val HALF_TURN = 180f
 
 @Composable
 private fun RemovedItem(

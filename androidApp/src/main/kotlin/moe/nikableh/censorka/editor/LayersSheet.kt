@@ -98,6 +98,7 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.ClipboardImageEffect
 import moe.nikableh.censorka.ui.EndWrapRow
+import moe.nikableh.censorka.ui.ExpandIcon
 import moe.nikableh.censorka.ui.editor.AddImageState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayersPanelState
@@ -204,23 +205,24 @@ private fun LayersHeader(
         trail = {
             var menuOpen by remember { mutableStateOf(false) }
             ClipboardImageEffect(actions.onClipboardChange)
+            val state = stringResource(if (menuOpen) R.string.state_expanded else R.string.state_collapsed)
             Box {
                 Button(
                     onClick = { menuOpen = true },
-                    modifier = Modifier.heightIn(min = Sizes.control),
+                    modifier = Modifier.heightIn(min = Sizes.control).semantics { stateDescription = state },
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ),
-                    contentPadding = PaddingValues(start = Spacing.s12, end = Spacing.s16),
+                    contentPadding = PaddingValues(start = Spacing.s16, end = Spacing.s12),
                 ) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(IconSizes.small))
                     Text(
                         text = stringResource(R.string.editor_new_layer),
                         style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(start = Spacing.s8),
+                        modifier = Modifier.padding(end = Spacing.s8),
                     )
+                    ExpandIcon(menuOpen)
                 }
                 NewLayerMenu(menuOpen, newLayer, addImage, actions, onDismiss = { menuOpen = false })
             }
