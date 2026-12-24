@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -19,7 +20,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
@@ -34,6 +37,8 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.showsOnImage
+import moe.nikableh.censorka.domain.geometry.transformed
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -135,15 +140,92 @@ class TransformGestureTest {
 
     private fun node(id: Int) = compose.onNodeWithContentDescription(string(id))
 
-    /** Drags a dial by [dp] past the touch slop. */
+    /** Drags a dial by [dp] past the touch slop, and rests before the lift unless it [flicks]. */
     private fun dragDial(
         label: Int,
         dp: Float,
+        flicks: Boolean = false,
     ) = node(label).performTouchInput {
         down(center)
         moveBy(Offset(if (dp > 0) viewConfiguration.touchSlop else -viewConfiguration.touchSlop, 0f))
         repeat(10) { moveBy(Offset(dp / 10 * DENSITY, 0f)) }
+        if (!flicks) advanceEventTime(REST_MILLIS)
         up()
+    }
+
+    /** Flicks the X dial and stops the clock while it coasts. */
+    private fun flickMidway() {
+        show(TransformMenu(TransformControl.X))
+        compose.mainClock.autoAdvance = false
+        dragDial(R.string.transform_move_x, 100f, flicks = true)
+        compose.mainClock.advanceTimeBy(100)
+        assertTrue(changes.isEmpty())
+    }
+
+    @Test
+    fun aFlickedDialCoastsOnAsOneStep() {
+        show(TransformMenu(TransformControl.X))
+        dragDial(R.string.transform_move_x, 100f, flicks = true)
+        compose.waitForIdle()
+        assertTrue("${changes.single()}", changes.single().delta.x in 140f..260f)
+        assertEquals(0f, changes.single().delta.y, SLACK)
+    }
+
+    @Test
+    fun aFlickToTheLeftCoastsAsFar() {
+        show(TransformMenu(TransformControl.X))
+        dragDial(R.string.transform_move_x, -100f, flicks = true)
+        compose.waitForIdle()
+        assertTrue("${changes.single()}", changes.single().delta.x in -260f..-140f)
+    }
+
+    @Test
+    fun aDialLetGoOfSlowlyStaysWhereItIs() {
+        show(TransformMenu(TransformControl.X))
+        dragDial(R.string.transform_move_x, 20f, flicks = true)
+        compose.waitForIdle()
+        assertEquals(20f, changes.single().delta.x, SLACK)
+    }
+
+    @Test
+    fun aTouchLandsTheCoastBeforeItsOwnWork() {
+        flickMidway()
+        compose.onNodeWithText(string(R.string.action_reset)).performTouchInput { down(center) }
+        val landed = changes.single().delta.x
+        assertTrue("$landed", landed > 100f)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(landed, changes.single().delta.x, 0f)
+    }
+
+    @Test
+    fun aKeyLandsTheCoast() {
+        flickMidway()
+        compose.onRoot().performKeyInput { pressKey(Key.R) }
+        assertEquals(1, changes.size)
+    }
+
+    @Test
+    fun closingTheMenuKeepsWhatCoasted() {
+        flickMidway()
+        state = ready(menu = null)
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue(changes.single().delta.x > 100f)
+    }
+
+    @Test
+    fun aCoastStopsBeforeTheLayerLeavesTheImage() {
+        show(TransformMenu(TransformControl.X))
+        node(R.string.transform_move_x).performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(-38f * DENSITY, 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+        val change = changes.single()
+        assertTrue("$change", change.delta.x < -340f)
+        assertTrue("$change", layer.shape.transformed(change).showsOnImage(document.imageSize, document.transform))
     }
 
     @Test
@@ -169,6 +251,7 @@ class TransformGestureTest {
             moveBy(Offset(viewConfiguration.touchSlop, 0f))
             moveBy(Offset(20f * DENSITY, 0f))
             moveBy(Offset(0.2f * DENSITY, 0f))
+            advanceEventTime(REST_MILLIS)
             up()
         }
         compose.waitForIdle()
@@ -212,7 +295,10 @@ class TransformGestureTest {
         compose.waitForIdle()
         compose.onNodeWithText("250 × 125").assertExists()
         assertTrue(changes.isEmpty())
-        node(R.string.transform_size).performTouchInput { up() }
+        node(R.string.transform_size).performTouchInput {
+            advanceEventTime(REST_MILLIS)
+            up()
+        }
         compose.waitForIdle()
         assertEquals(1.25f, changes.single().scale, SLACK)
     }
@@ -468,6 +554,9 @@ class TransformGestureTest {
 
     private companion object {
         const val DENSITY = 3f
+
+        /** Longer than the pause after which a finger counts as still. */
+        const val REST_MILLIS = 100L
         const val IMAGE_LEFT = 16f
         const val IMAGE_TOP = 197f
         const val SLACK = 0.1f

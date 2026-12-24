@@ -384,7 +384,14 @@ fun EditorScreen(
     // the snackbar
     val sheetHostsMessages = !wide && ready != null && ready.pick == null && ready.sheet == EditorSheet.Layers
     val keys = Modifier.editorKeys(ready, actions, onLockedEdit = { editState.refusedDrag = UnavailableReason.LayerLocked })
-    Box(modifier = modifier.fillMaxSize().then(keys).background(CensorkaTheme.colors.canvas)) {
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .landsCoast(editState)
+                .then(keys)
+                .background(CensorkaTheme.colors.canvas),
+    ) {
         when (state) {
             EditorUiState.Loading -> {
                 Unit

@@ -122,6 +122,9 @@ class CanvasEditState {
     /** Why a drag on the selected layer was refused, until the options row shows it. */
     var refusedDrag by mutableStateOf<UnavailableReason?>(null)
 
+    /** Ends the coast of a dial let go of at speed, set while one runs. */
+    internal var onCoastLand: (() -> Unit)? = null
+
     /** An area or a layer edit is drawn live, from the drag until the ViewModel takes it. */
     val dragging: Boolean get() = area != null || layers.isNotEmpty()
 
@@ -139,6 +142,11 @@ class CanvasEditState {
     fun turnedPast(recorded: Document): Float = turn?.degrees ?: pendingOver(recorded)?.turned ?: 0f
 
     private fun pendingOver(recorded: Document) = committed?.takeIf { it.over == recorded }
+
+    /** Ends a dial's coast where it is, so that what comes next finds its change in the document. */
+    fun landCoast() {
+        onCoastLand?.invoke()
+    }
 
     fun clearDrag() {
         area = null

@@ -2,6 +2,9 @@ package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -38,10 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,6 +70,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
@@ -77,7 +86,9 @@ import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.ownBox
 import moe.nikableh.censorka.domain.geometry.reachable
 import moe.nikableh.censorka.domain.geometry.shownBounds
+import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.stepped
+import moe.nikableh.censorka.domain.geometry.transformed
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
@@ -90,6 +101,7 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.text
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Callbacks of the transform menu, frame 19. What its dials do goes through [SelectionActions.onLayerTransform]. */
@@ -170,6 +182,7 @@ internal fun TransformControls(
                         valueText = values.text(tab),
                         availability = selection.edit,
                         hapticTick = state.hapticTickOnSnap,
+                        editState = editState,
                         onStart = { from -> startDrag(tab, from, selection, document, editState, actions) },
                     )
                 }
@@ -361,6 +374,7 @@ private fun TransformDial(
     valueText: String,
     availability: Availability,
     hapticTick: Boolean,
+    editState: CanvasEditState,
     onStart: (from: Float) -> DialDrag?,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
@@ -369,11 +383,48 @@ private fun TransformDial(
     val disabled = CensorkaTheme.colors.onSurfaceDisabled
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current.density
+    val scope = rememberCoroutineScope()
+    val decay = rememberSplineBasedDecay<Float>()
     val currentValue by rememberUpdatedState(value)
     val currentHapticTick by rememberUpdatedState(hapticTick)
     var drag by remember { mutableStateOf<DialDrag?>(null) }
-    // The menu can close under the finger, and what it dragged was never let go of
-    DisposableEffect(Unit) { onDispose { drag?.cancel() } }
+
+    fun end() {
+        editState.onCoastLand = null
+        drag?.end()
+        drag = null
+    }
+
+    fun coast(
+        turned: DialDrag,
+        velocity: Float,
+    ) {
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                // With the system's animations off a coast would jump to its end
+                if (coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+                    var at = 0f
+                    AnimationState(0f, velocity).animateDecay(decay) {
+                        val before = turned.value
+                        val position = this.value
+                        if (!turned.coastBy((position - at) / density * control.perDp)) cancelAnimation()
+                        at = position
+                        if (currentHapticTick && crossesMark(before, turned.value, MARK_DP * control.perDp)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
+                    }
+                }
+                end()
+            }
+        editState.onCoastLand = {
+            job.cancel()
+            end()
+        }
+        job.start()
+    }
+    // The menu can close under the finger, and what it dragged was never let go of. What coasts was
+    DisposableEffect(Unit) { onDispose { if (editState.onCoastLand != null) editState.landCoast() else drag?.cancel() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { editState.landCoast() }
     ReasonTooltip(reason) { showReason ->
         Canvas(
             Modifier
@@ -386,9 +437,9 @@ private fun TransformDial(
                 }.draggable(
                     orientation = Orientation.Horizontal,
                     onDragStarted = { if (reason == null) drag = onStart(currentValue) else showReason() },
-                    onDragStopped = {
-                        drag?.end()
-                        drag = null
+                    onDragStopped = { velocity ->
+                        val turned = drag
+                        if (turned != null && abs(velocity) >= COAST_FROM_DP * density) coast(turned, velocity) else end()
                     },
                     state =
                         rememberDraggableState { delta ->
@@ -427,6 +478,17 @@ private class DialDrag(
     fun by(units: Float) {
         dragged = edit.start.reachable(control, dragged + units, document.imageSize, document.transform)
         edit.show(edit.start.changeOf(control, control.stepped(from, dragged), document.imageSize, document.transform))
+    }
+
+    /** Goes on as [by] does after the finger let go. False where it stops, before the layer leaves the image or at its least size. */
+    fun coastBy(units: Float): Boolean {
+        val next = edit.start.reachable(control, dragged + units, document.imageSize, document.transform)
+        val change = edit.start.changeOf(control, control.stepped(from, next), document.imageSize, document.transform)
+        val held = units != 0f && next == dragged
+        if (held || !edit.start.transformed(change).showsOnImage(document.imageSize, document.transform)) return false
+        dragged = next
+        edit.show(change)
+        return true
     }
 
     fun end() = edit.end()
@@ -544,6 +606,9 @@ private val TransformControl.dialLabel: Int
 
 /** How far the value goes per dp of the dial. */
 private val TransformControl.perDp: Float get() = if (this == TransformControl.Angle) 0.3f else 1f
+
+/** The speed, in dp a second, from which a dial let go of coasts. Slower than this it stays where the finger left it. */
+private const val COAST_FROM_DP = 200f
 
 /** Between the dial's major ticks. */
 private val MARK_DP = ComponentSizes.rulerMajorSpacing.value

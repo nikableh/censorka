@@ -1314,6 +1314,12 @@
       "easing": "{motion.easing.standard}",
       "use": "On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
     },
+    "dialCoast": {
+      "fromDpPerSecond": 200,
+      "file": "editor/TransformPanel.kt (COAST_FROM_DP)",
+      "easing": "Android's scroll fling, rememberSplineBasedDecay",
+      "use": "The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0"
+    },
     "zeroDetent": {
       "catchDegrees": 3,
       "releaseDegrees": 5,
