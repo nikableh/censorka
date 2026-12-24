@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -81,7 +82,7 @@ class EditorEraserTest {
         val drafts = FakeDraftRepository()
         drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
         drafts.saved.clear()
-        val viewModel = EditorViewModel(drafts, Autosaver(drafts, backgroundScope), settings, FakeExportCache())
+        val viewModel = EditorViewModel(drafts, Autosaver(drafts, backgroundScope), settings, FakeExportCache(), fakeImageAdder(drafts))
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
         return Editor(viewModel, drafts, settings)

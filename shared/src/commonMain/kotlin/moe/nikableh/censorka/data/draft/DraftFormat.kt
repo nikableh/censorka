@@ -47,6 +47,8 @@ internal data class StepDto(
     @SerialName("nextLayerId") val nextLayerId: Long,
     @SerialName("nextStrokeNumber") val nextStrokeNumber: Int,
     @SerialName("nextRegionNumber") val nextRegionNumber: Int,
+    /** Added in version 27. */
+    @SerialName("nextImageNumber") val nextImageNumber: Int,
     @SerialName("layers") val layers: List<String>,
 )
 
@@ -109,6 +111,10 @@ internal enum class LayerKindDto {
 
     @SerialName("region")
     Region,
+
+    /** Added in version 27. */
+    @SerialName("image")
+    Image,
 }
 
 @Serializable
@@ -166,6 +172,13 @@ internal sealed interface LabelDto {
         @SerialName("layer") val layer: LayerRefDto,
         @SerialName("shape") val shape: SelectionShapeDto,
         @SerialName("square") val square: Boolean = false,
+    ) : LabelDto
+
+    /** Added in version 27. */
+    @Serializable
+    @SerialName("addImage")
+    data class AddImage(
+        @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 
     @Serializable

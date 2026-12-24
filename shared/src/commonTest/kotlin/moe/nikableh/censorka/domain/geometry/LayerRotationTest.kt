@@ -8,6 +8,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
+import moe.nikableh.censorka.domain.document.area
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.random.Random
@@ -203,6 +204,14 @@ class LayerRotationTest {
                     assertEquals(halfTurnRange(p.stampDegrees), q.stampDegrees, TOLERANCE, message)
                     assertEquals(p.copy(points = q.points, stampDegrees = q.stampDegrees), q, message)
                 }
+            }
+
+            is LayerShape.Image -> {
+                assertClose(
+                    LayerShape.Region(expected.area!!),
+                    LayerShape.Region(assertIs<LayerShape.Image>(actual).area!!),
+                    message,
+                )
             }
 
             is LayerShape.Region -> {

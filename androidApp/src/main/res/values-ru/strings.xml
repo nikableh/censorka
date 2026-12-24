@@ -109,6 +109,7 @@
     <string name="shape_polygon">многоугольник</string>
     <string name="layer_stroke">Штрих %1$d</string>
     <string name="layer_region">Область %1$d</string>
+    <string name="layer_image">Рисунок %1$d</string>
     <string name="history_title">История</string>
     <string name="history_subtitle">Нажмите на шаг, чтобы вернуться к нему</string>
     <string name="history_now">Сейчас</string>
@@ -157,6 +158,7 @@
     <string name="reason_layer_has_no_area">У слоя нет площади</string>
     <string name="reason_layer_out_of_range">Слой выйдет за допустимые пределы</string>
     <string name="reason_layer_is_not_a_stroke">Кисть не рисует на фигурах</string>
+    <string name="reason_layer_is_an_image">Кисть не рисует на изображениях</string>
     <string name="reason_only_strokes_erase">Стирать можно только штрихи кисти</string>
     <string name="reason_no_layers_to_delete">Нет слоёв для удаления</string>
     <string name="reason_layer_locked">Слой закреплён</string>
@@ -287,10 +289,12 @@
     <string name="preview_opacity_note">Только в редакторе. При экспорте слой непрозрачен.</string>
     <string name="layer_hidden">Скрыт</string>
     <string name="editor_new_layer">Новый слой</string>
+    <string name="editor_empty_layer">Пустой слой</string>
     <string name="reason_layer_still_empty">Этот слой ещё пуст</string>
     <string name="reason_no_layer_below">Ниже нет слоя</string>
     <string name="reason_layer_below_hidden">Слой ниже скрыт</string>
     <string name="reason_layer_below_locked">Слой ниже закреплён</string>
+    <string name="reason_images_do_not_merge">Изображения нельзя слить</string>
     <string name="reason_no_strength_there">Здесь нет размытия или пикселизации</string>
     <string name="reason_no_strength_on_image">На изображении нет размытия или пикселизации</string>
     <string name="layer_empty">Пустой</string>

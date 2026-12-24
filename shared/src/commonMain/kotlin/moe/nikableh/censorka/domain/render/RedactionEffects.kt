@@ -191,13 +191,13 @@ private fun pixelateTile(
 }
 
 /** This cut across into pieces of at most [BAND] pixels, or of one row. */
-private fun PixelRect.bands(): List<PixelRect> {
+internal fun PixelRect.bands(): List<PixelRect> {
     val rows = max(1, BAND / width)
     return (top until bottom step rows).map { PixelRect(left, it, width, min(rows, bottom - it)) }
 }
 
 /** Where ([x], [y]) of the image lies in the rows of a read of this area. */
-private fun PixelRect.indexOf(
+internal fun PixelRect.indexOf(
     x: Int,
     y: Int,
 ): Int = (y - top) * width + x - left

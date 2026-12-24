@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -107,6 +108,7 @@ class EditorStyleTest {
                 Autosaver(drafts, backgroundScope),
                 settingsRepository,
                 FakeExportCache(),
+                fakeImageAdder(drafts),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()

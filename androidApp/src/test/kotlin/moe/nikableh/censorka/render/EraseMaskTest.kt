@@ -10,11 +10,11 @@ import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.isHit
+import moe.nikableh.censorka.domain.render.LayerSources
 import moe.nikableh.censorka.domain.render.Mask
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
-import moe.nikableh.censorka.domain.render.SmartFillColours
 import moe.nikableh.censorka.platform.AppDispatchers
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -78,18 +78,18 @@ class EraseMaskTest {
 
     @Test
     fun theExportUncoversWhatThePreviewDoes() {
-        val smartFill = SmartFillColours { 0x4080C0 }
+        val sources = LayerSources { 0x4080C0 }
         for (style in listOf(RedactionStyle.Solid(), RedactionStyle.Blur(0.5f), RedactionStyle.Pixelate(0.5f), RedactionStyle.SmartFill)) {
             val below =
                 layered(
                     style,
                 ).copy(paths = listOf(path(Point(20f, 130f), Point(220f, 130f), width = 30f, style = RedactionStyle.Solid(0xAA3311))))
             val erased = document(below, layered(style))
-            val preview = render(erased, RenderMode.Preview, smartFill)
-            val export = render(erased, RenderMode.Export, smartFill)
+            val preview = render(erased, RenderMode.Preview, sources)
+            val export = render(erased, RenderMode.Export, sources)
             assertArrayEquals("$style", preview, export)
 
-            val painted = render(document(below, layered(style).let { it.copy(paths = it.painted) }), RenderMode.Export, smartFill)
+            val painted = render(document(below, layered(style).let { it.copy(paths = it.painted) }), RenderMode.Export, sources)
             // The middle of the erase, and a spot painted over it since
             assertEquals("$style", image[40 * size.width + 116], export[40 * size.width + 116])
             assertEquals("$style", painted[70 * size.width + 122], export[70 * size.width + 122])
@@ -137,10 +137,10 @@ class EraseMaskTest {
     private fun render(
         document: Document,
         mode: RenderMode,
-        smartFill: SmartFillColours,
+        sources: LayerSources,
     ): IntArray {
         val pixels = Pixels(size.width, size.height, image.copyOf())
-        runBlocking { renderer.render(document, pixels, mode, smartFill) }
+        runBlocking { renderer.render(document, pixels, mode, sources) }
         return pixels.argb
     }
 

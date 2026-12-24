@@ -33,6 +33,7 @@ import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
+import moe.nikableh.censorka.ui.message.toMessageKey
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
@@ -441,13 +442,6 @@ class StartViewModel(
 
         val PHOTO_NOT_OPENED = UserMessage(MessageKey.PhotoNotOpened, kind = MessageKind.Sticky, action = MessageAction.TryAgain)
     }
-
-    private fun OpenFailure.toMessageKey(): MessageKey =
-        when (this) {
-            OpenFailure.NotReadable -> MessageKey.ImageNotOpened
-            OpenFailure.NotAnImage -> MessageKey.ImageNotSupported
-            OpenFailure.DraftNotDeleted -> MessageKey.DraftNotDeleted
-        }
 
     // The status stays equal while a restored draft keeps its layer count, and the file can lag behind the draft in
     // memory, so the card follows that draft whenever there is one. Back after such an edit then shows its last step

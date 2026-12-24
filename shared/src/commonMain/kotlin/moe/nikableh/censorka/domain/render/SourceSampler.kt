@@ -22,36 +22,49 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * The colour smart fill paints for a layer of [shape], as 0xAARRGGBB. Null only when the shape covers no source pixel.
- * A source that cannot be read throws [okio.IOException], so a failed read never leaves a layer undrawn.
+ * What a smart fill takes its colour from: the photo under [shape], with the added [images] that lie below the fill there,
+ * bottom first. Redactions below it do not count.
  */
-fun interface SmartFillColours {
-    suspend fun colourOf(shape: LayerShape): Int?
+data class FillSample(
+    val shape: LayerShape,
+    val images: List<LayerShape.Image> = emptyList(),
+)
+
+/** What layers draw that comes from the files and not from the pixels under them. */
+fun interface LayerSources {
+    /**
+     * The colour smart fill paints for [sample], as 0xAARRGGBB. Null only when the shape covers no source pixel. A file that
+     * cannot be read throws [okio.IOException], so a failed read never leaves a layer undrawn.
+     */
+    suspend fun colourOf(sample: FillSample): Int?
+
+    val images: AddedImages get() = AddedImages.None
 }
 
 /**
  * Full resolution sampling of one open image. Smart fill takes its median from here, so the preview and the export
- * paint the same colour whatever size the preview is. Medians are kept per shape, so undo, redo and redraws do not
+ * paint the same colour whatever size the preview is. Medians are kept per sample, so undo, redo and redraws do not
  * read the source again. Close it when the image closes.
  */
 class SourceSampler(
     val reader: SourceRegionReader,
     private val rasterizer: MaskRasterizer,
     private val dispatchers: AppDispatchers,
-) : SmartFillColours,
+    override val images: AddedImages = AddedImages.None,
+) : LayerSources,
     AutoCloseable {
     private val mutex = Mutex()
-    private val medians = LinkedHashMap<LayerShape, Median>()
+    private val medians = LinkedHashMap<FillSample, Median>()
 
     val imageSize get() = reader.imageSize
 
-    /** The median of the source pixels under [shape], read tile by tile so a large layer never needs a large buffer. */
-    override suspend fun colourOf(shape: LayerShape): Int? {
-        mutex.withLock { medians[shape]?.let { return it.colour } }
-        val colour = withContext(dispatchers.compute) { median(shape) }
+    /** The median of the pixels under the sample's shape, read tile by tile so a large layer never needs a large buffer. */
+    override suspend fun colourOf(sample: FillSample): Int? {
+        mutex.withLock { medians[sample]?.let { return it.colour } }
+        val colour = withContext(dispatchers.compute) { median(sample) }
         mutex.withLock {
-            medians.remove(shape)
-            medians[shape] = Median(colour)
+            medians.remove(sample)
+            medians[sample] = Median(colour)
             if (medians.size > MAX_CACHED) medians.remove(medians.keys.first())
         }
         return colour
@@ -59,9 +72,9 @@ class SourceSampler(
 
     override fun close() = reader.close()
 
-    private suspend fun median(shape: LayerShape): Int? {
+    private suspend fun median(sample: FillSample): Int? {
         val area =
-            shape
+            sample.shape
                 .bounds()
                 ?.inflate(EDGE)
                 ?.covering()
@@ -74,13 +87,11 @@ class SourceSampler(
                 val tile = PixelRect(left, top, minOf(TILE, area.right - left), minOf(TILE, area.bottom - top))
                 val pixels = reader.read(tile)
                 val scale = pixels.width.toFloat() / tile.width
-                val mask =
-                    rasterizer.rasterize(
-                        shape.translated(Point(-left.toFloat(), -top.toFloat())),
-                        scale,
-                        pixels.width,
-                        pixels.height,
-                    ) ?: continue
+                val mask = rasterizer.maskAt(sample.shape, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
+                for (image in sample.images) {
+                    val covered = rasterizer.maskAt(image, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
+                    pixels.drawImage(images, image, covered, left.toFloat(), top.toFloat(), scale, opacity = 1f, live = false)
+                }
                 accumulator.add(pixels, mask)
             }
         }
@@ -103,10 +114,24 @@ class SourceSampler(
     }
 }
 
+/** [shape]'s mask over [width] by [height] pixels that start at ([originX], [originY]) of the image. */
+internal fun MaskRasterizer.maskAt(
+    shape: LayerShape,
+    originX: Float,
+    originY: Float,
+    scale: Float,
+    width: Int,
+    height: Int,
+): Mask? {
+    val placed = if (originX == 0f && originY == 0f) shape else shape.translated(Point(-originX, -originY))
+    return rasterize(placed, scale, width, height)
+}
+
 /** Opens a [SourceSampler] per image. */
 @Inject
 class SourceSamplers(
     private val readers: SourceRegionReaders,
+    private val files: ImageFiles,
     private val rasterizer: MaskRasterizer,
     private val dispatchers: AppDispatchers,
 ) {
@@ -114,10 +139,11 @@ class SourceSamplers(
      * [photoSize] and [corners] are the document's, and the sampler reads the image they make. Null when the file does not
      * decode at that size.
      */
-    suspend fun open(
+    private suspend fun open(
         path: String,
         photoSize: ImageSize,
         corners: PageCorners?,
+        images: AddedImages,
     ): SourceSampler? {
         val photo = readers.open(path, photoSize) ?: return null
         if (photo.imageSize != photoSize) {
@@ -125,15 +151,18 @@ class SourceSamplers(
             return null
         }
         val reader = if (corners == null) photo else FlattenedRegionReader(photo, corners)
-        return SourceSampler(reader, rasterizer, dispatchers)
+        return SourceSampler(reader, rasterizer, dispatchers, images)
     }
 
-    /** A sampler that opens on its first use. */
+    /** A sampler that opens on its first use. The images added to the document open apart from it, each on its own. */
     fun openLazily(
         path: String,
         photoSize: ImageSize,
         corners: PageCorners?,
-    ): LazySourceSampler = LazySourceSampler { open(path, photoSize, corners) }
+    ): LazySourceSampler {
+        val images = FileImages(readers, files, dispatchers)
+        return LazySourceSampler(images) { open(path, photoSize, corners, images) }
+    }
 }
 
 /** The whole pixels a shape's bounds touch. */
@@ -149,8 +178,9 @@ internal fun Rect.covering(): PixelRect {
  * left undrawn. Close it when the image closes, even during an open.
  */
 class LazySourceSampler(
+    override val images: FileImages,
     private val open: suspend () -> SourceSampler?,
-) : SmartFillColours,
+) : LayerSources,
     AutoCloseable {
     private val mutex = Mutex()
     private var failed = false
@@ -178,10 +208,11 @@ class LazySourceSampler(
             opened ?: throw IOException("Source did not open at full resolution")
         }
 
-    override suspend fun colourOf(shape: LayerShape): Int? = get().colourOf(shape)
+    override suspend fun colourOf(sample: FillSample): Int? = get().colourOf(sample)
 
     override fun close() {
         closed = true
         opened?.close()
+        images.close()
     }
 }

@@ -11,7 +11,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.domain.document.ImageId
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.render.ImageFiles
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppPaths
 import okio.BufferedSink
@@ -24,15 +27,16 @@ import okio.buffer
 import okio.use
 
 /**
- * The draft is the folder [AppPaths.draftDir] holding draft.json and the source copy named "source". A damaged draft
- * is moved whole to the sibling folder "draft-damaged".
+ * The draft is the folder [AppPaths.draftDir] holding draft.json, the source copy named "source" and the files of added
+ * images, see [DraftImageFiles]. A damaged draft is moved whole to the sibling folder "draft-damaged".
  */
 @Inject
 class FileDraftRepository(
     private val fileSystem: FileSystem,
     paths: AppPaths,
     private val dispatchers: AppDispatchers,
-) : DraftRepository {
+) : DraftRepository,
+    ImageFiles by DraftImageFiles(paths) {
     private val draftDir: Path = paths.draftDir.toPath()
     private val damagedDir: Path = draftDir.parent?.div(DAMAGED_DIR) ?: DAMAGED_DIR.toPath()
     private val draftFile: Path = draftDir / DRAFT_FILE
@@ -83,6 +87,36 @@ class FileDraftRepository(
     override suspend fun writeSource(source: Source): Boolean =
         source.use { input -> change { writeAtomically(sourceFile) { it.writeAll(input) } } }
 
+    /** Atomic too, so a file that is there is whole. */
+    override suspend fun writeImage(
+        id: ImageId,
+        source: Source,
+    ): Boolean =
+        source.use { input ->
+            locked {
+                try {
+                    // The draft may have been discarded while the image was on its way
+                    if (fileSystem.exists(sourceFile)) {
+                        writeAtomically(imagePath(id).toPath()) { it.writeAll(input) }
+                        true
+                    } else {
+                        false
+                    }
+                } catch (e: IOException) {
+                    false
+                }
+            }
+        }
+
+    override suspend fun deleteImage(id: ImageId) =
+        locked {
+            try {
+                fileSystem.delete(imagePath(id).toPath(), mustExist = false)
+            } catch (e: IOException) {
+                // It goes with the draft
+            }
+        }
+
     override suspend fun discard(): Boolean = change { fileSystem.deleteRecursively(draftDir, mustExist = false) }
 
     override suspend fun dismissDamaged(): Boolean = change { fileSystem.deleteRecursively(damagedDir, mustExist = false) }
@@ -103,8 +137,19 @@ class FileDraftRepository(
         return written
     }
 
-    /** Throws when draft.json cannot be read. Null means it was read in full and does not decode. */
-    private fun readDraft(): Draft? = DraftCodec.decode(fileSystem.read(draftFile) { readUtf8() })
+    /**
+     * Throws when draft.json cannot be read. Null means it was read in full and does not decode, or that the file of an
+     * added image is gone, which leaves layers no render can draw.
+     */
+    private fun readDraft(): Draft? =
+        DraftCodec
+            .decode(fileSystem.read(draftFile) { readUtf8() })
+            ?.takeIf { draft -> draft.addedImages().all { fileSystem.exists(imagePath(it).toPath()) } }
+
+    private fun Draft.addedImages(): Set<ImageId> =
+        history.steps
+            .flatMap { it.document.layers }
+            .mapNotNullTo(mutableSetOf()) { (it.shape as? LayerShape.Image)?.id }
 
     /** Puts back a file that a crash inside the [move] fallback left only under its ".old" name. */
     private fun restoreLeftovers() {

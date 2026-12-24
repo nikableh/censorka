@@ -4,6 +4,7 @@ import android.app.Application
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.crash.CrashHandler
+import moe.nikableh.censorka.data.draft.DraftImageFiles
 import moe.nikableh.censorka.di.AppGraph
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
@@ -48,7 +49,7 @@ class CensorkaApplication : Application() {
         val flattener =
             AndroidExportFlattener(
                 RedactionRenderer(rasterizer, dispatchers),
-                SourceSamplers(regionReaders, rasterizer, dispatchers),
+                SourceSamplers(regionReaders, DraftImageFiles(paths), rasterizer, dispatchers),
                 dispatchers,
             )
         createGraphFactory<AppGraph.Factory>().create(

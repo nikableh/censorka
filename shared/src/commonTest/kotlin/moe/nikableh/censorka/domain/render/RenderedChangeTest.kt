@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -34,6 +35,20 @@ class RenderedChangeTest {
     private val size = ImageSize(256, 256)
     private val noise = Random(7).let { random -> Pixels(256, 256, IntArray(256 * 256) { OPAQUE or random.nextInt(0x1000000) }) }
     private val empty = Document(size)
+
+    /** Smooth, with a clear left edge that fades in. */
+    private val colours =
+        Pixels(
+            120,
+            90,
+            IntArray(120 * 90) { i ->
+                val x = i % 120
+                val y = i / 120
+                ((x * 6 - 60).coerceIn(0, 255) shl 24) or (x * 2 shl 16) or (y * 2 shl 8) or (255 - x)
+            },
+        )
+    private val picture =
+        LayerShape.Image(ImageId("picture"), ImageSize(120, 90), RegionPrimitive.Rectangle(Point(120f, 115f), 120f, 90f))
 
     @Test
     fun aNewLayerShowsAsThePreviewWill() =
@@ -204,6 +219,61 @@ class RenderedChangeTest {
         }
 
     @Test
+    fun aHeldImagePutsTogetherToThePreview() =
+        runTest {
+            val turned = picture.copy(frame = picture.frame.copy(rotationDegrees = 20f))
+            val clipped = picture.translated(Point(90f, 80f))
+            for ((what, image) in listOf("upright" to picture, "turned" to turned, "past the edge" to clipped)) {
+                assertHeld(what, empty, empty.plus(image), LayerId(1))
+                for (style in styles) {
+                    val beside = box(120f, 30f, 200f, 240f, style)
+                    assertHeld("$what over $style", empty, empty.plus(beside).plus(image), LayerId(2))
+                    val under = empty.plus(image).plus(beside)
+                    assertHeld("$what under $style", empty, under, LayerId(1))
+                    assertHeld("$style over $what", empty, under, LayerId(2))
+                    val faint = under.updateLayer(LayerId(1)) { it.copy(previewOpacity = 0.5f) }
+                    assertHeld("faint $what under $style", empty, faint, LayerId(1))
+                }
+                assertHeld("moved $what", empty.plus(image.translated(Point(-30f, -20f))), empty.plus(image), LayerId(1))
+            }
+        }
+
+    @Test
+    fun aMovedImageShowsAsThePreviewWill() =
+        runTest {
+            for (style in styles) {
+                val from = empty.plus(picture).plus(box(100f, 20f, 150f, 230f, style))
+                val to = from.updateLayer(LayerId(1)) { it.copy(shape = it.shape.translated(Point(37f, 21f))) }
+                assertSame("under $style", from, to)
+            }
+        }
+
+    @Test
+    fun aHeldImagePastThePhotosEdgeHasItsOwnColours() =
+        runTest {
+            for (aside in listOf(-150f, -185f)) {
+                val from = empty.plus(picture.translated(Point(aside, 0f)))
+                val fill = assertNotNull(held(from, from, LayerId(1), null)?.fill, "at $aside")
+                assertTrue(fill.area.left < 0, "at $aside the fill starts at ${fill.area.left}")
+                for (y in listOf(80, 115, 150)) {
+                    for (x in listOf(-20, -8)) {
+                        val expected = colours[x - (60 + aside.toInt()), y - 70]
+                        assertEquals(expected, fill.pixels[x - fill.area.left, y - fill.area.top], "at $aside, $x and $y")
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun theOthersAreRenderedOnceUnderAMovingImage() =
+        runTest {
+            val from = empty.plus(picture).plus(box(100f, 20f, 150f, 230f, RedactionStyle.SmartFill))
+            val first = assertNotNull(held(from, from, LayerId(1), null))
+            val moved = from.updateLayer(LayerId(1)) { it.copy(shape = it.shape.translated(Point(37f, 21f))) }
+            assertSame(first.rest, held(from, moved, LayerId(1), first)?.rest)
+        }
+
+    @Test
     fun theOtherLayersAreRenderedOnce() =
         runTest {
             val from = empty.plus(box(40f, 40f, 120f, 110f, blur)).plus(line(170f, RedactionStyle.Solid()))
@@ -301,7 +371,10 @@ class RenderedChangeTest {
 
     private fun TestScope.renderer() = RedactionRenderer(FakeMaskRasterizer(), dispatchers())
 
-    private fun TestScope.sampler(source: Pixels) = SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers())
+    private fun TestScope.sampler(source: Pixels) =
+        SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers(), images())
+
+    private fun TestScope.images() = FileImages({ _, _ -> InMemorySourceRegionReader(colours) }, { it.value }, dispatchers())
 
     private fun TestScope.dispatchers() = StandardTestDispatcher(testScheduler).let { AppDispatchers(it, it) }
 

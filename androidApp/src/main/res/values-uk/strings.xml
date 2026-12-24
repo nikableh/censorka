@@ -109,6 +109,7 @@
     <string name="shape_polygon">багатокутник</string>
     <string name="layer_stroke">Штрих %1$d</string>
     <string name="layer_region">Область %1$d</string>
+    <string name="layer_image">Рисунок %1$d</string>
     <string name="history_title">Історія</string>
     <string name="history_subtitle">Торкніться кроку, щоб повернутися до нього</string>
     <string name="history_now">Зараз</string>
@@ -157,6 +158,7 @@
     <string name="reason_layer_has_no_area">Шар не має площі</string>
     <string name="reason_layer_out_of_range">Шар вийде за допустимі межі</string>
     <string name="reason_layer_is_not_a_stroke">Пензель не малює на фігурах</string>
+    <string name="reason_layer_is_an_image">Пензель не малює на зображеннях</string>
     <string name="reason_only_strokes_erase">Стирати можна лише штрихи пензля</string>
     <string name="reason_no_layers_to_delete">Немає шарів для видалення</string>
     <string name="reason_layer_locked">Шар закріплено</string>
@@ -287,10 +289,12 @@
     <string name="preview_opacity_note">Лише в редакторі. Під час експорту шар непрозорий.</string>
     <string name="layer_hidden">Сховано</string>
     <string name="editor_new_layer">Новий шар</string>
+    <string name="editor_empty_layer">Порожній шар</string>
     <string name="reason_layer_still_empty">Цей шар ще порожній</string>
     <string name="reason_no_layer_below">Нижче немає шару</string>
     <string name="reason_layer_below_hidden">Шар нижче сховано</string>
     <string name="reason_layer_below_locked">Шар нижче закріплено</string>
+    <string name="reason_images_do_not_merge">Зображення не можна злити</string>
     <string name="reason_no_strength_there">Тут немає розмиття чи пікселізації</string>
     <string name="reason_no_strength_on_image">На зображенні немає розмиття чи пікселізації</string>
     <string name="layer_empty">Порожній</string>

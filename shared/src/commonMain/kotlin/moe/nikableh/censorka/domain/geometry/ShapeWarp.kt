@@ -57,6 +57,10 @@ private fun LayerShape.marks(): List<Point> =
                 }
             }
         }
+
+        is LayerShape.Image -> {
+            corners(frame.center, frame.width, frame.height, frame.rotationDegrees)
+        }
     }
 
 /** Both sides of a straight path, whose two points alone say nothing about its width. */

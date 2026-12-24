@@ -46,6 +46,8 @@ class RedactionRendererTest {
     private fun TestScope.sampler(source: Pixels): SourceSampler =
         SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers())
 
+    private fun TestScope.noImages() = FileImages({ _, _ -> null }, { it.value }, dispatchers())
+
     private fun Pixels.copy() = Pixels(width, height, argb.copyOf())
 
     /** Renders with smart fill read from [source] at full size, the source as it was before any layer. */
@@ -60,8 +62,8 @@ class RedactionRendererTest {
         document: Document,
         pixels: PixelTarget,
         mode: RenderMode,
-        smartFill: SmartFillColours,
-    ) = renderer().render(document, pixels, mode, smartFill)
+        sources: LayerSources,
+    ) = renderer().render(document, pixels, mode, sources)
 
     private fun rectangle(
         left: Float,
@@ -462,22 +464,6 @@ class RedactionRendererTest {
             }
         }
 
-    private class CountingTarget(
-        private val pixels: Pixels,
-    ) : PixelTarget by pixels {
-        val areas = mutableListOf<PixelRect>()
-
-        override fun read(area: PixelRect): Pixels = pixels.read(area).also { areas += area }
-
-        override fun write(
-            area: PixelRect,
-            pixels: Pixels,
-        ) {
-            areas += area
-            this.pixels.write(area, pixels)
-        }
-    }
-
     @Test
     fun hiddenLayersDoNotDrawAndPreviewOpacityAppliesOnlyToThePreview() =
         runTest {
@@ -552,7 +538,7 @@ class RedactionRendererTest {
             val shape = LayerShape.Stroke.single(listOf(Point(5f, 20f), Point(2290f, 18f)), 30f, EndCaps.Round)
             val mask = FakeMaskRasterizer().rasterize(shape, 1f, source.width, source.height)!!
 
-            assertEquals(medianColour(source, mask), sampler(source).colourOf(shape))
+            assertEquals(medianColour(source, mask), sampler(source).colourOf(FillSample(shape)))
         }
 
     @Test
@@ -562,13 +548,13 @@ class RedactionRendererTest {
             val sampler = SourceSampler(reader, FakeMaskRasterizer(), dispatchers())
             val shape = rectangle(10f, 10f, 50f, 50f)
 
-            val first = sampler.colourOf(shape)
+            val first = sampler.colourOf(FillSample(shape))
             val reads = reader.reads
-            assertEquals(first, sampler.colourOf(shape))
+            assertEquals(first, sampler.colourOf(FillSample(shape)))
             assertEquals(reads, reader.reads)
-            sampler.colourOf(rectangle(10f, 10f, 60f, 50f))
+            sampler.colourOf(FillSample(rectangle(10f, 10f, 60f, 50f)))
             assertTrue(reader.reads > reads)
-            assertEquals(null, sampler.colourOf(rectangle(300f, 300f, 320f, 320f)))
+            assertEquals(null, sampler.colourOf(FillSample(rectangle(300f, 300f, 320f, 320f))))
         }
 
     @Test
@@ -632,7 +618,7 @@ class RedactionRendererTest {
             val source = noise()
             var opens = 0
             val lazy =
-                LazySourceSampler {
+                LazySourceSampler(noImages()) {
                     opens++
                     sampler(source)
                 }
@@ -646,7 +632,7 @@ class RedactionRendererTest {
     @Test
     fun aLazySamplerThatFailsToOpenFailsTheSmartFillRender() =
         runTest {
-            val lazy = LazySourceSampler { null }
+            val lazy = LazySourceSampler(noImages()) { null }
             val document = document(rectangle(20f, 20f, 60f, 60f) to RedactionStyle.SmartFill)
             assertFailsWith<IOException> { render(document, noise(), RenderMode.Preview, lazy) }
         }
@@ -657,7 +643,7 @@ class RedactionRendererTest {
             val gate = CompletableDeferred<Unit>()
             var opens = 0
             val lazy =
-                LazySourceSampler {
+                LazySourceSampler(noImages()) {
                     opens++
                     gate.await()
                     sampler(noise())

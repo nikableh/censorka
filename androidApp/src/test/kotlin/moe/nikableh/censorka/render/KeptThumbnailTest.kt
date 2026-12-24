@@ -12,9 +12,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
@@ -47,7 +49,7 @@ class KeptThumbnailTest {
     private val rendering =
         PreviewRendering(
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), AndroidMaskRasterizer(), dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { it.value }, AndroidMaskRasterizer(), dispatchers),
             AndroidPhotoDecoder(dispatchers) { ImageDecoder.createSource(ByteBuffer.wrap(File(it).readBytes())) },
             Dispatchers.Unconfined,
         )
@@ -91,6 +93,15 @@ class KeptThumbnailTest {
         assertNull(rendering.keptThumbnail(preview))
     }
 
+    @Test
+    fun anAddedImageIsInTheThumbnail() {
+        write(Color.Red, at = 1_000)
+        val added = folder.newFile("added")
+        write(Color.Blue, at = 1_000, to = added)
+        val document = Document(SIZE).let { it.addLayer(it.placedImage(ImageId(added.path), SIZE)).first }
+        assertEquals(Color.Blue.toArgb(), draw(DraftPreview(document, source.path)).asAndroidBitmap()[20, 15])
+    }
+
     private fun draw(preview: DraftPreview): ImageBitmap {
         val drawn = runBlocking { rendering.thumbnail(preview) }
         assertNotNull(drawn)
@@ -100,10 +111,11 @@ class KeptThumbnailTest {
     private fun write(
         colour: Color,
         at: Long,
+        to: File = source,
     ) {
         val image = createBitmap(SIZE.width, SIZE.height).apply { eraseColor(colour.toArgb()) }
-        source.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        source.setLastModified(at)
+        to.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        to.setLastModified(at)
     }
 
     private companion object {

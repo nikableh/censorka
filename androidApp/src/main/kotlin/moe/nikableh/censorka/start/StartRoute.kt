@@ -31,6 +31,9 @@ import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.THUMBNAIL_SIDE
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.OutsideRequest
+import moe.nikableh.censorka.ui.ClipboardImageEffect
+import moe.nikableh.censorka.ui.IMAGES_ONLY
+import moe.nikableh.censorka.ui.clipboardImageUri
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartRequest
@@ -174,18 +177,6 @@ fun StartRoute(
     )
 }
 
-// Reads the clip itself, which shows Android's paste toast, only when it holds an image
-private fun Context.clipboardImageUri(): Uri? {
-    val clipboard = getSystemService(ClipboardManager::class.java)
-    if (!clipboard.holdsImage()) return null
-    val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
-    // A file URI from another app could point into this app's own storage
-    return clip.getItemAt(0).uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
-}
-
-// The description gives the MIME type without the clip, so Android shows no paste toast
-private fun ClipboardManager.holdsImage(): Boolean = primaryClipDescription?.hasMimeType(IMAGE_TYPE) == true
-
 // The manifest's queries entry makes the camera app visible to this check
 private fun Context.hasCameraApp(): Boolean = Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(packageManager) != null
 
@@ -206,26 +197,4 @@ private fun Context.shareReport(
     }
 }
 
-private const val IMAGE_TYPE = "image/*"
-
-private val IMAGES_ONLY = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-
 private const val CRASH_REPORT_TARGET_CHOSEN = "CRASH_REPORT_TARGET_CHOSEN"
-
-@Composable
-private fun ClipboardImageEffect(onClipboardChange: (hasImage: Boolean) -> Unit) {
-    val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
-    val currentOnChange by rememberUpdatedState(onClipboardChange)
-
-    fun report() = currentOnChange(clipboard.holdsImage())
-
-    val windowFocused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(windowFocused) {
-        if (windowFocused) report()
-    }
-    DisposableEffect(clipboard) {
-        val listener = ClipboardManager.OnPrimaryClipChangedListener { report() }
-        clipboard.addPrimaryClipChangedListener(listener)
-        onDispose { clipboard.removePrimaryClipChangedListener(listener) }
-    }
-}

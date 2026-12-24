@@ -23,7 +23,7 @@ fun LayerShape.shownBounds(
     fun shown(point: Point): Point = sourceToOutput(point, imageSize, transform)
     return when (this) {
         is LayerShape.Stroke -> strokeBox(::shown)
-        is LayerShape.Region -> paintedBox(::shown)
+        is LayerShape.Region, is LayerShape.Image -> paintedBox(::shown)
     }
 }
 
@@ -66,6 +66,10 @@ private fun LayerShape.paintedBox(toFrame: (Point) -> Point): Rect? =
             val outline = parts.filter { it.op == CombineOp.Add }.flatMap { it.primitive.outline() }
             if (outline.isEmpty()) null else Rect.of(outline.map(toFrame))
         }
+
+        is LayerShape.Image -> {
+            Rect.of(frame.outline().map(toFrame))
+        }
     }
 
 private fun StrokePath.box(toFrame: (Point) -> Point): Rect? =
@@ -99,6 +103,7 @@ private fun LayerShape.anchor(): Point? =
     when (this) {
         is LayerShape.Stroke -> merged.firstOrNull()?.shape?.anchor() ?: paths.firstOrNull()?.points?.firstOrNull()
         is LayerShape.Region -> parts.firstOrNull()?.primitive?.anchor()
+        is LayerShape.Image -> frame.center
     }
 
 private fun LayerShape.sameMoved(
@@ -113,6 +118,10 @@ private fun LayerShape.sameMoved(
 
         is LayerShape.Region -> {
             other is LayerShape.Region && parts.allWith(other.parts) { a, b -> a.op == b.op && a.primitive.sameMoved(b.primitive, delta) }
+        }
+
+        is LayerShape.Image -> {
+            other is LayerShape.Image && copy(frame = other.frame) == other && frame.sameMoved(other.frame, delta)
         }
     }
 

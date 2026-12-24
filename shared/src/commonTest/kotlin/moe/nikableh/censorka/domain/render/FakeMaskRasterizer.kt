@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.render
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.area
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.isHit
@@ -44,8 +45,8 @@ class FakeMaskRasterizer : MaskRasterizer {
                 shape.isHit(point, 0f)
             }
 
-            is LayerShape.Region -> {
-                shape.parts.fold(false) { inside, part ->
+            is LayerShape.Region, is LayerShape.Image -> {
+                shape.area.orEmpty().fold(false) { inside, part ->
                     val hit = part.primitive.contains(point)
                     if (part.op == CombineOp.Add) inside || hit else inside && !hit
                 }

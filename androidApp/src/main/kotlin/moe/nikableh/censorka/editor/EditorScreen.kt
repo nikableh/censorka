@@ -65,6 +65,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -192,6 +193,11 @@ data class SelectionActions(
 
 /** Callbacks on layers from the options row, the transform menu, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
 data class LayerActions(
+    /** The three items of the New layer menu. */
+    val onEmptyLayerClick: () -> Unit = {},
+    val onOpenImageClick: () -> Unit = {},
+    val onPasteImageClick: () -> Unit = {},
+    val onClipboardChange: (hasImage: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
     val transform: TransformActions = TransformActions(),
     /** Pixels in the image as shown. */
@@ -379,6 +385,7 @@ fun EditorScreen(
     rulerState: RulerViewState = remember { RulerViewState() },
     editState: CanvasEditState = remember { CanvasEditState() },
     layout: WindowLayout = WindowLayout.Phone,
+    addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
 ) {
     val wide = layout == WindowLayout.Wide
     val snackbar = remember { SnackbarHostState() }
@@ -471,6 +478,7 @@ fun EditorScreen(
                     ReadySheets(
                         state = state,
                         original = images?.original,
+                        addedImages = addedImages,
                         actions = actions,
                         snackbar = snackbar,
                         wide = wide,
@@ -1023,6 +1031,7 @@ private fun EyedropperSampling(
 private fun ReadySheets(
     state: EditorUiState.Ready,
     original: ImageBitmap?,
+    addedImages: Map<ImageId, ImageBitmap>,
     actions: EditorActions,
     snackbar: SnackbarHostState,
     wide: Boolean,
@@ -1044,7 +1053,8 @@ private fun ReadySheets(
                     original = original,
                     actions = actions.layers,
                     newLayer = state.newLayer,
-                    onNewLayerClick = actions.brush.onNewLayerClick,
+                    addImage = state.addImage,
+                    addedImages = addedImages,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
                     inPanel = wide,

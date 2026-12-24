@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -22,6 +23,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.rotated
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
@@ -105,6 +107,9 @@ class HeldLayerTest {
 
     @Test
     fun aMovedSmartFillLooksAsItWill() = moves(empty.addLayer(box(300f, 420f, 300f, 200f, RedactionStyle.SmartFill)), smooth = 4)
+
+    @Test
+    fun aMovedImageLooksAsItWill() = moves(empty.addLayer(empty.placedImage(ImageId("picture"), EditorFixtures.pictureSize)), exact = true)
 
     @Test
     fun aMovedFreehandStrokeFillsItsNewPlace() {

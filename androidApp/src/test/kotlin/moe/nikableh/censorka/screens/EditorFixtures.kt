@@ -16,6 +16,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
@@ -38,10 +39,13 @@ import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryMove
+import moe.nikableh.censorka.domain.render.AddedImages
+import moe.nikableh.censorka.domain.render.ImagePart
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -98,7 +102,7 @@ object EditorFixtures {
         val bitmap = photo()
         val pixels = Pixels(bitmap.width, bitmap.height)
         bitmap.getPixels(pixels.argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers)
+        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers, addedImages)
     }
 
     fun photo(): Bitmap {
@@ -144,6 +148,32 @@ object EditorFixtures {
         paint.color = 0xFF465544.toInt()
         canvas.drawOval(RectF(-200f, 380f, 300f, 760f), paint)
         return bitmap
+    }
+
+    /** The image that is a layer in [imageLayer]. */
+    fun picture(): Bitmap = Bitmap.createBitmap(landscape(), 120, 40, pictureSize.width, pictureSize.height)
+
+    val pictureSize = ImageSize(480, 320)
+
+    private val addedImages =
+        object : AddedImages {
+            private val pixels by lazy {
+                Pixels(pictureSize.width, pictureSize.height).also { picture().getPixels(it.argb, 0, it.width, 0, 0, it.width, it.height) }
+            }
+
+            override suspend fun read(
+                image: LayerShape.Image,
+                area: PixelRect,
+                halvings: Int,
+                live: Boolean,
+            ) = ImagePart(pixels, 0, 0, 1.0, 1.0)
+        }
+
+    /** [fourLines] and an image added over the middle of the photo at its own size, the image last. */
+    val imageLayer: History by lazy {
+        val history = fourLines
+        val (document, layer) = history.document.addLayer(history.document.placedImage(ImageId("picture"), pictureSize))
+        history.record(HistoryLabel.AddImage(layer.ref), document)
     }
 
     /** Frame 2: one black stroke across the receipt's first lines. */

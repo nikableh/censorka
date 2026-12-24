@@ -74,6 +74,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerHasNoArea -> R.string.reason_layer_has_no_area
             UnavailableReason.LayerOutOfRange -> R.string.reason_layer_out_of_range
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
+            UnavailableReason.LayerIsAnImage -> R.string.reason_layer_is_an_image
+            UnavailableReason.ImagesDoNotMerge -> R.string.reason_images_do_not_merge
             UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
             UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked

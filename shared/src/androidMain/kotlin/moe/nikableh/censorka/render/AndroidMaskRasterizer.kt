@@ -10,8 +10,10 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
+import moe.nikableh.censorka.domain.document.area
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.render.Mask
@@ -90,7 +92,8 @@ fun drawCoverage(
         val saved = if (sections.size > 1) canvas.saveLayer(null, null) else canvas.save()
         when (val plain = part.shape) {
             is LayerShape.Stroke -> drawPaths(canvas, plain.paths)
-            is LayerShape.Region -> drawRegion(canvas, plain)
+            is LayerShape.Region -> drawRegion(canvas, plain.parts)
+            is LayerShape.Image -> drawRegion(canvas, plain.area.orEmpty())
         }
         if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases)
         canvas.restoreToCount(saved)
@@ -128,11 +131,11 @@ private fun draw(
 
 private fun drawRegion(
     canvas: Canvas,
-    region: LayerShape.Region,
+    parts: List<RegionPart>,
 ) {
     val add = hardPaint(erases = false)
     val subtract = hardPaint(erases = true)
-    for (part in region.parts) {
+    for (part in parts) {
         val paint = if (part.op == CombineOp.Add) add else subtract
         when (val primitive = part.primitive) {
             is RegionPrimitive.Rectangle -> {

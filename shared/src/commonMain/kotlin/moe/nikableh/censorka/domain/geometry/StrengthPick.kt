@@ -32,8 +32,8 @@ fun hasStrengthToPick(document: Document): Boolean {
     return document.visibleMarks().any { (style, shape) -> style.hasStrength && shape.isLeftInside(outline) }
 }
 
-private val RedactionStyle.hasStrength: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
+private val RedactionStyle?.hasStrength: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
 
-/** What the visible layers draw, bottom first, each part in one style with what was erased from it. */
-private fun Document.visibleMarks(): List<Pair<RedactionStyle, LayerShape>> =
+/** What the visible layers draw, bottom first, each part in one style with what was erased from it. An added image has none. */
+private fun Document.visibleMarks(): List<Pair<RedactionStyle?, LayerShape>> =
     layers.filterNot { it.hidden }.flatMap { it.shape.styleRuns() }

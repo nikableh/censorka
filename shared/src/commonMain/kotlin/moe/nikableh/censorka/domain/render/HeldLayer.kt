@@ -19,7 +19,10 @@ class HeldRender internal constructor(
     val rest: HeldRest,
     /** The layer as it was rendered, which [fill] belongs to. */
     val shape: LayerShape,
-    /** The layer's colours over its box, opaque and past its edge too. Null when none of it is near the screen. */
+    /**
+     * The layer's colours over its box and past its edge too, opaque but for the clear parts of an added image. Null when
+     * none of it is near the screen.
+     */
     val fill: RenderedChange?,
     /** The fill's blocks stay on the image's grid while the layer moves over them. Any other fill moves along with it. */
     val fillStays: Boolean,
@@ -62,20 +65,20 @@ internal fun heldOrder(
     val own = paints.subList(first, last + 1)
     val below = paints.subList(0, first)
     val above = paints.subList(last + 1, paints.size)
-    val kind = own.first().style.kind
-    if (!own.first().isEffect || own.any { it.style.kind != kind }) return HeldOrder(below, above)
+    val kind = own.first().style?.kind
+    if (!own.first().isEffect || own.any { it.style?.kind != kind }) return HeldOrder(below, above)
 
-    fun List<Paint>.part(other: Paint) = any { it.style.kind != kind && it.meets(other) }
+    fun List<Paint>.part(other: Paint) = any { it.style?.kind != kind && it.meets(other) }
     val strongest = own.maxOf { it.effect }
     val weakest = own.minOf { it.effect }
     val raised =
         below.filterIndexed { i, paint ->
-            paint.style.kind == kind && paint.effect > strongest && !below.subList(i + 1, below.size).part(paint)
+            paint.style?.kind == kind && paint.effect > strongest && !below.subList(i + 1, below.size).part(paint)
         }
     val lowered =
         above.filterIndexed { i, paint ->
             val between = above.subList(0, i)
-            paint.style.kind == kind && paint.effect <= weakest && !between.part(paint) && own.none(between::part)
+            paint.style?.kind == kind && paint.effect <= weakest && !between.part(paint) && own.none(between::part)
         }
     return HeldOrder(below - raised.toSet() + lowered, raised + (above - lowered.toSet()))
 }
@@ -100,24 +103,24 @@ internal fun Pixels.copy(): Pixels = Pixels(width, height, argb.copyOf())
  * How much of what lies under [steps] still shows at each pixel of [width] by [height], from 0 to 1. A group covers what
  * its members add up to, at the highest opacity among them, as [Coverage] says.
  */
-internal fun shownThrough(
+internal suspend fun shownThrough(
     steps: List<List<Paint>>,
     width: Int,
     height: Int,
-    maskOf: (LayerShape) -> Mask?,
+    coverOf: suspend (Paint) -> Mask?,
 ): FloatArray {
     val through = FloatArray(width * height) { 1f }
     val sum = IntArray(width * height)
     val opacity = FloatArray(width * height)
     for (step in steps) {
         for (paint in step) {
-            maskOf(paint.shape)?.forEach(width, height) { index, coverage ->
+            coverOf(paint)?.forEach(width, height) { index, coverage ->
                 sum[index] = min(FULL, sum[index] + coverage)
                 opacity[index] = max(opacity[index], paint.previewOpacity.coerceIn(0f, 1f))
             }
         }
         for (paint in step) {
-            maskOf(paint.shape)?.forEach(width, height) { index, _ ->
+            coverOf(paint)?.forEach(width, height) { index, _ ->
                 through[index] *= 1f - sum[index] / FULL.toFloat() * opacity[index]
                 sum[index] = 0
                 opacity[index] = 0f
@@ -157,7 +160,9 @@ internal fun Pixels.drawFill(
     val x = index % width - left
     val y = index / width - top
     if (x in 0 until fill.width && y in 0 until fill.height) {
-        argb[index] = blend(argb[index], fill[x, y], coverage * opacity / FULL)
+        val colour = fill[x, y]
+        val amount = coverage * opacity / FULL
+        argb[index] = if (colour ushr ALPHA_SHIFT == FULL) blend(argb[index], colour, amount) else drawOver(argb[index], colour, amount)
     }
 }
 
@@ -226,9 +231,6 @@ internal fun Pixels.fillBlocks(
     for (i in argb.indices) if (argb[i] != 0) colours[block(i)] = argb[i]
     for (i in argb.indices) if (argb[i] == 0) argb[i] = colours[block(i)] ?: blocks.argb[i]
 }
-
-/** This layer's paints fully opaque, which leaves its own colours where it covers. */
-internal fun Layer.opaquePaints(): List<Paint> = paints().map { it.copy(previewOpacity = 1f) }
 
 /** The block of a layer that only pixelates, in image pixels, or null for any other. */
 internal fun List<Paint>.blockSize(): Float? = if (all { it.style is RedactionStyle.Pixelate }) maxOf { it.effect } else null

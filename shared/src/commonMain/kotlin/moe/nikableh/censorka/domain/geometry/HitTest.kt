@@ -47,6 +47,10 @@ fun LayerShape.isHit(
                 if (part.primitive.contains(point, margin)) part.op == CombineOp.Add else inside
             }
         }
+
+        is LayerShape.Image -> {
+            frame.contains(point, slop)
+        }
     }
 
 private fun MergedPart.isHit(

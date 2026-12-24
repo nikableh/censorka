@@ -36,6 +36,7 @@ import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
@@ -59,6 +60,7 @@ import moe.nikableh.censorka.start.StartScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.about.AboutUiState
+import moe.nikableh.censorka.ui.editor.AddImageState
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
@@ -577,9 +579,39 @@ class ScreenshotTest(
 
     @Test
     fun editorNewLayer() =
-        shoot("editor_new_layer", { EditorContent(EditorFixtures.ready(EditorFixtures.paintedHistory, sheet = EditorSheet.Layers)) }) {
-            compose.onNodeWithText(string(R.string.editor_new_layer)).performTouchInput { longClick() }
+        shoot("editor_new_layer", {
+            val ready = EditorFixtures.ready(EditorFixtures.paintedHistory, sheet = EditorSheet.Layers)
+            EditorContent(ready.copy(addImage = AddImageState(open = Availability.Available, paste = Availability.Available)))
+        }) {
+            compose.onNodeWithText(string(R.string.editor_new_layer)).performClick()
         }
+
+    @Test
+    fun editorImageLayerSelect() = shoot("editor_image_layer_select", { EditorContent(imageLayerState(EditorTool.Pointer)) })
+
+    @Test
+    fun editorBrushOnAnImageLayer() = shoot("editor_brush_image_layer", { EditorContent(imageLayerState(EditorTool.Brush)) })
+
+    @Test
+    fun editorImageLayers() =
+        shoot("editor_image_layers", {
+            val picture = remember { mapOf(ImageId("picture") to EditorFixtures.picture().asImageBitmap()) }
+            EditorContent(imageLayerState(EditorTool.Pointer, EditorSheet.Layers), addedImages = picture)
+        })
+
+    /** The image over the receipt is current, as right after it was added. */
+    private fun imageLayerState(
+        tool: EditorTool,
+        sheet: EditorSheet? = null,
+    ): EditorUiState.Ready {
+        val history = EditorFixtures.imageLayer
+        val id =
+            history.document.layers
+                .last()
+                .id
+        val selection = if (tool == EditorTool.Pointer) EditorFixtures.layerSelection(history.document, id) else SelectionState()
+        return EditorFixtures.ready(history, tool = tool, sheet = sheet, currentLayer = id, selection = selection)
+    }
 
     @Test
     fun editorBrushOnAShapeLayer() =
@@ -977,6 +1009,7 @@ class ScreenshotTest(
         ruler: RulerViewState? = null,
         images: EditorImages = remember(state.document) { EditorFixtures.images(state.document) },
         view: CanvasViewState.() -> Unit = {},
+        addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
     ) = EditorScreen(
         state = state,
         images = images,
@@ -985,6 +1018,7 @@ class ScreenshotTest(
         actions = EditorActions(),
         pixels = pixels,
         rulerState = remember { ruler ?: RulerViewState() },
+        addedImages = addedImages,
     )
 
     /** The ruler on at [angle], snapping at 15 degrees, as frames 5 to 7, 18, 37, 38 and 45 show it. */

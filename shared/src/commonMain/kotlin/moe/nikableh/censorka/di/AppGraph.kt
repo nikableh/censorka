@@ -29,6 +29,7 @@ import moe.nikableh.censorka.data.crash.CrashReportRepository
 import moe.nikableh.censorka.data.crash.FileCrashReportRepository
 import moe.nikableh.censorka.data.crash.ProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DraftImageFiles
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.FileDraftRepository
 import moe.nikableh.censorka.data.export.ExportCache
@@ -46,6 +47,7 @@ import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.data.settings.SettingsSerializer
 import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.id.RandomIdGenerator
+import moe.nikableh.censorka.domain.render.ImageFiles
 import moe.nikableh.censorka.domain.render.MaskRasterizer
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceRegionReaders
@@ -81,6 +83,9 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     val RandomIdGenerator.bind: IdGenerator
+
+    @Binds
+    val DraftImageFiles.bind: ImageFiles
 
     @Binds
     val FileExportCache.bind: ExportCache

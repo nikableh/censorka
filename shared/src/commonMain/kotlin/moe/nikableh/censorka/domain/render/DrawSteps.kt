@@ -30,21 +30,21 @@ internal class DrawSteps(
      * [visible] layers, bottom first, in the steps the renderer draws them, from docs/architecture.md "Blur and
      * pixelate strength". A stroke layer counts as one layer per run of strokes in one style, and a blur or pixelate run
      * whose paths differ in width as one per width, so each takes the strength of its own width. A solid or smart fill
-     * layer is a step of its own. Blur layers that overlap or touch form one step, a group, and so do pixelate layers,
+     * layer and an added image are a step of their own. Blur layers that overlap or touch form one step, a group, and so do pixelate layers,
      * which draws at its top member's place. A layer of another style ends every group it overlaps. Touching is decided on a grid over [imageSize] alone, so the
      * preview, the export and a region read group alike.
      */
     fun of(
         visible: List<Layer>,
         imageSize: ImageSize,
-    ): List<List<Paint>> = ofPaints(visible.flatMap { it.paints() }, imageSize)
+    ): List<List<Paint>> = ofPaints(visible.paints(), imageSize)
 
     /** [of] the paints of some layers, bottom first. */
     fun ofPaints(
         layers: List<Paint>,
         imageSize: ImageSize,
     ): List<List<Paint>> {
-        if (layers.count { it.style.isEffect } < 2) return layers.map { listOf(it) }
+        if (layers.count { it.isEffect } < 2) return layers.map { listOf(it) }
         val known = kept?.takeIf { it.imageSize == imageSize }?.masks.orEmpty()
         val grid = TouchGrid(layers, imageSize, rasterizer, known)
         val steps = drawSteps(layers, grid)
@@ -65,10 +65,10 @@ private fun drawSteps(
     val open = mutableListOf<Group>()
     val groupOf = arrayOfNulls<Group>(layers.size)
     layers.forEachIndexed { index, layer ->
-        val kind = layer.style.kind
+        val kind = layer.style?.kind
         // What lies above a group must not be blurred or pixelated by the group drawn above it
         open.removeAll { group -> group.kind != kind && group.members.any { grid.touch(it, index) } }
-        if (!layer.style.isEffect) return@forEachIndexed
+        if (kind == null || !layer.isEffect) return@forEachIndexed
         val joined = open.filter { group -> group.kind == kind && group.members.any { grid.touch(it, index) } }
         val group = Group(kind, joined.flatMap { it.members } + index)
         open.removeAll(joined)
@@ -90,16 +90,21 @@ private class Group(
     val members: List<Int>,
 )
 
-/** One shape in one style, what the renderer draws as one. A layer draws as one or more. [layer] owns it. */
+/**
+ * One shape in one style, what the renderer draws as one. A layer draws as one or more. [layer] owns it. A null [style] is
+ * an added image, which draws its own pixels.
+ */
 internal data class Paint(
     val layer: LayerId,
     val shape: LayerShape,
-    val style: RedactionStyle,
+    val style: RedactionStyle?,
     val previewOpacity: Float,
     /** The blur sigma or pixelate block, in image pixels, that merged parts share. Null takes the one of its own size. */
     val sharedEffect: Float? = null,
     /** What merged smart fills take their one colour from. Null takes it from [painted]. */
     val sharedSample: LayerShape? = null,
+    /** The added images below a smart fill that it takes its colour from too, bottom first. */
+    val images: List<LayerShape.Image> = emptyList(),
 ) {
     /**
      * [shape] with what its erases took off it. An erase only uncovers, so strength, groups, samples and medians come
@@ -107,15 +112,31 @@ internal data class Paint(
      */
     val painted: LayerShape = shape.withoutErases()
 
-    /** The shape a smart fill takes its colour from. */
-    val sample: LayerShape get() = sharedSample ?: painted
+    /** What a smart fill takes its colour from. */
+    val sample: FillSample get() = FillSample(sharedSample ?: painted, images)
+}
+
+/** The paints of these visible layers, bottom first. Each smart fill knows the added images below it, and changes with them. */
+internal fun List<Layer>.paints(): List<Paint> {
+    val images = mutableListOf<LayerShape.Image>()
+    return flatMap { layer ->
+        (layer.shape as? LayerShape.Image)?.let { images += it }
+        val paints = layer.paints()
+        if (images.isEmpty()) paints else paints.map { it.over(images) }
+    }
+}
+
+private fun Paint.over(below: List<LayerShape.Image>): Paint {
+    if (style !is RedactionStyle.SmartFill) return this
+    val bounds = sample.shape.bounds()?.inflate(1f) ?: return this
+    return copy(images = below.filter { it.frame.bounds()?.meets(bounds) == true })
 }
 
 /**
  * One paint per part of [styleRuns], and an effect run one per width. The merged parts of a layer give the paints they
  * gave before the merge, so the picture stays, with one strength and one smart fill colour for them all.
  */
-internal fun Layer.paints(): List<Paint> {
+private fun Layer.paints(): List<Paint> {
     val sections =
         shape.sections.map { part ->
             part.styleRuns().flatMap { (style, run) -> Paint(id, run, style, previewOpacity).byWidth() }
@@ -126,11 +147,11 @@ internal fun Layer.paints(): List<Paint> {
 
 /** These with the largest effect of each kind among them, and one sample for every smart fill. */
 private fun List<Paint>.alike(): List<Paint> {
-    val effects = filter { it.isEffect }.groupBy { it.style.kind }.mapValues { (_, paints) -> paints.maxOf { it.effect } }
+    val effects = filter { it.isEffect }.groupBy { it.style?.kind }.mapValues { (_, paints) -> paints.maxOf { it.effect } }
     val filled = filter { it.style is RedactionStyle.SmartFill }.map { MergedPart(it.painted) }
     return map { paint ->
         when {
-            paint.isEffect -> paint.copy(sharedEffect = effects[paint.style.kind])
+            paint.isEffect -> paint.copy(sharedEffect = effects[paint.style?.kind])
             paint.style is RedactionStyle.SmartFill -> paint.copy(sharedSample = filled.asShape())
             else -> paint
         }
@@ -139,14 +160,12 @@ private fun List<Paint>.alike(): List<Paint> {
 
 private fun Paint.byWidth(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
-    if (stroke == null || stroke.merged.isNotEmpty() || !style.isEffect) return listOf(this)
+    if (stroke == null || stroke.merged.isNotEmpty() || !isEffect) return listOf(this)
     val parts = stroke.partsBy { it.width }
     return if (parts.size < 2) listOf(this) else parts.map { copy(shape = it) }
 }
 
-internal val Paint.isEffect: Boolean get() = style.isEffect
-
-private val RedactionStyle.isEffect: Boolean get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
+internal val Paint.isEffect: Boolean get() = style is RedactionStyle.Blur || style is RedactionStyle.Pixelate
 
 /**
  * Layer masks on a grid of at most [GROUP_GRID] cells a side, made when first asked for. Two layers touch when a cell
