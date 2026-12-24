@@ -44,7 +44,6 @@ fun StartRoute(
     onSettingsClick: () -> Unit,
     onOpenEditor: () -> Unit,
     inView: Boolean,
-    splashShowing: Boolean,
     viewModel: StartViewModel = assistedMetroViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -151,7 +150,6 @@ fun StartRoute(
         state = state,
         restoreThumbnail = thumbnail,
         waitingThumbnail = waitingThumbnail,
-        covered = splashShowing,
         actions =
             StartActions(
                 onAboutClick = onAboutClick,
