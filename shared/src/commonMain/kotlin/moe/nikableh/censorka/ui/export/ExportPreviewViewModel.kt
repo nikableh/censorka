@@ -93,7 +93,10 @@ class ExportPreviewViewModel(
         if (paths.isNotEmpty()) appScope.launch { paths.forEach { cache.delete(it) } }
     }
 
-    /** Result is what Save copy writes now. Original drops the layers and keeps the crop and turns, without loss. */
+    /**
+     * Result is what Save copy writes now. Original drops the layers and keeps the crop and turns. A PNG source stays
+     * lossless, and any other is a photo, whose PNG would take seconds to encode.
+     */
     private fun requests(
         draft: Draft,
         settings: Settings,
@@ -101,8 +104,9 @@ class ExportPreviewViewModel(
         val format = draft.export.resolveFormat(settings.defaultFormat, draft.source.mimeType)
         val quality = draft.export.qualityFor(format) ?: ExportQuality.DEFAULT
         val document = draft.history.document
+        val originalFormat = if (ExportFormat.of(draft.source.mimeType) == ExportFormat.Png) ExportFormat.Png else ExportFormat.Jpeg
         return Request(document, format, quality, RESULT) to
-            Request(document.copy(layers = emptyList()), ExportFormat.Png, ExportQuality.DEFAULT, ORIGINAL)
+            Request(document.copy(layers = emptyList()), originalFormat, ExportQuality.MAX, ORIGINAL)
     }
 
     private fun MutableStateFlow<Shown?>.isStale(request: Request): Boolean {

@@ -66,12 +66,12 @@ class ExportPreviewViewModelTest {
         val state get() = viewModel.uiState.value
     }
 
-    private suspend fun TestScope.preview(): Preview {
+    private suspend fun TestScope.preview(sourceMimeType: String = "image/jpeg"): Preview {
         var history = History.start(Document(ImageSize(400, 300)))
         val shape = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Round)
         val (document, layer) = history.document.addLayer(shape)
         history = history.record(HistoryLabel.AddStroke(layer.ref), document)
-        val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo("image/jpeg"), history, hasUnexportedChanges = true)) }
+        val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo(sourceMimeType), history, hasUnexportedChanges = true)) }
         val autosaver = Autosaver(drafts, backgroundScope).also { it.load() }
         val flattener = FakeExportFlattener()
         val encoder = FakePhotoEncoder()
@@ -103,11 +103,24 @@ class ExportPreviewViewModelTest {
             val (result, original) = preview.encoder.calls
             assertEquals(ExportFormat.Jpeg to 90, result.format to result.quality, "The format and quality Save copy uses")
             assertEquals(1, result.document.layers.size)
-            assertEquals(ExportFormat.Png, original.format, "Lossless, so only the redactions and the loss differ")
+            assertEquals(ExportFormat.Jpeg to 100, original.format to original.quality, "A PNG of a photo takes seconds")
             assertTrue(original.document.layers.isEmpty())
             assertFalse(preview.state.open)
             assertEquals(PreviewImage.Ready(result.outputPath, 400, 300), preview.state.result)
             assertEquals(PreviewImage.Ready(original.outputPath, 400, 300), preview.state.original)
+        }
+
+    @Test
+    fun theOriginalOfAPngStaysLossless() =
+        runTest(dispatcher) {
+            val preview = preview("image/png")
+            advanceUntilIdle()
+            assertEquals(
+                ExportFormat.Png,
+                preview.encoder.calls
+                    .last()
+                    .format,
+            )
         }
 
     @Test

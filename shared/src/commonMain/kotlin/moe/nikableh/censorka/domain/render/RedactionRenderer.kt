@@ -16,16 +16,6 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Pixels held by the platform, such as a bitmap, read and written as 0xAARRGGBB rows. */
-interface PixelTarget {
-    val width: Int
-    val height: Int
-
-    fun read(into: IntArray)
-
-    fun write(from: IntArray)
-}
-
 enum class RenderMode {
     /** The editor. Layers draw at their preview opacity. */
     Preview,
@@ -55,23 +45,13 @@ class RedactionRenderer(
 
     @Volatile private var shown: Pair<Document, List<List<Paint>>>? = null
 
-    /** Reads [target], draws every visible layer into it and writes it back, all on the compute dispatcher. */
+    /**
+     * Draws every visible layer, bottom first, into [pixels] in place. Throws [okio.IOException] when [sources] cannot
+     * read. A render that throws or is cancelled leaves [pixels] with some layers undrawn, so the caller drops them.
+     */
     suspend fun render(
         document: Document,
-        target: PixelTarget,
-        mode: RenderMode,
-        sources: LayerSources,
-    ) = withContext(dispatchers.compute) {
-        val pixels = Pixels(target.width, target.height)
-        target.read(pixels.argb)
-        render(document, pixels, mode, sources)
-        target.write(pixels.argb)
-    }
-
-    /** Draws every visible layer, bottom first, into [pixels] in place. Throws [okio.IOException] when [sources] cannot read. */
-    suspend fun render(
-        document: Document,
-        pixels: Pixels,
+        pixels: PixelTarget,
         mode: RenderMode,
         sources: LayerSources,
     ) = withContext(dispatchers.compute) {
@@ -183,7 +163,7 @@ class RedactionRenderer(
     /** [pixels] cover the source from ([originX], [originY]) on, one image pixel spanning [scale] pixels. */
     private suspend fun renderAt(
         steps: List<List<Paint>>,
-        pixels: Pixels,
+        pixels: PixelTarget,
         originX: Float,
         originY: Float,
         scale: Float,

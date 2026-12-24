@@ -14,10 +14,12 @@ import kotlin.math.max
 
 /**
  * Decodes with [ImageDecoder], which applies the EXIF orientation itself. Bitmaps come out mutable, software backed,
- * ARGB_8888 and in sRGB, so the renderer can read and write their pixels.
+ * ARGB_8888 and in sRGB, so the renderer can read and write their pixels. [openSource] exists for the host tests, where
+ * [ImageDecoder] cannot read a file.
  */
 class AndroidPhotoDecoder(
     private val dispatchers: AppDispatchers,
+    private val openSource: (path: String) -> ImageDecoder.Source = { ImageDecoder.createSource(File(it)) },
 ) : PhotoDecoder {
     override suspend fun readSize(path: String): ImageSize? =
         withContext(dispatchers.io) {
@@ -42,7 +44,7 @@ class AndroidPhotoDecoder(
     suspend fun decode(
         path: String,
         maxSide: Int?,
-    ): Bitmap? = decode(ImageDecoder.createSource(File(path)), maxSide)
+    ): Bitmap? = decode(openSource(path), maxSide)
 
     /**
      * The image a share points at, as [decode] does for a file. Null for anything but a content URI, as the importer
@@ -81,7 +83,7 @@ class AndroidPhotoDecoder(
     private fun decode(
         path: String,
         sampleSize: (width: Int, height: Int) -> Int,
-    ): Bitmap? = decode(ImageDecoder.createSource(File(path)), sampleSize)
+    ): Bitmap? = decode(openSource(path), sampleSize)
 
     private fun decode(
         source: ImageDecoder.Source,

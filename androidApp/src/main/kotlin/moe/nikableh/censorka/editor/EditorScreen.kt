@@ -198,6 +198,7 @@ data class LayerActions(
     val onOpenImageClick: () -> Unit = {},
     val onPasteImageClick: () -> Unit = {},
     val onClipboardChange: (hasImage: Boolean) -> Unit = {},
+    val onStyleClick: () -> Unit = {},
     val transform: TransformActions = TransformActions(),
     /** Pixels in the image as shown. */
     val onNudge: (Point) -> Unit = {},
@@ -232,6 +233,7 @@ data class LayerActions(
 /** The options row callbacks for the layer [id]. */
 fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
+        onStyleClick = onStyleClick,
         onTransformClick = transform.onClick,
         onRemoveCornerClick = onRemoveCornerClick,
         onHiddenToggle = { onHiddenToggle(id) },
@@ -335,6 +337,9 @@ private val ImageAreaBottom = PanelHeight + Spacing.s8
 private val WideImageAreaTop = Spacing.s8 + Sizes.controlLarge + Spacing.s8
 private val WideImageAreaBottom = BrushBarHeight + Spacing.s8
 
+// With less than this between the zoom chip and the sheet, a restyled shape rises beside the chip and then behind the top bar
+private val MinRestyleRoom = Sizes.controlLarge * 2
+
 // The widest reading, at 1600% and turned past 100 degrees
 private val ZoomChipRoom = Sizes.controlLarge * 3
 
@@ -387,6 +392,7 @@ fun EditorScreen(
     val ready = state as? EditorUiState.Ready
     // The sheet is its own window, so the image under it learns its height from here
     var styleSheetHeight by remember { mutableIntStateOf(0) }
+    var restyleSheetHeight by remember { mutableIntStateOf(0) }
     MessageEffect(
         message = ready?.userMessage,
         hostState = snackbar,
@@ -458,6 +464,7 @@ fun EditorScreen(
                             actions = actions,
                             wide = wide,
                             styleSheetHeight = styleSheetHeight,
+                            restyleSheetHeight = restyleSheetHeight,
                         )
                         if (wide) {
                             val aboveBar = brushBarInsets.only(WindowInsetsSides.Bottom)
@@ -476,6 +483,7 @@ fun EditorScreen(
                         snackbar = snackbar,
                         wide = wide,
                         onStyleSheetHeightChange = { styleSheetHeight = it },
+                        onRestyleSheetHeightChange = { restyleSheetHeight = it },
                     )
                 }
                 ReadyDialogs(state, actions)
@@ -506,6 +514,7 @@ private fun ReadyEditor(
     actions: EditorActions,
     wide: Boolean,
     styleSheetHeight: Int,
+    restyleSheetHeight: Int,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -570,6 +579,15 @@ private fun ReadyEditor(
         )
         val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
         LocateEffect(state, viewState, fit, area, actions.layers.onLocated)
+        val restyleArea =
+            if (!wide && restyleSheetHeight > 0) {
+                val bottom = height - restyleSheetHeight - with(density) { Spacing.s8.toPx() }
+                val from = minOf(area.top, bottom - with(density) { MinRestyleRoom.toPx() }).coerceAtLeast(top.toFloat())
+                area.copy(top = from, bottom = minOf(area.bottom, bottom).coerceAtLeast(from))
+            } else {
+                null
+            }
+        RestyleViewEffect(state, viewState, fit, restyleArea)
         val matchAngle = liveMatchAngle(state, rulerState, viewState, fit)
         val onRulerReset = actions.ruler.onReset
         val chromeActions =
@@ -614,22 +632,48 @@ private fun LocateEffect(
     val id = state.locateLayer
     LaunchedEffect(id) {
         if (id == null) return@LaunchedEffect
-        val document = state.document
-        val output = outputSize(document.imageSize, document.transform)
-        val box =
-            document
-                .layer(id)
-                ?.shape
-                ?.shownBounds(document.imageSize, document.transform)
-                ?.let { Rect(it.left, it.top, it.right, it.bottom) }
-                ?.intersect(Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()))
+        val box = state.document.boxInImage(id)
         currentOnConsume()
-        if (box == null || box.isEmpty) {
+        if (box == null) {
             viewState.reset()
         } else {
             val target = viewState.focusTarget(box, fit, area)
             glides.launch { viewState.glideTo(target) }
         }
+    }
+}
+
+/** The layer's box in output pixels, cut to the image, or null when none of it lies there. */
+private fun Document.boxInImage(id: LayerId): Rect? {
+    val output = outputSize(imageSize, transform)
+    val bounds = layer(id)?.shape?.shownBounds(imageSize, transform) ?: return null
+    return Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        .intersect(Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()))
+        .takeUnless { it.isEmpty }
+}
+
+/**
+ * Glides the selected shape into [area], the part of a phone's image that Change style's sheet leaves free with every
+ * style, and turns the view upright, once each time the sheet is opened. [area] is null until the sheet has been measured.
+ */
+@Composable
+private fun RestyleViewEffect(
+    state: EditorUiState.Ready,
+    viewState: CanvasViewState,
+    fit: CanvasFit,
+    area: Rect?,
+) {
+    val open = state.sheet == EditorSheet.LayerStyle
+    // A pick from the image hides the sheet and brings it back, which is still the same opening
+    var glided by remember(open) { mutableStateOf(false) }
+    // Closing the sheet early lets the glide finish
+    val glides = rememberCoroutineScope()
+    LaunchedEffect(open, area != null) {
+        if (!open || area == null || glided) return@LaunchedEffect
+        glided = true
+        val box = state.selection.layer?.let { state.document.boxInImage(it.id) } ?: return@LaunchedEffect
+        val target = viewState.focusTarget(box, fit, area, rotation = 0f)
+        glides.launch { viewState.glideTo(target) }
     }
 }
 
@@ -992,6 +1036,7 @@ private fun ReadySheets(
     snackbar: SnackbarHostState,
     wide: Boolean,
     onStyleSheetHeightChange: (Int) -> Unit,
+    onRestyleSheetHeightChange: (Int) -> Unit,
 ) {
     // A pick from the image hides the sheet it came from without closing it, so the style step stays open. A panel covers none
     // of the image and stays
@@ -1016,8 +1061,10 @@ private fun ReadySheets(
                 )
             }
 
-            EditorSheet.Style -> {
+            EditorSheet.Style, EditorSheet.LayerStyle -> {
                 state.styleSheet?.let { sheet ->
+                    val currentOnRestyleHeight by rememberUpdatedState(onRestyleSheetHeightChange)
+                    DisposableEffect(Unit) { onDispose { currentOnRestyleHeight(0) } }
                     StyleSheet(
                         state = sheet,
                         recentColours = state.recentColours,
@@ -1025,6 +1072,7 @@ private fun ReadySheets(
                         actions = actions.style.copy(onDismiss = actions.onSheetDismiss),
                         modifier = Modifier.onSizeChanged { onStyleSheetHeightChange(it.height) },
                         inPanel = wide,
+                        onTallestHeightChange = onRestyleSheetHeightChange,
                     )
                 }
             }

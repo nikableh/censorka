@@ -240,6 +240,24 @@ class AddedImagesTest {
             assertEquals(area, asked.last())
         }
 
+    @Test
+    fun aLargeImageIsDrawnAPieceAtATime() =
+        runTest {
+            val photo = noise(1600, 1200, seed = 1)
+            val added = noise(1600, 1200, seed = 2)
+            val document = Document(ImageSize(1600, 1200))
+            val target = CountingTarget(photo)
+            renderer().render(
+                document.plus(document.placedImage(id, ImageSize(1600, 1200))),
+                target,
+                RenderMode.Export,
+                sources(photo, added),
+            )
+            assertContentEquals(added.argb, photo.argb)
+            val largest = target.areas.maxOf { it.area }
+            assertTrue(largest <= 1024 * 1024, "$largest pixels at once")
+        }
+
     private fun placed(added: Pixels): LayerShape.Image = document.placedImage(id, ImageSize(added.width, added.height))
 
     private suspend fun TestScope.export(

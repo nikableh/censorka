@@ -132,6 +132,7 @@
     <string name="history_rotate">Поворот: %1$s</string>
     <string name="history_transform">Трансформація: %1$s</string>
     <string name="history_reshape">Форма: %1$s</string>
+    <string name="history_style">Стиль: %1$s</string>
     <string name="history_opacity">Прозорість: %1$s</string>
     <string name="history_opacity_value">%1$d%% у редакторі</string>
     <string name="history_crop">Обрізання</string>
@@ -259,6 +260,7 @@
     <string name="ruler_angle_field">Кут</string>
     <string name="ruler_angle_supporting">Відносно зображення, від 0 до 359</string>
     <string name="action_set">Задати</string>
+    <string name="layer_change_style">Змінити стиль</string>
     <string name="layer_transform">Трансформація</string>
     <string name="layer_transform_locked">Трансформація, частину налаштувань закріплено</string>
     <string name="layer_duplicate">Дублювати</string>

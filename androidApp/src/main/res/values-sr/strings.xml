@@ -130,6 +130,7 @@
     <string name="history_rotate">Окретање: %1$s</string>
     <string name="history_transform">Трансформација: %1$s</string>
     <string name="history_reshape">Облик: %1$s</string>
+    <string name="history_style">Стил: %1$s</string>
     <string name="history_opacity">Провидност: %1$s</string>
     <string name="history_opacity_value">%1$d%% у уређивачу</string>
     <string name="history_crop">Опсецање</string>
@@ -250,6 +251,7 @@
     <string name="ruler_angle_field">Угао</string>
     <string name="ruler_angle_supporting">У односу на слику, од 0 до 359</string>
     <string name="action_set">Постави</string>
+    <string name="layer_change_style">Промени стил</string>
     <string name="layer_transform">Трансформација</string>
     <string name="layer_transform_locked">Трансформација, нека подешавања су закључана</string>
     <string name="layer_duplicate">Дуплирај</string>

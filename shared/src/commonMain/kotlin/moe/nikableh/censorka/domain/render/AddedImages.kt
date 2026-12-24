@@ -261,8 +261,8 @@ internal suspend fun AddedImages.sampled(
     return out
 }
 
-/** Draws [image] into these pixels through its [mask] at [opacity], placed as [sampled] says. */
-internal suspend fun Pixels.drawImage(
+/** Draws [image] into this through its [mask] at [opacity], placed as [sampled] says. */
+internal suspend fun PixelTarget.drawImage(
     images: AddedImages,
     image: LayerShape.Image,
     mask: Mask,
@@ -272,22 +272,22 @@ internal suspend fun Pixels.drawImage(
     opacity: Float,
     live: Boolean,
 ) {
-    val box = PixelRect(mask.left, mask.top, mask.width, mask.height).intersect(PixelRect(0, 0, width, height))
+    val box = mask.box.intersect(PixelRect(0, 0, width, height))
     if (box.isEmpty || opacity <= 0f) return
-    // In strips, so an image as large as the photo never needs a second buffer of its size
-    val rows = max(1, STRIP / box.width)
-    for (top in box.top until box.bottom step rows) {
+    // In bands, so neither the photo nor an image as large as it has to fit in the heap whole
+    for (band in box.bands()) {
         currentCoroutineContext().ensureActive()
-        val strip = PixelRect(box.left, top, box.width, minOf(rows, box.bottom - top))
-        val colours = images.sampled(image, strip, originX, originY, scale, live)
-        for (y in strip.top until strip.bottom) {
-            for (x in strip.left until strip.right) {
+        val colours = images.sampled(image, band, originX, originY, scale, live)
+        val pixels = read(band)
+        for (y in band.top until band.bottom) {
+            for (x in band.left until band.right) {
                 val coverage = mask.at(x, y)
                 if (coverage == 0) continue
-                val index = y * width + x
-                argb[index] = drawOver(argb[index], colours[x - strip.left, y - strip.top], coverage * opacity / 255f)
+                val index = band.indexOf(x, y)
+                pixels.argb[index] = drawOver(pixels.argb[index], colours.argb[index], coverage * opacity / 255f)
             }
         }
+        write(band, pixels)
     }
 }
 
@@ -357,8 +357,6 @@ private class Placement(
 private fun PixelRect.cornerPoints(): List<Pair<Double, Double>> =
     listOf(left to top, right to top, right to bottom, left to bottom).map { (x, y) -> x.toDouble() to y.toDouble() }
 
-/** Pixels sampled at a time, 16 MB of ARGB. */
-private const val STRIP = 4 * 1024 * 1024
 private const val SPREAD_FROM = 1.2
 private const val TILT = 1e-3
 

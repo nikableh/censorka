@@ -264,6 +264,13 @@ internal sealed interface LabelDto {
         @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 
+    /** Added in version 27. */
+    @Serializable
+    @SerialName("changeStyle")
+    data class ChangeStyle(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
     @Serializable
     @SerialName("previewOpacity")
     data class PreviewOpacity(

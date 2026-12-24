@@ -316,6 +316,7 @@ internal object DraftCodec {
             is HistoryLabel.Rotate -> LabelDto.Rotate(layer.toDto(), finite(degrees))
             is HistoryLabel.Transform -> LabelDto.Transform(layer.toDto(), finite(degrees))
             is HistoryLabel.Reshape -> LabelDto.Reshape(layer.toDto())
+            is HistoryLabel.ChangeStyle -> LabelDto.ChangeStyle(layer.toDto())
             is HistoryLabel.PreviewOpacity -> LabelDto.PreviewOpacity(layer.toDto(), finite(opacity))
             HistoryLabel.Crop -> LabelDto.Crop
             is HistoryLabel.ShowHiddenLayers -> LabelDto.ShowHiddenLayers(layerCount)
@@ -341,6 +342,7 @@ internal object DraftCodec {
             is LabelDto.Rotate -> HistoryLabel.Rotate(layer.toDomain(), finite(degrees))
             is LabelDto.Transform -> HistoryLabel.Transform(layer.toDomain(), finite(degrees))
             is LabelDto.Reshape -> HistoryLabel.Reshape(layer.toDomain())
+            is LabelDto.ChangeStyle -> HistoryLabel.ChangeStyle(layer.toDomain())
             is LabelDto.PreviewOpacity -> HistoryLabel.PreviewOpacity(layer.toDomain(), finite(opacity))
             LabelDto.Crop -> HistoryLabel.Crop
             is LabelDto.ShowHiddenLayers -> HistoryLabel.ShowHiddenLayers(layerCount)

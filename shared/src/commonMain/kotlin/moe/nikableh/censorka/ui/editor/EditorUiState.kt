@@ -37,7 +37,7 @@ sealed interface EditorUiState {
     data class Ready(
         /**
          * Everything the canvas draws: image size, transform and layers, bottom first. While a preview opacity slider is
-         * held, this already shows it, and history records it on release.
+         * held or a Change style sheet is open, this already shows it, and history records it on release or close.
          */
         val document: Document,
         /**
@@ -68,7 +68,7 @@ sealed interface EditorUiState {
         val crop: CropState? = null,
         /** The canvas waits for a tap that picks for the style sheet. The sheet stays in [sheet] and returns on pick. */
         val pick: StylePick? = null,
-        /** Set while [sheet] is [EditorSheet.Style]. */
+        /** Set while [sheet] is [EditorSheet.Style] or [EditorSheet.LayerStyle]. */
         val styleSheet: StyleSheetState? = null,
         /** The blur and pixelate hint in the style sheet. From Settings, until "Got it" hides it for good. */
         val showStyleHint: Boolean = true,
@@ -80,7 +80,7 @@ sealed interface EditorUiState {
         val history: HistoryState,
         val sheet: EditorSheet? = null,
         /**
-         * The layer whose preview opacity slider is held, which changes [document] on every move. A preview render can
+         * The layer whose preview opacity slider is held or whose style is changing, which changes [document] on every move. A preview render can
          * land while only this layer changes.
          */
         val slidingLayer: LayerId? = null,
@@ -136,6 +136,9 @@ enum class EditorLoadFailure {
 sealed interface EditorSheet {
     /** Frames 3, 4 and 32: the style the brush and shapes draw in, or the eraser's options, as [StyleSheetState.target] says. */
     data object Style : EditorSheet
+
+    /** Change style: the style of the selected shape. */
+    data object LayerStyle : EditorSheet
 
     /** Frame 31, opened by a long press on Undo. */
     data object History : EditorSheet

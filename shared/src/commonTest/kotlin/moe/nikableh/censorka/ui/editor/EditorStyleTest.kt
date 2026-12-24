@@ -32,7 +32,9 @@ import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
@@ -607,5 +609,267 @@ class EditorStyleTest {
             advanceUntilIdle()
             assertTrue(editor.ready().closed)
             assertEquals(RedactionStyle.Solid(0xFFFFFF), editor.settings.state.value.defaultStyle)
+        }
+
+    // Change style on a shape
+
+    private suspend fun TestScope.restyling(
+        settings: Settings = Settings(),
+        history: History = history(),
+    ): Editor {
+        val editor = editor(settings, history)
+        editor.viewModel.onToolSelected(EditorTool.Pointer)
+        editor.viewModel.onLayerSelected(regionId)
+        editor.viewModel.onLayerStyleClicked()
+        advanceUntilIdle()
+        return editor
+    }
+
+    private fun Editor.regionStyle() = (ready().document.layer(regionId)?.shape as LayerShape.Region).style
+
+    @Test
+    fun changeStyleShowsAtOnceAndIsOneStepOnClose() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            assertEquals(EditorSheet.LayerStyle, editor.ready().sheet)
+            assertEquals(StyleSheetState(RedactionStyle.Blur(0.5f), Brush(), StyleTarget.Shapes), editor.ready().styleSheet)
+
+            editor.viewModel.onStyleStrengthChanged(0.7f)
+            editor.viewModel.onStyleKindSelected(StyleKind.Pixelate)
+            editor.viewModel.onStyleStrengthChanged(0.9f)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Pixelate(0.9f), editor.regionStyle())
+            assertEquals(regionId, editor.ready().slidingLayer)
+            assertEquals(2, editor.ready().history.current)
+            assertTrue(editor.drafts.saved.isEmpty())
+
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+            val ready = editor.ready()
+            assertNull(ready.styleSheet)
+            assertNull(ready.slidingLayer)
+            assertEquals(3, ready.history.current)
+            assertIs<HistoryLabel.ChangeStyle>(
+                ready.history.rows
+                    .first()
+                    .label,
+            )
+            assertEquals(RedactionStyle.Pixelate(0.9f), editor.regionStyle())
+            assertTrue(ready.hasUnexportedChanges)
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Blur(0.5f), editor.regionStyle())
+        }
+
+    @Test
+    fun aVisitThatEndsOnTheOldStyleIsNoStep() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
+            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+            assertEquals(2, editor.ready().history.current)
+            assertFalse(editor.ready().hasUnexportedChanges)
+        }
+
+    @Test
+    fun aShapesStyleNeverReachesTheNextStrokeOrSettings() =
+        runTest(dispatcher) {
+            val settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f), lastColour = 0x123456, blurStrength = 0.3f)
+            val editor = restyling(settings)
+            editor.viewModel.onStyleStrengthChanged(0.8f)
+            editor.viewModel.onStyleColourSelected(0xFF0000)
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Pixelate(0.2f), editor.ready().newLayerStyle)
+            assertEquals(settings, editor.settings.state.value)
+
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            editor.viewModel.onStyleClicked()
+            editor.viewModel.onStyleKindSelected(StyleKind.Solid)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(0x123456), editor.ready().newLayerStyle)
+            editor.viewModel.onStyleKindSelected(StyleKind.Blur)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Blur(0.3f), editor.ready().newLayerStyle)
+        }
+
+    @Test
+    fun aPickedColourGoesToTheShapeAndTheRecentColours() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            editor.viewModel.onEyedropperClicked()
+            editor.viewModel.onColourPicked(0x445566)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(0x445566), editor.regionStyle())
+            assertEquals(RedactionStyle.Solid(), editor.ready().newLayerStyle)
+            assertEquals(listOf(0x445566), editor.ready().recentColours)
+        }
+
+    @Test
+    fun aPickedStrengthGoesToTheShapeAlone() =
+        runTest(dispatcher) {
+            val pixelated =
+                history().let {
+                    val document =
+                        it.document.updateLayer(
+                            strokeId,
+                        ) { l -> l.copy(shape = l.shape.withStyle(RedactionStyle.Pixelate(0.9f))) }
+                    it.record(HistoryLabel.Opened, document)
+                }
+            val settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f))
+            val editor = restyling(settings, pixelated)
+            editor.viewModel.onStrengthPickClicked()
+            editor.viewModel.onStrengthTapped(Point(100f, 10f), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.ready().pick)
+            assertEquals(EditorSheet.LayerStyle, editor.ready().sheet)
+            assertEquals(RedactionStyle.Pixelate(0.9f), editor.regionStyle())
+
+            editor.viewModel.onSheetDismissed()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Pixelate(0.2f), editor.ready().newLayerStyle)
+            assertEquals(settings, editor.settings.state.value)
+        }
+
+    @Test
+    fun onlyAnUnlockedShapeCanChangeStyle() =
+        runTest(dispatcher) {
+            val editor = editor()
+            editor.viewModel.onLayerStyleClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet, "No layer is selected")
+
+            editor.viewModel.onToolSelected(EditorTool.Pointer)
+            editor.viewModel.onLayerSelected(strokeId)
+            editor.viewModel.onLayerStyleClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet)
+            assertNull(
+                editor
+                    .ready()
+                    .selection.layer
+                    ?.restyle,
+            )
+
+            editor.viewModel.onLayerSelected(regionId)
+            advanceUntilIdle()
+            assertEquals(
+                Availability.Available,
+                editor
+                    .ready()
+                    .selection.layer
+                    ?.restyle,
+            )
+
+            editor.viewModel.onLayerLockedToggled(regionId)
+            editor.viewModel.onLayerStyleClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet)
+            assertEquals(
+                Availability.Unavailable(UnavailableReason.LayerLocked),
+                editor
+                    .ready()
+                    .selection.layer
+                    ?.restyle,
+            )
+        }
+
+    /** A wide window's panel leaves the image and the toolbar in reach. */
+    @Test
+    fun leavingTheShapeClosesItsSheetAndRecordsIt() =
+        runTest(dispatcher) {
+            val leave =
+                mapOf<String, (EditorViewModel) -> Unit>(
+                    "tool" to { it.onToolSelected(EditorTool.Brush) },
+                    "another layer" to { it.onImageTapped(Point(100f, 10f), 1f) },
+                    "nothing" to { it.onImageTapped(Point(900f, 1300f), 1f) },
+                    "lock" to { it.onLayerLockedToggled(regionId) },
+                )
+            for ((name, leaving) in leave) {
+                val editor = restyling()
+                editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
+                leaving(editor.viewModel)
+                advanceUntilIdle()
+                assertNull(editor.ready().sheet, name)
+                assertEquals(RedactionStyle.SmartFill, editor.regionStyle(), name)
+                assertTrue(
+                    editor
+                        .ready()
+                        .history.rows
+                        .any { it.label is HistoryLabel.ChangeStyle },
+                    name,
+                )
+            }
+        }
+
+    @Test
+    fun undoingTheShapeAwayClosesItsSheet() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().sheet)
+            assertEquals(RedactionStyle.Blur(0.5f), editor.regionStyle())
+        }
+
+    @Test
+    fun undoBesideTheOpenSheetTakesBackTheNewStyle() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertIs<HistoryLabel.ChangeStyle>(editor.ready().historyMove?.label)
+            assertEquals(RedactionStyle.Blur(0.5f), editor.regionStyle())
+            assertEquals(RedactionStyle.Blur(0.5f), editor.ready().styleSheet?.style)
+
+            editor.viewModel.onSheetDismissed()
+            advanceUntilIdle()
+            assertEquals(2, editor.ready().history.current)
+        }
+
+    @Test
+    fun anEditBesideTheOpenSheetKeepsTheNewStyle() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
+            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
+            editor.viewModel.onStyleColourSelected(0xFFFFFF)
+            editor.viewModel.onLayerTransformed(regionId, LayerTransform(degrees = 30f))
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Solid(0xFFFFFF), editor.regionStyle())
+            assertEquals(EditorSheet.LayerStyle, editor.ready().sheet)
+            assertEquals(6, editor.ready().history.current)
+        }
+
+    @Test
+    fun redoWaitsWhileTheOpenSheetHasAChangeToRecord() =
+        runTest(dispatcher) {
+            val hidden = history().let { it.record(HistoryLabel.Opened, it.document.updateLayer(strokeId) { l -> l.copy(hidden = true) }) }
+            val editor = restyling(history = hidden.undo())
+            assertEquals(Availability.Available, editor.ready().history.redo)
+
+            editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.NothingToRedo), editor.ready().history.redo)
+        }
+
+    @Test
+    fun closingTheImageKeepsTheChangeOfAnOpenSheet() =
+        runTest(dispatcher) {
+            val editor = restyling()
+            editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
+            editor.viewModel.onCloseClicked()
+            advanceUntilIdle()
+            val saved =
+                editor.drafts.saved
+                    .last()
+                    .history.document
+            assertEquals(RedactionStyle.SmartFill, (saved.layer(regionId)?.shape as LayerShape.Region).style)
         }
 }

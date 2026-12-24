@@ -481,6 +481,7 @@ internal fun editorActions(
                 onOpenImageClick = viewModel::onOpenImageClicked,
                 onPasteImageClick = viewModel::onPasteImageClicked,
                 onClipboardChange = viewModel::onClipboardChanged,
+                onStyleClick = viewModel::onLayerStyleClicked,
                 transform =
                     TransformActions(
                         onClick = viewModel::onTransformClicked,

@@ -4,12 +4,30 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
+/**
+ * An image to draw on, read and written a piece at a time, so one the platform holds, such as a bitmap, never has to fit
+ * in the heap whole.
+ */
+interface PixelTarget {
+    val width: Int
+    val height: Int
+
+    /** A copy of the pixels of [area], which lies inside the image. */
+    fun read(area: PixelRect): Pixels
+
+    /** Puts [pixels], the size of [area], where [area] lies. */
+    fun write(
+        area: PixelRect,
+        pixels: Pixels,
+    )
+}
+
 /** An image as non-premultiplied 0xAARRGGBB, row by row from the top left. */
 class Pixels(
-    val width: Int,
-    val height: Int,
+    override val width: Int,
+    override val height: Int,
     val argb: IntArray = IntArray(width * height),
-) {
+) : PixelTarget {
     init {
         require(width >= 0 && height >= 0 && argb.size == width * height) { "Expected ${width}x$height pixels, got ${argb.size}" }
     }
@@ -18,6 +36,18 @@ class Pixels(
         x: Int,
         y: Int,
     ): Int = argb[y * width + x]
+
+    override fun read(area: PixelRect): Pixels = cut(area, 0, 0)
+
+    override fun write(
+        area: PixelRect,
+        pixels: Pixels,
+    ) {
+        for (y in 0 until area.height) {
+            val start = y * area.width
+            pixels.argb.copyInto(argb, (area.top + y) * width + area.left, start, start + area.width)
+        }
+    }
 }
 
 /** The colour at a point between pixel centres, from the four round it. A pixel counts by its alpha, as it is drawn. */

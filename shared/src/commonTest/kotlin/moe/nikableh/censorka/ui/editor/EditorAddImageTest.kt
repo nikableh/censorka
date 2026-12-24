@@ -135,6 +135,32 @@ class EditorAddImageTest {
         }
 
     @Test
+    fun anImageHasNoStyleToChange() =
+        runTest(dispatcher) {
+            val viewModel = editor()
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            assertEquals(
+                LayerKind.Image,
+                viewModel
+                    .ready()
+                    .selection.layer
+                    ?.layer
+                    ?.kind,
+            )
+            assertNull(
+                viewModel
+                    .ready()
+                    .selection.layer
+                    ?.restyle,
+            )
+            viewModel.onLayerStyleClicked()
+            advanceUntilIdle()
+            assertNull(viewModel.ready().sheet)
+            assertNull(viewModel.ready().styleSheet)
+        }
+
+    @Test
     fun whileOneIsCopiedAnotherIsRefusedWithTheReason() =
         runTest(dispatcher) {
             val viewModel = editor()

@@ -1243,7 +1243,7 @@
       },
       "linear": {
         "cubic": [0, 0, 1, 1],
-        "use": "Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
+        "use": "Screen fades, a thumbnail fading in, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
       }
     },
     "screen": {
@@ -1296,6 +1296,12 @@
       "file": "editor/FormSwitch.kt (FORM_SLIDE_MILLIS)",
       "easing": "{motion.easing.standard}",
       "use": "On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
+    },
+    "thumbnailFade": {
+      "millis": 200,
+      "file": "ui/ImageThumbnail.kt (THUMBNAIL_FADE_MILLIS)",
+      "easing": "{motion.easing.linear}",
+      "use": "An image that arrives after its thumbnail slot fades in as the tile fades out. One that is there from the start shows at once"
     },
     "dialCoast": {
       "fromDpPerSecond": 200,

@@ -57,11 +57,8 @@ class Coverage(
     /** The box of the pixels inside [image] that any member covers, or null when none does. */
     fun coveredBox(image: PixelRect): PixelRect? =
         members
-            .map { member ->
-                member.painted.box
-                    .intersect(image)
-                    .coveredBox { x, y -> member.painted.at(x, y) > 0 }
-            }.fold(PixelRect(0, 0, 0, 0), PixelRect::union)
+            .map { it.painted.coveredBox(image) }
+            .fold(PixelRect(0, 0, 0, 0), PixelRect::union)
             .takeUnless { it.isEmpty }
 
     /** The union over [rect]. A single member's own masks are read in place. */
@@ -198,10 +195,13 @@ class CoverageShare internal constructor(
     }
 
     /** The box of the pixels in [rect] that take any of it. Empty when none does. */
-    fun coveredBox(rect: PixelRect): PixelRect = rect.intersect(mask.box).coveredBox { x, y -> mask.at(x, y) > 0 }
+    fun coveredBox(rect: PixelRect): PixelRect = mask.coveredBox(rect)
 }
 
-private val Mask.box: PixelRect get() = PixelRect(left, top, width, height)
+internal val Mask.box: PixelRect get() = PixelRect(left, top, width, height)
+
+/** The box of the pixels in [rect] that this covers. Empty when it covers none. */
+internal fun Mask.coveredBox(rect: PixelRect): PixelRect = rect.intersect(box).coveredBox { x, y -> at(x, y) > 0 }
 
 /** Shapes alike to the eye can differ in the last digits of their size, and a pass for each would show no difference. */
 private const val SAME_EFFECT = 0.99f
