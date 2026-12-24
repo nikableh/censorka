@@ -275,6 +275,8 @@ private fun ReasonTooltipBox(
 
 /** What the layer row and the adjust panel call. */
 data class LayerOptionsActions(
+    /** Shows only for a shape. */
+    val onStyleClick: () -> Unit = {},
     val onAdjustClick: () -> Unit = {},
     /** Shows only while a polygon's corners do. */
     val onRemoveCornerClick: () -> Unit = {},
@@ -292,8 +294,8 @@ data class LayerOptionsActions(
 )
 
 /**
- * Frames 10 and 19: the selected layer's name and detail, then Change style, Adjust, Remove corner while a polygon's
- * corners show, duplicate, hide and delete.
+ * Frames 10 and 19: the selected layer's name and detail, then Change style for a shape, Adjust, Remove corner while a
+ * polygon's corners show, hide and delete.
  * Controls a lock refuses stay tappable and show the lock reason. A [lockedDrag] on the image shows it centred over
  * the row.
  */
@@ -327,6 +329,14 @@ fun LayerOptionsRow(
                 detail = layer.styleDetail(),
                 modifier = Modifier.reasonOnHover(tooltip, lockReason != null),
             )
+            selection.restyle?.let { restyle ->
+                RowIconButton(
+                    R.drawable.ic_drop,
+                    stringResource(R.string.layer_change_style),
+                    actions.onStyleClick,
+                    availability = restyle,
+                )
+            }
             RowIconButton(
                 R.drawable.ic_adjust,
                 stringResource(R.string.layer_adjust),

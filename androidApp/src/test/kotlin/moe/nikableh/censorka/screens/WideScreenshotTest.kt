@@ -21,6 +21,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
+import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -142,6 +143,22 @@ class WideScreenshotTest(
                 tool = EditorTool.Pointer,
                 ruler = RulerState(isOn = true),
                 selection = EditorFixtures.layerSelection(document, document.layers.last().id),
+            ),
+        )
+    }
+
+    /** Change style takes the side panel and leaves the shape in view. */
+    @Test
+    fun editorLayerStyle() {
+        val document = EditorFixtures.fourLayers.document
+        editor(
+            "editor_layer_style",
+            EditorFixtures.ready(
+                EditorFixtures.fourLayers,
+                tool = EditorTool.Pointer,
+                selection = EditorFixtures.layerSelection(document, document.layers.last().id),
+                sheet = EditorSheet.LayerStyle,
+                styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.SmartFill, target = StyleTarget.Shapes),
             ),
         )
     }

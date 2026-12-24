@@ -57,6 +57,22 @@ class DraftCodecTest {
     }
 
     @Test
+    fun aChangeStyleStepReadsBack() {
+        val triangle = listOf(Point(10f, 10f), Point(90f, 10f), Point(50f, 80f))
+        val (drawn, layer) = Document(ImageSize(400, 300)).addLayer(polygonRegion(triangle, RedactionStyle.Blur(0.4f)))
+        val history =
+            History
+                .start(Document(ImageSize(400, 300)))
+                .record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Polygon), drawn)
+                .record(
+                    HistoryLabel.ChangeStyle(layer.ref),
+                    drawn.updateLayer(layer.id) { it.copy(shape = polygonRegion(triangle, RedactionStyle.SmartFill)) },
+                )
+        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
+    }
+
+    @Test
     fun aRotateStepReadsBack() {
         val line = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat)
         val (withLine, layer) = Document(ImageSize(400, 300)).addLayer(line)

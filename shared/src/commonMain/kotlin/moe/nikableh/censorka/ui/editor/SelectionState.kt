@@ -54,6 +54,8 @@ data class LayerSelection(
     val markedCorner: Int? = null,
     /** Remove corner, which shows only while [corners] is on. */
     val removeCorner: Availability = Availability.Unavailable(UnavailableReason.NoCornerMarked),
+    /** Change style, which only a shape has. Null for a stroke layer, whose strokes keep the style they were drawn in. */
+    val restyle: Availability? = null,
     /** The layer as it is now, for the name, style and preview opacity frames 10 and 19 draw. */
     val layer: Layer? = null,
     /**

@@ -287,6 +287,10 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(stringResource(R.string.history_reshape, label.layer.displayName()), layerDetail)
         }
 
+        is HistoryLabel.ChangeStyle -> {
+            HistoryRowText(stringResource(R.string.history_style, label.layer.displayName()), layerDetail)
+        }
+
         is HistoryLabel.PreviewOpacity -> {
             HistoryRowText(
                 stringResource(R.string.history_opacity, label.layer.displayName()),
@@ -335,7 +339,7 @@ fun HistoryLabel.icon(): Int =
             R.drawable.ic_merge_down
         }
 
-        is HistoryLabel.PreviewOpacity -> {
+        is HistoryLabel.ChangeStyle, is HistoryLabel.PreviewOpacity -> {
             R.drawable.ic_drop
         }
 

@@ -185,6 +185,7 @@ data class SelectionActions(
 
 /** Callbacks on layers from the options row, the adjust panel, the layers sheet and its row menu, frames 10, 11, 19 and 20. */
 data class LayerActions(
+    val onStyleClick: () -> Unit = {},
     val onAdjustClick: () -> Unit = {},
     /** Pixels in the image as shown. */
     val onNudge: (Point) -> Unit = {},
@@ -222,6 +223,7 @@ data class LayerActions(
 /** The options row and adjust panel callbacks for the layer [id]. */
 fun LayerActions.forLayer(id: LayerId): LayerOptionsActions =
     LayerOptionsActions(
+        onStyleClick = onStyleClick,
         onAdjustClick = onAdjustClick,
         onRemoveCornerClick = onRemoveCornerClick,
         onHiddenToggle = { onHiddenToggle(id) },
@@ -1000,7 +1002,7 @@ private fun ReadySheets(
                 )
             }
 
-            EditorSheet.Style -> {
+            EditorSheet.Style, EditorSheet.LayerStyle -> {
                 state.styleSheet?.let { sheet ->
                     StyleSheet(
                         state = sheet,

@@ -139,6 +139,7 @@
     <string name="history_resize">Resize %1$s</string>
     <string name="history_rotate">Turn %1$s</string>
     <string name="history_reshape">Reshape %1$s</string>
+    <string name="history_style">%1$s style</string>
     <string name="history_opacity">%1$s opacity</string>
     <string name="history_opacity_value">%1$d%% in the editor</string>
     <string name="history_crop">Crop</string>
@@ -253,6 +254,7 @@
     <string name="ruler_angle_field">Angle</string>
     <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
+    <string name="layer_change_style">Change style</string>
     <string name="layer_adjust">Adjust position, size and preview opacity</string>
     <string name="layer_duplicate">Duplicate</string>
     <string name="group_hide">Hide layers</string>

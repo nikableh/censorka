@@ -65,7 +65,7 @@ data class StyleSheetActions(
 )
 
 /**
- * Frames 3, 4 and 32, the style the next stroke or shape gets and the end caps. Solid shows the colour row, blur and
+ * Frames 3, 4 and 32, the style the next stroke or shape gets, or the selected shape's, and the end caps. Solid shows the colour row, blur and
  * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them.
  * [StyleSheetState.target] leaves the end caps out for shapes, and the style out for the eraser.
  *

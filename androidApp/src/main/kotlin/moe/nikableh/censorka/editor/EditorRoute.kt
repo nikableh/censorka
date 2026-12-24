@@ -398,6 +398,7 @@ internal fun editorActions(
             ),
         layers =
             LayerActions(
+                onStyleClick = viewModel::onLayerStyleClicked,
                 onAdjustClick = viewModel::onLayerAdjustClicked,
                 onGroupHiddenToggle = viewModel::onGroupHiddenToggled,
                 onGroupDeleteClick = viewModel::onGroupDeleteClicked,
