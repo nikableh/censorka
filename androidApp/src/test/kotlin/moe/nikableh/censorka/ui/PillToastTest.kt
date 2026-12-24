@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
-class ReasonToastTest {
+class PillToastTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -25,7 +25,7 @@ class ReasonToastTest {
     @Before
     fun setContent() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { CensorkaTheme(darkTheme = false) { ReasonToast(text = "Reason", shows = shows) } }
+        compose.setContent { CensorkaTheme(darkTheme = false) { PillToast(text = "Reason", shows = shows) } }
     }
 
     // With the clock paused, a state written outside the rule never reaches the composition

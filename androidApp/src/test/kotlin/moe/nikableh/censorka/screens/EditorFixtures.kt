@@ -41,6 +41,7 @@ import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -368,13 +369,14 @@ object EditorFixtures {
         recentColours: List<Int> = emptyList(),
         pick: StylePick? = null,
         ruler: RulerState = RulerState(),
-        loupe: Boolean = true,
+        magnifier: Boolean = true,
         tool: EditorTool = EditorTool.Brush,
         erasing: Boolean = false,
         selection: SelectionState = SelectionState(),
         currentLayer: LayerId? = selection.layer?.id,
         layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
         crop: CropState? = null,
+        historyMove: HistoryMove? = null,
     ) = EditorUiState.Ready(
         document = history.document,
         current = current(currentLayer),
@@ -392,7 +394,7 @@ object EditorFixtures {
         recentColours = recentColours,
         pick = pick,
         ruler = ruler,
-        loupe = loupe,
+        magnifier = magnifier,
         tool = tool,
         erasing = erasing,
         selection = selection,
@@ -401,6 +403,7 @@ object EditorFixtures {
         sheet = sheet,
         dialog = dialog,
         crop = crop,
+        historyMove = historyMove,
     )
 
     private fun current(id: LayerId?): CurrentLayer = id?.let { CurrentLayer.Existing(it) } ?: CurrentLayer.Pending()

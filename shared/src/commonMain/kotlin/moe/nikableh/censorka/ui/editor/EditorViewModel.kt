@@ -86,6 +86,7 @@ import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.ui.message.MessageKey
@@ -220,14 +221,20 @@ class EditorViewModel(
 
     // History
 
-    fun onUndoClicked() = moveInHistory { it.undo() }
+    fun onUndoClicked() = stepInHistory({ it.undoMove }) { it.undo() }
 
-    fun onRedoClicked() = moveInHistory { it.redo() }
+    fun onRedoClicked() = stepInHistory({ it.redoMove }) { it.redo() }
+
+    fun onHistoryMoveShown() {
+        controls.update { it.copy(historyMove = null) }
+    }
 
     /** A long press on Undo. */
     fun onHistoryClicked() = openSheet(EditorSheet.History)
 
-    fun onHistoryStepClicked(index: Int) = moveInHistory { it.jumpTo(index) }
+    fun onHistoryStepClicked(index: Int) {
+        moveInHistory { it.jumpTo(index) }
+    }
 
     // Toolbar
 
@@ -287,11 +294,11 @@ class EditorViewModel(
         controls.update { it.copy(snapToLayers = !shown) }
     }
 
-    // The loupe applies to every image, so Settings keep it at once. A failed write still turns it for this editor
-    fun onLoupeToggled() {
-        val loupe = !((uiState.value as? EditorUiState.Ready)?.loupe ?: return)
-        controls.update { it.copy(loupe = loupe) }
-        writeSettings { it.copy(loupe = loupe) }
+    // The magnifier applies to every image, so Settings keep it at once. A failed write still turns it for this editor
+    fun onMagnifierToggled() {
+        val magnifier = !((uiState.value as? EditorUiState.Ready)?.magnifier ?: return)
+        controls.update { it.copy(magnifier = magnifier) }
+        writeSettings { it.copy(magnifier = magnifier) }
     }
 
     // Brush, from the options row, the keys and the Redaction style sheet. Each changes the brush or the eraser, whichever
@@ -1149,11 +1156,11 @@ class EditorViewModel(
         }
     }
 
-    /** Records a moving opacity slider first, so it lands below the step [change] makes. */
-    private fun changeHistory(change: (History) -> History) {
-        if (controls.value.leaving) return
+    /** Records a moving opacity slider first, so it lands below the step [change] makes. False when history stays as it was. */
+    private fun changeHistory(change: (History) -> History): Boolean {
+        if (controls.value.leaving) return false
         commitOpenChanges()
-        recordHistory(change)
+        return recordHistory(change)
     }
 
     private fun commitOpenChanges() {
@@ -1166,17 +1173,17 @@ class EditorViewModel(
         }
     }
 
-    private fun recordHistory(change: (History) -> History) {
+    private fun recordHistory(change: (History) -> History): Boolean {
         // A write submitted now could land after the delete and leave a draft.json with no source
-        if (controls.value.leaving) return
-        val draft = openDraft() ?: return
+        if (controls.value.leaving) return false
+        val draft = openDraft() ?: return false
         val history = change(draft.history)
-        if (history == draft.history) return
+        if (history == draft.history) return false
         // Undo back to the opened image still counts, since an export may have saved a later step
         val changed = history.document != draft.history.document
         // Applied to the latest draft, so a choice or flag Export wrote meanwhile stays
         val updated =
-            autosaver.update { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) } ?: return
+            autosaver.update { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) } ?: return false
         session.value = Session.Open(updated)
         // A checked layer that an undo or delete took away stays unchecked when a redo brings it back
         controls.update {
@@ -1188,12 +1195,24 @@ class EditorViewModel(
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
+        return true
     }
 
     /** Undo, redo and history jumps, which wait while crop is open, as [HistoryState.undo] says then. */
-    private fun moveInHistory(change: (History) -> History) {
-        if (controls.value.crop != null) return
-        changeHistory(change)
+    private fun moveInHistory(change: (History) -> History): Boolean = controls.value.crop == null && changeHistory(change)
+
+    /** An undo or redo, which says what [move] names once it is done. */
+    private fun stepInHistory(
+        move: (History) -> HistoryMove?,
+        change: (History) -> History,
+    ) {
+        var moved: HistoryMove? = null
+        val done =
+            moveInHistory { history ->
+                moved = move(history)
+                change(history)
+            }
+        if (done) controls.update { it.copy(historyMove = moved) }
     }
 
     private fun editCrop(change: (CropEdit) -> CropEdit) = updateCrop { it.copy(edit = change(it.edit)) }
@@ -1388,11 +1407,12 @@ class EditorViewModel(
                         MessageKey.DraftNotSaved,
                         kind = MessageKind.Sticky,
                     ).takeIf { writeFailed && !controls.saveFailureShown },
+            historyMove = controls.historyMove,
             hasUnexportedChanges = draft.hasUnexportedChanges,
             openExport = controls.openExport,
             // An undo or delete before the app moved the view leaves nothing to move to
             locateLayer = controls.locateLayer?.takeIf { document.layer(it) != null },
-            loupe = controls.loupe ?: settings.loupe,
+            magnifier = controls.magnifier ?: settings.magnifier,
             hapticTickOnSnap = settings.hapticTickOnSnap,
             closed = controls.closed,
         )
@@ -1504,8 +1524,8 @@ class EditorViewModel(
         val snapStepDegrees: Int? = null,
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
-        /** Null follows Settings until the loupe button turns it, which keeps it if the write fails. */
-        val loupe: Boolean? = null,
+        /** Null follows Settings until the magnifier button turns it, which keeps it if the write fails. */
+        val magnifier: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
         val squareForms: Set<SelectionShape> = emptySet(),
         /** Read through [Document.resolve], since an undo may have taken the layer away. */
@@ -1523,6 +1543,7 @@ class EditorViewModel(
         val sheet: EditorSheet? = null,
         val dialog: EditorDialog? = null,
         val userMessage: UserMessage? = null,
+        val historyMove: HistoryMove? = null,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
         /** The close step is deleting the draft or waiting for its last write. History changes wait it out. */

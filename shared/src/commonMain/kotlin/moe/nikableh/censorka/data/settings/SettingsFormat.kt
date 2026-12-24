@@ -40,7 +40,8 @@ internal data class SettingsDto(
     @SerialName("snapStepDegrees") val snapStepDegrees: Int = SnapSteps.DEFAULT,
     @SerialName("hapticTickOnSnap") val hapticTickOnSnap: Boolean = true,
     @SerialName("snapToLayers") val snapToLayers: Boolean = true,
-    @SerialName("loupe") val loupe: Boolean = true,
+    // The key from before the rename, which files written since version 1.0.0 have
+    @SerialName("loupe") val magnifier: Boolean = true,
     @SerialName("styleHintDismissed") val styleHintDismissed: Boolean = false,
     @SerialName("defaultStyle") val defaultStyle: JsonElement? = null,
     @SerialName("defaultBrush") val defaultBrush: JsonElement? = null,
@@ -65,7 +66,7 @@ internal fun Settings.toDto(json: Json): SettingsDto =
         snapStepDegrees = snapStepDegrees,
         hapticTickOnSnap = hapticTickOnSnap,
         snapToLayers = snapToLayers,
-        loupe = loupe,
+        magnifier = magnifier,
         styleHintDismissed = styleHintDismissed,
         defaultStyle = json.encodeToJsonElement(StyleDto.serializer(), coerceStyle(defaultStyle).toDto()),
         defaultBrush = json.encodeToJsonElement(BrushDto.serializer(), coerceBrush(defaultBrush).toDto()),
@@ -88,7 +89,7 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
         snapStepDegrees = SnapSteps.coerce(snapStepDegrees),
         hapticTickOnSnap = hapticTickOnSnap,
         snapToLayers = snapToLayers,
-        loupe = loupe,
+        magnifier = magnifier,
         styleHintDismissed = styleHintDismissed,
         defaultStyle =
             readOrNull(defaultStyle) { coerceStyle(json.decodeFromJsonElement(StyleDto.serializer(), it).toDomain()) }

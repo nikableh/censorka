@@ -29,7 +29,9 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryDirection
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -157,6 +159,62 @@ class EditorViewModelTest {
                     .last()
                     .history.current,
             )
+        }
+
+    @Test
+    fun undoAndRedoSayWhichStepTheyMovedUntilShown() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+            val label =
+                twoStrokes()
+                    .steps
+                    .last()
+                    .label
+
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(HistoryMove(2, label, HistoryDirection.Undo), editor.ready().historyMove)
+            editor.viewModel.onHistoryMoveShown()
+            advanceUntilIdle()
+            assertNull(editor.ready().historyMove)
+
+            editor.viewModel.onRedoClicked()
+            advanceUntilIdle()
+            assertEquals(HistoryMove(2, label, HistoryDirection.Redo), editor.ready().historyMove)
+        }
+
+    @Test
+    fun aHistoryJumpAndARefusedUndoOrRedoSayNothing() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+
+            editor.viewModel.onRedoClicked()
+            editor.viewModel.onHistoryStepClicked(0)
+            editor.viewModel.onUndoClicked()
+            editor.viewModel.onHistoryStepClicked(2)
+            editor.viewModel.onCropClicked()
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertNull(editor.ready().historyMove)
+        }
+
+    @Test
+    fun anUndoWhileAnOpacitySliderIsHeldNamesTheOpacityStep() =
+        runTest(dispatcher) {
+            val editor = editor()
+            advanceUntilIdle()
+            val layer =
+                editor
+                    .ready()
+                    .document.layers
+                    .last()
+
+            editor.viewModel.onLayerOpacityChanged(layer.id, 0.4f)
+            editor.viewModel.onUndoClicked()
+            advanceUntilIdle()
+            assertEquals(HistoryLabel.PreviewOpacity(layer.ref, 0.4f), editor.ready().historyMove?.label)
         }
 
     @Test
@@ -303,34 +361,34 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun theLoupeButtonTurnsTheLoupeAndSettingsKeepIt() =
+    fun theMagnifierButtonTurnsTheMagnifierAndSettingsKeepIt() =
         runTest(dispatcher) {
-            val editor = editor(settings = Settings(loupe = true))
+            val editor = editor(settings = Settings(magnifier = true))
             advanceUntilIdle()
-            assertEquals(true, editor.ready().loupe)
+            assertEquals(true, editor.ready().magnifier)
 
-            editor.viewModel.onLoupeToggled()
+            editor.viewModel.onMagnifierToggled()
             advanceUntilIdle()
-            assertEquals(false, editor.ready().loupe)
-            assertEquals(false, editor.settings.state.value.loupe)
+            assertEquals(false, editor.ready().magnifier)
+            assertEquals(false, editor.settings.state.value.magnifier)
 
-            editor.viewModel.onLoupeToggled()
+            editor.viewModel.onMagnifierToggled()
             advanceUntilIdle()
-            assertEquals(true, editor.ready().loupe)
-            assertEquals(true, editor.settings.state.value.loupe)
+            assertEquals(true, editor.ready().magnifier)
+            assertEquals(true, editor.settings.state.value.magnifier)
         }
 
     @Test
-    fun aLoupeThatFailsToSaveStillTurnsForTheOpenImage() =
+    fun aMagnifierThatFailsToSaveStillTurnsForTheOpenImage() =
         runTest(dispatcher) {
             val editor = editor()
             editor.settings.failWrites = true
             advanceUntilIdle()
-            editor.viewModel.onLoupeToggled()
+            editor.viewModel.onMagnifierToggled()
             advanceUntilIdle()
-            assertEquals(false, editor.ready().loupe)
+            assertEquals(false, editor.ready().magnifier)
             assertEquals(MessageKey.SettingsNotSaved, editor.ready().userMessage?.key)
-            assertEquals(true, editor.settings.state.value.loupe)
+            assertEquals(true, editor.settings.state.value.magnifier)
         }
 
     @Test

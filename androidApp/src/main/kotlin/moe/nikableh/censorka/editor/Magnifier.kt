@@ -55,12 +55,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Where the loupe goes for a finger at [touch] in a [canvas] whose status bar ends at [top]: [offset] above it, or as far
+ * Where the magnifier goes for a finger at [touch] in a [canvas] whose status bar ends at [top]: [offset] above it, or as far
  * below when that would cross [top], as frame 16's note says. A window too short for either, such as a phone in
- * landscape, puts it beside the finger. [reach] is the loupe's radius with its ring and [readout] the room needed under
+ * landscape, puts it beside the finger. [reach] is the magnifier's radius with its ring and [readout] the room needed under
  * it, and both stay inside the canvas.
  */
-fun loupeCentre(
+fun magnifierCentre(
     touch: Offset,
     offset: Float,
     reach: Float,
@@ -87,37 +87,37 @@ fun loupeCentre(
 }
 
 /**
- * How much the brush loupe magnifies: [ComponentSizes.LOUPE_ZOOM], or less, so that a brush [brushScreenWidth] wide on
- * screen keeps its outline [inset] inside a loupe of [radius] and the whole stroke stays in view.
+ * How much the brush magnifier enlarges: [ComponentSizes.MAGNIFIER_ZOOM], or less, so that a brush [brushScreenWidth] wide on
+ * screen keeps its outline [inset] inside a magnifier of [radius] and the whole stroke stays in view.
  */
-internal fun brushLoupeZoom(
+internal fun brushMagnifierZoom(
     brushScreenWidth: Float,
     radius: Float,
     inset: Float,
 ): Float {
-    if (brushScreenWidth <= 0f) return ComponentSizes.LOUPE_ZOOM
-    return minOf(ComponentSizes.LOUPE_ZOOM, (radius - inset) * 2 / brushScreenWidth)
+    if (brushScreenWidth <= 0f) return ComponentSizes.MAGNIFIER_ZOOM
+    return minOf(ComponentSizes.MAGNIFIER_ZOOM, (radius - inset) * 2 / brushScreenWidth)
 }
 
 /**
- * Whether the brush loupe shows for a brush [brushScreenWidth] wide on screen. It hides when [brushLoupeZoom] would show
+ * Whether the brush magnifier shows for a brush [brushScreenWidth] wide on screen. It hides when [brushMagnifierZoom] would show
  * the brush no larger than the screen already does.
  */
-internal fun Density.brushLoupeShows(brushScreenWidth: Float): Boolean =
-    brushLoupeZoom(brushScreenWidth, ComponentSizes.loupeDiameter.toPx() / 2, brushLoupeInset.toPx()) > 1f
+internal fun Density.brushMagnifierShows(brushScreenWidth: Float): Boolean =
+    brushMagnifierZoom(brushScreenWidth, ComponentSizes.magnifierDiameter.toPx() / 2, brushMagnifierInset.toPx()) > 1f
 
-/** How far inside the brush loupe's edge the brush's edge stays: its paper and ink outline and the margin beyond them. */
-internal val brushLoupeInset: Dp get() = Strokes.overlayKeyline + Strokes.hairline + OneOffSizes.loupeBrushMargin
+/** How far inside the brush magnifier's edge the brush's edge stays: its paper and ink outline and the margin beyond them. */
+internal val brushMagnifierInset: Dp get() = Strokes.overlayKeyline + Strokes.hairline + OneOffSizes.magnifierBrushMargin
 
-/** The loupe's radius with the white and ink rings [drawLoupeFrame] puts round it. */
-private fun Density.loupeReach(): Float = (ComponentSizes.loupeDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
+/** The magnifier's radius with the white and ink rings [drawMagnifierFrame] puts round it. */
+private fun Density.magnifierReach(): Float = (ComponentSizes.magnifierDiameter / 2 + Strokes.thick + Strokes.regular).toPx()
 
 /**
  * Frame 16. The view at [focus] at 2.5 times, or less for a brush too wide to fit at that, and the brush outline.
- * [focus] is the finger, or the point on the ruler's edge while the finger is over the band, and the loupe sits above it.
+ * [focus] is the finger, or the point on the ruler's edge while the finger is over the band, and the magnifier sits above it.
  */
 @Composable
-fun BrushLoupe(
+fun BrushMagnifier(
     focus: Offset,
     top: Float,
     brushScreenWidth: Float,
@@ -126,11 +126,11 @@ fun BrushLoupe(
     modifier: Modifier = Modifier,
 ) {
     val background = CensorkaTheme.colors.canvas
-    Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
-        val radius = ComponentSizes.loupeDiameter.toPx() / 2
-        val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
-        val zoom = brushLoupeZoom(brushScreenWidth, radius, brushLoupeInset.toPx())
-        drawLoupeFrame(centre, radius, background) { magnified(focus, centre, zoom, drawScene) }
+    Canvas(modifier.zIndex(MAGNIFIER_Z).fillMaxSize()) {
+        val radius = ComponentSizes.magnifierDiameter.toPx() / 2
+        val centre = magnifierCentre(focus, ComponentSizes.magnifierOffset.toPx(), magnifierReach(), top, size)
+        val zoom = brushMagnifierZoom(brushScreenWidth, radius, brushMagnifierInset.toPx())
+        drawMagnifierFrame(centre, radius, background) { magnified(focus, centre, zoom, drawScene) }
         drawBrushOutline(centre, brushScreenWidth * zoom / 2, squareDegrees)
     }
 }
@@ -140,7 +140,7 @@ fun BrushLoupe(
  * shows clear of the finger. [outline] is on screen and [corner] its place in there.
  */
 @Composable
-internal fun CornerLoupe(
+internal fun CornerMagnifier(
     outline: () -> List<Offset>,
     corner: Int,
     top: Float,
@@ -148,13 +148,13 @@ internal fun CornerLoupe(
     modifier: Modifier = Modifier,
 ) {
     val background = CensorkaTheme.colors.canvas
-    Canvas(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
+    Canvas(modifier.zIndex(MAGNIFIER_Z).fillMaxSize()) {
         val points = outline()
         val focus = points[corner]
-        val centre = loupeCentre(focus, ComponentSizes.loupeOffset.toPx(), loupeReach(), top, size)
-        drawLoupeFrame(centre, ComponentSizes.loupeDiameter.toPx() / 2, background) {
-            magnified(focus, centre, ComponentSizes.LOUPE_ZOOM, drawScene)
-            val path = outlinePath(points.map { centre + (it - focus) * ComponentSizes.LOUPE_ZOOM })
+        val centre = magnifierCentre(focus, ComponentSizes.magnifierOffset.toPx(), magnifierReach(), top, size)
+        drawMagnifierFrame(centre, ComponentSizes.magnifierDiameter.toPx() / 2, background) {
+            magnified(focus, centre, ComponentSizes.MAGNIFIER_ZOOM, drawScene)
+            val path = outlinePath(points.map { centre + (it - focus) * ComponentSizes.MAGNIFIER_ZOOM })
             val line = Strokes.regular.toPx()
             drawPath(path, OverlayPalette.ink, style = Stroke(line + 2 * Strokes.hairline.toPx(), join = StrokeJoin.Round))
             drawPath(path, OverlayPalette.paper, style = Stroke(line, join = StrokeJoin.Round))
@@ -175,7 +175,7 @@ private fun DrawScope.magnified(
 }) { drawScene() }
 
 /**
- * The brush's outline at its size on screen, round [focus], which is the same point [BrushLoupe] shows. It is a circle,
+ * The brush's outline at its size on screen, round [focus], which is the same point [BrushMagnifier] shows. It is a circle,
  * or for flat caps the square of the mark, turned [squareDegrees] on screen.
  */
 @Composable
@@ -226,7 +226,7 @@ internal fun Matrix.squareDegreesOnScreen(degrees: Float): Float {
  * pixel boxed and its colour in a readout below.
  */
 @Composable
-fun EyedropperLoupe(
+fun EyedropperMagnifier(
     touch: Offset,
     top: Float,
     patch: ColourPatch?,
@@ -238,17 +238,17 @@ fun EyedropperLoupe(
     val overlay = CensorkaTheme.colors.overlay
     val background = CensorkaTheme.colors.canvas
     val density = LocalDensity.current
-    val radius = with(density) { ComponentSizes.loupeDiameter.toPx() / 2 }
-    BoxWithConstraints(modifier.zIndex(LOUPE_Z).fillMaxSize()) {
+    val radius = with(density) { ComponentSizes.magnifierDiameter.toPx() / 2 }
+    BoxWithConstraints(modifier.zIndex(MAGNIFIER_Z).fillMaxSize()) {
         val canvas = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val centre =
             with(density) {
                 val readout = (Spacing.s10 + Sizes.pill).toPx()
-                loupeCentre(touch, ComponentSizes.loupeOffsetWithReadout.toPx(), loupeReach(), top, canvas, readout)
+                magnifierCentre(touch, ComponentSizes.magnifierOffsetWithReadout.toPx(), magnifierReach(), top, canvas, readout)
             }
         Canvas(Modifier.fillMaxSize()) {
-            drawLoupeFrame(centre, radius, background) {
-                if (patch == null || pixel == null) return@drawLoupeFrame
+            drawMagnifierFrame(centre, radius, background) {
+                if (patch == null || pixel == null) return@drawMagnifierFrame
                 val cell = ComponentSizes.eyedropperCell.toPx()
                 val zoom = cell / screenScale
                 val middle = sourceToScreen.map(Offset(pixel.x + 0.5f, pixel.y + 0.5f))
@@ -315,7 +315,7 @@ fun EyedropperLoupe(
     }
 }
 
-/** The swatch and hex under the eyedropper loupe. */
+/** The swatch and hex under the eyedropper magnifier. */
 @Composable
 private fun Readout(
     rgb: Int,
@@ -344,8 +344,8 @@ private fun Readout(
     }
 }
 
-/** The `elevation.overlay` ring and shadow around a loupe, with [content] clipped to it over the editor's [background]. */
-private fun DrawScope.drawLoupeFrame(
+/** The `elevation.overlay` ring and shadow around a magnifier, with [content] clipped to it over the editor's [background]. */
+private fun DrawScope.drawMagnifierFrame(
     centre: Offset,
     radius: Float,
     background: Color,
@@ -359,10 +359,10 @@ private fun DrawScope.drawLoupeFrame(
             android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = overlay.ink.toArgb()
                 setShadowLayer(
-                    ComponentSizes.loupeShadowBlur.toPx() / 2,
+                    ComponentSizes.magnifierShadowBlur.toPx() / 2,
                     0f,
-                    ComponentSizes.loupeShadowY.toPx(),
-                    ComponentSizes.loupeShadow.toArgb(),
+                    ComponentSizes.magnifierShadowY.toPx(),
+                    ComponentSizes.magnifierShadow.toArgb(),
                 )
             }
         canvas.nativeCanvas.drawCircle(centre.x, centre.y, radius + white + ink, paint)
@@ -378,6 +378,6 @@ private fun DrawScope.drawLoupeFrame(
 
 private val OverlayPalette = OverlayColors
 
-/** Over the editor's chrome, since near the top of the image the loupe reaches the top bar, whose buttons would cover it. */
-private const val LOUPE_Z = 1f
+/** Over the editor's chrome, since near the top of the image the magnifier reaches the top bar, whose buttons would cover it. */
+private const val MAGNIFIER_Z = 1f
 private const val OPAQUE = 0xFF000000.toInt()

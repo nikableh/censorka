@@ -129,8 +129,8 @@ class ThemeTokensTest {
     fun plainComponentSizes() {
         val prose = setOf("emptyState.art", "emptyState.artWithCard")
         (ComponentSizes.byName - prose).forEach { (path, value) -> assertDp("components.$path", leaf("components.$path"), value) }
-        assertEquals("components.loupe.zoom", leaf("components.loupe.zoom"), ComponentSizes.LOUPE_ZOOM.toDouble(), 0.0)
-        assertColor("components.loupe.shadowColor", text("components.loupe.shadowColor"), ComponentSizes.loupeShadow)
+        assertEquals("components.magnifier.zoom", leaf("components.magnifier.zoom"), ComponentSizes.MAGNIFIER_ZOOM.toDouble(), 0.0)
+        assertColor("components.magnifier.shadowColor", text("components.magnifier.shadowColor"), ComponentSizes.magnifierShadow)
     }
 
     private fun text(path: String): String =

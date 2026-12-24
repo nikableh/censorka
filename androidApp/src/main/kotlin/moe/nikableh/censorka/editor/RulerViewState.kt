@@ -75,8 +75,12 @@ data class MatchDrag(
 class RulerViewState(
     centre: Offset? = null,
 ) {
-    /** The ruler centre in output pixels. Null puts it at the middle of the image. */
+    /** The ruler centre in output pixels. Null until the ruler first opens, and it draws in the middle of the view until then. */
     var centre by mutableStateOf(centre)
+        private set
+
+    // The output size the ruler was put in view on, or null once a finger has moved it
+    private var laidOn: ImageSize? = null
 
     var twist by mutableStateOf<RulerTwist?>(null)
         private set
@@ -101,7 +105,28 @@ class RulerViewState(
         if (settled?.first != stateAngle) settled = null
     }
 
-    fun screenCentre(frame: RulerFrame): Offset = frame.view.outputToScreen(centre ?: frame.fit.outputCentre, frame.fit)
+    /** Puts the ruler in the middle of the view, wherever the view is on the image. */
+    fun centreInView(
+        fit: CanvasFit,
+        view: CanvasViewState,
+    ) {
+        centre = view.middle(fit)
+        laidOn = fit.outputSize
+    }
+
+    /**
+     * The ruler came on screen. It opens in the middle of the view the first time and stays on its place on the image
+     * after that. A crop moves the output pixels under it, so a ruler no finger has moved goes back to the middle.
+     */
+    fun onShown(
+        fit: CanvasFit,
+        view: CanvasViewState,
+    ) {
+        val laid = laidOn
+        if (centre == null || (laid != null && laid != fit.outputSize)) centreInView(fit, view)
+    }
+
+    fun screenCentre(frame: RulerFrame): Offset = frame.view.outputToScreen(outputCentre(frame), frame.fit)
 
     /** Where the ruler lies on the image, for a stroke to run along. */
     fun place(
@@ -109,7 +134,7 @@ class RulerViewState(
         imageSize: ImageSize,
         transform: ImageTransform,
     ): RulerPlace {
-        val (x, y) = centre ?: frame.fit.outputCentre
+        val (x, y) = outputCentre(frame)
         return RulerPlace(outputToSource(Point(x, y), imageSize, transform), frame.halfHeight / frame.view.screenScale(frame.fit))
     }
 
@@ -131,7 +156,7 @@ class RulerViewState(
         delta: Offset,
         frame: RulerFrame,
     ) {
-        centre = frame.view.screenToOutput(screenCentre(frame) + delta, frame.fit)
+        moveTo(screenCentre(frame) + delta, frame)
     }
 
     /** The round handle went down at [at]. Turning it about the centre turns the ruler as much. */
@@ -168,7 +193,7 @@ class RulerViewState(
     ) {
         val current = twist ?: return
         val moved = centroid + pan + rotate(screenCentre(frame) - centroid, rotation)
-        centre = frame.view.screenToOutput(moved, frame.fit)
+        moveTo(moved, frame)
         twist = twistAt(current.raw - rotation, current.step, current)
     }
 
@@ -212,6 +237,16 @@ class RulerViewState(
         match = drag
     }
 
+    private fun outputCentre(frame: RulerFrame): Offset = centre ?: frame.view.middle(frame.fit)
+
+    private fun moveTo(
+        at: Offset,
+        frame: RulerFrame,
+    ) {
+        centre = frame.view.screenToOutput(at, frame.fit)
+        laidOn = null
+    }
+
     private fun startAt(
         angle: Float,
         step: Int?,
@@ -234,6 +269,9 @@ class RulerViewState(
         return RulerTwist(raw, shown, step, from, hasTurned)
     }
 }
+
+/** The point of the image in the middle of the canvas area, in output pixels. */
+private fun CanvasViewState.middle(fit: CanvasFit): Offset = screenToOutput(fit.centre, fit)
 
 /** The ruler's turn on screen in degrees clockwise, as `graphicsLayer` takes it. The view rotation turns it with the image. */
 fun screenDegrees(

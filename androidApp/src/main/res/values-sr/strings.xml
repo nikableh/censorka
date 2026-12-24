@@ -82,7 +82,7 @@
     <string name="editor_layers">Слојеви: %1$d</string>
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
-    <string name="editor_loupe">Лупа</string>
+    <string name="editor_magnifier">Лупа</string>
     <string name="editor_snap_step">Корак</string>
     <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Четкица</string>
@@ -111,6 +111,8 @@
     <string name="history_subtitle">Додирните корак да се вратите на њега</string>
     <string name="history_now">Сада</string>
     <string name="history_undone">Опозвано</string>
+    <string name="history_undid">Опозвано „%1$s“</string>
+    <string name="history_redid">Поновљено „%1$s“</string>
     <string name="history_delete">Брисање: %1$s</string>
     <string name="history_layer_removed">Слој је уклоњен</string>
     <string name="history_duplicate">Дупликат: %1$s</string>

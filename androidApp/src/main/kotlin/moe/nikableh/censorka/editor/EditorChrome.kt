@@ -318,9 +318,9 @@ fun OriginalButton(
     }
 }
 
-/** Turns the drawing loupe [on] and off. It stands across from the zoom chip while the brush or the eraser can draw. */
+/** Turns the drawing magnifier [on] and off. It stands across from the zoom chip while the brush or the eraser can draw. */
 @Composable
-fun LoupeButton(
+fun MagnifierButton(
     on: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -335,8 +335,8 @@ fun LoupeButton(
                 toggleableState = ToggleableState(on)
             },
     ) {
-        Icon(painterResource(R.drawable.ic_loupe), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-        Text(text = stringResource(R.string.editor_loupe), style = MaterialTheme.typography.labelLarge)
+        Icon(painterResource(R.drawable.ic_magnifier), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = stringResource(R.string.editor_magnifier), style = MaterialTheme.typography.labelLarge)
     }
 }
 

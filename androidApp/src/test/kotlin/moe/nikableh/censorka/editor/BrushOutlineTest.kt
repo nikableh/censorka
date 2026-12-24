@@ -59,14 +59,14 @@ class BrushOutlineTest {
     }
 
     @Test
-    fun itShowsWithTheLoupeOff() {
-        show(EditorFixtures.ready(EditorFixtures.empty, loupe = false))
+    fun itShowsWithTheMagnifierOff() {
+        show(EditorFixtures.ready(EditorFixtures.empty, magnifier = false))
         touch { down(0, at(Start)) }
         assertTrue(outlineAt(Start))
     }
 
     @Test
-    fun itShowsForABrushTooLargeForTheLoupe() {
+    fun itShowsForABrushTooLargeForTheMagnifier() {
         show(EditorFixtures.ready(EditorFixtures.empty, brush = Brush(sizePercent = 20f)))
         touch { down(0, at(Start)) }
         assertTrue(outlineAt(Start, percent = 20f))
