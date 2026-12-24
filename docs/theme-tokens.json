@@ -913,7 +913,6 @@
       "thumbnail": "{components.imageThumbnail.size}",
       "gap": "{spacing.16} around the arrow",
       "arrow": "{icon.large} {color.onSurfaceVariant}",
-      "replacedAlpha": 0.55,
       "title": "{typography.headlineSmallEmphasized}, centred, {spacing.16} below the images",
       "supporting": "{typography.bodyMedium} {color.onSurfaceVariant}, centred, {spacing.4} below the title",
       "actions": "outlined and filled {components.button} of equal width, {spacing.8} apart, {spacing.20} below the text"
