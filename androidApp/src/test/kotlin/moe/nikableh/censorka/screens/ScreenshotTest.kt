@@ -266,8 +266,8 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorLoupe() =
-        shoot("editor_loupe", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
+    fun editorMagnifier() =
+        shoot("editor_magnifier", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
             // Frame 16 draws the stroke from the receipt's left edge up to the finger, which is still down
             compose.onRoot().performTouchInput {
                 val path = listOf(84f to 384f, 110f to 372f, 132f to 364f, 152f to 346f, 172f to 334f, 189.7f to 318.9f)
@@ -276,10 +276,10 @@ class ScreenshotTest(
             }
         }
 
-    /** The finger past the image's right edge, where the loupe shows the editor's background. */
+    /** The finger past the image's right edge, where the magnifier shows the editor's background. */
     @Test
-    fun editorLoupeEdge() =
-        shoot("editor_loupe_edge", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
+    fun editorMagnifierEdge() =
+        shoot("editor_magnifier_edge", { EditorContent(EditorFixtures.ready(EditorFixtures.empty)) }) {
             compose.onRoot().performTouchInput {
                 down(0, dp(300f to 384f))
                 moveTo(0, dp(372f to 400f))
@@ -294,7 +294,7 @@ class ScreenshotTest(
             moveTo(0, dp(260f to 400f))
         }
 
-    /** The finger at the image's bottom right corner, where the grid ends and the loupe shows the editor's background. */
+    /** The finger at the image's bottom right corner, where the grid ends and the magnifier shows the editor's background. */
     @Test
     fun editorEyedropperEdge() =
         eyedropper("editor_eyedropper_edge") {
@@ -409,7 +409,7 @@ class ScreenshotTest(
                     EditorFixtures.fourLines,
                     tool = EditorTool.Select,
                     selection = SelectionState(shape = SelectionShape.Polygon),
-                    loupe = false,
+                    magnifier = false,
                 ),
             )
         }) {
@@ -430,7 +430,7 @@ class ScreenshotTest(
                     EditorFixtures.fourLines,
                     tool = EditorTool.Select,
                     selection = SelectionState(shape = SelectionShape.Rectangle, squareForms = setOf(SelectionShape.Rectangle)),
-                    loupe = false,
+                    magnifier = false,
                 ),
             )
         }) {
@@ -714,7 +714,7 @@ class ScreenshotTest(
     fun editorCropTurned() =
         shoot("editor_crop_turned", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.cropTurned)) })
 
-    /** Frame 12d: the loupe over the top left corner while a finger brings it onto the receipt. */
+    /** Frame 12d: the magnifier over the top left corner while a finger brings it onto the receipt. */
     @Test
     fun editorCropCorners() =
         shoot(
@@ -958,7 +958,7 @@ class ScreenshotTest(
         history,
         brush = if (history === EditorFixtures.empty) Brush() else LineBrush,
         ruler = RulerState(isOn = true, angleDegrees = angle, matchingAngle = matching),
-        loupe = false,
+        magnifier = false,
     )
 
     /** Frame 5's ruler centre, 179 and 318 into the 358 by 478 image, in output pixels. */
