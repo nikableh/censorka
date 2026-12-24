@@ -6,16 +6,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +50,7 @@ import moe.nikableh.censorka.ui.PillToast
 import moe.nikableh.censorka.ui.SquareAction
 import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.start.DraftCard
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -89,11 +86,8 @@ fun StartScreen(
                         .verticalScroll(rememberScrollState())
                         .heightIn(min = maxHeight)
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .windowInsetsPadding(
-                            WindowInsets.navigationBars
-                                .only(WindowInsetsSides.Bottom)
-                                .union(WindowInsets(bottom = Sizes.bottomInset)),
-                        ).pageWidth(WindowInsets.barsAndCutout),
+                        .windowInsetsPadding(WindowInsets.pageBottom)
+                        .pageWidth(WindowInsets.barsAndCutout),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 val withCard = card != null || state.crashCard
