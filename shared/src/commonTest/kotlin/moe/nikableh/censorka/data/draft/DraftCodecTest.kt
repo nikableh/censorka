@@ -73,7 +73,7 @@ class DraftCodecTest {
     }
 
     @Test
-    fun aRotateStepReadsBack() {
+    fun turnsReadBackWithTheirDegrees() {
         val line = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Flat)
         val (withLine, layer) = Document(ImageSize(400, 300)).addLayer(line)
         val turned =
@@ -92,10 +92,12 @@ class DraftCodecTest {
             History
                 .start(Document(ImageSize(400, 300)))
                 .record(HistoryLabel.AddStroke(layer.ref), withLine)
-                .record(HistoryLabel.Rotate(layer.ref), turned)
+                .record(HistoryLabel.Rotate(layer.ref, 30f), turned)
+                .record(HistoryLabel.Transform(layer.ref, -30f), withLine)
         val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
         val text = DraftCodec.encode(draft)
         assertTrue(""""type":"rotate"""" in text)
+        assertTrue(""""type":"transform"""" in text)
         assertEquals(draft, DraftCodec.decode(text))
     }
 

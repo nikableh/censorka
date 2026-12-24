@@ -38,7 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 26
+    const val FORMAT_VERSION: Int = 27
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -308,7 +308,8 @@ internal object DraftCodec {
             is HistoryLabel.Reorder -> LabelDto.Reorder(layer.toDto())
             is HistoryLabel.Move -> LabelDto.Move(layers.map { it.toDto() })
             is HistoryLabel.Resize -> LabelDto.Resize(layer.toDto())
-            is HistoryLabel.Rotate -> LabelDto.Rotate(layer.toDto())
+            is HistoryLabel.Rotate -> LabelDto.Rotate(layer.toDto(), finite(degrees))
+            is HistoryLabel.Transform -> LabelDto.Transform(layer.toDto(), finite(degrees))
             is HistoryLabel.Reshape -> LabelDto.Reshape(layer.toDto())
             is HistoryLabel.ChangeStyle -> LabelDto.ChangeStyle(layer.toDto())
             is HistoryLabel.PreviewOpacity -> LabelDto.PreviewOpacity(layer.toDto(), finite(opacity))
@@ -332,7 +333,8 @@ internal object DraftCodec {
             is LabelDto.Reorder -> HistoryLabel.Reorder(layer.toDomain())
             is LabelDto.Move -> HistoryLabel.Move(layers.map { it.toDomain() })
             is LabelDto.Resize -> HistoryLabel.Resize(layer.toDomain())
-            is LabelDto.Rotate -> HistoryLabel.Rotate(layer.toDomain())
+            is LabelDto.Rotate -> HistoryLabel.Rotate(layer.toDomain(), finite(degrees))
+            is LabelDto.Transform -> HistoryLabel.Transform(layer.toDomain(), finite(degrees))
             is LabelDto.Reshape -> HistoryLabel.Reshape(layer.toDomain())
             is LabelDto.ChangeStyle -> HistoryLabel.ChangeStyle(layer.toDomain())
             is LabelDto.PreviewOpacity -> HistoryLabel.PreviewOpacity(layer.toDomain(), finite(opacity))

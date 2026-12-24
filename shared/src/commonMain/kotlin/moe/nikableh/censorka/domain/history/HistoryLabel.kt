@@ -77,9 +77,16 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
-    /** A drag of the rotate handle. */
+    /** A turn alone, by [degrees] clockwise in source pixels. */
     data class Rotate(
         val layer: LayerRef,
+        val degrees: Float,
+    ) : HistoryLabel
+
+    /** More than one of place, size and angle at once: two fingers on the layer, or Reset in the transform menu. */
+    data class Transform(
+        val layer: LayerRef,
+        val degrees: Float,
     ) : HistoryLabel
 
     /** A polygon corner moved, added or removed. */

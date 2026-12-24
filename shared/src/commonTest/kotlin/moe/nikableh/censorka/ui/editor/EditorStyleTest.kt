@@ -31,7 +31,9 @@ import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.lines
 import moe.nikableh.censorka.domain.history.History
@@ -834,9 +836,9 @@ class EditorStyleTest {
         runTest(dispatcher) {
             val editor = restyling()
             editor.viewModel.onStyleKindSelected(StyleKind.SmartFill)
-            editor.viewModel.onLayerGrowClicked()
+            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
             editor.viewModel.onStyleColourSelected(0xFFFFFF)
-            editor.viewModel.onLayerRotated(regionId, 30f)
+            editor.viewModel.onLayerTransformed(regionId, LayerTransform(degrees = 30f))
             advanceUntilIdle()
             assertEquals(RedactionStyle.Solid(0xFFFFFF), editor.regionStyle())
             assertEquals(EditorSheet.LayerStyle, editor.ready().sheet)

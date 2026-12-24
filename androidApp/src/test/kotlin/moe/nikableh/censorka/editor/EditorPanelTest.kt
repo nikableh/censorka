@@ -29,6 +29,7 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
+import moe.nikableh.censorka.ui.editor.TransformMenu
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -57,7 +58,7 @@ class EditorPanelTest {
         show(EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Hand))
         val hand = bounds(R.string.editor_tool_hand)
         val document = EditorFixtures.fiveLayers.document
-        val layer = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true)
+        val layer = EditorFixtures.layerSelection(document, document.layers[2].id, transform = TransformMenu())
         listOf(
             EditorFixtures.ready(EditorFixtures.empty),
             EditorFixtures.ready(EditorFixtures.empty, ruler = RulerState(isOn = true, matchingAngle = true)),
@@ -69,9 +70,9 @@ class EditorPanelTest {
             assertEquals(hand, bounds(R.string.editor_tool_hand))
         }
         // 8 dp from the options row's 44 dp controls to the tools
-        val adjust = bounds(R.string.layer_adjust)
-        assertEquals(8f, hand.top - adjust.bottom, 0.5f)
-        assertTrue(bounds(R.string.adjust_up).bottom < adjust.top)
+        val transform = bounds(R.string.layer_transform)
+        assertEquals(8f, hand.top - transform.bottom, 0.5f)
+        assertTrue(bounds(R.string.transform_left).bottom < transform.top)
     }
 
     @Test

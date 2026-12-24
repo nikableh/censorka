@@ -86,22 +86,22 @@ internal fun DockedPanel(
 }
 
 /**
- * What a tool or a mode shows over the panel's [tools]: [options] at the options row's height or more, and [adjust]
+ * What a tool or a mode shows over the panel's [tools]: [options] at the options row's height or more, and [transform]
  * above it, which scrolls in a window too short for it. Without either the panel is the tools alone.
  */
 @Composable
 internal fun ColumnScope.PanelRows(
     options: (@Composable () -> Unit)?,
-    adjust: (@Composable () -> Unit)?,
+    transform: (@Composable () -> Unit)?,
     tools: @Composable () -> Unit,
 ) {
-    if (adjust != null) {
+    if (transform != null) {
         Box(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s12),
-        ) { adjust() }
+        ) { transform() }
     }
     if (options != null) {
         Box(

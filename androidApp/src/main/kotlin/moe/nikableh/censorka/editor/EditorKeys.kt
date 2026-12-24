@@ -21,12 +21,28 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.LayerSelection
+
+/** Any press or key lands a dial's coast before it does its own work, so that undo and the rest act on the finished change. */
+internal fun Modifier.landsCoast(editState: CanvasEditState): Modifier =
+    onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown) editState.landCoast()
+        false
+    }.pointerInput(editState) {
+        awaitPointerEventScope {
+            while (true) {
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) editState.landCoast()
+            }
+        }
+    }
 
 /**
  * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush, and the arrows and Delete for the selected layer or

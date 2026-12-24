@@ -3,8 +3,6 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageTransform
-import moe.nikableh.censorka.domain.document.Layer
-import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -57,10 +55,9 @@ class LayerRotationTest {
     fun aTurnAndTheSameTurnBackGiveTheStartBack() {
         for (shape in shapes) {
             for (degrees in listOf(30f, -75f, 170f)) {
-                val there = rotate(layer(shape), degrees)
-                assertEquals(EditReach.Full, there.reach)
-                // The pivot is taken afresh on the way back, as a second typed turn does
-                val back = rotate(there.value, -degrees).value.shape
+                val there = shape.transformed(LayerTransform(degrees = degrees))
+                // The pivot is taken afresh on the way back, as a second turn does
+                val back = there.transformed(LayerTransform(degrees = -degrees))
                 assertClose(shape, back, "$shape $degrees")
             }
         }
@@ -130,7 +127,7 @@ class LayerRotationTest {
     @Test
     fun aSquareStaysSquare() {
         val square = region(RegionPrimitive.Rectangle(Point(40f, 40f), 20f, 20f, square = true))
-        val turned = rotate(layer(square), 25f).value.shape as LayerShape.Region
+        val turned = square.transformed(LayerTransform(degrees = 25f)) as LayerShape.Region
         val primitive = assertIs<RegionPrimitive.Rectangle>(turned.parts.single().primitive)
         assertTrue(primitive.square)
         assertEquals(20f, primitive.width)
@@ -151,10 +148,7 @@ class LayerRotationTest {
 
     @Test
     fun aTurnThatIsNotANumberChangesNothing() {
-        val start = layer(shapes.first())
-        val result = rotate(start, Float.NaN)
-        assertIs<EditReach.None>(result.reach)
-        assertEquals(start, result.value)
+        assertEquals(shapes.first(), shapes.first().transformed(LayerTransform(degrees = Float.NaN)))
     }
 
     @Test
@@ -188,8 +182,6 @@ class LayerRotationTest {
     }
 
     private fun region(primitive: RegionPrimitive) = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)))
-
-    private fun layer(shape: LayerShape) = Layer(LayerId(1), 1, shape)
 
     private fun assertClose(
         expected: Point,

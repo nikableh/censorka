@@ -81,6 +81,7 @@
     <string name="editor_zoom" translatable="false">%1$d%%</string>
     <string name="editor_rotation" translatable="false">%1$d°</string>
     <string name="editor_pixels" translatable="false">%1$d px</string>
+    <string name="pixels_suffix" translatable="false">px</string>
     <string name="aspect_four_three" translatable="false">4:3</string>
     <string name="aspect_sixteen_nine" translatable="false">16:9</string>
     <string name="aspect_three_four" translatable="false">3:4</string>
@@ -140,6 +141,7 @@
     <string name="history_move">Move %1$s</string>
     <string name="history_resize">Resize %1$s</string>
     <string name="history_rotate">Turn %1$s</string>
+    <string name="history_transform">Transform %1$s</string>
     <string name="history_reshape">Reshape %1$s</string>
     <string name="history_style">%1$s style</string>
     <string name="history_opacity">%1$s opacity</string>
@@ -159,6 +161,7 @@
     <string name="editor_failed_unreadable">The saved copy of the image does not decode. The original image was not changed.</string>
     <string name="reason_nothing_to_undo">Nothing to undo</string>
     <string name="reason_nothing_to_redo">Nothing to redo</string>
+    <string name="reason_nothing_to_reset">Nothing to reset</string>
     <string name="reason_layer_at_minimum_size">The layer is as small as it can get</string>
     <string name="reason_no_corner_marked">Tap a corner first</string>
     <string name="reason_polygon_min_corners">A polygon keeps at least 3 corners</string>
@@ -169,9 +172,9 @@
     <string name="reason_only_strokes_erase">Only brush strokes can be erased</string>
     <string name="reason_no_layers_to_delete">No layers to delete</string>
     <string name="reason_layer_locked">The layer is locked</string>
+    <string name="reason_transform_locked">Locked in the transform menu</string>
     <string name="reason_layer_hidden">The layer is hidden</string>
     <string name="reason_ruler_angle_invalid">Type a whole number from 0 to 359</string>
-    <string name="reason_grow_step_invalid">Type a whole number from 1 to 999</string>
     <string name="reason_pixels_out_of_range">Type a whole number in this range</string>
     <string name="reason_match_angle_too_close">Drag farther along a line of text</string>
     <string name="reason_colour_hex_invalid">Type six hex digits</string>
@@ -257,7 +260,8 @@
     <string name="ruler_angle_supporting">Measured against the image, 0 to 359</string>
     <string name="action_set">Set</string>
     <string name="layer_change_style">Change style</string>
-    <string name="layer_adjust">Adjust position, size and preview opacity</string>
+    <string name="layer_transform">Transform</string>
+    <string name="layer_transform_locked">Transform, some controls are locked</string>
     <string name="layer_duplicate">Duplicate</string>
     <string name="group_hide">Hide layers</string>
     <string name="group_show">Show layers</string>
@@ -266,20 +270,23 @@
     <string name="layer_show">Show layer</string>
     <string name="layer_delete">Delete layer</string>
     <string name="layer_remove_corner">Remove corner</string>
-    <string name="adjust_move">Move, 1 px per tap</string>
-    <string name="adjust_left">Move left 1 pixel</string>
-    <string name="adjust_up">Move up 1 pixel</string>
-    <string name="adjust_down">Move down 1 pixel</string>
-    <string name="adjust_right">Move right 1 pixel</string>
-    <string name="adjust_grow_or_shrink">Grow or shrink</string>
-    <string name="grow_step_title">Grow or shrink step</string>
-    <string name="grow_step_field">Step</string>
-    <string name="grow_step_suffix" translatable="false">px</string>
-    <string name="grow_step_supporting">Pixels per tap, 1 to 999</string>
-    <string name="adjust_x" translatable="false">X</string>
-    <string name="adjust_y" translatable="false">Y</string>
-    <string name="adjust_width">W</string>
-    <string name="adjust_height">H</string>
+    <string name="transform_left">Move left 1 pixel</string>
+    <string name="transform_up">Move up 1 pixel</string>
+    <string name="transform_down">Move down 1 pixel</string>
+    <string name="transform_right">Move right 1 pixel</string>
+    <string name="transform_x" translatable="false">X</string>
+    <string name="transform_y" translatable="false">Y</string>
+    <string name="transform_size_value" translatable="false">%1$d × %2$d</string>
+    <string name="transform_angle_value" translatable="false">%1$s°</string>
+    <string name="transform_size">Size</string>
+    <string name="transform_angle">Angle</string>
+    <string name="transform_move_x">Move left and right</string>
+    <string name="transform_move_y">Move up and down</string>
+    <string name="transform_shrink">Shrink by 1 pixel</string>
+    <string name="transform_grow">Grow by 1 pixel</string>
+    <string name="transform_turn_left">Turn left 0.1 degrees</string>
+    <string name="transform_turn_right">Turn right 0.1 degrees</string>
+    <string name="transform_lock">Lock %1$s for fingers</string>
     <string name="preview_opacity">Preview opacity</string>
     <string name="preview_opacity_of">Preview opacity of %1$s</string>
     <string name="preview_opacity_note">Editor only. Export stays fully opaque.</string>
@@ -317,25 +324,13 @@
     <string name="rename_layer_title">Rename layer</string>
     <string name="rename_layer_field">Name</string>
     <string name="rename_layer_confirm">Rename</string>
-    <plurals name="adjust_grow">
-        <item quantity="one">Grow by %1$d pixel</item>
-        <item quantity="other">Grow by %1$d pixels</item>
-    </plurals>
-    <plurals name="adjust_shrink">
-        <item quantity="one">Shrink by %1$d pixel</item>
-        <item quantity="other">Shrink by %1$d pixels</item>
-    </plurals>
-    <plurals name="adjust_grow_step">
-        <item quantity="one">Grow or shrink step, %1$d pixel, edit</item>
-        <item quantity="other">Grow or shrink step, %1$d pixels, edit</item>
-    </plurals>
     <plurals name="layers_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
     <string name="crop_title">Crop</string>
     <string name="crop_cancel">Cancel crop</string>
-    <string name="crop_reset">Reset</string>
+    <string name="action_reset">Reset</string>
     <string name="crop_apply">Apply</string>
     <string name="crop_straighten">Straighten</string>
     <string name="crop_aspect_free">Free</string>

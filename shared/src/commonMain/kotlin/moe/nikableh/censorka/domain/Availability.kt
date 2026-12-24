@@ -36,14 +36,17 @@ enum class UnavailableReason {
     /** Move, resize, turn, a brush stroke, delete or merge down on a locked layer. */
     LayerLocked,
 
+    /** A drag on a layer while the transform menu's locks hold both X and Y, or two fingers while they hold everything. */
+    TransformLocked,
+
+    /** Reset in the transform menu while the layer is as it was when the menu opened. */
+    NothingToReset,
+
     /** A brush stroke into a hidden layer, or merge down of one. */
     LayerHidden,
 
     /** The ruler angle field does not hold a whole number from 0 to 359. */
     RulerAngleInvalid,
-
-    /** The grow step field does not hold a whole number in [moe.nikableh.censorka.ui.editor.LayerSelection.GROW_STEPS]. */
-    GrowStepInvalid,
 
     /** The brush size field or one of crop's two does not hold a whole number of pixels in the range it names. */
     PixelsOutOfRange,

@@ -293,7 +293,7 @@ class CropZoomTest {
             listOf(
                 { compose.onNodeWithContentDescription(text(R.string.crop_turn_right)).performClick() },
                 { compose.onNodeWithText(text(R.string.aspect_one_one)).performClick() },
-                { compose.onNodeWithText(text(R.string.crop_reset)).performClick() },
+                { compose.onNodeWithText(text(R.string.action_reset)).performClick() },
             )
         for (click in clicks) {
             edit { reset() }
