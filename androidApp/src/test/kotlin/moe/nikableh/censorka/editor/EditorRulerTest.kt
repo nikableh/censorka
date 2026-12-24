@@ -22,6 +22,8 @@ import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.LightRoles
@@ -453,6 +455,56 @@ class EditorRulerTest {
         assertEquals(1, resets)
         assertTrue((controlCentre(R.string.ruler_move) - middle).getDistance() < 3f)
         assertTrue(strokes.isEmpty())
+    }
+
+    @Test
+    fun theRulerOpensInTheMiddleOfAZoomedView() {
+        viewState.transformBy(Offset.Zero, Offset(150f, 240f), 3f, 20f)
+        var state by mutableStateOf(ready(RulerState()))
+        show({ state })
+        state = ready(RulerState(isOn = true))
+        compose.waitForIdle()
+        val opened = rulerCentre()
+        // The view moves on, and the ruler stays on the image
+        viewState.transformBy(Offset.Zero, Offset(60f, 90f), 1f, 0f)
+        compose.waitForIdle()
+        assertTrue((rulerCentre() - opened - Offset(60f, 90f)).getDistance() < 3f)
+        compose.onNodeWithContentDescription(resources.getString(R.string.ruler_actions)).performClick()
+        compose.onNodeWithText(resources.getString(R.string.ruler_reset)).performClick()
+        compose.waitForIdle()
+        assertTrue((rulerCentre() - opened).getDistance() < 3f)
+    }
+
+    @Test
+    fun aMovedRulerKeepsItsPlaceWhileItIsOff() {
+        var state by mutableStateOf(ready(RulerState(isOn = true)))
+        show({ state })
+        val grip = rulerCentre()
+        compose.onRoot().performTouchInput {
+            down(0, grip)
+            moveTo(0, grip + Offset(120f, 260f))
+            up(0)
+        }
+        compose.waitForIdle()
+        val moved = rulerCentre()
+        state = ready(RulerState())
+        compose.waitForIdle()
+        viewState.transformBy(Offset.Zero, Offset(-60f, 90f), 1f, 0f)
+        state = ready(RulerState(isOn = true))
+        compose.waitForIdle()
+        assertTrue((rulerCentre() - moved - Offset(-60f, 90f)).getDistance() < 3f)
+    }
+
+    @Test
+    fun aRulerNobodyMovedComesBackIntoViewAfterACrop() {
+        var state by mutableStateOf(ready(RulerState(isOn = true)))
+        show({ state })
+        val opened = rulerCentre()
+        val document = state.document
+        val crop = Rect(0f, 0f, document.imageSize.width / 4f, document.imageSize.height / 4f)
+        state = EditorFixtures.ready(History.start(document.copy(transform = document.transform.copy(crop = crop))), ruler = state.ruler)
+        compose.waitForIdle()
+        assertTrue((rulerCentre() - opened).getDistance() < 3f)
     }
 
     /** Down above the ruler, through its band and past it: freehand first, then straight along the upper edge at 30 degrees. */

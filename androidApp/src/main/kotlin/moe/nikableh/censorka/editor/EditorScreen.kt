@@ -564,7 +564,7 @@ private fun ReadyEditor(
                 ruler =
                     actions.ruler.copy(
                         onReset = {
-                            rulerState.centre = viewState.screenToOutput(area.center, fit)
+                            rulerState.centreInView(fit, viewState)
                             onRulerReset()
                         },
                     ),
@@ -670,6 +670,7 @@ private fun ReadyCanvas(
         editState.polygon.clear()
         editState.clearDrag()
     }
+    if (rulerShown) LaunchedEffect(rulerState, outputSize) { rulerState.onShown(fit, viewState) }
     val rulerFrame = if (rulerShown && !matching) rulerFrame(state, fit, viewState, actions.ruler.onRotate) else null
     val screenScale = viewState.screenScale(fit)
     val brushWidth = state.brush.imageWidth(document.imageSize)

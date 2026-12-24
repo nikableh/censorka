@@ -55,15 +55,17 @@ Never build anything listed under "Not in scope", even as a stub.
 Gradle runs on JDK 21 through `JAVA_HOME`. The Android SDK needs platform `android-37.2` and build-tools 36.0.0. On Windows use `.\gradlew.bat` in place of `./gradlew`.
 
 - `./gradlew check` is the full check. It runs Spotless (ktlint with compose-rules), Android Lint on the app and on `shared`, the `shared` tests, the app's unit tests and the release manifest check that fails on `INTERNET`
-- While working, run only the tests related to the change, such as `./gradlew :shared:testAndroidHostTest --tests "*CropEditTest"` or `./gradlew :androidApp:testDebugUnitTest --tests "*SelectionGestureTest"`. Run `./gradlew check` once, when the work is done. If it fails, fix the cause with the related tests, then run it again
+- While working, run only the tests related to the change, such as `./gradlew :shared:testAndroidHostTest --tests "*CropEditTest"` or `./gradlew :androidApp:testDebugUnitTest --tests "*SelectionGestureTest"`. Do not run a whole test suite or `./gradlew check` at the end of a change
+- Run `./gradlew check` only when the user asks to merge into `main`, before `main` moves, on the code that will land there. If it fails, fix the cause with the related tests, then run it again. Until then, list it under "not verified"
 - `./gradlew :shared:testAndroidHostTest` runs the `shared` tests. `commonTest` runs as Android host tests, because Android is the only target
 - `./gradlew spotlessApply` fixes formatting. A compose-rules finding has to be fixed by hand
+- Any build made to try a change is a debug build, `./gradlew :androidApp:assembleDebug`. After a one-file edit in the app it takes about 20 seconds, and the optimized one 70 to 90. Make and send an optimized APK only when the user asks for an optimized or release build. That is `./gradlew :androidApp:assembleRelease`, signed with the debug key
 - `./gradlew :androidApp:installDebug` installs the debug build on a running emulator or device. Add `-Pcensorka.debugSuffix=true` to install it beside a release build as `moe.nikableh.censorka.debug`
 - `./gradlew buildHealth` writes dependency advice to `build/reports/dependency-analysis/`. It is advisory and not part of `check`
 - `./gradlew :androidApp:generateBaselineProfile` rewrites the committed Baseline Profile on a connected phone or emulator. It deletes Censorka's data there. Signing and releases are in [docs/releasing.md](docs/releasing.md)
 - Lint baselines are `androidApp/lint-baseline.xml` and `shared/lint-baseline.xml`. Both are empty. Fix new findings instead of adding them
 
-`./gradlew :androidApp:testDebugUnitTest -Proborazzi.test.record=true` records the Roborazzi screenshots into `androidApp/src/test/screenshots`. Compare a changed image with its frame by eye. `verifyRoborazzi` stays out of `check`, because images recorded on Windows may differ on Linux CI.
+`./gradlew :androidApp:testDebugUnitTest --tests "*ExportScreenshotTest" -Proborazzi.test.record=true` records the Roborazzi screenshots into `androidApp/src/test/screenshots`. Name the tests of the screens the change touches, since without `--tests` it runs the whole suite. Compare a changed image with its frame by eye. `verifyRoborazzi` stays out of `check`, because images recorded on Windows may differ on Linux CI.
 
 ## Git
 
