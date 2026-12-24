@@ -17,6 +17,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputToSource
 import moe.nikableh.censorka.theme.ViewerMotion
+import kotlin.math.IEEErem
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -91,21 +92,23 @@ class CanvasViewState(
 
     /**
      * The zoom and pan that put [box], in output pixels, in the middle of [area] at [FOCUS_FILL] of the area's tighter
-     * side, with the rotation as it is. Zoom stays within [minZoom] and [MAX_ZOOM].
+     * side, with the view turned to [rotation]. Zoom stays within [minZoom] and [MAX_ZOOM].
      */
     fun focusTarget(
         box: Rect,
         fit: CanvasFit,
         area: Rect,
+        rotation: Float = rotationDegrees,
     ): ViewTarget {
-        val radians = rotationDegrees * PI / 180.0
+        val radians = rotation * PI / 180.0
         val c = abs(cos(radians)).toFloat()
         val s = abs(sin(radians)).toFloat()
         val across = (box.width * c + box.height * s) * fit.fitScale
         val down = (box.width * s + box.height * c) * fit.fitScale
         val fill = min(area.width / across.coerceAtLeast(Float.MIN_VALUE), area.height / down.coerceAtLeast(Float.MIN_VALUE))
         val newZoom = (FOCUS_FILL * fill).coerceIn(minZoom, MAX_ZOOM)
-        return ViewTarget(newZoom, -((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotationDegrees))
+        val offCentre = ((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotation)
+        return ViewTarget(newZoom, area.center - fit.centre - offCentre, rotation)
     }
 
     /** Moves to [target] over [ViewerMotion.GLIDE_MILLIS]. A [transformBy] or [reset] meanwhile ends it where it stands. */
@@ -113,11 +116,15 @@ class CanvasViewState(
         val start = moves
         val fromZoom = zoom
         val fromPan = pan
+        val fromRotation = rotationDegrees
+        // The shorter way round
+        val turn = (target.rotationDegrees - fromRotation).IEEErem(360f)
         animate(0f, 1f, animationSpec = tween(ViewerMotion.GLIDE_MILLIS, easing = ViewerMotion.glide)) { f, _ ->
             if (moves != start) return@animate
             // Zoom is a ratio, so it moves at an even rate on a log scale
             zoom = fromZoom * (target.zoom / fromZoom).pow(f)
             pan = fromPan + (target.pan - fromPan) * f
+            rotationDegrees = if (f == 1f) target.rotationDegrees else fromRotation + turn * f
         }
     }
 
@@ -223,10 +230,11 @@ class CanvasViewState(
     }
 }
 
-/** A view to glide to, as [CanvasViewState.zoom] and [CanvasViewState.pan] hold it. */
+/** A view to glide to, as [CanvasViewState] holds it. */
 data class ViewTarget(
     val zoom: Float,
     val pan: Offset,
+    val rotationDegrees: Float,
 )
 
 private fun Offset.rotate(degrees: Float): Offset {

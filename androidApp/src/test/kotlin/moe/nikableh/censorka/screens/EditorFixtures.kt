@@ -457,6 +457,7 @@ object EditorFixtures {
                     markedCorner = markedCorner,
                     removeCorner =
                         if (markedCorner != null) Availability.Available else Availability.Unavailable(UnavailableReason.NoCornerMarked),
+                    restyle = edit.takeIf { layer?.shape is LayerShape.Region },
                     layer = layer,
                 ),
         )
@@ -506,6 +507,13 @@ object EditorFixtures {
                 .updateLayer(layers[1].id) { it.copy(hidden = true) }
                 .updateLayer(layers[0].id) { it.copy(locked = true) }
         history.record(HistoryLabel.SetHidden(listOf(layers[1].ref), hidden = true), doc)
+    }
+
+    /** [circleLayer] after Change style turned the circle to blur. */
+    val styledLayer: History by lazy {
+        val circle = circleLayer.document.layers.last()
+        val blurred = circleLayer.document.updateLayer(circle.id) { it.copy(shape = it.shape.withStyle(RedactionStyle.Blur())) }
+        circleLayer.record(HistoryLabel.ChangeStyle(circle.ref), blurred)
     }
 
     /** Four lines and a circle drawn with Circle over the receipt's stamp, the circle last. */

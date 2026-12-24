@@ -7,7 +7,8 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 /**
  * The style sheet of frames 3, 4 and 32 while it is open, also while the custom colour dialog or the eyedropper sits
  * over it: the style the next stroke or shape gets, and the brush. [target] says which of them it shows. [style] shows
- * every change at once. Changes are not history steps.
+ * every change at once. Changes are not history steps. For [EditorSheet.LayerStyle] [style] is the selected shape's, and
+ * all the sheet changed is one step.
  */
 data class StyleSheetState(
     val style: RedactionStyle,

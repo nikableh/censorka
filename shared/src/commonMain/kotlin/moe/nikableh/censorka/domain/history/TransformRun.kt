@@ -11,16 +11,23 @@ data class TransformRun(
 
 /**
  * The run of moves, resizes and turns of the layer [id] that ends at the current step, going back no further than step
- * [from]. Another change of its shape, such as a stroke or a corner edit, ends the run before it.
+ * [from]. Another change of its shape, such as a stroke or a corner edit, ends the run before it. A new style is none, so
+ * the start has the style of [shape], the layer's shape now.
  */
 fun History.transformRun(
     id: LayerId,
     from: Int,
+    shape: LayerShape? = document.layer(id)?.shape,
 ): TransformRun? {
-    var start = document.layer(id)?.shape ?: return null
+    var start = shape ?: return null
     var degrees = 0f
     for (i in current downTo from + 1) {
-        val before = steps[i - 1].document.layer(id)?.shape ?: break
+        val before =
+            steps[i - 1]
+                .document
+                .layer(id)
+                ?.shape
+                ?.styledAs(start) ?: break
         if (before == start) continue
         degrees +=
             when (val label = steps[i].label) {
@@ -33,3 +40,6 @@ fun History.transformRun(
     }
     return TransformRun(start, degrees)
 }
+
+private fun LayerShape.styledAs(other: LayerShape): LayerShape =
+    if (this is LayerShape.Region && other is LayerShape.Region) copy(style = other.style) else this

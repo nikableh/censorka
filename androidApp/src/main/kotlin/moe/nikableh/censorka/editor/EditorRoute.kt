@@ -399,6 +399,7 @@ internal fun editorActions(
             ),
         layers =
             LayerActions(
+                onStyleClick = viewModel::onLayerStyleClicked,
                 transform =
                     TransformActions(
                         onClick = viewModel::onTransformClicked,

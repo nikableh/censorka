@@ -94,6 +94,11 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    /** Everything one visit to a shape's Change style sheet changed. */
+    data class ChangeStyle(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     data class PreviewOpacity(
         val layer: LayerRef,
         val opacity: Float,

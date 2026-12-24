@@ -13,9 +13,11 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -42,10 +44,13 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
+import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
@@ -53,6 +58,7 @@ import moe.nikableh.censorka.ui.editor.EditorViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -126,6 +132,87 @@ class EditorLayersCropTest {
         assertNull(ready.locateLayer)
         assertTrue("The view did not zoom in: ${view.zoom}", view.zoom > 1f)
         assertEquals(0, view.rotationShown)
+    }
+
+    @Test
+    fun changeStyleMovesTheViewOnceToWhereTheShapeClearsTheSheetOfEveryStyle() {
+        view.transformBy(Offset(40f, 90f), Offset(-70f, 60f), zoomChange = 1.3f, rotationChange = 20f)
+        val before = view.zoom to view.pan
+        show(EditorFixtures.circleLayer)
+        viewModel.onToolSelected(EditorTool.Pointer)
+        viewModel.onLayerSelected(
+            ready.document.layers
+                .last()
+                .id,
+        )
+        compose.waitForIdle()
+        assertEquals(before, view.zoom to view.pan)
+
+        compose.onNodeWithContentDescription(string(R.string.layer_change_style)).performClick()
+        compose.waitForIdle()
+        val glided = view.zoom to view.pan
+        assertNotEquals(before, glided)
+        // Blur with the hint has the tallest sheet, and the shape sits in the middle of what that one leaves
+        compose.onNodeWithText(string(R.string.style_name_blur)).performClick()
+        assertShapeAboveSheet()
+        listOf(R.string.style_name_pixelate, R.string.style_name_smart_fill, R.string.style_name_solid).forEach {
+            compose.onNodeWithText(string(it)).performClick()
+            compose.waitForIdle()
+            assertEquals(glided, view.zoom to view.pan)
+        }
+
+        compose.onNodeWithContentDescription(string(R.string.colour_pick)).performClick()
+        compose.waitForIdle()
+        assertNotNull(ready.pick)
+        viewModel.onPickCancelled()
+        compose.waitForIdle()
+        assertEquals(glided, view.zoom to view.pan)
+
+        viewModel.onSheetDismissed()
+        compose.waitForIdle()
+        assertEquals(glided, view.zoom to view.pan)
+        assertEquals(0f, view.rotationDegrees, 0f)
+    }
+
+    /** The circle's box on screen lies between the zoom chip and the sheet, which is its own window. */
+    private fun assertShapeAboveSheet() {
+        compose.waitForIdle()
+        val density = context.resources.displayMetrics.density
+        // The handle's node starts at the sheet's top edge, with the padding over the bar
+        val sheetTop =
+            compose
+                .onNodeWithContentDescription(string(R.string.action_close))
+                .fetchSemanticsNode()
+                .positionOnScreen.y
+        val chip = compose.onNodeWithContentDescription(string(R.string.editor_reset_view)).fetchSemanticsNode().boundsInRoot
+        val document = ready.document
+        val circle = document.layers.last().shape
+        val box = requireNotNull(circle.shownBounds(document.imageSize, document.transform))
+        val corners =
+            listOf(Offset(box.left, box.top), Offset(box.right, box.top), Offset(box.right, box.bottom), Offset(box.left, box.bottom))
+                .map { view.outputToScreen(it, editorFit()) }
+        val middle = corners.first().plus(corners[2]) / 2f
+        assertTrue("$corners reach the sheet at $sheetTop", corners.all { it.y < sheetTop })
+        assertTrue("$corners reach the zoom chip at ${chip.bottom}", corners.all { it.y > chip.bottom })
+        // The chip is centred in a row as tall as a control
+        val rowBottom = chip.center.y + Sizes.control.value * density / 2
+        assertEquals((rowBottom + sheetTop) / 2, middle.y, 1f)
+    }
+
+    /** The canvas area of a phone without system bars. */
+    private fun editorFit(): CanvasFit {
+        val density = context.resources.displayMetrics.density
+        val root =
+            compose
+                .onAllNodes(isRoot())
+                .onFirst()
+                .fetchSemanticsNode()
+                .size
+        val margin = Layout.screenMargin.value * density
+        val top = (Layout.editorZoomChipY - Layout.editorTopBarY + Sizes.control + Spacing.s8).value * density
+        val panelGap = (PanelHeight - Sizes.control - Sizes.controlLarge) / 2
+        val bottom = root.height - (panelGap + PanelHeight + Spacing.s8).value * density
+        return CanvasFit.of(ScreenRect(margin, top, root.width - margin, bottom), EditorFixtures.imageSize)
     }
 
     @Test

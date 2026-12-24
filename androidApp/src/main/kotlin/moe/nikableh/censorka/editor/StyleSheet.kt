@@ -19,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +36,12 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.EndCaps
@@ -65,7 +72,7 @@ data class StyleSheetActions(
 )
 
 /**
- * Frames 3, 4 and 32, the style the next stroke or shape gets and the end caps. Solid shows the colour row, blur and
+ * Frames 3, 4 and 32, the style the next stroke or shape gets, or the selected shape's, and the end caps. Solid shows the colour row, blur and
  * pixelate the strength slider and the hint, smart fill nothing more. The end caps come under them.
  * [StyleSheetState.target] leaves the end caps out for shapes, and the style out for the eraser.
  *
@@ -74,6 +81,9 @@ data class StyleSheetActions(
  *
  * A drag anywhere but around a slider moves the sheet, see [holdsSheet]. A panel does not move, and there the same drag
  * scrolls.
+ *
+ * [onTallestHeightChange] gets the height a sheet for shapes has with the style that makes it tallest, whichever is
+ * selected.
  */
 @Composable
 fun StyleSheet(
@@ -83,8 +93,9 @@ fun StyleSheet(
     actions: StyleSheetActions,
     modifier: Modifier = Modifier,
     inPanel: Boolean = false,
+    onTallestHeightChange: (Int) -> Unit = {},
 ) {
-    val hasStrength = state.style is RedactionStyle.Blur || state.style is RedactionStyle.Pixelate
+    val hasStrength = state.style.hasStrength
     val hint = showHint && hasStrength
     val title =
         stringResource(
@@ -108,19 +119,56 @@ fun StyleSheet(
             BrushRows(state, actions)
         }
     } else {
+        // The content is measured before the sheet reports its size, so the two belong together
+        var toTallest by remember { mutableIntStateOf(0) }
         EditorBottomSheet(
             onDismiss = actions.onDismiss,
-            modifier = modifier,
+            modifier = modifier.onSizeChanged { onTallestHeightChange(it.height + toTallest) },
             footer = {
                 SectionGap(holdsSheet = hasStrength && state.target == StyleTarget.Shapes)
                 StyleCards(state.style.kind, actions.onKindSelect)
             },
         ) {
             SheetTitle(title)
-            if (hint) StyleHint(actions.onHintDismiss)
-            StyleControls(state, recentColours, actions, inPanel = false)
-            BrushRows(state, actions, underStrength = hasStrength)
+            if (state.target == StyleTarget.Shapes) {
+                MeasuredForEveryStyle(state.style, onRoomChange = { toTallest = it }) { style ->
+                    if (showHint && style.hasStrength) StyleHint(actions.onHintDismiss)
+                    StyleControls(state.copy(style = style), recentColours, actions, inPanel = false)
+                }
+            } else {
+                if (hint) StyleHint(actions.onHintDismiss)
+                StyleControls(state, recentColours, actions, inPanel = false)
+                BrushRows(state, actions, underStrength = hasStrength)
+            }
         }
+    }
+}
+
+private val RedactionStyle.hasStrength get() = this is RedactionStyle.Blur || this is RedactionStyle.Pixelate
+
+private val EveryStyle = listOf(RedactionStyle.Solid(), RedactionStyle.Blur(), RedactionStyle.Pixelate(), RedactionStyle.SmartFill)
+
+/**
+ * Shows [content] for [selected] and measures it for every other style without placing it. [onRoomChange] gets how much
+ * taller than the shown one the tallest is.
+ */
+@Composable
+private fun MeasuredForEveryStyle(
+    selected: RedactionStyle,
+    onRoomChange: (Int) -> Unit,
+    content: @Composable ColumnScope.(RedactionStyle) -> Unit,
+) {
+    Layout(
+        content = {
+            (listOf(selected) + EveryStyle).forEachIndexed { index, style ->
+                Column(if (index == 0) Modifier else Modifier.clearAndSetSemantics {}) { content(style) }
+            }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints) }
+        val shown = placeables.first()
+        onRoomChange(placeables.maxOf { it.height } - shown.height)
+        layout(shown.width, shown.height) { shown.place(0, 0) }
     }
 }
 

@@ -21,8 +21,10 @@ import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -166,6 +168,21 @@ class EditorTransformTest {
             on(editor) { onTransformClicked() }
             on(editor) { onTransformClicked() }
             assertEquals(0f, editor.menu().degrees)
+        }
+
+    /** A wide window shows Change style beside the open menu. */
+    @Test
+    fun resetKeepsAStylePickedBesideTheMenu() =
+        runTest(dispatcher) {
+            val editor = editor(boxId)
+            on(editor) { onLayerStyleClicked() }
+            on(editor) { onStyleKindSelected(StyleKind.SmartFill) }
+            assertEquals(nothingToReset, editor.menu().reset)
+            on(editor) { onTransformStepped(TransformControl.X, 1) }
+            assertEquals(Availability.Available, editor.menu().reset)
+            on(editor) { onTransformResetClicked() }
+            assertEquals((box as LayerShape.Region).copy(style = RedactionStyle.SmartFill), editor.layer(boxId).shape)
+            assertEquals(nothingToReset, editor.menu().reset)
         }
 
     @Test
