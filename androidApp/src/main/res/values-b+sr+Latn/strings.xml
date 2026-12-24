@@ -82,7 +82,7 @@
     <string name="editor_layers">Slojevi: %1$d</string>
     <string name="editor_export">Izvezi</string>
     <string name="editor_reset_view">Vrati prikaz</string>
-    <string name="editor_loupe">Lupa</string>
+    <string name="editor_magnifier">Lupa</string>
     <string name="editor_snap_step">Korak</string>
     <string name="editor_tool_hand">Ruka</string>
     <string name="editor_tool_brush">Četkica</string>

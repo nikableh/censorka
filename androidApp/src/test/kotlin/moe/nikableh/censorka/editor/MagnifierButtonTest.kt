@@ -31,11 +31,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The Loupe button is one tap away on the zoom chip's line while the brush or the eraser can draw, and gone otherwise. */
+/** The Magnifier button is one tap away on the zoom chip's line while the brush or the eraser can draw, and gone otherwise. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "ru-w360dp-h800dp-xxhdpi")
-class LoupeButtonTest {
+class MagnifierButtonTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -44,7 +44,7 @@ class LoupeButtonTest {
     private var state by mutableStateOf(brush())
 
     @Test
-    fun aTapTurnsTheLoupe() {
+    fun aTapTurnsTheMagnifier() {
         show()
         button().assertIsOn().performClick()
         button().assertIsOff().performClick()
@@ -118,11 +118,11 @@ class LoupeButtonTest {
                 images = null,
                 comparing = false,
                 viewState = view,
-                actions = EditorActions(onLoupeClick = { state = state.copy(loupe = !state.loupe) }),
+                actions = EditorActions(onMagnifierClick = { state = state.copy(magnifier = !state.magnifier) }),
                 layout = layout,
             )
         }
     }
 
-    private fun button() = compose.onNodeWithText(context.getString(R.string.editor_loupe))
+    private fun button() = compose.onNodeWithText(context.getString(R.string.editor_magnifier))
 }

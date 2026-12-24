@@ -84,7 +84,7 @@
     <string name="editor_layers">Шари: %1$d</string>
     <string name="editor_export">Експорт</string>
     <string name="editor_reset_view">Скинути вигляд</string>
-    <string name="editor_loupe">Лупа</string>
+    <string name="editor_magnifier">Лупа</string>
     <string name="editor_snap_step">Крок</string>
     <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Пензель</string>

@@ -16,7 +16,7 @@ import moe.nikableh.censorka.theme.Strokes
 /**
  * Frame 12d's outline through the four [corners] on screen: thirds in the page's own perspective, a white edge, a bar just
  * outside the middle of each side with room for one between the corners' [reach], and accent knobs. The [held] corner has
- * no knob, so the loupe and the finger show what lies under it.
+ * no knob, so the magnifier and the finger show what lies under it.
  */
 internal fun DrawScope.drawPageOutline(
     corners: List<Offset>,
