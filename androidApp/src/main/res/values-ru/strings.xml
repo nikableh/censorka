@@ -113,6 +113,8 @@
     <string name="history_subtitle">Нажмите на шаг, чтобы вернуться к нему</string>
     <string name="history_now">Сейчас</string>
     <string name="history_undone">Отменено</string>
+    <string name="history_undid">Отменено «%1$s»</string>
+    <string name="history_redid">Повторено «%1$s»</string>
     <string name="history_delete">Удаление: %1$s</string>
     <string name="history_layer_removed">Слой удалён</string>
     <string name="history_duplicate">Дубликат: %1$s</string>

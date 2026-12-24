@@ -96,6 +96,27 @@ class EditorToolTest {
     }
 
     @Test
+    fun aStrokeStartsUnderTheToastOfAnUndo() {
+        compose.mainClock.autoAdvance = false
+        val history = EditorFixtures.paintedHistory
+        val state = EditorFixtures.ready(history.undo(), currentLayer = EditorFixtures.paintedLayer, historyMove = history.undoMove)
+        show({ state })
+        compose.mainClock.advanceTimeBy(1_000)
+        val toast =
+            compose
+                .onNodeWithText("Undone", substring = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        compose.onRoot().performTouchInput {
+            down(0, toast.center)
+            repeat(10) { moveBy(0, Offset(0f, -30f)) }
+            up(0)
+        }
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(1, strokes.size)
+    }
+
+    @Test
     fun secondFingerCancelsTheStroke() {
         val state = EditorFixtures.ready(EditorFixtures.idleHistory)
         show({ state })

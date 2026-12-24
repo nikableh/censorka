@@ -233,16 +233,17 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
 | pageMaxWidth | 640 | Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window |
 | statusBarInset | 44 | Top of every screen |
-| bottomInset | 28 | Bottom padding on pages, sheets and the start screen |
+| bottomInset | 28 | Bottom padding on pages, sheets and the start screen. Pages and the start screen end `layout.screenMargin` above a navigation bar where that is more |
 | editor.topBarY | 44 | Top bar, 48 high |
 | editor.zoomChipY | 100 | Zoom chip with the zoom and the view angle, 44 high |
 | editor.optionsY | 720 | Options row of the docked panel, 44 high, 358 wide. The panel starts 8 above it |
 | editor.toolbarY | 772 | Tool row of the docked panel, 48 high, ends on the navigation bar (`editor.bottomInset`, 24 for a gesture bar). With none, or one lower than 8, 8 stays below it |
 | topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4. The app does not read this value. Pages draw a `size.bar` bar under the real status bar inset, and the start screen works from `size.statusBarInset` and `size.bar` |
 | snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
+| editor.toast | 12 above the docked panel or a wide window's floating options, 16 from the sides at least | Names an undo or redo. Same pill as the start screen's, takes no room and lets touches through |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
-| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Open image above Paste image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
+| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`) or 16 above a navigation bar where that is more, 8 apart | Open image above Paste image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
 
 ## Components
 
@@ -261,7 +262,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | topBarButton | height: `size.controlLarge`; width: 80; shape: `shape.full`; label: `typography.labelLargeEmphasized`; use: Export, Apply, Reset in 48 dp bars |
 | segmented | height: `size.controlLarge`; heightInOptionsRow: `size.control`; gap: `spacing.2`; paddingX: `spacing.14`; iconGap: `spacing.6`; unselectedWidth: 58 in the options row, an icon with the form dots, also for a shape without them. Its icon is centred; outerShape: `shape.full`; innerShape: `shape.small`; selectedShape: `shape.full`; container: `color.surfaceContainerHighest`; selected: `color.primary` with `color.onPrimary`; label: `typography.labelLarge`; hitArea: `size.touchTarget` |
 | editorPanel | shape: `shape.largeIncreased` top corners; container: `color.surfaceContainerHigh`, also under the navigation bar; elevation: `elevation.dockedPanel`; gap: `spacing.8` above the options row, between it and the tool row, and at least that below; optionsRow: `size.control` controls on the screen margins with no shadow of their own, and a tool with no options leaves the tool row alone; toolRow: six `size.controlLarge` tools spread evenly between the screen margins, or margins down to `spacing.6` on a narrow phone, and narrower than that it scrolls with `components.scrollShade`; transform: grows the panel upwards, `spacing.12` from its edge, with `transformMenu` in it; size: the brush or eraser size in `typography.monoMedium`, then its slider, then the settings button; settingsButton: a chip with the sliders icon and no label, after the slider for the brush and the eraser and pinned after the shape chips for Select; endButtons: the settings, snap and ruler buttons stand `spacing.4` apart, so their `size.touchTarget` touch areas meet |
-| brushBar | use: the brush's options row in a wide window, a phone has it in `editorPanel`; maxWidth: 480; width: the free space between the toolbar and the side panel, `layout.screenMargin` from both, up to maxWidth; bottom: `layout.screenMargin` from the bottom edge, or on the navigation bar where that is taller, and the image ends `spacing.8` above the bar; padding: `spacing.8` `layout.screenMargin`, around `size.control` controls with no shadow of their own; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; size: as in `editorPanel`, with the ruler menu's button at the end while the ruler is on |
+| brushBar | use: the brush's options row in a wide window, a phone has it in `editorPanel`; maxWidth: 480; width: the free space between the toolbar and the side panel, `layout.screenMargin` from both, up to maxWidth; bottom: `layout.screenMargin` above the navigation bar, or from the bottom edge with none, and the image ends `spacing.8` above the bar; padding: `spacing.8` `layout.screenMargin`, around `size.control` controls with no shadow of their own; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; size: as in `editorPanel`, with the ruler menu's button at the end while the ruler is on |
 | toolbar | use: the side toolbar of a wide window; height: `size.bar`; padding: `spacing.8`; gap: `spacing.2`; shape: `shape.full`; container: `color.surfaceContainerHigh`; elevation: `elevation.level3`; item: `size.controlLarge`; selectedItem: `size.controlLarge` square, `shape.large`, `color.primary`; forms: the picked Brush has the two form dots `spacing.4` from its right edge, the icon stays centred; divider: 1 by 24, `color.outlineVariant`, spaced by the toolbar gap alone; scroll: a bar longer than its room scrolls, with `components.scrollShade` |
 | scrollShade | use: each end that hides something, in the toolbar, a phone's tool row and the options row; size: 24; color: `color.outlineVariant`, fading in to the end, in the options row on the controls alone and not on what is behind them |
 | magnifierButton | base: `components.chip` with its label and its selected look while on; shape: `shape.full`, with the zoom chip's edge; place: on the zoom chip's line at the right, for the brush and the eraser |
@@ -272,7 +273,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | sheet | shape: `shape.extraLargeIncreased` top corners; padding: 0 `spacing.20` `spacing.28`; container: `color.surfaceContainerLow`; elevation: `elevation.sheet`; handle: 32 by 4, `shape.full`, `color.outline`, margin `spacing.12` 0; title: `typography.headlineSmallEmphasized`; sectionGap: `spacing.20`; scrim: none over an image, so it stays true to colour; `color.scrim` over the start screen |
 | sheetRow | height: `size.row`; shape: `shape.large`; container: `color.surfaceContainerHigh`; gap: `spacing.4` between rows; title: `typography.titleSmall`; supporting: `typography.bodyCompact` `color.onSurfaceVariant`; thumbnail: 40, `shape.medium`; selected: `color.secondaryContainer`; history uses a `stroke.regular` `color.primary` ring |
 | listItem | height: `size.row` one line, `size.rowTwoLine` two lines; paddingX: `spacing.16`; gap: `spacing.16`; groupGap: `spacing.2`; shape: `shape.largeIncreased` at group ends, `shape.extraSmall` inside; container: `color.surfaceContainer`; title: `typography.bodyLarge`; supporting: `typography.bodyMedium` `color.onSurfaceVariant`; sectionHeader: `typography.labelLarge` `color.primary`, margin 0 `spacing.16` `spacing.6`; sectionGap: `spacing.24` |
-| imageSwap | use: the start screen's waiting image sheet; thumbnail: `components.imageThumbnail.size`; gap: `spacing.16` around the arrow; arrow: `icon.large` `color.onSurfaceVariant`; replacedAlpha: 0.55; title: `typography.headlineSmallEmphasized`, centred, `spacing.16` below the images; supporting: `typography.bodyMedium` `color.onSurfaceVariant`, centred, `spacing.4` below the title; actions: outlined and filled `components.button` of equal width, `spacing.8` apart, `spacing.20` below the text |
+| imageSwap | use: the start screen's waiting image sheet; thumbnail: `components.imageThumbnail.size`; gap: `spacing.16` around the arrow; arrow: `icon.large` `color.onSurfaceVariant`; title: `typography.headlineSmallEmphasized`, centred, `spacing.16` below the images; supporting: `typography.bodyMedium` `color.onSurfaceVariant`, centred, `spacing.4` below the title; actions: outlined and filled `components.button` of equal width, `spacing.8` apart, `spacing.20` below the text |
 | menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge`; room: `oneOffSizes.menuShadowRoom` of clear room on each side inside its popup; note: EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider, fixed |
 | dialog | width: 328; padding: `spacing.24` `spacing.24` `spacing.20`; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4`; title: `typography.headlineSmallEmphasized`; body: `typography.bodyMedium` `color.onSurfaceVariant`; actionsGap: `spacing.24` after text, `spacing.12` after a radio list because each radio row carries its own 16; actions: text buttons, gap `spacing.8`, end aligned |
 | snackbar | shape: `shape.small`; padding: 6 4 6 16; container: `color.inverseSurface`; text: `typography.bodyMedium` `color.inverseOnSurface`; action: `typography.labelLargeEmphasized` `color.inversePrimary`; elevation: 6 dp, Material's default, the Compose value of `elevation.level3` |
@@ -333,8 +334,6 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 | standard | 0.2 0 0 1 |  | editor/CropMotion.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips |
 | flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
 | backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
-| splashIconFade | 0.15 0 1 1 | WM Shell ICON_INTERPOLATOR | theme/SplashMotion.kt | Splash icon fading out |
-| splashReveal | 0 0 0.8 1 | WM Shell Interpolators.ALPHA_OUT | theme/SplashMotion.kt | Splash background fading out |
 | linear | 0 0 1 1 |  |  | Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
 
 ### Screens
@@ -356,14 +355,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 
 ### Splash
 
-`theme/SplashMotion.kt`, run by `MainActivity.kt`.
-
-| Token | Value | Use |
-|---|---|---|
-| iconFadeMillis | 133 | Once the icon animation has played, the icon fades out on `splashIconFade` |
-| revealMillis | 266 | Then the splash background fades out on `splashReveal`, so the icon never shows over the start screen's art |
-
-The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xml` and `res/interpolator`, not a token.
+The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.xml`, not a token. The system runs the exit.
 
 ### Editor
 

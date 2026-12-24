@@ -26,7 +26,7 @@ import moe.nikableh.censorka.R
 
 // The launcher foreground spans 108 units and the icon shows the middle 72, so it draws at 1.5 times the box.
 
-/** The launcher icon's page, which plays the splash motion on a tap. On the start screen and About. */
+/** The launcher icon's page, which swings and redraws its scribble on a tap. On the start screen and About. */
 @Composable
 fun AppIcon(
     size: Dp,
@@ -48,7 +48,7 @@ fun AppIcon(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The platform player, as for the splash, so the motion they share plays the same and needs no new library
+        // The platform player, so the motion needs no new library
         AndroidView(
             factory = { ImageView(it).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
             modifier = Modifier.requiredSize(size * 1.5f),

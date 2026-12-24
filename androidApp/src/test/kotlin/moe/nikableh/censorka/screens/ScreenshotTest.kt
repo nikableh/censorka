@@ -174,6 +174,17 @@ class ScreenshotTest(
         }
 
     @Test
+    fun editorUndone() {
+        compose.mainClock.autoAdvance = false
+        val painted = EditorFixtures.paintedHistory
+        shoot("editor_undone", {
+            EditorContent(
+                EditorFixtures.ready(painted.undo(), currentLayer = EditorFixtures.paintedLayer, historyMove = painted.undoMove),
+            )
+        }) { compose.mainClock.advanceTimeBy(1_000) }
+    }
+
+    @Test
     fun editorCompare() =
         shoot("editor_compare", {
             EditorContent(EditorFixtures.ready(EditorFixtures.fourLayers, brush = FlatBrush, tool = EditorTool.Hand), comparing = true)

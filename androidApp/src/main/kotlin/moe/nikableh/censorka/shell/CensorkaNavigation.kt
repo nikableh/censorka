@@ -38,7 +38,6 @@ fun CensorkaNavigation(
     outsideRequest: OutsideRequest?,
     onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
-    splashShowing: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(StartKey)
@@ -85,7 +84,6 @@ fun CensorkaNavigation(
                             onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
                             // A back gesture seeks toward Start, so it counts as in view from the gesture's start
                             inView = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.Visible,
-                            splashShowing = splashShowing,
                         )
                     }
                 }

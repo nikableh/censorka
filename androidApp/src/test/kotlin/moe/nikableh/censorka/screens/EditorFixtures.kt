@@ -41,6 +41,7 @@ import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
@@ -376,6 +377,7 @@ object EditorFixtures {
         currentLayer: LayerId? = selection.layer?.id,
         layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
         crop: CropState? = null,
+        historyMove: HistoryMove? = null,
     ) = EditorUiState.Ready(
         document = history.document,
         current = current(currentLayer),
@@ -402,6 +404,7 @@ object EditorFixtures {
         sheet = sheet,
         dialog = dialog,
         crop = crop,
+        historyMove = historyMove,
     )
 
     private fun current(id: LayerId?): CurrentLayer = id?.let { CurrentLayer.Existing(it) } ?: CurrentLayer.Pending()
