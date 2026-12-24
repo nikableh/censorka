@@ -19,6 +19,7 @@ import moe.nikableh.censorka.domain.geometry.largest
 import moe.nikableh.censorka.domain.geometry.ratioOf
 import moe.nikableh.censorka.domain.geometry.side
 import moe.nikableh.censorka.domain.geometry.sizeOfRatio
+import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.ui.message.UserMessage
 
 /**
@@ -84,6 +85,8 @@ sealed interface EditorUiState {
         val slidingLayer: LayerId? = null,
         /** A dialog can sit over a sheet, as frames 33 and 39 draw. */
         val dialog: EditorDialog? = null,
+        /** An undo or redo to name in a toast. The app shows it and calls [EditorViewModel.onHistoryMoveShown]. */
+        val historyMove: HistoryMove? = null,
         val userMessage: UserMessage? = null,
         /** Back keeps the draft for the restore card only while this is set. */
         val hasUnexportedChanges: Boolean = false,

@@ -14,6 +14,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.withWidth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -105,6 +106,15 @@ class HistoryTest {
         val undone = threeSteps().undo()
         val history = undone.record(HistoryLabel.Crop, undone.document.copy(nextStrokeNumber = 50))
         assertEquals(Availability.Unavailable(UnavailableReason.NothingToRedo), history.redo)
+    }
+
+    @Test
+    fun anUndoNamesTheStepItTakesBackAndARedoTheOneItBringsBack() {
+        val history = threeSteps()
+        assertNull(history.redoMove)
+        assertEquals(HistoryMove(3, history.steps[3].label, HistoryDirection.Undo), history.undoMove)
+        assertEquals(HistoryMove(3, history.steps[3].label, HistoryDirection.Redo), history.undo().redoMove)
+        assertNull(history.jumpTo(0).undoMove)
     }
 
     @Test

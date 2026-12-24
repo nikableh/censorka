@@ -3,10 +3,10 @@ package moe.nikableh.censorka.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,18 +52,17 @@ fun PillToast(
     var last by remember { mutableStateOf(text) }
     if (text != null) last = text
     AnimatedVisibility(visible = timing && text != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            Text(
-                text = last.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = Spacing.s16, vertical = Spacing.s10),
-            )
-        }
+        // Not a Surface, which takes the touches meant for what is under it, such as a stroke drawn right after an undo
+        Text(
+            text = last.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier =
+                Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .background(MaterialTheme.colorScheme.inverseSurface, CircleShape)
+                    .padding(horizontal = Spacing.s16, vertical = Spacing.s10),
+        )
     }
 }
 

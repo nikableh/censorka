@@ -240,6 +240,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | editor.toolbarY | 772 | Tool row of the docked panel, 48 high, ends on the navigation bar (`editor.bottomInset`, 24 for a gesture bar). With none, or one lower than 8, 8 stays below it |
 | topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4. The app does not read this value. Pages draw a `size.bar` bar under the real status bar inset, and the start screen works from `size.statusBarInset` and `size.bar` |
 | snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
+| editor.toast | 12 above the docked panel or a wide window's floating options, 16 from the sides at least | Names an undo or redo. Same pill as the start screen's, takes no room and lets touches through |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
 | start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), 8 apart | Open image above Paste image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |

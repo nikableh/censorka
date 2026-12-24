@@ -678,7 +678,8 @@
       "optionsY": 720,
       "toolbarY": 772,
       "bottomInset": 24,
-      "contentWidth": 358
+      "contentWidth": 358,
+      "toastGap": "{spacing.12}"
     },
     "topAppBar": {
       "height": 108,
@@ -694,7 +695,8 @@
       "pageMargin": "Bottom sheets and snackbar sides only",
       "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
       "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
-      "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value"
+      "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value",
+      "editor.toastGap": "Between the docked panel, or a wide window's floating options, and the toast above it that names an undo or redo. Same pill as the start screen's, at least {spacing.16} from the sides"
     },
     "start": {
       "headerY": 44,
