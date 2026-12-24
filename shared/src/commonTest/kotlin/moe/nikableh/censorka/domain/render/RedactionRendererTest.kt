@@ -58,7 +58,7 @@ class RedactionRendererTest {
 
     private suspend fun TestScope.render(
         document: Document,
-        pixels: Pixels,
+        pixels: PixelTarget,
         mode: RenderMode,
         smartFill: SmartFillColours,
     ) = renderer().render(document, pixels, mode, smartFill)
@@ -439,6 +439,44 @@ class RedactionRendererTest {
                 assertTrue(difference < 3.0, "$style differs by $difference levels")
             }
         }
+
+    @Test
+    fun aRenderReadsAndWritesAPieceAtATimeAndOnlyNearItsLayers() =
+        runTest {
+            val image = ImageSize(1600, 1200)
+            // Strokes in opposite corners make one layer whose box is nearly the whole image
+            val lines = listOf(Point(40f, 60f) to Point(400f, 80f), Point(1200f, 1120f) to Point(1560f, 1140f))
+            val strokes = LayerShape.Stroke(lines.map { (from, to) -> StrokePath(listOf(from, to), 40f, EndCaps.Round) })
+            val styles =
+                listOf(RedactionStyle.Solid(0x336699), RedactionStyle.SmartFill, RedactionStyle.Blur(1f), RedactionStyle.Pixelate(1f))
+            for (style in styles) {
+                val document = Document(image).addLayer(strokes.withStyle(style)).first
+                val target = CountingTarget(noise(image.width, image.height))
+                render(document, target, RenderMode.Export) { OPAQUE }
+                assertTrue(target.areas.isNotEmpty(), "$style drew nothing")
+                val largest = target.areas.maxOf { it.area }
+                // A blur reads its reach round a tile, here 117 pixels each way
+                assertTrue(largest <= image.width * image.height / 3, "$style took $largest pixels at once")
+                val middle = PixelRect(700, 500, 200, 200)
+                assertTrue(target.areas.all { it.intersect(middle).isEmpty }, "$style touched the empty middle")
+            }
+        }
+
+    private class CountingTarget(
+        private val pixels: Pixels,
+    ) : PixelTarget by pixels {
+        val areas = mutableListOf<PixelRect>()
+
+        override fun read(area: PixelRect): Pixels = pixels.read(area).also { areas += area }
+
+        override fun write(
+            area: PixelRect,
+            pixels: Pixels,
+        ) {
+            areas += area
+            this.pixels.write(area, pixels)
+        }
+    }
 
     @Test
     fun hiddenLayersDoNotDrawAndPreviewOpacityAppliesOnlyToThePreview() =

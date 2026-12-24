@@ -2,7 +2,9 @@ package moe.nikableh.censorka.render
 
 import android.graphics.Bitmap
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.PixelTarget
+import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
 import moe.nikableh.censorka.domain.render.SmartFillColours
@@ -27,7 +29,13 @@ private class BitmapPixels(
     override val width: Int get() = bitmap.width
     override val height: Int get() = bitmap.height
 
-    override fun read(into: IntArray) = bitmap.getPixels(into, 0, width, 0, 0, width, height)
+    override fun read(area: PixelRect): Pixels =
+        Pixels(area.width, area.height).also {
+            bitmap.getPixels(it.argb, 0, area.width, area.left, area.top, area.width, area.height)
+        }
 
-    override fun write(from: IntArray) = bitmap.setPixels(from, 0, width, 0, 0, width, height)
+    override fun write(
+        area: PixelRect,
+        pixels: Pixels,
+    ) = bitmap.setPixels(pixels.argb, 0, area.width, area.left, area.top, area.width, area.height)
 }
