@@ -189,7 +189,7 @@ The design fixes what the model has to hold. How it is split up is still my prop
 
 ## Persistence and autosave
 
-Current format versions are `draft.json` 27 and `settings.json` 10. The `FORMAT_VERSION` constants and the fixtures are the authority.
+Current format versions are `draft.json` 28 and `settings.json` 10. The `FORMAT_VERSION` constants and the fixtures are the authority.
 
 - The draft is a folder in app storage holding a copy of the source image, a copy of each added image under `images/` and a `draft.json` with a `formatVersion` field, written with kotlinx.serialization
 - `draft.json` holds the whole undo history, not only the current document: every step's label, the index of the current step, and the steps above it that redo can still reach. Brush and lasso paths can have many points, so each step should not repeat every layer. My proposal is to store each layer revision once, keyed by layer id and revision, and to store each step as its image transform plus a list of those keys. That mirrors how the immutable documents share unchanged layers in memory. Each stroke path is stored once too, in a top-level `paths` map keyed by number, and a stroke lists the keys of its paths. Every stroke added to a layer makes a revision that repeats the paths before it, so 40 strokes of 300 points in one layer would write about 3.4 MB per autosave with paths inline, against about 170 KB with each path once. A layer of 100 such strokes encodes in about 11 ms to 490 KB on the host JVM (decided on 2026-12-19)
@@ -616,7 +616,7 @@ From milestone 5, 2026-12-12, the shared side. Calls the doc and the frames left
 - **Draft v22.** A stroke loses `ruler`, a step loses `nextBarNumber` and the layer kind `bar` goes, since bars went away on 2026-12-22, see **Ruler edge**. Version 21 counts as damaged
 - **Draft v24.** Each step gains `corners`, the four corners of a flattened page in photo pixels, or null for the whole photo. Version 23 had them with another **Flat page size**. The layers are in the flat page's pixels, so a change to that rule takes a new version even with no field changed. Version 23 counts as damaged
 - **Draft v25.** The source gains `takenHere`, true for an image taken through **Take photo**. Version 24 counts as damaged
-- **Draft v27.** A layer may be of the type `image`, with the file's id, its size, its frame and whether it is flipped, and history gains the label `addImage`. Its style is null. Version 26 counts as damaged
+- **Draft v28.** A layer may be of the type `image`, with the file's id, its size, its frame and whether it is flipped, and no style. History gains the label `addImage`, and each step gains `nextImageNumber`. Version 27 counts as damaged
 - **Quality.** 0 to 100 in steps of 1, default 90, as frame 13's range input draws it. It applies to JPEG and lossy WebP, and PNG hides the row. The alternative was 50 to 100, which the lead's plan named for a frame that showed no range
 - **Format.** Same as original keeps PNG, JPEG and WebP and turns anything else into JPEG
 - **File name.** `image-` and the last 4 hex digits of a random id, picked once per Export screen, so the name shown is the name saved, and kept for every save from that screen, as frame 26 shows it after a save. The platform saver has to cope with a name already taken, which MediaStore does by adding a number. Share and Copy always use this neutral name, since the source's own name can say what the image shows

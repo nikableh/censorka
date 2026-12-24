@@ -109,7 +109,7 @@
     <string name="shape_polygon">багатокутник</string>
     <string name="layer_stroke">Штрих %1$d</string>
     <string name="layer_region">Область %1$d</string>
-    <string name="layer_image">Зображення %1$d</string>
+    <string name="layer_image">Рисунок %1$d</string>
     <string name="history_title">Історія</string>
     <string name="history_subtitle">Торкніться кроку, щоб повернутися до нього</string>
     <string name="history_now">Зараз</string>
