@@ -54,10 +54,12 @@ class WideScreenshotTest(
 
     private fun shoot(
         name: String,
+        before: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         RuntimeEnvironment.setQualifiers(window.qualifiers)
         compose.setContent { CensorkaTheme(darkTheme = window.dark, content = content) }
+        before()
         compose.waitForIdle()
         captureScreenRoboImage("src/test/screenshots/wide_${name}_${window.name.lowercase()}.png")
     }
@@ -66,8 +68,9 @@ class WideScreenshotTest(
         name: String,
         state: EditorUiState.Ready,
         comparing: Boolean = false,
+        before: () -> Unit = {},
         view: CanvasViewState.() -> Unit = {},
-    ) = shoot(name) {
+    ) = shoot(name, before) {
         EditorScreen(
             state = state,
             images = remember { EditorFixtures.images(state.document) },
@@ -85,6 +88,18 @@ class WideScreenshotTest(
     @Test
     fun editorPainting() =
         editor("editor_painting", EditorFixtures.ready(EditorFixtures.paintedHistory, currentLayer = EditorFixtures.paintedLayer))
+
+    /** The toast is centred over the brush's bar, which is right of the toolbar. */
+    @Test
+    fun editorUndone() {
+        compose.mainClock.autoAdvance = false
+        val painted = EditorFixtures.paintedHistory
+        editor(
+            "editor_undone",
+            EditorFixtures.ready(painted.undo(), currentLayer = EditorFixtures.paintedLayer, historyMove = painted.undoMove),
+            before = { compose.mainClock.advanceTimeBy(1_000) },
+        )
+    }
 
     @Test
     fun editorEraserWithTheRuler() =

@@ -93,9 +93,11 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
+import moe.nikableh.censorka.ui.PillToast
 import moe.nikableh.censorka.ui.SideToolbarSpace
 import moe.nikableh.censorka.ui.WideTopBarWidth
 import moe.nikableh.censorka.ui.WindowLayout
+import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
@@ -137,6 +139,7 @@ data class EditorActions(
     val onExportClick: () -> Unit = {},
     val onUndoClick: () -> Unit = {},
     val onRedoClick: () -> Unit = {},
+    val onHistoryMoveShow: () -> Unit = {},
     val onHistoryClick: () -> Unit = {},
     val onHistoryStepClick: (Int) -> Unit = {},
     val onSheetDismiss: () -> Unit = {},
@@ -1173,7 +1176,9 @@ private fun ReadyChrome(
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(top = Sizes.controlLarge + Spacing.s8),
                 contentAlignment = Alignment.BottomCenter,
-            ) { EditorPanel(state, rulerState, editState, matchAngle, actions, onSizeHold) }
+            ) {
+                HistoryToastAnchor(state, actions) { EditorPanel(state, rulerState, editState, matchAngle, actions, onSizeHold) }
+            }
         } else {
             FloatingOptions(
                 state = state,
@@ -1195,6 +1200,25 @@ private fun EditorActions.toolbar(): ToolbarActions =
         onRulerClick = ruler.onToggle,
         onCropClick = crop.onCropClick,
     )
+
+/** Names an undo or redo in a toast above [content], as the start screen's Paste image does with its reason. */
+@Composable
+private fun HistoryToastAnchor(
+    state: EditorUiState.Ready,
+    actions: EditorActions,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
+        content()
+        PillToast(
+            request = state.historyMove,
+            text = { it.text() },
+            onShow = actions.onHistoryMoveShow,
+            modifier = Modifier.aboveAnchor(Spacing.s12).padding(horizontal = Layout.screenMargin),
+        )
+    }
+}
 
 /** The docked panel of a phone, with what the picked tool, match angle or a pick for the style sheet shows. */
 @Composable
@@ -1309,40 +1333,41 @@ private fun FloatingOptions(
             .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom))
             .padding(start = SideToolbarSpace - Layout.screenMargin)
     val strip = Modifier.padding(horizontal = Layout.screenMargin).widthIn(max = Layout.editorContentWidth)
-    state.pick?.let { pick ->
-        Box(bottom, contentAlignment = Alignment.Center) { PickStrip(pick, actions.onPickCancel, strip) }
-        return
-    }
-    Column(
-        modifier = bottom,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.s12),
-    ) {
-        val ruler = state.ruler
-        if (ruler.isOn && ruler.matchingAngle) {
-            MatchAngleStrip(
-                liveAngle = matchAngle.takeIf { rulerState.match != null },
-                lift = ruler.matchAngleLift,
-                onCancel = actions.ruler.onMatchAngleCancel,
-                modifier = strip,
-            )
+    HistoryToastAnchor(state, actions, bottom) {
+        state.pick?.let { pick ->
+            PickStrip(pick, actions.onPickCancel, strip)
+            return@HistoryToastAnchor
         }
-        state.selection.layer?.takeIf { it.layer != null && it.adjustOpen }?.let { layer ->
-            AdjustPanel(layer, actions.layers.forLayer(layer.id), strip)
-        }
-        val end = rulerMenu(state, actions, raised = !hasBar)
-        when (state.tool) {
-            // The row stays while compare is held, since the finger holding it is on its button
-            EditorTool.Hand -> {
-                OptionsRow(end = end) { OriginalButton(comparing, actions.onCompareChange) }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.s12),
+        ) {
+            val ruler = state.ruler
+            if (ruler.isOn && ruler.matchingAngle) {
+                MatchAngleStrip(
+                    liveAngle = matchAngle.takeIf { rulerState.match != null },
+                    lift = ruler.matchAngleLift,
+                    onCancel = actions.ruler.onMatchAngleCancel,
+                    modifier = strip,
+                )
             }
-
-            EditorTool.Brush -> {
-                BrushBar(Modifier.padding(horizontal = Layout.screenMargin)) { BrushOptions(state, actions, onSizeHold, end) }
+            state.selection.layer?.takeIf { it.layer != null && it.adjustOpen }?.let { layer ->
+                AdjustPanel(layer, actions.layers.forLayer(layer.id), strip)
             }
+            val end = rulerMenu(state, actions, raised = !hasBar)
+            when (state.tool) {
+                // The row stays while compare is held, since the finger holding it is on its button
+                EditorTool.Hand -> {
+                    OptionsRow(end = end) { OriginalButton(comparing, actions.onCompareChange) }
+                }
 
-            EditorTool.Select, EditorTool.Pointer -> {
-                LayerToolOptions(state, editState, actions, end, docked = false)
+                EditorTool.Brush -> {
+                    BrushBar(Modifier.padding(horizontal = Layout.screenMargin)) { BrushOptions(state, actions, onSizeHold, end) }
+                }
+
+                EditorTool.Select, EditorTool.Pointer -> {
+                    LayerToolOptions(state, editState, actions, end, docked = false)
+                }
             }
         }
     }

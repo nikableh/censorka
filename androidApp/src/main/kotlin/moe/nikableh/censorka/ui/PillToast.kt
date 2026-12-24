@@ -3,16 +3,18 @@ package moe.nikableh.censorka.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -30,7 +32,7 @@ import moe.nikableh.censorka.theme.Spacing
  * time starts once the screen is no longer [covered], as by the splash.
  */
 @Composable
-fun ReasonToast(
+fun PillToast(
     text: String?,
     shows: Int,
     modifier: Modifier = Modifier,
@@ -50,19 +52,43 @@ fun ReasonToast(
     var last by remember { mutableStateOf(text) }
     if (text != null) last = text
     AnimatedVisibility(visible = timing && text != null, modifier = modifier, enter = fadeIn(), exit = fadeOut()) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            Text(
-                text = last.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = Spacing.s16, vertical = Spacing.s10),
-            )
+        // Not a Surface, which takes the touches meant for what is under it, such as a stroke drawn right after an undo
+        Text(
+            text = last.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier =
+                Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .background(MaterialTheme.colorScheme.inverseSurface, CircleShape)
+                    .padding(horizontal = Spacing.s16, vertical = Spacing.s10),
+        )
+    }
+}
+
+/**
+ * A [PillToast] for a field of the screen state. It shows once for each [request] that arrives, and [onShow] then clears
+ * the field. A null [text] shows nothing.
+ */
+@Composable
+fun <T : Any> PillToast(
+    request: T?,
+    text: @Composable (T) -> String?,
+    onShow: () -> Unit,
+    modifier: Modifier = Modifier,
+    covered: Boolean = false,
+) {
+    var shows by remember { mutableIntStateOf(0) }
+    var shown by remember { mutableStateOf<T?>(null) }
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(request) {
+        if (request != null) {
+            shown = request
+            shows++
+            currentOnShow()
         }
     }
+    PillToast(text = shown?.let { text(it) }, shows = shows, modifier = modifier, covered = covered)
 }
 
 /** Takes no height from its parent and draws [gap] above the parent's top edge. */

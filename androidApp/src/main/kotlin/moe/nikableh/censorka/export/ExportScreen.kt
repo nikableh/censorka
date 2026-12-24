@@ -78,7 +78,7 @@ import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
-import moe.nikableh.censorka.ui.ReasonToast
+import moe.nikableh.censorka.ui.PillToast
 import moe.nikableh.censorka.ui.SquareAction
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.aboveAnchor
@@ -509,7 +509,7 @@ private fun ExportActionRow(
                 refusal = (state.copy as? Availability.Unavailable)?.reason?.text(),
             )
         }
-        ReasonToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
+        PillToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
     }
 }
 
