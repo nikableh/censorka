@@ -37,6 +37,8 @@ class AndroidMaskRasterizer : MaskRasterizer {
             val buffer = ByteBuffer.allocate(bitmap.rowBytes * bitmap.height)
             bitmap.copyPixelsToBuffer(buffer)
             val rows = buffer.array()
+            // A mask of a large photo is tens of megabytes, so rows with no padding are not copied
+            if (bitmap.rowBytes == bitmap.width) return Mask(left, top, bitmap.width, bitmap.height, rows)
             val coverage = ByteArray(bitmap.width * bitmap.height)
             for (y in 0 until bitmap.height) System.arraycopy(rows, y * bitmap.rowBytes, coverage, y * bitmap.width, bitmap.width)
             return Mask(left, top, bitmap.width, bitmap.height, coverage)
