@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -1274,9 +1275,9 @@ private fun BrushOptions(
     )
 }
 
-/** What the brush's bar keeps clear at the bottom of a wide window: the navigation bar, or the margin it has at its sides. */
+/** What the brush's bar keeps clear at the bottom of a wide window: the margin it has at its sides, above any navigation bar. */
 private val brushBarInsets: WindowInsets
-    @Composable get() = WindowInsets.navigationBars.union(WindowInsets(bottom = Layout.screenMargin))
+    @Composable get() = WindowInsets.navigationBars.add(WindowInsets(bottom = Layout.screenMargin))
 
 /** What floats at the bottom of a wide window: match angle's strip, the adjust panel, and the options row or the brush's bar. */
 @Composable

@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -117,6 +118,32 @@ class PageBottomTest {
                 layout = WindowLayout.Wide,
             )
         }
+
+    @Test
+    fun theBrushsBarStandsAboveATaskbar() = assertBrushBar(bar = TASKBAR, gap = TASKBAR + 16f)
+
+    @Test
+    fun withNoBarTheBrushsBarKeepsItsMargin() = assertBrushBar(bar = 0, gap = 16f)
+
+    private fun assertBrushBar(
+        bar: Int,
+        gap: Float,
+    ) = assertGap(
+        bar = bar,
+        // The bar has 8 dp of padding below its buttons
+        gap = gap + 8f,
+        tolerance = 2.5f,
+        last = { compose.onNodeWithContentDescription(text(R.string.style_title), substring = true) },
+    ) {
+        EditorScreen(
+            state = EditorFixtures.ready(EditorFixtures.empty),
+            images = null,
+            comparing = false,
+            viewState = CanvasViewState(),
+            actions = EditorActions(),
+            layout = WindowLayout.Wide,
+        )
+    }
 
     @Composable
     private fun Settings() = SettingsScreen(state = SettingsUiState(), actions = SettingsActions())
