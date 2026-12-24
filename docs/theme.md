@@ -334,7 +334,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 | backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
 | splashIconFade | 0.15 0 1 1 | WM Shell ICON_INTERPOLATOR | theme/SplashMotion.kt | Splash icon fading out |
 | splashReveal | 0 0 0.8 1 | WM Shell Interpolators.ALPHA_OUT | theme/SplashMotion.kt | Splash background fading out |
-| linear | 0 0 1 1 |  |  | Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
+| linear | 0 0 1 1 |  |  | Screen fades, a thumbnail fading in, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
 
 ### Screens
 
@@ -372,6 +372,12 @@ The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xm
 | cropCorners | 420, `1 - (1 - t)^3` (ViewerMotion.glide) | editor/CropMotion.kt (CORNERS_MILLIS), run by editor/CropCanvas.kt | The photo and the outline move between the Corners step and crop, and the page goes flat or back into the photo on the way. Reset in either glides too. Nothing moves while the system's animator duration scale is 0 |
 | formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
+
+### Images
+
+| Token | Value | File | Use |
+|---|---|---|---|
+| thumbnailFade | 200, `linear` | ui/ImageThumbnail.kt (THUMBNAIL_FADE_MILLIS) | An image that arrives after its thumbnail slot fades in as the tile fades out. One that is there from the start shows at once |
 
 ### Material defaults
 
