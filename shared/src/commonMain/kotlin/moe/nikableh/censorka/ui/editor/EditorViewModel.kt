@@ -48,6 +48,7 @@ import moe.nikableh.censorka.domain.document.mergeRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
@@ -261,6 +262,7 @@ class EditorViewModel(
                 else -> it
             }
         }
+        leaveUnselectedStyle()
     }
 
     fun onRulerToggled() {
@@ -289,6 +291,14 @@ class EditorViewModel(
     /** The style button of the brush and shape rows, and the eraser's options button. The other tools have neither. */
     fun onStyleClicked() {
         if (controls.value.tool.draws) openSheet(EditorSheet.Style)
+    }
+
+    /** Change style on the selected shape. Refused as [LayerSelection.restyle] says. */
+    fun onLayerStyleClicked() {
+        if (controls.value.restyle != null) return
+        val layer = pointerLayer()?.let(::editableLayer) ?: return
+        val region = layer.shape as? LayerShape.Region ?: return
+        openSheet(EditorSheet.LayerStyle, Restyle(layer.id, styleMemory().remember(region.style)))
     }
 
     fun onLayersClicked() = openSheet(EditorSheet.Layers)
@@ -334,8 +344,8 @@ class EditorViewModel(
         keepBrush()
     }
 
-    // Style, frames 3 and 32 to 34. These change the style the next stroke or shape gets, which Settings get when the
-    // sheet closes. Nothing changes the style of a stroke or shape already drawn.
+    // Style, frames 3 and 32 to 34. These change the open sheet's style: the one the next stroke or shape gets, which
+    // Settings get when the sheet closes, or the selected shape's, which is one step of history.
 
     fun onStyleKindSelected(kind: StyleKind) = editStyle { style, memory -> if (style.kind == kind) style else memory.styleOf(kind) }
 
@@ -354,7 +364,7 @@ class EditorViewModel(
     /** The plus in the colour row opens frame 33 on the sheet's colour. */
     fun onCustomColourClicked() {
         val style = editableStyle() ?: return
-        val rgb = (style as? RedactionStyle.Solid)?.rgb ?: styleMemory().rgb
+        val rgb = (style as? RedactionStyle.Solid)?.rgb ?: sheetMemory().rgb
         controls.update { it.copy(dialog = customColourDialog(rgb)) }
     }
 
@@ -373,13 +383,13 @@ class EditorViewModel(
 
     /** The pick button by the strength slider. The sheet stays open underneath, as for the eyedropper. */
     fun onStrengthPickClicked() {
-        if (editableStyle() == null || openDraft()?.history?.document?.let(::hasStrengthToPick) != true) return
+        if (editableStyle() == null || shownDocument()?.let(::hasStrengthToPick) != true) return
         controls.update { it.copy(pick = StylePick.Strength()) }
     }
 
     /**
-     * A tap at [point] in source image pixels while a strength is picked, with [viewScale] dp per image pixel. The next
-     * stroke or shape gets the blur or pixelate that [strengthAt] finds there. With none there the tap changes nothing,
+     * A tap at [point] in source image pixels while a strength is picked, with [viewScale] dp per image pixel. The
+     * sheet's style becomes the blur or pixelate that [strengthAt] finds there. With none there the tap changes nothing,
      * and the pick waits for another.
      */
     fun onStrengthTapped(
@@ -594,6 +604,7 @@ class EditorViewModel(
         } else {
             onLayerSelected(hit)
         }
+        leaveUnselectedStyle()
     }
 
     /** Makes the layer [id] current and selects it alone, from a tap on its row or on the image. A tap never changes the tool. */
@@ -751,7 +762,7 @@ class EditorViewModel(
     /** Reset in the transform menu puts back the place, size and angle of when it opened, as one step. Locks stay. */
     fun onTransformResetClicked() {
         val layer = pointerLayer()?.let(::editableLayer) ?: return
-        val run = openDraft()?.history?.let { controls.value.transformRun(it, layer.id) } ?: return
+        val run = openDraft()?.history?.let { controls.value.transformRun(it, layer) } ?: return
         recordShape(layer, HistoryLabel.Transform(layer.ref, -run.degrees), run.start)
     }
 
@@ -1102,8 +1113,11 @@ class EditorViewModel(
     private fun tappableDocument(point: Point): Document? {
         val controls = controls.value
         if (!canEdit() || !point.isFinite || controls.crop != null || controls.ruler.matchingAngle) return null
-        return openDraft()?.history?.document
+        return shownDocument()
     }
+
+    /** The document as the screen shows it, with the changes [commitOpenChanges] would record. */
+    private fun shownDocument(): Document? = openDraft()?.history?.document?.let(controls.value::shown)
 
     private fun hitSlop(viewScale: Float): Float = if (viewScale.isFinite() && viewScale > 0f) HIT_SLOP_DP / viewScale else 0f
 
@@ -1164,17 +1178,11 @@ class EditorViewModel(
     /** Only an unlocked layer that is one polygon has corners to edit. */
     private fun Layer.cornersEditable(): Boolean = !locked && shape.singlePolygon() != null
 
-    /** The layer when a lock does not stop it from changing shape or going away. */
-    private fun editableLayer(id: LayerId): Layer? =
-        if (canEdit()) {
-            openDraft()
-                ?.history
-                ?.document
-                ?.layer(id)
-                ?.takeUnless { it.locked }
-        } else {
-            null
-        }
+    /**
+     * The layer when a lock does not stop it from changing shape or going away, as the screen shows it, so an edit made
+     * beside an open Change style sheet keeps the new style.
+     */
+    private fun editableLayer(id: LayerId): Layer? = if (canEdit()) shownDocument()?.layer(id)?.takeUnless { it.locked } else null
 
     /** One step on one layer, for the changes a lock does not refuse. */
     private fun changeLayer(
@@ -1195,7 +1203,10 @@ class EditorViewModel(
         shape: LayerShape,
     ) = changeHistory { it.record(label, it.document.updateLayer(layer.id) { old -> old.copy(shape = shape) }) }
 
-    /** Records a moving opacity slider first, so it lands below the step [change] makes. False when history stays as it was. */
+    /**
+     * Records an open Change style sheet and a moving opacity slider first, so they land below the step [change] makes.
+     * False when history stays as it was.
+     */
     private fun changeHistory(change: (History) -> History): Boolean {
         if (controls.value.leaving) return false
         commitOpenChanges()
@@ -1203,12 +1214,17 @@ class EditorViewModel(
     }
 
     private fun commitOpenChanges() {
-        val drag = controls.value.opacityDrag ?: return
-        controls.update { it.copy(opacityDrag = null) }
+        val restyle = controls.value.restyle?.takeIf { it.style != null }
+        val drag = controls.value.opacityDrag
+        if (restyle == null && drag == null) return
+        controls.update { it.copy(restyle = it.restyle?.copy(style = null), opacityDrag = null) }
         recordHistory { history ->
-            val layer = history.document.layer(drag.layerId) ?: return@recordHistory history
-            val moved = layer.copy(previewOpacity = drag.opacity)
-            history.record(HistoryLabel.PreviewOpacity(layer.ref, drag.opacity), history.document.updateLayer(layer.id) { moved })
+            val layer = restyle?.let { history.document.layer(it.layerId) } ?: return@recordHistory history
+            history.record(HistoryLabel.ChangeStyle(layer.ref), restyle.applyTo(history.document))
+        }
+        recordHistory { history ->
+            val layer = drag?.let { history.document.layer(it.layerId) } ?: return@recordHistory history
+            history.record(HistoryLabel.PreviewOpacity(layer.ref, drag.opacity), drag.applyTo(history.document))
         }
     }
 
@@ -1243,6 +1259,7 @@ class EditorViewModel(
         }
         // Once a write has succeeded, the next failure is news again
         if (!autosaver.lastWriteFailed.value) controls.update { it.copy(saveFailureShown = false) }
+        leaveUnselectedStyle()
         return true
     }
 
@@ -1278,17 +1295,20 @@ class EditorViewModel(
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky)) }
     }
 
-    private fun openSheet(sheet: EditorSheet) {
+    private fun openSheet(
+        sheet: EditorSheet,
+        restyle: Restyle? = null,
+    ) {
         if (controls.value.crop != null) return
         leaveSheet()
         val opened = if (sheet == EditorSheet.Style) currentNewLayerStyle() else null
         val memory = opened?.let { styleMemory().remember(it) }
-        controls.update { it.copy(sheet = sheet, styleMemory = memory ?: it.styleMemory) }
+        controls.update { it.copy(sheet = sheet, restyle = restyle, styleMemory = memory ?: it.styleMemory) }
     }
 
     /**
      * Closes the open sheet. The new layer style, the colour and strengths a style sheet keeps, and the brush go to
-     * Settings once here rather than on every slider move.
+     * Settings once here rather than on every slider move. A Change style sheet records its one step instead.
      */
     private fun leaveSheet() {
         val closing = controls.value
@@ -1306,6 +1326,7 @@ class EditorViewModel(
         controls.update {
             it.copy(
                 sheet = null,
+                restyle = null,
                 pick = null,
                 dialog = it.dialog.takeUnless { dialog -> dialog is EditorDialog.CustomColour },
             )
@@ -1315,6 +1336,12 @@ class EditorViewModel(
     /** A wide window's style panel stays open while its user picks another tool, so it goes with the last one that draws. */
     private fun leaveStyleSheetFor(tool: EditorTool) {
         if (controls.value.sheet == EditorSheet.Style && !tool.draws) leaveSheet()
+    }
+
+    /** A wide window's Change style panel stays open beside the image, so it goes when its shape is no longer the one to edit. */
+    private fun leaveUnselectedStyle() {
+        val id = controls.value.restyle?.layerId ?: return
+        if (pointerLayer() != id || editableLayer(id) == null) leaveSheet()
     }
 
     private fun writeSettings(change: (Settings) -> Settings) {
@@ -1327,6 +1354,9 @@ class EditorViewModel(
 
     /** Null in the controls follows Settings until a style sheet opens. */
     private fun styleMemory(): StyleMemory = controls.value.styleMemory ?: currentSettings.value?.let(StyleMemory::of) ?: StyleMemory()
+
+    /** What switching kinds in the open sheet goes back to. A Change style sheet keeps its own, so the next stroke does not get it. */
+    private fun sheetMemory(): StyleMemory = controls.value.restyle?.memory ?: styleMemory()
 
     private fun currentNewLayerStyle(): RedactionStyle? =
         controls.value.newLayerStyle ?: (uiState.value as? EditorUiState.Ready)?.newLayerStyle
@@ -1352,18 +1382,29 @@ class EditorViewModel(
         if (shown.sheet != EditorSheet.Style && shown.changedBrush) writeSettings(shown::brushTo)
     }
 
-    /** The Redaction style sheet's style while it is open. */
-    private fun editableStyle(): RedactionStyle? = if (controls.value.sheet == EditorSheet.Style) currentNewLayerStyle() else null
+    /** The style the open sheet changes, or null with no style sheet open. */
+    private fun editableStyle(): RedactionStyle? =
+        when (controls.value.sheet) {
+            EditorSheet.Style -> currentNewLayerStyle()
+            EditorSheet.LayerStyle -> shownDocument()?.let { controls.value.restyle?.styleIn(it) }
+            else -> null
+        }
 
     private fun editStyle(change: (RedactionStyle, StyleMemory) -> RedactionStyle) {
         val style = editableStyle() ?: return
-        val memory = styleMemory()
+        val memory = sheetMemory()
         val next = change(style, memory)
         if (next == style) return
-        controls.update { it.copy(newLayerStyle = next, styleMemory = memory.remember(next)) }
+        controls.update {
+            if (it.restyle != null) {
+                it.copy(restyle = it.restyle.copy(memory = memory.remember(next), style = next))
+            } else {
+                it.copy(newLayerStyle = next, styleMemory = memory.remember(next))
+            }
+        }
     }
 
-    /** A custom or picked colour: the next stroke or shape turns solid in it, and it joins the recent colours. */
+    /** A custom or picked colour: the sheet's style turns solid in it, and it joins the recent colours. */
     private fun applyNewColour(rgb: Int) {
         if (editableStyle() == null) return
         val colour = rgb and RGB
@@ -1382,14 +1423,12 @@ class EditorViewModel(
         writeFailed: Boolean,
     ): EditorUiState.Ready {
         val history = draft.history
-        val document =
-            history.document.let { shown ->
-                controls.opacityDrag?.let { drag -> shown.updateLayer(drag.layerId) { it.copy(previewOpacity = drag.opacity) } } ?: shown
-            }
+        val document = controls.shown(history.document)
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
         val brush = controls.activeBrush(settings)
         val sheet = controls.sheet
+        val sheetStyle = if (sheet == EditorSheet.Style) newLayerStyle else controls.restyle?.styleIn(document)
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
         val current = document.resolve(controls.current)
         val pending = current as? CurrentLayer.Pending
@@ -1420,11 +1459,11 @@ class EditorViewModel(
             crop = controls.crop,
             pick = controls.pick.takeIf { sheet != null },
             styleSheet =
-                if (sheet == EditorSheet.Style) {
+                if (sheetStyle != null) {
                     StyleSheetState(
-                        style = newLayerStyle,
+                        style = sheetStyle,
                         brush = brush,
-                        target = controls.styleTarget,
+                        target = if (controls.restyle != null) StyleTarget.Shapes else controls.styleTarget,
                         strengthPick =
                             if (hasStrengthToPick(document)) {
                                 Availability.Available
@@ -1439,14 +1478,23 @@ class EditorViewModel(
             recentColours = controls.recentColours ?: settings.recentColours,
             history =
                 history.toHistoryState().let {
-                    if (controls.crop != null) {
-                        it.copy(undo = unavailable(UnavailableReason.CropOpen), redo = unavailable(UnavailableReason.CropOpen))
-                    } else {
-                        it
+                    when {
+                        controls.crop != null -> {
+                            it.copy(undo = unavailable(UnavailableReason.CropOpen), redo = unavailable(UnavailableReason.CropOpen))
+                        }
+
+                        // The sheet records first, and its step drops the steps redo could reach
+                        controls.restyle?.let { open -> open.styleIn(document) != open.styleIn(history.document) } == true -> {
+                            it.copy(redo = unavailable(UnavailableReason.NothingToRedo))
+                        }
+
+                        else -> {
+                            it
+                        }
                     }
                 },
             sheet = sheet,
-            slidingLayer = controls.opacityDrag?.layerId,
+            slidingLayer = controls.opacityDrag?.layerId ?: controls.restyle?.takeIf { it.style != null }?.layerId,
             // A rename whose layer went away has nothing left to rename
             dialog = controls.dialog.takeUnless { dialog -> dialog is EditorDialog.RenameLayer && document.layer(dialog.layerId) == null },
             userMessage =
@@ -1480,7 +1528,7 @@ class EditorViewModel(
         history: History,
         layer: Layer,
     ): TransformMenu? {
-        val run = transformRun(history, layer.id) ?: return null
+        val run = transformRun(history, layer) ?: return null
         val lockable = layer.lockable()
 
         fun reach(amount: Float): Availability {
@@ -1534,6 +1582,7 @@ class EditorViewModel(
                         corners = corners != null,
                         markedCorner = marked,
                         removeCorner = remove,
+                        restyle = lockable.takeIf { _ -> it.shape is LayerShape.Region },
                         layer = it,
                     )
                 },
@@ -1581,6 +1630,8 @@ class EditorViewModel(
         val styleHintDismissed: Boolean = false,
         /** A preview opacity slider being dragged, shown on the canvas and recorded on release. */
         val opacityDrag: OpacityDrag? = null,
+        /** Set while [sheet] is [EditorSheet.LayerStyle]. */
+        val restyle: Restyle? = null,
         val ruler: RulerState = RulerState(),
         /** Null follows Settings until the snap step menu picks a step, which keeps it if the write fails. */
         val snapStepDegrees: Int? = null,
@@ -1626,6 +1677,12 @@ class EditorViewModel(
 
         private val pointing: Boolean get() = tool == EditorTool.Pointer && crop == null
 
+        /** [document] with the changes that are on screen and not recorded yet. */
+        fun shown(document: Document): Document {
+            val restyled = restyle?.applyTo(document) ?: document
+            return opacityDrag?.applyTo(restyled) ?: restyled
+        }
+
         /** The current layer while Pointer edits it, or null when it edits none. */
         fun selected(document: Document): LayerId? =
             (document.resolve(current) as? CurrentLayer.Existing)
@@ -1655,11 +1712,11 @@ class EditorViewModel(
             }
         }
 
-        /** What moves, resizes and turns did to the layer [id] since the transform menu opened, or null while it is closed. */
+        /** What moves, resizes and turns did to [layer], as shown, since the transform menu opened, or null while it is closed. */
         fun transformRun(
             history: History,
-            id: LayerId,
-        ): TransformRun? = transformFrom?.let { history.transformRun(id, it) }
+            layer: Layer,
+        ): TransformRun? = transformFrom?.let { history.transformRun(layer.id, it, layer.shape) }
 
         /** [TransformMenu.degrees] of [layer]. */
         fun shownAngle(
@@ -1668,7 +1725,7 @@ class EditorViewModel(
         ): Float {
             val transform = history.document.transform
             return layer.shape.ownAngle(history.document.imageSize, transform)
-                ?: halfTurnRange(clockwiseTurn(transformRun(history, layer.id)?.degrees ?: 0f, transform))
+                ?: halfTurnRange(clockwiseTurn(transformRun(history, layer)?.degrees ?: 0f, transform))
         }
 
         /** A step recorded after an undo past the one the menu opened on replaces that one, so Reset goes back to the step before it. */
@@ -1704,7 +1761,21 @@ class EditorViewModel(
 private data class OpacityDrag(
     val layerId: LayerId,
     val opacity: Float,
-)
+) {
+    fun applyTo(document: Document): Document = document.updateLayer(layerId) { it.copy(previewOpacity = opacity) }
+}
+
+/** The open Change style sheet of one shape. [style] is what it changed to since the last step, or null for nothing. */
+private data class Restyle(
+    val layerId: LayerId,
+    val memory: StyleMemory,
+    val style: RedactionStyle? = null,
+) {
+    fun applyTo(document: Document): Document =
+        if (style == null) document else document.updateLayer(layerId) { it.copy(shape = it.shape.withStyle(style)) }
+
+    fun styleIn(document: Document): RedactionStyle? = (document.layer(layerId)?.shape as? LayerShape.Region)?.style
+}
 
 private fun unavailable(reason: UnavailableReason): Availability = Availability.Unavailable(reason)
 

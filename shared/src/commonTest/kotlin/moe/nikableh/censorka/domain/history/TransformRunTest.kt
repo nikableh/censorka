@@ -99,5 +99,14 @@ class TransformRunTest {
     }
 
     @Test
+    fun aNewStyleDoesNotEndItAndTheStartTakesIt() {
+        val restyled =
+            start.turned(10f).with(HistoryLabel.ChangeStyle(layer.ref)) { (it as LayerShape.Region).copy(style = RedactionStyle.SmartFill) }
+        val drawnInIt = drawn.copy(style = RedactionStyle.SmartFill)
+        assertEquals(TransformRun(drawnInIt, 10f), restyled.transformRun(layer.id, from = 0))
+        assertEquals(TransformRun(drawnInIt, 15f), restyled.turned(5f).transformRun(layer.id, from = 0))
+    }
+
+    @Test
     fun aLayerThatIsNotThereHasNone() = assertNull(start.transformRun(LayerId(9), from = 0))
 }

@@ -131,6 +131,7 @@
     <string name="history_rotate">Поворот: %1$s</string>
     <string name="history_transform">Трансформация: %1$s</string>
     <string name="history_reshape">Форма: %1$s</string>
+    <string name="history_style">Стиль: %1$s</string>
     <string name="history_opacity">Прозрачность: %1$s</string>
     <string name="history_opacity_value">%1$d%% в редакторе</string>
     <string name="history_crop">Обрезка</string>
@@ -257,6 +258,7 @@
     <string name="ruler_angle_field">Угол</string>
     <string name="ruler_angle_supporting">Относительно изображения, от 0 до 359</string>
     <string name="action_set">Задать</string>
+    <string name="layer_change_style">Изменить стиль</string>
     <string name="layer_transform">Трансформация</string>
     <string name="layer_transform_locked">Трансформация, часть настроек закреплена</string>
     <string name="layer_duplicate">Дублировать</string>

@@ -103,10 +103,33 @@ class OptionsRowFitTest {
                 EditorFixtures.fiveLayers,
                 ruler = RulerOn,
                 tool = EditorTool.Pointer,
-                selection = EditorFixtures.layerSelection(document, document.layers[2].id),
+                selection = EditorFixtures.layerSelection(document, document.layers.last().id),
             ),
         )
         assertReachable(compose.onNodeWithContentDescription(text(R.string.layer_delete)))
+    }
+
+    @Test
+    fun onlyAShapesRowHasChangeStyle() {
+        val document = EditorFixtures.fourLayers.document
+        var layer by mutableStateOf(document.layers.last())
+        var clicks = 0
+        show(
+            {
+                EditorFixtures.ready(
+                    EditorFixtures.fourLayers,
+                    tool = EditorTool.Pointer,
+                    selection = EditorFixtures.layerSelection(document, layer.id),
+                )
+            },
+            EditorActions(layers = LayerActions(onStyleClick = { clicks++ })),
+        )
+        val button = compose.onNodeWithContentDescription(text(R.string.layer_change_style))
+        button.performClick()
+        compose.runOnIdle { assertEquals(1, clicks) }
+
+        layer = document.layers.first()
+        button.assertDoesNotExist()
     }
 
     @Test
@@ -132,7 +155,7 @@ class OptionsRowFitTest {
                 EditorFixtures.fiveLayers,
                 ruler = RulerOn,
                 tool = EditorTool.Pointer,
-                selection = EditorFixtures.layerSelection(document, document.layers[2].id),
+                selection = EditorFixtures.layerSelection(document, document.layers.last().id),
             ),
         )
         assertReachable(compose.onNodeWithContentDescription(text(R.string.layer_delete)))
