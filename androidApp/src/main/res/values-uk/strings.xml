@@ -113,6 +113,8 @@
     <string name="history_subtitle">Торкніться кроку, щоб повернутися до нього</string>
     <string name="history_now">Зараз</string>
     <string name="history_undone">Скасовано</string>
+    <string name="history_undid">Скасовано «%1$s»</string>
+    <string name="history_redid">Повторено «%1$s»</string>
     <string name="history_delete">Видалення: %1$s</string>
     <string name="history_layer_removed">Шар видалено</string>
     <string name="history_duplicate">Дублікат: %1$s</string>

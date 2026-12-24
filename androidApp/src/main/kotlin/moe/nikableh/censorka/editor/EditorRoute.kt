@@ -337,6 +337,7 @@ internal fun editorActions(
         onExportClick = viewModel::onExportClicked,
         onUndoClick = viewModel::onUndoClicked,
         onRedoClick = viewModel::onRedoClicked,
+        onHistoryMoveShow = viewModel::onHistoryMoveShown,
         onHistoryClick = viewModel::onHistoryClicked,
         onHistoryStepClick = viewModel::onHistoryStepClicked,
         onSheetDismiss = viewModel::onSheetDismissed,

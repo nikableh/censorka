@@ -2,9 +2,11 @@ package moe.nikableh.censorka.ui
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -56,6 +58,14 @@ fun currentWindowLayout(): WindowLayout {
 /** The system bars and the camera cutout, which sits at the side of a phone in landscape. */
 val WindowInsets.Companion.barsAndCutout: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** What stays clear below the last thing on a page: the margin it has at its sides above the navigation bar, if there is one. */
+val WindowInsets.Companion.pageBottom: WindowInsets
+    @Composable get() =
+        navigationBars
+            .only(WindowInsetsSides.Bottom)
+            .add(WindowInsets(bottom = Layout.screenMargin))
+            .union(WindowInsets(bottom = Sizes.bottomInset))
 
 /**
  * What the bars and the cutout take from a wide window's sides past the [margin] its content keeps there anyway. Next

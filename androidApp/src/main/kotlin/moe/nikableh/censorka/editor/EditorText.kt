@@ -1,6 +1,8 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -18,7 +20,9 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StyleKind
 import moe.nikableh.censorka.domain.document.label
 import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.history.HistoryDirection
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.ui.editor.EditorLoadFailure
 import moe.nikableh.censorka.ui.editor.HistoryRow
 import java.util.Locale
@@ -181,131 +185,88 @@ data class HistoryRowText(
 )
 
 @Composable
-fun HistoryRow.text(): HistoryRowText {
-    val layerDetail = layer?.detail().orEmpty()
-    return when (val label = label) {
+fun HistoryRow.text(): HistoryRowText = HistoryRowText(title = label.title(), detail = detail())
+
+/** What a step is called in the history list and in the toast of an undo or redo. */
+@Composable
+fun HistoryLabel.title(): String =
+    when (this) {
+        HistoryLabel.Opened -> ""
+        is HistoryLabel.AddStroke -> layer.displayName()
+        is HistoryLabel.AddToStroke -> stringResource(R.string.history_add_to_stroke, layer.displayName())
+        is HistoryLabel.Erase -> stringResource(R.string.history_erase, layer.displayName())
+        is HistoryLabel.AddRegion -> layer.displayName()
+        is HistoryLabel.DeleteLayers -> layers.title(R.string.history_delete, R.plurals.history_delete_many)
+        is HistoryLabel.Duplicate -> stringResource(R.string.history_duplicate, source.displayName())
+        is HistoryLabel.MergeDown -> stringResource(R.string.history_merge_down, upper.displayName())
+        is HistoryLabel.Rename -> stringResource(R.string.history_rename, layer.displayName())
+        is HistoryLabel.SetHidden if hidden -> layers.title(R.string.history_hide, R.plurals.history_hide_many)
+        is HistoryLabel.SetHidden -> layers.title(R.string.history_show, R.plurals.history_show_many)
+        is HistoryLabel.SetLocked -> stringResource(if (locked) R.string.history_lock else R.string.history_unlock, layer.displayName())
+        is HistoryLabel.Reorder -> stringResource(R.string.history_reorder, layer.displayName())
+        is HistoryLabel.Move -> layers.title(R.string.history_move, R.plurals.history_move_many)
+        is HistoryLabel.Resize -> stringResource(R.string.history_resize, layer.displayName())
+        is HistoryLabel.Rotate -> stringResource(R.string.history_rotate, layer.displayName())
+        is HistoryLabel.Reshape -> stringResource(R.string.history_reshape, layer.displayName())
+        is HistoryLabel.PreviewOpacity -> stringResource(R.string.history_opacity, layer.displayName())
+        HistoryLabel.Crop -> stringResource(R.string.history_crop)
+        is HistoryLabel.ShowHiddenLayers -> stringResource(R.string.history_show_hidden)
+    }
+
+/** One layer by its name, several by their count. */
+@Composable
+private fun List<LayerRef>.title(
+    @StringRes one: Int,
+    @PluralsRes many: Int,
+): String = singleOrNull()?.let { stringResource(one, it.displayName()) } ?: pluralStringResource(many, size, size)
+
+@Composable
+private fun HistoryRow.detail(): String =
+    when (val label = label) {
         HistoryLabel.Opened -> {
-            HistoryRowText("", "")
-        }
-
-        is HistoryLabel.AddStroke -> {
-            HistoryRowText(label.layer.displayName(), layerDetail)
-        }
-
-        is HistoryLabel.AddToStroke -> {
-            HistoryRowText(stringResource(R.string.history_add_to_stroke, label.layer.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.Erase -> {
-            HistoryRowText(stringResource(R.string.history_erase, label.layer.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.AddRegion -> {
-            HistoryRowText(label.layer.displayName(), layerDetail)
+            ""
         }
 
         is HistoryLabel.DeleteLayers -> {
-            val single = label.layers.singleOrNull()
-            if (single != null) {
-                HistoryRowText(
-                    stringResource(R.string.history_delete, single.displayName()),
-                    stringResource(R.string.history_layer_removed),
-                )
+            val count = label.layers.size
+            if (count == 1) {
+                stringResource(R.string.history_layer_removed)
             } else {
-                val count = label.layers.size
-                HistoryRowText(
-                    pluralStringResource(R.plurals.history_delete_many, count, count),
-                    pluralStringResource(R.plurals.history_layers_removed, count, count),
-                )
+                pluralStringResource(R.plurals.history_layers_removed, count, count)
             }
-        }
-
-        is HistoryLabel.Duplicate -> {
-            HistoryRowText(stringResource(R.string.history_duplicate, label.source.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.MergeDown -> {
-            HistoryRowText(stringResource(R.string.history_merge_down, label.upper.displayName()), layerDetail)
         }
 
         is HistoryLabel.Rename -> {
-            HistoryRowText(
-                stringResource(R.string.history_rename, label.layer.displayName()),
-                label.newName ?: stringResource(R.string.history_default_name),
-            )
-        }
-
-        is HistoryLabel.SetHidden -> {
-            val single = label.layers.singleOrNull()
-            val count = label.layers.size
-            when {
-                single != null -> {
-                    HistoryRowText(
-                        stringResource(if (label.hidden) R.string.history_hide else R.string.history_show, single.displayName()),
-                        layerDetail,
-                    )
-                }
-
-                else -> {
-                    HistoryRowText(
-                        pluralStringResource(if (label.hidden) R.plurals.history_hide_many else R.plurals.history_show_many, count, count),
-                        "",
-                    )
-                }
-            }
-        }
-
-        is HistoryLabel.SetLocked -> {
-            HistoryRowText(
-                stringResource(if (label.locked) R.string.history_lock else R.string.history_unlock, label.layer.displayName()),
-                layerDetail,
-            )
-        }
-
-        is HistoryLabel.Reorder -> {
-            HistoryRowText(stringResource(R.string.history_reorder, label.layer.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.Move -> {
-            val single = label.layers.singleOrNull()
-            if (single != null) {
-                HistoryRowText(stringResource(R.string.history_move, single.displayName()), layerDetail)
-            } else {
-                HistoryRowText(pluralStringResource(R.plurals.history_move_many, label.layers.size, label.layers.size), "")
-            }
-        }
-
-        is HistoryLabel.Resize -> {
-            HistoryRowText(stringResource(R.string.history_resize, label.layer.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.Rotate -> {
-            HistoryRowText(stringResource(R.string.history_rotate, label.layer.displayName()), layerDetail)
-        }
-
-        is HistoryLabel.Reshape -> {
-            HistoryRowText(stringResource(R.string.history_reshape, label.layer.displayName()), layerDetail)
+            label.newName ?: stringResource(R.string.history_default_name)
         }
 
         is HistoryLabel.PreviewOpacity -> {
-            HistoryRowText(
-                stringResource(R.string.history_opacity, label.layer.displayName()),
-                stringResource(R.string.history_opacity_value, (label.opacity * 100).roundToInt()),
-            )
+            stringResource(R.string.history_opacity_value, (label.opacity * 100).roundToInt())
         }
 
         HistoryLabel.Crop -> {
-            HistoryRowText(stringResource(R.string.history_crop), transform.detail(flattened))
+            transform.detail(flattened)
         }
 
         is HistoryLabel.ShowHiddenLayers -> {
-            HistoryRowText(
-                stringResource(R.string.history_show_hidden),
-                pluralStringResource(R.plurals.history_layers_shown, label.layerCount, label.layerCount),
-            )
+            pluralStringResource(R.plurals.history_layers_shown, label.layerCount, label.layerCount)
+        }
+
+        else -> {
+            layer?.detail().orEmpty()
         }
     }
-}
+
+/** The toast of an undo or redo, "Undone: Delete Stroke 2". */
+@Composable
+fun HistoryMove.text(): String =
+    stringResource(
+        when (direction) {
+            HistoryDirection.Undo -> R.string.history_undid
+            HistoryDirection.Redo -> R.string.history_redid
+        },
+        label.title(),
+    )
 
 /** The icon frame 31 draws in front of each kind of step. */
 @DrawableRes

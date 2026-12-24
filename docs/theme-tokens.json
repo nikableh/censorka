@@ -583,7 +583,8 @@
       "row": "One line rows, rows in sheets, text field, square export actions, 56 dp buttons including Paste image and Open image, radio rows",
       "bar": "A wide window's toolbar and strips, start screen header",
       "rowTwoLine": "Two line About rows, ruler band",
-      "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area"
+      "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area",
+      "bottomInset": "Bottom padding on pages, sheets and the start screen. Pages and the start screen end {layout.screenMargin} above a navigation bar where that is more"
     },
     "statusBarInset": 44,
     "bottomInset": 28,
@@ -678,7 +679,8 @@
       "optionsY": 720,
       "toolbarY": 772,
       "bottomInset": 24,
-      "contentWidth": 358
+      "contentWidth": 358,
+      "toastGap": "{spacing.12}"
     },
     "topAppBar": {
       "height": 108,
@@ -694,7 +696,8 @@
       "pageMargin": "Bottom sheets and snackbar sides only",
       "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
       "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
-      "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value"
+      "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value",
+      "editor.toastGap": "Between the docked panel, or a wide window's floating options, and the toast above it that names an undo or redo. Same pill as the start screen's, at least {spacing.16} from the sides"
     },
     "start": {
       "headerY": 44,
@@ -812,7 +815,7 @@
       "use": "The brush's options row in a wide window. A phone has it in components.editorPanel",
       "maxWidth": 480,
       "width": "The free space between the toolbar and the side panel, {layout.screenMargin} from both, up to maxWidth",
-      "bottom": "{layout.screenMargin} from the bottom edge, or on the navigation bar where that is taller. The image ends {spacing.8} above the bar",
+      "bottom": "{layout.screenMargin} above the navigation bar, or from the bottom edge with none. The image ends {spacing.8} above the bar",
       "padding": "{spacing.8} {layout.screenMargin}, around {size.control} controls with no shadow of their own",
       "shape": "{shape.extraLarge}",
       "container": "{color.surfaceContainerHigh}",
