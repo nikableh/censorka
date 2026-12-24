@@ -107,7 +107,7 @@ internal fun changeSource(
     return read
 }
 
-private val List<Paint>.isEffect: Boolean get() = first().style.let { it is RedactionStyle.Blur || it is RedactionStyle.Pixelate }
+internal val List<Paint>.isEffect: Boolean get() = first().isEffect
 
 internal fun Paint.meets(other: Paint): Boolean {
     val a = shape.bounds()?.inflate(1f) ?: return false

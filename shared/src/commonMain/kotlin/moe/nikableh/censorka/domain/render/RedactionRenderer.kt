@@ -157,11 +157,8 @@ class RedactionRenderer(
     ): PixelRect {
         val areas =
             steps
-                .filter {
-                    it.first().style.let { style ->
-                        style is RedactionStyle.Blur || style is RedactionStyle.Pixelate
-                    }
-                }.map { group ->
+                .filter { it.isEffect }
+                .map { group ->
                     group
                         .mapNotNull { it.shape.bounds() }
                         .reduceOrNull(Rect::union)
@@ -437,7 +434,7 @@ class RedactionRenderer(
         val (lower, upper) = mates.partition { mate -> below.any { mate in it } }
         val through =
             above
-                .filter { step -> step.any(upper::contains) || (step.first().isEffect && step.any { over -> paints.any(over::meets) }) }
+                .filter { step -> step.any(upper::contains) || (step.isEffect && step.any { over -> paints.any(over::meets) }) }
                 .flatten()
         var halvings = 0
         while (true) {
