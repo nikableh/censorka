@@ -705,6 +705,33 @@ class EditorStyleTest {
         }
 
     @Test
+    fun aPickedStrengthGoesToTheShapeAlone() =
+        runTest(dispatcher) {
+            val pixelated =
+                history().let {
+                    val document =
+                        it.document.updateLayer(
+                            strokeId,
+                        ) { l -> l.copy(shape = l.shape.withStyle(RedactionStyle.Pixelate(0.9f))) }
+                    it.record(HistoryLabel.Opened, document)
+                }
+            val settings = Settings(defaultStyle = RedactionStyle.Pixelate(0.2f))
+            val editor = restyling(settings, pixelated)
+            editor.viewModel.onStrengthPickClicked()
+            editor.viewModel.onStrengthTapped(Point(100f, 10f), viewScale = 1f)
+            advanceUntilIdle()
+            assertNull(editor.ready().pick)
+            assertEquals(EditorSheet.LayerStyle, editor.ready().sheet)
+            assertEquals(RedactionStyle.Pixelate(0.9f), editor.regionStyle())
+
+            editor.viewModel.onSheetDismissed()
+            editor.viewModel.onToolSelected(EditorTool.Brush)
+            advanceUntilIdle()
+            assertEquals(RedactionStyle.Pixelate(0.2f), editor.ready().newLayerStyle)
+            assertEquals(settings, editor.settings.state.value)
+        }
+
+    @Test
     fun onlyAnUnlockedShapeCanChangeStyle() =
         runTest(dispatcher) {
             val editor = editor()
