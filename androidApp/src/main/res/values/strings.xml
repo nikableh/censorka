@@ -95,7 +95,7 @@
     <string name="editor_layers">Layers, %1$d</string>
     <string name="editor_export">Export</string>
     <string name="editor_reset_view">Reset view</string>
-    <string name="editor_loupe">Loupe</string>
+    <string name="editor_magnifier">Magnifier</string>
     <string name="editor_snap_step">Step</string>
     <string name="editor_tool_hand">Hand</string>
     <string name="editor_tool_brush">Brush</string>

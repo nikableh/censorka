@@ -361,34 +361,34 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun theLoupeButtonTurnsTheLoupeAndSettingsKeepIt() =
+    fun theMagnifierButtonTurnsTheMagnifierAndSettingsKeepIt() =
         runTest(dispatcher) {
-            val editor = editor(settings = Settings(loupe = true))
+            val editor = editor(settings = Settings(magnifier = true))
             advanceUntilIdle()
-            assertEquals(true, editor.ready().loupe)
+            assertEquals(true, editor.ready().magnifier)
 
-            editor.viewModel.onLoupeToggled()
+            editor.viewModel.onMagnifierToggled()
             advanceUntilIdle()
-            assertEquals(false, editor.ready().loupe)
-            assertEquals(false, editor.settings.state.value.loupe)
+            assertEquals(false, editor.ready().magnifier)
+            assertEquals(false, editor.settings.state.value.magnifier)
 
-            editor.viewModel.onLoupeToggled()
+            editor.viewModel.onMagnifierToggled()
             advanceUntilIdle()
-            assertEquals(true, editor.ready().loupe)
-            assertEquals(true, editor.settings.state.value.loupe)
+            assertEquals(true, editor.ready().magnifier)
+            assertEquals(true, editor.settings.state.value.magnifier)
         }
 
     @Test
-    fun aLoupeThatFailsToSaveStillTurnsForTheOpenImage() =
+    fun aMagnifierThatFailsToSaveStillTurnsForTheOpenImage() =
         runTest(dispatcher) {
             val editor = editor()
             editor.settings.failWrites = true
             advanceUntilIdle()
-            editor.viewModel.onLoupeToggled()
+            editor.viewModel.onMagnifierToggled()
             advanceUntilIdle()
-            assertEquals(false, editor.ready().loupe)
+            assertEquals(false, editor.ready().magnifier)
             assertEquals(MessageKey.SettingsNotSaved, editor.ready().userMessage?.key)
-            assertEquals(true, editor.settings.state.value.loupe)
+            assertEquals(true, editor.settings.state.value.magnifier)
         }
 
     @Test

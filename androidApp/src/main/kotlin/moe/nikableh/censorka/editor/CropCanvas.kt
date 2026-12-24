@@ -110,7 +110,7 @@ internal fun CropCanvas(
     val currentOnLive by rememberUpdatedState(onLive)
     val currentOnDrag by rememberUpdatedState(onDrag)
     val currentOnCornersDrag by rememberUpdatedState(onCornersDrag)
-    // The corner under the finger, which the loupe follows
+    // The corner under the finger, which the magnifier follows
     var held by remember { mutableStateOf<Int?>(null) }
     var top by remember { mutableFloatStateOf(0f) }
     val background = CensorkaTheme.colors.canvas
@@ -288,7 +288,7 @@ internal fun CropCanvas(
         lines(pose.hole)
     }
     val corner = held ?: return
-    CornerLoupe(
+    CornerMagnifier(
         outline = { outline(live() ?: crop, canvasSize) },
         corner = corner,
         top = WindowInsets.statusBars.getTop(density) - top,
@@ -300,7 +300,7 @@ internal fun CropCanvas(
 
 /** What one finger holds of the frame or the page's outline. */
 private class Hold(
-    /** The held corner's place in the page's outline, for the loupe. */
+    /** The held corner's place in the page's outline, for the magnifier. */
     val corner: Int? = null,
     /** How far a drag between two points of the oriented image goes, in the pixels [after] and [report] take. */
     val toDelta: (Point, Point) -> Point,

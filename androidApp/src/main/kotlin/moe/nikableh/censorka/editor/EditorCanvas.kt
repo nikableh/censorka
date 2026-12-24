@@ -302,7 +302,7 @@ internal fun Modifier.wheelZoom(
     }
 
 /**
- * The [image] under what [liveLook] has newer, neither past the image's edge. The brush loupe draws this too.
+ * The [image] under what [liveLook] has newer, neither past the image's edge. The brush magnifier draws this too.
  */
 fun DrawScope.drawScene(
     image: ImageBitmap?,

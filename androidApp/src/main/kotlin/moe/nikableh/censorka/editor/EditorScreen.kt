@@ -149,7 +149,7 @@ data class EditorActions(
     val onLeave: () -> Unit = {},
     val onBrushStep: (larger: Boolean) -> Unit = {},
     val onStyleClick: () -> Unit = {},
-    val onLoupeClick: () -> Unit = {},
+    val onMagnifierClick: () -> Unit = {},
     /** A one finger stroke ended. Points are in source pixels, and the ruler is where it lies, or null with it off. */
     val onStrokeDrawn: (points: List<Point>, ruler: RulerPlace?) -> Unit = { _, _ -> },
     val style: StyleSheetActions = StyleSheetActions(),
@@ -435,7 +435,7 @@ fun EditorScreen(
                 val comparing =
                     comparing && state.tool == EditorTool.Hand && (wide || state.sheet == null) && state.dialog == null
                 Row {
-                    // A zoomed image and the loupe stop at the panel
+                    // A zoomed image and the magnifier stop at the panel
                     Box(Modifier.weight(1f).fillMaxHeight().then(if (wide) Modifier.clipToBounds() else Modifier)) {
                         ReadyEditor(
                             state = state,
@@ -550,7 +550,7 @@ private fun ReadyEditor(
             area = area,
             brushPreviewArea = brushPreviewArea,
             sizing = sizing,
-            loupeTop = top.toFloat(),
+            magnifierTop = top.toFloat(),
             viewState = viewState,
             toolState = toolState,
             pixels = pixels,
@@ -567,7 +567,7 @@ private fun ReadyEditor(
                 ruler =
                     actions.ruler.copy(
                         onReset = {
-                            rulerState.centre = viewState.screenToOutput(area.center, fit)
+                            rulerState.centreInView(fit, viewState)
                             onRulerReset()
                         },
                     ),
@@ -623,7 +623,7 @@ private fun LocateEffect(
     }
 }
 
-/** The canvas, the stroke or aim in progress, the ruler, the brush's outline under the finger and the loupe over it. */
+/** The canvas, the stroke or aim in progress, the ruler, the brush's outline under the finger and the magnifier over it. */
 @Composable
 private fun ReadyCanvas(
     state: EditorUiState.Ready,
@@ -633,7 +633,7 @@ private fun ReadyCanvas(
     area: Rect,
     brushPreviewArea: Rect?,
     sizing: Boolean,
-    loupeTop: Float,
+    magnifierTop: Float,
     viewState: CanvasViewState,
     toolState: CanvasToolState,
     pixels: EditorPixels,
@@ -673,6 +673,7 @@ private fun ReadyCanvas(
         editState.polygon.clear()
         editState.clearDrag()
     }
+    if (rulerShown) LaunchedEffect(rulerState, outputSize) { rulerState.onShown(fit, viewState) }
     val rulerFrame = if (rulerShown && !matching) rulerFrame(state, fit, viewState, actions.ruler.onRotate) else null
     val screenScale = viewState.screenScale(fit)
     val brushWidth = state.brush.imageWidth(document.imageSize)
@@ -822,9 +823,9 @@ private fun ReadyCanvas(
     LaunchedEffect(matching) { if (!matching) rulerState.cancelMatch() }
     val touch = toolState.touch ?: return
     if (state.pick == StylePick.Colour) {
-        EyedropperLoupe(
+        EyedropperMagnifier(
             touch = touch,
-            top = loupeTop,
+            top = magnifierTop,
             patch = toolState.patch,
             pixel = toolState.aimPixel,
             sourceToScreen = sourceToScreen,
@@ -832,10 +833,10 @@ private fun ReadyCanvas(
         )
     } else if (toolState.drawing && pen != null) {
         BrushOutline(pen, brushScreenWidth, squareDegrees)
-        if (state.loupe && with(LocalDensity.current) { brushLoupeShows(brushScreenWidth) }) {
-            BrushLoupe(
+        if (state.magnifier && with(LocalDensity.current) { brushMagnifierShows(brushScreenWidth) }) {
+            BrushMagnifier(
                 focus = pen,
-                top = loupeTop,
+                top = magnifierTop,
                 brushScreenWidth = brushScreenWidth,
                 squareDegrees = squareDegrees,
                 drawScene = {
@@ -1129,12 +1130,21 @@ private fun ReadyChrome(
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
                     when {
-                        state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle) -> Unit
+                        state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle) -> {
+                            Unit
+                        }
 
                         // It stays while compare is held, since the finger holding it is on it
-                        state.tool == EditorTool.Hand -> if (wide == null) OriginalButton(comparing, actions.onCompareChange, pill = true)
+                        state.tool == EditorTool.Hand -> {
+                            if (wide == null) OriginalButton(comparing, actions.onCompareChange, pill = true)
+                        }
 
-                        state.tool == EditorTool.Brush && state.draw.isAvailable -> LoupeButton(state.loupe, actions.onLoupeClick)
+                        state.tool == EditorTool.Brush && state.draw.isAvailable -> {
+                            MagnifierButton(
+                                state.magnifier,
+                                actions.onMagnifierClick,
+                            )
+                        }
                     }
                 },
             )

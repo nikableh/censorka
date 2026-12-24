@@ -82,7 +82,7 @@
     <string name="editor_layers">Слојеви: %1$d</string>
     <string name="editor_export">Извези</string>
     <string name="editor_reset_view">Врати приказ</string>
-    <string name="editor_loupe">Лупа</string>
+    <string name="editor_magnifier">Лупа</string>
     <string name="editor_snap_step">Корак</string>
     <string name="editor_tool_hand">Рука</string>
     <string name="editor_tool_brush">Четкица</string>

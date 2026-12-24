@@ -23,7 +23,7 @@
       "dark": "#0C0C10",
       "compose": "ext.canvas",
       "gen": "S.well",
-      "use": "Editor well around the photo, and what the loupes show past its edge",
+      "use": "Editor well around the photo, and what the magnifiers show past its edge",
       "override": "Own role: the editor needs a darker field than any surface so the photo edge reads"
     },
     "surfaceContainerLow": {
@@ -229,12 +229,12 @@
     "ink": {
       "value": "#131318",
       "gen": "hard-coded",
-      "use": "Keyline around white strokes and accent knobs, loupe ring, edge of the dashed line from the finger to a stroke the ruler holds off, rotate icon on the ruler, check mark on light swatches"
+      "use": "Keyline around white strokes and accent knobs, magnifier ring, edge of the dashed line from the finger to a stroke the ruler holds off, rotate icon on the ruler, check mark on light swatches"
     },
     "inkFaint": {
       "value": "rgba(19,19,24,0.16)",
       "gen": "rgba(0,0,0,0.16)",
-      "use": "Pixel grid in the eyedropper loupe"
+      "use": "Pixel grid in the eyedropper magnifier"
     },
     "inkSoft": {
       "value": "rgba(19,19,24,0.3)",
@@ -254,7 +254,7 @@
     "paper": {
       "value": "#FFFFFF",
       "gen": "hard-coded",
-      "use": "Dashes round an area being drawn and from the finger to a stroke the ruler holds off, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, loupe ring, brush outline, readout text, check on dark swatches"
+      "use": "Dashes round an area being drawn and from the finger to a stroke the ruler holds off, selected layer outline, crop frame and handles, ruler grip icon and rotate handle, magnifier ring, brush outline, readout text, check on dark swatches"
     },
     "paperStrong": {
       "value": "rgba(255,255,255,0.9)",
@@ -660,7 +660,7 @@
     },
     "overlay": {
       "value": "0 0 0 3px #FFFFFF, 0 0 0 5px #12140E, 0 10px 24px rgba(0,0,0,0.5)",
-      "use": "Loupe ring and drop shadow, both themes"
+      "use": "Magnifier ring and drop shadow, both themes"
     }
   },
   "layout": {
@@ -840,7 +840,7 @@
       "size": 24,
       "color": "{color.outlineVariant}, fading in to the end. In the options row it covers the controls alone, not what is behind them"
     },
-    "loupeButton": {
+    "magnifierButton": {
       "base": "{components.chip}, with its label and its selected look while on",
       "shape": "{shape.full}, with the zoom chip's edge",
       "place": "On the zoom chip's line at the right, for the brush and the eraser"
@@ -1083,7 +1083,7 @@
       "gap": "{spacing.8}",
       "swatch": 20
     },
-    "loupe": {
+    "magnifier": {
       "diameter": 160,
       "offset": 144,
       "offsetWithReadout": 160,
@@ -1095,7 +1095,7 @@
       "shadowColor": "rgba(0,0,0,0.5)",
       "elevation": "{elevation.overlay}",
       "background": "{color.canvas}",
-      "note": "Offsets run from the finger to the loupe centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush loupe magnifies. For a brush too wide to keep its outline {oneOffSizes.loupeBrushMargin} inside the edge at 2.5, it magnifies less, and at 1 or less it hides (brushLoupeZoom and brushLoupeShows in editor/Loupe.kt). The Corners step of crop shows the held corner in the same loupe, always at zoom"
+      "note": "Offsets run from the finger to the magnifier centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush magnifier enlarges. For a brush too wide to keep its outline {oneOffSizes.magnifierBrushMargin} inside the edge at 2.5, it enlarges less, and at 1 or less it hides (brushMagnifierZoom and brushMagnifierShows in editor/Magnifier.kt). The Corners step of crop shows the held corner in the same magnifier, always at zoom"
     },
     "ruler": {
       "height": "{size.rowTwoLine}",
@@ -1191,8 +1191,8 @@
       "value": "160, not drawn in a frame. An app limit for long names",
       "frame": "10"
     },
-    "loupeBrushMargin": {
-      "value": "40 between the brush outline and the loupe's edge, so the outline takes at most half the loupe. A brush too wide for that at {components.loupe.zoom} makes the brush loupe magnify less, and hide once it would not magnify",
+    "magnifierBrushMargin": {
+      "value": "40 between the brush outline and the magnifier's edge, so the outline takes at most half the magnifier. A brush too wide for that at {components.magnifier.zoom} makes the brush magnifier enlarge less, and hide once it would not enlarge",
       "frame": "16"
     },
     "menuShadowRoom": {
@@ -1431,7 +1431,7 @@
       "from": "#12140E on the photo",
       "to": "{overlay.ink}",
       "change": "name",
-      "where": "outline, knob, touchAt, protractor, selection, loupe, fresh, snap guide, swatch check on light swatches, sv knob",
+      "where": "outline, knob, touchAt, protractor, selection, magnifier, fresh, snap guide, swatch check on light swatches, sv knob",
       "match": [
         [
           "colour (border)",
@@ -1458,7 +1458,7 @@
         "Compare",
         "CustomColour",
         "Eyedropper",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerSnap",
         "SelectDraw",
@@ -1471,7 +1471,7 @@
       "from": "#FFFFFF on the photo",
       "to": "{overlay.paper}",
       "change": "name",
-      "where": "outline, touchAt, ruler grip and rotate, crop frame and handles, selection, loupe, readout, swatch check on dark swatches",
+      "where": "outline, touchAt, ruler grip and rotate, crop frame and handles, selection, magnifier, readout, swatch check on dark swatches",
       "match": [
         [
           "colour (border)",
@@ -1488,7 +1488,7 @@
         "Crop",
         "CustomColour",
         "Eyedropper",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerSnap",
         "SelectDraw",
@@ -1501,7 +1501,7 @@
       "from": "LIME #BDEA5F",
       "to": "{overlay.accent}",
       "change": "name",
-      "where": "knob, protractor, selection, ruler angle chip, RulerSnap, SnapLayers guide, fresh, loupe crosshair, MatchAngle",
+      "where": "knob, protractor, selection, ruler angle chip, RulerSnap, SnapLayers guide, fresh, magnifier crosshair, MatchAngle",
       "match": [
         [
           "colour (svg)",
@@ -1659,10 +1659,10 @@
     {
       "id": "C14",
       "area": "colour",
-      "from": "rgba(0,0,0,0.16) loupe pixel grid",
+      "from": "rgba(0,0,0,0.16) magnifier pixel grid",
       "to": "{overlay.inkFaint}",
       "change": "value",
-      "where": "34 Eyedropper loupe",
+      "where": "34 Eyedropper magnifier",
       "frames": [
         "Eyedropper"
       ]
@@ -1816,7 +1816,7 @@
         "LayerRename",
         "LayerSelect",
         "Layers",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerAngle",
         "RulerPlace",
@@ -1935,7 +1935,7 @@
         "CloseConfirm",
         "Compare",
         "Editor",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerAngle",
         "RulerPlace",
@@ -1997,7 +1997,7 @@
         "LayerMenu",
         "LayerRename",
         "Layers",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerAngle",
         "RulerPlace",
@@ -2238,7 +2238,7 @@
         "Editor",
         "LayerAdjust",
         "LayerSelect",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerAngle",
         "RulerPlace",
@@ -2424,7 +2424,7 @@
         "LayerRename",
         "LayerSelect",
         "Layers",
-        "Loupe",
+        "Magnifier",
         "MatchAngle",
         "RulerAngle",
         "RulerPlace",
@@ -2907,7 +2907,7 @@
     {
       "row": "none",
       "date": "2026-12-18",
-      "decision": "The tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, loupeBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and motion lists the app's durations and curves",
+      "decision": "The tokens follow the app's code. chip.brushMark and the strokeTrailDots and protractor one-off sizes are gone with the UI that drew them. rulerHandleAlong, magnifierBrushMargin and menuShadowRoom are new one-off sizes. Uses now name what draws each value. The snackbar takes Material's 6 dp shadow, and motion lists the app's durations and curves",
       "why": "Code first, design second. The app had moved on from the 0.4.1 tokens"
     },
     {

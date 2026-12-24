@@ -23,7 +23,7 @@ It works offline, and the file it saves is one flat image without the covered pi
 
 1. Open an image from the gallery, take a photo, paste one, or share it to Censorka from another app
 2. Cover what should stay private with the brush, or select an area
-3. Check the small details in the loupe. Everything you draw stays on layers you can move, restyle, hide or delete
+3. Check the small details in the magnifier. Everything you draw stays on layers you can move, restyle, hide or delete
 4. Export a copy to the Censorka album, share it, or copy it to the clipboard
 
 ## Features
@@ -37,7 +37,7 @@ It works offline, and the file it saves is one flat image without the covered pi
 
 <p align="center">
   <img src="docs/images/start-dark.png" width="170" alt="The start screen in the dark theme, with a card to continue the last edit">
-  <img src="docs/images/ruler-dark.png" width="170" alt="The editor in the dark theme. A stroke follows the ruler along a tilted tracking number, and the loupe enlarges the brush">
+  <img src="docs/images/ruler-dark.png" width="170" alt="The editor in the dark theme. A stroke follows the ruler along a tilted tracking number, and the magnifier enlarges the brush">
   <img src="docs/images/crop-dark.png" width="170" alt="The crop screen in the dark theme. The parcel label is turned 7 degrees to stand straight, and the crop frame sits around it">
 </p>
 

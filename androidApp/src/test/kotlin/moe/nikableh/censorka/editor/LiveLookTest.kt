@@ -272,7 +272,7 @@ class LiveLookTest {
                 history,
                 brush = brush,
                 newLayerStyle = style ?: blur,
-                loupe = false,
+                magnifier = false,
                 tool = tool,
                 erasing = style == null,
                 currentLayer = current,
@@ -282,7 +282,7 @@ class LiveLookTest {
                 history,
                 brush = brush,
                 newLayerStyle = style ?: blur,
-                loupe = false,
+                magnifier = false,
                 tool = tool,
                 selection = EditorFixtures.layerSelection(document, selected),
             )

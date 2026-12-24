@@ -63,9 +63,9 @@ Sections in order. Quoted lines are starting points taken from the store text in
 1. **Header.** The icon at 96 px, the name, and one line: "Cover names, faces and numbers in images"
 2. **Four light screenshots in a row**
 3. **Two short paragraphs.** First what it does: "Censorka covers the parts of an image that other people should not see. You open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it". Then why to trust it: the app works offline, and the export is one flat image that does not hold the covered pixels. The internet permission comes once, under Privacy
-4. **How it works.** Four steps: open, cover, check, export. Open covers the picker, the camera app, paste and sharing from another app. Check covers the loupe, compare and changing a layer afterwards
+4. **How it works.** Four steps: open, cover, check, export. Open covers the picker, the camera app, paste and sharing from another app. Check covers the magnifier, compare and changing a layer afterwards
 5. **Features.** Five or six bullets a person can picture. The ruler that follows a tilted line of text, the four styles, layers that stay editable, history, crop with flattening of a page shot at an angle, and tablet and Chromebook layouts
-6. **Three dark screenshots**, the middle one with the ruler and the loupe
+6. **Three dark screenshots**, the middle one with the ruler and the magnifier
 7. **Choosing a style.** Blur and pixelate over text can sometimes be reversed. Use solid or smart fill for text. This gets its own short section, because a reader who misses it can leak what they meant to hide
 8. **Privacy.** No internet permission, with the CI check that fails if one appears. Then the metadata an export removes, in the words of the Export screen
 9. **Requirements.** Android 13 or newer. English, Russian, Ukrainian and Serbian, in Cyrillic and Latin
@@ -99,7 +99,7 @@ Sift stores 540 px wide files in `docs/images/` and shows them at `width="170"`,
 | Light | Layers sheet | Several layers, one of them hidden |
 | Light | Export | "Metadata removed" opened |
 | Dark | Start | The card that continues the last edit |
-| Dark | Editor | A stroke in progress along the ruler, with the loupe |
+| Dark | Editor | A stroke in progress along the ruler, with the magnifier |
 | Dark | Crop | A tilted label turned straight, with the frame pulled in around it |
 
 - Take them on an emulator from a current build. The Roborazzi images do not work here. They have an empty strip where the status bar goes, and their document is grey bars, so nobody can see what is being hidden
@@ -130,7 +130,7 @@ Add Play and F-Droid links when each listing is live. No store badges before tha
 - Start with what the reader can do. The mechanism comes after, if at all
 - One idea per sentence, in the present tense, with the app or the reader as the subject
 - Give the reason next to the rule. Sift says it asks for all photos because limited access would leave some out
-- Use the names the app uses: layer, loupe, ruler, smart fill, Save copy
+- Use the names the app uses: layer, magnifier, ruler, smart fill, Save copy
 - Swap an adjective for a fact. "No internet permission" says more than "privacy-focused"
 - Sentence case headings, straight quotes, no em or en dashes, no exclamation marks
 - One command per block when each is run on its own, so each can be copied
