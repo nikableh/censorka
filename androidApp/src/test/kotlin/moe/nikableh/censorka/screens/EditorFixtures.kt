@@ -37,8 +37,8 @@ import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.polygonRegion
-import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
@@ -74,6 +74,7 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
+import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -427,11 +428,15 @@ object EditorFixtures {
         pending = if (currentLayer == null) PendingRow(pendingRef(document), 0) else null,
     )
 
-    /** Frames 10 and 19: the layer [id] selected on the image, with [corners] after a second tap on a polygon. */
+    /**
+     * Frames 10 and 19: the layer [id] selected on the image, with [corners] after a second tap on a polygon and the
+     * [transform] menu open or not.
+     */
     fun layerSelection(
         document: Document,
         id: LayerId,
-        adjustOpen: Boolean = false,
+        transform: TransformMenu? = null,
+        locks: Set<TransformControl> = emptySet(),
         corners: Boolean = false,
         markedCorner: Int? = null,
     ): SelectionState {
@@ -443,15 +448,13 @@ object EditorFixtures {
                     id = id,
                     edit = edit,
                     delete = edit,
-                    grow = edit,
-                    shrink = edit,
-                    adjustOpen = adjustOpen,
+                    locks = locks,
+                    transform = transform,
                     corners = corners,
                     markedCorner = markedCorner,
                     removeCorner =
                         if (markedCorner != null) Availability.Available else Availability.Unavailable(UnavailableReason.NoCornerMarked),
                     layer = layer,
-                    box = layer?.shape?.shownBounds(document.imageSize, document.transform),
                 ),
         )
     }

@@ -262,6 +262,9 @@ object OneOffSizes {
     /** The name pill of frame 10 has no width. The row scrolls, so this only limits how far a long name pushes the buttons. */
     val layerPillMaxWidth = 160.dp
 
+    /** Frame 19's lock in the badge on the transform button. */
+    val lockBadgeIcon = 14.dp
+
     /**
      * The gap the brush magnifier keeps between the brush outline and its edge when a wide brush makes it enlarge less, so the
      * outline takes at most half the magnifier and the area round the stroke stays in view.

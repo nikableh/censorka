@@ -283,6 +283,10 @@ fun HistoryRow.text(): HistoryRowText {
             HistoryRowText(stringResource(R.string.history_rotate, label.layer.displayName()), layerDetail)
         }
 
+        is HistoryLabel.Transform -> {
+            HistoryRowText(stringResource(R.string.history_transform, label.layer.displayName()), layerDetail)
+        }
+
         is HistoryLabel.Reshape -> {
             HistoryRowText(stringResource(R.string.history_reshape, label.layer.displayName()), layerDetail)
         }
@@ -325,6 +329,10 @@ fun HistoryLabel.icon(): Int =
 
         is HistoryLabel.Rotate -> {
             R.drawable.ic_rotate
+        }
+
+        is HistoryLabel.Transform -> {
+            R.drawable.ic_transform
         }
 
         is HistoryLabel.DeleteLayers -> {

@@ -393,19 +393,23 @@ internal fun editorActions(
                 onLayerChange = viewModel::onLayerChanged,
                 onGroupMove = viewModel::onGroupMoved,
                 onLayerReshape = viewModel::onLayerReshaped,
-                onLayerRotate = viewModel::onLayerRotated,
+                onLayerTransform = viewModel::onLayerTransformed,
                 onCornerMark = viewModel::onCornerMarked,
             ),
         layers =
             LayerActions(
-                onAdjustClick = viewModel::onLayerAdjustClicked,
+                transform =
+                    TransformActions(
+                        onClick = viewModel::onTransformClicked,
+                        onTabSelect = viewModel::onTransformTabSelected,
+                        onLockToggle = viewModel::onTransformLockToggled,
+                        onStep = viewModel::onTransformStepped,
+                        onResetClick = viewModel::onTransformResetClicked,
+                    ),
                 onGroupHiddenToggle = viewModel::onGroupHiddenToggled,
                 onGroupDeleteClick = viewModel::onGroupDeleteClicked,
                 onNudge = { viewModel.onLayerNudged(it) },
                 onNudgeRepeat = { viewModel.onLayerNudged(it, continues = true) },
-                onGrowClick = viewModel::onLayerGrowClicked,
-                onShrinkClick = viewModel::onLayerShrinkClicked,
-                onGrowStepClick = viewModel::onGrowStepClicked,
                 onRemoveCornerClick = viewModel::onCornerRemoveClicked,
                 onDuplicateClick = viewModel::onLayerDuplicateClicked,
                 onHiddenToggle = viewModel::onLayerHiddenToggled,

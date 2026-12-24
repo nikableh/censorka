@@ -31,9 +31,9 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.Rect
-import moe.nikableh.censorka.domain.geometry.assertClose
+import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
@@ -153,14 +153,14 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aMissClosesTheAdjustPanel() =
+    fun aMissClosesTheTransformMenu() =
         runTest(dispatcher) {
             val editor = editor()
             select(editor, three)
-            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onTransformClicked()
             miss(editor)
             tap(editor)
-            assertFalse(editor.selected()!!.adjustOpen)
+            assertNull(editor.selected()!!.transform)
         }
 
     @Test
@@ -171,8 +171,8 @@ class EditorLayersTest {
             miss(editor)
             val before = editor.ready()
             editor.viewModel.onLayerNudged(Point(1f, 0f))
-            editor.viewModel.onLayerGrowClicked()
-            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
+            editor.viewModel.onTransformClicked()
             advanceUntilIdle()
             assertEquals(before, editor.ready())
         }
@@ -240,17 +240,17 @@ class EditorLayersTest {
         runTest(dispatcher) {
             val editor = editor()
             select(editor, three)
-            editor.viewModel.onLayerRotated(three, 90f)
+            editor.viewModel.onLayerTransformed(three, LayerTransform(degrees = 90f))
             advanceUntilIdle()
             val turned = editor.layer(three).shape as LayerShape.Region
             val rectangle = turned.parts.single().primitive as RegionPrimitive.Rectangle
             assertEquals(Point(230f, 140f), rectangle.center)
             assertEquals(90f, rectangle.rotationDegrees)
-            assertEquals(HistoryLabel.Rotate(editor.layer(three).ref), editor.lastLabel())
+            assertEquals(HistoryLabel.Rotate(editor.layer(three).ref, 90f), editor.lastLabel())
 
             // A turn of nothing, or of a whole turn, records nothing
-            editor.viewModel.onLayerRotated(three, 0f)
-            editor.viewModel.onLayerRotated(three, 360f)
+            editor.viewModel.onLayerTransformed(three, LayerTransform(degrees = 0f))
+            editor.viewModel.onLayerTransformed(three, LayerTransform(degrees = 360f))
             advanceUntilIdle()
             assertEquals(
                 1,
@@ -270,7 +270,7 @@ class EditorLayersTest {
             val editor = editor { it.updateLayer(three) { layer -> layer.copy(locked = true) } }
             select(editor, three)
             assertEquals(Availability.Unavailable(UnavailableReason.LayerLocked), editor.selected()!!.edit)
-            editor.viewModel.onLayerRotated(three, 45f)
+            editor.viewModel.onLayerTransformed(three, LayerTransform(degrees = 45f))
             advanceUntilIdle()
             assertEquals(small, editor.layer(three).shape)
             assertEquals(0, editor.drafts.saved.size)
@@ -290,11 +290,13 @@ class EditorLayersTest {
             val locked = Availability.Unavailable(UnavailableReason.LayerLocked)
             assertEquals(locked, selected.edit)
             assertEquals(locked, selected.delete)
-            assertEquals(locked, selected.grow)
-            assertEquals(locked, selected.shrink)
+            editor.viewModel.onTransformClicked()
+            advanceUntilIdle()
+            val menu = editor.selected()!!.transform!!
+            assertEquals(listOf(locked, locked, locked), listOf(menu.less, menu.more, menu.reset))
 
             editor.viewModel.onLayerNudged(Point(1f, 0f))
-            editor.viewModel.onLayerGrowClicked()
+            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
             editor.viewModel.onLayerDeleteClicked(one)
             editor.viewModel.onLayerChanged(one, wide.translated(Point(5f, 5f)))
             advanceUntilIdle()
@@ -329,16 +331,16 @@ class EditorLayersTest {
         }
 
     @Test
-    fun aSecondTapOnThePointerClosesTheAdjustPanelAndNothingElse() =
+    fun aSecondTapOnThePointerClosesTheTransformMenuAndNothingElse() =
         runTest(dispatcher) {
             val editor = polygonEditor()
             tap(editor)
             tap(editor)
             val before = editor.ready()
             assertTrue(editor.selected()!!.corners)
-            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onTransformClicked()
             advanceUntilIdle()
-            assertTrue(editor.selected()!!.adjustOpen)
+            assertNotNull(editor.selected()!!.transform)
             repeat(2) {
                 editor.viewModel.onToolSelected(EditorTool.Pointer)
                 advanceUntilIdle()
@@ -347,11 +349,11 @@ class EditorLayersTest {
         }
 
     @Test
-    fun theHandClosesTheAdjustPanelAndKeepsTheCurrentLayer() =
+    fun theHandClosesTheTransformMenuAndKeepsTheCurrentLayer() =
         runTest(dispatcher) {
             val editor = editor()
             select(editor, three)
-            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onTransformClicked()
             editor.viewModel.onToolSelected(EditorTool.Hand)
             advanceUntilIdle()
             assertNull(editor.selected())
@@ -359,7 +361,7 @@ class EditorLayersTest {
             editor.viewModel.onToolSelected(EditorTool.Pointer)
             advanceUntilIdle()
             assertEquals(three, editor.selected()?.id)
-            assertFalse(editor.selected()!!.adjustOpen)
+            assertNull(editor.selected()!!.transform)
         }
 
     @Test
@@ -682,95 +684,19 @@ class EditorLayersTest {
         }
 
     @Test
-    fun theAdjustPanelShowsTheBoxAsShownAndGrowsAndShrinksInSteps() =
-        runTest(dispatcher) {
-            val editor = editor(transform = ImageTransform(crop = Rect(100f, 100f, 900f, 700f)))
-            select(editor, three)
-            assertFalse(editor.selected()!!.adjustOpen)
-            editor.viewModel.onLayerAdjustClicked()
-            advanceUntilIdle()
-            val selected = editor.selected()!!
-            assertTrue(selected.adjustOpen)
-            assertClose(Rect(100f, 20f, 160f, 60f), selected.box!!)
-            assertEquals(editor.layer(three), selected.layer)
-
-            editor.viewModel.onLayerGrowClicked()
-            advanceUntilIdle()
-            assertClose(Rect(98f, 18f, 162f, 62f), editor.selected()!!.box!!)
-            assertEquals(HistoryLabel.Resize(editor.layer(three).ref), editor.lastLabel())
-
-            editor.viewModel.onLayerShrinkClicked()
-            advanceUntilIdle()
-            assertClose(Rect(100f, 20f, 160f, 60f), editor.selected()!!.box!!)
-            assertEquals(
-                2,
-                editor
-                    .ready()
-                    .history.rows.size,
-            )
-
-            // Selecting another layer closes the panel
-            select(editor, two)
-            assertFalse(editor.selected()!!.adjustOpen)
-        }
-
-    @Test
-    fun aTypedGrowStepIsCheckedAndGrowsAndShrinksTheOpenImage() =
-        runTest(dispatcher) {
-            val editor = editor(transform = ImageTransform(crop = Rect(100f, 100f, 900f, 700f)))
-            select(editor, three)
-            editor.viewModel.onLayerAdjustClicked()
-            advanceUntilIdle()
-            assertEquals(LayerSelection.DEFAULT_GROW_STEP, editor.selected()!!.growStep)
-
-            editor.viewModel.onGrowStepClicked()
-            advanceUntilIdle()
-            assertEquals(EditorDialog.GrowStep("2", Availability.Available), editor.ready().dialog)
-            listOf("", " ", "0", "1000", "abc", "2.5").forEach { text ->
-                editor.viewModel.onDialogTextChanged(text)
-                editor.viewModel.onDialogConfirmed()
-                advanceUntilIdle()
-                val dialog = assertIs<EditorDialog.GrowStep>(editor.ready().dialog, text)
-                assertEquals(Availability.Unavailable(UnavailableReason.GrowStepInvalid), dialog.confirm, text)
-            }
-            listOf("1", "999", " 12 ").forEach { text ->
-                editor.viewModel.onDialogTextChanged(text)
-                advanceUntilIdle()
-                assertEquals(EditorDialog.GrowStep(text, Availability.Available), editor.ready().dialog)
-            }
-            editor.viewModel.onDialogConfirmed()
-            advanceUntilIdle()
-            assertNull(editor.ready().dialog)
-            assertEquals(12, editor.selected()!!.growStep)
-            // The step is view state, so setting it records no step and writes no draft
-            assertEquals(0, editor.drafts.saved.size)
-
-            editor.viewModel.onLayerGrowClicked()
-            advanceUntilIdle()
-            assertClose(Rect(88f, 8f, 172f, 72f), editor.selected()!!.box!!)
-            assertEquals(HistoryLabel.Resize(editor.layer(three).ref), editor.lastLabel())
-            editor.viewModel.onLayerShrinkClicked()
-            advanceUntilIdle()
-            assertClose(Rect(100f, 20f, 160f, 60f), editor.selected()!!.box!!)
-
-            // Another layer keeps the typed step, and the dialog opens on it
-            select(editor, two)
-            assertEquals(12, editor.selected()!!.growStep)
-            editor.viewModel.onGrowStepClicked()
-            advanceUntilIdle()
-            assertEquals(EditorDialog.GrowStep("12", Availability.Available), editor.ready().dialog)
-        }
-
-    @Test
     fun shrinkStopsAtTheFloorWithItsReason() =
         runTest(dispatcher) {
             val tiny = LayerShape.Region(listOf(RegionPart(CombineOp.Add, rectangle(10f, 10f, 11f, 11f))))
             val editor = editor { it.updateLayer(three) { layer -> layer.copy(shape = tiny) } }
             select(editor, three)
-            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onTransformClicked()
             advanceUntilIdle()
-            assertEquals(Availability.Unavailable(UnavailableReason.LayerAtMinimumSize), editor.selected()!!.shrink)
-            editor.viewModel.onLayerShrinkClicked()
+            editor.viewModel.onTransformTabSelected(TransformControl.Size)
+            advanceUntilIdle()
+            val menu = editor.selected()!!.transform!!
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerAtMinimumSize), menu.less)
+            assertEquals(Availability.Available, menu.more)
+            editor.viewModel.onTransformStepped(TransformControl.Size, -1)
             advanceUntilIdle()
             assertEquals(0, editor.drafts.saved.size)
         }
@@ -1017,11 +943,10 @@ class EditorLayersTest {
             editor.viewModel.onLayerChanged(one, editor.layer(one).shape.translated(Point(9f, 5f)))
             advanceUntilIdle()
             assertEquals(merged.shape.translated(Point(10f, 5f)), editor.layer(one).shape)
-            editor.viewModel.onLayerRotated(one, 20f)
+            editor.viewModel.onLayerTransformed(one, LayerTransform(degrees = 20f))
             advanceUntilIdle()
-            assertEquals(HistoryLabel.Rotate(merged.ref), editor.lastLabel())
-            assertEquals(Availability.Available, editor.selected()!!.grow)
-            editor.viewModel.onLayerGrowClicked()
+            assertEquals(HistoryLabel.Rotate(merged.ref, 20f), editor.lastLabel())
+            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
             advanceUntilIdle()
             assertEquals(HistoryLabel.Resize(merged.ref), editor.lastLabel())
             assertEquals(Availability.Available, editor.ready().draw)
@@ -1421,7 +1346,7 @@ class EditorLayersTest {
             editor.viewModel.onLayerDuplicateClicked(three)
             advanceUntilIdle()
             select(editor, LayerId(4))
-            editor.viewModel.onLayerAdjustClicked()
+            editor.viewModel.onTransformClicked()
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
             assertNull(editor.selected())

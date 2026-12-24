@@ -42,14 +42,15 @@ fun EditOverlay(
 
         val scale = screenScale / density
         if (selectedLayer != null) {
-            // A turn draws the outline it started from, turned, so the knob stays under the finger
+            // A turn draws the outline without it, turned, so the knob stays under the finger
             val turn = editState.turn
-            val shape = if (turn != null) selectedLayer.shape else document.layer(selectedLayer.id)?.shape ?: selectedLayer.shape
+            val shape = turn?.shape ?: document.layer(selectedLayer.id)?.shape ?: selectedLayer.shape
             val cornerEdit = selection.layer?.corners == true
             val middleSide = if (cornerEdit) shortestMiddleSide(scale) else null
             val gap = ComponentSizes.editOutlineLayerGap.value / scale
             editOutline(shape, document, gap, Strokes.regular.value / scale, middleSide, rotateStem(scale))?.let { start ->
-                val outline = if (turn != null) start.turned(turn.pivot, turn.degrees) else start
+                val turned = if (turn != null) start.turned(turn.pivot, turn.degrees) else start
+                val outline = turned.unlocked(selection.layer?.locks.orEmpty())
                 if (cornerEdit) {
                     drawCornerOutline(
                         corners = outline.corners.map(sourceToScreen::map),

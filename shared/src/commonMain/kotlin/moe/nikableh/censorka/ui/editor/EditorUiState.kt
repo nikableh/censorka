@@ -215,12 +215,6 @@ sealed interface EditorDialog {
         override val confirm: Availability,
     ) : TextDialog
 
-    /** Opened from the step between Shrink and Grow in frame 19's adjust panel. */
-    data class GrowStep(
-        override val text: String,
-        override val confirm: Availability,
-    ) : TextDialog
-
     /** Opened from the size beside the brush's slider. [widths] are the image pixels it takes. */
     data class BrushSize(
         val erasing: Boolean,

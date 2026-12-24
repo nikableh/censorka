@@ -42,6 +42,7 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasFit
@@ -68,6 +69,7 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
+import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -509,33 +511,30 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorLayerAdjust() =
-        shoot("editor_layer_adjust", {
-            val document = EditorFixtures.fiveLayers.document
-            val faded = document.updateLayer(document.layers[2].id) { it.copy(previewOpacity = FRAME_OPACITY) }
-            EditorContent(
-                EditorFixtures
-                    .ready(
-                        EditorFixtures.fiveLayers,
-                        tool = EditorTool.Pointer,
-                        selection = EditorFixtures.layerSelection(faded, faded.layers[2].id, adjustOpen = true),
-                    ).copy(document = faded),
-            )
-        })
+    fun editorTransform() = shootTransform("editor_transform", TransformMenu(TransformControl.X))
 
     @Test
-    fun editorGrowStep() =
-        shoot("editor_grow_step", {
-            val document = EditorFixtures.fiveLayers.document
-            EditorContent(
-                EditorFixtures.ready(
-                    EditorFixtures.fiveLayers,
-                    tool = EditorTool.Pointer,
-                    selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true),
-                    dialog = EditorDialog.GrowStep(text = "12", confirm = Availability.Available),
-                ),
-            )
-        })
+    fun editorTransformAngle() =
+        shootTransform(
+            "editor_transform_angle",
+            TransformMenu(TransformControl.Angle, degrees = -12.5f, reset = Availability.Available),
+            locks = setOf(TransformControl.Angle, TransformControl.Size),
+        )
+
+    @Test
+    fun editorTransformSize() =
+        shootTransform("editor_transform_size", TransformMenu(TransformControl.Size, reset = Availability.Available))
+
+    private fun shootTransform(
+        name: String,
+        menu: TransformMenu,
+        locks: Set<TransformControl> = emptySet(),
+    ) = shoot(name, {
+        val history = EditorFixtures.fiveLayers
+        val document = history.document
+        val selection = EditorFixtures.layerSelection(document, document.layers[2].id, transform = menu, locks = locks)
+        EditorContent(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection))
+    })
 
     @Test
     fun editorNewLayer() =

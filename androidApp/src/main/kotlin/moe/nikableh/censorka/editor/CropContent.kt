@@ -270,7 +270,7 @@ private fun CropTopBar(
                     contentPadding = PaddingValues(horizontal = Spacing.s14),
                 ) {
                     Text(
-                        text = stringResource(R.string.crop_reset),
+                        text = stringResource(R.string.action_reset),
                         style = MaterialTheme.typography.labelLargeEmphasized,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

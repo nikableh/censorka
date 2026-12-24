@@ -34,13 +34,14 @@ internal fun DrawScope.drawDialTicks(
     }
 }
 
-/** The line at [x] that a dial's value is read at. */
+/** The line at [x] that a dial's value is read at, centred on the dial's height. */
 internal fun DrawScope.drawDialMarker(
     x: Float,
     color: Color,
+    height: Float = size.height,
 ) {
     val width = ComponentSizes.sliderHandleWidth.toPx()
-    drawRoundRect(color, Offset(x - width / 2f, 0f), Size(width, size.height), CornerRadius(width / 2f))
+    drawRoundRect(color, Offset(x - width / 2f, (size.height - height) / 2f), Size(width, height), CornerRadius(width / 2f))
 }
 
 private const val ON_EDGE = 0.01f

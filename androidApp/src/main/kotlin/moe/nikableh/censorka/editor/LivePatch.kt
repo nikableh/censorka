@@ -29,11 +29,13 @@ import kotlin.math.floor
 
 /**
  * An edit the finger finished and handed to the ViewModel. The canvas shows [document] while the ViewModel's document
- * is still [over], so the edit does not blink out before it is recorded.
+ * is still [over], so the edit does not blink out before it is recorded. [turned] is how far it turned a layer, in degrees
+ * clockwise in source pixels.
  */
 class CommittedEdit(
     val document: Document,
     val over: Document,
+    val turned: Float = 0f,
 )
 
 /** The document the canvas shows: [live] while a finger draws or drags, else the ViewModel's [recorded]. */

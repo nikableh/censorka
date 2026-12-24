@@ -133,7 +133,14 @@ fun EditorTopBar(
                 }
                 // Frame 16 draws no badge while the image has no layers
                 if (layerCount > 0) {
-                    Badge(count = layerCount, modifier = Modifier.align(Alignment.TopEnd).offset(x = Spacing.s2, y = -Spacing.s2))
+                    Badge(Modifier.align(Alignment.TopEnd).offset(x = Spacing.s2, y = -Spacing.s2)) {
+                        Text(
+                            text = "$layerCount",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = Spacing.s6),
+                        )
+                    }
                 }
             }
         }
@@ -159,20 +166,17 @@ private fun RoundSurface(content: @Composable () -> Unit) {
 
 /** `components.badge`. */
 @Composable
-private fun Badge(
-    count: Int,
+internal fun Badge(
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     Box(
         modifier =
             modifier
                 .defaultMinSize(minWidth = ComponentSizes.badgeMin, minHeight = ComponentSizes.badgeMin)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                .padding(horizontal = Spacing.s6),
+                .background(MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center,
-    ) {
-        Text(text = "$count", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
-    }
+    ) { content() }
 }
 
 /**

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Matrix
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.Layer
@@ -19,26 +20,30 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.geometry.BoxEdge
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
+import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.SNAP_DISTANCE_DP
 import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.SnapFrame
 import moe.nikableh.censorka.domain.geometry.SnapTargets
+import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.drawnPrimitive
 import moe.nikableh.censorka.domain.geometry.groupBox
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
+import moe.nikableh.censorka.domain.geometry.holdAnAxis
+import moe.nikableh.censorka.domain.geometry.holdPlace
 import moe.nikableh.censorka.domain.geometry.insertCorner
 import moe.nikableh.censorka.domain.geometry.isHit
 import moe.nikableh.censorka.domain.geometry.moveCorner
 import moe.nikableh.censorka.domain.geometry.moveGroup
 import moe.nikableh.censorka.domain.geometry.moveRegion
+import moe.nikableh.censorka.domain.geometry.pinched
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.regionBox
 import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.domain.geometry.resizeRegion
-import moe.nikableh.censorka.domain.geometry.rotated
 import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.geometry.sideMiddles
@@ -46,7 +51,10 @@ import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.snapCorner
 import moe.nikableh.censorka.domain.geometry.snapTargetsIn
 import moe.nikableh.censorka.domain.geometry.strokeBox
+import moe.nikableh.censorka.domain.geometry.transformed
 import moe.nikableh.censorka.domain.geometry.translated
+import moe.nikableh.censorka.domain.geometry.translationTo
+import moe.nikableh.censorka.domain.geometry.unlocked
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.editor.EditorTool
@@ -68,14 +76,24 @@ interface CanvasDrag {
     fun tap(): Boolean = false
 }
 
+/** Two fingers the canvas handed to a layer edit, as the segment between them in source pixels. */
+interface CanvasPinch {
+    fun moveTo(fingers: Segment)
+
+    fun end()
+
+    fun cancel()
+}
+
 /** A layer's shape while a drag changes it. */
 data class LiveLayer(
     val id: LayerId,
     val shape: LayerShape,
 )
 
-/** A rotate drag so far: [degrees] clockwise in source pixels about [pivot]. */
+/** A turn so far: [shape], which has all the rest of the change, [degrees] clockwise in source pixels about [pivot]. */
 data class LiveTurn(
+    val shape: LayerShape,
     val pivot: Point,
     val degrees: Float,
 )
@@ -101,8 +119,8 @@ class CanvasEditState {
     val polygon = mutableStateListOf<Point>()
     var polygonFinger by mutableStateOf<Point?>(null)
 
-    /** A drag on the selected layer was refused because it is locked, until the options row shows the reason. */
-    var lockedDrag by mutableStateOf(false)
+    /** Why a drag on the selected layer was refused, until the options row shows it. */
+    var refusedDrag by mutableStateOf<UnavailableReason?>(null)
 
     /** An area or a layer edit is drawn live, from the drag until the ViewModel takes it. */
     val dragging: Boolean get() = area != null || layers.isNotEmpty()
@@ -111,6 +129,17 @@ class CanvasEditState {
     val shownArea: RegionPrimitive?
         get() = area ?: polygon.takeIf { it.size >= MIN_CORNERS }?.let { RegionPrimitive.Polygon(it.toList()) }
 
+    /** The layer [id] as the canvas shows it over [recorded], with an edit the ViewModel does not have yet. */
+    fun shapeOf(
+        id: LayerId,
+        recorded: Document,
+    ): LayerShape? = layers.firstOrNull { it.id == id }?.shape ?: (pendingOver(recorded)?.document ?: recorded).layer(id)?.shape
+
+    /** How far the canvas shows the selected layer turned past [recorded], clockwise in source pixels. */
+    fun turnedPast(recorded: Document): Float = turn?.degrees ?: pendingOver(recorded)?.turned ?: 0f
+
+    private fun pendingOver(recorded: Document) = committed?.takeIf { it.over == recorded }
+
     fun clearDrag() {
         area = null
         layers = emptyList()
@@ -118,6 +147,41 @@ class CanvasEditState {
         guides = emptyList()
         polygonFinger = null
     }
+}
+
+/**
+ * One change of the place, size and angle of the layer [id], by its rotate handle, a dial or two fingers. It is drawn live
+ * from the layer's shape at the start and handed to [onTransform] once at the end.
+ */
+internal class TransformEdit(
+    private val document: Document,
+    private val id: LayerId,
+    val start: LayerShape,
+    private val editState: CanvasEditState,
+    private val onTransform: (LayerId, LayerTransform) -> Unit,
+) {
+    private var change = LayerTransform()
+    private var shape = start
+
+    fun show(next: LayerTransform) {
+        val pivot = start.rotationPivot() ?: return
+        change = next
+        shape = start.transformed(next)
+        editState.turn = LiveTurn(start.transformed(next.copy(degrees = 0f)), pivot + next.delta, next.degrees)
+        editState.layers = listOf(LiveLayer(id, shape))
+    }
+
+    fun end() {
+        // Another tool or a second drag may have taken the canvas since
+        val shown = editState.layers.singleOrNull()?.shape == shape
+        if (!shown) return
+        editState.clearDrag()
+        if (shape == start) return
+        editState.committed = CommittedEdit(document.with(listOf(LiveLayer(id, shape))), document, change.degrees)
+        onTransform(id, change)
+    }
+
+    fun cancel() = editState.clearDrag()
 }
 
 /** A handle of the selected layer, with what dragging it does. [knob] is where it is drawn and caught. */
@@ -172,6 +236,19 @@ data class EditOutline(
     val keyline: List<Point>,
     val handles: List<EditHandle>,
 ) {
+    /** The outline with only the handles that [locks] leave to fingers. Corners being edited stay. */
+    fun unlocked(locks: Set<TransformControl>): EditOutline =
+        copy(
+            handles =
+                handles.filterNot { handle ->
+                    when (handle) {
+                        is EditHandle.Edges, is EditHandle.Scale -> TransformControl.Size in locks
+                        is EditHandle.Rotate -> TransformControl.Angle in locks
+                        is EditHandle.Corner, is EditHandle.Middle -> false
+                    }
+                },
+        )
+
     /** The outline turned [degrees] clockwise about [pivot], which a rotate drag draws so the knob stays under the finger. */
     fun turned(
         pivot: Point,
@@ -345,6 +422,26 @@ class CanvasEdits(
         if (state.tool == EditorTool.Pointer) actions.selection.onImageTap(source, viewScale)
     }
 
+    /**
+     * Two fingers are down at the ends of [fingers]. While the transform menu is open and one of them is on the layer,
+     * they move, resize and turn it. Null leaves them to the view.
+     */
+    fun pinch(fingers: Segment): CanvasPinch? {
+        val selected = state.selection.layer ?: return null
+        if (state.tool != EditorTool.Pointer || selected.transform == null) return null
+        val recorded = document.layer(selected.id)?.shape ?: return null
+        // The first finger may have moved the layer already, and the pinch goes on from there
+        val moved = editState.layers.singleOrNull { it.id == selected.id }?.let { recorded.translationTo(it.shape) } ?: Point.Zero
+        val start = recorded.translated(moved)
+        if (!start.isHit(fingers.start, slop) && !start.isHit(fingers.end, slop)) return null
+        val refusal = (selected.edit as? Availability.Unavailable)?.reason
+        return when {
+            refusal != null -> RefusedDrag(refusal)
+            selected.locks.size == TransformControl.entries.size -> RefusedDrag(UnavailableReason.TransformLocked)
+            else -> PinchDrag(selected.id, recorded, start, moved, fingers, selected.locks)
+        }
+    }
+
     private fun layerDrag(
         screen: Offset,
         source: Point,
@@ -353,10 +450,11 @@ class CanvasEdits(
         val selected = state.selection.layer ?: return null
         val layer = document.layer(selected.id) ?: return null
         val shape = layer.shape
-        if (selected.edit != Availability.Available) return if (shape.isHit(source, slop)) LockedDrag() else null
+        val locks = selected.locks
+        (selected.edit as? Availability.Unavailable)?.let { return if (shape.isHit(source, slop)) RefusedDrag(it.reason) else null }
         val middleSide = if (selected.corners) shortestMiddleSide(viewScale) else null
         val gap = ComponentSizes.editOutlineLayerGap.value / viewScale
-        val outline = editOutline(shape, document, gap, middleSide = middleSide, stem = rotateStem(viewScale))
+        val outline = editOutline(shape, document, gap, middleSide = middleSide, stem = rotateStem(viewScale))?.unlocked(locks)
         val handle = outline?.handles?.nearestTo(screen, inside = shape.isHit(source, 0f))
         if (handle != null) {
             return when (handle) {
@@ -403,17 +501,22 @@ class CanvasEdits(
             }
         }
         if (!shape.isHit(source, slop)) return null
+        if (locks.holdPlace()) return RefusedDrag(UnavailableReason.TransformLocked)
+        val shown = SnapFrame.shown(document.imageSize, document.transform)
         return when (shape) {
             is LayerShape.Region -> {
-                val frame = SnapFrame.of(shape.parts, document.imageSize, document.transform)
-                val targets = targetsIn(frame, setOf(layer.id))
+                // A lock holds along the image as shown, where a tilted region's own edges would snap it off that line
+                val frame = if (locks.holdAnAxis()) shown else SnapFrame.of(shape.parts, document.imageSize, document.transform)
+                val targets = targetsIn(frame, setOf(layer.id))?.unlocked(locks)
                 LayerDrag(layer.id, shape) { finger ->
-                    moveRegion(shape.parts, finger - source, frame, targets, tolerance).let { shape.copy(parts = it.parts) to it.guides }
+                    moveRegion(shape.parts, shown.unlocked(finger - source, locks), frame, targets, tolerance).let {
+                        shape.copy(parts = it.parts) to it.guides
+                    }
                 }
             }
 
             is LayerShape.Stroke -> {
-                LayerDrag(layer.id, shape) { finger -> shape.translated(finger - source) to emptyList() }
+                LayerDrag(layer.id, shape) { finger -> shape.translated(shown.unlocked(finger - source, locks)) to emptyList() }
             }
         }
     }
@@ -503,40 +606,57 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
-    /**
-     * Turns a layer about [pivot] by the angle the finger has swept since [grab], with no snap. The live shape is the
-     * one [onLayerRotate][SelectionActions.onLayerRotate] records, since both turn [start] about the same pivot.
-     */
+    private fun transformEdit(
+        id: LayerId,
+        start: LayerShape,
+    ) = TransformEdit(document, id, start, editState, actions.selection.onLayerTransform)
+
+    /** Turns a layer about [pivot] by the angle the finger has swept since [grab], with no snap. */
     private inner class TurnDrag(
-        private val id: LayerId,
-        private val start: LayerShape,
+        id: LayerId,
+        start: LayerShape,
         private val pivot: Point,
         grab: Point,
     ) : CanvasDrag {
         private val from = (grab - pivot).degrees()
+        private val edit = transformEdit(id, start)
 
-        override fun moveTo(source: Point) {
-            val degrees = halfTurnRange((source - pivot).degrees() - from)
-            editState.turn = LiveTurn(pivot, degrees)
-            editState.layers = listOf(LiveLayer(id, start.rotated(pivot, degrees)))
-        }
+        override fun moveTo(source: Point) = edit.show(LayerTransform(degrees = halfTurnRange((source - pivot).degrees() - from)))
 
-        override fun end() {
-            val turn = editState.turn
-            val shape = editState.layers.singleOrNull()?.shape
-            editState.clearDrag()
-            if (turn == null || shape == null || turn.degrees == 0f) return
-            editState.committed = CommittedEdit(document.with(listOf(LiveLayer(id, shape))), document)
-            actions.selection.onLayerRotate(id, turn.degrees)
-        }
+        override fun end() = edit.end()
 
         // The knob sits off the layer, so a tap passed on would clear the selection
         override fun tap(): Boolean {
-            editState.clearDrag()
+            edit.cancel()
             return true
         }
 
-        override fun cancel() = editState.clearDrag()
+        override fun cancel() = edit.cancel()
+    }
+
+    /**
+     * Two fingers on a layer, which follows them from [begun], the shape it had when the second one landed. That is
+     * [recorded] moved by [moved].
+     */
+    private inner class PinchDrag(
+        id: LayerId,
+        recorded: LayerShape,
+        private val begun: LayerShape,
+        private val moved: Point,
+        private val from: Segment,
+        private val locks: Set<TransformControl>,
+    ) : CanvasPinch {
+        private val shown = SnapFrame.shown(document.imageSize, document.transform)
+        private val edit = transformEdit(id, recorded)
+
+        override fun moveTo(fingers: Segment) {
+            val change = begun.pinched(from, fingers, locks, shown)
+            edit.show(change.copy(delta = change.delta + moved))
+        }
+
+        override fun end() = edit.end()
+
+        override fun cancel() = edit.cancel()
     }
 
     /** Moves every layer of [group] together, snapped by the box round them in the image as shown. */
@@ -567,13 +687,18 @@ class CanvasEdits(
         override fun cancel() = editState.clearDrag()
     }
 
-    /** Takes a drag on a locked layer, which would move it if it were unlocked, so it neither pans nor refuses silently. */
-    private inner class LockedDrag : CanvasDrag {
+    /** Takes a drag on a layer that a lock holds, so it neither moves the view nor refuses silently. */
+    private inner class RefusedDrag(
+        private val reason: UnavailableReason,
+    ) : CanvasDrag,
+        CanvasPinch {
         override fun moveTo(source: Point) = Unit
+
+        override fun moveTo(fingers: Segment) = Unit
 
         override fun end() {
             editState.clearDrag()
-            editState.lockedDrag = true
+            editState.refusedDrag = reason
         }
 
         override fun cancel() = editState.clearDrag()

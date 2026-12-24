@@ -127,21 +127,6 @@ fun LayerShape.rotated(
         primitive = { it.rotated(pivot, degrees) },
     )
 
-/** Turns [layer] by [degrees] clockwise in source pixels about its [rotationPivot]. A turn past the float range comes back unchanged. */
-fun rotate(
-    layer: Layer,
-    degrees: Float,
-): EditResult<Layer> {
-    val pivot = layer.shape.rotationPivot()
-    if (!degrees.isFinite() || pivot == null) return EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
-    val shape = layer.shape.rotated(pivot, degrees)
-    return if (shape.isFinite()) {
-        EditResult(layer.copy(shape = shape), EditReach.Full)
-    } else {
-        EditResult(layer, EditReach.None(UnavailableReason.LayerOutOfRange))
-    }
-}
-
 /**
  * A turn of [degrees] counterclockwise on screen, the way ruler angles count, as a clockwise turn in source pixels. A
  * flip mirrors the image, so the same turn on screen is the other way round in the source. Quarter turns and straighten
@@ -263,9 +248,7 @@ fun LayerShape.scaled(
     anchor: Point,
     factor: Float,
 ): LayerShape {
-    val thinnest = thinnest() ?: return this
-    val least = if (thinnest > 0f) minOf(1f, MIN_LAYER_SIZE / thinnest) else 1f
-    val by = if (factor.isFinite()) factor.coerceAtLeast(least) else 1f
+    val by = if (factor.isFinite()) factor.coerceAtLeast(leastScale()) else 1f
 
     fun Point.scaled() = anchor + (this - anchor) * by
     return mapped(
@@ -285,6 +268,12 @@ fun LayerShape.Stroke.scaled(
     anchor: Point,
     factor: Float,
 ): LayerShape.Stroke = (this as LayerShape).scaled(anchor, factor) as LayerShape.Stroke
+
+/** The smallest factor [scaled] takes. */
+internal fun LayerShape.leastScale(): Float {
+    val thinnest = thinnest() ?: return 1f
+    return if (thinnest > 0f) minOf(1f, MIN_LAYER_SIZE / thinnest) else 1f
+}
 
 private fun LayerShape.thinnest(): Float? =
     when (this) {
@@ -464,7 +453,7 @@ private fun strokeEnd(
     return StrokeEnd(run, tip, (tip.x - neighbour.x) / length, (tip.y - neighbour.y) / length)
 }
 
-private fun LayerShape.isFinite(): Boolean =
+internal fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
             (paths + merged.flatMap { it.erases }).all { path ->
@@ -475,11 +464,16 @@ private fun LayerShape.isFinite(): Boolean =
         is LayerShape.Region -> {
             parts.all { part ->
                 when (val primitive = part.primitive) {
-                    is RegionPrimitive.Rectangle -> primitive.center.isFinite && primitive.rotationDegrees.isFinite()
-                    is RegionPrimitive.Ellipse -> primitive.center.isFinite && primitive.rotationDegrees.isFinite()
+                    is RegionPrimitive.Rectangle -> finite(primitive.center, primitive.width, primitive.height, primitive.rotationDegrees)
+                    is RegionPrimitive.Ellipse -> finite(primitive.center, primitive.width, primitive.height, primitive.rotationDegrees)
                     is RegionPrimitive.Lasso -> primitive.points.all { it.isFinite }
                     is RegionPrimitive.Polygon -> primitive.points.all { it.isFinite }
                 }
             }
         }
     }
+
+private fun finite(
+    center: Point,
+    vararg numbers: Float,
+): Boolean = center.isFinite && numbers.all { it.isFinite() }

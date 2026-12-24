@@ -125,6 +125,7 @@
     <string name="history_move">Померање: %1$s</string>
     <string name="history_resize">Величина: %1$s</string>
     <string name="history_rotate">Окретање: %1$s</string>
+    <string name="history_transform">Трансформација: %1$s</string>
     <string name="history_reshape">Облик: %1$s</string>
     <string name="history_opacity">Провидност: %1$s</string>
     <string name="history_opacity_value">%1$d%% у уређивачу</string>
@@ -143,6 +144,7 @@
     <string name="editor_failed_unreadable">Сачувана копија слике не може да се прочита. Оригинална слика није промењена.</string>
     <string name="reason_nothing_to_undo">Нема шта да се опозове</string>
     <string name="reason_nothing_to_redo">Нема шта да се понови</string>
+    <string name="reason_nothing_to_reset">Нема шта да се ресетује</string>
     <string name="reason_layer_at_minimum_size">Слој је већ најмањи могући</string>
     <string name="reason_no_corner_marked">Прво додирните угао</string>
     <string name="reason_polygon_min_corners">Многоугао задржава бар 3 угла</string>
@@ -153,9 +155,9 @@
     <string name="reason_only_strokes_erase">Бришу се само потези четкице</string>
     <string name="reason_no_layers_to_delete">Нема слојева за брисање</string>
     <string name="reason_layer_locked">Слој је закључан</string>
+    <string name="reason_transform_locked">Закључано у менију трансформације</string>
     <string name="reason_layer_hidden">Слој је сакривен</string>
     <string name="reason_ruler_angle_invalid">Унесите цео број од 0 до 359</string>
-    <string name="reason_grow_step_invalid">Унесите цео број од 1 до 999</string>
     <string name="reason_pixels_out_of_range">Унесите цео број из овог опсега</string>
     <string name="reason_match_angle_too_close">Превуците даље дуж реда текста</string>
     <string name="reason_colour_hex_invalid">Унесите шест хексадецималних цифара</string>
@@ -244,7 +246,8 @@
     <string name="ruler_angle_field">Угао</string>
     <string name="ruler_angle_supporting">У односу на слику, од 0 до 359</string>
     <string name="action_set">Постави</string>
-    <string name="layer_adjust">Положај, величина и провидност у уређивачу</string>
+    <string name="layer_transform">Трансформација</string>
+    <string name="layer_transform_locked">Трансформација, нека подешавања су закључана</string>
     <string name="layer_duplicate">Дуплирај</string>
     <string name="group_hide">Сакриј слојеве</string>
     <string name="group_show">Прикажи слојеве</string>
@@ -253,17 +256,19 @@
     <string name="layer_show">Прикажи слој</string>
     <string name="layer_delete">Обриши слој</string>
     <string name="layer_remove_corner">Обриши угао</string>
-    <string name="adjust_move">Помак, 1 px по додиру</string>
-    <string name="adjust_left">Помери лево за 1 пиксел</string>
-    <string name="adjust_up">Помери горе за 1 пиксел</string>
-    <string name="adjust_down">Помери доле за 1 пиксел</string>
-    <string name="adjust_right">Помери десно за 1 пиксел</string>
-    <string name="adjust_grow_or_shrink">Повећај или смањи</string>
-    <string name="grow_step_title">Корак повећања или смањења</string>
-    <string name="grow_step_field">Корак</string>
-    <string name="grow_step_supporting">Пиксела по додиру, од 1 до 999</string>
-    <string name="adjust_width">Ш</string>
-    <string name="adjust_height">В</string>
+    <string name="transform_left">Помери лево за 1 пиксел</string>
+    <string name="transform_up">Помери горе за 1 пиксел</string>
+    <string name="transform_down">Помери доле за 1 пиксел</string>
+    <string name="transform_right">Помери десно за 1 пиксел</string>
+    <string name="transform_size">Величина</string>
+    <string name="transform_angle">Угао</string>
+    <string name="transform_move_x">Померање лево и десно</string>
+    <string name="transform_move_y">Померање горе и доле</string>
+    <string name="transform_shrink">Смањи за 1 пиксел</string>
+    <string name="transform_grow">Повећај за 1 пиксел</string>
+    <string name="transform_turn_left">Окрени улево за 0,1 степен</string>
+    <string name="transform_turn_right">Окрени удесно за 0,1 степен</string>
+    <string name="transform_lock">Закључај за прсте: %1$s</string>
     <string name="preview_opacity">Провидност у уређивачу</string>
     <string name="preview_opacity_of">Провидност у уређивачу: %1$s</string>
     <string name="preview_opacity_note">Само у уређивачу. Извоз остаје потпуно непровидан.</string>
@@ -302,21 +307,6 @@
     <string name="rename_layer_title">Преименуј слој</string>
     <string name="rename_layer_field">Назив</string>
     <string name="rename_layer_confirm">Преименуј</string>
-    <plurals name="adjust_grow">
-        <item quantity="one">Повећај за %1$d пиксел</item>
-        <item quantity="few">Повећај за %1$d пиксела</item>
-        <item quantity="other">Повећај за %1$d пиксела</item>
-    </plurals>
-    <plurals name="adjust_shrink">
-        <item quantity="one">Смањи за %1$d пиксел</item>
-        <item quantity="few">Смањи за %1$d пиксела</item>
-        <item quantity="other">Смањи за %1$d пиксела</item>
-    </plurals>
-    <plurals name="adjust_grow_step">
-        <item quantity="one">Корак повећања или смањења: %1$d пиксел, измени</item>
-        <item quantity="few">Корак повећања или смањења: %1$d пиксела, измени</item>
-        <item quantity="other">Корак повећања или смањења: %1$d пиксела, измени</item>
-    </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Изабран %1$d</item>
         <item quantity="few">Изабрана %1$d</item>
@@ -324,7 +314,7 @@
     </plurals>
     <string name="crop_title">Опсецање</string>
     <string name="crop_cancel">Откажи опсецање</string>
-    <string name="crop_reset">Ресетуј</string>
+    <string name="action_reset">Ресетуј</string>
     <string name="crop_apply">Примени</string>
     <string name="crop_straighten">Исправљање</string>
     <string name="crop_aspect_free">Слободно</string>
