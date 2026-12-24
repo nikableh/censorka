@@ -287,11 +287,11 @@ class EditorViewModel(
         controls.update { it.copy(snapToLayers = !shown) }
     }
 
-    // The loupe applies to every image, so Settings keep it at once. A failed write still turns it for this editor
-    fun onLoupeToggled() {
-        val loupe = !((uiState.value as? EditorUiState.Ready)?.loupe ?: return)
-        controls.update { it.copy(loupe = loupe) }
-        writeSettings { it.copy(loupe = loupe) }
+    // The magnifier applies to every image, so Settings keep it at once. A failed write still turns it for this editor
+    fun onMagnifierToggled() {
+        val magnifier = !((uiState.value as? EditorUiState.Ready)?.magnifier ?: return)
+        controls.update { it.copy(magnifier = magnifier) }
+        writeSettings { it.copy(magnifier = magnifier) }
     }
 
     // Brush, from the options row, the keys and the Redaction style sheet. Each changes the brush or the eraser, whichever
@@ -1392,7 +1392,7 @@ class EditorViewModel(
             openExport = controls.openExport,
             // An undo or delete before the app moved the view leaves nothing to move to
             locateLayer = controls.locateLayer?.takeIf { document.layer(it) != null },
-            loupe = controls.loupe ?: settings.loupe,
+            magnifier = controls.magnifier ?: settings.magnifier,
             hapticTickOnSnap = settings.hapticTickOnSnap,
             closed = controls.closed,
         )
@@ -1504,8 +1504,8 @@ class EditorViewModel(
         val snapStepDegrees: Int? = null,
         /** Null follows Settings until the toggle is used. */
         val snapToLayers: Boolean? = null,
-        /** Null follows Settings until the loupe button turns it, which keeps it if the write fails. */
-        val loupe: Boolean? = null,
+        /** Null follows Settings until the magnifier button turns it, which keeps it if the write fails. */
+        val magnifier: Boolean? = null,
         val selectionShape: SelectionShape = SelectionShape.Rectangle,
         val squareForms: Set<SelectionShape> = emptySet(),
         /** Read through [Document.resolve], since an undo may have taken the layer away. */

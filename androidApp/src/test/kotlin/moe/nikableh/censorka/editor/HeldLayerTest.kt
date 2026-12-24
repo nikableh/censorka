@@ -355,12 +355,12 @@ class HeldLayerTest {
     ): EditorUiState.Ready {
         val history = History.start(document)
         return if (selected == null) {
-            EditorFixtures.ready(history, newLayerStyle = style, loupe = false, tool = tool)
+            EditorFixtures.ready(history, newLayerStyle = style, magnifier = false, tool = tool)
         } else {
             EditorFixtures.ready(
                 history,
                 newLayerStyle = style,
-                loupe = false,
+                magnifier = false,
                 tool = tool,
                 selection = EditorFixtures.layerSelection(document, selected),
             )

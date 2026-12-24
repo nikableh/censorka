@@ -33,13 +33,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * When a finger on the image brings up a loupe, told by its rings. The image is 358 dp wide at 100%, so the default 5
- * percent brush is 17.9 dp wide on screen and a 25 percent one 89.5 dp, past the 75 dp the drawing loupe can magnify.
+ * When a finger on the image brings up a magnifier, told by its rings. The image is 358 dp wide at 100%, so the default 5
+ * percent brush is 17.9 dp wide on screen and a 25 percent one 89.5 dp, past the 75 dp the drawing magnifier can enlarge.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
-class LoupeShownTest {
+class MagnifierShownTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -49,51 +49,51 @@ class LoupeShownTest {
     @Test
     fun aSmallBrushShowsIt() {
         show(EditorFixtures.ready(EditorFixtures.empty))
-        assertTrue(loupeShown(ComponentSizes.loupeOffset))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffset))
     }
 
     @Test
     fun aLargeBrushHidesIt() {
         show(EditorFixtures.ready(EditorFixtures.empty, brush = LargeBrush))
-        assertFalse(loupeShown(ComponentSizes.loupeOffset))
+        assertFalse(magnifierShown(ComponentSizes.magnifierOffset))
         assertTrue(toolState.drawing)
     }
 
     @Test
     fun aSmallBrushInAZoomedInViewHidesIt() {
         show(EditorFixtures.ready(EditorFixtures.empty), zoom = 5f)
-        assertFalse(loupeShown(ComponentSizes.loupeOffset))
+        assertFalse(magnifierShown(ComponentSizes.magnifierOffset))
     }
 
     @Test
     fun aLargeBrushInAZoomedOutViewShowsIt() {
         show(EditorFixtures.ready(EditorFixtures.empty, brush = LargeBrush), zoom = 0.5f)
-        assertTrue(loupeShown(ComponentSizes.loupeOffset))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffset))
     }
 
     @Test
     fun aRulerStrokeFollowsTheSameRule() {
         show(EditorFixtures.ready(EditorFixtures.empty, ruler = RulerState(isOn = true)))
-        assertTrue(loupeShown(ComponentSizes.loupeOffset))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffset))
     }
 
     @Test
     fun aRulerStrokeWithALargeBrushHidesIt() {
         show(EditorFixtures.ready(EditorFixtures.empty, brush = LargeBrush, ruler = RulerState(isOn = true)))
-        assertFalse(loupeShown(ComponentSizes.loupeOffset))
+        assertFalse(magnifierShown(ComponentSizes.magnifierOffset))
         assertTrue(toolState.drawing)
     }
 
     @Test
-    fun theEyedropperKeepsItsLoupeWithALargeBrush() {
+    fun theEyedropperKeepsItsMagnifierWithALargeBrush() {
         show(EditorFixtures.ready(EditorFixtures.empty, brush = LargeBrush, pick = StylePick.Colour), zoom = 4f)
-        assertTrue(loupeShown(ComponentSizes.loupeOffsetWithReadout))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffsetWithReadout))
     }
 
     @Test
     fun aSecondFingerEndsTheStrokeBeforeTheViewZooms() {
         show(EditorFixtures.ready(EditorFixtures.empty))
-        assertTrue(loupeShown(ComponentSizes.loupeOffset))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffset))
         compose.onRoot().performTouchInput { down(1, finger() + Offset(60.dp.toPx(), 0f)) }
         compose.waitForIdle()
         assertFalse(toolState.drawing)
@@ -107,22 +107,22 @@ class LoupeShownTest {
     @Test
     fun offTheImageItHasTheEditorsBackground() {
         show(EditorFixtures.ready(EditorFixtures.empty))
-        assertTrue(loupeShown(ComponentSizes.loupeOffset))
-        assertEquals(LightRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffset))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffset))
+        assertEquals(LightRoles.canvas.toArgb(), insideTheMagnifier(ComponentSizes.magnifierOffset))
     }
 
     @Test
     fun offTheImageItHasTheDarkThemesBackground() {
         show(EditorFixtures.ready(EditorFixtures.empty), darkTheme = true)
-        assertTrue(loupeShown(ComponentSizes.loupeOffset))
-        assertEquals(DarkRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffset))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffset))
+        assertEquals(DarkRoles.canvas.toArgb(), insideTheMagnifier(ComponentSizes.magnifierOffset))
     }
 
     @Test
-    fun theEyedroppersLoupeHasTheSameBackground() {
+    fun theEyedroppersMagnifierHasTheSameBackground() {
         show(EditorFixtures.ready(EditorFixtures.empty, pick = StylePick.Colour))
-        assertTrue(loupeShown(ComponentSizes.loupeOffsetWithReadout))
-        assertEquals(LightRoles.canvas.toArgb(), insideTheLoupe(ComponentSizes.loupeOffsetWithReadout))
+        assertTrue(magnifierShown(ComponentSizes.magnifierOffsetWithReadout))
+        assertEquals(LightRoles.canvas.toArgb(), insideTheMagnifier(ComponentSizes.magnifierOffsetWithReadout))
     }
 
     private fun show(
@@ -145,18 +145,19 @@ class LoupeShownTest {
         }
     }
 
-    /** Puts a finger down and looks for the white and ink rings at the left of a loupe [offset] above it. */
-    private fun loupeShown(offset: Dp): Boolean {
+    /** Puts a finger down and looks for the white and ink rings at the left of a magnifier [offset] above it. */
+    private fun magnifierShown(offset: Dp): Boolean {
         compose.onRoot().performTouchInput { down(0, finger()) }
         compose.waitForIdle()
-        val radius = ComponentSizes.loupeDiameter / 2
-        return leftOfTheLoupesMiddle(radius + Strokes.thick / 2, offset) == OverlayColors.paper.toArgb() &&
-            leftOfTheLoupesMiddle(radius + Strokes.thick + Strokes.regular / 2, offset) == OverlayColors.ink.toArgb()
+        val radius = ComponentSizes.magnifierDiameter / 2
+        return leftOfTheMagnifiersMiddle(radius + Strokes.thick / 2, offset) == OverlayColors.paper.toArgb() &&
+            leftOfTheMagnifiersMiddle(radius + Strokes.thick + Strokes.regular / 2, offset) == OverlayColors.ink.toArgb()
     }
 
-    private fun insideTheLoupe(offset: Dp): Int = leftOfTheLoupesMiddle(ComponentSizes.loupeDiameter / 2 - Strokes.regular, offset)
+    private fun insideTheMagnifier(offset: Dp): Int =
+        leftOfTheMagnifiersMiddle(ComponentSizes.magnifierDiameter / 2 - Strokes.regular, offset)
 
-    private fun leftOfTheLoupesMiddle(
+    private fun leftOfTheMagnifiersMiddle(
         reach: Dp,
         offset: Dp,
     ): Int {

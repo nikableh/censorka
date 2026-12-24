@@ -159,12 +159,12 @@ object ComponentSizes {
     val colourKnob = 24.dp
     val colourPairWidth = 72.dp
     val readoutSwatch = 20.dp
-    val loupeDiameter = 160.dp
-    val loupeOffset = 144.dp
-    val loupeOffsetWithReadout = 160.dp
+    val magnifierDiameter = 160.dp
+    val magnifierOffset = 144.dp
+    val magnifierOffsetWithReadout = 160.dp
     val eyedropperCell = 8.dp
-    val loupeShadowY = 10.dp
-    val loupeShadowBlur = 24.dp
+    val magnifierShadowY = 10.dp
+    val magnifierShadowBlur = 24.dp
     val rulerMinorTick = 8.dp
     val rulerMajorTick = 14.dp
     val rulerMinorSpacing = 10.dp
@@ -186,12 +186,12 @@ object ComponentSizes {
     val imageThumbnailInStartCard = 72.dp
     val bullet = 6.dp
 
-    /** How much the drawing loupe magnifies the view. */
-    const val LOUPE_ZOOM = 2.5f
+    /** How much the drawing magnifier enlarges the view. */
+    const val MAGNIFIER_ZOOM = 2.5f
 
     /** How faded the draft's image is in the waiting image sheet, beside the image that would replace it. */
     const val REPLACED_IMAGE_ALPHA = 0.55f
-    val loupeShadow = Color(red = 0, green = 0, blue = 0, alpha = 128)
+    val magnifierShadow = Color(red = 0, green = 0, blue = 0, alpha = 128)
 
     val byName: Map<String, Dp>
         get() =
@@ -207,12 +207,12 @@ object ComponentSizes {
                 "colourPicker.knob" to colourKnob,
                 "colourPicker.pairWidth" to colourPairWidth,
                 "readoutPill.swatch" to readoutSwatch,
-                "loupe.diameter" to loupeDiameter,
-                "loupe.offset" to loupeOffset,
-                "loupe.offsetWithReadout" to loupeOffsetWithReadout,
-                "loupe.eyedropperZoom" to eyedropperCell,
-                "loupe.shadowY" to loupeShadowY,
-                "loupe.shadowBlur" to loupeShadowBlur,
+                "magnifier.diameter" to magnifierDiameter,
+                "magnifier.offset" to magnifierOffset,
+                "magnifier.offsetWithReadout" to magnifierOffsetWithReadout,
+                "magnifier.eyedropperZoom" to eyedropperCell,
+                "magnifier.shadowY" to magnifierShadowY,
+                "magnifier.shadowBlur" to magnifierShadowBlur,
                 "ruler.minorTick" to rulerMinorTick,
                 "ruler.majorTick" to rulerMajorTick,
                 "ruler.control" to rulerControl,
@@ -263,10 +263,10 @@ object OneOffSizes {
     val layerPillMaxWidth = 160.dp
 
     /**
-     * The gap the brush loupe keeps between the brush outline and its edge when a wide brush makes it magnify less, so the
-     * outline takes at most half the loupe and the area round the stroke stays in view.
+     * The gap the brush magnifier keeps between the brush outline and its edge when a wide brush makes it enlarge less, so the
+     * outline takes at most half the magnifier and the area round the stroke stays in view.
      */
-    val loupeBrushMargin = 40.dp
+    val magnifierBrushMargin = 40.dp
 
     /** Clear room round a menu inside its popup, as far as the level 4 shadow reaches, so the shadow fades with the menu. */
     val menuShadowRoom = 24.dp

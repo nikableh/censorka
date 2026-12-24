@@ -53,7 +53,7 @@ data class Settings(
     val snapStepDegrees: Int = SnapSteps.DEFAULT,
     val hapticTickOnSnap: Boolean = true,
     val snapToLayers: Boolean = true,
-    val loupe: Boolean = true,
+    val magnifier: Boolean = true,
     /** "Got it" was tapped on the style sheet's blur and pixelate hint, which then never shows again. */
     val styleHintDismissed: Boolean = false,
     /** The style new layers get, as the Redaction style sheet last left it. */

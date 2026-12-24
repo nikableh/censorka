@@ -23,7 +23,7 @@ import moe.nikableh.censorka.ui.message.UserMessage
 
 /**
  * The editor screen. It always loads from the autosaved draft, so opening an image and restoring after a kill are
- * the same path. The view (pan, zoom, view rotation), where the loupe sits, compare, the ruler position and any gesture
+ * the same path. The view (pan, zoom, view rotation), where the magnifier sits, compare, the ruler position and any gesture
  * in progress are Compose state in the app and are not here. Only a request to move the view, [Ready.locateLayer], is.
  */
 sealed interface EditorUiState {
@@ -88,7 +88,7 @@ sealed interface EditorUiState {
         /** Back keeps the draft for the restore card only while this is set. */
         val hasUnexportedChanges: Boolean = false,
         /** From Settings, until the brush or eraser sheet's switch turns it. */
-        val loupe: Boolean = true,
+        val magnifier: Boolean = true,
         /** From Settings. */
         val hapticTickOnSnap: Boolean = true,
         /** The image was left, its draft kept or deleted. The app leaves the editor and calls [EditorViewModel.onClosedHandled]. */

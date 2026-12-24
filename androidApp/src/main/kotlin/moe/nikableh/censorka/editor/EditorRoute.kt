@@ -353,7 +353,7 @@ internal fun editorActions(
         onLeave = onLeave,
         onBrushStep = viewModel::onBrushStepped,
         onStyleClick = viewModel::onStyleClicked,
-        onLoupeClick = viewModel::onLoupeToggled,
+        onMagnifierClick = viewModel::onMagnifierToggled,
         onStrokeDrawn = viewModel::onStrokeDrawn,
         style =
             StyleSheetActions(
