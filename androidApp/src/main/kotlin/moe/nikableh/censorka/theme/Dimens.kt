@@ -189,8 +189,6 @@ object ComponentSizes {
     /** How much the drawing magnifier enlarges the view. */
     const val MAGNIFIER_ZOOM = 2.5f
 
-    /** How faded the draft's image is in the waiting image sheet, beside the image that would replace it. */
-    const val REPLACED_IMAGE_ALPHA = 0.55f
     val magnifierShadow = Color(red = 0, green = 0, blue = 0, alpha = 128)
 
     val byName: Map<String, Dp>
