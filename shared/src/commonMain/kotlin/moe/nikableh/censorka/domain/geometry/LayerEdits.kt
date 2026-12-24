@@ -58,7 +58,7 @@ fun nudge(
     }
 }
 
-/** The shape with every path changed by [path] and every primitive of an area by [primitive]. */
+/** The shape with every path changed by [path] and every primitive of an area, or the frame of an image, by [primitive]. */
 private fun LayerShape.mapped(
     path: (StrokePath) -> StrokePath,
     primitive: (RegionPrimitive) -> RegionPrimitive,
@@ -73,6 +73,10 @@ private fun LayerShape.mapped(
 
         is LayerShape.Region -> {
             copy(parts = parts.map { it.copy(primitive = primitive(it.primitive)) })
+        }
+
+        is LayerShape.Image -> {
+            copy(frame = primitive(frame) as RegionPrimitive.Rectangle)
         }
     }
 
@@ -104,6 +108,7 @@ fun LayerShape.rotationPivot(): Point? {
         when (this) {
             is LayerShape.Stroke -> merged.mapNotNull { it.shape.rotationPivot() } + listOfNotNull(painted.flatMap { it.points }.mean())
             is LayerShape.Region -> parts.filter { it.op == CombineOp.Add }.mapNotNull { it.primitive.centre() }
+            is LayerShape.Image -> listOf(frame.center)
         }
     return anchors.mean()
 }
@@ -189,7 +194,8 @@ private const val FULL_TURN = 360f
  * the region grows, so the holes move outward with the rest. A grow never uncovers a pixel the layer covered and a
  * shrink never covers one it did not, so an outline that cannot move the full amount safely moves less or stays put,
  * and the reach says so with the reason. A lasso or polygon that crosses itself, like a freehand lasso that ends past
- * its start, may come back as several parts with the same op in place of its one part.
+ * its start, may come back as several parts with the same op in place of its one part. An added image keeps its
+ * proportions, so [amount] is what its left and right edges move by.
  */
 fun growShrink(
     layer: Layer,
@@ -211,6 +217,25 @@ fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
             val newParts = parts.zip(grown).flatMap { (part, primitives) -> primitives.value.map { part.copy(primitive = it) } }
             EditResult(copy(parts = newParts), combineReaches(grown.map { it.reach }))
         }
+
+        is LayerShape.Image -> {
+            grownImage(this, amount)
+        }
+    }
+}
+
+private fun grownImage(
+    image: LayerShape.Image,
+    amount: Float,
+): EditResult<LayerShape> {
+    val factor = (image.frame.width + 2 * amount) / image.frame.width
+    val least = image.leastScale()
+    val grown = image.scaled(image.frame.center, factor)
+    return when {
+        !grown.isFinite() -> EditResult(image, EditReach.None(UnavailableReason.LayerOutOfRange))
+        factor >= least -> EditResult(grown, EditReach.Full)
+        least == 1f -> EditResult(image, EditReach.None(UnavailableReason.LayerAtMinimumSize))
+        else -> EditResult(grown, EditReach.Partial(UnavailableReason.LayerAtMinimumSize))
     }
 }
 
@@ -284,6 +309,10 @@ private fun LayerShape.thinnest(): Float? =
 
         is LayerShape.Region -> {
             parts.mapNotNull { it.primitive.thinnest() }.minOrNull()
+        }
+
+        is LayerShape.Image -> {
+            frame.thinnest()
         }
     }
 
@@ -470,6 +499,10 @@ internal fun LayerShape.isFinite(): Boolean =
                     is RegionPrimitive.Polygon -> primitive.points.all { it.isFinite }
                 }
             }
+        }
+
+        is LayerShape.Image -> {
+            finite(frame.center, frame.width, frame.height, frame.rotationDegrees)
         }
     }
 

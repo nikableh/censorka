@@ -1,5 +1,7 @@
 package moe.nikableh.censorka.data.image
 
+import kotlinx.coroutines.CompletableDeferred
+import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import okio.Buffer
@@ -40,8 +42,22 @@ class FakePhotoDecoder(
 ) : PhotoDecoder {
     val read = mutableListOf<String>()
 
+    /** Each read waits for this, if set. */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun readSize(path: String): ImageSize? {
         read += path
+        gate?.await()
         return size
     }
+}
+
+/** Adds the images [importer] serves to [drafts], as "image-1" and so on. */
+fun fakeImageAdder(
+    drafts: DraftRepository,
+    importer: SourceImporter = FakeSourceImporter(),
+    decoder: PhotoDecoder = FakePhotoDecoder(),
+): ImageAdder {
+    var ids = 0
+    return ImageAdder(importer, decoder, drafts) { "image-${++ids}" }
 }

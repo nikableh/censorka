@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
@@ -49,6 +50,7 @@ class FileDraftRepositoryTest {
     private val root: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "censorka-draft-${Random.nextLong().toULong().toString(16)}"
     private val draftDir = root / "draft"
     private val damagedDir = root / "draft-damaged"
+    private val imageFile = draftDir / "images" / DraftFixtures.imageId.value
     private val fixtureDir = "src/commonTest/fixtures/draft".toPath()
     private val fixtureText: String by lazy { fileSystem.read(fixtureDir / "draft.json") { readUtf8() } }
 
@@ -79,6 +81,7 @@ class FileDraftRepositoryTest {
         fileSystem.createDirectories(draftDir)
         fileSystem.copy(fixtureDir / "draft.json", draftDir / "draft.json")
         fileSystem.copy(fixtureDir / "source", draftDir / "source")
+        writeImageFile()
     }
 
     private fun writeDraftFolder(
@@ -88,6 +91,13 @@ class FileDraftRepositoryTest {
         fileSystem.createDirectories(draftDir)
         if (json != null) fileSystem.write(draftDir / "draft.json") { writeUtf8(json) }
         if (withSource) fileSystem.write(draftDir / "source") { writeUtf8("pixels") }
+        writeImageFile()
+    }
+
+    /** The added image of [DraftFixtures.draft], without which it is damaged. */
+    private fun writeImageFile() {
+        fileSystem.createDirectories(imageFile.parent!!)
+        fileSystem.write(imageFile) { writeUtf8("more pixels") }
     }
 
     private fun fixtureWith(
@@ -131,6 +141,7 @@ class FileDraftRepositoryTest {
         runTest {
             val repository = repository()
             assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
+            assertTrue(repository.writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
             assertTrue(repository.save(DraftFixtures.draft))
             assertEquals(DraftFixtures.draft, repository.load())
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
@@ -245,6 +256,7 @@ class FileDraftRepositoryTest {
         runTest {
             val repository = repository()
             assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
+            assertTrue(repository.writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
             assertTrue(repository.save(DraftFixtures.draft))
             val (emptyRegion, _) = Document(size).addLayer(LayerShape.Region(emptyList()))
             assertFalse(repository.save(draftOf(History.start(emptyRegion))))
@@ -268,6 +280,7 @@ class FileDraftRepositoryTest {
         runTest {
             repository().apply {
                 assertTrue(writeSource(Buffer().writeUtf8("pixels")))
+                assertTrue(writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
                 assertTrue(save(DraftFixtures.draft))
             }
             val newer = draftOf(History.start(Document(size)))
@@ -286,7 +299,7 @@ class FileDraftRepositoryTest {
                 assertFalse(repository.writeSource(Buffer().writeUtf8("other pixels")))
                 assertEquals(DraftFixtures.draft, repository().load())
                 assertEquals("pixels", fileSystem.read(draftDir / "source") { readUtf8() })
-                assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+                assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
             }
         }
 
@@ -311,12 +324,45 @@ class FileDraftRepositoryTest {
             repository.status.test {
                 assertEquals(DraftStatus.None, awaitItem())
                 repository.writeSource(Buffer().writeUtf8("pixels"))
+                repository.writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels"))
                 repository.save(DraftFixtures.draft)
                 assertEquals(DraftStatus.Restorable(layerCount = 6), awaitItem())
                 assertTrue(repository.discard())
                 assertEquals(DraftStatus.None, awaitItem())
                 assertFalse(fileSystem.exists(draftDir))
             }
+        }
+
+    @Test
+    fun aDraftWithoutTheFileOfAnAddedImageIsDamaged() =
+        runTest {
+            copyFixture()
+            fileSystem.delete(imageFile)
+            assertNull(repository().load())
+            assertEquals(DraftStatus.Damaged, repository().status.first())
+        }
+
+    @Test
+    fun anAddedImageIsCopiedIntoTheDraftAndGoesWithIt() =
+        runTest {
+            val repository = repository()
+            val id = ImageId("one")
+            assertFalse(repository.writeImage(id, Buffer().writeUtf8("early")), "No draft to hold it")
+            assertFalse(fileSystem.exists(draftDir))
+
+            repository.writeSource(Buffer().writeUtf8("pixels"))
+            assertTrue(repository.writeImage(id, Buffer().writeUtf8("more pixels")))
+            assertEquals("more pixels", fileSystem.read(repository.imagePath(id).toPath()) { readUtf8() })
+            repository.deleteImage(id)
+            assertFalse(fileSystem.exists(repository.imagePath(id).toPath()))
+
+            val failing = repository(FailingFileSystem(fileSystem).apply { failWritesAfterBytes = 3 })
+            assertFalse(failing.writeImage(id, Buffer().writeUtf8("more pixels")))
+            assertEquals(emptyList(), fileSystem.list(draftDir / "images"))
+
+            assertTrue(repository.writeImage(id, Buffer().writeUtf8("more pixels")))
+            assertTrue(repository.discard())
+            assertFalse(fileSystem.exists(draftDir))
         }
 
     @Test
@@ -340,7 +386,7 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 21""")) }
+    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 22""")) }
 
     @Test
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }
@@ -425,7 +471,7 @@ class FileDraftRepositoryTest {
             assertNull(repository.load())
             failing.failMetadata = false
             assertFalse(fileSystem.exists(damagedDir))
-            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+            assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
         }
 
@@ -435,15 +481,15 @@ class FileDraftRepositoryTest {
             copyFixture()
             fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
-            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+            assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
 
             fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
             assertEquals(DraftFixtures.draft, repository().load())
-            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+            assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
 
             fileSystem.atomicMove(draftDir / "source", draftDir / "source.old")
             assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
-            assertEquals(listOf("draft.json", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
+            assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
             assertFalse(fileSystem.exists(damagedDir))
         }
 

@@ -23,6 +23,8 @@ import kotlin.math.sqrt
  * which in perspective covers a little more, and an erase or a Subtract part never takes off more than it did. A
  * rectangle becomes a polygon and an ellipse an outline of [RIM] points. What lies far outside the new page, towards the
  * line where the perspective ends, is cut there, since it has no place on the page.
+ *
+ * An added image has straight sides and keeps them. It goes where its centre goes, turned and scaled as the photo is there.
  */
 class PageChange private constructor(
     private val through: Perspective,
@@ -45,7 +47,30 @@ class PageChange private constructor(
                 val parts = shape.parts.mapNotNull(::part).dropWhile { it.op == CombineOp.Subtract }
                 if (parts.isEmpty()) null else shape.copy(parts = parts)
             }
+
+            is LayerShape.Image -> {
+                frame(shape.frame)?.let { shape.copy(frame = it) }
+            }
         }
+    }
+
+    /** The nearest thing to the perspective at the frame's centre that keeps its corners square. */
+    private fun frame(old: RegionPrimitive.Rectangle): RegionPrimitive.Rectangle? {
+        if (cut(listOf(old.center), reach = 0.0, closed = false).isEmpty()) return null
+        val x = old.center.x.toDouble()
+        val y = old.center.y.toDouble()
+        val at = through.map(x, y)
+        val across = through.map(x + 1, y)
+        val down = through.map(x, y + 1)
+        val c = (across.x - at.x + down.y - at.y) / 2
+        val s = (across.y - at.y - down.x + at.x) / 2
+        val scale = hypot(c, s).toFloat()
+        return old.copy(
+            center = through.map(old.center),
+            width = old.width * scale,
+            height = old.height * scale,
+            rotationDegrees = halfTurnRange(old.rotationDegrees + (atan2(s, c) * 180.0 / PI).toFloat()),
+        )
     }
 
     private fun part(part: RegionPart): RegionPart? {

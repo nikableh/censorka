@@ -32,6 +32,10 @@ fun LayerShape.bounds(): Rect? =
                 .mapNotNull { it.primitive.bounds() }
                 .reduceOrNull(Rect::union)
         }
+
+        is LayerShape.Image -> {
+            frame.bounds()
+        }
     }
 
 internal fun StrokePath.bounds(): Rect? =

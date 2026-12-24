@@ -3,6 +3,7 @@ package moe.nikableh.censorka.editor
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -50,6 +51,17 @@ class EditOutlineTest {
         assertEquals(corners, handles.filterIsInstance<EditHandle.Scale>().map { it.knob })
         assertEquals(corners, handles.filterIsInstance<EditHandle.Scale>().map { it.corner })
         assertEquals(corners.drop(2) + corners.take(2), handles.filterIsInstance<EditHandle.Scale>().map { it.anchor })
+    }
+
+    @Test
+    fun anImageScalesFromItsCornersAndHasNoSideHandles() {
+        val image = LayerShape.Image(ImageId("a"), ImageSize(100, 60), RegionPrimitive.Rectangle(Point(200f, 150f), 50f, 30f, 90f))
+        val handles = editOutline(image, Document(size), gap = 0f, middleSide = 1f, stem = 30f)!!.handles
+        assertEquals(5, handles.size)
+        val corners = handles.filterIsInstance<EditHandle.Scale>()
+        assertSame(Rect(185f, 125f, 215f, 175f), Rect.of(corners.map { it.corner }))
+        for (corner in corners) assertEquals(0f, (corner.corner + corner.anchor).distanceTo(Point(400f, 300f)), TOLERANCE)
+        assertEquals(1, handles.filterIsInstance<EditHandle.Rotate>().size)
     }
 
     @Test

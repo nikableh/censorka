@@ -2,10 +2,10 @@ package moe.nikableh.censorka.render
 
 import android.graphics.Bitmap
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.render.LayerSources
 import moe.nikableh.censorka.domain.render.PixelTarget
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
-import moe.nikableh.censorka.domain.render.SmartFillColours
 
 /**
  * Draws [document]'s redactions into [bitmap], which must be mutable ARGB_8888 holding the source in its own frame,
@@ -15,10 +15,10 @@ suspend fun RedactionRenderer.render(
     document: Document,
     bitmap: Bitmap,
     mode: RenderMode,
-    smartFill: SmartFillColours,
+    sources: LayerSources,
 ) {
     require(bitmap.isMutable && bitmap.config == Bitmap.Config.ARGB_8888) { "Needs a mutable ARGB_8888 bitmap" }
-    render(document, BitmapPixels(bitmap), mode, smartFill)
+    render(document, BitmapPixels(bitmap), mode, sources)
 }
 
 private class BitmapPixels(

@@ -28,6 +28,8 @@ data class LayerRow(
     val delete: Availability,
     /** The current layer, which brush strokes go into and new shapes go above. A tap on any row makes it current. */
     val current: Boolean = false,
+    /** The draft's copy of an added image, which the app decodes for the row's thumbnail. */
+    val imagePath: String? = null,
 )
 
 /** The empty current layer's row. It goes before `rows[index]`, or after the last row for an index past them. */

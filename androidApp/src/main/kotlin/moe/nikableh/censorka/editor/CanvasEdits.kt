@@ -17,6 +17,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.area
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.geometry.BoxEdge
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
@@ -215,8 +216,8 @@ sealed interface EditHandle {
     ) : EditHandle
 
     /**
-     * A corner of a stroke layer's box, which scales the whole layer, widths included, about the [anchor] corner
-     * across from it. [corner] is the box corner the handle stands for.
+     * A corner of a stroke layer's or an added image's box, which scales the whole layer, widths included, about the
+     * [anchor] corner across from it. [corner] is the box corner the handle stands for.
      */
     data class Scale(
         val corner: Point,
@@ -300,8 +301,8 @@ data class EditOutline(
 /**
  * The outline and handles of [shape]. [gap] is frame 10's distance from the layer to its white line and [ring] the
  * further distance to its ink ring, and [stem] the distance from the white line to the rotate knob, all in source
- * pixels. Regions get the handles [regionHandles] gives. A stroke layer gets one on each corner that scales it whole,
- * since moving one end would kink it. Each of these gets the rotate handle too. With [middleSide], a polygon shows its
+ * pixels. Regions get the handles [regionHandles] gives. A stroke layer and an added image get one on each corner that
+ * scales them whole, since moving one end would kink a stroke and stretch an image. Each of these gets the rotate handle too. With [middleSide], a polygon shows its
  * corners in place of the box, with a middle handle on each side at least that many source pixels long, so short sides
  * do not pile handles on top of each other, and no rotate handle.
  */
@@ -333,7 +334,14 @@ fun editOutline(
         }
 
         is LayerShape.Stroke -> {
-            strokeOutline(shape, document, pivot, gap, ring, stem)
+            val frame = SnapFrame.shown(document.imageSize, document.transform)
+            shape.strokeBox(frame::toFrame)?.let { scaleOutline(it, frame, pivot, gap, ring, stem) }
+        }
+
+        is LayerShape.Image -> {
+            val area = shape.area.orEmpty()
+            val frame = SnapFrame.of(area, document.imageSize, document.transform)
+            regionBox(area, frame)?.let { scaleOutline(it, frame, pivot, gap, ring, stem) }
         }
     }
 }
@@ -365,16 +373,15 @@ private fun cornerOutline(
     return EditOutline(points, emptyList(), points.mapIndexed(EditHandle::Corner) + middles)
 }
 
-private fun strokeOutline(
-    stroke: LayerShape.Stroke,
-    document: Document,
+/** The outline round [box] of [frame], whose corners scale the layer. */
+private fun scaleOutline(
+    box: Rect,
+    frame: SnapFrame,
     pivot: Point,
     gap: Float,
     ring: Float,
     stem: Float,
-): EditOutline? {
-    val frame = SnapFrame.shown(document.imageSize, document.transform)
-    val box = stroke.strokeBox(frame::toFrame) ?: return null
+): EditOutline {
     val corners = box.corners(frame)
     val knobs = box.inflate(gap).corners(frame)
     val handles =
@@ -385,6 +392,13 @@ private fun strokeOutline(
         }
     return EditOutline(knobs, box.inflate(gap + ring).corners(frame), handles + rotateHandle(pivot, box.inflate(gap), frame, stem))
 }
+
+private fun LayerShape.withArea(parts: List<RegionPart>): LayerShape =
+    when (this) {
+        is LayerShape.Region -> copy(parts = parts)
+        is LayerShape.Image -> copy(frame = parts.single().primitive as RegionPrimitive.Rectangle)
+        is LayerShape.Stroke -> this
+    }
 
 private fun Rect.corners(frame: SnapFrame): List<Point> =
     listOf(Point(left, top), Point(right, top), Point(right, bottom), Point(left, bottom)).map(frame::fromFrame)
@@ -496,14 +510,13 @@ class CanvasEdits(
                 }
 
                 is EditHandle.Scale -> {
-                    val stroke = shape as LayerShape.Stroke
                     val offset = handle.corner - source
                     val diagonal = handle.corner - handle.anchor
                     val length = diagonal.x * diagonal.x + diagonal.y * diagonal.y
                     LayerDrag(layer.id, shape) { finger ->
                         // The finger's reach along the diagonal, so a sideways wobble does not change the size
                         val reach = finger + offset - handle.anchor
-                        stroke.scaled(handle.anchor, (reach.x * diagonal.x + reach.y * diagonal.y) / length) to emptyList()
+                        shape.scaled(handle.anchor, (reach.x * diagonal.x + reach.y * diagonal.y) / length) to emptyList()
                     }
                 }
             }
@@ -511,21 +524,20 @@ class CanvasEdits(
         if (!shape.isHit(source, slop)) return null
         if (locks.holdPlace()) return RefusedDrag(UnavailableReason.TransformLocked)
         val shown = SnapFrame.shown(document.imageSize, document.transform)
-        return when (shape) {
-            is LayerShape.Region -> {
-                // A lock holds along the image as shown, where a tilted region's own edges would snap it off that line
-                val frame = if (locks.holdAnAxis()) shown else SnapFrame.of(shape.parts, document.imageSize, document.transform)
-                val targets = targetsIn(frame, setOf(layer.id))?.unlocked(locks)
-                LayerDrag(layer.id, shape) { finger ->
-                    moveRegion(shape.parts, shown.unlocked(finger - source, locks), frame, targets, tolerance).let {
-                        shape.copy(parts = it.parts) to it.guides
-                    }
-                }
-            }
-
-            is LayerShape.Stroke -> {
-                LayerDrag(layer.id, shape) { finger -> shape.translated(shown.unlocked(finger - source, locks)) to emptyList() }
-            }
+        val area =
+            shape.area
+                ?: return LayerDrag(layer.id, shape) { finger -> shape.translated(shown.unlocked(finger - source, locks)) to emptyList() }
+        // A lock holds along the image as shown, where a tilted area's own edges would snap it off that line
+        val frame = if (locks.holdAnAxis()) shown else SnapFrame.of(area, document.imageSize, document.transform)
+        val targets = targetsIn(frame, setOf(layer.id))?.unlocked(locks)
+        return LayerDrag(layer.id, shape) { finger ->
+            moveRegion(
+                area,
+                shown.unlocked(finger - source, locks),
+                frame,
+                targets,
+                tolerance,
+            ).let { shape.withArea(it.parts) to it.guides }
         }
     }
 

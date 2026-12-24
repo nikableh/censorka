@@ -17,6 +17,8 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.DraftStatus
 import moe.nikableh.censorka.data.export.ExportCache
+import moe.nikableh.censorka.data.image.AddResult
+import moe.nikableh.censorka.data.image.ImageAdder
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -40,6 +42,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.area
 import moe.nikableh.censorka.domain.document.currentWithout
 import moe.nikableh.censorka.domain.document.draw
 import moe.nikableh.censorka.domain.document.drawStroke
@@ -78,6 +81,7 @@ import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
 import moe.nikableh.censorka.domain.geometry.nudge
 import moe.nikableh.censorka.domain.geometry.ownAngle
+import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
@@ -98,6 +102,7 @@ import moe.nikableh.censorka.domain.settings.SnapSteps
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
+import moe.nikableh.censorka.ui.message.toMessageKey
 import kotlin.math.roundToInt
 
 /**
@@ -110,6 +115,7 @@ class EditorViewModel(
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
     private val exportCache: ExportCache,
+    private val images: ImageAdder,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
     private val controls = MutableStateFlow(Controls())
@@ -436,6 +442,66 @@ class EditorViewModel(
         val document = openDraft()?.history?.document ?: return
         val current = document.resolve(controls.value.current) as? CurrentLayer.Existing ?: return
         makeCurrent(CurrentLayer.Pending(below = current.id))
+    }
+
+    // An added image, from the New layer menu
+
+    fun onOpenImageClicked() = requestImage(ImageRequest.Pick)
+
+    /** The sheet closes first, since the app reads the clipboard only once its own window has the focus. */
+    fun onPasteImageClicked() {
+        leaveSheet()
+        requestImage(ImageRequest.Paste)
+    }
+
+    private fun requestImage(request: ImageRequest) {
+        if (canEdit()) controls.update { if (it.addingImage) it else it.copy(imageRequest = request) }
+    }
+
+    fun onImageRequestHandled() {
+        controls.update { it.copy(imageRequest = null) }
+    }
+
+    fun onClipboardChanged(hasImage: Boolean) {
+        controls.update { it.copy(clipboardHasImage = hasImage) }
+    }
+
+    /** The clipboard said it held an image, and had none the app may read. */
+    fun onClipboardImageMissing() = showFailure(MessageKey.ImageNotOpened)
+
+    /**
+     * The picker or the clipboard gave a content URI. The draft gets a copy, which becomes a layer of its own size over the
+     * middle of the photo, just above the current one, as one step. The layer is current and Pointer is picked, as after
+     * [onRegionDrawn].
+     */
+    fun onImageChosen(uri: String) {
+        if (controls.value.addingImage) return
+        controls.update { it.copy(addingImage = true) }
+        viewModelScope.launch {
+            try {
+                // The process may have died behind the picker, and then the draft is still loading
+                if (uiState.first { it !is EditorUiState.Loading } is EditorUiState.Ready) addImage(uri)
+            } finally {
+                controls.update { it.copy(addingImage = false) }
+            }
+        }
+    }
+
+    private suspend fun addImage(uri: String) {
+        when (val result = images.add(uri)) {
+            is AddResult.Failed -> {
+                showFailure(result.reason.toMessageKey())
+            }
+
+            is AddResult.Added -> {
+                if (addDrawn({ draw(placedImage(result.id, result.size), it) }) { HistoryLabel.AddImage(it.layer.ref) }) {
+                    leaveSheet()
+                    controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
+                } else {
+                    images.drop(result)
+                }
+            }
+        }
     }
 
     /**
@@ -1405,12 +1471,28 @@ class EditorViewModel(
             current = current,
             draw = controls.draw(document, current),
             newLayer = if (pending != null) unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
+            addImage =
+                AddImageState(
+                    open = if (controls.addingImage) unavailable(UnavailableReason.ImageOpening) else Availability.Available,
+                    paste =
+                        when {
+                            controls.addingImage -> unavailable(UnavailableReason.ImageOpening)
+                            controls.clipboardHasImage -> Availability.Available
+                            else -> unavailable(UnavailableReason.ClipboardHasNoImage)
+                        },
+                    request = controls.imageRequest,
+                ),
             selection = controls.selection(document, history),
             layersPanel =
                 LayersPanelState(
                     rows =
                         layers.asReversed().map {
-                            LayerRow(it, delete = it.lockable(), current = it.id == (current as? CurrentLayer.Existing)?.id)
+                            LayerRow(
+                                layer = it,
+                                delete = it.lockable(),
+                                current = it.id == (current as? CurrentLayer.Existing)?.id,
+                                imagePath = (it.shape as? LayerShape.Image)?.let { image -> drafts.imagePath(image.id) },
+                            )
                         },
                     checked = checked,
                     delete = panelDelete(document, checked, current),
@@ -1621,6 +1703,10 @@ class EditorViewModel(
         val left: Boolean = false,
         val openExport: Boolean = false,
         val locateLayer: LayerId? = null,
+        val clipboardHasImage: Boolean = false,
+        val imageRequest: ImageRequest? = null,
+        /** An image is being copied into the draft. */
+        val addingImage: Boolean = false,
     ) {
         val leaving: Boolean get() = closing || left
 
@@ -1728,6 +1814,10 @@ private fun LayerShape.isKeepable(): Boolean =
 
         is LayerShape.Region -> {
             parts.isValidRegion()
+        }
+
+        is LayerShape.Image -> {
+            area.orEmpty().isValidRegion()
         }
     }
 

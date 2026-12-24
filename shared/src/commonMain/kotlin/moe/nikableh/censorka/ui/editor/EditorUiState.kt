@@ -61,6 +61,7 @@ sealed interface EditorUiState {
         val draw: Availability = Availability.Available,
         /** New layer, which makes a new empty layer above the current one. */
         val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
+        val addImage: AddImageState = AddImageState(),
         val selection: SelectionState = SelectionState(),
         val layersPanel: LayersPanelState,
         /** Non-null while crop and straighten is open. The toolbar gives way to frame 12's controls. */
@@ -104,6 +105,22 @@ sealed interface EditorUiState {
         /** The badge on the layers button counts every layer, hidden ones included. */
         val layerCount: Int get() = document.layers.size
     }
+}
+
+/** The two ways to add an image as a layer, in the New layer menu. */
+data class AddImageState(
+    val open: Availability = Availability.Available,
+    val paste: Availability = Availability.Unavailable(UnavailableReason.ClipboardHasNoImage),
+    /** The app gets the image this way, hands it to [EditorViewModel.onImageChosen] and calls [EditorViewModel.onImageRequestHandled]. */
+    val request: ImageRequest? = null,
+)
+
+enum class ImageRequest {
+    /** Open the photo picker. */
+    Pick,
+
+    /** Read the clipboard. */
+    Paste,
 }
 
 enum class EditorLoadFailure {

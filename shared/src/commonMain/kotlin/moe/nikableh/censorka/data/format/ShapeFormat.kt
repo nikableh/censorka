@@ -11,6 +11,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -80,6 +81,16 @@ internal sealed interface ShapeDto {
     data class Region(
         @SerialName("parts") val parts: List<RegionPartDto>,
         @SerialName("style") val style: StyleDto,
+    ) : ShapeDto
+
+    /** [id] names the image's file in the draft. Added in version 27. */
+    @Serializable
+    @SerialName("image")
+    data class Image(
+        @SerialName("id") val id: String,
+        @SerialName("size") val size: ImageSizeDto,
+        @SerialName("frame") val frame: PrimitiveDto.Rectangle,
+        @SerialName("flipped") val flipped: Boolean = false,
     ) : ShapeDto
 }
 
@@ -268,6 +279,16 @@ private fun checkRegionStart(firstIsAdd: Boolean?) {
     if (firstIsAdd != true) throw FormatException("A region starts with an added part")
 }
 
+// The id becomes a file name, so it must not lead out of the draft
+private fun checkImage(
+    id: String,
+    width: Float,
+    height: Float,
+) {
+    if (id.isEmpty() || !id.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }) throw FormatException("Bad image id")
+    if (width <= 0f || height <= 0f) throw FormatException("An image has no area")
+}
+
 /** [pathKey] stores a path and gives its key. */
 internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
     when (this) {
@@ -282,6 +303,11 @@ internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
         is LayerShape.Region -> {
             checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOp.Add })
             ShapeDto.Region(parts.map { it.toDto() }, style.toDto())
+        }
+
+        is LayerShape.Image -> {
+            checkImage(id.value, frame.width, frame.height)
+            ShapeDto.Image(id.value, size.toDto(), frame.toDto(), flipped)
         }
     }
 
@@ -300,6 +326,11 @@ internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
             checkRegionStart(parts.firstOrNull()?.let { it.op == CombineOpDto.Add })
             LayerShape.Region(parts.map { it.toDomain() }, style.toDomain())
         }
+
+        is ShapeDto.Image -> {
+            checkImage(id, frame.width, frame.height)
+            LayerShape.Image(ImageId(id), size.toDomain(), frame.toDomain(), flipped)
+        }
     }
 
 private fun CombineOp.toDto(): CombineOpDto =
@@ -314,13 +345,19 @@ private fun CombineOpDto.toDomain(): CombineOp =
         CombineOpDto.Subtract -> CombineOp.Subtract
     }
 
+private fun RegionPrimitive.Rectangle.toDto() =
+    PrimitiveDto.Rectangle(center.toDto(), finite(width), finite(height), finite(rotationDegrees), square)
+
+private fun PrimitiveDto.Rectangle.toDomain() =
+    RegionPrimitive.Rectangle(center.toDomain(), finite(width), finite(height), finite(rotationDegrees), square)
+
 private fun RegionPart.toDto() =
     RegionPartDto(
         op = op.toDto(),
         primitive =
             when (val p = primitive) {
                 is RegionPrimitive.Rectangle -> {
-                    PrimitiveDto.Rectangle(p.center.toDto(), finite(p.width), finite(p.height), finite(p.rotationDegrees), p.square)
+                    p.toDto()
                 }
 
                 is RegionPrimitive.Ellipse -> {
@@ -343,7 +380,7 @@ private fun RegionPartDto.toDomain() =
         primitive =
             when (val p = primitive) {
                 is PrimitiveDto.Rectangle -> {
-                    RegionPrimitive.Rectangle(p.center.toDomain(), finite(p.width), finite(p.height), finite(p.rotationDegrees), p.square)
+                    p.toDomain()
                 }
 
                 is PrimitiveDto.Ellipse -> {

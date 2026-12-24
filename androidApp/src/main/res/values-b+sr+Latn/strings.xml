@@ -107,6 +107,7 @@
     <string name="shape_polygon">mnogougao</string>
     <string name="layer_stroke">Potez %1$d</string>
     <string name="layer_region">Oblast %1$d</string>
+    <string name="layer_image">Slika %1$d</string>
     <string name="history_title">Istorija</string>
     <string name="history_subtitle">Dodirnite korak da se vratite na njega</string>
     <string name="history_now">Sada</string>
@@ -154,6 +155,7 @@
     <string name="reason_layer_has_no_area">Sloj nema površinu</string>
     <string name="reason_layer_out_of_range">Sloj bi izašao iz dozvoljenog opsega</string>
     <string name="reason_layer_is_not_a_stroke">Četkica ne crta po oblicima</string>
+    <string name="reason_layer_is_an_image">Četkica ne crta po slikama</string>
     <string name="reason_only_strokes_erase">Brišu se samo potezi četkice</string>
     <string name="reason_no_layers_to_delete">Nema slojeva za brisanje</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
@@ -276,10 +278,12 @@
     <string name="preview_opacity_note">Samo u uređivaču. Izvoz ostaje potpuno neprovidan.</string>
     <string name="layer_hidden">Sakriven</string>
     <string name="editor_new_layer">Novi sloj</string>
+    <string name="editor_empty_layer">Prazan sloj</string>
     <string name="reason_layer_still_empty">Ovaj sloj je još prazan</string>
     <string name="reason_no_layer_below">Ispod nema sloja</string>
     <string name="reason_layer_below_hidden">Sloj ispod je sakriven</string>
     <string name="reason_layer_below_locked">Sloj ispod je zaključan</string>
+    <string name="reason_images_do_not_merge">Slike se ne mogu spojiti</string>
     <string name="reason_no_strength_there">Ovde nema zamućenja ni pikselizacije</string>
     <string name="reason_no_strength_on_image">Na slici nema zamućenja ni pikselizacije</string>
     <string name="layer_empty">Prazan</string>

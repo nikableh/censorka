@@ -27,7 +27,10 @@ enum class UnavailableReason {
     /** A brush stroke into a region. */
     LayerIsNotAStroke,
 
-    /** An erase on a region. */
+    /** A brush stroke into an added image. */
+    LayerIsAnImage,
+
+    /** An erase on a region or an added image. */
     OnlyStrokesErase,
 
     /** Delete in the layers panel while the image has no layers. */
@@ -81,7 +84,7 @@ enum class UnavailableReason {
     /** Remove corner on a polygon with [moe.nikableh.censorka.domain.geometry.MIN_POLYGON_CORNERS] corners. */
     PolygonAtMinimumCorners,
 
-    /** New layer or Merge down while the current layer is a new empty one. */
+    /** An empty new layer or Merge down while the current layer is a new empty one. */
     LayerStillEmpty,
 
     /** Merge down on the bottom layer. */
@@ -92,6 +95,9 @@ enum class UnavailableReason {
 
     /** Merge down into a locked layer. */
     LayerBelowLocked,
+
+    /** Merge down of an added image, or into one. */
+    ImagesDoNotMerge,
 
     /** A tap that picks a strength landed on no blur or pixelate. */
     NoStrengthThere,

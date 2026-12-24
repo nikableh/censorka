@@ -529,7 +529,7 @@ private data class TransformValues(
         when (control) {
             TransformControl.X -> "${x.roundToInt()}"
             TransformControl.Y -> "${y.roundToInt()}"
-            TransformControl.Size -> stringResource(R.string.transform_size_value, width.roundToInt(), height.roundToInt())
+            TransformControl.Size -> stringResource(R.string.size_in_pixels, width.roundToInt(), height.roundToInt())
             TransformControl.Angle -> stringResource(R.string.transform_angle_value, tenths(degrees))
         }.replace('-', MINUS)
 

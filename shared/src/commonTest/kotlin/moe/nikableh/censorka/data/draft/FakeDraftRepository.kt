@@ -3,6 +3,7 @@ package moe.nikableh.censorka.data.draft
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.draft.Draft
 import okio.ByteString
 import okio.Source
@@ -54,6 +55,33 @@ class FakeDraftRepository(
             true
         }
 
+    /** The bytes of every added image, until a delete. */
+    val images = mutableMapOf<ImageId, ByteString>()
+
+    /** Each image written waits for this, if set. */
+    var imageGate: CompletableDeferred<Unit>? = null
+
+    /** Makes writeImage fail. */
+    var failImageWrites = false
+
+    override fun imagePath(id: ImageId): String = "/draft/images/${id.value}"
+
+    override suspend fun writeImage(
+        id: ImageId,
+        source: Source,
+    ): Boolean =
+        source.buffer().use {
+            val bytes = it.readByteString()
+            imageGate?.await()
+            if (failImageWrites) return false
+            images[id] = bytes
+            true
+        }
+
+    override suspend fun deleteImage(id: ImageId) {
+        images -= id
+    }
+
     override suspend fun save(draft: Draft): Boolean {
         activeWrites++
         mostActiveWrites = maxOf(mostActiveWrites, activeWrites)
@@ -76,6 +104,7 @@ class FakeDraftRepository(
         if (failDeletes) return false
         draft.value = null
         sourceBytes = null
+        images.clear()
         state.value = DraftStatus.None
         return true
     }

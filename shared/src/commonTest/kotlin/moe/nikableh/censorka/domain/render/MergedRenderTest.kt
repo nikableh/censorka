@@ -63,7 +63,7 @@ class MergedRenderTest {
         return pixels
     }
 
-    private fun effectsOf(document: Document): List<Float> = document.layers.flatMap { it.paints() }.map { it.effect }
+    private fun effectsOf(document: Document): List<Float> = document.layers.paints().map { it.effect }
 
     /** The most any channel of any pixel is off by. */
     private fun difference(

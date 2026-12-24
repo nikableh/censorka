@@ -259,6 +259,60 @@ class SelectionGestureTest {
     }
 
     @Test
+    fun aCornerOfAnImageScalesItInProportionAboutTheCornerAcross() {
+        val before = imageFrame()
+        val after = dragImage(before.center + Point(before.width / 2 + 6f, before.height / 2 + 6f), Offset(-15f, -15f))
+        val factor = after.width / before.width
+        assertTrue("factor $factor", factor in 0.3f..0.8f)
+        assertEquals(before.height * factor, after.height, 0.01f)
+        assertEquals(before.center.x - before.width / 2, after.center.x - after.width / 2, 0.01f)
+        assertEquals(before.center.y - before.height / 2, after.center.y - after.height / 2, 0.01f)
+    }
+
+    @Test
+    fun aDragOnAnImageMovesItAndSnapsItsEdgeToAnotherLayers() {
+        val box = LayerShape.Region(listOf(RegionPart(CombineOp.Add, RegionPrimitive.Rectangle(Point(40f, 40f), 60f, 60f))))
+        val history = EditorFixtures.imageLayer.let { it.record(HistoryLabel.Crop, it.document.insertedBelow(box)) }
+        val before = imageFrame()
+        // The image's left edge is 48 pixels right of the box, and the drag stops 3 short of it
+        val after = dragImage(before.center, Offset(-45f * DENSITY / 2 / 10, 0f), history)
+        assertEquals(before.width, after.width, 0f)
+        assertEquals(70f, after.center.x - after.width / 2, 0.01f)
+    }
+
+    private fun Document.insertedBelow(shape: LayerShape): Document =
+        addLayer(shape).first.let { it.copy(layers = listOf(it.layers.last()) + it.layers.dropLast(1)) }
+
+    private fun imageFrame() =
+        EditorFixtures.imageLayer.document.layers
+            .last()
+            .let { (it.shape as LayerShape.Image).frame }
+
+    /** Drags from [from] in source pixels by ten times [step] with the image layer selected. */
+    private fun dragImage(
+        from: Point,
+        step: Offset,
+        history: History = EditorFixtures.imageLayer,
+    ): RegionPrimitive.Rectangle {
+        val id =
+            history.document.layers
+                .last()
+                .id
+        val changes = mutableListOf<LayerShape>()
+        val selection = EditorFixtures.layerSelection(history.document, id)
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, currentLayer = id, selection = selection)) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
+        }
+        compose.onRoot().performTouchInput {
+            down(0, dp(source(from)))
+            repeat(10) { moveBy(0, step) }
+            up(0)
+        }
+        compose.waitForIdle()
+        return (changes.single() as LayerShape.Image).frame
+    }
+
+    @Test
     fun aCornerOfAStrokeLayerScalesItWholeAboutTheCornerAcross() {
         val history = EditorFixtures.paintedHistory
         val document = history.document

@@ -2,6 +2,8 @@ package moe.nikableh.censorka.editor
 
 import android.graphics.Bitmap
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +16,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -25,8 +28,10 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.render.PixelRect
@@ -37,11 +42,14 @@ import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewPage
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.previewMaxSide
+import moe.nikableh.censorka.ui.IMAGES_ONLY
 import moe.nikableh.censorka.ui.WindowLayout
+import moe.nikableh.censorka.ui.clipboardImageUri
 import moe.nikableh.censorka.ui.currentWindowLayout
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
+import moe.nikableh.censorka.ui.editor.ImageRequest
 import moe.nikableh.censorka.ui.export.EditorRequest
 
 /**
@@ -97,6 +105,12 @@ fun EditorRoute(
             }) { previewRendering.render(it.first, drawnOn) }
             .collect { rendered -> if (rendered == null) viewModel.onImageUnreadable() else value = rendered }
     }
+    AddedImageRequests(
+        request = ready?.addImage?.request,
+        onImagePick = viewModel::onImageChosen,
+        onClipboardImageMissing = viewModel::onClipboardImageMissing,
+        onRequestConsume = viewModel::onImageRequestHandled,
+    )
     val cropSource = rememberCropSource(previewRendering, photo, photoPage, ready)
     val images =
         remember(preview, cropSource) {
@@ -269,6 +283,7 @@ fun EditorRoute(
         pixels = pixels,
         rulerState = rulerState,
         layout = layout,
+        addedImages = rememberAddedImages(previewRendering, ready),
         actions =
             remember(viewModel) {
                 editorActions(
@@ -279,6 +294,69 @@ fun EditorRoute(
             },
     )
 }
+
+/** Gets the image Open image or Paste image in the New layer menu asks for. */
+@Composable
+private fun AddedImageRequests(
+    request: ImageRequest?,
+    onImagePick: (String) -> Unit,
+    onClipboardImageMissing: () -> Unit,
+    onRequestConsume: () -> Unit,
+) {
+    val context = LocalContext.current
+    val currentOnImagePick by rememberUpdatedState(onImagePick)
+    val currentOnClipboardImageMissing by rememberUpdatedState(onClipboardImageMissing)
+    val currentOnRequestConsume by rememberUpdatedState(onRequestConsume)
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) currentOnImagePick(uri.toString())
+        }
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(request, windowFocused) {
+        when (request) {
+            null -> {
+                return@LaunchedEffect
+            }
+
+            ImageRequest.Pick -> {
+                picker.launch(IMAGES_ONLY)
+            }
+
+            ImageRequest.Paste -> {
+                // The sheet and its menu still have the focus as they close, and only the focused window reads the clipboard
+                if (!windowFocused) return@LaunchedEffect
+                val uri = context.clipboardImageUri()
+                if (uri != null) currentOnImagePick(uri.toString()) else currentOnClipboardImageMissing()
+            }
+        }
+        currentOnRequestConsume()
+    }
+}
+
+/** A small copy of each image that is a layer, for the layers sheet. One is decoded once while a layer shows it. */
+@Composable
+private fun rememberAddedImages(
+    rendering: PreviewRendering,
+    ready: EditorUiState.Ready?,
+): Map<ImageId, ImageBitmap> {
+    val paths =
+        ready
+            ?.layersPanel
+            ?.rows
+            .orEmpty()
+            .mapNotNull { row -> row.imagePath?.let { (row.layer.shape as LayerShape.Image).id to it } }
+            .toMap()
+    val images by produceState(emptyMap(), rendering, paths) {
+        value = value.filterKeys { it in paths }
+        for ((id, path) in paths - value.keys) {
+            rendering.decode(path, THUMBNAIL_SIDE)?.let { value = value + (id to it.asImageBitmap()) }
+        }
+    }
+    return images
+}
+
+// The layer row's 40 dp slot at up to 4 pixels a dp
+private const val THUMBNAIL_SIDE = 160
 
 /** The page of [corners] in the decoded [photo] of [ready], closed when either changes. Null until it is made. */
 @Composable
@@ -399,6 +477,10 @@ internal fun editorActions(
             ),
         layers =
             LayerActions(
+                onEmptyLayerClick = viewModel::onNewLayerClicked,
+                onOpenImageClick = viewModel::onOpenImageClicked,
+                onPasteImageClick = viewModel::onPasteImageClicked,
+                onClipboardChange = viewModel::onClipboardChanged,
                 transform =
                     TransformActions(
                         onClick = viewModel::onTransformClicked,

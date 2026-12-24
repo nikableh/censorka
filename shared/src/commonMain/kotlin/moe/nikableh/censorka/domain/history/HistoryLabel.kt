@@ -33,6 +33,11 @@ sealed interface HistoryLabel {
         val square: Boolean = false,
     ) : HistoryLabel
 
+    /** Another image added as a layer. */
+    data class AddImage(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     data class DeleteLayers(
         val layers: List<LayerRef>,
     ) : HistoryLabel

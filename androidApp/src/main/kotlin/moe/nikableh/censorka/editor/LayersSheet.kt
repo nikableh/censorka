@@ -3,6 +3,7 @@ package moe.nikableh.censorka.editor
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -76,6 +78,7 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -93,7 +96,9 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.ClipboardImageEffect
 import moe.nikableh.censorka.ui.EndWrapRow
+import moe.nikableh.censorka.ui.editor.AddImageState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.text
@@ -103,8 +108,9 @@ import kotlin.math.abs
  * Frame 11: every layer top first, then the original image. A row tap makes the layer current, and the current row
  * has a ring. A long press, or Select in frame 20's menu, checks the row for Delete, and while any row is checked a
  * tap checks or unchecks. With none checked Merge down and Delete take the current layer. The handle drags a row to a new place and
- * More opens the menu. New layer in the header adds an empty layer above the current one, which shows as a row of its
- * own until a stroke goes into it. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
+ * More opens the menu. New layer in the header opens a menu too. It adds an image, or an empty layer above the current
+ * one, which shows as a row of its own until a stroke goes into it. [addedImages] are small copies of the images that are
+ * layers. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
  */
 @Composable
 fun LayersSheet(
@@ -113,14 +119,15 @@ fun LayersSheet(
     original: ImageBitmap?,
     actions: LayerActions,
     newLayer: Availability,
-    onNewLayerClick: () -> Unit,
+    addImage: AddImageState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
     snackbar: SnackbarHostState? = null,
     inPanel: Boolean = false,
 ) {
     EditorBottomSheet(onDismiss = onDismiss, modifier = modifier, snackbar = snackbar, inPanel = inPanel, closable = false) {
-        LayersHeader(newLayer, onNewLayerClick)
+        LayersHeader(newLayer, addImage, actions)
         val gap = with(LocalDensity.current) { Spacing.s4.toPx() }
         val fallbackHeight = with(LocalDensity.current) { Sizes.row.toPx() }
         // A wrapped subtitle makes a row taller than 56 dp, so the drop target walks the measured heights
@@ -151,6 +158,7 @@ fun LayersSheet(
                     checking = checking,
                     document = document,
                     original = original,
+                    addedImages = addedImages,
                     actions = actions,
                     onDragStart = {
                         dragging = index
@@ -185,7 +193,8 @@ fun LayersSheet(
 @Composable
 private fun LayersHeader(
     newLayer: Availability,
-    onNewLayerClick: () -> Unit,
+    addImage: AddImageState,
+    actions: LayerActions,
 ) {
     EndWrapRow(
         gap = Spacing.s12,
@@ -193,22 +202,16 @@ private fun LayersHeader(
         modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.s12),
         lead = { SheetTitle(stringResource(R.string.layers_title)) },
         trail = {
-            val reason = (newLayer as? Availability.Unavailable)?.reason?.text()
-            ReasonTooltip(reason) { showReason ->
+            var menuOpen by remember { mutableStateOf(false) }
+            ClipboardImageEffect(actions.onClipboardChange)
+            Box {
                 Button(
-                    onClick = if (reason == null) onNewLayerClick else showReason,
-                    modifier = Modifier.heightIn(min = Sizes.control).semantics { if (reason != null) stateDescription = reason },
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.heightIn(min = Sizes.control),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor =
-                                if (reason ==
-                                    null
-                                ) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    CensorkaTheme.colors.onSurfaceDisabled
-                                },
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ),
                     contentPadding = PaddingValues(start = Spacing.s12, end = Spacing.s16),
                 ) {
@@ -219,9 +222,37 @@ private fun LayersHeader(
                         modifier = Modifier.padding(start = Spacing.s8),
                     )
                 }
+                NewLayerMenu(menuOpen, newLayer, addImage, actions, onDismiss = { menuOpen = false })
             }
         },
     )
+}
+
+/** An empty layer to draw on, or an image from the photo picker or the clipboard. */
+@Composable
+private fun NewLayerMenu(
+    expanded: Boolean,
+    newLayer: Availability,
+    addImage: AddImageState,
+    actions: LayerActions,
+    onDismiss: () -> Unit,
+) {
+    EditorMenu(expanded = expanded, onDismiss = onDismiss) {
+        // The menu is a window of its own, which gets the focus back when the user returns from copying an image
+        ClipboardImageEffect(actions.onClipboardChange)
+        MenuItem(R.drawable.ic_edit, stringResource(R.string.editor_empty_layer), newLayer) {
+            onDismiss()
+            actions.onEmptyLayerClick()
+        }
+        MenuItem(R.drawable.ic_add_photo_alternate, stringResource(R.string.start_open_image), addImage.open) {
+            onDismiss()
+            actions.onOpenImageClick()
+        }
+        MenuItem(R.drawable.ic_content_paste, stringResource(R.string.start_paste_image), addImage.paste) {
+            onDismiss()
+            actions.onPasteImageClick()
+        }
+    }
 }
 
 /** The ring on the current layer's row, in the primary colour. */
@@ -277,6 +308,7 @@ private fun LayerPanelRow(
     checking: Boolean,
     document: Document,
     original: ImageBitmap?,
+    addedImages: Map<ImageId, ImageBitmap>,
     actions: LayerActions,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
@@ -310,7 +342,12 @@ private fun LayerPanelRow(
                     .padding(start = Spacing.s8, end = Spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LayerThumbnail(layer, document, original, checked)
+            val image = layer.shape as? LayerShape.Image
+            if (image == null) {
+                LayerThumbnail(layer, document, original, checked)
+            } else {
+                AddedImageThumbnail(addedImages[image.id], layer.hidden, checked)
+            }
             Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
                 Text(
                     text = name,
@@ -446,26 +483,9 @@ private fun LayerThumbnail(
     original: ImageBitmap?,
     checked: Boolean,
 ) {
-    val shape = MaterialTheme.shapes.medium
-    val ring =
-        if (checked) {
-            BorderStroke(
-                Strokes.regular,
-                MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outline)
-        }
     val soft = CensorkaTheme.colors.overlay.inkSoft
     val box = layer.shape.shownBounds(document.imageSize, document.transform)
-    Canvas(
-        modifier =
-            Modifier
-                .size(ComponentSizes.sheetRowThumbnail)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                .border(ring, shape),
-    ) {
+    Canvas(Modifier.thumbnailTile(checked)) {
         if (box == null) return@Canvas
         val side = maxOf(box.width, box.height) * THUMBNAIL_MARGIN
         val centre = box.center
@@ -510,12 +530,49 @@ private fun LayerThumbnail(
             erasable(part.hasErases) {
                 when (val shape = part.shape) {
                     is LayerShape.Stroke -> drawPaths(shape.paths)
+                    is LayerShape.Image -> Unit
                     is LayerShape.Region -> drawPath(regionPath(shape.parts).also { it.transform(sourceToThumbnail) }, inkOf(shape.style))
                 }
                 drawPaths(part.erases)
             }
         }
     }
+}
+
+/** The whole added image as its file has it, wherever the layer lies. [image] is null until it is decoded. */
+@Composable
+private fun AddedImageThumbnail(
+    image: ImageBitmap?,
+    hidden: Boolean,
+    checked: Boolean,
+) {
+    val tile = Modifier.thumbnailTile(checked)
+    if (image == null) {
+        Box(tile)
+    } else {
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            modifier = tile,
+            contentScale = ContentScale.Fit,
+            alpha = if (hidden) HIDDEN_ALPHA else 1f,
+        )
+    }
+}
+
+@Composable
+private fun Modifier.thumbnailTile(checked: Boolean): Modifier {
+    val shape = MaterialTheme.shapes.medium
+    val ring =
+        if (checked) {
+            BorderStroke(Strokes.regular, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(Strokes.hairline, MaterialTheme.colorScheme.outline)
+        }
+    return size(ComponentSizes.sheetRowThumbnail)
+        .clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+        .border(ring, shape)
 }
 
 /** [draw] in a layer of its own while it [erases], so that takes away only what [draw] drew. */

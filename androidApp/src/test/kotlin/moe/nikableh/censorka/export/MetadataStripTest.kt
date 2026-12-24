@@ -12,6 +12,7 @@ import moe.nikableh.censorka.data.export.EncodeResult
 import moe.nikableh.censorka.data.export.FlattenResult
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -22,6 +23,8 @@ import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.placedImage
+import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.platform.AndroidExportFlattener
@@ -63,7 +66,7 @@ class MetadataStripTest {
     private val flattener =
         AndroidExportFlattener(
             RedactionRenderer(rasterizer, dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), rasterizer, dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { File(folder.root, it.value).path }, rasterizer, dispatchers),
             dispatchers,
             openSource = { ImageDecoder.createSource(ByteBuffer.wrap(File(it).readBytes())) },
         )
@@ -133,6 +136,34 @@ class MetadataStripTest {
                     assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
                 }
             }
+        }
+
+    @Test
+    fun anAddedImageBringsItsPixelsAndNothingElse() =
+        runBlocking {
+            val size = ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)
+            val source = folder.newFile("plain.png").apply { writeBytes(MetadataFixtures.png()) }
+            val added =
+                mapOf(
+                    "added.jpg" to MetadataFixtures.jpeg(),
+                    "added.png" to MetadataFixtures.png(),
+                    "added.webp" to MetadataFixtures.webp(),
+                )
+            for ((name, bytes) in added) {
+                folder.newFile(name).writeBytes(bytes)
+                val document = Document(size).let { it.addLayer(it.placedImage(ImageId(name), size)).first }
+                for (format in ExportFormat.entries) {
+                    val output = export(source, document, format)
+                    assertClean("$name to $format", output, format)
+                    assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
+                }
+            }
+            val small = Document(size).let { it.addLayer(it.placedImage(ImageId("added.png"), size).scaled(Point(0f, 0f), 0.5f)).first }
+            val plain = decode(export(source, Document(size), ExportFormat.Png))
+            val covered = decode(export(source, small, ExportFormat.Png))
+            // The copy at half size puts the bottom right quadrant's colour where the photo has another
+            assertEquals(plain.getPixel(72, 48), covered.getPixel(36, 24))
+            assertTrue(plain.getPixel(36, 24) != covered.getPixel(36, 24))
         }
 
     @Test

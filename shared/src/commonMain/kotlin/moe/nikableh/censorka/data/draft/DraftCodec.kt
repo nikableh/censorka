@@ -38,7 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 26
+    const val FORMAT_VERSION: Int = 27
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -90,6 +90,7 @@ internal object DraftCodec {
                     nextLayerId = document.nextLayerId,
                     nextStrokeNumber = document.nextStrokeNumber,
                     nextRegionNumber = document.nextRegionNumber,
+                    nextImageNumber = document.nextImageNumber,
                     layers = document.layers.map(keys::keyOf),
                 )
             }
@@ -158,6 +159,7 @@ internal object DraftCodec {
                             nextLayerId = step.nextLayerId,
                             nextStrokeNumber = step.nextStrokeNumber,
                             nextRegionNumber = step.nextRegionNumber,
+                            nextImageNumber = step.nextImageNumber,
                             corners = step.corners?.toCorners(size),
                         ),
                 )
@@ -260,6 +262,7 @@ internal object DraftCodec {
                 when (kind) {
                     LayerKind.Stroke -> LayerKindDto.Stroke
                     LayerKind.Region -> LayerKindDto.Region
+                    LayerKind.Image -> LayerKindDto.Image
                 },
             number = number,
             name = name,
@@ -271,6 +274,7 @@ internal object DraftCodec {
                 when (kind) {
                     LayerKindDto.Stroke -> LayerKind.Stroke
                     LayerKindDto.Region -> LayerKind.Region
+                    LayerKindDto.Image -> LayerKind.Image
                 },
             number = number,
             name = name,
@@ -299,6 +303,7 @@ internal object DraftCodec {
             is HistoryLabel.AddToStroke -> LabelDto.AddToStroke(layer.toDto())
             is HistoryLabel.Erase -> LabelDto.Erase(layer.toDto())
             is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto(), square)
+            is HistoryLabel.AddImage -> LabelDto.AddImage(layer.toDto())
             is HistoryLabel.DeleteLayers -> LabelDto.DeleteLayers(layers.map { it.toDto() })
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
             is HistoryLabel.MergeDown -> LabelDto.MergeDown(upper.toDto(), layer.toDto())
@@ -323,6 +328,7 @@ internal object DraftCodec {
             is LabelDto.AddToStroke -> HistoryLabel.AddToStroke(layer.toDomain())
             is LabelDto.Erase -> HistoryLabel.Erase(layer.toDomain())
             is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain(), square)
+            is LabelDto.AddImage -> HistoryLabel.AddImage(layer.toDomain())
             is LabelDto.DeleteLayers -> HistoryLabel.DeleteLayers(layers.map { it.toDomain() })
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
             is LabelDto.MergeDown -> HistoryLabel.MergeDown(upper.toDomain(), layer.toDomain())

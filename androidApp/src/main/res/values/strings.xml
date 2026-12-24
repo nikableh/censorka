@@ -121,6 +121,7 @@
     <string name="shape_polygon">polygon</string>
     <string name="layer_stroke">Stroke %1$d</string>
     <string name="layer_region">Region %1$d</string>
+    <string name="layer_image">Image %1$d</string>
     <string name="history_title">History</string>
     <string name="history_subtitle">Tap a step to go back to it</string>
     <string name="history_now">Now</string>
@@ -168,6 +169,7 @@
     <string name="reason_layer_has_no_area">The layer has no area</string>
     <string name="reason_layer_out_of_range">The layer would go out of range</string>
     <string name="reason_layer_is_not_a_stroke">Brush can\'t draw on shapes</string>
+    <string name="reason_layer_is_an_image">Brush can\'t draw on images</string>
     <string name="reason_only_strokes_erase">Only brush strokes can be erased</string>
     <string name="reason_no_layers_to_delete">No layers to delete</string>
     <string name="reason_layer_locked">The layer is locked</string>
@@ -274,7 +276,7 @@
     <string name="transform_right">Move right 1 pixel</string>
     <string name="transform_x" translatable="false">X</string>
     <string name="transform_y" translatable="false">Y</string>
-    <string name="transform_size_value" translatable="false">%1$d × %2$d</string>
+    <string name="size_in_pixels" translatable="false">%1$d × %2$d</string>
     <string name="transform_angle_value" translatable="false">%1$s°</string>
     <string name="transform_size">Size</string>
     <string name="transform_angle">Angle</string>
@@ -290,10 +292,12 @@
     <string name="preview_opacity_note">Editor only. Export stays fully opaque.</string>
     <string name="layer_hidden">Hidden</string>
     <string name="editor_new_layer">New layer</string>
+    <string name="editor_empty_layer">Empty layer</string>
     <string name="reason_layer_still_empty">This layer is still empty</string>
     <string name="reason_no_layer_below">There is no layer below</string>
     <string name="reason_layer_below_hidden">The layer below is hidden</string>
     <string name="reason_layer_below_locked">The layer below is locked</string>
+    <string name="reason_images_do_not_merge">Images can\'t be merged</string>
     <string name="reason_no_strength_there">No blur or pixelate there</string>
     <string name="reason_no_strength_on_image">No blur or pixelate on the image</string>
     <string name="layer_empty">Empty</string>

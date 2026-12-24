@@ -9,10 +9,8 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.geometry.ImageSize
-import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.bounds
-import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.platform.AppDispatchers
 import kotlin.math.ceil
 import kotlin.math.max
@@ -42,8 +40,8 @@ enum class RenderMode {
  *
  * The pixels are in the source frame, orientation applied, at any scale: a preview downsampled to a quarter passes a
  * buffer a quarter of [Document.imageSize]. Blur and pixelate strengths are worked out in image pixels and scaled
- * with it. Smart fill takes its colour from [SmartFillColours], which reads the source at full resolution, so it does
- * not depend on the scale. The image transform (crop, straighten, turns, flips) is applied afterwards by the caller.
+ * with it. Smart fill takes its colour from [LayerSources], which reads the source at full resolution, so it does
+ * not depend on the scale, and added images take their pixels from there. The image transform (crop, straighten, turns, flips) is applied afterwards by the caller.
  */
 @Inject
 class RedactionRenderer(
@@ -62,24 +60,24 @@ class RedactionRenderer(
         document: Document,
         target: PixelTarget,
         mode: RenderMode,
-        smartFill: SmartFillColours,
+        sources: LayerSources,
     ) = withContext(dispatchers.compute) {
         val pixels = Pixels(target.width, target.height)
         target.read(pixels.argb)
-        render(document, pixels, mode, smartFill)
+        render(document, pixels, mode, sources)
         target.write(pixels.argb)
     }
 
-    /** Draws every visible layer, bottom first, into [pixels] in place. Throws [okio.IOException] when [smartFill] cannot read. */
+    /** Draws every visible layer, bottom first, into [pixels] in place. Throws [okio.IOException] when [sources] cannot read. */
     suspend fun render(
         document: Document,
         pixels: Pixels,
         mode: RenderMode,
-        smartFill: SmartFillColours,
+        sources: LayerSources,
     ) = withContext(dispatchers.compute) {
         if (document.imageSize.width <= 0) return@withContext
         val steps = drawSteps.of(document.layers.filterNot { it.hidden }, document.imageSize)
-        renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, smartFill)
+        renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, sources)
     }
 
     /**
@@ -190,9 +188,9 @@ class RedactionRenderer(
         originY: Float,
         scale: Float,
         mode: RenderMode,
-        smartFill: SmartFillColours,
+        sources: LayerSources,
         coarse: Boolean = false,
-        maskOf: (LayerShape) -> Mask? = { mask(it, originX, originY, scale, pixels.width, pixels.height) },
+        maskOf: (LayerShape) -> Mask? = { rasterizer.maskAt(it, originX, originY, scale, pixels.width, pixels.height) },
     ) = withContext(dispatchers.compute) {
         if (pixels.width == 0 || pixels.height == 0) return@withContext
         for (step in steps) {
@@ -204,15 +202,21 @@ class RedactionRenderer(
                     fillSolid(pixels, mask, style.rgb, layer.opacityIn(mode))
                 }
 
-                // The median comes from the source before any layer, at full resolution, so a smart fill over a solid
-                // layer still matches what is around it
+                // The median comes from the source and the images added to it, before any redaction, at full resolution, so
+                // a smart fill over a solid layer still matches what is around it
                 is RedactionStyle.SmartFill -> {
                     val mask = maskOf(layer.shape) ?: continue
-                    smartFill.colourOf(layer.sample)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
+                    sources.colourOf(layer.sample)?.let { fillSolid(pixels, mask, it, layer.opacityIn(mode)) }
                 }
 
                 is RedactionStyle.Blur -> {
                     blur(pixels, coverage(step, maskOf, mode, scale) ?: continue, coarse)
+                }
+
+                null -> {
+                    val mask = maskOf(layer.shape) ?: continue
+                    val image = layer.shape as LayerShape.Image
+                    pixels.drawImage(sources.images, image, mask, originX, originY, scale, layer.opacityIn(mode), live = coarse)
                 }
 
                 is RedactionStyle.Pixelate -> {
@@ -238,25 +242,12 @@ class RedactionRenderer(
         return if (members.isEmpty()) null else Coverage(members)
     }
 
-    /** [shape]'s mask over [width] by [height] pixels that start at ([originX], [originY]) of the image. */
-    private fun mask(
-        shape: LayerShape,
-        originX: Float,
-        originY: Float,
-        scale: Float,
-        width: Int,
-        height: Int,
-    ): Mask? {
-        val placed = if (originX == 0f && originY == 0f) shape else shape.translated(Point(-originX, -originY))
-        return rasterizer.rasterize(placed, scale, width, height)
-    }
-
     /**
      * Where a preview of [to] differs from one of [from], a document with other shapes added, changed or taken away:
      * the pixels [render] would give there, close enough to show while a finger moves. A blur of many pixels works on a
      * coarser grid, see [blurCell], and a change that reads over [CHANGE_BUDGET] pixels is made at half of [source]'s
      * size, or a quarter, so none takes much longer than another. Only what lies in [within], in [source]'s pixels, comes
-     * back, and a pixel that cannot differ is transparent. [smartFill] gives the colours [from] already shows. A shape
+     * back, and a pixel that cannot differ is transparent. [sources] gives the colours [from] already shows. A shape
      * that is new in [to] takes its median from [source] instead, so no frame waits for a full resolution read. Null when
      * nothing in [within] differs.
      */
@@ -265,7 +256,7 @@ class RedactionRenderer(
         to: Document,
         source: ScaledSource,
         within: PixelRect,
-        smartFill: SmartFillColours,
+        sources: LayerSources,
     ): RenderedChange? =
         withContext(dispatchers.compute) {
             if (to.imageSize.width <= 0) return@withContext null
@@ -273,7 +264,7 @@ class RedactionRenderer(
                 shown?.takeIf { it.first === from }?.second
                     ?: changeSteps.of(from.layers.filterNot { it.hidden }, from.imageSize).also { shown = from to it }
             val after = changeSteps.of(to.layers.filterNot { it.hidden }, to.imageSize)
-            change(before, after, source, to.imageSize, within, coloursFor(before, source, to.imageSize, smartFill), CHANGE_BUDGET)
+            change(before, after, source, to.imageSize, within, coloursFor(before, source, to.imageSize, sources), CHANGE_BUDGET)
         }
 
     /** Where a preview of the steps [after] differs from one of [before], from a read of at most [budget] pixels. */
@@ -283,7 +274,7 @@ class RedactionRenderer(
         source: ScaledSource,
         imageSize: ImageSize,
         within: PixelRect,
-        colours: SmartFillColours,
+        colours: LayerSources,
         budget: Long,
     ): RenderedChange? {
         val changed = changedPaints(before, after)
@@ -307,15 +298,20 @@ class RedactionRenderer(
         return RenderedChange(area, size, shown)
     }
 
-    /** The colours [before] already shows from [smartFill], and any other shape's median from [source]. */
+    /** The colours [before] already shows from [sources], and any other shape's median from [source]. */
     private fun coloursFor(
         before: List<List<Paint>>,
         source: ScaledSource,
         imageSize: ImageSize,
-        smartFill: SmartFillColours,
-    ): SmartFillColours {
+        sources: LayerSources,
+    ): LayerSources {
         val sampled = before.flatten().filter { it.style is RedactionStyle.SmartFill }.mapTo(HashSet()) { it.sample }
-        return SmartFillColours { if (it in sampled) smartFill.colourOf(it) else medianIn(source, it, imageSize) }
+        return object : LayerSources {
+            override val images = sources.images
+
+            override suspend fun colourOf(sample: FillSample): Int? =
+                if (sample in sampled) sources.colourOf(sample) else medianIn(source, sample, imageSize, images)
+        }
     }
 
     /** Live renders of one [read] of a preview at [scale], which share their masks. */
@@ -324,36 +320,61 @@ class RedactionRenderer(
         val scale: Float,
     ) {
         private val masks = HashMap<LayerShape, Mask?>()
+        private val originX = read.left / scale
+        private val originY = read.top / scale
 
         fun mask(shape: LayerShape): Mask? {
-            if (shape !in masks) {
-                masks[shape] = mask(shape, read.left / scale, read.top / scale, scale, read.width, read.height)
-            }
+            if (shape !in masks) masks[shape] = rasterizer.maskAt(shape, originX, originY, scale, read.width, read.height)
             return masks[shape]
         }
+
+        /** The colours of [image] over [area] of the read, past its edge too. */
+        suspend fun coloursOf(
+            image: LayerShape.Image,
+            area: PixelRect,
+            images: AddedImages,
+        ): Pixels {
+            val within = PixelRect(area.left - read.left, area.top - read.top, area.width, area.height)
+            return images.sampled(image, within, originX, originY, scale, live = true)
+        }
+
+        /** What [steps] let through of the pixels under them. An added image lets it through where it is clear. */
+        suspend fun shownThrough(
+            steps: List<List<Paint>>,
+            images: AddedImages,
+        ): FloatArray =
+            shownThrough(steps, read.width, read.height) { paint ->
+                val mask = mask(paint.shape)
+                val image = paint.shape as? LayerShape.Image
+                if (mask == null || image == null) return@shownThrough mask
+                val colours = coloursOf(image, PixelRect(read.left + mask.left, read.top + mask.top, mask.width, mask.height), images)
+                val cover =
+                    ByteArray(mask.coverage.size) { ((mask.coverage[it].toInt() and 0xFF) * (colours.argb[it] ushr 24) / 255).toByte() }
+                Mask(mask.left, mask.top, mask.width, mask.height, cover)
+            }
 
         suspend fun render(
             steps: List<List<Paint>>,
             pixels: Pixels,
-            colours: SmartFillColours,
-        ) = renderAt(steps, pixels, read.left / scale, read.top / scale, scale, RenderMode.Preview, colours, coarse = true, ::mask)
+            colours: LayerSources,
+        ) = renderAt(steps, pixels, originX, originY, scale, RenderMode.Preview, colours, coarse = true, ::mask)
 
         /** What [steps] draw over [pixels], cut to [area]. [pixels] change. */
         suspend fun over(
             steps: List<List<Paint>>,
             pixels: Pixels,
             area: PixelRect,
-            colours: SmartFillColours,
+            colours: LayerSources,
         ): Pixels {
             val under = pixels.copy()
             render(steps, pixels, colours)
-            return pixels.drawnOver(under, shownThrough(steps, read.width, read.height, ::mask)).cut(area, read.left, read.top)
+            return pixels.drawnOver(under, shownThrough(steps, colours.images)).cut(area, read.left, read.top)
         }
     }
 
     /**
      * The preview of [to] taken apart round its layer [held], for a canvas that shows [from] and draws that layer itself
-     * while a finger moves it, see [HeldRender]. [source], [within] and [smartFill] are as for [renderChange]. What [kept]
+     * while a finger moves it, see [HeldRender]. [source], [within] and [sources] are as for [renderChange]. What [kept]
      * has of the other layers is used again while it still fits. Null when [held] is hidden or missing.
      */
     suspend fun renderHeld(
@@ -362,30 +383,41 @@ class RedactionRenderer(
         held: LayerId,
         source: ScaledSource,
         within: PixelRect,
-        smartFill: SmartFillColours,
+        sources: LayerSources,
         kept: HeldRender? = null,
     ): HeldRender? =
         withContext(dispatchers.compute) {
             val visible = to.layers.filterNot { it.hidden }
             val layer = visible.find { it.id == held }
             if (layer == null || to.imageSize.width <= 0) return@withContext null
-            val order = heldOrder(visible.flatMap { it.paints() }, held)
+            val paints = visible.paints()
+            val order = heldOrder(paints, held)
+            // The smart fills over an image change as it moves, so what stays shows them as they are without it
+            val still =
+                if (layer.shape is LayerShape.Image) {
+                    val others = (visible - layer).paints()
+                    HeldOrder(others.take(order.below.size), others.drop(order.below.size))
+                } else {
+                    order
+                }
             val before = changeSteps.of(from.layers.filterNot { it.hidden }, from.imageSize)
-            val colours = coloursFor(before, source, to.imageSize, smartFill)
+            val colours = coloursFor(before, source, to.imageSize, sources)
             val below = changeSteps.ofPaints(order.below, to.imageSize)
             val above = changeSteps.ofPaints(order.above, to.imageSize)
             val rest =
-                kept?.rest?.takeIf { it.from === from && it.frame == source.size(0) && it.within == within && it.order == order }
+                kept?.rest?.takeIf { it.from === from && it.frame == source.size(0) && it.within == within && it.order == still }
                     ?: HeldRest(
                         from,
                         source.size(0),
                         within,
-                        order,
+                        still,
                         change(before, below, source, to.imageSize, within, colours, REST_BUDGET),
-                        restOver(below, above, source, to.imageSize, within, colours),
+                        restOver(below, changeSteps.ofPaints(still.above, to.imageSize), source, to.imageSize, within, colours),
                     )
-            val steps = changeSteps.of(visible, to.imageSize)
-            heldParts(rest, layer, below, above, steps, source, to.imageSize, within, colours)
+            val steps = changeSteps.ofPaints(paints, to.imageSize)
+            // Fully opaque, which leaves the layer's own colours where it covers
+            val own = paints.filter { it.layer == held }.map { it.copy(previewOpacity = 1f) }
+            heldParts(rest, layer, own, below, above, steps, source, to.imageSize, within, colours)
         }
 
     private suspend fun restOver(
@@ -394,7 +426,7 @@ class RedactionRenderer(
         source: ScaledSource,
         imageSize: ImageSize,
         within: PixelRect,
-        colours: SmartFillColours,
+        colours: LayerSources,
     ): RenderedChange? {
         var halvings = 0
         while (true) {
@@ -415,49 +447,59 @@ class RedactionRenderer(
         }
     }
 
-    /** The parts of a [HeldRender] that follow [layer]. [steps] draw the whole document. */
+    /** The parts of a [HeldRender] that follow [layer], which draws as [paints]. [steps] draw the whole document. */
     private suspend fun heldParts(
         rest: HeldRest,
         layer: Layer,
+        paints: List<Paint>,
         below: List<List<Paint>>,
         above: List<List<Paint>>,
         steps: List<List<Paint>>,
         source: ScaledSource,
         imageSize: ImageSize,
         within: PixelRect,
-        colours: SmartFillColours,
+        colours: LayerSources,
     ): HeldRender {
-        val paints = layer.opaquePaints()
+        val image = layer.shape as? LayerShape.Image
         val block = paints.blockSize()
         val joined = steps.indexOfLast { step -> step.any { it.layer == layer.id } && step.any { it.layer != layer.id } }
         val mates = steps.getOrNull(joined)?.filter { it.layer != layer.id }.orEmpty()
         val (lower, upper) = mates.partition { mate -> below.any { mate in it } }
         val through =
             above
-                .filter { step -> step.any(upper::contains) || (step.isEffect && step.any { over -> paints.any(over::meets) }) }
-                .flatten()
+                .filter { step ->
+                    step.any(upper::contains) || step.any { image in it.images } ||
+                        (step.isEffect && step.any { over -> paints.any(over::meets) })
+                }.flatten()
         var halvings = 0
         while (true) {
             val size = source.size(halvings)
             val scale = size.width.toFloat() / imageSize.width
-            val image = PixelRect.of(size)
+            val frame = PixelRect.of(size)
             val shown = within.shrunk(1 shl halvings)
-            val box = paints.boxAt(scale, image)
+            // An added image has pixels past the photo's edge too, which a drag can bring in
+            val reach = if (image == null) frame else frame.grown(max(shown.width, shown.height) / 2)
+            val box = paints.boxAt(scale, reach)
             val margin = if (block == null) 1 else ceil(block * scale).toInt() * 2 + BLOCK_MARGIN
             // Half a screen past each edge, so a layer dragged in from there brings its colours along
             val fillArea =
-                if (box.isEmpty) box else box.grown(margin).intersect(shown.grown(max(shown.width, shown.height) / 2)).intersect(image)
-            val nearArea = lower.boxAt(scale, image).intersect(shown)
-            val overArea = through.boxAt(scale, image).intersect(shown)
-            val area = fillArea.union(nearArea).union(overArea)
-            if (area.isEmpty) return HeldRender(rest, layer.shape, null, block != null, null, null)
+                if (box.isEmpty) box else box.grown(margin).intersect(shown.grown(max(shown.width, shown.height) / 2)).intersect(reach)
+            val nearArea = lower.boxAt(scale, frame).intersect(shown)
+            val overArea = through.boxAt(scale, frame).intersect(shown)
+            val area = fillArea.intersect(frame).union(nearArea).union(overArea)
+            if (area.isEmpty && (image == null || fillArea.isEmpty)) return HeldRender(rest, layer.shape, null, block != null, null, null)
             val read =
-                changeSource(below + listOf(paints) + above, area, scale, image).union(changeSource(steps, area, scale, image))
-            if (read.area > CHANGE_BUDGET) {
+                changeSource(below + listOf(paints) + above, area, scale, frame).union(changeSource(steps, area, scale, frame))
+            if (max(read.area, fillArea.area) > CHANGE_BUDGET) {
                 halvings++
                 continue
             }
             val window = Window(read, scale)
+            if (image != null && area.isEmpty) {
+                // Wholly past the photo's edge, and a drag may bring it in
+                val fill = RenderedChange(fillArea, size, window.coloursOf(image, fillArea, colours.images))
+                return HeldRender(rest, layer.shape, fill, fillStays = false, near = null, over = null)
+            }
             val under = source.read(read, halvings)
             window.render(below, under, colours)
             val own = under.copy()
@@ -468,6 +510,8 @@ class RedactionRenderer(
             val fill =
                 if (mask == null || fillArea.isEmpty) {
                     null
+                } else if (image != null) {
+                    window.coloursOf(image, fillArea, colours.images)
                 } else {
                     val hides = upper.mapNotNull { window.mask(it.shape) }
                     val colour = own.coloursUnder(mask, group, under, layer.previewOpacity, hides).cut(fillArea, read.left, read.top)
@@ -507,7 +551,7 @@ class RedactionRenderer(
                     }
                     val all = group ?: under.copy()
                     window.render(if (group == null) above else steps.drop(joined + 1), all, colours)
-                    val shows = shownThrough(above, read.width, read.height, window::mask)
+                    val shows = window.shownThrough(above, colours.images)
                     // Where two of a group overlap, both show at the higher opacity of the two
                     val fainter = upper.filter { it.previewOpacity < opacity }.mapNotNull { window.mask(it.shape) }
                     if (mask != null && fainter.isNotEmpty()) {
@@ -523,13 +567,14 @@ class RedactionRenderer(
         }
     }
 
-    /** Near the median [SourceSampler] reads for [shape], from as few pixels as still show it. */
-    private fun medianIn(
+    /** Near the median [SourceSampler] reads for [sample], from as few pixels as still show it. */
+    private suspend fun medianIn(
         source: ScaledSource,
-        shape: LayerShape,
+        sample: FillSample,
         imageSize: ImageSize,
+        images: AddedImages,
     ): Int? {
-        val bounds = shape.bounds() ?: return null
+        val bounds = sample.shape.bounds() ?: return null
         var halvings = 0
         while (true) {
             val size = source.size(halvings)
@@ -541,10 +586,15 @@ class RedactionRenderer(
                     .intersect(PixelRect.of(size))
             if (box.isEmpty) return null
             if (box.area <= MEDIAN_BUDGET) {
-                val mask =
-                    rasterizer.rasterize(shape.translated(Point(-box.left / scale, -box.top / scale)), scale, box.width, box.height)
-                        ?: return null
-                return MedianAccumulator().apply { add(source.read(box, halvings), mask) }.median()
+                val originX = box.left / scale
+                val originY = box.top / scale
+                val mask = rasterizer.maskAt(sample.shape, originX, originY, scale, box.width, box.height) ?: return null
+                val pixels = source.read(box, halvings)
+                for (image in sample.images) {
+                    val covered = rasterizer.maskAt(image, originX, originY, scale, box.width, box.height) ?: continue
+                    pixels.drawImage(images, image, covered, originX, originY, scale, opacity = 1f, live = true)
+                }
+                return MedianAccumulator().apply { add(pixels, mask) }.median()
             }
             halvings++
         }

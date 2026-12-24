@@ -75,7 +75,7 @@ sealed interface PaintTarget {
 
 /**
  * A brush stroke joins the [current] layer while it is a visible, unlocked brush stroke layer, whatever styles its
- * paths have. A pending layer becomes a new stroke layer. A region takes no brush strokes, and the brush
+ * paths have. A pending layer becomes a new stroke layer. A region or an added image takes no brush strokes, and the brush
  * never starts a layer on its own, so the user picks New layer or another row.
  */
 fun Document.paintTarget(current: CurrentLayer): PaintTarget =
@@ -88,6 +88,7 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
             val layer = layer(resolved.id)!!
             val stroke = layer.shape as? LayerShape.Stroke
             when {
+                layer.shape is LayerShape.Image -> PaintTarget.Refused(UnavailableReason.LayerIsAnImage)
                 stroke == null -> PaintTarget.Refused(UnavailableReason.LayerIsNotAStroke)
                 layer.hidden -> PaintTarget.Refused(UnavailableReason.LayerHidden)
                 layer.locked -> PaintTarget.Refused(UnavailableReason.LayerLocked)
@@ -102,7 +103,11 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
  */
 fun Document.eraseRefusal(current: CurrentLayer): UnavailableReason? {
     val reason = (paintTarget(current) as? PaintTarget.Refused)?.reason
-    return if (reason == UnavailableReason.LayerIsNotAStroke) UnavailableReason.OnlyStrokesErase else reason
+    return if (reason == UnavailableReason.LayerIsNotAStroke || reason == UnavailableReason.LayerIsAnImage) {
+        UnavailableReason.OnlyStrokesErase
+    } else {
+        reason
+    }
 }
 
 /** Why Merge down refuses the [current] layer, or null when it can go into the one below. */
@@ -117,6 +122,7 @@ fun Document.mergeRefusal(current: CurrentLayer): UnavailableReason? {
         upper.locked -> UnavailableReason.LayerLocked
         lower.hidden -> UnavailableReason.LayerBelowHidden
         lower.locked -> UnavailableReason.LayerBelowLocked
+        upper.shape is LayerShape.Image || lower.shape is LayerShape.Image -> UnavailableReason.ImagesDoNotMerge
         else -> null
     }
 }
@@ -129,8 +135,8 @@ data class Drawn(
 )
 
 /**
- * [shape], a new stroke or area, drawn where it goes with [current] picked: a brush stroke as [paintTarget] says, an
- * area as a new layer just above the current one. Null when the current layer refuses it or none of it shows on
+ * [shape], a new stroke, area or image, drawn where it goes with [current] picked: a brush stroke as [paintTarget] says,
+ * any other as a new layer just above the current one. Null when the current layer refuses it or none of it shows on
  * the image. The canvas shows this while the finger moves, and the ViewModel records it on lift.
  */
 fun Document.draw(

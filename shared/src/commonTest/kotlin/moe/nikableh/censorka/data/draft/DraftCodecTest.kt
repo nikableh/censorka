@@ -165,6 +165,22 @@ class DraftCodecTest {
     }
 
     @Test
+    fun anImageThatCannotBeDrawnOrLeadsOutOfTheDraftIsDamaged() {
+        val id = """"id":"${DraftFixtures.imageId.value}""""
+        val size = """"size":{"width":640,"height":480}"""
+        val frame = """"width":320.0,"height":240.0"""
+        for ((old, new) in listOf(
+            id to """"id":"../source"""",
+            id to """"id":""""",
+            size to """"size":{"width":0,"height":480}""",
+            frame to """"width":0.0,"height":240.0""",
+        )) {
+            assertTrue(old in encodedFixture, old)
+            assertNull(DraftCodec.decode(encodedFixture.replace(old, new)), new)
+        }
+    }
+
+    @Test
     fun anExportQualityOutOfRangeIsClamped() {
         val text = encodedFixture.replace(""""quality":75""", """"quality":250""")
         assertNotEquals(encodedFixture, text)

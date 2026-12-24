@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.geometry
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.area
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.round
@@ -133,8 +134,8 @@ fun Set<TransformControl>.holdAnAxis(): Boolean = TransformControl.X in this || 
 fun Set<TransformControl>.holdPlace(): Boolean = TransformControl.X in this && TransformControl.Y in this
 
 /**
- * The shape's box along its own sides, which is the outline drawn round it: a rectangle or ellipse keeps its width and
- * height however it is turned. Anything else has the box of the image as shown.
+ * The shape's box along its own sides, which is the outline drawn round it: a rectangle, ellipse or added image keeps
+ * its width and height however it is turned. Anything else has the box of the image as shown.
  */
 fun LayerShape.ownBox(
     imageSize: ImageSize,
@@ -142,11 +143,12 @@ fun LayerShape.ownBox(
 ): Rect? =
     when (this) {
         is LayerShape.Region -> regionBox(parts, SnapFrame.of(parts, imageSize, transform))
+        is LayerShape.Image -> frame.extentIn(SnapFrame(frame.rotationDegrees))
         is LayerShape.Stroke -> strokeBox(SnapFrame.shown(imageSize, transform)::toFrame)
     }
 
 /**
- * How far a region's first rectangle or ellipse is turned clockwise on screen from level, or null for a shape that
+ * How far an added image or a region's first rectangle or ellipse is turned clockwise on screen from level, or null for a shape that
  * stores no angle of its own.
  */
 fun LayerShape.ownAngle(
@@ -154,7 +156,7 @@ fun LayerShape.ownAngle(
     transform: ImageTransform,
 ): Float? {
     val degrees =
-        when (val primitive = (this as? LayerShape.Region)?.parts?.firstOrNull()?.primitive) {
+        when (val primitive = area?.firstOrNull()?.primitive) {
             is RegionPrimitive.Rectangle -> primitive.rotationDegrees
             is RegionPrimitive.Ellipse -> primitive.rotationDegrees
             else -> return null

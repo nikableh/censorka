@@ -29,7 +29,7 @@ object RedactionStrength {
                 shape.widest
             }
 
-            is LayerShape.Region -> {
+            is LayerShape.Region, is LayerShape.Image -> {
                 val bounds = shape.bounds() ?: return 0f
                 min(bounds.width, bounds.height)
             }

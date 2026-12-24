@@ -4,6 +4,7 @@ import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
@@ -171,10 +172,28 @@ object DraftFixtures {
         counters: Triple<Long, Int, Int>,
         transform: ImageTransform = ImageTransform(),
         corners: PageCorners? = null,
+        nextImageNumber: Int = 1,
     ) = HistoryStep(
         label,
-        Document(size, transform, layers, counters.first, counters.second, counters.third, corners),
+        Document(size, transform, layers, counters.first, counters.second, counters.third, nextImageNumber, corners),
     )
+
+    /** The image whose file the draft needs. */
+    val imageId = ImageId("0b6f3c52-7d4e-4f0a-9c61-2a8e5d1f7b90")
+    private val image1 =
+        Layer(
+            id = LayerId(8),
+            number = 1,
+            shape =
+                LayerShape.Image(
+                    id = imageId,
+                    size = ImageSize(640, 480),
+                    frame = RegionPrimitive.Rectangle(Point(600f, 450f), 320f, 240f, 90f),
+                    flipped = true,
+                ),
+        )
+    private val turnedPage = ImageTransform(quarterTurns = 1, flipHorizontal = true)
+    private val page = PageCorners(Point(100f, 80f), Point(1100f, 40f), Point(1150f, 860f), Point(60f, 800f))
 
     val draft: Draft =
         Draft(
@@ -281,8 +300,16 @@ object DraftFixtures {
                                 HistoryLabel.Crop,
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased),
                                 Triple(8, 4, 5),
-                                ImageTransform(quarterTurns = 1, flipHorizontal = true),
-                                PageCorners(Point(100f, 80f), Point(1100f, 40f), Point(1150f, 860f), Point(60f, 800f)),
+                                turnedPage,
+                                page,
+                            ),
+                            step(
+                                HistoryLabel.AddImage(image1.ref),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased, image1),
+                                Triple(9, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
                             ),
                         ),
                     current = 14,

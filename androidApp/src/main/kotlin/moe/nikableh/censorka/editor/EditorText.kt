@@ -35,6 +35,7 @@ fun LayerRef.displayName(): String =
     name ?: when (kind) {
         LayerKind.Stroke -> stringResource(R.string.layer_stroke, number)
         LayerKind.Region -> stringResource(R.string.layer_region, number)
+        LayerKind.Image -> stringResource(R.string.layer_image, number)
     }
 
 @Composable
@@ -79,7 +80,7 @@ fun SelectionShape.text(square: Boolean = false): String =
 
 /**
  * "Solid, black, 24 px" for a stroke, "Solid, blur, 24 px" for strokes in several styles, "Rectangle, solid" for a
- * region with no colour, as frame 31 draws them.
+ * region with no colour, as frame 31 draws them. "1200 × 800" for an added image, whatever it is scaled to.
  */
 @Composable
 fun Layer.detail(): String =
@@ -91,11 +92,15 @@ fun Layer.detail(): String =
         is LayerShape.Region -> {
             listOf(shape.firstShape.text(shape.firstSquare), shape.style.kind.text())
         }
+
+        is LayerShape.Image -> {
+            listOf(shape.sizeText())
+        }
     }.joinToString(", ").capitalized()
 
 /**
  * The short subtitle of frames 10 and 11: hidden or a preview opacity first, since those explain what the user sees,
- * then a stroke's count of strokes and width, or a region's style kind.
+ * then a stroke's count of strokes and width, a region's style kind, or an added image's size.
  */
 @Composable
 fun Layer.rowDetail(): String =
@@ -115,7 +120,7 @@ fun Layer.rowDetail(): String =
                     listOfNotNull(pluralStringResource(R.plurals.layer_strokes, count, count), shape.widthText()).joinToString(", ")
                 }
 
-                is LayerShape.Region -> {
+                is LayerShape.Region, is LayerShape.Image -> {
                     styleDetail()
                 }
             }
@@ -135,7 +140,7 @@ private fun LayerShape.Stroke.kindsText(): String =
         .map { it.text() }
         .joinToString(", ")
 
-/** The style kinds and a stroke's width, as frame 10's name pill shows them under the name. */
+/** The style kinds and a stroke's width, or an added image's size, as frame 10's name pill shows them under the name. */
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
@@ -146,7 +151,15 @@ fun Layer.styleDetail(): String =
         is LayerShape.Region -> {
             listOf(shape.style.kind.text())
         }
+
+        is LayerShape.Image -> {
+            listOf(shape.sizeText())
+        }
     }.joinToString(", ").capitalized()
+
+/** The pixels the added file has. */
+@Composable
+private fun LayerShape.Image.sizeText(): String = stringResource(R.string.size_in_pixels, size.width, size.height)
 
 @Composable
 private fun ImageTransform.detail(flattened: Boolean): String {
@@ -196,6 +209,7 @@ fun HistoryLabel.title(): String =
         is HistoryLabel.AddToStroke -> stringResource(R.string.history_add_to_stroke, layer.displayName())
         is HistoryLabel.Erase -> stringResource(R.string.history_erase, layer.displayName())
         is HistoryLabel.AddRegion -> layer.displayName()
+        is HistoryLabel.AddImage -> layer.displayName()
         is HistoryLabel.DeleteLayers -> layers.title(R.string.history_delete, R.plurals.history_delete_many)
         is HistoryLabel.Duplicate -> stringResource(R.string.history_duplicate, source.displayName())
         is HistoryLabel.MergeDown -> stringResource(R.string.history_merge_down, upper.displayName())
@@ -283,6 +297,10 @@ fun HistoryLabel.icon(): Int =
 
         is HistoryLabel.AddRegion, is HistoryLabel.Move, is HistoryLabel.Resize, is HistoryLabel.Reshape -> {
             R.drawable.ic_select
+        }
+
+        is HistoryLabel.AddImage -> {
+            R.drawable.ic_image
         }
 
         is HistoryLabel.Rotate -> {

@@ -8,6 +8,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.area
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -98,8 +99,8 @@ data class RegionHandle(
 
 /**
  * What other layers offer a region in [frame], in that frame's coordinates. Only what the user can see lined up with
- * the frame counts: the box edges of rectangles and ellipses that lie along it, and the corners of rectangles
- * and polygons. A tilted ellipse's box and a lasso's box are left out, because their edges sit where nothing on screen
+ * the frame counts: the box edges of rectangles, ellipses and added images that lie along it, and the corners of
+ * rectangles, images and polygons. A tilted ellipse's box and a lasso's box are left out, because their edges sit where nothing on screen
  * marks them, and so is all of a stroke. Hidden layers and those in [exclude] give nothing.
  */
 fun snapTargetsIn(
@@ -123,11 +124,11 @@ fun snapTargetsIn(
         y += SnapLine(p.y, p.x, p.x)
     }
 
-    val regions =
+    val parts =
         document.layers
             .filter { !it.hidden && it.id !in exclude }
-            .mapNotNull { it.shape as? LayerShape.Region }
-    for (part in regions.flatMap { it.parts }) {
+            .flatMap { it.shape.area.orEmpty() }
+    for (part in parts) {
         if (part.op != CombineOp.Add) continue
         when (val primitive = part.primitive) {
             is RegionPrimitive.Rectangle -> {
@@ -318,14 +319,14 @@ fun moveGroup(
     return MoveSnap(delta + shift, snap.guides.map { it.fromFrame(frame) })
 }
 
-/** The box round the regions among [shapes] in [frame], or null without one. Strokes do not count, as they do not snap alone. */
+/** The box round the regions and images among [shapes] in [frame], or null without one. Strokes do not count, as they do not snap alone. */
 fun groupBox(
     shapes: List<LayerShape>,
     frame: SnapFrame,
 ): Rect? =
     shapes
-        .filterIsInstance<LayerShape.Region>()
-        .mapNotNull { regionBox(it.parts, frame) }
+        .mapNotNull { it.area }
+        .mapNotNull { regionBox(it, frame) }
         .reduceOrNull(Rect::union)
 
 /** The region's box in [frame], from its Add parts, in that frame's coordinates. */

@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.click
@@ -50,6 +51,7 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.EditorViewModel
+import moe.nikableh.censorka.ui.editor.ImageRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -84,7 +86,13 @@ class EditorLayersCropTest {
     private fun show(history: History) {
         val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
         viewModel =
-            EditorViewModel(drafts, Autosaver(drafts, scope), MemorySettingsRepository(), NoExportCache)
+            EditorViewModel(
+                drafts,
+                Autosaver(drafts, scope),
+                MemorySettingsRepository(),
+                NoExportCache,
+                memoryImageAdder(drafts, ImageSize(300, 200)),
+            )
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 val state by viewModel.uiState.collectAsState()
@@ -109,6 +117,44 @@ class EditorLayersCropTest {
     private val ready get() = viewModel.uiState.value as EditorUiState.Ready
 
     private fun string(id: Int) = context.getString(id)
+
+    @Test
+    fun newLayerOffersAnEmptyLayerAnImageAndTheClipboards() {
+        show(EditorFixtures.fourLayers)
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        openNewLayerMenu()
+        // The clipboard holds no image, so Paste image says so in place of closing the menu
+        compose.onNodeWithText(string(R.string.start_paste_image)).performClick()
+        compose.waitForIdle()
+        assertNull(ready.addImage.request)
+        compose.onNodeWithText(string(R.string.message_clipboard_has_no_image)).assertExists()
+
+        compose.onNodeWithText(string(R.string.start_open_image)).performClick()
+        compose.waitForIdle()
+        assertEquals(ImageRequest.Pick, ready.addImage.request)
+        viewModel.onImageRequestHandled()
+        viewModel.onImageChosen("content://images/1")
+        compose.waitForIdle()
+        assertNull(ready.sheet)
+        val image = ready.document.layers.last()
+        assertEquals(image.id, ready.selection.layer?.id)
+
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        // Its row, and the name of the selected layer behind the sheet
+        compose.onAllNodesWithText(context.getString(R.string.layer_image, 1)).assertCountEquals(2)
+        compose.onAllNodesWithText(context.getString(R.string.size_in_pixels, 300, 200)).assertCountEquals(2)
+        openNewLayerMenu()
+        compose.onNodeWithText(string(R.string.editor_empty_layer)).performClick()
+        compose.waitForIdle()
+        assertEquals(0, ready.layersPanel.pending?.index)
+    }
+
+    private fun openNewLayerMenu() {
+        compose.onNodeWithText(string(R.string.editor_new_layer)).performClick()
+        compose.waitForIdle()
+    }
 
     @Test
     fun locateInARowMenuMakesTheLayerCurrentAndZoomsTheViewOntoIt() {

@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.ui.message
 
 import moe.nikableh.censorka.data.export.ExportFailure
+import moe.nikableh.censorka.data.image.OpenFailure
 
 /**
  * A typed message the app resolves to text. Transient ones time out, sticky ones wait for a dismiss. An [action] is a
@@ -59,3 +60,10 @@ enum class MessageKind {
     Transient,
     Sticky,
 }
+
+internal fun OpenFailure.toMessageKey(): MessageKey =
+    when (this) {
+        OpenFailure.NotReadable -> MessageKey.ImageNotOpened
+        OpenFailure.NotAnImage -> MessageKey.ImageNotSupported
+        OpenFailure.DraftNotDeleted -> MessageKey.DraftNotDeleted
+    }
