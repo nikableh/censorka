@@ -101,6 +101,7 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.StylePick
+import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.sidesBeyond
 import kotlin.math.roundToInt
 
@@ -1290,7 +1291,7 @@ private fun FloatingOptions(
     modifier: Modifier = Modifier,
 ) {
     val hasBar = state.tool == EditorTool.Brush && state.pick == null
-    val insets = if (hasBar) brushBarInsets else WindowInsets.navigationBars.union(WindowInsets(bottom = Sizes.bottomInset))
+    val insets = if (hasBar) brushBarInsets else WindowInsets.pageBottom
     val bottom =
         modifier
             .fillMaxWidth()
