@@ -256,13 +256,13 @@ fun RegionPrimitive.grow(amount: Float): EditResult<List<RegionPrimitive>> {
 }
 
 /**
- * The stroke layer scaled by [factor] about [anchor], points and widths alike, so it keeps its look at the new size.
- * The factor stops where the thinnest path or area keeps [MIN_LAYER_SIZE], or at 1 when one is thinner already.
+ * The shape scaled by [factor] about [anchor], points and widths alike, so it keeps its look at the new size. The
+ * factor stops where the thinnest path or area keeps [MIN_LAYER_SIZE], or at 1 when one is thinner already.
  */
-fun LayerShape.Stroke.scaled(
+fun LayerShape.scaled(
     anchor: Point,
     factor: Float,
-): LayerShape.Stroke {
+): LayerShape {
     val thinnest = thinnest() ?: return this
     val least = if (thinnest > 0f) minOf(1f, MIN_LAYER_SIZE / thinnest) else 1f
     val by = if (factor.isFinite()) factor.coerceAtLeast(least) else 1f
@@ -278,8 +278,13 @@ fun LayerShape.Stroke.scaled(
                 is RegionPrimitive.Polygon -> it.copy(points = it.points.map { point -> point.scaled() })
             }
         },
-    ) as LayerShape.Stroke
+    )
 }
+
+fun LayerShape.Stroke.scaled(
+    anchor: Point,
+    factor: Float,
+): LayerShape.Stroke = (this as LayerShape).scaled(anchor, factor) as LayerShape.Stroke
 
 private fun LayerShape.thinnest(): Float? =
     when (this) {
