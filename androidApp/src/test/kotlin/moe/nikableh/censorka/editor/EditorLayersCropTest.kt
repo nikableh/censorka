@@ -171,7 +171,7 @@ class EditorLayersCropTest {
         viewModel.onSheetDismissed()
         compose.waitForIdle()
         assertEquals(glided, view.zoom to view.pan)
-        assertEquals(20f, view.rotationDegrees, 0f)
+        assertEquals(0f, view.rotationDegrees, 0f)
     }
 
     /** The circle's box on screen lies between the zoom chip and the sheet, which is its own window. */

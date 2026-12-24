@@ -641,7 +641,7 @@ private fun Document.boxInImage(id: LayerId): Rect? {
 
 /**
  * Glides the selected shape into [area], the part of a phone's image that Change style's sheet leaves free with every
- * style, once each time the sheet is opened. [area] is null until the sheet has been measured.
+ * style, and turns the view upright, once each time the sheet is opened. [area] is null until the sheet has been measured.
  */
 @Composable
 private fun RestyleViewEffect(
@@ -659,7 +659,7 @@ private fun RestyleViewEffect(
         if (!open || area == null || glided) return@LaunchedEffect
         glided = true
         val box = state.selection.layer?.let { state.document.boxInImage(it.id) } ?: return@LaunchedEffect
-        val target = viewState.focusTarget(box, fit, area)
+        val target = viewState.focusTarget(box, fit, area, rotation = 0f)
         glides.launch { viewState.glideTo(target) }
     }
 }

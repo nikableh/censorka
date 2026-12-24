@@ -59,6 +59,25 @@ class CanvasFocusTest {
     }
 
     @Test
+    fun aGlideToAnUprightViewTurnsTheShorterWay() {
+        for ((from, between) in listOf(30f to 0f..30f, -115f to -115f..0f, 350f to 350f..360f, -350f to -360f..-350f)) {
+            val view = CanvasViewState()
+            view.transformBy(Offset.Zero, Offset(-70f, 120f), zoomChange = 1.4f, rotationChange = from)
+            val box = Rect(2100f, 600f, 2500f, 700f)
+            val seen = mutableListOf<Float>()
+            runBlocking {
+                withContext(frames { seen += view.rotationDegrees }) {
+                    view.glideTo(view.focusTarget(box, fit, area, rotation = 0f))
+                }
+            }
+            assertTrue("$from went through $seen", seen.all { it in between })
+            assertEquals(0f, view.rotationDegrees, 0f)
+            assertEquals(area.center.x, view.outputToScreen(box.center, fit).x, 0.5f)
+            assertEquals(area.center.y, view.outputToScreen(box.center, fit).y, 0.5f)
+        }
+    }
+
+    @Test
     fun zoomStaysWithinItsLimits() {
         val view = CanvasViewState()
         assertEquals(CanvasViewState.MAX_ZOOM, view.focusTarget(Rect(10f, 10f, 10.5f, 10.5f), fit, area).zoom, 0f)
