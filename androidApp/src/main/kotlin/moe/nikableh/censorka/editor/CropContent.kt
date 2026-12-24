@@ -51,9 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -484,22 +481,8 @@ private fun StraightenDial(
                         },
                 ),
     ) {
-        val step = ComponentSizes.rulerMinorSpacing.toPx()
-        val every = (ComponentSizes.rulerMajorSpacing.toPx() / step).roundToInt()
-        val count = (size.width / step).roundToInt()
-        for (i in 0..count) {
-            val big = i % every == 0
-            val length = (if (big) ComponentSizes.straightenMajorTick else ComponentSizes.straightenMinorTick).toPx()
-            val tick = (if (big) Strokes.regular else Strokes.hairline).toPx()
-            drawRect(
-                color = if (big) major else minor,
-                topLeft = Offset(i * step - tick / 2f, (size.height - length) / 2f),
-                size = Size(tick, length),
-            )
-        }
-        val handle = ComponentSizes.sliderHandleWidth.toPx()
-        val x = (degrees + MAX_STRAIGHTEN) / (2 * MAX_STRAIGHTEN) * size.width
-        drawRoundRect(marker, Offset(x - handle / 2f, 0f), Size(handle, size.height), CornerRadius(handle / 2f))
+        drawDialTicks(zero = 0f, minor = minor, major = major)
+        drawDialMarker(x = (degrees + MAX_STRAIGHTEN) / (2 * MAX_STRAIGHTEN) * size.width, color = marker)
     }
 }
 
