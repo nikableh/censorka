@@ -58,7 +58,7 @@ import kotlin.math.sin
 /**
  * The Select and Pointer tools against a stand-in for the ViewModel that keeps the state the way it does: a drawn area,
  * a polygon, a tap on a layer, a drag of the selected layer, the brush and Select leaving layers alone and a long press
- * on a nudge arrow.
+ * on a key of the transform menu.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -216,7 +216,7 @@ class SelectionGestureTest {
         val turns = mutableListOf<Pair<LayerId, Float>>()
         val selection = EditorFixtures.layerSelection(document, layer.id)
         show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
-            EditorActions(selection = SelectionActions(onLayerRotate = { id, degrees -> turns += id to degrees }))
+            EditorActions(selection = SelectionActions(onLayerTransform = { id, change -> turns += id to change.degrees }))
         }
         // The knob sits a 3 dp gap and a 48 dp stem above the top side, 6 and 96 source pixels at the fit
         val knob = source(Point(300f, 400f - 50f - 6f - 96f))
@@ -249,7 +249,7 @@ class SelectionGestureTest {
                 selection =
                     SelectionActions(
                         onImageTap = { _, _ -> edits += "tap" },
-                        onLayerRotate = { _, _ -> edits += "turn" },
+                        onLayerTransform = { _, _ -> edits += "turn" },
                     ),
             )
         }
@@ -426,7 +426,7 @@ class SelectionGestureTest {
                         onGroupMove = { moves += it },
                         onImageTap = { point, _ -> taps += point },
                         onLayerChange = { _, _ -> others += "layer" },
-                        onLayerRotate = { _, _ -> others += "turn" },
+                        onLayerTransform = { _, _ -> others += "turn" },
                     ),
             )
     }
@@ -506,7 +506,7 @@ class SelectionGestureTest {
         compose.onNodeWithContentDescription(context.getString(R.string.group_hide)).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.group_delete)).performClick()
         assertEquals(listOf("eye", "delete"), clicks)
-        compose.onNodeWithContentDescription(context.getString(R.string.layer_adjust)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.layer_transform)).assertDoesNotExist()
     }
 
     @Test
@@ -665,22 +665,6 @@ class SelectionGestureTest {
         tapAt(listOf(source(Point(350f, 500f))))
         assertTrue(edits.reshapes.isEmpty())
         assertEquals(listOf("tap"), edits.others)
-    }
-
-    @Test
-    fun longPressOnANudgeArrowNudgesTen() {
-        val history = EditorFixtures.fiveLayers
-        val document = history.document
-        val nudges = mutableListOf<Point>()
-        val selection = EditorFixtures.layerSelection(document, document.layers[2].id, adjustOpen = true)
-        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
-            EditorActions(layers = LayerActions(onNudge = { nudges += it }))
-        }
-        val left = compose.onNodeWithContentDescription(context.getString(R.string.adjust_left))
-        left.performTouchInput { longClick() }
-        left.performClick()
-        compose.waitForIdle()
-        assertEquals(listOf(Point(-LayerSelection.LONG_NUDGE, 0f), Point(-1f, 0f)), nudges)
     }
 
     /** The middle of a line in the frames' paper coordinates, as screen dp. */

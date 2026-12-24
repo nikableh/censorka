@@ -43,9 +43,6 @@ class DialogFocusTest {
     fun rulerAngle() = assertFocusedOnOpen { RulerAngleDialog(EditorDialog.RulerAngle("15", Availability.Available), {}, {}, {}) }
 
     @Test
-    fun growStep() = assertFocusedOnOpen { GrowStepDialog(EditorDialog.GrowStep("8", Availability.Available), {}, {}, {}) }
-
-    @Test
     fun brushSize() = assertFocusedOnOpen { BrushSizeDialog(EditorDialog.BrushSize(false, 1..500, "24"), {}, {}, {}) }
 
     @Test

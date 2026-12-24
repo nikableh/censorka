@@ -207,6 +207,7 @@ fun HistoryLabel.title(): String =
         is HistoryLabel.Move -> layers.title(R.string.history_move, R.plurals.history_move_many)
         is HistoryLabel.Resize -> stringResource(R.string.history_resize, layer.displayName())
         is HistoryLabel.Rotate -> stringResource(R.string.history_rotate, layer.displayName())
+        is HistoryLabel.Transform -> stringResource(R.string.history_transform, layer.displayName())
         is HistoryLabel.Reshape -> stringResource(R.string.history_reshape, layer.displayName())
         is HistoryLabel.PreviewOpacity -> stringResource(R.string.history_opacity, layer.displayName())
         HistoryLabel.Crop -> stringResource(R.string.history_crop)
@@ -286,6 +287,10 @@ fun HistoryLabel.icon(): Int =
 
         is HistoryLabel.Rotate -> {
             R.drawable.ic_rotate
+        }
+
+        is HistoryLabel.Transform -> {
+            R.drawable.ic_transform
         }
 
         is HistoryLabel.DeleteLayers -> {

@@ -77,9 +77,10 @@ fun UnavailableReason.text(): String =
             UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
             UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
+            UnavailableReason.TransformLocked -> R.string.reason_transform_locked
+            UnavailableReason.NothingToReset -> R.string.reason_nothing_to_reset
             UnavailableReason.LayerHidden -> R.string.reason_layer_hidden
             UnavailableReason.RulerAngleInvalid -> R.string.reason_ruler_angle_invalid
-            UnavailableReason.GrowStepInvalid -> R.string.reason_grow_step_invalid
             UnavailableReason.PixelsOutOfRange -> R.string.reason_pixels_out_of_range
             UnavailableReason.MatchAnglePointsTooClose -> R.string.reason_match_angle_too_close
             UnavailableReason.ColourHexInvalid -> R.string.reason_colour_hex_invalid

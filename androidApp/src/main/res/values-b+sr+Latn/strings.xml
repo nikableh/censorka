@@ -127,6 +127,7 @@
     <string name="history_move">Pomeranje: %1$s</string>
     <string name="history_resize">Veličina: %1$s</string>
     <string name="history_rotate">Okretanje: %1$s</string>
+    <string name="history_transform">Transformacija: %1$s</string>
     <string name="history_reshape">Oblik: %1$s</string>
     <string name="history_opacity">Providnost: %1$s</string>
     <string name="history_opacity_value">%1$d%% u uređivaču</string>
@@ -145,6 +146,7 @@
     <string name="editor_failed_unreadable">Sačuvana kopija slike ne može da se pročita. Originalna slika nije promenjena.</string>
     <string name="reason_nothing_to_undo">Nema šta da se opozove</string>
     <string name="reason_nothing_to_redo">Nema šta da se ponovi</string>
+    <string name="reason_nothing_to_reset">Nema šta da se resetuje</string>
     <string name="reason_layer_at_minimum_size">Sloj je već najmanji mogući</string>
     <string name="reason_no_corner_marked">Prvo dodirnite ugao</string>
     <string name="reason_polygon_min_corners">Mnogougao zadržava bar 3 ugla</string>
@@ -155,9 +157,9 @@
     <string name="reason_only_strokes_erase">Brišu se samo potezi četkice</string>
     <string name="reason_no_layers_to_delete">Nema slojeva za brisanje</string>
     <string name="reason_layer_locked">Sloj je zaključan</string>
+    <string name="reason_transform_locked">Zaključano u meniju transformacije</string>
     <string name="reason_layer_hidden">Sloj je sakriven</string>
     <string name="reason_ruler_angle_invalid">Unesite ceo broj od 0 do 359</string>
-    <string name="reason_grow_step_invalid">Unesite ceo broj od 1 do 999</string>
     <string name="reason_pixels_out_of_range">Unesite ceo broj iz ovog opsega</string>
     <string name="reason_match_angle_too_close">Prevucite dalje duž reda teksta</string>
     <string name="reason_colour_hex_invalid">Unesite šest heksadecimalnih cifara</string>
@@ -246,7 +248,8 @@
     <string name="ruler_angle_field">Ugao</string>
     <string name="ruler_angle_supporting">U odnosu na sliku, od 0 do 359</string>
     <string name="action_set">Postavi</string>
-    <string name="layer_adjust">Položaj, veličina i providnost u uređivaču</string>
+    <string name="layer_transform">Transformacija</string>
+    <string name="layer_transform_locked">Transformacija, neka podešavanja su zaključana</string>
     <string name="layer_duplicate">Dupliraj</string>
     <string name="group_hide">Sakrij slojeve</string>
     <string name="group_show">Prikaži slojeve</string>
@@ -255,17 +258,19 @@
     <string name="layer_show">Prikaži sloj</string>
     <string name="layer_delete">Obriši sloj</string>
     <string name="layer_remove_corner">Obriši ugao</string>
-    <string name="adjust_move">Pomak, 1 px po dodiru</string>
-    <string name="adjust_left">Pomeri levo za 1 piksel</string>
-    <string name="adjust_up">Pomeri gore za 1 piksel</string>
-    <string name="adjust_down">Pomeri dole za 1 piksel</string>
-    <string name="adjust_right">Pomeri desno za 1 piksel</string>
-    <string name="adjust_grow_or_shrink">Povećaj ili smanji</string>
-    <string name="grow_step_title">Korak povećanja ili smanjenja</string>
-    <string name="grow_step_field">Korak</string>
-    <string name="grow_step_supporting">Piksela po dodiru, od 1 do 999</string>
-    <string name="adjust_width">Š</string>
-    <string name="adjust_height">V</string>
+    <string name="transform_left">Pomeri levo za 1 piksel</string>
+    <string name="transform_up">Pomeri gore za 1 piksel</string>
+    <string name="transform_down">Pomeri dole za 1 piksel</string>
+    <string name="transform_right">Pomeri desno za 1 piksel</string>
+    <string name="transform_size">Veličina</string>
+    <string name="transform_angle">Ugao</string>
+    <string name="transform_move_x">Pomeranje levo i desno</string>
+    <string name="transform_move_y">Pomeranje gore i dole</string>
+    <string name="transform_shrink">Smanji za 1 piksel</string>
+    <string name="transform_grow">Povećaj za 1 piksel</string>
+    <string name="transform_turn_left">Okreni ulevo za 0,1 stepen</string>
+    <string name="transform_turn_right">Okreni udesno za 0,1 stepen</string>
+    <string name="transform_lock">Zaključaj za prste: %1$s</string>
     <string name="preview_opacity">Providnost u uređivaču</string>
     <string name="preview_opacity_of">Providnost u uređivaču: %1$s</string>
     <string name="preview_opacity_note">Samo u uređivaču. Izvoz ostaje potpuno neprovidan.</string>
@@ -304,21 +309,6 @@
     <string name="rename_layer_title">Preimenuj sloj</string>
     <string name="rename_layer_field">Naziv</string>
     <string name="rename_layer_confirm">Preimenuj</string>
-    <plurals name="adjust_grow">
-        <item quantity="one">Povećaj za %1$d piksel</item>
-        <item quantity="few">Povećaj za %1$d piksela</item>
-        <item quantity="other">Povećaj za %1$d piksela</item>
-    </plurals>
-    <plurals name="adjust_shrink">
-        <item quantity="one">Smanji za %1$d piksel</item>
-        <item quantity="few">Smanji za %1$d piksela</item>
-        <item quantity="other">Smanji za %1$d piksela</item>
-    </plurals>
-    <plurals name="adjust_grow_step">
-        <item quantity="one">Korak povećanja ili smanjenja: %1$d piksel, izmeni</item>
-        <item quantity="few">Korak povećanja ili smanjenja: %1$d piksela, izmeni</item>
-        <item quantity="other">Korak povećanja ili smanjenja: %1$d piksela, izmeni</item>
-    </plurals>
     <plurals name="layers_selected">
         <item quantity="one">Izabran %1$d</item>
         <item quantity="few">Izabrana %1$d</item>
@@ -326,7 +316,7 @@
     </plurals>
     <string name="crop_title">Opsecanje</string>
     <string name="crop_cancel">Otkaži opsecanje</string>
-    <string name="crop_reset">Resetuj</string>
+    <string name="action_reset">Resetuj</string>
     <string name="crop_apply">Primeni</string>
     <string name="crop_straighten">Ispravljanje</string>
     <string name="crop_aspect_free">Slobodno</string>

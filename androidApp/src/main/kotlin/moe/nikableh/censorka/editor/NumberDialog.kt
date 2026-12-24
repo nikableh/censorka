@@ -63,29 +63,6 @@ fun RulerAngleDialog(
     )
 }
 
-/** Typed from the step between Shrink and Grow in frame 19's adjust panel, for the open image only. */
-@Composable
-fun GrowStepDialog(
-    dialog: EditorDialog.GrowStep,
-    onTextChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    NumberDialog(
-        dialog = dialog,
-        title = stringResource(R.string.grow_step_title),
-        field = stringResource(R.string.grow_step_field),
-        suffix = stringResource(R.string.grow_step_suffix),
-        supporting = stringResource(R.string.grow_step_supporting),
-        digits = GROW_STEP_DIGITS,
-        onTextChange = onTextChange,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-        modifier = modifier,
-    )
-}
-
 /** Typed from the size beside the brush's slider. The field names the sizes the image allows. */
 @Composable
 fun BrushSizeDialog(
@@ -99,7 +76,7 @@ fun BrushSizeDialog(
         dialog = dialog,
         title = stringResource(if (dialog.erasing) R.string.eraser_size else R.string.brush_size),
         field = stringResource(R.string.brush_size_field, dialog.widths.first, dialog.widths.last),
-        suffix = stringResource(R.string.grow_step_suffix),
+        suffix = stringResource(R.string.pixels_suffix),
         supporting = stringResource(R.string.brush_size_supporting),
         digits = "${dialog.widths.last}".length,
         onTextChange = onTextChange,
@@ -204,4 +181,3 @@ internal fun wholeNumber(digits: Int): InputTransformation =
 internal val NumberKeyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
 
 private const val ANGLE_DIGITS = 3
-private const val GROW_STEP_DIGITS = 3

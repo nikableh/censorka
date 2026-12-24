@@ -144,7 +144,7 @@ private fun SizeField(
         modifier = modifier.semantics { if (refused) error(refusal) },
         textStyle = MaterialTheme.typography.bodyLarge,
         label = { Text(stringResource(if (side == CropSide.Width) R.string.crop_size_width else R.string.crop_size_height)) },
-        suffix = { Text(stringResource(R.string.grow_step_suffix)) },
+        suffix = { Text(stringResource(R.string.pixels_suffix)) },
         supportingText = { Text(stringResource(R.string.crop_size_range, range.first, range.last)) },
         isError = refused,
         inputTransformation = wholeNumber(digits),
