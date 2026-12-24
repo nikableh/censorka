@@ -183,12 +183,6 @@ class ThemeTokensTest {
         assertEquals(leaf("motion.screen.backScrimAlpha.dark"), ScreenMotion.BACK_SCRIM_ALPHA_DARK.toDouble(), 1e-6)
         assertEquals(screen.double("backSeekMillis"), ScreenMotion.BACK_SEEK_MILLIS.toDouble(), 0.0)
 
-        val splash = group("motion.splash")
-        assertEquals(splash.double("iconFadeMillis"), SplashMotion.ICON_FADE_MILLIS.toDouble(), 0.0)
-        assertEquals(splash.double("revealMillis"), SplashMotion.REVEAL_MILLIS.toDouble(), 0.0)
-        assertCurve("splashIconFade", SplashMotion.iconFade)
-        assertCurve("splashReveal", SplashMotion.reveal)
-
         assertEquals(leaf("motion.cropTurn.millis"), TURN_MILLIS.toDouble(), 0.0)
         assertEquals(leaf("motion.cropCorners.millis"), CORNERS_MILLIS.toDouble(), 0.0)
         assertCurve("standard", StandardEasing)

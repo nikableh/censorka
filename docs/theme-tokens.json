@@ -1226,18 +1226,6 @@
         "file": "theme/ScreenMotion.kt",
         "use": "Turns the back gesture's progress into how far both screens shrink and the leaving one moves"
       },
-      "splashIconFade": {
-        "cubic": [0.15, 0, 1, 1],
-        "android": "WM Shell ICON_INTERPOLATOR",
-        "file": "theme/SplashMotion.kt",
-        "use": "Splash icon fading out"
-      },
-      "splashReveal": {
-        "cubic": [0, 0, 0.8, 1],
-        "android": "WM Shell Interpolators.ALPHA_OUT",
-        "file": "theme/SplashMotion.kt",
-        "use": "Splash background fading out"
-      },
       "linear": {
         "cubic": [0, 0, 1, 1],
         "use": "Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
@@ -1274,14 +1262,7 @@
       }
     },
     "splash": {
-      "file": "theme/SplashMotion.kt, run by MainActivity.kt",
-      "iconFadeMillis": 133,
-      "revealMillis": 266,
-      "use": {
-        "iconFadeMillis": "Once the icon animation has played, the icon fades out on {motion.easing.splashIconFade}",
-        "revealMillis": "Then the splash background fades out on {motion.easing.splashReveal}, so the icon never shows over the start screen's art"
-      },
-      "iconAnimation": "The icon's own 940 ms tilt and land is brand art in res/drawable/splash_icon.xml and res/interpolator, not a token"
+      "iconAnimation": "The icon's own 320 ms fade and swing is brand art in res/drawable/splash_icon.xml and res/interpolator, not a token. The system runs the exit"
     },
     "cropTurn": {
       "millis": 240,

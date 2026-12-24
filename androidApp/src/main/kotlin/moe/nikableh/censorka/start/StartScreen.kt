@@ -77,7 +77,6 @@ fun StartScreen(
     modifier: Modifier = Modifier,
     restoreThumbnail: ImageBitmap? = null,
     waitingThumbnail: ImageBitmap? = null,
-    covered: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(
@@ -144,7 +143,7 @@ fun StartScreen(
                             bottom = Spacing.s32,
                         ),
                 )
-                StartButtons(state = state, actions = actions, covered = covered)
+                StartButtons(state = state, actions = actions)
             }
             MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -172,7 +171,6 @@ fun StartScreen(
 private fun StartButtons(
     state: StartUiState,
     actions: StartActions,
-    covered: Boolean,
 ) {
     val openReason = (state.openImage as? Availability.Unavailable)?.reason
     val pasteRefusal = (state.pasteImage as? Availability.Unavailable)?.reason?.text()
@@ -224,7 +222,7 @@ private fun StartButtons(
             }
         }
         val refusal = refused?.text().takeIf { openReason == null }
-        ReasonToast(text = refusal, shows = refusals, modifier = Modifier.aboveAnchor(Spacing.s12), covered = covered)
+        ReasonToast(text = refusal, shows = refusals, modifier = Modifier.aboveAnchor(Spacing.s12))
     }
 }
 

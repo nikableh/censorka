@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The page swings from upright to its tilt as in design option F, then the scribble draws over a fourth line from 480 to 860 ms. Its white outline hides the line, so the last frame matches the launcher icon -->
+<!-- The whole launcher icon fades in while its page swings past its tilt and settles. The system shows an animated splash icon for at least 400 ms, so anything shorter is never cut off -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector
+            android:name="icon"
+            android:alpha="0"
             android:width="108dp"
             android:height="108dp"
             android:viewportWidth="108"
@@ -20,70 +22,42 @@
                     android:scaleX="0.86"
                     android:scaleY="0.86">
                     <path
-                        android:name="sheet"
-                        android:fillAlpha="0"
                         android:fillColor="#FFFFFF"
-                        android:strokeAlpha="0"
                         android:strokeColor="#8F8CF7"
                         android:strokeWidth="3.5"
                         android:strokeLineJoin="round"
                         android:pathData="M41,28H61L75,42V73Q75,80 68,80H41Q34,80 34,73V35Q34,28 41,28Z" />
                     <path
-                        android:name="corner"
-                        android:fillAlpha="0"
                         android:fillColor="#E4E3FD"
-                        android:strokeAlpha="0"
                         android:strokeColor="#8F8CF7"
                         android:strokeWidth="3.5"
                         android:strokeLineJoin="round"
                         android:pathData="M61,28V37Q61,42 66,42H75Z" />
                     <path
-                        android:name="lines"
-                        android:fillAlpha="0"
                         android:fillColor="#8F8CF7"
                         android:pathData="M43.25,38h13.5a2.25,2.25 0 0 1 0,4.5h-13.5a2.25,2.25 0 0 1 0,-4.5zM43.25,47h21.5a2.25,2.25 0 0 1 0,4.5h-21.5a2.25,2.25 0 0 1 0,-4.5zM43.25,58.25h19.5a2.25,2.25 0 0 1 0,4.5h-19.5a2.25,2.25 0 0 1 0,-4.5zM43.25,70h10.5a2.25,2.25 0 0 1 0,4.5h-10.5a2.25,2.25 0 0 1 0,-4.5z" />
                     <path
-                        android:name="outline"
                         android:strokeColor="#FFFFFF"
                         android:strokeWidth="5.6"
                         android:strokeLineCap="round"
                         android:strokeLineJoin="round"
-                        android:trimPathEnd="0"
                         android:pathData="M39.5,56.26L43.21,64.92L45.97,56.44L49.19,64.36L52.66,56.87L56.27,64.04L59.36,56.07L62.01,64.06L65.44,56.02L69.07,64.13" />
                     <path
-                        android:name="scribble"
                         android:strokeColor="#16171A"
                         android:strokeWidth="3.2"
                         android:strokeLineCap="round"
                         android:strokeLineJoin="round"
-                        android:trimPathEnd="0"
                         android:pathData="M39.5,56.26L43.21,64.92L45.97,56.44L49.19,64.36L52.66,56.87L56.27,64.04L59.36,56.07L62.01,64.06L65.44,56.02L69.07,64.13" />
                 </group>
             </group>
         </vector>
     </aapt:attr>
 
-    <target android:name="sheet">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:duration="150" android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
-                <objectAnimator android:duration="150" android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="corner">
-        <aapt:attr name="android:animation">
-            <set>
-                <objectAnimator android:duration="150" android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
-                <objectAnimator android:duration="150" android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:anim/linear_interpolator" />
-            </set>
-        </aapt:attr>
-    </target>
-    <target android:name="lines">
+    <target android:name="icon">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="150"
-                android:propertyName="fillAlpha"
+                android:duration="100"
+                android:propertyName="alpha"
                 android:valueFrom="0"
                 android:valueTo="1"
                 android:interpolator="@android:anim/linear_interpolator" />
@@ -93,38 +67,16 @@
         <aapt:attr name="android:animation">
             <set android:ordering="sequentially">
                 <set>
-                    <objectAnimator android:duration="360" android:propertyName="rotation" android:valueFrom="8" android:valueTo="-3" android:interpolator="@interpolator/emphasized_decelerate" />
-                    <objectAnimator android:duration="360" android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
-                    <objectAnimator android:duration="360" android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="200" android:propertyName="rotation" android:valueFrom="8" android:valueTo="-3" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="200" android:propertyName="scaleX" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
+                    <objectAnimator android:duration="200" android:propertyName="scaleY" android:valueFrom="0.86" android:valueTo="1.02" android:interpolator="@interpolator/emphasized_decelerate" />
                 </set>
                 <set>
-                    <objectAnimator android:duration="160" android:propertyName="rotation" android:valueFrom="-3" android:valueTo="0" android:interpolator="@interpolator/standard" />
-                    <objectAnimator android:duration="160" android:propertyName="scaleX" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
-                    <objectAnimator android:duration="160" android:propertyName="scaleY" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
+                    <objectAnimator android:duration="120" android:propertyName="rotation" android:valueFrom="-3" android:valueTo="0" android:interpolator="@interpolator/standard" />
+                    <objectAnimator android:duration="120" android:propertyName="scaleX" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
+                    <objectAnimator android:duration="120" android:propertyName="scaleY" android:valueFrom="1.02" android:valueTo="1" android:interpolator="@interpolator/standard" />
                 </set>
             </set>
-        </aapt:attr>
-    </target>
-    <target android:name="outline">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:startOffset="480"
-                android:duration="380"
-                android:propertyName="trimPathEnd"
-                android:valueFrom="0"
-                android:valueTo="1"
-                android:interpolator="@interpolator/standard" />
-        </aapt:attr>
-    </target>
-    <target android:name="scribble">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:startOffset="480"
-                android:duration="380"
-                android:propertyName="trimPathEnd"
-                android:valueFrom="0"
-                android:valueTo="1"
-                android:interpolator="@interpolator/standard" />
         </aapt:attr>
     </target>
 </animated-vector>
