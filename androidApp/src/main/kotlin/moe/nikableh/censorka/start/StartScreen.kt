@@ -26,13 +26,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -46,7 +40,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
-import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
@@ -57,7 +50,7 @@ import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
-import moe.nikableh.censorka.ui.ReasonToast
+import moe.nikableh.censorka.ui.PillToast
 import moe.nikableh.censorka.ui.SquareAction
 import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
@@ -176,16 +169,6 @@ private fun StartButtons(
 ) {
     val openReason = (state.openImage as? Availability.Unavailable)?.reason
     val pasteRefusal = (state.pasteImage as? Availability.Unavailable)?.reason?.text()
-    var refusals by remember { mutableIntStateOf(0) }
-    var refused by remember { mutableStateOf<UnavailableReason?>(null) }
-    val currentOnRefusalShow by rememberUpdatedState(actions.onRefusalShow)
-    LaunchedEffect(state.refused) {
-        if (state.refused != null) {
-            refused = state.refused
-            refusals++
-            currentOnRefusalShow()
-        }
-    }
     Box(modifier = Modifier.padding(horizontal = Layout.screenMargin), contentAlignment = Alignment.TopCenter) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8), verticalAlignment = Alignment.CenterVertically) {
@@ -223,8 +206,13 @@ private fun StartButtons(
                 )
             }
         }
-        val refusal = refused?.text().takeIf { openReason == null }
-        ReasonToast(text = refusal, shows = refusals, modifier = Modifier.aboveAnchor(Spacing.s12), covered = covered)
+        PillToast(
+            request = state.refused,
+            text = { reason -> reason.text().takeIf { openReason == null } },
+            onShow = actions.onRefusalShow,
+            modifier = Modifier.aboveAnchor(Spacing.s12),
+            covered = covered,
+        )
     }
 }
 

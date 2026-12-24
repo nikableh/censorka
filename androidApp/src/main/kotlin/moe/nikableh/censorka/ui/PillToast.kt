@@ -11,8 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -30,7 +32,7 @@ import moe.nikableh.censorka.theme.Spacing
  * time starts once the screen is no longer [covered], as by the splash.
  */
 @Composable
-fun ReasonToast(
+fun PillToast(
     text: String?,
     shows: Int,
     modifier: Modifier = Modifier,
@@ -63,6 +65,31 @@ fun ReasonToast(
             )
         }
     }
+}
+
+/**
+ * A [PillToast] for a field of the screen state. It shows once for each [request] that arrives, and [onShow] then clears
+ * the field. A null [text] shows nothing.
+ */
+@Composable
+fun <T : Any> PillToast(
+    request: T?,
+    text: @Composable (T) -> String?,
+    onShow: () -> Unit,
+    modifier: Modifier = Modifier,
+    covered: Boolean = false,
+) {
+    var shows by remember { mutableIntStateOf(0) }
+    var shown by remember { mutableStateOf<T?>(null) }
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(request) {
+        if (request != null) {
+            shown = request
+            shows++
+            currentOnShow()
+        }
+    }
+    PillToast(text = shown?.let { text(it) }, shows = shows, modifier = modifier, covered = covered)
 }
 
 /** Takes no height from its parent and draws [gap] above the parent's top edge. */
