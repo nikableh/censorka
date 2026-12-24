@@ -209,25 +209,32 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorStyleLayer() =
-        shoot("editor_style_layer", {
-            val history = EditorFixtures.styledLayer
-            EditorContent(
-                EditorFixtures.ready(
-                    history,
-                    tool = EditorTool.Pointer,
-                    selection =
-                        EditorFixtures.layerSelection(
-                            history.document,
-                            history.document.layers
-                                .last()
-                                .id,
-                        ),
-                    sheet = EditorSheet.LayerStyle,
-                    styleSheet = EditorFixtures.newLayersSheet(BlurStyle, target = StyleTarget.Shapes),
-                ),
-            )
-        })
+    fun editorStyleLayer() = shoot("editor_style_layer", { RestyledLayer() })
+
+    /** A common small phone, where the sheet leaves little room under the zoom chip, least in Russian. */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun editorStyleLayerShort() = shoot("editor_style_layer_short", { RestyledLayer() })
+
+    @Composable
+    private fun RestyledLayer() {
+        val history = EditorFixtures.styledLayer
+        EditorContent(
+            EditorFixtures.ready(
+                history,
+                tool = EditorTool.Pointer,
+                selection =
+                    EditorFixtures.layerSelection(
+                        history.document,
+                        history.document.layers
+                            .last()
+                            .id,
+                    ),
+                sheet = EditorSheet.LayerStyle,
+                styleSheet = EditorFixtures.newLayersSheet(BlurStyle, target = StyleTarget.Shapes),
+            ),
+        )
+    }
 
     @Test
     fun editorStyleEraser() =

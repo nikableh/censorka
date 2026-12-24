@@ -40,6 +40,24 @@ class CanvasFocusTest {
         }
     }
 
+    /** Change style's view, which aims above the sheet and not at the middle of the canvas. */
+    @Test
+    fun theBoxLandsInTheMiddleOfAnAreaOffTheFitsCentre() {
+        val above = area.copy(bottom = 800f)
+        for (rotation in listOf(0f, 30f, -115f)) {
+            val view = CanvasViewState()
+            view.transformBy(Offset.Zero, Offset(-70f, 120f), zoomChange = 1.4f, rotationChange = rotation)
+            val box = Rect(2100f, 3600f, 2500f, 3900f)
+            view.applied(view.focusTarget(box, fit, above))
+
+            val centre = view.outputToScreen(box.center, fit)
+            assertEquals("$rotation x", above.center.x, centre.x, 0.5f)
+            assertEquals("$rotation y", above.center.y, centre.y, 0.5f)
+            val corners = listOf(box.topLeft, box.topRight, box.bottomLeft, box.bottomRight).map { view.outputToScreen(it, fit) }
+            assertTrue("$rotation leaves the area", corners.all { above.contains(it) })
+        }
+    }
+
     @Test
     fun zoomStaysWithinItsLimits() {
         val view = CanvasViewState()

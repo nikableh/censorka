@@ -333,6 +333,9 @@ private val ImageAreaBottom = PanelHeight + Spacing.s8
 private val WideImageAreaTop = Spacing.s8 + Sizes.controlLarge + Spacing.s8
 private val WideImageAreaBottom = BrushBarHeight + Spacing.s8
 
+// With less than this between the zoom chip and the sheet, a restyled shape rises beside the chip and then behind the top bar
+private val MinRestyleRoom = Sizes.controlLarge * 2
+
 // The widest reading, at 1600% and turned past 100 degrees
 private val ZoomChipRoom = Sizes.controlLarge * 3
 
@@ -533,13 +536,14 @@ private fun ReadyEditor(
                 )
             }
         // Null until the sheet has been measured. A panel covers none of the image
+        val sheetTop = if (wide || styleSheetHeight == 0) null else height - styleSheetHeight
         val brushPreviewArea =
             when {
                 sizing -> area
                 state.sheet != EditorSheet.Style -> null
                 wide -> area
-                styleSheetHeight == 0 -> null
-                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(top.toFloat()))
+                sheetTop == null -> null
+                else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, sheetTop).coerceAtLeast(top.toFloat()))
             }
         ReadyCanvas(
             state = state,
@@ -559,6 +563,16 @@ private fun ReadyEditor(
         )
         val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
         LocateEffect(state, viewState, fit, area, actions.layers.onLocated)
+        // A pick hides the sheet, so the whole image is there to pick from
+        val restyleArea =
+            if (sheetTop != null && state.sheet == EditorSheet.LayerStyle && state.pick == null) {
+                val bottom = sheetTop - with(density) { Spacing.s8.toPx() }
+                val from = minOf(area.top, bottom - with(density) { MinRestyleRoom.toPx() }).coerceAtLeast(top.toFloat())
+                area.copy(top = from, bottom = minOf(area.bottom, bottom).coerceAtLeast(from))
+            } else {
+                null
+            }
+        RestyleViewEffect(state, viewState, fit, restyleArea)
         val matchAngle = liveMatchAngle(state, rulerState, viewState, fit)
         val onRulerReset = actions.ruler.onReset
         val chromeActions =
@@ -603,21 +617,46 @@ private fun LocateEffect(
     val id = state.locateLayer
     LaunchedEffect(id) {
         if (id == null) return@LaunchedEffect
-        val document = state.document
-        val output = outputSize(document.imageSize, document.transform)
-        val box =
-            document
-                .layer(id)
-                ?.shape
-                ?.shownBounds(document.imageSize, document.transform)
-                ?.let { Rect(it.left, it.top, it.right, it.bottom) }
-                ?.intersect(Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()))
+        val box = state.document.boxInImage(id)
         currentOnConsume()
-        if (box == null || box.isEmpty) {
+        if (box == null) {
             viewState.reset()
         } else {
             val target = viewState.focusTarget(box, fit, area)
             glides.launch { viewState.glideTo(target) }
+        }
+    }
+}
+
+/** The layer's box in output pixels, cut to the image, or null when none of it lies there. */
+private fun Document.boxInImage(id: LayerId): Rect? {
+    val output = outputSize(imageSize, transform)
+    val bounds = layer(id)?.shape?.shownBounds(imageSize, transform) ?: return null
+    return Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        .intersect(Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()))
+        .takeUnless { it.isEmpty }
+}
+
+/**
+ * While a phone's Change style sheet covers the image, glides the selected shape into [area], the part above the sheet,
+ * and follows the sheet's height. With a null [area] it glides back to the view from before the sheet.
+ */
+@Composable
+private fun RestyleViewEffect(
+    state: EditorUiState.Ready,
+    viewState: CanvasViewState,
+    fit: CanvasFit,
+    area: Rect?,
+) {
+    var before by remember { mutableStateOf<ViewTarget?>(null) }
+    LaunchedEffect(area) {
+        if (area == null) {
+            before?.let { viewState.glideTo(it) }
+            before = null
+        } else {
+            val box = state.selection.layer?.let { state.document.boxInImage(it.id) } ?: return@LaunchedEffect
+            if (before == null) before = viewState.target
+            viewState.glideTo(viewState.focusTarget(box, fit, area))
         }
     }
 }

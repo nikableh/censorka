@@ -86,6 +86,8 @@ class CanvasViewState(
         pan = Offset.Zero
     }
 
+    val target: ViewTarget get() = ViewTarget(zoom, pan)
+
     /** Counts [reset] and [transformBy], so a glide gives way to a finger or the zoom chip. */
     private var moves = 0
 
@@ -105,7 +107,8 @@ class CanvasViewState(
         val down = (box.width * s + box.height * c) * fit.fitScale
         val fill = min(area.width / across.coerceAtLeast(Float.MIN_VALUE), area.height / down.coerceAtLeast(Float.MIN_VALUE))
         val newZoom = (FOCUS_FILL * fill).coerceIn(minZoom, MAX_ZOOM)
-        return ViewTarget(newZoom, -((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotationDegrees))
+        val offCentre = ((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotationDegrees)
+        return ViewTarget(newZoom, area.center - fit.centre - offCentre)
     }
 
     /** Moves to [target] over [ViewerMotion.GLIDE_MILLIS]. A [transformBy] or [reset] meanwhile ends it where it stands. */
