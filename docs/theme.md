@@ -332,8 +332,6 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 | standard | 0.2 0 0 1 |  | editor/CropMotion.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips |
 | flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
 | backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
-| splashIconFade | 0.15 0 1 1 | WM Shell ICON_INTERPOLATOR | theme/SplashMotion.kt | Splash icon fading out |
-| splashReveal | 0 0 0.8 1 | WM Shell Interpolators.ALPHA_OUT | theme/SplashMotion.kt | Splash background fading out |
 | linear | 0 0 1 1 |  |  | Screen fades, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
 
 ### Screens
@@ -355,14 +353,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 
 ### Splash
 
-`theme/SplashMotion.kt`, run by `MainActivity.kt`.
-
-| Token | Value | Use |
-|---|---|---|
-| iconFadeMillis | 133 | Once the icon animation has played, the icon fades out on `splashIconFade` |
-| revealMillis | 266 | Then the splash background fades out on `splashReveal`, so the icon never shows over the start screen's art |
-
-The icon's own 940 ms tilt and land is brand art in `res/drawable/splash_icon.xml` and `res/interpolator`, not a token.
+The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.xml`, not a token. The system runs the exit.
 
 ### Editor
 
