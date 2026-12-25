@@ -36,7 +36,7 @@ It works offline, and the file it saves is one flat image without the covered pi
 - A side panel, keyboard shortcuts and mouse zoom on tablets and Chromebooks
 
 <p align="center">
-  <img src="docs/images/start-dark.png" width="170" alt="The start screen in the dark theme, with a card to continue the last edit">
+  <img src="docs/images/start-dark.png" width="170" alt="The start screen in the dark theme, with two drafts to continue">
   <img src="docs/images/ruler-dark.png" width="170" alt="The editor in the dark theme. A stroke follows the ruler along a tilted tracking number, and the magnifier enlarges the brush">
   <img src="docs/images/crop-dark.png" width="170" alt="The crop screen in the dark theme. The parcel label is turned 7 degrees to stand straight, and the crop frame sits around it">
 </p>
