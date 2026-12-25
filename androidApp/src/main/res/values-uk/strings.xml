@@ -344,6 +344,10 @@
     <string name="crop_turn_right">Повернути праворуч на 90 градусів</string>
     <string name="crop_flip_horizontal">Віддзеркалити по горизонталі</string>
     <string name="crop_flip_vertical">Віддзеркалити по вертикалі</string>
+    <string name="crop_turn_left_short">Ліворуч</string>
+    <string name="crop_turn_right_short">Праворуч</string>
+    <string name="crop_flip_horizontal_short">Дзеркало</string>
+    <string name="crop_flip_vertical_short">Перевернути</string>
     <string name="crop_size_title">Розмір обрізання</string>
     <string name="crop_size_width">Ширина</string>
     <string name="crop_size_height">Висота</string>

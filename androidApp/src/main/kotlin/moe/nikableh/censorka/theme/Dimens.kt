@@ -174,6 +174,8 @@ object ComponentSizes {
     val straightenHeight = 36.dp
     val straightenMinorTick = 12.dp
     val straightenMajorTick = 20.dp
+    val cropCellHeight = 60.dp
+    val cropCellMinWidth = 66.dp
     val cropCornerLength = 22.dp
     val cropSideLength = 28.dp
     val cropHandleThickness = 4.dp
@@ -220,6 +222,8 @@ object ComponentSizes {
                 "straightenRuler.height" to straightenHeight,
                 "straightenRuler.minorTick" to straightenMinorTick,
                 "straightenRuler.majorTick" to straightenMajorTick,
+                "cropCell.height" to cropCellHeight,
+                "cropCell.minWidth" to cropCellMinWidth,
                 "cropHandle.cornerLength" to cropCornerLength,
                 "cropHandle.sideLength" to cropSideLength,
                 "cropHandle.thickness" to cropHandleThickness,
