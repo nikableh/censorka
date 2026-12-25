@@ -108,12 +108,24 @@ fun StartScreen(
     )
     // In a short window the buttons scroll with the page, and the message is at the bottom
     var buttonsHeight by remember { mutableIntStateOf(0) }
-    val messageOffset = if (isShortWindow()) Spacing.s0 else with(LocalDensity.current) { buttonsHeight.toDp() } + Spacing.s12
+    var messageHeight by remember { mutableIntStateOf(0) }
+    val short = isShortWindow()
+    val density = LocalDensity.current
+    val messageOffset = if (short) Spacing.s0 else with(density) { buttonsHeight.toDp() } + Spacing.s12
+    // The reason a button refuses goes above a message that already stands over the buttons
+    val message = with(density) { messageHeight.toDp() } - messageOffset
+    val toastGap = if (short || message <= Spacing.s0) Spacing.s12 else Spacing.s12 + message + Spacing.s12
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             val drafts = state.drafts
             if (drafts.isNullOrEmpty()) {
-                StartPrompt(state = state, actions = actions, read = drafts != null, onButtonsHeightChange = { buttonsHeight = it })
+                StartPrompt(
+                    state = state,
+                    actions = actions,
+                    read = drafts != null,
+                    toastGap = toastGap,
+                    onButtonsHeightChange = { buttonsHeight = it },
+                )
             } else {
                 StartDrafts(
                     drafts = drafts,
@@ -121,6 +133,7 @@ fun StartScreen(
                     actions = actions,
                     now = now,
                     thumbnail = thumbnail,
+                    toastGap = toastGap,
                     onButtonsHeightChange = { buttonsHeight = it },
                 )
             }
@@ -130,7 +143,8 @@ fun StartScreen(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.pageBottom)
-                        .pageWidth(WindowInsets.barsAndCutout),
+                        .pageWidth(WindowInsets.barsAndCutout)
+                        .onSizeChanged { messageHeight = it.height },
                 bottomOffset = messageOffset,
                 sideMargin = Layout.screenMargin,
             )
@@ -145,6 +159,7 @@ private fun StartPrompt(
     state: StartUiState,
     actions: StartActions,
     read: Boolean,
+    toastGap: Dp,
     onButtonsHeightChange: (Int) -> Unit,
 ) {
     BoxWithConstraints {
@@ -175,7 +190,12 @@ private fun StartPrompt(
                         ),
                 )
             }
-            StartButtons(state = state, actions = actions, modifier = Modifier.onSizeChanged { onButtonsHeightChange(it.height) })
+            StartButtons(
+                state = state,
+                actions = actions,
+                toastGap = toastGap,
+                modifier = Modifier.onSizeChanged { onButtonsHeightChange(it.height) },
+            )
         }
     }
 }
@@ -188,6 +208,7 @@ private fun StartDrafts(
     actions: StartActions,
     now: Long,
     thumbnail: @Composable (DraftPreview) -> ImageBitmap?,
+    toastGap: Dp,
     onButtonsHeightChange: (Int) -> Unit,
 ) {
     val short = isShortWindow()
@@ -219,6 +240,7 @@ private fun StartDrafts(
                     StartButtons(
                         state = state,
                         actions = actions,
+                        toastGap = toastGap,
                         modifier = wide.animateItem().padding(top = if (state.crashCard) Spacing.s14 else ContentTop),
                     )
                 }
@@ -265,6 +287,7 @@ private fun StartDrafts(
             StartButtons(
                 state = state,
                 actions = actions,
+                toastGap = toastGap,
                 modifier =
                     Modifier
                         .windowInsetsPadding(
@@ -321,12 +344,13 @@ private fun StartCrashCard(
 /**
  * Open image with Take photo beside it, above Paste image. While an image opens all are disabled with the reason under
  * them. Otherwise a Paste with no image in the clipboard draws greyed. A tap on it, or the launcher shortcut, says why
- * in a toast above the buttons, as does a camera app that does not open.
+ * in a toast [toastGap] above the buttons, as does a camera app that does not open.
  */
 @Composable
 private fun StartButtons(
     state: StartUiState,
     actions: StartActions,
+    toastGap: Dp,
     modifier: Modifier = Modifier,
 ) {
     val openReason = (state.openImage as? Availability.Unavailable)?.reason
@@ -372,7 +396,7 @@ private fun StartButtons(
             request = state.refused,
             text = { reason -> reason.text().takeIf { openReason == null } },
             onShow = actions.onRefusalShow,
-            modifier = Modifier.aboveAnchor(Spacing.s12),
+            modifier = Modifier.aboveAnchor(toastGap),
         )
     }
 }

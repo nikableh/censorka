@@ -45,8 +45,8 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | onTertiaryFixed | #2A1421 | #2A1421 | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
 | tertiaryContainer | #FFDFED | #603B50 | tertiaryContainer | S.terC | Info banner in the style sheet |  |
 | onTertiaryContainer | #2A1421 | #FFD8EA | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
-| error | #BA1A1A | #FFB4AB | error | S.err | Delete actions, warning icons |  |
-| errorContainer | #FFDAD6 | #93000A | errorContainer | S.errC | Warning banner on Export |  |
+| error | #BA1A1A | #FFB4AB | error | S.err | Delete actions, warning icons, the red behind a draft swiped far enough |  |
+| errorContainer | #FFDAD6 | #93000A | errorContainer | S.errC | Warning banner on Export, the red behind a swiped draft |  |
 | onErrorContainer | #410002 | #FFDAD6 | onErrorContainer | S.onErrC | Content on errorContainer, and the fill of the banner action |  |
 | inverseSurface | #302F35 | #E5E1E8 | inverseSurface | INV.bg, tooltip | Snackbar, tooltip |  |
 | inverseOnSurface | #F3EFF8 | #302F35 | inverseOnSurface | INV.on, tooltip | Text on inverseSurface |  |
@@ -239,7 +239,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | editor.optionsY | 720 | Options row of the docked panel, 44 high, 358 wide. The panel starts 8 above it |
 | editor.toolbarY | 772 | Tool row of the docked panel, 48 high, ends on the navigation bar (`editor.bottomInset`, 24 for a gesture bar). With none, or one lower than 8, 8 stays below it |
 | topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4. The app does not read this value. Pages draw a `size.bar` bar under the real status bar inset, and the start screen works from `size.statusBarInset` and `size.bar` |
-| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar. On the start screen it is 16 from the sides and 12 above the buttons, or at the bottom of a short window, where the buttons scroll |
+| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar. On the start screen it is 16 from the sides and 12 above the buttons, or at the bottom of a short window, where the buttons scroll. A refused button's reason goes 12 above it |
 | editor.toast | 12 above the docked panel or a wide window's floating options, 16 from the sides at least | Names an undo or redo. Same pill as the start screen's, takes no room and lets touches through |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |

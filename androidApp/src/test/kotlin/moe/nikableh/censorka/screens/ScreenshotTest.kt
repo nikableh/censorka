@@ -217,6 +217,17 @@ class ScreenshotTest(
     }
 
     @Test
+    fun startPasteRefusedOverAMessage() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.DraftsDeleted, listOf("2"), action = MessageAction.Undo)
+        shoot("start_paste_refused_over_message", { StartContent(false, StartFixtures.one, message) }) {
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithText(string(R.string.start_paste_image)).performClick()
+            compose.mainClock.advanceTimeBy(500)
+        }
+    }
+
+    @Test
     fun startDraftNotDeleted() {
         compose.mainClock.autoAdvance = false
         val message = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)

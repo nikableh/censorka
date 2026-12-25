@@ -168,14 +168,14 @@
       "dark": "#FFB4AB",
       "compose": "error",
       "gen": "S.err",
-      "use": "Delete actions, warning icons"
+      "use": "Delete actions, warning icons, the red behind a draft swiped far enough"
     },
     "errorContainer": {
       "light": "#FFDAD6",
       "dark": "#93000A",
       "compose": "errorContainer",
       "gen": "S.errC",
-      "use": "Warning banner on Export"
+      "use": "Warning banner on Export, the red behind a swiped draft"
     },
     "onErrorContainer": {
       "light": "#410002",

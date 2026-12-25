@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -73,6 +74,7 @@ internal class RowSwipe(
     private var lag by mutableFloatStateOf(0f)
     private var lagAtLeaving = 0f
     private var lagJob: Job? = null
+    private var onLeft: (() -> Unit)? = null
 
     // How much of this row's pull the rows beside it feel
     private var grip by mutableFloatStateOf(1f)
@@ -128,12 +130,13 @@ internal class RowSwipe(
     fun back(velocity: Float = 0f) {
         if (stage == SwipeStage.Rest) return
         val from = offset
+        onLeft = null
         stage = SwipeStage.Rest
         target = 0f
         closeUp(from, SwipeMotion.back, velocity)
     }
 
-    /** Moves on by [distance] the way it was swiped, at [velocity] or [leastVelocity], then calls [onLeft], also when the screen goes first. */
+    /** Moves on by [distance] the way it was swiped, at [velocity] or [leastVelocity], then calls [onLeft]. */
     fun leave(
         distance: Float,
         velocity: Float,
@@ -145,7 +148,17 @@ internal class RowSwipe(
         target = side * max(distance, abs(from) + breakAt)
         lagAtLeaving = from - target
         stage = SwipeStage.Leaving
-        closeUp(from, SwipeMotion.leave, side * max(velocity * side, leastVelocity), onLeft)
+        this.onLeft = onLeft
+        closeUp(from, SwipeMotion.leave, side * max(velocity * side, leastVelocity), ::finishLeaving)
+    }
+
+    /** Ends the way out now. The finger has already decided, and no frame runs once the screen has stopped. */
+    fun finishLeaving() {
+        val left = onLeft ?: return
+        onLeft = null
+        lagJob?.cancel()
+        lag = 0f
+        left()
     }
 
     private fun closeUp(
@@ -158,12 +171,8 @@ internal class RowSwipe(
         lag = from - target
         lagJob =
             scope.launch {
-                try {
-                    animate(lag, 0f, velocity, spec) { value, _ -> lag = value }
-                } finally {
-                    // The finger has already decided, so a screen that goes before the row is out still deletes
-                    onEnd()
-                }
+                animate(lag, 0f, velocity, spec) { value, _ -> lag = value }
+                onEnd()
             }
     }
 }
@@ -178,6 +187,8 @@ internal class RowSwipes(
 
     fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt) }
 
+    fun finishLeaving() = byId.values.toList().forEach(RowSwipe::finishLeaving)
+
     /** A row that comes back after Undo starts at rest. */
     fun keepOnly(ids: Set<DraftId>) {
         byId.keys.retainAll(ids)
@@ -190,6 +201,7 @@ internal fun rememberRowSwipes(ids: List<DraftId>): RowSwipes {
     val breakAt = with(LocalDensity.current) { SwipeMotion.breakAt.toPx() }
     val swipes = remember(scope, breakAt) { RowSwipes(scope, breakAt) }
     SideEffect { swipes.keepOnly(ids.toSet()) }
+    LifecycleStartEffect(swipes) { onStopOrDispose { swipes.finishLeaving() } }
     return swipes
 }
 

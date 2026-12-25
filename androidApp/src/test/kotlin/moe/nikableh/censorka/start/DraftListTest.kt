@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.start
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,10 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -45,14 +50,22 @@ class DraftListTest {
     private val deleted = mutableListOf<DraftId>()
     private val swiped = mutableListOf<DraftId>()
     private var onScreen by mutableStateOf(true)
+    private val owner =
+        object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+    private val lifecycle get() = owner.lifecycle
     private var state by mutableStateOf(StartUiState())
 
     private fun show(shown: StartUiState) {
         state = shown
+        lifecycle.currentState = Lifecycle.State.RESUMED
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 val actions = StartActions(onDraftClick = opened::add, onDeleteDraftClick = deleted::add, onDraftSwipe = swiped::add)
-                if (onScreen) StartScreen(state, actions, now = StartFixtures.NOW)
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    if (onScreen) StartScreen(state, actions, now = StartFixtures.NOW)
+                }
             }
         }
     }
@@ -111,6 +124,21 @@ class DraftListTest {
         onScreen = false
         compose.mainClock.advanceTimeBy(50)
         assertEquals(listOf(DraftId("landscape")), swiped)
+    }
+
+    @Test
+    fun aRowOnItsWayOutIsDeletedAsTheAppIsLeft() {
+        show(StartUiState(drafts = StartFixtures.several))
+        dragSecondRow(90)
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(50)
+        assertEquals("Still on its way", emptyList<DraftId>(), swiped)
+        compose.runOnUiThread { lifecycle.currentState = Lifecycle.State.CREATED }
+        assertEquals("No frame runs once the app is left", listOf(DraftId("landscape")), swiped)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("Only once", listOf(DraftId("landscape")), swiped)
     }
 
     @Test

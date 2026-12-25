@@ -150,8 +150,7 @@ private fun MessageAction.label(): String =
 
 /**
  * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen puts it
- * over its buttons. Built from the
- * content overload, because the SnackbarData one adds its own 12 dp margin.
+ * over its buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
  */
 @Composable
 fun MessageHost(
