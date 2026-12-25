@@ -33,8 +33,8 @@ fun LayerShape.bounds(): Rect? =
                 .reduceOrNull(Rect::union)
         }
 
-        is LayerShape.Image -> {
-            frame.bounds()
+        is LayerShape.Framed -> {
+            reach.bounds()
         }
     }
 

@@ -75,8 +75,8 @@ private fun LayerShape.mapped(
             copy(parts = parts.map { it.copy(primitive = primitive(it.primitive)) })
         }
 
-        is LayerShape.Image -> {
-            copy(frame = primitive(frame) as RegionPrimitive.Rectangle)
+        is LayerShape.Framed -> {
+            framedBy(primitive(frame) as RegionPrimitive.Rectangle)
         }
     }
 
@@ -108,7 +108,7 @@ fun LayerShape.rotationPivot(): Point? {
         when (this) {
             is LayerShape.Stroke -> merged.mapNotNull { it.shape.rotationPivot() } + listOfNotNull(painted.flatMap { it.points }.mean())
             is LayerShape.Region -> parts.filter { it.op == CombineOp.Add }.mapNotNull { it.primitive.centre() }
-            is LayerShape.Image -> listOf(frame.center)
+            is LayerShape.Framed -> listOf(frame.center)
         }
     return anchors.mean()
 }
@@ -218,23 +218,23 @@ fun LayerShape.grow(amount: Float): EditResult<LayerShape> {
             EditResult(copy(parts = newParts), combineReaches(grown.map { it.reach }))
         }
 
-        is LayerShape.Image -> {
-            grownImage(this, amount)
+        is LayerShape.Framed -> {
+            grownFrame(this, amount)
         }
     }
 }
 
-private fun grownImage(
-    image: LayerShape.Image,
+private fun grownFrame(
+    shape: LayerShape.Framed,
     amount: Float,
 ): EditResult<LayerShape> {
-    val factor = (image.frame.width + 2 * amount) / image.frame.width
-    val least = image.leastScale()
-    val grown = image.scaled(image.frame.center, factor)
+    val factor = (shape.frame.width + 2 * amount) / shape.frame.width
+    val least = shape.leastScale()
+    val grown = shape.scaled(shape.frame.center, factor)
     return when {
-        !grown.isFinite() -> EditResult(image, EditReach.None(UnavailableReason.LayerOutOfRange))
+        !grown.isFinite() -> EditResult(shape, EditReach.None(UnavailableReason.LayerOutOfRange))
         factor >= least -> EditResult(grown, EditReach.Full)
-        least == 1f -> EditResult(image, EditReach.None(UnavailableReason.LayerAtMinimumSize))
+        least == 1f -> EditResult(shape, EditReach.None(UnavailableReason.LayerAtMinimumSize))
         else -> EditResult(grown, EditReach.Partial(UnavailableReason.LayerAtMinimumSize))
     }
 }
@@ -311,7 +311,7 @@ private fun LayerShape.thinnest(): Float? =
             parts.mapNotNull { it.primitive.thinnest() }.minOrNull()
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             frame.thinnest()
         }
     }
@@ -501,7 +501,7 @@ internal fun LayerShape.isFinite(): Boolean =
             }
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             finite(frame.center, frame.width, frame.height, frame.rotationDegrees)
         }
     }

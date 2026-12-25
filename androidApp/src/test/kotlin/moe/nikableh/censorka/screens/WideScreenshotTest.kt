@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.domain.Availability
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
@@ -23,6 +24,7 @@ import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TransformMenu
+import moe.nikableh.censorka.ui.editor.TypingState
 import moe.nikableh.censorka.ui.settings.SettingsUiState
 import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -175,6 +177,40 @@ class WideScreenshotTest(
                 selection = EditorFixtures.layerSelection(document, document.layers.last().id),
                 sheet = EditorSheet.LayerStyle,
                 styleSheet = EditorFixtures.newLayersSheet(RedactionStyle.SmartFill, target = StyleTarget.Shapes),
+            ),
+        )
+    }
+
+    /** The Text sheet takes the side panel. */
+    @Test
+    fun editorTextSheet() {
+        val document = EditorFixtures.textLayer.document
+        editor(
+            "editor_text_sheet",
+            EditorFixtures.ready(
+                EditorFixtures.textLayer,
+                tool = EditorTool.Pointer,
+                selection = EditorFixtures.layerSelection(document, document.layers.last().id),
+                sheet = EditorSheet.Text,
+                textSheet = EditorFixtures.textSheet(),
+            ),
+        )
+    }
+
+    /** With no keyboard on the screen the bar stands at the bottom edge. */
+    @Test
+    fun editorTyping() {
+        val layer =
+            EditorFixtures.textLayer.document.layers
+                .last()
+        val text = layer.shape as LayerShape.Text
+        editor(
+            "editor_typing",
+            EditorFixtures.ready(
+                EditorFixtures.textLayer,
+                tool = EditorTool.Text,
+                currentLayer = layer.id,
+                typing = TypingState(text, text.frame.center),
             ),
         )
     }

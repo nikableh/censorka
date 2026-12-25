@@ -11,6 +11,9 @@ enum class EditorTool {
     Brush,
     Select,
 
+    /** A tap on the image starts a text there, and one on a text opens its words. */
+    Text,
+
     /** Moves and resizes the current layer, and a tap on a layer makes it current. The only tool that edits layers. */
     Pointer,
     ;

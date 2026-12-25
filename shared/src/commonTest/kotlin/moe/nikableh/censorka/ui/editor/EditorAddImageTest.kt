@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.font.fakeFontShelf
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
 import moe.nikableh.censorka.data.image.FakeSourceImporter
 import moe.nikableh.censorka.data.image.fakeImageAdder
@@ -34,6 +35,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.render.FakeTextPainter
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import kotlin.test.AfterTest
@@ -87,6 +89,8 @@ class EditorAddImageTest {
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(Settings()),
                 images,
+                FakeTextPainter,
+                fakeFontShelf(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         return viewModel

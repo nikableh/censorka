@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.StoredDraft
+import moe.nikableh.censorka.data.font.AddFontResult
+import moe.nikableh.censorka.data.font.FontFailure
+import moe.nikableh.censorka.data.font.FontShelf
 import moe.nikableh.censorka.data.image.AddResult
 import moe.nikableh.censorka.data.image.ImageAdder
 import moe.nikableh.censorka.data.settings.SettingsRepository
@@ -42,6 +45,9 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokeTool
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.TextFont
+import moe.nikableh.censorka.domain.document.TextLook
+import moe.nikableh.censorka.domain.document.TextSize
 import moe.nikableh.censorka.domain.document.area
 import moe.nikableh.censorka.domain.document.currentWithout
 import moe.nikableh.censorka.domain.document.draw
@@ -69,6 +75,7 @@ import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.RulerPlace
+import moe.nikableh.censorka.domain.geometry.TextBox
 import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.changeOf
 import moe.nikableh.censorka.domain.geometry.clockwiseTurn
@@ -84,8 +91,11 @@ import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
 import moe.nikableh.censorka.domain.geometry.nudge
 import moe.nikableh.censorka.domain.geometry.ownAngle
 import moe.nikableh.censorka.domain.geometry.placedImage
+import moe.nikableh.censorka.domain.geometry.placedText
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.removeCorner
+import moe.nikableh.censorka.domain.geometry.restyled
+import moe.nikableh.censorka.domain.geometry.retyped
 import moe.nikableh.censorka.domain.geometry.shownDeltaToSource
 import moe.nikableh.censorka.domain.geometry.singlePolygon
 import moe.nikableh.censorka.domain.geometry.sized
@@ -99,8 +109,11 @@ import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.history.TransformRun
 import moe.nikableh.censorka.domain.history.transformRun
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
+import moe.nikableh.censorka.domain.text.FontTraits
+import moe.nikableh.censorka.domain.text.FontWeights
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -118,6 +131,8 @@ class EditorViewModel(
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
     private val images: ImageAdder,
+    private val texts: TextPainter,
+    private val fonts: FontShelf,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
     private val controls = MutableStateFlow(Controls())
@@ -257,6 +272,7 @@ class EditorViewModel(
      * Brush always starts as the brush.
      */
     fun onToolSelected(tool: EditorTool) {
+        commitTyping()
         leaveStyleSheetFor(tool)
         controls.update {
             when {
@@ -307,7 +323,10 @@ class EditorViewModel(
 
     fun onLayersClicked() = openSheet(EditorSheet.Layers)
 
-    fun onSheetDismissed() = leaveSheet()
+    fun onSheetDismissed() {
+        val open = controls.value
+        if (open.sheet == EditorSheet.Text && open.typing != null) controls.update { it.withoutSheet() } else leaveSheet()
+    }
 
     fun onSnapToLayersToggled() {
         val shown = (uiState.value as? EditorUiState.Ready)?.snapToLayers ?: return
@@ -363,18 +382,33 @@ class EditorViewModel(
     }
 
     /** A swatch in the colour row. [rgb] is opaque 0xRRGGBB. The row's own colours do not join the recent ones. */
-    fun onStyleColourSelected(rgb: Int) = editStyle { _, _ -> RedactionStyle.Solid(rgb and RGB) }
+    fun onStyleColourSelected(rgb: Int) {
+        val tab = controls.value.textTab
+        if (sheetText() !=
+            null
+        ) {
+            editText { it.copy(look = it.look.withColour(tab, rgb and RGB)) }
+        } else {
+            editStyle { _, _ ->
+                RedactionStyle.Solid(rgb and RGB)
+            }
+        }
+    }
+
+    /** The colour the open sheet changes, or null with no such sheet open. */
+    private fun sheetColour(): Int? =
+        sheetText()?.look?.colourOf(controls.value.textTab)
+            ?: editableStyle()?.let { (it as? RedactionStyle.Solid)?.rgb ?: sheetMemory().rgb }
 
     /** The plus in the colour row opens frame 33 on the sheet's colour. */
     fun onCustomColourClicked() {
-        val style = editableStyle() ?: return
-        val rgb = (style as? RedactionStyle.Solid)?.rgb ?: sheetMemory().rgb
+        val rgb = sheetColour() ?: return
         controls.update { it.copy(dialog = customColourDialog(rgb)) }
     }
 
     /** Frame 34. The sheet stays open underneath and comes back on pick or cancel. */
     fun onEyedropperClicked() {
-        if (editableStyle() == null) return
+        if (sheetColour() == null) return
         controls.update { it.copy(pick = StylePick.Colour) }
     }
 
@@ -652,15 +686,29 @@ class EditorViewModel(
      * A tap on the image at [point] in source image pixels, with [viewScale] dp per image pixel. With Pointer it makes
      * the topmost visible layer within [HIT_SLOP_DP] of the finger current, locked ones too. A tap that hits nothing
      * deselects the current layer, which stays current. Either one ends a group. A tap on the selected layer, when it is an unlocked polygon,
-     * switches between its box handles and its corners. Other tools ignore taps.
+     * switches between its box handles and its corners, and one on the selected layer when it is a text opens its words. With
+     * Text it opens the words of a text, or starts a new one. While words are typed it only ends that. Other tools ignore taps.
      */
     fun onImageTapped(
         point: Point,
         viewScale: Float,
     ) {
-        if (controls.value.tool != EditorTool.Pointer) return
         val document = tappableDocument(point) ?: return
         val hit = hitTest(document, point, hitSlop(viewScale))
+        val text = hit?.let(document::layer)?.takeIf { it.shape is LayerShape.Text }
+        when {
+            controls.value.typing != null -> commitTyping()
+            controls.value.tool == EditorTool.Text -> if (text == null) startText(document, point) else openWords(text, point)
+            controls.value.tool != EditorTool.Pointer -> Unit
+            text != null && hit == pointerLayer() -> openWords(text, point)
+            else -> pickLayer(document, hit)
+        }
+    }
+
+    private fun pickLayer(
+        document: Document,
+        hit: LayerId?,
+    ) {
         if (hit == null) {
             controls.update { it.withNothingSelected(document) }
         } else if (hit == pointerLayer() && document.layer(hit)?.cornersEditable() == true) {
@@ -669,6 +717,219 @@ class EditorViewModel(
             onLayerSelected(hit)
         }
         leaveUnselectedStyle()
+    }
+
+    // Typing on the image
+
+    private fun startText(
+        document: Document,
+        point: Point,
+    ) {
+        val settings = currentSettings.value ?: return
+        val look = controls.value.textLook ?: settings.textLook
+        val size = TextSize.pixels(controls.value.textSize ?: settings.textSize, document.imageSize)
+        val text = document.placedText("", look, size, texts.measure("", look), point)
+        val drawn = document.draw(text, controls.value.current) ?: return
+        startTyping(Typing(drawn.layer.id, isNew = true, text, point))
+    }
+
+    private fun openWords(
+        layer: Layer,
+        point: Point,
+    ) {
+        val text = layer.shape as? LayerShape.Text ?: return
+        if (layer.locked) {
+            controls.update { it.copy(userMessage = UserMessage(MessageKey.TextLocked)) }
+        } else {
+            startTyping(Typing(layer.id, isNew = false, text, point))
+        }
+    }
+
+    /** The keyboard has the bottom of the screen, so the open sheet closes, as the transform menu does. */
+    private fun startTyping(typing: Typing) {
+        leaveSheet()
+        controls.update { it.copy(typing = typing, transformFrom = null, cornerEdit = null, checked = emptySet()) }
+    }
+
+    /** The field holds [words] after a key, a paste or a suggestion. */
+    fun onWordsTyped(words: String) {
+        controls.update {
+            val typing = it.typing ?: return@update it
+            if (words == typing.text.words) return@update it
+            it.copy(typing = typing.copy(text = typing.text.retyped(words, texts.measure(words, typing.text.look))))
+        }
+    }
+
+    /** The field refused letters past [TextLook.MAX_WORDS]. */
+    fun onWordsRefused() {
+        controls.update { it.copy(userMessage = UserMessage(MessageKey.TextFull)) }
+    }
+
+    /** Done, back, or the app going to the background, where it may be killed. */
+    fun onTypingDone() = commitTyping()
+
+    /**
+     * Ends typing as one step. The text is selected with Pointer then. One left with no letters goes away, and a new one
+     * leaves no step and keeps Text picked.
+     */
+    private fun commitTyping() {
+        val typing = controls.value.typing ?: return
+        controls.update { it.copy(typing = null) }
+        if (typing.text.words.isBlank()) {
+            controls.update { if (it.sheet == EditorSheet.Text) it.withoutSheet() else it }
+            if (!typing.isNew) editableLayer(typing.layerId)?.let { deleteLayers(listOf(it)) }
+            return
+        }
+        recordHistory { history ->
+            val typed = typing.applyTo(history.document, controls.value.current)
+            val layer = typed.layer(typing.layerId)
+            when {
+                layer == null || typed == history.document -> history
+                typing.isNew -> history.record(HistoryLabel.AddText(layer.ref), typed)
+                else -> history.record(HistoryLabel.EditText(layer.ref), typed)
+            }
+        }
+        select(typing.layerId)
+        controls.update {
+            // A side panel stays open on the text that was typed
+            val retext = if (it.sheet == EditorSheet.Text) Retext(typing.layerId) else null
+            it.copy(tool = EditorTool.Pointer, erasing = false, retext = retext)
+        }
+        rememberText(typing.text)
+    }
+
+    // The Text sheet
+
+    /** Over the keyboard, where the sheet changes the text being typed as a part of that step, or in the selected text's row. */
+    fun onTextSettingsClicked() {
+        if (controls.value.typing != null) {
+            controls.update { it.copy(sheet = EditorSheet.Text) }
+            return
+        }
+        val layer = pointerLayer()?.let(::editableLayer)?.takeIf { it.shape is LayerShape.Text } ?: return
+        openSheet(EditorSheet.Text)
+        controls.update { it.copy(retext = Retext(layer.id)) }
+    }
+
+    fun onTextTabSelected(tab: TextTab) {
+        controls.update { it.copy(textTab = tab) }
+    }
+
+    /** A setting of the sheet's text changed. Its box follows about its middle. */
+    fun onTextLookChanged(look: TextLook) = editText { it.restyled(look, it.size, texts.measure(it.words, look)) }
+
+    fun onTextSizeChanged(percent: Float) {
+        val imageSize = openDraft()?.history?.document?.imageSize ?: return
+        val size = TextSize.pixels(TextSize.coerce(percent), imageSize)
+        editText { it.restyled(it.look, size, TextBox(it.frame.width / it.size, it.frame.height / it.size)) }
+    }
+
+    // The list of fonts
+
+    /** The Typeface row. The list opens on the fonts the text's own is from. */
+    fun onFontsClicked() {
+        val text = sheetText() ?: return
+        controls.update { it.copy(fontList = FontListState(text.look.font.source)) }
+        viewModelScope.launch {
+            val added = fonts.added()
+            updateFonts { it.copy(added = added) }
+        }
+        viewModelScope.launch {
+            val phone = fonts.phone(text.words).sortedByDescending { it.covers }
+            updateFonts { it.copy(phone = phone) }
+        }
+    }
+
+    fun onFontsClosed() {
+        controls.update { it.copy(fontList = null) }
+    }
+
+    fun onFontSourceSelected(source: FontSource) = updateFonts { it.copy(source = source) }
+
+    fun onFontSelected(font: TextFont) {
+        val look = sheetText()?.look ?: return
+        texts.traits(font)?.let { onTextLookChanged(look.setIn(font, it)) }
+    }
+
+    /** The row of the list that is Roboto Flex at a weight and a width of its own. */
+    fun onCondensedBlackSelected() {
+        sheetText()?.let { onTextLookChanged(it.look.condensedBlack()) }
+    }
+
+    fun onAddFontClicked() = updateFonts { if (it.adding) it else it.copy(fileRequest = true) }
+
+    fun onFontFileRequestHandled() = updateFonts { it.copy(fileRequest = false) }
+
+    /** The picker gave a content URI. The font is copied for every image, and the open sheet's text is set in it. */
+    fun onFontFileChosen(uri: String) {
+        if (controls.value.fontList?.adding == true) return
+        controls.update {
+            // The last file's refusal says nothing about this one
+            val stale = FontFailure.entries.any { reason -> it.userMessage?.key == reason.toMessageKey() }
+            it.copy(fontList = it.fontList?.copy(adding = true), userMessage = if (stale) null else it.userMessage)
+        }
+        viewModelScope.launch {
+            try {
+                when (val result = fonts.add(uri)) {
+                    is AddFontResult.Failed -> showFailure(result.reason.toMessageKey())
+                    is AddFontResult.Added -> showAdded(result.font)
+                }
+            } finally {
+                updateFonts { it.copy(adding = false) }
+            }
+        }
+    }
+
+    private suspend fun showAdded(font: TextFont.Added) {
+        val added = fonts.added()
+        controls.update { it.copy(fontsRevision = it.fontsRevision + 1, fontList = it.fontList?.copy(added = added)) }
+        onFontSelected(font)
+    }
+
+    fun onRemoveFontClicked(font: TextFont.Added) {
+        if (controls.value.fontList != null) controls.update { it.copy(dialog = EditorDialog.RemoveFont(font)) }
+    }
+
+    private fun removeFont(font: TextFont.Added) {
+        viewModelScope.launch {
+            if (!fonts.remove(font)) showFailure(MessageKey.FontNotRemoved)
+            val added = fonts.added()
+            controls.update { it.copy(fontsRevision = it.fontsRevision + 1, fontList = it.fontList?.copy(added = added)) }
+        }
+    }
+
+    private fun updateFonts(change: (FontListState) -> FontListState) {
+        controls.update { it.copy(fontList = it.fontList?.let(change)) }
+    }
+
+    /** The text the open sheet changes, or null with another sheet open or none. */
+    private fun sheetText(): LayerShape.Text? =
+        controls.value.let { open ->
+            when {
+                open.sheet != EditorSheet.Text -> null
+                open.typing != null -> open.typing.text
+                else -> open.retext?.let { shownDocument()?.layer(it.layerId)?.shape as? LayerShape.Text }
+            }
+        }
+
+    private fun editText(change: (LayerShape.Text) -> LayerShape.Text) {
+        val text = sheetText() ?: return
+        val next = change(text)
+        if (next == text) return
+        controls.update {
+            if (it.typing != null) it.copy(typing = it.typing.copy(text = next)) else it.copy(retext = it.retext?.copy(text = next))
+        }
+    }
+
+    /** The next text starts with what the last one had. */
+    private fun rememberText(text: LayerShape.Text) {
+        val imageSize = openDraft()?.history?.document?.imageSize ?: return
+        val size = TextSize.percent(text.size, imageSize)
+        val settings = currentSettings.value
+        val known = controls.value
+        if (text.look == (known.textLook ?: settings?.textLook) && size == (known.textSize ?: settings?.textSize)) return
+        controls.update { it.copy(textLook = text.look, textSize = size) }
+        writeSettings { it.copy(textLook = text.look, textSize = size) }
     }
 
     /** Makes the layer [id] current and selects it alone, from a tap on its row or on the image. A tap never changes the tool. */
@@ -1135,6 +1396,11 @@ class EditorViewModel(
                 changeLayer(dialog.layerId) { layer -> HistoryLabel.Rename(layer.ref, name) to layer.copy(name = name) }
             }
 
+            is EditorDialog.RemoveFont -> {
+                controls.update { it.copy(dialog = null) }
+                removeFont(dialog.font)
+            }
+
             null -> {
                 Unit
             }
@@ -1155,6 +1421,7 @@ class EditorViewModel(
     private suspend fun load() {
         if (session.value != Session.NotLoaded) return
         val draft = autosaver.load(draftId)
+        if (draft != null) readFonts(draft.history.document)
         session.value =
             when {
                 draft != null -> Session.Open(draft)
@@ -1162,6 +1429,20 @@ class EditorViewModel(
                 else -> Session.Failed(EditorLoadFailure.DraftNotFound)
             }
         if (controls.value.closeOnceLoaded) onCloseClicked()
+    }
+
+    /** Reads the fonts of the texts and of the next one before the first of them is drawn, and says which one is gone. */
+    private suspend fun readFonts(document: Document) {
+        val used = document.layers.mapNotNull { (it.shape as? LayerShape.Text)?.look?.font }.distinct()
+        val gone = used.filterNot { fonts.has(it) }.firstNotNullOfOrNull { it.name }
+        fonts.has(
+            settings.settings
+                .first()
+                .textLook.font,
+        )
+        if (gone != null) {
+            controls.update { it.copy(userMessage = UserMessage(MessageKey.FontGone, listOf(gone))) }
+        }
     }
 
     /** The draft in memory, which Export also changes, or the editor's last one once it is leaving the image. */
@@ -1269,7 +1550,7 @@ class EditorViewModel(
     ) = changeHistory { it.record(label, it.document.updateLayer(layer.id) { old -> old.copy(shape = shape) }) }
 
     /**
-     * Records an open Change style sheet and a moving opacity slider first, so they land below the step [change] makes.
+     * Records words being typed, an open Change style sheet and a moving opacity slider first, so they land below the step [change] makes.
      * False when history stays as it was.
      */
     private fun changeHistory(change: (History) -> History): Boolean {
@@ -1279,10 +1560,17 @@ class EditorViewModel(
     }
 
     private fun commitOpenChanges() {
+        commitTyping()
         val restyle = controls.value.restyle?.takeIf { it.style != null }
+        val retext = controls.value.retext?.takeIf { it.text != null }
         val drag = controls.value.opacityDrag
-        if (restyle == null && drag == null) return
-        controls.update { it.copy(restyle = it.restyle?.copy(style = null), opacityDrag = null) }
+        if (restyle == null && retext == null && drag == null) return
+        controls.update { it.copy(restyle = it.restyle?.copy(style = null), retext = it.retext?.copy(text = null), opacityDrag = null) }
+        recordHistory { history ->
+            val layer = retext?.let { history.document.layer(it.layerId) } ?: return@recordHistory history
+            val changed = retext.applyTo(history.document)
+            if (changed == history.document) history else history.record(HistoryLabel.ChangeStyle(layer.ref), changed)
+        }
         recordHistory { history ->
             val layer = restyle?.let { history.document.layer(it.layerId) } ?: return@recordHistory history
             history.record(HistoryLabel.ChangeStyle(layer.ref), restyle.applyTo(history.document))
@@ -1325,8 +1613,9 @@ class EditorViewModel(
         return true
     }
 
-    /** Undo, redo and history jumps, which wait while crop is open, as [HistoryState.undo] says then. */
-    private fun moveInHistory(change: (History) -> History): Boolean = controls.value.crop == null && changeHistory(change)
+    /** Undo, redo and history jumps, which wait while crop or typing is open, as [HistoryState.undo] says then. */
+    private fun moveInHistory(change: (History) -> History): Boolean =
+        controls.value.crop == null && controls.value.typing == null && changeHistory(change)
 
     /** An undo or redo, which says what [move] names once it is done. */
     private fun stepInHistory(
@@ -1374,6 +1663,7 @@ class EditorViewModel(
      */
     private fun leaveSheet() {
         val closing = controls.value
+        sheetText()?.let(::rememberText)
         commitOpenChanges()
         if (closing.sheet == EditorSheet.Style) {
             val style = closing.newLayerStyle
@@ -1386,12 +1676,7 @@ class EditorViewModel(
             }
         }
         controls.update {
-            it.copy(
-                sheet = null,
-                restyle = null,
-                pick = null,
-                dialog = it.dialog.takeUnless { dialog -> dialog is EditorDialog.CustomColour },
-            )
+            it.withoutSheet()
         }
     }
 
@@ -1402,7 +1687,7 @@ class EditorViewModel(
 
     /** A wide window's Change style panel stays open beside the image, so it goes when its shape is no longer the one to edit. */
     private fun leaveUnselectedStyle() {
-        val id = controls.value.restyle?.layerId ?: return
+        val id = controls.value.let { it.restyle?.layerId ?: it.retext?.layerId } ?: return
         if (pointerLayer() != id || editableLayer(id) == null) leaveSheet()
     }
 
@@ -1468,7 +1753,7 @@ class EditorViewModel(
 
     /** A custom or picked colour: the sheet's style turns solid in it, and it joins the recent colours. */
     private fun applyNewColour(rgb: Int) {
-        if (editableStyle() == null) return
+        if (sheetColour() == null) return
         val colour = rgb and RGB
         onStyleColourSelected(colour)
         val current = controls.value.recentColours ?: (uiState.value as? EditorUiState.Ready)?.recentColours ?: emptyList()
@@ -1493,7 +1778,7 @@ class EditorViewModel(
         val sheet = controls.sheet
         val sheetStyle = if (sheet == EditorSheet.Style) newLayerStyle else controls.restyle?.styleIn(document)
         val checked = controls.checked.filterTo(mutableSetOf()) { id -> layers.any { it.id == id } }
-        val current = document.resolve(controls.current)
+        val current = document.resolve(controls.typing?.let { CurrentLayer.Existing(it.layerId) } ?: controls.current)
         val pending = current as? CurrentLayer.Pending
         return EditorUiState.Ready(
             document = document,
@@ -1519,6 +1804,12 @@ class EditorViewModel(
                     request = controls.imageRequest,
                 ),
             selection = controls.selection(document, history),
+            typing = controls.typing?.let { TypingState(it.text, it.tapped) },
+            textSheet =
+                (controls.typing?.text ?: controls.retext?.let { document.layer(it.layerId)?.shape as? LayerShape.Text })
+                    ?.takeIf { sheet == EditorSheet.Text }
+                    ?.let { controls.textSheet(it, document) },
+            fontsRevision = controls.fontsRevision,
             layersPanel =
                 LayersPanelState(
                     rows =
@@ -1562,8 +1853,13 @@ class EditorViewModel(
                             it.copy(undo = unavailable(UnavailableReason.CropOpen), redo = unavailable(UnavailableReason.CropOpen))
                         }
 
+                        controls.typing != null -> {
+                            it.copy(undo = unavailable(UnavailableReason.TypingOpen), redo = unavailable(UnavailableReason.TypingOpen))
+                        }
+
                         // The sheet records first, and its step drops the steps redo could reach
-                        controls.restyle?.let { open -> open.styleIn(document) != open.styleIn(history.document) } == true -> {
+                        controls.retext?.let { open -> open.applyTo(history.document) != history.document } == true ||
+                            controls.restyle?.let { open -> open.styleIn(document) != open.styleIn(history.document) } == true -> {
                             it.copy(redo = unavailable(UnavailableReason.NothingToRedo))
                         }
 
@@ -1573,7 +1869,11 @@ class EditorViewModel(
                     }
                 },
             sheet = sheet,
-            slidingLayer = controls.opacityDrag?.layerId ?: controls.restyle?.takeIf { it.style != null }?.layerId,
+            slidingLayer =
+                controls.opacityDrag?.layerId
+                    ?: controls.restyle?.takeIf { it.style != null }?.layerId
+                    ?: controls.typing?.layerId
+                    ?: controls.retext?.layerId,
             // A rename whose layer went away has nothing left to rename
             dialog = controls.dialog.takeUnless { dialog -> dialog is EditorDialog.RenameLayer && document.layer(dialog.layerId) == null },
             userMessage =
@@ -1589,6 +1889,21 @@ class EditorViewModel(
             magnifier = controls.magnifier ?: settings.magnifier,
             hapticTickOnSnap = settings.hapticTickOnSnap,
             closed = controls.closed,
+        )
+    }
+
+    private fun Controls.textSheet(
+        text: LayerShape.Text,
+        document: Document,
+    ): TextSheetState {
+        val traits = texts.traits(text.look.font)
+        return TextSheetState(
+            text = text,
+            tab = textTab,
+            sizePercent = TextSize.percent(text.size, document.imageSize),
+            fonts = fontList,
+            traits = traits ?: texts.traits(TextFont.StandIn) ?: FontTraits(FontWeights.Steps(listOf(TextLook.REGULAR_WEIGHT))),
+            fontGone = traits == null,
         )
     }
 
@@ -1708,8 +2023,20 @@ class EditorViewModel(
         val styleHintDismissed: Boolean = false,
         /** A preview opacity slider being dragged, shown on the canvas and recorded on release. */
         val opacityDrag: OpacityDrag? = null,
+        /** The words being typed on the image, shown there and recorded when typing ends. */
+        val typing: Typing? = null,
         /** Set while [sheet] is [EditorSheet.LayerStyle]. */
         val restyle: Restyle? = null,
+        /** Set while [sheet] is [EditorSheet.Text] and no words are typed. */
+        val retext: Retext? = null,
+        /** The tab the Text sheet is on, which it opens at again. */
+        val textTab: TextTab = TextTab.Font,
+        /** Null follows Settings until a text was typed or changed. */
+        val textLook: TextLook? = null,
+        val textSize: Float? = null,
+        /** The list of fonts in the Text sheet, or null while it is closed. */
+        val fontList: FontListState? = null,
+        val fontsRevision: Int = 0,
         val ruler: RulerState = RulerState(),
         /** Null follows Settings until the snap step menu picks a step, which keeps it if the write fails. */
         val snapStepDegrees: Int? = null,
@@ -1759,13 +2086,24 @@ class EditorViewModel(
     ) {
         val leaving: Boolean get() = closing || left
 
-        private val pointing: Boolean get() = tool == EditorTool.Pointer && crop == null
+        private val pointing: Boolean get() = tool == EditorTool.Pointer && crop == null && typing == null
 
         /** [document] with the changes that are on screen and not recorded yet. */
         fun shown(document: Document): Document {
-            val restyled = restyle?.applyTo(document) ?: document
+            val typed = typing?.applyTo(document, current) ?: retext?.applyTo(document) ?: document
+            val restyled = restyle?.applyTo(typed) ?: typed
             return opacityDrag?.applyTo(restyled) ?: restyled
         }
+
+        fun withoutSheet(): Controls =
+            copy(
+                sheet = null,
+                restyle = null,
+                retext = null,
+                fontList = null,
+                pick = null,
+                dialog = dialog.takeUnless { it is EditorDialog.CustomColour || it is EditorDialog.RemoveFont },
+            )
 
         /** The current layer while Pointer edits it, or null when it edits none. */
         fun selected(document: Document): LayerId? =
@@ -1842,6 +2180,68 @@ class EditorViewModel(
     }
 }
 
+/** The words being typed. A new text goes into the document where [Document.draw] puts it once it has a letter. */
+private data class Typing(
+    val layerId: LayerId,
+    val isNew: Boolean,
+    val text: LayerShape.Text,
+    val tapped: Point,
+) {
+    fun applyTo(
+        document: Document,
+        current: CurrentLayer,
+    ): Document =
+        when {
+            !isNew -> document.updateLayer(layerId) { it.copy(shape = text) }
+            text.words.isBlank() -> document
+            else -> document.draw(text, current)?.document ?: document
+        }
+}
+
+/** The open Text sheet of one text. [text] is what it changed to since the last step, or null for nothing. */
+private data class Retext(
+    val layerId: LayerId,
+    val text: LayerShape.Text? = null,
+) {
+    fun applyTo(document: Document): Document = if (text == null) document else document.updateLayer(layerId) { it.copy(shape = text) }
+}
+
+/** What the user knows the font by, or null for one of the app's own, which is never gone. */
+private val TextFont.name: String?
+    get() =
+        when (this) {
+            is TextFont.BuiltIn -> null
+            is TextFont.Phone -> family
+            is TextFont.Added -> name
+        }
+
+private fun FontFailure.toMessageKey(): MessageKey =
+    when (this) {
+        FontFailure.NotAFont -> MessageKey.NotAFont
+        FontFailure.NotDrawable -> MessageKey.FontNotDrawable
+        FontFailure.NotCopied -> MessageKey.FontNotCopied
+    }
+
+/** The colour a tab of the Text sheet sets. */
+private fun TextLook.colourOf(tab: TextTab): Int =
+    when (tab) {
+        TextTab.Font, TextTab.Spacing, TextTab.Colour -> rgb
+        TextTab.Outline -> outline.rgb
+        TextTab.Shadow -> shadow.rgb
+        TextTab.Background -> background.rgb
+    }
+
+private fun TextLook.withColour(
+    tab: TextTab,
+    rgb: Int,
+): TextLook =
+    when (tab) {
+        TextTab.Font, TextTab.Spacing, TextTab.Colour -> copy(rgb = rgb)
+        TextTab.Outline -> copy(outline = outline.copy(rgb = rgb))
+        TextTab.Shadow -> copy(shadow = shadow.copy(rgb = rgb))
+        TextTab.Background -> copy(background = background.copy(rgb = rgb))
+    }
+
 private data class OpacityDrag(
     val layerId: LayerId,
     val opacity: Float,
@@ -1885,7 +2285,7 @@ private fun LayerShape.isKeepable(): Boolean =
             parts.isValidRegion()
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             area.orEmpty().isValidRegion()
         }
     }

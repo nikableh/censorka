@@ -58,7 +58,7 @@ private fun LayerShape.marks(): List<Point> =
             }
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             corners(frame.center, frame.width, frame.height, frame.rotationDegrees)
         }
     }

@@ -45,6 +45,7 @@ class FileStoresTest {
             draftsDir = "",
             exportCacheDir = exports.toString(),
             captureDir = "",
+            fontsDir = "",
             crashReportFile = crashFile.toString(),
         )
 

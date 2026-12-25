@@ -144,6 +144,7 @@ object ComponentSizes {
     val brushBarMaxWidth = 480.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
+    val textPane = 420.dp
     val styleCardHeight = 100.dp
     val styleCardTile = 52.dp
     val swatchDot = 40.dp
@@ -203,6 +204,7 @@ object ComponentSizes {
                 "radio.dot" to radioDot,
                 "aboutIcon.size" to aboutIcon,
                 "startCard.leadSize" to startCardLead,
+                "textSheet.pane" to textPane,
                 "colourPicker.squareHeight" to colourSquareHeight,
                 "colourPicker.knob" to colourKnob,
                 "colourPicker.pairWidth" to colourPairWidth,

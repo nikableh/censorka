@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -30,7 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -57,6 +62,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -65,7 +71,6 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
-import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -87,6 +92,8 @@ import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.shownTurnToSource
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
+import moe.nikableh.censorka.render.AndroidFonts
+import moe.nikableh.censorka.render.rememberBuiltInFonts
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Layout
@@ -170,6 +177,7 @@ data class EditorActions(
     val selection: SelectionActions = SelectionActions(),
     val layers: LayerActions = LayerActions(),
     val crop: CropActions = CropActions(),
+    val text: TextActions = TextActions(),
 )
 
 /** Callbacks of the Select tool and of gestures on layers, frames 8 to 10. Points are in source pixels, [viewScale] values in dp per source pixel. */
@@ -342,6 +350,7 @@ private val MinRestyleRoom = Sizes.controlLarge * 2
 
 // The widest reading, at 1600% and turned past 100 degrees
 private val ZoomChipRoom = Sizes.controlLarge * 3
+private val CropRoom = Spacing.s8 + Sizes.control
 
 /** How a wide window's chrome fits next to its side panel. */
 private data class WideChrome(
@@ -357,7 +366,7 @@ private data class WideChrome(
         ): WideChrome {
             val beside = height < SideToolbarLength + (WideImageAreaTop + Spacing.s8) * 2
             val barWidth = width - Layout.screenMargin - if (beside) SideToolbarSpace else Layout.screenMargin
-            return WideChrome(toolbarBesideBar = beside, zoomInBar = barWidth >= WideTopBarWidth + ZoomChipRoom)
+            return WideChrome(toolbarBesideBar = beside, zoomInBar = barWidth >= WideTopBarWidth + ZoomChipRoom + CropRoom)
         }
     }
 }
@@ -385,7 +394,8 @@ fun EditorScreen(
     rulerState: RulerViewState = remember { RulerViewState() },
     editState: CanvasEditState = remember { CanvasEditState() },
     layout: WindowLayout = WindowLayout.Phone,
-    addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
+    layerPictures: Map<LayerId, ImageBitmap> = emptyMap(),
+    fonts: AndroidFonts = rememberBuiltInFonts(),
 ) {
     val wide = layout == WindowLayout.Wide
     val snackbar = remember { SnackbarHostState() }
@@ -400,7 +410,8 @@ fun EditorScreen(
     )
     // On a phone the layers sheet is its own window over this one and messages can arrive while it is open, so it hosts
     // the snackbar
-    val sheetHostsMessages = !wide && ready != null && ready.pick == null && ready.sheet == EditorSheet.Layers
+    val sheetHostsMessages =
+        !wide && ready != null && ready.pick == null && (ready.sheet == EditorSheet.Layers || ready.sheet == EditorSheet.Text)
     val keys = Modifier.editorKeys(ready, actions, onLockedEdit = { editState.refusedDrag = UnavailableReason.LayerLocked })
     Box(
         modifier =
@@ -465,6 +476,7 @@ fun EditorScreen(
                             wide = wide,
                             styleSheetHeight = styleSheetHeight,
                             restyleSheetHeight = restyleSheetHeight,
+                            fonts = fonts,
                         )
                         if (wide) {
                             val aboveBar = brushBarInsets.only(WindowInsetsSides.Bottom)
@@ -478,7 +490,8 @@ fun EditorScreen(
                     ReadySheets(
                         state = state,
                         original = images?.original,
-                        addedImages = addedImages,
+                        layerPictures = layerPictures,
+                        fonts = fonts,
                         actions = actions,
                         snackbar = snackbar,
                         wide = wide,
@@ -493,7 +506,11 @@ fun EditorScreen(
         if (!sheetHostsMessages && !besidePanel) {
             MessageHost(
                 hostState = snackbar,
-                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(panelInsets.only(WindowInsetsSides.Bottom)),
+                modifier =
+                    Modifier
+                        .align(
+                            Alignment.BottomCenter,
+                        ).windowInsetsPadding(panelInsets.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)),
                 bottomOffset = PanelHeight + Spacing.s8,
             )
         }
@@ -515,6 +532,7 @@ private fun ReadyEditor(
     wide: Boolean,
     styleSheetHeight: Int,
     restyleSheetHeight: Int,
+    fonts: AndroidFonts,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -561,6 +579,23 @@ private fun ReadyEditor(
                 styleSheetHeight == 0 -> null
                 else -> area.copy(top = top.toFloat(), bottom = minOf(area.bottom, height - styleSheetHeight).coerceAtLeast(top.toFloat()))
             }
+        val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
+        val glides = rememberCoroutineScope()
+        val typingView = remember(viewState) { TypingView(viewState, glides) }
+        LaunchedEffect(state.typing == null) { if (state.typing == null) typingView.goBack() }
+        // Where the keyboard is going, so the caret is brought clear of it at once
+        val keyboard = WindowInsets.imeAnimationTarget.getBottom(density)
+        val typingArea =
+            area.copy(
+                bottom =
+                    (
+                        height -
+                            maxOf(
+                                keyboard.toFloat(),
+                                bottomInset,
+                            ) - with(density) { TypingBarHeight.toPx() }
+                    ).coerceAtLeast(area.top + 1f),
+            )
         ReadyCanvas(
             state = state,
             images = images,
@@ -576,8 +611,11 @@ private fun ReadyEditor(
             rulerState = rulerState,
             editState = editState,
             actions = actions,
+            fonts = fonts,
+            // Over a phone's sheet the view belongs to [RestyleViewEffect]
+            typingArea = typingArea.takeIf { wide || state.sheet != EditorSheet.Text },
+            onTypingReveal = { spot, zoomChange -> typingView.show(spot, fit, typingArea, zoomChange) },
         )
-        val fit = CanvasFit.of(area, outputSize(state.document.imageSize, state.document.transform))
         LocateEffect(state, viewState, fit, area, actions.layers.onLocated)
         val restyleArea =
             if (!wide && restyleSheetHeight > 0) {
@@ -632,7 +670,7 @@ private fun LocateEffect(
     val id = state.locateLayer
     LaunchedEffect(id) {
         if (id == null) return@LaunchedEffect
-        val box = state.document.boxInImage(id)
+        val box = state.document.layer(id)?.let { state.document.boxInImage(it.shape) }
         currentOnConsume()
         if (box == null) {
             viewState.reset()
@@ -644,17 +682,18 @@ private fun LocateEffect(
 }
 
 /** The layer's box in output pixels, cut to the image, or null when none of it lies there. */
-private fun Document.boxInImage(id: LayerId): Rect? {
+private fun Document.boxInImage(shape: LayerShape): Rect? {
     val output = outputSize(imageSize, transform)
-    val bounds = layer(id)?.shape?.shownBounds(imageSize, transform) ?: return null
+    val bounds = shape.shownBounds(imageSize, transform) ?: return null
     return Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
         .intersect(Rect(0f, 0f, output.width.toFloat(), output.height.toFloat()))
         .takeUnless { it.isEmpty }
 }
 
 /**
- * Glides the selected shape into [area], the part of a phone's image that Change style's sheet leaves free with every
- * style, and turns the view upright, once each time the sheet is opened. [area] is null until the sheet has been measured.
+ * Glides the shape or the text whose look changes into [area], the part of a phone's image that its sheet leaves free, and
+ * turns the view upright, once each time the sheet is opened. [area] is null until the sheet has been measured. A text can
+ * grow while its sheet is open, and then the view steps back.
  */
 @Composable
 private fun RestyleViewEffect(
@@ -663,19 +702,37 @@ private fun RestyleViewEffect(
     fit: CanvasFit,
     area: Rect?,
 ) {
-    val open = state.sheet == EditorSheet.LayerStyle
+    val open = state.sheet == EditorSheet.LayerStyle || state.sheet == EditorSheet.Text
     // A pick from the image hides the sheet and brings it back, which is still the same opening
     var glided by remember(open) { mutableStateOf(false) }
+    // A text being typed is not selected
+    val shape =
+        state.textSheet?.text ?: state.selection.layer
+            ?.layer
+            ?.shape
+    val box = if (open && shape != null) state.document.boxInImage(shape) else null
     // Closing the sheet early lets the glide finish
     val glides = rememberCoroutineScope()
-    LaunchedEffect(open, area != null) {
-        if (!open || area == null || glided) return@LaunchedEffect
-        glided = true
-        val box = state.selection.layer?.let { state.document.boxInImage(it.id) } ?: return@LaunchedEffect
+    LaunchedEffect(open, area, box) {
+        if (area == null || box == null) return@LaunchedEffect
+        // The sheet's height comes a frame after what changed it
+        repeat(2) { withFrameNanos {} }
         val target = viewState.focusTarget(box, fit, area, rotation = 0f)
+        if (glided) {
+            if (state.sheet != EditorSheet.Text) return@LaunchedEffect
+            // Once a slider rests, since a view that moves under it would hide what it does
+            delay(TEXT_GROWN_MS)
+            if (target.zoom >= viewState.zoom * FOCUS_FILL_SLACK) return@LaunchedEffect
+        }
+        glided = true
         glides.launch { viewState.glideTo(target) }
     }
 }
+
+private const val TEXT_GROWN_MS = 300L
+
+/** A text may fill the free area to its edges before the view steps back. */
+private const val FOCUS_FILL_SLACK = 0.8f
 
 /** The canvas, the stroke or aim in progress, the ruler, the brush's outline under the finger and the magnifier over it. */
 @Composable
@@ -694,6 +751,9 @@ private fun ReadyCanvas(
     rulerState: RulerViewState,
     editState: CanvasEditState,
     actions: EditorActions,
+    fonts: AndroidFonts,
+    typingArea: Rect?,
+    onTypingReveal: (spot: Rect, zoomChange: Float) -> Unit,
 ) {
     val document = state.document
     val image = if (comparing) images?.original else images?.redacted
@@ -707,11 +767,13 @@ private fun ReadyCanvas(
         when {
             state.pick == StylePick.Colour -> CanvasTool.Eyedropper
 
-            state.pick is StylePick.Strength -> CanvasTool.StrengthPicker
+            state.pick is StylePick.Strength -> CanvasTool.Tap
 
             matching -> CanvasTool.MatchAngle
 
             state.crop != null -> CanvasTool.None
+
+            state.typing != null || state.tool == EditorTool.Text -> CanvasTool.Tap
 
             // A stroke or an erase the current layer would refuse is never drawn, and the options row says why
             state.tool == EditorTool.Brush -> if (state.draw.isAvailable) CanvasTool.Brush else CanvasTool.View
@@ -824,7 +886,7 @@ private fun ReadyCanvas(
         rulerState = rulerState,
         ruler = rulerFrame,
         onMatchFinish = actions.ruler.onMatchAngleFinish,
-        onStrengthTap = actions.onStrengthTap,
+        onTap = if (state.pick is StylePick.Strength) actions.onStrengthTap else actions.selection.onImageTap,
         edits = edits,
         editState = editState,
         modifier = Modifier.fillMaxSize(),
@@ -837,8 +899,23 @@ private fun ReadyCanvas(
             sourceToScreen = sourceToScreen,
             screenScale = screenScale,
             density = density,
+            typed = state.typing?.text,
         )
         GuideTicks(state.hapticTickOnSnap, editState.guides)
+        state.typing?.let { typing ->
+            key(typing.tapped) {
+                TypingField(
+                    typing = typing,
+                    sheetOpen = state.sheet == EditorSheet.Text,
+                    freeArea = typingArea,
+                    font = fonts.set(typing.text.look),
+                    sourceToScreen = sourceToScreen,
+                    screenScale = screenScale,
+                    actions = actions.text,
+                    onReveal = onTypingReveal,
+                )
+            }
+        }
     }
     if (previewAt != null && mark != null) {
         val sampled = outputToScreen.map(mark.center)
@@ -1031,7 +1108,8 @@ private fun EyedropperSampling(
 private fun ReadySheets(
     state: EditorUiState.Ready,
     original: ImageBitmap?,
-    addedImages: Map<ImageId, ImageBitmap>,
+    layerPictures: Map<LayerId, ImageBitmap>,
+    fonts: AndroidFonts,
     actions: EditorActions,
     snackbar: SnackbarHostState,
     wide: Boolean,
@@ -1054,7 +1132,7 @@ private fun ReadySheets(
                     actions = actions.layers,
                     newLayer = state.newLayer,
                     addImage = state.addImage,
-                    addedImages = addedImages,
+                    layerPictures = layerPictures,
                     onDismiss = actions.onSheetDismiss,
                     snackbar = snackbar,
                     inPanel = wide,
@@ -1077,7 +1155,30 @@ private fun ReadySheets(
                 }
             }
 
-            else -> {
+            EditorSheet.Text -> {
+                state.textSheet?.let { sheet ->
+                    val currentOnRestyleHeight by rememberUpdatedState(onRestyleSheetHeightChange)
+                    DisposableEffect(Unit) { onDispose { currentOnRestyleHeight(0) } }
+                    TextSheet(
+                        state = sheet,
+                        recentColours = state.recentColours,
+                        fonts = fonts,
+                        actions = actions.text,
+                        colours =
+                            ColourActions(
+                                onSelect = actions.style.onColourSelect,
+                                onCustomClick = actions.style.onCustomColourClick,
+                                onEyedropperClick = actions.style.onEyedropperClick,
+                            ),
+                        onDismiss = actions.onSheetDismiss,
+                        modifier = Modifier.onSizeChanged { onRestyleSheetHeightChange(it.height) },
+                        snackbar = snackbar.takeUnless { wide },
+                        inPanel = wide,
+                    )
+                }
+            }
+
+            null -> {
                 Unit
             }
         }
@@ -1116,7 +1217,11 @@ private fun ReadyDialogs(
             RenameLayerDialog(dialog, actions.onDialogTextChange, actions.onDialogConfirm, actions.onDialogDismiss)
         }
 
-        else -> {
+        is EditorDialog.RemoveFont -> {
+            RemoveFontDialog(dialog.font, actions.onDialogConfirm, actions.onDialogDismiss)
+        }
+
+        null -> {
             Unit
         }
     }
@@ -1135,8 +1240,13 @@ private fun ReadyChrome(
     onSizeHold: (Boolean) -> Unit,
 ) {
     val bars = WindowInsets.barsAndCutout
+    // A pick from the image and match angle put a strip in place of the tools
+    val picking = state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle)
     val zoomChip: @Composable () -> Unit = {
-        ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+            ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
+            if (!picking) CropButton(actions.crop.onCropClick)
+        }
     }
     val left = WindowInsets.sidesBeyond(Layout.screenMargin).only(WindowInsetsSides.Left)
     Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(left) else Modifier)) {
@@ -1187,7 +1297,7 @@ private fun ReadyChrome(
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
                     when {
-                        state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle) -> {
+                        picking -> {
                             Unit
                         }
 
@@ -1232,6 +1342,17 @@ private fun ReadyChrome(
                         .padding(top = Sizes.controlLarge + Spacing.s8),
                 contentAlignment = Alignment.BottomCenter,
             ) {
+                if (state.typing != null) {
+                    PanelSurface {
+                        val insets =
+                            WindowInsets.ime
+                                .union(
+                                    WindowInsets.navigationBars,
+                                ).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                        TypingBar(actions.text, Modifier.windowInsetsPadding(insets).padding(vertical = Spacing.s8))
+                    }
+                    return@Box
+                }
                 HistoryToastAnchor(state, actions) { EditorPanel(state, rulerState, editState, matchAngle, actions, onSizeHold) }
             }
         } else {
@@ -1253,7 +1374,6 @@ private fun EditorActions.toolbar(): ToolbarActions =
     ToolbarActions(
         onToolSelect = onToolSelect,
         onRulerClick = ruler.onToggle,
-        onCropClick = crop.onCropClick,
     )
 
 /** Names an undo or redo in a toast above [content], as the start screen's Paste image does with its reason. */
@@ -1324,6 +1444,10 @@ private fun EditorPanel(
                                     BrushOptions(state, actions, onSizeHold, end)
                                 }
 
+                                EditorTool.Text -> {
+                                    TextHint(end, docked = true)
+                                }
+
                                 EditorTool.Select, EditorTool.Pointer -> {
                                     LayerToolOptions(state, editState, actions, end, docked = true)
                                 }
@@ -1380,6 +1504,15 @@ private fun FloatingOptions(
     onSizeHold: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (state.typing != null) {
+        val above = brushBarInsets.union(WindowInsets.ime.add(WindowInsets(bottom = Spacing.s8)))
+        BrushBar(
+            modifier.windowInsetsPadding(above.only(WindowInsetsSides.Bottom)).padding(start = SideToolbarSpace, end = Layout.screenMargin),
+        ) {
+            TypingBar(actions.text)
+        }
+        return
+    }
     val hasBar = state.tool == EditorTool.Brush && state.pick == null
     val insets = if (hasBar) brushBarInsets else WindowInsets.pageBottom
     val bottom =
@@ -1418,6 +1551,10 @@ private fun FloatingOptions(
 
                 EditorTool.Brush -> {
                     BrushBar(Modifier.padding(horizontal = Layout.screenMargin)) { BrushOptions(state, actions, onSizeHold, end) }
+                }
+
+                EditorTool.Text -> {
+                    TextHint(end, docked = false)
                 }
 
                 EditorTool.Select, EditorTool.Pointer -> {
@@ -1470,7 +1607,7 @@ private fun LayerToolOptions(
         layer != null -> {
             LayerOptionsRow(
                 selection = layer,
-                actions = actions.layers.forLayer(layer.id),
+                actions = actions.layers.forLayer(layer.id).copy(onTextSettingsClick = actions.text.onSettingsClick),
                 refusedDrag = editState.refusedDrag,
                 onRefusedDragShow = { editState.refusedDrag = null },
                 end = end,
@@ -1502,10 +1639,16 @@ private fun LayerToolOptions(
         }
 
         else -> {
-            OptionsPlace(end = end) { padding -> PointerHint(Modifier.padding(padding), docked) }
+            OptionsPlace(end = end) { padding -> ToolHint(stringResource(R.string.editor_pointer_hint), Modifier.padding(padding), docked) }
         }
     }
 }
+
+@Composable
+private fun TextHint(
+    end: (@Composable () -> Unit)?,
+    docked: Boolean,
+) = OptionsPlace(end = end) { padding -> ToolHint(stringResource(R.string.text_hint), Modifier.padding(padding), docked) }
 
 @Composable
 private fun FailedContent(

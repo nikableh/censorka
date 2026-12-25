@@ -278,18 +278,10 @@ private fun CropTopBar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Button(
+                CheckButton(
+                    label = stringResource(if (step) R.string.action_done else R.string.crop_apply),
                     onClick = if (step) actions.onCornersDoneClick else actions.onApplyClick,
-                    modifier = Modifier.height(Sizes.controlLarge),
-                    contentPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20),
-                ) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-                    Text(
-                        text = stringResource(if (step) R.string.action_done else R.string.crop_apply),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(start = Spacing.s8),
-                    )
-                }
+                )
             }
         },
     )

@@ -77,6 +77,7 @@ class FileDraftRepositoryTest {
                 draftsDir = draftsDir.toString(),
                 exportCacheDir = "",
                 captureDir = "",
+                fontsDir = "",
                 crashReportFile = "",
             ),
             AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
@@ -374,7 +375,7 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 22""")) }
+    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 24""")) }
 
     @Test
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }

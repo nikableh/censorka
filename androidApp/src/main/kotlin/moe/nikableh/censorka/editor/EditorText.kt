@@ -36,6 +36,7 @@ fun LayerRef.displayName(): String =
         LayerKind.Stroke -> stringResource(R.string.layer_stroke, number)
         LayerKind.Region -> stringResource(R.string.layer_region, number)
         LayerKind.Image -> stringResource(R.string.layer_image, number)
+        LayerKind.Text -> stringResource(R.string.layer_text, number)
     }
 
 @Composable
@@ -96,11 +97,15 @@ fun Layer.detail(): String =
         is LayerShape.Image -> {
             listOf(shape.sizeText())
         }
+
+        is LayerShape.Text -> {
+            return shape.oneLine()
+        }
     }.joinToString(", ").capitalized()
 
 /**
  * The short subtitle of frames 10 and 11: hidden or a preview opacity first, since those explain what the user sees,
- * then a stroke's count of strokes and width, a region's style kind, or an added image's size.
+ * then a stroke's count of strokes and width, a region's style kind, an added image's size, or a text's words.
  */
 @Composable
 fun Layer.rowDetail(): String =
@@ -123,6 +128,10 @@ fun Layer.rowDetail(): String =
                 is LayerShape.Region, is LayerShape.Image -> {
                     styleDetail()
                 }
+
+                is LayerShape.Text -> {
+                    shape.oneLine()
+                }
             }
         }
     }
@@ -140,7 +149,7 @@ private fun LayerShape.Stroke.kindsText(): String =
         .map { it.text() }
         .joinToString(", ")
 
-/** The style kinds and a stroke's width, or an added image's size, as frame 10's name pill shows them under the name. */
+/** The style kinds and a stroke's width, an added image's size or a text's, as frame 10's name pill shows them under the name. */
 @Composable
 fun Layer.styleDetail(): String =
     when (val shape = shape) {
@@ -155,7 +164,13 @@ fun Layer.styleDetail(): String =
         is LayerShape.Image -> {
             listOf(shape.sizeText())
         }
+
+        is LayerShape.Text -> {
+            listOf(stringResource(R.string.editor_pixels, shape.size.roundToInt()))
+        }
     }.joinToString(", ").capitalized()
+
+private fun LayerShape.Text.oneLine(): String = words.trim().replace('\n', ' ')
 
 /** The pixels the added file has. */
 @Composable
@@ -210,6 +225,8 @@ fun HistoryLabel.title(): String =
         is HistoryLabel.Erase -> stringResource(R.string.history_erase, layer.displayName())
         is HistoryLabel.AddRegion -> layer.displayName()
         is HistoryLabel.AddImage -> layer.displayName()
+        is HistoryLabel.AddText -> layer.displayName()
+        is HistoryLabel.EditText -> stringResource(R.string.history_edit_text, layer.displayName())
         is HistoryLabel.DeleteLayers -> layers.title(R.string.history_delete, R.plurals.history_delete_many)
         is HistoryLabel.Duplicate -> stringResource(R.string.history_duplicate, source.displayName())
         is HistoryLabel.MergeDown -> stringResource(R.string.history_merge_down, upper.displayName())
@@ -302,6 +319,10 @@ fun HistoryLabel.icon(): Int =
 
         is HistoryLabel.AddImage -> {
             R.drawable.ic_image
+        }
+
+        is HistoryLabel.AddText, is HistoryLabel.EditText -> {
+            R.drawable.ic_text
         }
 
         is HistoryLabel.Rotate -> {

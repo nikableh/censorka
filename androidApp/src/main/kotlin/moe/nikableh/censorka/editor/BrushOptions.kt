@@ -228,11 +228,12 @@ private fun NewLayerChip(onClick: () -> Unit) {
 }
 
 /**
- * What the options row's place holds while the pointer is picked and no layer is selected. It floats in a wide window,
+ * What the options row's place holds while the pointer is picked and no layer is selected, or the text tool is. It floats in a wide window,
  * and is plain text in the [docked] panel.
  */
 @Composable
-fun PointerHint(
+fun ToolHint(
+    text: String,
     modifier: Modifier = Modifier,
     docked: Boolean = false,
 ) {
@@ -245,7 +246,7 @@ fun PointerHint(
     ) {
         Box(Modifier.padding(horizontal = Spacing.s16), contentAlignment = Alignment.Center) {
             Text(
-                text = stringResource(R.string.editor_pointer_hint),
+                text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

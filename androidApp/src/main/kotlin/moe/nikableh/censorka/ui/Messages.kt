@@ -55,6 +55,13 @@ fun UserMessage.text(): String =
         MessageKey.ShareFailed -> stringResource(R.string.message_share_failed)
         MessageKey.CopyFailed -> stringResource(R.string.message_copy_failed)
         MessageKey.NothingToOpen -> stringResource(R.string.message_nothing_to_open)
+        MessageKey.TextLocked -> stringResource(R.string.message_text_locked)
+        MessageKey.TextFull -> stringResource(R.string.message_text_full)
+        MessageKey.FontGone -> stringResource(R.string.fonts_gone_notice, args.first())
+        MessageKey.NotAFont -> stringResource(R.string.message_not_a_font)
+        MessageKey.FontNotDrawable -> stringResource(R.string.message_font_not_drawable)
+        MessageKey.FontNotCopied -> stringResource(R.string.message_font_not_copied)
+        MessageKey.FontNotRemoved -> stringResource(R.string.message_font_not_removed)
         MessageKey.CrashReportNotDeleted -> stringResource(R.string.message_crash_report_not_deleted)
     }.let { text -> reason?.let { "$text ${it.text()}" } ?: text }
 
@@ -85,6 +92,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
             UnavailableReason.LayerIsAnImage -> R.string.reason_layer_is_an_image
             UnavailableReason.ImagesDoNotMerge -> R.string.reason_images_do_not_merge
+            UnavailableReason.LayerIsAText -> R.string.reason_layer_is_a_text
+            UnavailableReason.TextDoesNotMerge -> R.string.reason_text_does_not_merge
             UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
             UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
@@ -100,6 +109,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.ClipboardHasNoImage -> R.string.message_clipboard_has_no_image
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
+            UnavailableReason.TypingOpen -> R.string.reason_typing_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running
             UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
             UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners

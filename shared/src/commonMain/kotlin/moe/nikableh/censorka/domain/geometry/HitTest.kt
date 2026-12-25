@@ -48,7 +48,7 @@ fun LayerShape.isHit(
             }
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             frame.contains(point, slop)
         }
     }

@@ -1,17 +1,20 @@
 package moe.nikableh.censorka.screens
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
+import moe.nikableh.censorka.domain.document.BuiltInFont
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.CurrentLayer
 import moe.nikableh.censorka.domain.document.Document
@@ -27,6 +30,8 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.document.TextLook
+import moe.nikableh.censorka.domain.document.TextOutline
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.eraseRefusal
 import moe.nikableh.censorka.domain.document.mergeRefusal
@@ -48,6 +53,7 @@ import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.render.AddedImages
 import moe.nikableh.censorka.domain.render.ImagePart
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
+import moe.nikableh.censorka.domain.render.LayerPictures
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
@@ -62,15 +68,19 @@ import moe.nikableh.censorka.editor.LivePatch
 import moe.nikableh.censorka.editor.toHeldLook
 import moe.nikableh.censorka.editor.toLivePatch
 import moe.nikableh.censorka.platform.AppDispatchers
+import moe.nikableh.censorka.render.AndroidFonts
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import moe.nikableh.censorka.render.AndroidTextPainter
 import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.flattened
 import moe.nikableh.censorka.render.renderPreview
+import moe.nikableh.censorka.render.resources
 import moe.nikableh.censorka.ui.editor.CropState
 import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.FontListState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayerSelection
 import moe.nikableh.censorka.ui.editor.LayersPanelState
@@ -80,7 +90,10 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
+import moe.nikableh.censorka.ui.editor.TextSheetState
+import moe.nikableh.censorka.ui.editor.TextTab
 import moe.nikableh.censorka.ui.editor.TransformMenu
+import moe.nikableh.censorka.ui.editor.TypingState
 import moe.nikableh.censorka.ui.editor.toHistoryState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -98,12 +111,17 @@ object EditorFixtures {
     private val dispatchers = AppDispatchers(io = Dispatchers.Unconfined, compute = Dispatchers.Unconfined)
     private val renderer = RedactionRenderer(AndroidMaskRasterizer(), dispatchers)
 
+    private val texts: AndroidTextPainter by lazy {
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        AndroidTextPainter(AndroidFonts(resources, BuiltInFont::resources) { "" }, dispatchers)
+    }
+
     /** The photo at full size, as the editor's source sampler reads it for smart fill. */
     private val sampler: SourceSampler by lazy {
         val bitmap = photo()
         val pixels = Pixels(bitmap.width, bitmap.height)
         bitmap.getPixels(pixels.argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers, addedImages)
+        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers, LayerPictures(addedImages, texts))
     }
 
     fun photo(): Bitmap {
@@ -175,6 +193,48 @@ object EditorFixtures {
         val history = fourLines
         val (document, layer) = history.document.addLayer(history.document.placedImage(ImageId("picture"), pictureSize))
         history.record(HistoryLabel.AddImage(layer.ref), document)
+    }
+
+    /** Two lines of outlined white letters over the receipt, above its strokes. */
+    val textLayer: History by lazy {
+        val history = fourLines
+        val look = TextLook(rgb = 0xFFFFFF, outline = TextOutline(rgb = 0x000000, thickness = 12, on = true)).condensedBlack()
+        val words = "Paid in full\nTwice"
+        val size = 96f
+        val box = texts.measure(words, look)
+        val frame = RegionPrimitive.Rectangle(Point(imageSize.width / 2f, 300f), box.width * size, box.height * size)
+        val (document, layer) = history.document.addLayer(LayerShape.Text(words, look, size, frame))
+        history.record(HistoryLabel.AddText(layer.ref), document)
+    }
+
+    /** The letters of [textLayer], as its row draws them. */
+    fun textPicture(): Bitmap {
+        val text =
+            textLayer.document.layers
+                .last()
+                .shape as LayerShape.Text
+        val reach = text.reach
+        val area = PixelRect(0, 0, reach.width.toInt(), reach.height.toInt())
+        val pixels = runBlocking { texts.draw(text, area, reach.center.x - reach.width / 2, reach.center.y - reach.height / 2, 1f) }
+        return Bitmap.createBitmap(pixels.argb, area.width, area.height, Bitmap.Config.ARGB_8888)
+    }
+
+    /** [textLayer]'s text in the Text sheet. */
+    fun textSheet(
+        tab: TextTab = TextTab.Font,
+        fonts: FontListState? = null,
+    ): TextSheetState {
+        val text =
+            textLayer.document.layers
+                .last()
+                .shape as LayerShape.Text
+        return TextSheetState(
+            text = text,
+            tab = tab,
+            sizePercent = text.size * 100f / minOf(imageSize.width, imageSize.height),
+            traits = requireNotNull(texts.traits(text.look.font)),
+            fonts = fonts,
+        )
     }
 
     /** Frame 2: one black stroke across the receipt's first lines. */
@@ -409,6 +469,8 @@ object EditorFixtures {
         layersPanel: LayersPanelState = layersPanel(history.document, currentLayer = currentLayer),
         crop: CropState? = null,
         historyMove: HistoryMove? = null,
+        textSheet: TextSheetState? = null,
+        typing: TypingState? = null,
     ) = EditorUiState.Ready(
         document = history.document,
         current = current(currentLayer),
@@ -436,6 +498,8 @@ object EditorFixtures {
         dialog = dialog,
         crop = crop,
         historyMove = historyMove,
+        textSheet = textSheet,
+        typing = typing,
     )
 
     private fun current(id: LayerId?): CurrentLayer = id?.let { CurrentLayer.Existing(it) } ?: CurrentLayer.Pending()

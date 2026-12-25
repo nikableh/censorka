@@ -19,6 +19,7 @@ data class Document(
     val nextStrokeNumber: Int = 1,
     val nextRegionNumber: Int = 1,
     val nextImageNumber: Int = 1,
+    val nextTextNumber: Int = 1,
     /** The page the photo is flattened to. Null keeps the photo as it is. */
     val corners: PageCorners? = null,
 ) {
@@ -75,14 +76,14 @@ data class Document(
 
     /**
      * Merges the layer [id] into the one below, which keeps its place, id and name and takes the higher preview opacity of
-     * the two. When that was an area, it gets the next stroke number. Null for the bottom layer and for added images.
+     * the two. When that was an area, it gets the next stroke number. Null for the bottom layer and for added images and texts.
      */
     fun mergeDown(id: LayerId): Pair<Document, Layer>? {
         val index = layers.indexOfFirst { it.id == id }
         if (index < 1) return null
         val upper = layers[index]
         val lower = layers[index - 1]
-        if (upper.shape is LayerShape.Image || lower.shape is LayerShape.Image) return null
+        if (upper.shape is LayerShape.Framed || lower.shape is LayerShape.Framed) return null
         val wasStroke = lower.kind == LayerKind.Stroke
         val merged =
             lower.copy(
@@ -123,6 +124,7 @@ data class Document(
             is LayerShape.Stroke -> nextStrokeNumber
             is LayerShape.Region -> nextRegionNumber
             is LayerShape.Image -> nextImageNumber
+            is LayerShape.Text -> nextTextNumber
         }
 
     private fun withCounters(added: Layer): Document =
@@ -131,5 +133,6 @@ data class Document(
             nextStrokeNumber = if (added.kind == LayerKind.Stroke) nextStrokeNumber + 1 else nextStrokeNumber,
             nextRegionNumber = if (added.kind == LayerKind.Region) nextRegionNumber + 1 else nextRegionNumber,
             nextImageNumber = if (added.kind == LayerKind.Image) nextImageNumber + 1 else nextImageNumber,
+            nextTextNumber = if (added.kind == LayerKind.Text) nextTextNumber + 1 else nextTextNumber,
         )
 }

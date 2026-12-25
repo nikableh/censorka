@@ -23,12 +23,12 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * What a smart fill takes its colour from: the photo under [shape], with the added [images] that lie below the fill there,
- * bottom first. Redactions below it do not count.
+ * What a smart fill takes its colour from: the photo under [shape], with the [pictures], layers with their own pixels,
+ * that lie below the fill there, bottom first. Redactions below it do not count.
  */
 data class FillSample(
     val shape: LayerShape,
-    val images: List<LayerShape.Image> = emptyList(),
+    val pictures: List<LayerShape.Framed> = emptyList(),
 )
 
 /** What layers draw that comes from the files and not from the pixels under them. */
@@ -39,7 +39,7 @@ fun interface LayerSources {
      */
     suspend fun colourOf(sample: FillSample): Int?
 
-    val images: AddedImages get() = AddedImages.None
+    val pictures: LayerPictures get() = LayerPictures()
 }
 
 /**
@@ -51,7 +51,7 @@ class SourceSampler(
     val reader: SourceRegionReader,
     private val rasterizer: MaskRasterizer,
     private val dispatchers: AppDispatchers,
-    override val images: AddedImages = AddedImages.None,
+    override val pictures: LayerPictures = LayerPictures(),
 ) : LayerSources,
     AutoCloseable {
     private val mutex = Mutex()
@@ -89,9 +89,9 @@ class SourceSampler(
                 val pixels = reader.read(tile)
                 val scale = pixels.width.toFloat() / tile.width
                 val mask = rasterizer.maskAt(sample.shape, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
-                for (image in sample.images) {
-                    val covered = rasterizer.maskAt(image, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
-                    pixels.drawImage(images, image, covered, left.toFloat(), top.toFloat(), scale, opacity = 1f, live = false)
+                for (picture in sample.pictures) {
+                    val covered = rasterizer.maskAt(picture, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
+                    pixels.drawPicture(pictures, picture, covered, left.toFloat(), top.toFloat(), scale, opacity = 1f, live = false)
                 }
                 accumulator.add(pixels, mask)
             }
@@ -133,6 +133,7 @@ internal fun MaskRasterizer.maskAt(
 class SourceSamplers(
     private val readers: SourceRegionReaders,
     private val rasterizer: MaskRasterizer,
+    private val texts: TextPainter,
     private val dispatchers: AppDispatchers,
 ) {
     /**
@@ -143,7 +144,7 @@ class SourceSamplers(
         path: String,
         photoSize: ImageSize,
         corners: PageCorners?,
-        images: AddedImages,
+        pictures: LayerPictures,
     ): SourceSampler? {
         val photo = readers.open(path, photoSize) ?: return null
         if (photo.imageSize != photoSize) {
@@ -151,7 +152,7 @@ class SourceSamplers(
             return null
         }
         val reader = if (corners == null) photo else FlattenedRegionReader(photo, corners)
-        return SourceSampler(reader, rasterizer, dispatchers, images)
+        return SourceSampler(reader, rasterizer, dispatchers, pictures)
     }
 
     /** A sampler that opens on its first use. The images added to the document open apart from it, each on its own. */
@@ -161,7 +162,8 @@ class SourceSamplers(
         corners: PageCorners?,
     ): LazySourceSampler {
         val images = FileImages(readers, files, dispatchers)
-        return LazySourceSampler(images) { open(files.sourcePath, photoSize, corners, images) }
+        val pictures = LayerPictures(images, texts)
+        return LazySourceSampler(images, pictures) { open(files.sourcePath, photoSize, corners, pictures) }
     }
 }
 
@@ -178,7 +180,8 @@ internal fun Rect.covering(): PixelRect {
  * left undrawn. Close it when the image closes, even during an open.
  */
 class LazySourceSampler(
-    override val images: FileImages,
+    private val images: FileImages,
+    override val pictures: LayerPictures,
     private val open: suspend () -> SourceSampler?,
 ) : LayerSources,
     AutoCloseable {

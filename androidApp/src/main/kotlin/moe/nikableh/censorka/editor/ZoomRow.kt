@@ -10,7 +10,7 @@ import moe.nikableh.censorka.theme.Spacing
 /**
  * The line under the top bar, or over crop's ruler with the angle as its pill: [zoom] at the start and [pill] centred in the width after [startInset], and
  * [end] at the end. Any may be empty. The zoom chip widens with its numbers, so [pill] moves towards the end rather than under it. [end] gives way to a
- * [pill] that does not fit between the two.
+ * [pill] that does not fit between the two, and is offered no more room than [zoom] leaves.
  */
 @Composable
 internal fun ZoomRow(
@@ -26,7 +26,7 @@ internal fun ZoomRow(
         val pillMin = if (zoomPlaceable == null) 0 else zoomPlaceable.width + Spacing.s8.roundToPx()
         val width = constraints.maxWidth
         val pillPlaceable = pillMeasurables.firstOrNull()?.measure(loose.copy(maxWidth = (width - pillMin).coerceAtLeast(0)))
-        val endPlaceable = endMeasurables.firstOrNull()?.measure(loose)
+        val endPlaceable = endMeasurables.firstOrNull()?.measure(loose.copy(maxWidth = (width - pillMin).coerceAtLeast(0)))
         val endRoom = if (endPlaceable == null) 0 else endPlaceable.width + Spacing.s8.roundToPx()
         val endShows = pillPlaceable == null || pillMin + pillPlaceable.width + endRoom <= width
         val pillMax = width - (if (endShows) endRoom else 0) - (pillPlaceable?.width ?: 0)

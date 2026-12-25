@@ -180,7 +180,7 @@ internal class Remains(
         when (val shape = part.shape) {
             is LayerShape.Stroke -> shape.paths.flatMap { it.pieces(toFrame) }
             is LayerShape.Region -> shape.parts.map { Piece(it.primitive.extent(toFrame), it.op == CombineOp.Subtract) }
-            is LayerShape.Image -> listOf(Piece(shape.frame.extent(toFrame), erases = false))
+            is LayerShape.Framed -> listOf(Piece(shape.frame.extent(toFrame), erases = false))
         } + part.erases.flatMap { it.pieces(toFrame) }
 
     /** Whether something is left within [slop] of [point]. */

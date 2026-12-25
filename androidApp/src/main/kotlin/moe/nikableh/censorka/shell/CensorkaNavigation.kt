@@ -19,6 +19,7 @@ import moe.nikableh.censorka.about.AboutRoute
 import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.editor.EditorRoute
 import moe.nikableh.censorka.export.ExportRoute
+import moe.nikableh.censorka.render.AndroidFonts
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.settings.SettingsRoute
 import moe.nikableh.censorka.start.StartRoute
@@ -39,6 +40,7 @@ fun CensorkaNavigation(
     outsideRequest: OutsideRequest?,
     onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
+    fonts: AndroidFonts,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(StartKey)
@@ -96,6 +98,7 @@ fun CensorkaNavigation(
                         EditorRoute(
                             draft = DraftId(key.draft),
                             previewRendering = previewRendering,
+                            fonts = fonts,
                             leaveRequested = editorLeave && onTop,
                             onLeave = back,
                             onLeaveRequestConsume = { editorLeave = false },

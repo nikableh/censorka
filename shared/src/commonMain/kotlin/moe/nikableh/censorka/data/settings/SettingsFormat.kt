@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import moe.nikableh.censorka.data.format.CapsDto
 import moe.nikableh.censorka.data.format.StyleDto
+import moe.nikableh.censorka.data.format.TextLookDto
 import moe.nikableh.censorka.data.format.formatColor
 import moe.nikableh.censorka.data.format.parseColor
 import moe.nikableh.censorka.data.format.toDomain
@@ -18,6 +19,8 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RecentColours
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.Strength
+import moe.nikableh.censorka.domain.document.TextLook
+import moe.nikableh.censorka.domain.document.TextSize
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.SnapSteps
@@ -27,7 +30,7 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
  * settings.json, written the way draft.json writes styles and colours. Version 6 added lastColour,
  * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 8 dropped
  * version 7's alwaysRemovedSeen. Version 9 added styleHintDismissed. Version 10 added
- * eraserSizePercent. Older versions are not read, see
+ * eraserSizePercent. Version 11 added textLook and textSizePercent. Older versions are not read, see
  * SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this build
  * cannot read never resets the rest of the file.
  */
@@ -50,6 +53,8 @@ internal data class SettingsDto(
     @SerialName("lastColour") val lastColour: JsonElement? = null,
     @SerialName("blurStrength") val blurStrength: JsonElement? = null,
     @SerialName("pixelateStrength") val pixelateStrength: JsonElement? = null,
+    @SerialName("textLook") val textLook: JsonElement? = null,
+    @SerialName("textSizePercent") val textSizePercent: JsonElement? = null,
 )
 
 @Serializable
@@ -79,6 +84,8 @@ internal fun Settings.toDto(json: Json): SettingsDto =
         lastColour = json.encodeToJsonElement(String.serializer(), formatColor(lastColour and RGB)),
         blurStrength = json.encodeToJsonElement(Float.serializer(), Strength.coerce(blurStrength)),
         pixelateStrength = json.encodeToJsonElement(Float.serializer(), Strength.coerce(pixelateStrength)),
+        textLook = json.encodeToJsonElement(TextLookDto.serializer(), textLook.toDto()),
+        textSizePercent = json.encodeToJsonElement(Float.serializer(), TextSize.coerce(textSize)),
     )
 
 internal fun SettingsDto.toDomain(json: Json): Settings =
@@ -107,6 +114,8 @@ internal fun SettingsDto.toDomain(json: Json): Settings =
                 ?: RedactionStyle.BLACK,
         blurStrength = readOrNull(blurStrength) { readStrength(json, it) } ?: Strength.DEFAULT,
         pixelateStrength = readOrNull(pixelateStrength) { readStrength(json, it) } ?: Strength.DEFAULT,
+        textLook = readOrNull(textLook) { json.decodeFromJsonElement(TextLookDto.serializer(), it).toDomain() } ?: TextLook(),
+        textSize = readOrNull(textSizePercent) { TextSize.coerce(json.decodeFromJsonElement(Float.serializer(), it)) } ?: TextSize.DEFAULT,
     )
 
 private fun readStrength(
