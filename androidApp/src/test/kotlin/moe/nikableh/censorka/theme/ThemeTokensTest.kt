@@ -197,7 +197,7 @@ class ThemeTokensTest {
         val swipe = group("motion.swipeToDelete")
         assertDp("breakAt", swipe.double("breakAt"), SwipeMotion.breakAt)
         assertDp("leaveVelocity", swipe.double("leaveVelocity"), SwipeMotion.leaveVelocity)
-        assertEquals(swipe.double("catchShare"), SwipeMotion.CATCH_SHARE.toDouble(), 1e-6)
+        assertEquals(swipe.double("keepShare"), SwipeMotion.KEEP_SHARE.toDouble(), 1e-6)
         assertEquals(swipe.double("fadeFrom"), SwipeMotion.FADE_FROM.toDouble(), 1e-6)
         assertEquals(swipe.getValue("neighbourShares").jsonArray.map { it.jsonPrimitive.float }, SwipeMotion.neighbourShares)
         assertEquals(swipe.double("heldShare"), SwipeMotion.HELD_SHARE.toDouble(), 1e-6)

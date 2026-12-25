@@ -1052,7 +1052,7 @@
       "pale": "{color.errorContainer}, in the dark theme at 0.4 over {color.background}, with the outlined bin in {color.onErrorContainer}",
       "loose": "{color.error} with the filled bin in {color.background}, in the dark theme {color.errorContainer} with {color.onErrorContainer}",
       "icon": "{icon.large}, 1.25 of it while loose",
-      "corners": "The row and the edges facing it take {shape.medium} while it is held and {shape.largeIncreased} once it is loose"
+      "corners": "The row and the edges facing it take {shape.medium} while it is held and {shape.largeIncreased} once it has come loose, until it is home again"
     },
     "startCard": {
       "shape": "{shape.extraLarge}",
@@ -1326,7 +1326,7 @@
     "swipeToDelete": {
       "file": "theme/SwipeMotion.kt, drawn by start/SwipeToDelete.kt",
       "breakAt": 160,
-      "catchShare": 0.8,
+      "keepShare": 0.8,
       "fadeFrom": 0.5,
       "heldShare": 0.75,
       "neighbourShares": [0.12, 0.04],

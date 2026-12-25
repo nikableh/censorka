@@ -167,6 +167,38 @@ class DraftListTest {
     }
 
     @Test
+    fun theRowsBesideATornRowStayUntilItIsHomeAgain() {
+        show(StartUiState(drafts = StartFixtures.several))
+        val beside = compose.onNodeWithText("3 redaction layers")
+        val afterThat = compose.onNodeWithText("12 redaction layers")
+        val before = listOf(beside, afterThat).map { it.left }
+
+        fun assertBeside(
+            message: String,
+            pull: Float,
+        ) {
+            compose.waitForIdle()
+            assertEquals(message, pull * 0.12f, beside.left - before[0], 1f)
+            assertEquals("$message, the one after that", pull * 0.04f, afterThat.left - before[1], 1f)
+        }
+        dragSecondRow(170)
+        assertBeside("Loose", 0f)
+        dragSecondRowOn(-60)
+        assertBeside("Held again", 0f)
+        dragSecondRowOn(-80)
+        assertBeside("Nearly home", 0f)
+        dragSecondRowOn(-130)
+        assertBeside("Past home on the other side", -100f)
+        letGo()
+        assertBeside("Let go", 0f)
+
+        dragSecondRow(170, -60)
+        letGo()
+        dragSecondRow(100)
+        assertBeside("A new swipe", 100f)
+    }
+
+    @Test
     fun aLooseRowSlidesWithTheFingerAndNeverJumps() {
         show(StartUiState(drafts = StartFixtures.several))
         val before = secondRow.left
@@ -187,14 +219,14 @@ class DraftListTest {
     }
 
     @Test
-    fun aRowClicksHardAsItComesLooseAndTicksAsItCatchesAgain() {
+    fun aRowClicksHardAsItComesLooseAndTicksAsItIsHeldAgain() {
         show(StartUiState(drafts = StartFixtures.several))
         dragSecondRow(150)
         assertEquals("Held", emptyList<HapticFeedbackType>(), felt)
         dragSecondRowOn(20)
         assertEquals("Loose", listOf(HapticFeedbackType.LongPress), felt)
         dragSecondRowOn(-60)
-        assertEquals("Caught again", listOf(HapticFeedbackType.LongPress, HapticFeedbackType.SegmentFrequentTick), felt)
+        assertEquals("Held again", listOf(HapticFeedbackType.LongPress, HapticFeedbackType.SegmentFrequentTick), felt)
         letGo()
         assertEquals("Let go", 2, felt.size)
     }

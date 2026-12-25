@@ -4,9 +4,9 @@ import androidx.compose.ui.unit.dp
 
 /** `motion.swipeToDelete` and `components.swipeBin` from docs/theme-tokens.json. The springs are the theme's motion scheme. */
 object SwipeMotion {
-    /** How far the finger goes before the row comes loose, and how much of that it goes back to before the row catches again. */
+    /** How far the finger goes before the row comes loose. Moved back under this share of it, a lifted finger keeps the draft. */
     val breakAt = 160.dp
-    const val CATCH_SHARE = 0.8f
+    const val KEEP_SHARE = 0.8f
 
     /** The share of the finger's way that a held row goes. Android's notifications go 0.5, which was too heavy over this distance. */
     const val HELD_SHARE = 0.75f
