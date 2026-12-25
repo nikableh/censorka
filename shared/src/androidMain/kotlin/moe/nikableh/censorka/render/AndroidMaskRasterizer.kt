@@ -93,7 +93,7 @@ fun drawCoverage(
         when (val plain = part.shape) {
             is LayerShape.Stroke -> drawPaths(canvas, plain.paths)
             is LayerShape.Region -> drawRegion(canvas, plain.parts)
-            is LayerShape.Image -> drawRegion(canvas, plain.area.orEmpty())
+            is LayerShape.Framed -> drawRegion(canvas, plain.area.orEmpty())
         }
         if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases)
         canvas.restoreToCount(saved)

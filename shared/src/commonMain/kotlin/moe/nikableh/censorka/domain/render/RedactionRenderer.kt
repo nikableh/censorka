@@ -195,8 +195,8 @@ class RedactionRenderer(
 
                 null -> {
                     val mask = maskOf(layer.shape) ?: continue
-                    val image = layer.shape as LayerShape.Image
-                    pixels.drawImage(sources.images, image, mask, originX, originY, scale, layer.opacityIn(mode), live = coarse)
+                    val picture = layer.shape as LayerShape.Framed
+                    pixels.drawPicture(sources.images, picture, mask, originX, originY, scale, layer.opacityIn(mode), live = coarse)
                 }
 
                 is RedactionStyle.Pixelate -> {
@@ -308,26 +308,26 @@ class RedactionRenderer(
             return masks[shape]
         }
 
-        /** The colours of [image] over [area] of the read, past its edge too. */
+        /** The colours of [picture] over [area] of the read, past its edge too. */
         suspend fun coloursOf(
-            image: LayerShape.Image,
+            picture: LayerShape.Framed,
             area: PixelRect,
             images: AddedImages,
         ): Pixels {
             val within = PixelRect(area.left - read.left, area.top - read.top, area.width, area.height)
-            return images.sampled(image, within, originX, originY, scale, live = true)
+            return images.sampled(picture, within, originX, originY, scale, live = true)
         }
 
-        /** What [steps] let through of the pixels under them. An added image lets it through where it is clear. */
+        /** What [steps] let through of the pixels under them. A layer with its own pixels lets it through where it is clear. */
         suspend fun shownThrough(
             steps: List<List<Paint>>,
             images: AddedImages,
         ): FloatArray =
             shownThrough(steps, read.width, read.height) { paint ->
                 val mask = mask(paint.shape)
-                val image = paint.shape as? LayerShape.Image
-                if (mask == null || image == null) return@shownThrough mask
-                val colours = coloursOf(image, PixelRect(read.left + mask.left, read.top + mask.top, mask.width, mask.height), images)
+                val picture = paint.shape as? LayerShape.Framed
+                if (mask == null || picture == null) return@shownThrough mask
+                val colours = coloursOf(picture, PixelRect(read.left + mask.left, read.top + mask.top, mask.width, mask.height), images)
                 val cover =
                     ByteArray(mask.coverage.size) { ((mask.coverage[it].toInt() and 0xFF) * (colours.argb[it] ushr 24) / 255).toByte() }
                 Mask(mask.left, mask.top, mask.width, mask.height, cover)
@@ -372,9 +372,9 @@ class RedactionRenderer(
             if (layer == null || to.imageSize.width <= 0) return@withContext null
             val paints = visible.paints()
             val order = heldOrder(paints, held)
-            // The smart fills over an image change as it moves, so what stays shows them as they are without it
+            // The smart fills over what has its own pixels change as it moves, so what stays shows them as they are without it
             val still =
-                if (layer.shape is LayerShape.Image) {
+                if (layer.shape is LayerShape.Framed) {
                     val others = (visible - layer).paints()
                     HeldOrder(others.take(order.below.size), others.drop(order.below.size))
                 } else {
@@ -440,7 +440,7 @@ class RedactionRenderer(
         within: PixelRect,
         colours: LayerSources,
     ): HeldRender {
-        val image = layer.shape as? LayerShape.Image
+        val picture = layer.shape as? LayerShape.Framed
         val block = paints.blockSize()
         val joined = steps.indexOfLast { step -> step.any { it.layer == layer.id } && step.any { it.layer != layer.id } }
         val mates = steps.getOrNull(joined)?.filter { it.layer != layer.id }.orEmpty()
@@ -448,7 +448,7 @@ class RedactionRenderer(
         val through =
             above
                 .filter { step ->
-                    step.any(upper::contains) || step.any { image in it.images } ||
+                    step.any(upper::contains) || step.any { picture in it.pictures } ||
                         (step.isEffect && step.any { over -> paints.any(over::meets) })
                 }.flatten()
         var halvings = 0
@@ -457,8 +457,8 @@ class RedactionRenderer(
             val scale = size.width.toFloat() / imageSize.width
             val frame = PixelRect.of(size)
             val shown = within.shrunk(1 shl halvings)
-            // An added image has pixels past the photo's edge too, which a drag can bring in
-            val reach = if (image == null) frame else frame.grown(max(shown.width, shown.height) / 2)
+            // What has its own pixels has them past the photo's edge too, which a drag can bring in
+            val reach = if (picture == null) frame else frame.grown(max(shown.width, shown.height) / 2)
             val box = paints.boxAt(scale, reach)
             val margin = if (block == null) 1 else ceil(block * scale).toInt() * 2 + BLOCK_MARGIN
             // Half a screen past each edge, so a layer dragged in from there brings its colours along
@@ -467,7 +467,7 @@ class RedactionRenderer(
             val nearArea = lower.boxAt(scale, frame).intersect(shown)
             val overArea = through.boxAt(scale, frame).intersect(shown)
             val area = fillArea.intersect(frame).union(nearArea).union(overArea)
-            if (area.isEmpty && (image == null || fillArea.isEmpty)) return HeldRender(rest, layer.shape, null, block != null, null, null)
+            if (area.isEmpty && (picture == null || fillArea.isEmpty)) return HeldRender(rest, layer.shape, null, block != null, null, null)
             val read =
                 changeSource(below + listOf(paints) + above, area, scale, frame).union(changeSource(steps, area, scale, frame))
             if (max(read.area, fillArea.area) > CHANGE_BUDGET) {
@@ -475,9 +475,9 @@ class RedactionRenderer(
                 continue
             }
             val window = Window(read, scale)
-            if (image != null && area.isEmpty) {
+            if (picture != null && area.isEmpty) {
                 // Wholly past the photo's edge, and a drag may bring it in
-                val fill = RenderedChange(fillArea, size, window.coloursOf(image, fillArea, colours.images))
+                val fill = RenderedChange(fillArea, size, window.coloursOf(picture, fillArea, colours.images))
                 return HeldRender(rest, layer.shape, fill, fillStays = false, near = null, over = null)
             }
             val under = source.read(read, halvings)
@@ -490,8 +490,8 @@ class RedactionRenderer(
             val fill =
                 if (mask == null || fillArea.isEmpty) {
                     null
-                } else if (image != null) {
-                    window.coloursOf(image, fillArea, colours.images)
+                } else if (picture != null) {
+                    window.coloursOf(picture, fillArea, colours.images)
                 } else {
                     val hides = upper.mapNotNull { window.mask(it.shape) }
                     val colour = own.coloursUnder(mask, group, under, layer.previewOpacity, hides).cut(fillArea, read.left, read.top)
@@ -570,9 +570,9 @@ class RedactionRenderer(
                 val originY = box.top / scale
                 val mask = rasterizer.maskAt(sample.shape, originX, originY, scale, box.width, box.height) ?: return null
                 val pixels = source.read(box, halvings)
-                for (image in sample.images) {
-                    val covered = rasterizer.maskAt(image, originX, originY, scale, box.width, box.height) ?: continue
-                    pixels.drawImage(images, image, covered, originX, originY, scale, opacity = 1f, live = true)
+                for (picture in sample.pictures) {
+                    val covered = rasterizer.maskAt(picture, originX, originY, scale, box.width, box.height) ?: continue
+                    pixels.drawPicture(images, picture, covered, originX, originY, scale, opacity = 1f, live = true)
                 }
                 return MedianAccumulator().apply { add(pixels, mask) }.median()
             }

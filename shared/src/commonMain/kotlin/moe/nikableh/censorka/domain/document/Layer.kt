@@ -81,7 +81,7 @@ sealed interface LayerShape {
         init {
             require(paths.isNotEmpty() || merged.isNotEmpty()) { "A stroke has a path" }
             require(merged.isNotEmpty() || !paths.first().erases) { "A stroke starts with a painted path" }
-            require(merged.none { it.shape is Image }) { "An added image is a layer of its own" }
+            require(merged.none { it.shape is Framed }) { "What has its own pixels is a layer of its own" }
         }
 
         val hasErases: Boolean get() = paths.any { it.erases } || merged.any { it.hasErases }
@@ -137,6 +137,18 @@ sealed interface LayerShape {
         val firstSquare: Boolean get() = parts.first().primitive.square
     }
 
+    /** Something with pixels of its own, laid over the photo inside a [frame] that keeps its proportions. */
+    sealed interface Framed : LayerShape {
+        val frame: RegionPrimitive.Rectangle
+
+        /** Its rows run up the frame, so one added while the photo is shown mirrored reads the right way round. */
+        val flipped: Boolean
+
+        override val sections: List<MergedPart> get() = listOf(MergedPart(this))
+
+        fun framedBy(frame: RegionPrimitive.Rectangle): Framed
+    }
+
     /**
      * Another image laid over the photo. The draft keeps its file as it was added and every render reads that again at
      * the size [frame] has now, so no resize ever costs it quality.
@@ -145,21 +157,20 @@ sealed interface LayerShape {
         val id: ImageId,
         /** The image's own size in pixels. [frame] keeps its proportions. */
         val size: ImageSize,
-        val frame: RegionPrimitive.Rectangle,
-        /** Its rows run up the frame, so one added while the photo is shown mirrored reads the right way round. */
-        val flipped: Boolean = false,
-    ) : LayerShape {
-        override val sections: List<MergedPart> get() = listOf(MergedPart(this))
+        override val frame: RegionPrimitive.Rectangle,
+        override val flipped: Boolean = false,
+    ) : Framed {
+        override fun framedBy(frame: RegionPrimitive.Rectangle): Image = copy(frame = frame)
     }
 }
 
-/** The shape as an area: the parts of a region or the frame of an added image. Null for brush strokes. */
+/** The shape as an area: the parts of a region or the frame of what has its own pixels. Null for brush strokes. */
 val LayerShape.area: List<RegionPart>?
     get() =
         when (this) {
             is LayerShape.Stroke -> null
             is LayerShape.Region -> parts
-            is LayerShape.Image -> listOf(RegionPart(CombineOp.Add, frame))
+            is LayerShape.Framed -> listOf(RegionPart(CombineOp.Add, frame))
         }
 
 /**
@@ -190,7 +201,9 @@ data class MergedPart(
     init {
         require(erases.all { it.erases }) { "Only erases stand beside a merged shape" }
         require(shape !is LayerShape.Stroke || shape.merged.isEmpty()) { "A merged shape holds no merged parts" }
-        require(erases.isEmpty() || shape is LayerShape.Region) { "Brush strokes hold their own erases, an image has none" }
+        require(
+            erases.isEmpty() || shape is LayerShape.Region,
+        ) { "Brush strokes hold their own erases, and only an area has some beside it" }
     }
 
     val hasErases: Boolean get() = erases.isNotEmpty() || (shape is LayerShape.Stroke && shape.hasErases)
@@ -217,23 +230,23 @@ internal fun List<MergedPart>.asShape(): LayerShape =
 /** This shape with [upper] above it in one stroke layer. Each part keeps its place, its style and what was erased from it. */
 fun LayerShape.mergedWith(upper: LayerShape): LayerShape.Stroke = LayerShape.Stroke(emptyList(), merged = sections + upper.sections)
 
-/** The styles the shape draws in, each once, in the order they first appear. An added image has none. */
+/** The styles the shape draws in, each once, in the order they first appear. What has its own pixels has none. */
 val LayerShape.styles: List<RedactionStyle>
     get() =
         when (this) {
             is LayerShape.Stroke -> (merged.flatMap { it.shape.styles } + paths.mapNotNull { it.style }).distinct()
             is LayerShape.Region -> listOf(style)
-            is LayerShape.Image -> emptyList()
+            is LayerShape.Framed -> emptyList()
         }
 
 /**
  * The shape cut into parts of one style each, in drawing order: a region whole, a stroke layer one part per run of
  * paths in one style, so a solid stroke drawn after a blur one stays on top of it. An erase breaks no run and is in each
- * one it reaches. A merged layer gives the parts of each of its shapes. An added image is one part with no style.
+ * one it reaches. A merged layer gives the parts of each of its shapes. What has its own pixels is one part with no style.
  */
 fun LayerShape.styleRuns(): List<Pair<RedactionStyle?, LayerShape>> =
     when (this) {
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             listOf(null to this)
         }
 
@@ -301,7 +314,7 @@ fun LayerShape.withoutErases(): LayerShape =
 /** The part of the shape drawn in [style], or null when nothing of it is. */
 fun LayerShape.inStyle(style: RedactionStyle): LayerShape? =
     when (this) {
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             null
         }
 
@@ -316,7 +329,7 @@ fun LayerShape.inStyle(style: RedactionStyle): LayerShape? =
         }
     }
 
-/** The same shape with every stroke and region in [style]. An added image stays as it is. */
+/** The same shape with every stroke and region in [style]. What has its own pixels stays as it is. */
 fun LayerShape.withStyle(style: RedactionStyle): LayerShape =
     when (this) {
         is LayerShape.Stroke -> {
@@ -330,7 +343,7 @@ fun LayerShape.withStyle(style: RedactionStyle): LayerShape =
             copy(style = style)
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             this
         }
     }

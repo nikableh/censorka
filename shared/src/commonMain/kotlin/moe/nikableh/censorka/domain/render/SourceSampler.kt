@@ -22,12 +22,12 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * What a smart fill takes its colour from: the photo under [shape], with the added [images] that lie below the fill there,
- * bottom first. Redactions below it do not count.
+ * What a smart fill takes its colour from: the photo under [shape], with the [pictures], layers with their own pixels,
+ * that lie below the fill there, bottom first. Redactions below it do not count.
  */
 data class FillSample(
     val shape: LayerShape,
-    val images: List<LayerShape.Image> = emptyList(),
+    val pictures: List<LayerShape.Framed> = emptyList(),
 )
 
 /** What layers draw that comes from the files and not from the pixels under them. */
@@ -88,9 +88,9 @@ class SourceSampler(
                 val pixels = reader.read(tile)
                 val scale = pixels.width.toFloat() / tile.width
                 val mask = rasterizer.maskAt(sample.shape, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
-                for (image in sample.images) {
-                    val covered = rasterizer.maskAt(image, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
-                    pixels.drawImage(images, image, covered, left.toFloat(), top.toFloat(), scale, opacity = 1f, live = false)
+                for (picture in sample.pictures) {
+                    val covered = rasterizer.maskAt(picture, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
+                    pixels.drawPicture(images, picture, covered, left.toFloat(), top.toFloat(), scale, opacity = 1f, live = false)
                 }
                 accumulator.add(pixels, mask)
             }

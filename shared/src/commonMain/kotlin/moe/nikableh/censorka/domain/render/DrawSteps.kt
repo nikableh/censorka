@@ -92,7 +92,7 @@ private class Group(
 
 /**
  * One shape in one style, what the renderer draws as one. A layer draws as one or more. [layer] owns it. A null [style] is
- * an added image, which draws its own pixels.
+ * a layer that draws its own pixels.
  */
 internal data class Paint(
     val layer: LayerId,
@@ -103,8 +103,8 @@ internal data class Paint(
     val sharedEffect: Float? = null,
     /** What merged smart fills take their one colour from. Null takes it from [painted]. */
     val sharedSample: LayerShape? = null,
-    /** The added images below a smart fill that it takes its colour from too, bottom first. */
-    val images: List<LayerShape.Image> = emptyList(),
+    /** The layers with their own pixels below a smart fill that it takes its colour from too, bottom first. */
+    val pictures: List<LayerShape.Framed> = emptyList(),
 ) {
     /**
      * [shape] with what its erases took off it. An erase only uncovers, so strength, groups, samples and medians come
@@ -113,23 +113,23 @@ internal data class Paint(
     val painted: LayerShape = shape.withoutErases()
 
     /** What a smart fill takes its colour from. */
-    val sample: FillSample get() = FillSample(sharedSample ?: painted, images)
+    val sample: FillSample get() = FillSample(sharedSample ?: painted, pictures)
 }
 
-/** The paints of these visible layers, bottom first. Each smart fill knows the added images below it, and changes with them. */
+/** The paints of these visible layers, bottom first. Each smart fill knows the layers with their own pixels below it, and changes with them. */
 internal fun List<Layer>.paints(): List<Paint> {
-    val images = mutableListOf<LayerShape.Image>()
+    val pictures = mutableListOf<LayerShape.Framed>()
     return flatMap { layer ->
-        (layer.shape as? LayerShape.Image)?.let { images += it }
+        (layer.shape as? LayerShape.Framed)?.let { pictures += it }
         val paints = layer.paints()
-        if (images.isEmpty()) paints else paints.map { it.over(images) }
+        if (pictures.isEmpty()) paints else paints.map { it.over(pictures) }
     }
 }
 
-private fun Paint.over(below: List<LayerShape.Image>): Paint {
+private fun Paint.over(below: List<LayerShape.Framed>): Paint {
     if (style !is RedactionStyle.SmartFill) return this
     val bounds = sample.shape.bounds()?.inflate(1f) ?: return this
-    return copy(images = below.filter { it.frame.bounds()?.meets(bounds) == true })
+    return copy(pictures = below.filter { it.frame.bounds()?.meets(bounds) == true })
 }
 
 /**

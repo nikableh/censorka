@@ -82,7 +82,7 @@ data class Document(
         if (index < 1) return null
         val upper = layers[index]
         val lower = layers[index - 1]
-        if (upper.shape is LayerShape.Image || lower.shape is LayerShape.Image) return null
+        if (upper.shape is LayerShape.Framed || lower.shape is LayerShape.Framed) return null
         val wasStroke = lower.kind == LayerKind.Stroke
         val merged =
             lower.copy(
