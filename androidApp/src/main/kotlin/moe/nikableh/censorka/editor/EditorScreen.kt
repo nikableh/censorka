@@ -342,6 +342,7 @@ private val MinRestyleRoom = Sizes.controlLarge * 2
 
 // The widest reading, at 1600% and turned past 100 degrees
 private val ZoomChipRoom = Sizes.controlLarge * 3
+private val CropRoom = Spacing.s8 + Sizes.control
 
 /** How a wide window's chrome fits next to its side panel. */
 private data class WideChrome(
@@ -357,7 +358,7 @@ private data class WideChrome(
         ): WideChrome {
             val beside = height < SideToolbarLength + (WideImageAreaTop + Spacing.s8) * 2
             val barWidth = width - Layout.screenMargin - if (beside) SideToolbarSpace else Layout.screenMargin
-            return WideChrome(toolbarBesideBar = beside, zoomInBar = barWidth >= WideTopBarWidth + ZoomChipRoom)
+            return WideChrome(toolbarBesideBar = beside, zoomInBar = barWidth >= WideTopBarWidth + ZoomChipRoom + CropRoom)
         }
     }
 }
@@ -1135,8 +1136,13 @@ private fun ReadyChrome(
     onSizeHold: (Boolean) -> Unit,
 ) {
     val bars = WindowInsets.barsAndCutout
+    // A pick from the image and match angle put a strip in place of the tools
+    val picking = state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle)
     val zoomChip: @Composable () -> Unit = {
-        ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+            ZoomChip(zoomPercent = viewState.zoomPercent, rotation = viewState.rotationShown, onClick = viewState::reset)
+            if (!picking) CropButton(actions.crop.onCropClick)
+        }
     }
     val left = WindowInsets.sidesBeyond(Layout.screenMargin).only(WindowInsetsSides.Left)
     Box(Modifier.fillMaxSize().then(if (wide != null) Modifier.windowInsetsPadding(left) else Modifier)) {
@@ -1187,7 +1193,7 @@ private fun ReadyChrome(
                 startInset = if (wide?.toolbarBesideBar == false) SideToolbarSpace - Layout.screenMargin else Spacing.s0,
                 end = {
                     when {
-                        state.pick != null || (state.ruler.isOn && state.ruler.matchingAngle) -> {
+                        picking -> {
                             Unit
                         }
 
@@ -1253,7 +1259,6 @@ private fun EditorActions.toolbar(): ToolbarActions =
     ToolbarActions(
         onToolSelect = onToolSelect,
         onRulerClick = ruler.onToggle,
-        onCropClick = crop.onCropClick,
     )
 
 /** Names an undo or redo in a toast above [content], as the start screen's Paste image does with its reason. */

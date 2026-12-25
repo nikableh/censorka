@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * All six tools fit a phone, evenly spread. In a narrower window they keep their size and scroll, and a picked tool
+ * All the tools fit a phone, evenly spread. In a narrower window they keep their size and scroll, and a picked tool
  * scrolls into view. On its side a phone does the same upwards.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -51,22 +51,22 @@ class ToolbarScrollTest {
     fun everyButtonFitsA360DpPhone() = fits(margin = 16f)
 
     @Test
-    @Config(qualifiers = "w280dp-h740dp-xxhdpi")
+    @Config(qualifiers = "w250dp-h740dp-xxhdpi")
     fun theToolsScrollInANarrowerWindow() {
         show()
-        assertTrue(bounds(text(R.string.editor_crop)).right > root().width)
-        compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
-        assertWhole(R.string.editor_crop)
-        assertTrue(bounds(text(R.string.editor_crop)).right <= root().width - 6f + 0.5f)
+        assertTrue(bounds(text(R.string.editor_ruler)).right > root().width)
+        compose.onNodeWithContentDescription(text(R.string.editor_ruler)).performScrollTo()
+        assertWhole(R.string.editor_ruler)
+        assertTrue(bounds(text(R.string.editor_ruler)).right <= root().width - 6f + 0.5f)
     }
 
     @Test
-    @Config(qualifiers = "w740dp-h280dp-xxhdpi")
+    @Config(qualifiers = "w740dp-h250dp-xxhdpi")
     fun theBarScrollsOnAPhoneOnItsSide() {
         show(WindowLayout.Wide)
-        assertTrue(bounds(text(R.string.editor_crop)).bottom > root().height)
-        compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
-        assertWhole(R.string.editor_crop)
+        assertTrue(bounds(text(R.string.editor_ruler)).bottom > root().height)
+        compose.onNodeWithContentDescription(text(R.string.editor_ruler)).performScrollTo()
+        assertWhole(R.string.editor_ruler)
     }
 
     @Test
@@ -80,10 +80,10 @@ class ToolbarScrollTest {
 
     // Narrow enough that a picked tool can be out of view, as in split screen
     @Test
-    @Config(qualifiers = "w260dp-h740dp-xxhdpi")
+    @Config(qualifiers = "w240dp-h740dp-xxhdpi")
     fun aPickedToolScrollsIntoView() {
         show()
-        compose.onNodeWithContentDescription(text(R.string.editor_crop)).performScrollTo()
+        compose.onNodeWithContentDescription(text(R.string.editor_ruler)).performScrollTo()
         compose.runOnIdle { tool = EditorTool.Hand }
         compose.waitForIdle()
         assertWhole(R.string.editor_tool_hand)
@@ -118,7 +118,7 @@ class ToolbarScrollTest {
             assertEquals(48f, it.height, 0.1f)
         }
         assertEquals(margin, items.first().left, 0.5f)
-        assertEquals(root().width - margin, items.last().right, 0.5f)
+        assertEquals(root().width - margin, items.last().right, 1f)
         val gaps = items.zipWithNext { a, b -> b.left - a.right }
         gaps.forEach { assertEquals(gaps.first(), it, 0.7f) }
         assertTrue("The gaps are $gaps", gaps.first() >= 1.5f)
@@ -174,7 +174,6 @@ class ToolbarScrollTest {
                 R.string.editor_tool_select,
                 R.string.editor_tool_pointer,
                 R.string.editor_ruler,
-                R.string.editor_crop,
             )
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
@@ -273,6 +275,27 @@ fun ZoomChip(
     }
 }
 
+/** Opens crop. It stands beside the zoom chip and looks like it. */
+@Composable
+fun CropButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.editor_crop)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(Sizes.control).semantics { contentDescription = label },
+        shape = CircleShape,
+        color = CensorkaTheme.colors.floatingSurface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = level1(),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_crop), contentDescription = null, modifier = Modifier.size(IconSizes.medium))
+        }
+    }
+}
+
 /**
  * The Original button while the Hand is picked. On a phone it stands across from the zoom chip as a [pill], and in a
  * wide window in the options row. A finger held on it shows the original
@@ -317,8 +340,7 @@ fun OriginalButton(
                     }
                 },
     ) {
-        Icon(painterResource(R.drawable.ic_visibility), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-        Text(text = stringResource(R.string.editor_original), style = MaterialTheme.typography.labelLarge)
+        IconAndLabel(R.drawable.ic_visibility, stringResource(R.string.editor_original))
     }
 }
 
@@ -339,8 +361,32 @@ fun MagnifierButton(
                 toggleableState = ToggleableState(on)
             },
     ) {
-        Icon(painterResource(R.drawable.ic_magnifier), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-        Text(text = stringResource(R.string.editor_magnifier), style = MaterialTheme.typography.labelLarge)
+        IconAndLabel(R.drawable.ic_magnifier, stringResource(R.string.editor_magnifier))
+    }
+}
+
+/** The label goes where the line has no room for it, which leaves the icon to name the button. */
+@Composable
+private fun IconAndLabel(
+    @DrawableRes icon: Int,
+    label: String,
+) {
+    Layout(
+        content = {
+            Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(IconSizes.small))
+            Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        },
+    ) { (iconMeasurable, labelMeasurable), constraints ->
+        val iconPlaceable = iconMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val labelPlaceable = labelMeasurable.measure(Constraints())
+        val labelStart = iconPlaceable.width + Spacing.s8.roundToPx()
+        val whole = labelStart + labelPlaceable.width
+        val fits = whole <= constraints.maxWidth
+        val height = if (fits) maxOf(iconPlaceable.height, labelPlaceable.height) else iconPlaceable.height
+        layout(if (fits) whole else iconPlaceable.width, height) {
+            iconPlaceable.placeRelative(0, (height - iconPlaceable.height) / 2)
+            if (fits) labelPlaceable.placeRelative(labelStart, (height - labelPlaceable.height) / 2)
+        }
     }
 }
 

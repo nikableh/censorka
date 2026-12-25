@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -75,6 +76,30 @@ class OriginalButtonPlaceTest {
         val (chip, label) = bounds(view)
         assertOneLine(chip, label)
         assertTrue("The button covers the chip: $chip, $label", label.left >= chip.right + 8.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h640dp-xxhdpi")
+    fun onTheNarrowestPhoneOnlyTheEyeStaysBesideTheWidestZoomChip() {
+        val view = CanvasViewState().apply { transformBy(Offset.Zero, Offset.Zero, zoomChange = 40f, rotationChange = -179f) }
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) {
+                EditorScreen(
+                    state = EditorFixtures.ready(EditorFixtures.idleHistory, tool = EditorTool.Hand),
+                    images = null,
+                    comparing = false,
+                    viewState = view,
+                    actions = EditorActions(),
+                )
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = context.getString(R.string.editor_original)
+        val eye = compose.onNodeWithContentDescription(name).assertHasClickAction().getUnclippedBoundsInRoot()
+        val crop = compose.onNodeWithContentDescription(context.getString(R.string.editor_crop)).getUnclippedBoundsInRoot()
+        assertTrue("The button covers Crop: $crop, $eye", eye.left >= crop.right + 8.dp)
+        assertEquals(304f, eye.right.value, 0.5f)
+        assertEquals(48f, (eye.right - eye.left).value, 0.5f)
     }
 
     @Test

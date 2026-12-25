@@ -28,12 +28,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.platform.LocalDensity
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.PanelShadow
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.BottomEdgeShadow
+import kotlin.math.floor
 
 /** Between the panel's edge, its options row and its tool row. */
 private val PanelGap = Layout.editorToolbarY - Layout.editorOptionsY - Sizes.control
@@ -127,7 +129,8 @@ internal fun PanelToolRow(
         val items = Sizes.controlLarge * count
         val gaps = count - 1
         val margin = ((maxWidth - items - Spacing.s2 * gaps) / 2).coerceIn(Spacing.s6, Layout.screenMargin)
-        val gap = ((maxWidth - margin * 2 - items) / gaps).coerceAtLeast(Spacing.s2)
+        // Whole pixels, since gaps rounded up would push the last tool past its margin
+        val gap = with(LocalDensity.current) { floor(((maxWidth - margin * 2 - items) / gaps).coerceAtLeast(Spacing.s2).toPx()).toDp() }
         val scroll = rememberScrollState()
         Row(
             modifier =

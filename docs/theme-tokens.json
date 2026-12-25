@@ -861,6 +861,11 @@
       "container": "{color.floatingSurface}",
       "note": "Crop shows the zoom alone, at the start of the straighten angle's line"
     },
+    "cropButton": {
+      "base": "{components.zoomChip} container, elevation and height, as wide as it is high",
+      "icon": "{icon.medium} {color.onSurface}",
+      "place": "{spacing.8} right of the zoom chip"
+    },
     "badge": {
       "minSize": 20,
       "paddingX": "{spacing.6}",

@@ -48,7 +48,6 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 data class ToolbarActions(
     val onToolSelect: (EditorTool) -> Unit = {},
     val onRulerClick: () -> Unit = {},
-    val onCropClick: () -> Unit = {},
 )
 
 /** `components.toolbar` at the side of a wide window. A bar longer than its room scrolls and shades the ends that hide something. */
@@ -90,7 +89,7 @@ fun DockedToolbar(
 
 /**
  * Hand, Brush, Select and Pointer pick the tool. Brush shows as the eraser while [erasing]. Ruler toggles the ruler,
- * frame 5, and Crop opens frame 12. Without [swipes] an upright drag on Brush is left to the bar's scroll.
+ * frame 5. Without [swipes] an upright drag on Brush is left to the bar's scroll.
  */
 private fun toolItems(
     tool: EditorTool,
@@ -124,20 +123,13 @@ private fun toolItems(
         }
         divider()
         RulerToggle(on = rulerOn, onClick = actions.onRulerClick)
-        divider()
-        ToolItem(
-            icon = R.drawable.ic_crop,
-            label = stringResource(R.string.editor_crop),
-            selected = false,
-            onClick = actions.onCropClick,
-        )
     }
 
-private const val TOOL_COUNT = 6
+private const val TOOL_COUNT = 5
 
-/** How tall the whole vertical toolbar is, with its six items and two dividers. */
+/** How tall the whole vertical toolbar is, with its items and the divider before Ruler. */
 internal val SideToolbarLength =
-    Spacing.s8 * 2 + Sizes.controlLarge * TOOL_COUNT + Spacing.s2 * 7 + Strokes.hairline * 2
+    Spacing.s8 * 2 + Sizes.controlLarge * TOOL_COUNT + Spacing.s2 * TOOL_COUNT + Strokes.hairline
 
 @Composable
 private fun ToolItem(

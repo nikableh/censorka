@@ -124,7 +124,7 @@ class FormSwipeTest {
 
     private fun showSideBar(tall: Boolean) =
         show {
-            Box(Modifier.height(if (tall) 700.dp else 300.dp)) {
+            Box(Modifier.height(if (tall) 700.dp else 250.dp)) {
                 SideToolbar(tool, ToolbarActions(onToolSelect = { picks += it }))
             }
         }
