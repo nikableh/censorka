@@ -14,6 +14,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -79,7 +80,7 @@ class ExportScreenTest {
     @Test
     fun homeLeavesOnceAndWaitsForARunningExport() {
         show(ready())
-        val home = compose.onNode(hasClickAction() and hasText(text(R.string.export_home)))
+        val home = compose.onNodeWithContentDescription(text(R.string.export_home))
         home.performClick()
         compose.waitForIdle()
         assertEquals(listOf("home"), calls)
@@ -95,7 +96,7 @@ class ExportScreenTest {
     @Test
     fun theReasonStandsAboveAMessageThatIsUp() {
         show(saving.copy(userMessage = UserMessage(MessageKey.SavedTo, listOf(ALBUM), action = MessageAction.Open)))
-        compose.onNode(hasClickAction() and hasText(text(R.string.export_home))).performClick()
+        compose.onNodeWithContentDescription(text(R.string.export_home)).performClick()
         compose.waitForIdle()
         val reason = compose.onNodeWithText(text(R.string.reason_export_running)).getBoundsInRoot()
         val message = compose.onNodeWithText(ALBUM, substring = true).getBoundsInRoot()

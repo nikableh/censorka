@@ -97,7 +97,7 @@ class PageBottomTest {
     fun startsButtonsStandAboveATaskbarInPortrait() = assertStart()
 
     private fun assertExport() =
-        assertGap(bar = TASKBAR, gap = TASKBAR + 16f, last = { compose.onNodeWithText(text(R.string.export_home)) }) {
+        assertGap(bar = TASKBAR, gap = TASKBAR + 16f, last = { compose.onNodeWithText(text(R.string.export_save_copy)) }) {
             ExportScreen(ExportFixtures.ready(), thumbnail = null, actions = ExportActions())
         }
 
