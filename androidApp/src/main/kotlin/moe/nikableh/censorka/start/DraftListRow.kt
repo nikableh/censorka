@@ -8,22 +8,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.theme.ComponentSizes
-import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ImageThumbnail
@@ -31,9 +28,9 @@ import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.start.DraftRow
 
-private val RowPadding = PaddingValues(start = Spacing.s16, top = Spacing.s12, end = Spacing.s4, bottom = Spacing.s12)
+private val RowPadding = PaddingValues(horizontal = Spacing.s16, vertical = Spacing.s12)
 
-/** `components.draftRow`. The row opens the draft, except a damaged one, and its bin asks before it deletes. */
+/** `components.draftRow`. The row opens the draft, except a damaged one. TalkBack offers the delete that others swipe for. */
 @Composable
 fun DraftListRow(
     draft: DraftRow,
@@ -41,12 +38,17 @@ fun DraftListRow(
     position: GroupPosition,
     enabled: Boolean,
     onClick: () -> Unit,
-    onDeleteClick: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = position.shape(),
     thumbnail: ImageBitmap? = null,
 ) {
-    val bin: @Composable () -> Unit = { DeleteButton(enabled = enabled, onClick = onDeleteClick) }
+    val delete =
+        CustomAccessibilityAction(stringResource(R.string.start_delete_draft)) {
+            onDelete()
+            true
+        }
+    val actions = if (enabled) listOf(delete) else emptyList()
     when (draft) {
         is DraftRow.Restorable -> {
             val saved = savedAgo(draft.savedAt, now)
@@ -57,14 +59,15 @@ fun DraftListRow(
                 modifier = modifier,
                 shape = shape,
                 interactionModifier =
-                    Modifier.clickable(
-                        enabled = enabled,
-                        onClickLabel = stringResource(R.string.action_open),
-                        onClick = onClick,
-                    ),
+                    Modifier
+                        .clickable(
+                            enabled = enabled,
+                            onClickLabel = stringResource(R.string.action_open),
+                            onClick = onClick,
+                        ).semantics { customActions = actions },
                 padding = RowPadding,
                 leading = { ImageThumbnail(thumbnail, size = ComponentSizes.imageThumbnailInDraftRow) },
-            ) { bin() }
+            )
         }
 
         is DraftRow.Damaged -> {
@@ -74,33 +77,15 @@ fun DraftListRow(
                 position = position,
                 modifier = modifier,
                 shape = shape,
-                interactionModifier = Modifier.semantics(mergeDescendants = true) {},
+                interactionModifier = Modifier.semantics(mergeDescendants = true) { customActions = actions },
                 padding = RowPadding,
                 leading = {
                     Box(modifier = Modifier.size(ComponentSizes.imageThumbnailInDraftRow), contentAlignment = Alignment.Center) {
                         LeadTile(icon = R.drawable.ic_warning, tint = MaterialTheme.colorScheme.error)
                     }
                 },
-            ) { bin() }
+            )
         }
-    }
-}
-
-@Composable
-private fun DeleteButton(
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_delete),
-            contentDescription = stringResource(R.string.start_delete_draft),
-            modifier = Modifier.size(IconSizes.large),
-        )
     }
 }
 

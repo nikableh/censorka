@@ -80,7 +80,6 @@ import moe.nikableh.censorka.ui.groupPosition
 import moe.nikableh.censorka.ui.isShortWindow
 import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
-import moe.nikableh.censorka.ui.start.DeleteSubject
 import moe.nikableh.censorka.ui.start.DraftPreview
 import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -149,7 +148,7 @@ fun StartScreen(
             )
         }
     }
-    state.deleteAsked?.let { DeleteDraftDialog(subject = it, onDelete = actions.onDeleteConfirm, onKeep = actions.onDeleteDismiss) }
+    if (state.deletePhotoAsked) DeletePhotoDialog(onDelete = actions.onDeletePhotoConfirm, onKeep = actions.onDeletePhotoDismiss)
 }
 
 /** The screen with no drafts. Until the drafts were [read] there is no prompt, since a list may come in its place. */
@@ -265,7 +264,7 @@ private fun StartDrafts(
                     ids = ids,
                     index = index,
                     enabled = enabled,
-                    onDelete = { actions.onDraftSwipe(draft.id) },
+                    onDelete = { actions.onDraftDelete(draft.id) },
                     modifier =
                         wide
                             .animateItem(
@@ -278,7 +277,7 @@ private fun StartDrafts(
                         position = groupPosition(index, drafts.size),
                         enabled = enabled,
                         onClick = { actions.onDraftClick(draft.id) },
-                        onDeleteClick = { actions.onDeleteDraftClick(draft.id) },
+                        onDelete = { actions.onDraftDelete(draft.id) },
                         modifier = rowModifier,
                         shape = shape,
                         thumbnail = (draft as? DraftRow.Restorable)?.let { thumbnail(it.preview) },
@@ -413,10 +412,9 @@ data class StartActions(
     val onTakePhotoClick: () -> Unit = {},
     val onRefusalShow: () -> Unit = {},
     val onDraftClick: (DraftId) -> Unit = {},
-    val onDeleteDraftClick: (DraftId) -> Unit = {},
-    val onDraftSwipe: (DraftId) -> Unit = {},
-    val onDeleteConfirm: () -> Unit = {},
-    val onDeleteDismiss: () -> Unit = {},
+    val onDraftDelete: (DraftId) -> Unit = {},
+    val onDeletePhotoConfirm: () -> Unit = {},
+    val onDeletePhotoDismiss: () -> Unit = {},
     val onShareCrashReportClick: () -> Unit = {},
     val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
@@ -509,7 +507,8 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             open.copy(crashCard = true),
             open.copy(drafts = drafts),
             open.copy(drafts = drafts + DraftRow.Damaged(DraftId("damaged")), crashCard = true),
-        ) + DeleteSubject.entries.map { open.copy(drafts = drafts, deleteAsked = it) }
+            open.copy(drafts = drafts, deletePhotoAsked = true),
+        )
 }
 
 @Preview(widthDp = 390, heightDp = 844)

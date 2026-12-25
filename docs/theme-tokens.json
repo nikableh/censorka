@@ -1037,10 +1037,9 @@
       "gap": "{spacing.8}"
     },
     "draftRow": {
-      "use": "a draft on the start screen, a {components.listItem} with a picture and a bin",
-      "padding": "{spacing.12} {spacing.4} {spacing.12} {spacing.16}",
+      "use": "a draft on the start screen, a {components.listItem} with a picture",
+      "padding": "{spacing.12} {spacing.16}",
       "lead": "{components.imageThumbnail} at sizeInDraftRow, or the tile of {components.startCard} in the middle of the same slot for a damaged draft",
-      "bin": "{icon.large} {color.onSurfaceVariant} icon button",
       "label": "{components.listItem} sectionHeader, {spacing.16} below a start card",
       "fade": "The list fades into {color.background} over its last {spacing.24}, above the buttons",
       "swipe": "{components.swipeBin}"

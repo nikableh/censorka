@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,7 +18,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -54,7 +54,6 @@ class DraftListTest {
 
     private val opened = mutableListOf<DraftId>()
     private val deleted = mutableListOf<DraftId>()
-    private val swiped = mutableListOf<DraftId>()
     private val felt = mutableListOf<HapticFeedbackType>()
     private val haptics =
         object : HapticFeedback {
@@ -75,7 +74,7 @@ class DraftListTest {
         lifecycle.currentState = Lifecycle.State.RESUMED
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
-                val actions = StartActions(onDraftClick = opened::add, onDeleteDraftClick = deleted::add, onDraftSwipe = swiped::add)
+                val actions = StartActions(onDraftClick = opened::add, onDraftDelete = deleted::add)
                 CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalHapticFeedback provides haptics) {
                     if (onScreen) StartScreen(state, actions, now = StartFixtures.NOW)
                 }
@@ -84,13 +83,27 @@ class DraftListTest {
     }
 
     @Test
-    fun aRowOpensItsDraftAndItsBinAsksAboutIt() {
+    fun aRowOpensItsDraftExceptADamagedOne() {
         show(StartUiState(drafts = StartFixtures.several))
         compose.onNodeWithText("1 redaction layer").performClick()
-        compose.onAllNodesWithContentDescription(text(R.string.start_delete_draft))[2].performClick()
         assertEquals(listOf(DraftId("landscape")), opened)
-        assertEquals(listOf(DraftId("damaged")), deleted)
         compose.onNodeWithText(text(R.string.start_draft_damaged)).assertHasNoClickAction()
+    }
+
+    @Test
+    fun talkBackDeletesEveryRowWithoutASwipe() {
+        show(StartUiState(drafts = StartFixtures.several))
+        for (row in listOf("1 redaction layer", text(R.string.start_draft_damaged))) {
+            val action =
+                compose
+                    .onNodeWithText(row)
+                    .fetchSemanticsNode()
+                    .config[SemanticsActions.CustomActions]
+                    .single()
+            assertEquals(text(R.string.start_delete_draft), action.label)
+            compose.runOnUiThread { action.action() }
+        }
+        assertEquals(listOf(DraftId("landscape"), DraftId("damaged")), deleted)
     }
 
     /** Drags the second row by each of [moves] in dp, past the touch slop first, and leaves the finger down. */
@@ -116,18 +129,18 @@ class DraftListTest {
         show(StartUiState(drafts = StartFixtures.several))
         dragSecondRow(150)
         letGo()
-        assertEquals("Let go while the red is pale", emptyList<DraftId>(), swiped)
+        assertEquals("Let go while the red is pale", emptyList<DraftId>(), deleted)
 
         dragSecondRow(170, -60)
         letGo()
-        assertEquals("Moved back before letting go", emptyList<DraftId>(), swiped)
+        assertEquals("Moved back before letting go", emptyList<DraftId>(), deleted)
 
         dragSecondRow(-170)
         compose.waitForIdle()
-        assertEquals("Still held", emptyList<DraftId>(), swiped)
+        assertEquals("Still held", emptyList<DraftId>(), deleted)
         letGo()
-        assertEquals(listOf(DraftId("landscape")), swiped)
-        assertEquals("No bin and no tap", emptyList<DraftId>(), deleted + opened)
+        assertEquals(listOf(DraftId("landscape")), deleted)
+        assertEquals("No tap", emptyList<DraftId>(), opened)
     }
 
     @Test
@@ -167,7 +180,7 @@ class DraftListTest {
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { up() }
         compose.mainClock.advanceTimeBy(300)
-        assertEquals(listOf(DraftId("landscape")), swiped)
+        assertEquals(listOf(DraftId("landscape")), deleted)
     }
 
     @Test
@@ -177,10 +190,10 @@ class DraftListTest {
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { up() }
         compose.mainClock.advanceTimeBy(50)
-        assertEquals("Still on its way", emptyList<DraftId>(), swiped)
+        assertEquals("Still on its way", emptyList<DraftId>(), deleted)
         onScreen = false
         compose.mainClock.advanceTimeBy(50)
-        assertEquals(listOf(DraftId("landscape")), swiped)
+        assertEquals(listOf(DraftId("landscape")), deleted)
     }
 
     @Test
@@ -190,12 +203,12 @@ class DraftListTest {
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { up() }
         compose.mainClock.advanceTimeBy(50)
-        assertEquals("Still on its way", emptyList<DraftId>(), swiped)
+        assertEquals("Still on its way", emptyList<DraftId>(), deleted)
         compose.runOnUiThread { lifecycle.currentState = Lifecycle.State.CREATED }
-        assertEquals("No frame runs once the app is left", listOf(DraftId("landscape")), swiped)
+        assertEquals("No frame runs once the app is left", listOf(DraftId("landscape")), deleted)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertEquals("Only once", listOf(DraftId("landscape")), swiped)
+        assertEquals("Only once", listOf(DraftId("landscape")), deleted)
     }
 
     @Test
@@ -205,7 +218,7 @@ class DraftListTest {
             swipe(center, center + Offset(viewConfiguration.touchSlop + 140.dp.toPx(), 0f), durationMillis = 40)
         }
         compose.waitForIdle()
-        assertEquals(emptyList<DraftId>(), swiped)
+        assertEquals(emptyList<DraftId>(), deleted)
     }
 
     @Test
@@ -214,7 +227,7 @@ class DraftListTest {
         dragSecondRow(170)
         compose.onRoot().performTouchInput { cancel() }
         compose.waitForIdle()
-        assertEquals("Cancelled", emptyList<DraftId>(), swiped)
+        assertEquals("Cancelled", emptyList<DraftId>(), deleted)
 
         dragSecondRow(170)
         val opening = Availability.Unavailable(UnavailableReason.ImageOpening)
@@ -223,15 +236,15 @@ class DraftListTest {
         letGo()
         dragSecondRow(170)
         letGo()
-        assertEquals("An image opens", emptyList<DraftId>(), swiped)
+        assertEquals("An image opens", emptyList<DraftId>(), deleted)
     }
 
     @Test
-    fun whileAnImageOpensTheRowsAndBinsAreOff() {
+    fun whileAnImageOpensTheRowsAreOff() {
         val opening = Availability.Unavailable(UnavailableReason.ImageOpening)
         show(StartUiState(drafts = StartFixtures.one, openImage = opening, pasteImage = opening))
-        compose.onNodeWithText("3 redaction layers").assertHasClickAction().assertIsNotEnabled()
-        compose.onAllNodesWithContentDescription(text(R.string.start_delete_draft))[0].assertIsNotEnabled()
+        val row = compose.onNodeWithText("3 redaction layers").assertHasClickAction().assertIsNotEnabled()
+        assertEquals(emptyList<Any>(), row.fetchSemanticsNode().config[SemanticsActions.CustomActions])
     }
 
     @Test

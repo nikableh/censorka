@@ -543,45 +543,15 @@ class StartViewModelTest {
             advanceUntilIdle()
 
             viewModel.onDraftClicked(DRAFT_ID)
-            viewModel.onDeleteDraftClicked(DRAFT_ID)
-            viewModel.onDraftSwiped(DRAFT_ID)
+            viewModel.onDraftDeleted(DRAFT_ID)
             advanceUntilIdle()
 
             assertNull(viewModel.uiState.value.userMessage)
             assertNull(viewModel.uiState.value.openEditor)
-            assertNull(viewModel.uiState.value.deleteAsked)
         }
 
     @Test
-    fun everyBinAsksAndDeletesOnlyItsOwnDraft() =
-        runTest(dispatcher) {
-            val drafts = oneDraft()
-            val bad = DraftId("bad")
-            drafts.damage(bad)
-            val viewModel = startViewModel(drafts)
-            backgroundScope.launch { viewModel.uiState.collect {} }
-            advanceUntilIdle()
-
-            for ((id, subject) in listOf(DRAFT_ID to DeleteSubject.Draft, bad to DeleteSubject.DamagedDraft)) {
-                val before = viewModel.uiState.value.drafts!!
-                viewModel.onDeleteDraftClicked(id)
-                advanceUntilIdle()
-                assertEquals(subject, viewModel.uiState.value.deleteAsked)
-                viewModel.onDeleteDismissed()
-                advanceUntilIdle()
-                assertNull(viewModel.uiState.value.deleteAsked)
-                assertEquals(before, viewModel.uiState.value.drafts, "Keep draft changes nothing")
-
-                viewModel.onDeleteDraftClicked(id)
-                advanceUntilIdle()
-                viewModel.onDeleteConfirmed()
-                advanceUntilIdle()
-                assertEquals(before.filter { it.id != id }, viewModel.uiState.value.drafts)
-            }
-        }
-
-    @Test
-    fun aDraftThatReadsAgainIsNotAskedAboutAsDamaged() =
+    fun aDeletedDraftThatOnlyFailedToReadComesBack() =
         runTest(dispatcher) {
             val drafts = oneDraft()
             val readable = drafts.listed.single()
@@ -592,30 +562,11 @@ class StartViewModelTest {
             assertEquals(listOf<DraftRow>(DraftRow.Damaged(DRAFT_ID)), viewModel.uiState.value.drafts)
 
             drafts.readsAgainAs = readable
-            viewModel.onDeleteDraftClicked(DRAFT_ID)
+            viewModel.onDraftDeleted(DRAFT_ID)
+            viewModel.onHidden()
             advanceUntilIdle()
 
-            assertNull(viewModel.uiState.value.deleteAsked)
             assertEquals(listOf<DraftRow>(oneStrokeRow), viewModel.uiState.value.drafts)
-        }
-
-    @Test
-    fun aFailedDeleteKeepsTheRowAndSaysSo() =
-        runTest(dispatcher) {
-            val drafts = oneDraft().apply { failDeletes = true }
-            val viewModel = startViewModel(drafts)
-            backgroundScope.launch { viewModel.uiState.collect {} }
-            advanceUntilIdle()
-
-            viewModel.onDeleteDraftClicked(DRAFT_ID)
-            advanceUntilIdle()
-            viewModel.onDeleteConfirmed()
-            advanceUntilIdle()
-            assertEquals(listOf<DraftRow>(oneStrokeRow), viewModel.uiState.value.drafts)
-            assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
-
-            viewModel.onUserMessageShown()
-            advanceUntilIdle()
             assertNull(viewModel.uiState.value.userMessage)
         }
 
@@ -629,11 +580,10 @@ class StartViewModelTest {
             backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
 
-            viewModel.onDraftSwiped(DRAFT_ID)
+            viewModel.onDraftDeleted(DRAFT_ID)
             advanceUntilIdle()
             assertEquals(emptyList(), viewModel.uiState.value.drafts)
             assertEquals(swipedMessage(1), viewModel.uiState.value.userMessage)
-            assertNull(viewModel.uiState.value.deleteAsked)
             assertEquals(listOf(DRAFT_ID), drafts.listed.map { it.id }, "A kill now would bring it back")
 
             viewModel.onUserMessageShown()
@@ -654,9 +604,9 @@ class StartViewModelTest {
             advanceUntilIdle()
             val before = viewModel.uiState.value.drafts
 
-            viewModel.onDraftSwiped(DRAFT_ID)
+            viewModel.onDraftDeleted(DRAFT_ID)
             advanceUntilIdle()
-            viewModel.onDraftSwiped(bad)
+            viewModel.onDraftDeleted(bad)
             advanceUntilIdle()
             assertEquals(swipedMessage(2), viewModel.uiState.value.userMessage)
 
@@ -678,7 +628,7 @@ class StartViewModelTest {
             backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
 
-            viewModel.onDraftSwiped(DRAFT_ID)
+            viewModel.onDraftDeleted(DRAFT_ID)
             viewModel.onHidden()
             runCurrent()
             viewModel.viewModelScope.cancel()
@@ -694,12 +644,16 @@ class StartViewModelTest {
             backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
 
-            viewModel.onDraftSwiped(DRAFT_ID)
+            viewModel.onDraftDeleted(DRAFT_ID)
             advanceUntilIdle()
             viewModel.onUserMessageShown()
             advanceUntilIdle()
             assertEquals(listOf<DraftRow>(oneStrokeRow), viewModel.uiState.value.drafts)
             assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
+
+            viewModel.onUserMessageShown()
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.userMessage)
         }
 
     private companion object {

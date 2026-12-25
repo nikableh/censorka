@@ -33,7 +33,6 @@ import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.settings.SettingsUiState
-import moe.nikableh.censorka.ui.start.DeleteSubject
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -172,7 +171,7 @@ class AccessibilityTest {
         }
 
     @Test
-    fun startDeletePhoto() = check { StartScreen(state = StartUiState(deleteAsked = DeleteSubject.Photo), actions = StartActions()) }
+    fun startDeletePhoto() = check { StartScreen(state = StartUiState(deletePhotoAsked = true), actions = StartActions()) }
 
     @Test
     fun settings() = check { SettingsScreen(state = SettingsUiState(), actions = SettingsActions()) }
