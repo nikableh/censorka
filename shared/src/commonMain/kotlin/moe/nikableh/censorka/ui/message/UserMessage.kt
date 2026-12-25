@@ -65,5 +65,4 @@ internal fun OpenFailure.toMessageKey(): MessageKey =
     when (this) {
         OpenFailure.NotReadable -> MessageKey.ImageNotOpened
         OpenFailure.NotAnImage -> MessageKey.ImageNotSupported
-        OpenFailure.DraftNotDeleted -> MessageKey.DraftNotDeleted
     }

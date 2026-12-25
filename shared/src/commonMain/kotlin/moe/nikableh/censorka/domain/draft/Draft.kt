@@ -21,10 +21,15 @@ data class Draft(
     val source: SourceInfo,
     val history: History,
     /**
-     * Set for a new image and by every committed step, and cleared only by a successful export. Back from the editor
-     * keeps the draft for the restore card only while it is set.
+     * Set for a new image and by every committed step, and cleared only by a successful export.
      */
     val hasUnexportedChanges: Boolean,
     /** Format and quality picked on Export for this image. Not an edit, so it never sets [hasUnexportedChanges]. */
     val export: ExportChoices = ExportChoices(),
-)
+) {
+    /**
+     * Whether the draft stays once the user leaves the image. An image with no edit goes, so one opened by mistake is not
+     * kept, unless it was taken here. An edit that was undone still counts, since redo can bring it back.
+     */
+    val staysWhenLeft: Boolean get() = hasUnexportedChanges && (history.steps.size > 1 || source.takenHere)
+}

@@ -90,7 +90,7 @@ sealed interface EditorUiState {
         /** An undo or redo to name in a toast. The app shows it and calls [EditorViewModel.onHistoryMoveShown]. */
         val historyMove: HistoryMove? = null,
         val userMessage: UserMessage? = null,
-        /** Back keeps the draft for the restore card only while this is set. */
+        /** Since the last export. Back deletes the draft while this is not set. */
         val hasUnexportedChanges: Boolean = false,
         /** From Settings, until the brush or eraser sheet's switch turns it. */
         val magnifier: Boolean = true,

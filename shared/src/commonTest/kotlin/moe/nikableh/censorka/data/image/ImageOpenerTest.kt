@@ -10,7 +10,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.history.History
-import moe.nikableh.censorka.domain.id.CountingIds
 import okio.ByteString.Companion.encodeUtf8
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +31,7 @@ class ImageOpenerTest {
     ): Setup {
         val decoder = FakePhotoDecoder()
         val importer = FakeSourceImporter()
-        val opener = ImageOpener(importer, decoder, drafts, autosaver, CountingIds())
+        val opener = ImageOpener(importer, decoder, drafts, autosaver)
         return Setup(opener, drafts, decoder, importer)
     }
 
@@ -46,7 +45,7 @@ class ImageOpenerTest {
             autosaver.flush()
             assertTrue(autosaver.lastWriteFailed.value)
 
-            assertEquals(OpenResult.Opened(DraftId("id1")), setup(drafts, autosaver).opener.open(FakeSourceImporter.URI))
+            assertNull(setup(drafts, autosaver).opener.open(NEW, FakeSourceImporter.URI))
             assertFalse(autosaver.lastWriteFailed.value)
         }
 
@@ -55,15 +54,15 @@ class ImageOpenerTest {
         runTest {
             val setup = setup()
 
-            assertEquals(OpenResult.Opened(DraftId("id1")), setup.opener.open(FakeSourceImporter.URI))
+            assertNull(setup.opener.open(NEW, FakeSourceImporter.URI))
 
             val draft = setup.drafts.load()!!
             assertEquals(History.start(Document(ImageSize(1080, 1440))), draft.history)
             assertEquals("image/png", draft.source.mimeType)
             assertFalse(draft.source.takenHere)
-            assertTrue(draft.hasUnexportedChanges, "Back keeps an image that was never exported, even with no edit")
-            assertEquals(mapOf(DraftId("id1") to "image bytes".encodeUtf8()), setup.drafts.sources)
-            assertEquals(listOf("/drafts/id1/source"), setup.decoder.read)
+            assertTrue(draft.hasUnexportedChanges)
+            assertEquals(mapOf(NEW to "image bytes".encodeUtf8()), setup.drafts.sources)
+            assertEquals(listOf("/drafts/new/source"), setup.decoder.read)
         }
 
     @Test
@@ -71,7 +70,7 @@ class ImageOpenerTest {
         runTest {
             val setup = setup()
 
-            setup.opener.open(FakeSourceImporter.URI, takenHere = true)
+            setup.opener.open(NEW, FakeSourceImporter.URI, takenHere = true)
 
             assertTrue(
                 setup.drafts
@@ -81,53 +80,11 @@ class ImageOpenerTest {
         }
 
     @Test
-    fun openingReplacesTheDraftThatWasThere() =
-        runTest {
-            val drafts = FakeDraftRepository()
-            drafts.save(DraftFixtures.draft)
-            val setup = setup(drafts)
-
-            setup.opener.open(FakeSourceImporter.URI)
-
-            assertEquals(
-                0,
-                drafts
-                    .load()!!
-                    .history.document.layers.size,
-            )
-        }
-
-    @Test
-    fun anUnreadableUriFailsAndKeepsTheDraftThatWasThere() =
-        runTest {
-            val drafts = FakeDraftRepository()
-            drafts.save(DraftFixtures.draft)
-            val setup = setup(drafts)
-
-            assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open("content://elsewhere/2"))
-            assertEquals(DraftFixtures.draft, drafts.load())
-        }
-
-    @Test
-    fun aDraftThatCannotBeDeletedSaysSoAndClosesTheStream() =
-        runTest {
-            val drafts = FakeDraftRepository()
-            drafts.save(DraftFixtures.draft)
-            drafts.failDeletes = true
-            val setup = setup(drafts)
-
-            assertEquals(OpenResult.Failed(OpenFailure.DraftNotDeleted), setup.opener.open(FakeSourceImporter.URI))
-            assertEquals(DraftFixtures.draft, drafts.load())
-            assertTrue(drafts.sources.isEmpty())
-            assertEquals(listOf(FakeSourceImporter.URI), setup.importer.closed)
-        }
-
-    @Test
     fun aFailedCopyFailsAndLeavesNoDraft() =
         runTest {
             val setup = setup(FakeDraftRepository().apply { failSourceWrites = true })
 
-            assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open(FakeSourceImporter.URI))
+            assertEquals(OpenFailure.NotReadable, setup.opener.open(NEW, FakeSourceImporter.URI))
             assertTrue(setup.drafts.sources.isEmpty())
         }
 
@@ -137,7 +94,7 @@ class ImageOpenerTest {
             val setup = setup()
             setup.decoder.size = null
 
-            assertEquals(OpenResult.Failed(OpenFailure.NotAnImage), setup.opener.open(FakeSourceImporter.URI))
+            assertEquals(OpenFailure.NotAnImage, setup.opener.open(NEW, FakeSourceImporter.URI))
             assertTrue(setup.drafts.sources.isEmpty())
             assertNull(setup.drafts.load())
         }
@@ -147,7 +104,28 @@ class ImageOpenerTest {
         runTest {
             val setup = setup(FakeDraftRepository().apply { results += false })
 
-            assertEquals(OpenResult.Failed(OpenFailure.NotReadable), setup.opener.open(FakeSourceImporter.URI))
+            assertEquals(OpenFailure.NotReadable, setup.opener.open(NEW, FakeSourceImporter.URI))
             assertTrue(setup.drafts.sources.isEmpty())
         }
+
+    @Test
+    fun theOtherDraftsStayWhetherTheImageOpensOrNot() =
+        runTest {
+            val drafts = FakeDraftRepository()
+            drafts.save(DraftFixtures.draft)
+            val setup = setup(drafts)
+
+            assertNull(setup.opener.open(NEW, FakeSourceImporter.URI))
+            assertEquals(setOf(DRAFT_ID, NEW), drafts.listed.map { it.id }.toSet())
+
+            assertEquals(OpenFailure.NotReadable, setup.opener.open(DraftId("gone"), "content://elsewhere/2"))
+            setup.decoder.size = null
+            assertEquals(OpenFailure.NotAnImage, setup.opener.open(DraftId("text"), FakeSourceImporter.URI))
+            assertEquals(setOf(DRAFT_ID, NEW), drafts.listed.map { it.id }.toSet())
+            assertEquals(DraftFixtures.draft, drafts.load(DRAFT_ID))
+        }
+
+    private companion object {
+        val NEW = DraftId("new")
+    }
 }

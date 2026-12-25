@@ -162,27 +162,19 @@ class EditorViewModel(
     // Closing and leaving
 
     /**
-     * The back arrow, system back and a share that arrives. It never asks. With unexported changes the draft stays for
-     * the start screen's restore card, once its last write is through, so a kill right after still restores the last
-     * step. Without them the draft goes. While crop is open, system back should call [onCropCancelled] instead, and
+     * The back arrow, system back and a share that arrives. It never asks. A draft that stays has its last write through
+     * first, so a kill right after still restores the last step. While crop is open, system back should call [onCropCancelled] instead, and
      * this still leaves the image, so a share waiting for it is not stuck.
      */
     fun onCloseClicked() {
         if (controls.value.leaving) return
         // A style sheet can stay open beside the image, and its choices go to Settings as it closes
         leaveSheet()
-        val keep = openDraft()?.hasUnexportedChanges ?: return
+        if (openDraft() == null) return
         controls.update { it.copy(closing = true) }
         viewModelScope.launch {
             // A failed last write is already on screen, and the draft in memory still restores in this process
-            val left =
-                if (keep) {
-                    autosaver.flush()
-                    true
-                } else {
-                    autosaver.discard(draftId)
-                }
-            if (left) {
+            if (autosaver.leave(draftId)) {
                 exportCache.clear()
                 controls.update { it.copy(closing = false, closed = true, left = true) }
             } else {
@@ -1753,7 +1745,7 @@ class EditorViewModel(
         val closing: Boolean = false,
         val closed: Boolean = false,
         /**
-         * The image was left, with its draft deleted or kept for the restore card. Unlike [closed], never reset, so a
+         * The image was left, with its draft deleted or kept. Unlike [closed], never reset, so a
          * leaving editor never shows or changes the draft that is there now.
          */
         val left: Boolean = false,

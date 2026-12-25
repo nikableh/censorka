@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
- * [preview]'s document drawn over its source. The start screen's restore card and Export's file card show it. The last
- * one drawn is there from the first frame. Null while a new one renders and when the source does not decode.
+ * [preview]'s document drawn over its source. The start screen's draft rows and Export's file card show it. One
+ * drawn before is there from the first frame. Null while a new one renders and when the source does not decode.
  */
 @Composable
 fun rememberRedactedThumbnail(

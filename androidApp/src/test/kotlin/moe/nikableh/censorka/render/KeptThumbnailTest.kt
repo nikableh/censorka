@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.nio.ByteBuffer
 
-/** The last thumbnail drawn is kept, and never stands in for another image or an older step. */
+/** The last thumbnail drawn of each draft is kept, and never stands in for another image or an older step. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -84,6 +84,16 @@ class KeptThumbnailTest {
         val preview = DraftPreview(Document(SIZE), other)
         assertNull(rendering.keptThumbnail(preview))
         assertEquals(Color.Blue.toArgb(), draw(preview).asAndroidBitmap()[20, 15])
+    }
+
+    @Test
+    fun everyDraftInTheListKeepsItsOwn() {
+        write(Color.Red, files.sourcePath)
+        val other = DraftFiles(folder.newFolder("other").path)
+        write(Color.Blue, other.sourcePath)
+        val previews = listOf(files, other).map { DraftPreview(Document(SIZE), it) }
+        val drawn = previews.map(::draw)
+        assertEquals(drawn, previews.map(rendering::keptThumbnail))
     }
 
     @Test

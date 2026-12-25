@@ -1,10 +1,8 @@
 package moe.nikableh.censorka.platform
 
-import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import androidx.core.net.toUri
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -45,24 +43,6 @@ class AndroidPhotoDecoder(
         path: String,
         maxSide: Int?,
     ): Bitmap? = decode(openSource(path), maxSide)
-
-    /**
-     * The image a share points at, as [decode] does for a file. Null for anything but a content URI, as the importer
-     * reads, and when the grant is gone, which it can be after the task comes back from Recents.
-     */
-    suspend fun decode(
-        resolver: ContentResolver,
-        uri: String,
-        maxSide: Int,
-    ): Bitmap? {
-        val parsed = uri.toUri()
-        if (parsed.scheme != ContentResolver.SCHEME_CONTENT) return null
-        return try {
-            decode(ImageDecoder.createSource(resolver, parsed), maxSide)
-        } catch (e: SecurityException) {
-            null
-        }
-    }
 
     private suspend fun decode(
         source: ImageDecoder.Source,

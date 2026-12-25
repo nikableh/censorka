@@ -32,7 +32,7 @@ It works offline, and the file it saves is one flat image without the covered pi
 - Rectangles, ellipses, lassos and polygons for areas the brush is too slow for
 - A history that can take you back to any step
 - Crop, turn, flip and straighten, or pull the four corners of a page shot at an angle to make it flat
-- An autosaved draft, so you can close the app and continue later
+- Autosaved drafts, one for each image, so you can close the app and continue any of them later
 - A side panel, keyboard shortcuts and mouse zoom on tablets and Chromebooks
 
 <p align="center">

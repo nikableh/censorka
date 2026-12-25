@@ -157,6 +157,15 @@ class Autosaver(
     }
 
     /**
+     * The user is done with [id] for now. It stays on disk with its last step, or goes when [Draft.staysWhenLeft] says so.
+     * Returns false when that delete failed.
+     */
+    suspend fun leave(id: DraftId): Boolean {
+        flush()
+        return current(id)?.staysWhenLeft != false || discard(id)
+    }
+
+    /**
      * Deletes the draft and every file of it. For the open one it waits for any write in flight first, since that would
      * bring the draft back. Changes made meanwhile, such as an export finishing on the app scope, are dropped and never
      * written. Returns false when the delete failed, and an open draft stays in memory and is written again.

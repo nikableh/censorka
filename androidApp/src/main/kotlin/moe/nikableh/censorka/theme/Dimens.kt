@@ -183,7 +183,7 @@ object ComponentSizes {
     val editOutlineGap = 5.dp
     val editOutlineLayerGap = 3.dp
     val imageThumbnail = 96.dp
-    val imageThumbnailInStartCard = 72.dp
+    val imageThumbnailInDraftRow = 72.dp
     val bullet = 6.dp
 
     /** How much the drawing magnifier enlarges the view. */
@@ -229,7 +229,7 @@ object ComponentSizes {
                 "editOutline.gap" to editOutlineGap,
                 "editOutline.layerGap" to editOutlineLayerGap,
                 "imageThumbnail.size" to imageThumbnail,
-                "imageThumbnail.sizeInStartCard" to imageThumbnailInStartCard,
+                "imageThumbnail.sizeInDraftRow" to imageThumbnailInDraftRow,
                 "bullet.size" to bullet,
                 "brushBar.maxWidth" to brushBarMaxWidth,
             )

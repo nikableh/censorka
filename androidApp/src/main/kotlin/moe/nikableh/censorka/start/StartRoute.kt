@@ -2,12 +2,12 @@ package moe.nikableh.censorka.start
 
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
 import android.provider.MediaStore
+import android.text.format.DateUtils
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -19,24 +19,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.render.PreviewRendering
-import moe.nikableh.censorka.render.THUMBNAIL_SIDE
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.OutsideRequest
 import moe.nikableh.censorka.ui.ClipboardImageEffect
 import moe.nikableh.censorka.ui.IMAGES_ONLY
 import moe.nikableh.censorka.ui.clipboardImageUri
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
-import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartRequest
 import moe.nikableh.censorka.ui.start.StartViewModel
 
@@ -53,23 +54,16 @@ fun StartRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // A shared image passes through here on its way to the editor, which then reports itself, unless it waits in its sheet
+    // A shared image passes through here on its way to the editor, which then reports itself
     val passesThrough = remember { outsideRequest is OutsideRequest.Image }
-    ReportDrawnWhen { !passesThrough || state.waitingImage != null }
+    ReportDrawnWhen { !passesThrough && state.drafts != null }
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            // The picker's grant ends with this process. An image that waits in its sheet past that says it could not open
             if (uri != null) viewModel.onImageChosen(uri.toString())
         }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onPhotoReturned)
-    // The shortcut opens the picker without asking about a draft with a photo from here, so the image waits as a share
-    // does
-    val shortcutPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) viewModel.onImageShared(uri.toString())
-        }
     val currentOnOutsideRequestTake by rememberUpdatedState(onOutsideRequestTake)
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(outsideRequest, windowFocused) {
@@ -79,18 +73,18 @@ fun StartRoute(
             }
 
             is OutsideRequest.Image -> {
-                viewModel.onImageShared(outsideRequest.uri)
+                viewModel.onImageChosen(outsideRequest.uri)
             }
 
             OutsideRequest.PickImage -> {
-                shortcutPicker.launch(IMAGES_ONLY)
+                picker.launch(IMAGES_ONLY)
             }
 
             OutsideRequest.PasteImage -> {
                 // Android lets only the focused app read the clipboard
                 if (!windowFocused) return@LaunchedEffect
                 val uri = context.clipboardImageUri()
-                if (uri != null) viewModel.onImageShared(uri.toString()) else viewModel.onClipboardImageMissing()
+                if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
             }
         }
         currentOnOutsideRequestTake()
@@ -106,7 +100,7 @@ fun StartRoute(
             }
 
             StartRequest.PasteImage -> {
-                // "Delete this photo?" still has the focus as it closes, and only the focused window reads the clipboard
+                // Android lets only the focused app read the clipboard
                 if (!windowFocused) return@LaunchedEffect
                 val uri = context.clipboardImageUri()
                 if (uri != null) viewModel.onImageChosen(uri.toString()) else viewModel.onClipboardImageMissing()
@@ -144,17 +138,10 @@ fun StartRoute(
         viewModel.onCrashReportShareHandled()
     }
 
-    val thumbnail = rememberRedactedThumbnail((state.draftCard as? DraftCard.Restore)?.preview, previewRendering)
-    val waitingThumbnail by produceState<ImageBitmap?>(null, state.waitingImage) {
-        value = null
-        val waiting = state.waitingImage ?: return@produceState
-        value = previewRendering.decodeWaiting(context.contentResolver, waiting, THUMBNAIL_SIDE)?.asImageBitmap()
-    }
-
     StartScreen(
         state = state,
-        restoreThumbnail = thumbnail,
-        waitingThumbnail = waitingThumbnail,
+        now = rememberNow(state.drafts),
+        thumbnail = { rememberRedactedThumbnail(it, previewRendering) },
         actions =
             StartActions(
                 onAboutClick = onAboutClick,
@@ -163,19 +150,31 @@ fun StartRoute(
                 onOpenImageClick = viewModel::onOpenImageClicked,
                 onTakePhotoClick = viewModel::onTakePhotoClicked,
                 onRefusalShow = viewModel::onRefusalShown,
-                onDeletePhotoConfirm = viewModel::onDeletePhotoConfirmed,
-                onDeletePhotoDismiss = viewModel::onDeletePhotoDismissed,
-                onRestoreDraftClick = viewModel::onRestoreClicked,
-                onDiscardDraftClick = viewModel::onDiscardDraftClicked,
-                onDismissDamagedDraftClick = viewModel::onDismissDamagedDraftClicked,
-                onOpenWaitingImageClick = viewModel::onWaitingImageOpenClicked,
-                onDismissWaitingImageClick = viewModel::onWaitingImageDismissed,
+                onDraftClick = viewModel::onDraftClicked,
+                onDeleteDraftClick = viewModel::onDeleteDraftClicked,
+                onDeleteConfirm = viewModel::onDeleteConfirmed,
+                onDeleteDismiss = viewModel::onDeleteDismissed,
                 onShareCrashReportClick = viewModel::onShareCrashReportClicked,
                 onDismissCrashReportClick = viewModel::onCrashReportDismissed,
                 onUserMessageConsume = viewModel::onUserMessageShown,
                 onUserMessageAction = viewModel::onUserMessageAction,
             ),
     )
+}
+
+/** The time the rows count from. It moves every minute while the screen shows, and at once when [drafts] change. */
+@Composable
+private fun rememberNow(drafts: List<DraftRow>?): Long {
+    val owner = LocalLifecycleOwner.current
+    val now by produceState(System.currentTimeMillis(), drafts, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(DateUtils.MINUTE_IN_MILLIS)
+            }
+        }
+    }
+    return now
 }
 
 // The manifest's queries entry makes the camera app visible to this check

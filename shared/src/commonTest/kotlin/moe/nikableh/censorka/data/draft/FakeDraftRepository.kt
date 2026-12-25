@@ -52,6 +52,9 @@ class FakeDraftRepository : DraftRepository {
     /** Makes writeImage fail. */
     var failImageWrites = false
 
+    /** What the next reread finds, for a read error that passed. */
+    var readsAgainAs: StoredDraft? = null
+
     private val contents = mutableMapOf<DraftId, Draft>()
     private val stored = MutableStateFlow<Map<DraftId, StoredDraft>>(emptyMap())
     private var clock = 0L
@@ -74,7 +77,10 @@ class FakeDraftRepository : DraftRepository {
     /** The one draft of a test that keeps no more than one, whatever its id. */
     fun load(): Draft? = contents.values.singleOrNull()
 
-    override suspend fun reread(id: DraftId): StoredDraft? = stored.value[id]
+    override suspend fun reread(id: DraftId): StoredDraft? {
+        readsAgainAs?.let { draft -> stored.update { it + (id to draft) } }
+        return stored.value[id]
+    }
 
     override suspend fun writeSource(
         id: DraftId,

@@ -422,6 +422,21 @@ class EditorViewModelTest {
         }
 
     @Test
+    fun backFromAnImageWithNoEditKeepsOnlyAPhotoTakenHere() =
+        runTest(dispatcher) {
+            for (takenHere in listOf(false, true)) {
+                val source = SourceInfo("image/png", takenHere)
+                val editor = editor(draft = Draft(source, History.start(Document(size)), hasUnexportedChanges = true))
+                advanceUntilIdle()
+
+                editor.viewModel.onCloseClicked()
+                advanceUntilIdle()
+                assertTrue(editor.ready().closed)
+                assertEquals(takenHere, editor.drafts.listed.isNotEmpty())
+            }
+        }
+
+    @Test
     fun backAfterAnExportWithNoChangeSinceDeletesTheDraft() =
         runTest(dispatcher) {
             val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = false))
