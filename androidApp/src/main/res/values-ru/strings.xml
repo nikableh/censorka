@@ -381,7 +381,6 @@
         <item quantity="other">%1$d скрытого слоя оставляют свои области открытыми</item>
     </plurals>
     <string name="export_show">Показать</string>
-    <string name="export_photo_notice">Когда вы экспортируете и закроете изображение, Censorka удалит исходное фото. Возможно, это единственная копия.</string>
     <string name="export_saves_as">Сохранится как</string>
     <string name="export_file_detail">Один сведённый слой, цензура полностью непрозрачна</string>
     <string name="export_format">Формат</string>

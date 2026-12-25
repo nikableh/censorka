@@ -91,7 +91,7 @@ class StartPhotoTest {
 
     private suspend fun keepDraft(takenHere: Boolean) {
         val history = History.start(Document(ImageSize(10, 10)))
-        drafts.save(Draft(SourceInfo("image/jpeg", takenHere), history, hasUnexportedChanges = true))
+        drafts.save(Draft(SourceInfo("image/jpeg", takenHere), history))
     }
 
     /** Take photo up to the camera app being open, and the URI it writes to. */

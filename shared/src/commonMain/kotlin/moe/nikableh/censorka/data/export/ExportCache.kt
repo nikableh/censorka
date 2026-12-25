@@ -13,7 +13,8 @@ import okio.Path.Companion.toPath
 /**
  * Encoded files on their way out: a save's temp file before it is copied, and the file Share and Copy hand to another
  * app. Each file gets a folder of its own, so two exports of one name never write over a file another app still reads.
- * The whole cache goes when the image is closed and at the next app start.
+ * The whole cache goes when the next image opens and at the next app start, so a file handed to another app outlives
+ * the screen it came from.
  */
 interface ExportCache {
     /** A path for a new file of [fileName] in an empty folder of its own. Null when the folder could not be made. */
@@ -72,7 +73,7 @@ class FileExportCache(
             try {
                 if (folder != null && folder.parent == root) fileSystem.deleteRecursively(folder) else fileSystem.delete(file)
             } catch (e: IOException) {
-                // Left for clear(), which runs when the image closes
+                // Left for clear(), which runs when the next image opens
             }
         }
 

@@ -21,7 +21,6 @@ internal data class DraftFileDto(
     @SerialName("formatVersion") val formatVersion: Int,
     @SerialName("photoSize") val photoSize: ImageSizeDto,
     @SerialName("source") val source: SourceInfoDto,
-    @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
     @SerialName("paths") val paths: Map<String, StrokePathDto> = emptyMap(),

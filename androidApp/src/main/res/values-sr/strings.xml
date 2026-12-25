@@ -369,7 +369,6 @@
         <item quantity="other">%1$d скривених слојева остављају своје области откривеним</item>
     </plurals>
     <string name="export_show">Прикажи</string>
-    <string name="export_photo_notice">Када извезете и затворите слику, Censorka брише оригиналну фотографију. Можда је то једина копија.</string>
     <string name="export_saves_as">Чува се као</string>
     <string name="export_file_detail">Један спојени слој, прекривено потпуно непровидно</string>
     <string name="export_format">Формат</string>

@@ -17,7 +17,6 @@ import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.StoredDraft
-import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.image.AddResult
 import moe.nikableh.censorka.data.image.ImageAdder
 import moe.nikableh.censorka.data.settings.SettingsRepository
@@ -118,7 +117,6 @@ class EditorViewModel(
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
-    private val exportCache: ExportCache,
     private val images: ImageAdder,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
@@ -179,7 +177,6 @@ class EditorViewModel(
         viewModelScope.launch {
             // A failed last write is already on screen, and the draft in memory still restores in this process
             if (autosaver.leave(draftId)) {
-                exportCache.clear()
                 controls.update { it.copy(closing = false, closed = true, left = true) }
             } else {
                 controls.update {
@@ -1302,12 +1299,8 @@ class EditorViewModel(
         val draft = openDraft() ?: return false
         val history = change(draft.history)
         if (history == draft.history) return false
-        // Undo back to the opened image still counts, since an export may have saved a later step
-        val changed = history.document != draft.history.document
-        // Applied to the latest draft, so a choice or flag Export wrote meanwhile stays
-        val updated =
-            autosaver.update(draftId) { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) }
-                ?: return false
+        // Applied to the latest draft, so a choice Export wrote meanwhile stays
+        val updated = autosaver.update(draftId) { it.copy(history = history) } ?: return false
         session.value = Session.Open(updated)
         // A checked layer that an undo or delete took away stays unchecked when a redo brings it back
         controls.update {
@@ -1590,7 +1583,6 @@ class EditorViewModel(
                         kind = MessageKind.Sticky,
                     ).takeIf { writeFailed && !controls.saveFailureShown },
             historyMove = controls.historyMove,
-            hasUnexportedChanges = draft.hasUnexportedChanges,
             openExport = controls.openExport,
             // An undo or delete before the app moved the view leaves nothing to move to
             locateLayer = controls.locateLayer?.takeIf { document.layer(it) != null },

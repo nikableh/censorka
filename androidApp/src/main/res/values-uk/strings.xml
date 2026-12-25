@@ -381,7 +381,6 @@
         <item quantity="other">%1$d прихованого шару залишають свої ділянки відкритими</item>
     </plurals>
     <string name="export_show">Показати</string>
-    <string name="export_photo_notice">Коли ви експортуєте й закриєте зображення, Censorka видалить оригінальне фото. Можливо, це єдина копія.</string>
     <string name="export_saves_as">Збережеться як</string>
     <string name="export_file_detail">Один зведений шар, цензура повністю непрозора</string>
     <string name="export_format">Формат</string>

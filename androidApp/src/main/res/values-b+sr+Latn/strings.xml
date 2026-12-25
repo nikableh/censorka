@@ -369,7 +369,6 @@
         <item quantity="other">%1$d skrivenih slojeva ostavljaju svoje oblasti otkrivenim</item>
     </plurals>
     <string name="export_show">Prikaži</string>
-    <string name="export_photo_notice">Kada izvezete i zatvorite sliku, Censorka briše originalnu fotografiju. Možda je to jedina kopija.</string>
     <string name="export_saves_as">Čuva se kao</string>
     <string name="export_file_detail">Jedan spojeni sloj, prekriveno potpuno neprovidno</string>
     <string name="export_format">Format</string>

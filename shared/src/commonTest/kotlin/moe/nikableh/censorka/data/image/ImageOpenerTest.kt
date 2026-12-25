@@ -60,7 +60,6 @@ class ImageOpenerTest {
             assertEquals(History.start(Document(ImageSize(1080, 1440))), draft.history)
             assertEquals("image/png", draft.source.mimeType)
             assertFalse(draft.source.takenHere)
-            assertTrue(draft.hasUnexportedChanges)
             assertEquals(mapOf(NEW to "image bytes".encodeUtf8()), setup.drafts.sources)
             assertEquals(listOf("/drafts/new/source"), setup.decoder.read)
         }

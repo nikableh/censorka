@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
@@ -101,7 +100,7 @@ class EditorStyleTest {
         settingsRepository: FakeSettingsRepository = FakeSettingsRepository(settings),
     ): Editor {
         val drafts = FakeDraftRepository()
-        drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), history))
         drafts.saved.clear()
         val viewModel =
             EditorViewModel(
@@ -109,7 +108,6 @@ class EditorStyleTest {
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 settingsRepository,
-                FakeExportCache(),
                 fakeImageAdder(drafts),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -140,7 +138,6 @@ class EditorStyleTest {
                     .label,
             )
             assertEquals(1, editor.drafts.saved.size)
-            assertTrue(ready.hasUnexportedChanges)
         }
 
     @Test
@@ -657,7 +654,6 @@ class EditorStyleTest {
                     .label,
             )
             assertEquals(RedactionStyle.Pixelate(0.9f), editor.regionStyle())
-            assertTrue(ready.hasUnexportedChanges)
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
@@ -673,7 +669,6 @@ class EditorStyleTest {
             editor.viewModel.onSheetDismissed()
             advanceUntilIdle()
             assertEquals(2, editor.ready().history.current)
-            assertFalse(editor.ready().hasUnexportedChanges)
         }
 
     @Test

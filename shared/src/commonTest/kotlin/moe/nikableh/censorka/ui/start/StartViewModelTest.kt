@@ -103,8 +103,7 @@ class StartViewModelTest {
         return start.record(HistoryLabel.AddStroke(layer.ref), document)
     }
 
-    private suspend fun oneDraft() =
-        FakeDraftRepository().also { it.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true)) }
+    private suspend fun oneDraft() = FakeDraftRepository().also { it.save(Draft(SourceInfo("image/png"), oneStroke())) }
 
     private val oneStrokeRow =
         DraftRow.Restorable(DRAFT_ID, savedAt = 1, layerCount = 1, DraftPreview(oneStroke().document, DraftFiles("/drafts/draft")))
@@ -211,7 +210,7 @@ class StartViewModelTest {
     fun aRowFollowsAnEditThatKeepsTheLayerCount() =
         runTest(dispatcher) {
             val drafts = FakeDraftRepository()
-            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke()))
             val autosaver = Autosaver(drafts, backgroundScope)
             val viewModel = startViewModel(drafts, autosaver = autosaver)
             backgroundScope.launch { viewModel.uiState.collect {} }
@@ -339,6 +338,26 @@ class StartViewModelTest {
         }
 
     @Test
+    fun theFilesShareAndCopyHandedOutGoWhenTheNextImageOpens() =
+        runTest(dispatcher) {
+            val cache = FakeExportCache()
+            val viewModel = startViewModel(oneDraft(), cache = cache)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+            val copied = assertNotNull(cache.newFile("image-7f3a.jpg"))
+
+            // Start is shown again after Home or back, and the copy still has to paste
+            viewModel.onShown()
+            advanceUntilIdle()
+            assertTrue(copied in cache.files)
+
+            viewModel.onDraftClicked(DRAFT_ID)
+            viewModel.onEditorOpened()
+            advanceUntilIdle()
+            assertTrue(cache.files.isEmpty())
+        }
+
+    @Test
     fun theExportCacheIsClearedOncePerProcess() =
         runTest(dispatcher) {
             val cache = FakeExportCache()
@@ -357,7 +376,7 @@ class StartViewModelTest {
         runTest(dispatcher) {
             val drafts = oneDraft()
             drafts.damage(DraftId("bad"))
-            drafts.save(DraftId("photo"), Draft(SourceInfo("image/png", takenHere = true), oneStroke(), hasUnexportedChanges = true))
+            drafts.save(DraftId("photo"), Draft(SourceInfo("image/png", takenHere = true), oneStroke()))
             val viewModel = startViewModel(drafts)
 
             viewModel.uiState.test {
@@ -417,7 +436,7 @@ class StartViewModelTest {
     fun aTapOpensThatDraftAndItsRowStays() =
         runTest(dispatcher) {
             val drafts = oneDraft()
-            drafts.save(DraftId("newer"), Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true))
+            drafts.save(DraftId("newer"), Draft(SourceInfo("image/png"), oneStroke()))
             val viewModel = startViewModel(drafts)
             backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()

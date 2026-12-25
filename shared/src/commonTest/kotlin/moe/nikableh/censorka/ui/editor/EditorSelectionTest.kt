@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.document.CombineOp
@@ -77,7 +76,7 @@ class EditorSelectionTest {
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val drafts = FakeDraftRepository()
-        drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), history))
         drafts.saved.clear()
         val viewModel =
             EditorViewModel(
@@ -85,7 +84,6 @@ class EditorSelectionTest {
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(settings),
-                FakeExportCache(),
                 fakeImageAdder(drafts),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -109,7 +107,6 @@ class EditorSelectionTest {
             assertEquals(listOf(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle)), ready.history.rows.map { it.label })
             assertEquals(layer.id, ready.selection.layer?.id)
             assertEquals(EditorTool.Pointer, ready.tool)
-            assertTrue(ready.hasUnexportedChanges)
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()

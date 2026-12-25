@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
@@ -105,7 +104,7 @@ class EditorLayersTest {
         var document = Document(size, transform)
         for (shape in listOf(wide, bar, small)) document = document.addLayer(shape).first
         val drafts = FakeDraftRepository()
-        drafts.save(Draft(SourceInfo("image/png"), History.start(change(document)), hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), History.start(change(document))))
         drafts.saved.clear()
         val viewModel =
             EditorViewModel(
@@ -113,7 +112,6 @@ class EditorLayersTest {
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(Settings()),
-                FakeExportCache(),
                 fakeImageAdder(drafts),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }

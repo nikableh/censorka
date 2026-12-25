@@ -7,7 +7,7 @@ import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
  * Frame 13 and its variants 26, 30 and 47. Export reads the open image's draft, which the editor keeps current,
- * and changes only the per-image choices and the unexported flag. The document itself stays the editor's.
+ * and changes only the per-image choices. The document itself stays the editor's.
  */
 sealed interface ExportUiState {
     data object Loading : ExportUiState
@@ -23,8 +23,6 @@ sealed interface ExportUiState {
         val fileName: String,
         /** Frame 13's warning, "1 hidden layer leaves its area uncovered", with Show. Zero hides it. */
         val hiddenLayerCount: Int,
-        /** The original is a photo taken from Censorka, which goes with the draft. Export says so. */
-        val takenHere: Boolean,
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,
@@ -38,8 +36,7 @@ sealed interface ExportUiState {
         val working: ExportWork? = null,
         /**
          * An encoded file for Share or Copy. The app hands a FileProvider URI for it to the share sheet or the
-         * clipboard and calls [ExportViewModel.onHandOffResult]. After [HandOffResult.ChooserOpened], it calls
-         * [ExportViewModel.onShareTargetChosen] once the user picks an app.
+         * clipboard and calls [ExportViewModel.onHandOffResult].
          */
         val handOff: ExportHandOff? = null,
         /** Open on a saved message was tapped. The app views this URI and calls [ExportViewModel.onOpenSavedHandled]. */
@@ -77,17 +74,6 @@ enum class HandOffKind {
 
     /** The clipboard. */
     Copy,
-}
-
-enum class HandOffResult {
-    /** The file is on the clipboard. */
-    Delivered,
-
-    /** The share sheet opened. The user may still close it without picking an app, so nothing has left the app yet. */
-    ChooserOpened,
-
-    /** Nothing could take the file. */
-    Failed,
 }
 
 /** What Export asks of the editor, which is the only writer of the document. */

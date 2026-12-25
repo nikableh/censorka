@@ -39,8 +39,7 @@ class ImageOpener(
         val imported = importer.open(uri) ?: return OpenFailure.NotReadable
         if (!drafts.writeSource(id, imported.source)) return failed(id, OpenFailure.NotReadable)
         val size = decoder.readSize(drafts.files(id).sourcePath) ?: return failed(id, OpenFailure.NotAnImage)
-        // Nothing of it has been exported yet
-        val draft = Draft(imported.info.copy(takenHere = takenHere), History.start(Document(size)), hasUnexportedChanges = true)
+        val draft = Draft(imported.info.copy(takenHere = takenHere), History.start(Document(size)))
         // Through the autosaver, so its failure flag starts this image from the result of this write
         autosaver.submit(id, draft)
         autosaver.flush()

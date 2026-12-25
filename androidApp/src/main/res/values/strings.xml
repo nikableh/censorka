@@ -384,7 +384,6 @@
         <item quantity="other">%1$d hidden layers leave their areas uncovered</item>
     </plurals>
     <string name="export_show">Show</string>
-    <string name="export_photo_notice">Once you export and close the image, Censorka deletes the original photo. It may be the only copy.</string>
     <string name="export_saves_as">Saves as</string>
     <string name="export_file_detail">One flattened layer, redactions fully opaque</string>
     <string name="export_format">Format</string>

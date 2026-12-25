@@ -139,17 +139,6 @@ class Autosaver(
         }
     }
 
-    /**
-     * [update] for an export that may finish after its image was left. A draft that is no longer open changes in its file,
-     * and one that is gone stays gone.
-     */
-    suspend fun updateLeft(
-        id: DraftId,
-        change: (Draft) -> Draft,
-    ) = switching.withLock {
-        if (update(id, change) == null) repository.load(id)?.let { repository.save(id, change(it)) }
-    }
-
     /** Waits until the open draft's latest change has been through a write, whether it succeeded or not. */
     suspend fun flush() {
         val latest = state.value.number

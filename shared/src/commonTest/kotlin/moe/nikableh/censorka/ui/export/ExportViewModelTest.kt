@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
@@ -97,7 +98,7 @@ class ExportViewModelTest {
     private suspend fun TestScope.export(
         source: SourceInfo = jpeg,
         settings: Settings = Settings(),
-        draft: Draft = Draft(source, history(), hasUnexportedChanges = true),
+        draft: Draft = Draft(source, history()),
         given: FakeDraftRepository? = null,
         saver: FakePhotoSaver = FakePhotoSaver(),
         appScope: CoroutineScope = backgroundScope,
@@ -159,8 +160,7 @@ class ExportViewModelTest {
                 "The flattened pixels are freed after encoding",
             )
             assertTrue(export.cache.files.isEmpty(), "The temp file goes once it is saved")
-            assertFalse(export.drafts.load()!!.hasUnexportedChanges)
-            assertNotNull(export.drafts.load(), "The draft stays, so editing can go on")
+            assertTrue(export.drafts.saved.isEmpty(), "An export changes nothing in the draft")
 
             export.viewModel.onUserMessageActionClicked()
             advanceUntilIdle()
@@ -198,20 +198,12 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun onlyAPhotoTakenHereIsMarkedAsSuch() =
-        runTest(dispatcher) {
-            assertTrue(export(source = jpeg.copy(takenHere = true)).ready().takenHere)
-            assertFalse(export().ready().takenHere)
-        }
-
-    @Test
     fun choicesForThisImageSurviveADraftRoundTrip() =
         runTest(dispatcher) {
             val export = export()
             export.viewModel.onFormatSelected(ExportFormat.Webp)
             export.viewModel.onQualityChanged(70)
             advanceUntilIdle()
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges, "A choice is not an edit and not an export")
 
             // As after a process kill: the draft is read back from its file by a new screen
             val restored = FakeDraftRepository().also { it.save(DraftCodec.decode(DraftCodec.encode(export.drafts.load()!!))!!) }
@@ -221,7 +213,7 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun aFailedWriteStaysUntilDismissedKeepsTheDraftAndCanBeRetried() =
+    fun aFailedWriteStaysUntilDismissedAndCanBeRetried() =
         runTest(dispatcher) {
             val export = export()
             export.saver.results += SaveResult.Failed(ExportFailure.StorageFull)
@@ -229,13 +221,25 @@ class ExportViewModelTest {
 
             val failure = UserMessage(MessageKey.SaveFailed, kind = MessageKind.Sticky, reason = ExportFailure.StorageFull)
             assertEquals(failure, export.ready().userMessage)
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges, "The draft is kept until a save succeeds")
             assertTrue(export.cache.files.isEmpty())
             assertEquals(Availability.Available, export.ready().save, "Save copy can be tried again")
 
             saveAndSettle(export)
             assertEquals(MessageKey.SavedTo, export.ready().userMessage?.key)
-            assertFalse(export.drafts.load()!!.hasUnexportedChanges)
+        }
+
+    @Test
+    fun aDraftThatWasExportedStaysWhenItsImageIsLeft() =
+        runTest(dispatcher) {
+            val export = export()
+            saveAndSettle(export)
+            export.viewModel.onCopyClicked()
+            advanceUntilIdle()
+            export.viewModel.onHandOffResult(taken = true)
+            advanceUntilIdle()
+
+            assertTrue(export.autosaver.leave(DRAFT_ID))
+            assertNotNull(export.drafts.load(), "Only the start screen deletes a draft that has an edit")
         }
 
     @Test
@@ -269,26 +273,26 @@ class ExportViewModelTest {
             assertNull(export.ready().userMessage)
             assertNull(export.ready().working)
             assertTrue(export.saver.requests.isEmpty())
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges)
+            assertTrue(export.drafts.saved.isEmpty())
         }
 
     @Test
-    fun anEditDuringASaveKeepsTheChangesUnexported() =
+    fun aRunningSaveRefusesTheOtherExports() =
         runTest(dispatcher) {
             val export = export()
             val gate = CompletableDeferred<Unit>()
             export.encoder.gates += gate
             export.viewModel.onSaveClicked()
             advanceUntilIdle()
-            assertEquals(Availability.Unavailable(UnavailableReason.ExportRunning), export.ready().save)
+            val running = Availability.Unavailable(UnavailableReason.ExportRunning)
+            assertEquals(listOf<Availability>(running, running, running), export.ready().let { listOf(it.save, it.share, it.copy) })
 
-            // The editor undid a step while the file was encoding
-            export.autosaver.update(DRAFT_ID) { it.copy(history = it.history.undo()) }
             gate.complete(Unit)
+            // Nothing in the foreground waits on the gate, so advanceUntilIdle alone would stop at once
+            runCurrent()
             advanceUntilIdle()
-
             assertEquals(MessageKey.SavedTo, export.ready().userMessage?.key)
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges)
+            assertEquals(Availability.Available, export.ready().save)
         }
 
     @Test
@@ -325,7 +329,7 @@ class ExportViewModelTest {
     @Test
     fun theHiddenWarningCountsHiddenLayersAndAsksTheEditor() =
         runTest(dispatcher) {
-            val export = export(draft = Draft(jpeg, history(hidden = 1), hasUnexportedChanges = true))
+            val export = export(draft = Draft(jpeg, history(hidden = 1)))
             assertEquals(1, export.ready().hiddenLayerCount)
 
             export.viewModel.onShowHiddenLayersClicked()
@@ -348,54 +352,23 @@ class ExportViewModelTest {
             assertEquals(HandOffKind.Share, handOff.kind)
             assertEquals("image/jpeg", handOff.mimeType)
             assertEquals("image-7f3a.jpg", handOff.path.substringAfterLast('/'), "Never the source's own name")
-            assertTrue(handOff.path in export.cache.files, "The file stays until the image closes")
+            assertTrue(handOff.path in export.cache.files, "The file stays until the next image opens")
             assertTrue(export.saver.requests.isEmpty())
             assertEquals(Availability.Unavailable(UnavailableReason.ExportRunning), export.ready().copy)
 
-            export.viewModel.onHandOffResult(HandOffResult.ChooserOpened)
+            export.viewModel.onHandOffResult(taken = true)
             advanceUntilIdle()
             assertNull(export.ready().handOff)
             assertEquals(Availability.Available, export.ready().share, "An open share sheet blocks nothing")
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges, "The share sheet may still close with no app picked")
-            export.viewModel.onShareTargetChosen()
-            advanceUntilIdle()
-            assertFalse(export.drafts.load()!!.hasUnexportedChanges)
-
-            export.autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = true) }
-            export.viewModel.onShareTargetChosen()
-            advanceUntilIdle()
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges, "A second callback for one share changes nothing")
+            assertNull(export.ready().userMessage)
 
             export.viewModel.onCopyClicked()
             advanceUntilIdle()
             assertEquals(HandOffKind.Copy, export.ready().handOff?.kind)
-            export.viewModel.onHandOffResult(HandOffResult.Failed)
+            export.viewModel.onHandOffResult(taken = false)
             advanceUntilIdle()
             assertEquals(UserMessage(MessageKey.CopyFailed, kind = MessageKind.Sticky), export.ready().userMessage)
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges)
-
-            export.viewModel.onCopyClicked()
-            advanceUntilIdle()
-            export.viewModel.onHandOffResult(HandOffResult.Delivered)
-            advanceUntilIdle()
-            assertFalse(export.drafts.load()!!.hasUnexportedChanges, "A copy is on the clipboard once handed over")
-        }
-
-    @Test
-    fun aShareSheetClosedWithNoAppPickedKeepsTheChangesUnexported() =
-        runTest(dispatcher) {
-            val export = export()
-            export.viewModel.onShareClicked()
-            advanceUntilIdle()
-            export.viewModel.onHandOffResult(HandOffResult.ChooserOpened)
-            advanceUntilIdle()
-            assertTrue(export.drafts.load()!!.hasUnexportedChanges)
-            assertTrue(
-                export.autosaver
-                    .current(DRAFT_ID)!!
-                    .hasUnexportedChanges,
-                "Closing the image still asks first",
-            )
+            assertEquals(Availability.Available, export.ready().copy, "Copy can be tried again")
         }
 
     @Test

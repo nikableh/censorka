@@ -27,7 +27,7 @@ import kotlin.random.Random
 
 /**
  * For an [outsideRequest], screens above the editor are popped, and an open editor is asked once to leave as back
- * does, keeping a draft with unexported changes. Start takes the request once it is the only
+ * does, keeping a draft that has an edit. Start takes the request once it is the only
  * screen and calls [onOutsideRequestTake]. An editor whose draft cannot be deleted stays open, and the request waits
  * until the user leaves it.
  *

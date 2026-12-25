@@ -205,7 +205,6 @@ private fun ExportContent(
                 .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s14, bottom = Spacing.s14),
         verticalArrangement = Arrangement.spacedBy(Spacing.s14),
     ) {
-        if (state.takenHere) PhotoNotice()
         if (state.hiddenLayerCount > 0) {
             WarningBanner(
                 text = pluralStringResource(R.plurals.export_hidden_layers, state.hiddenLayerCount, state.hiddenLayerCount),
@@ -217,22 +216,6 @@ private fun ExportContent(
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
         MetadataRemovedCard(state.metadataRemovedOpen, actions.onMetadataRemovedToggle)
-    }
-}
-
-/** The original goes with the draft, and for a photo taken from Censorka that may be the only copy. */
-@Composable
-private fun PhotoNotice() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CensorkaTheme.extras.panel,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Row(modifier = Modifier.padding(Spacing.s16), horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null, modifier = Modifier.size(IconSizes.large))
-            Text(text = stringResource(R.string.export_photo_notice), style = MaterialTheme.typography.bodyMedium)
-        }
     }
 }
 
