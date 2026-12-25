@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -100,6 +101,16 @@ class OriginalButtonPlaceTest {
         assertTrue("The button covers Crop: $crop, $eye", eye.left >= crop.right + 8.dp)
         assertEquals(304f, eye.right.value, 0.5f)
         assertEquals(48f, (eye.right - eye.left).value, 0.5f)
+    }
+
+    @Test
+    fun aNarrowWideWindowShowsOnlyTheEyeWhileComparing() {
+        compose.setContent {
+            CensorkaTheme(darkTheme = false) { Box(Modifier.width(80.dp)) { ComparePill() } }
+        }
+        val name = ApplicationProvider.getApplicationContext<Context>().getString(R.string.editor_original)
+        compose.onNodeWithContentDescription(name).assertIsDisplayed()
+        compose.onNodeWithText(name).assertIsNotDisplayed()
     }
 
     @Test

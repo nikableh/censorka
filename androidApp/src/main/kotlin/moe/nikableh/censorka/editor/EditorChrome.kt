@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
@@ -57,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
@@ -365,16 +368,19 @@ fun MagnifierButton(
     }
 }
 
-/** The label goes where the line has no room for it, which leaves the icon to name the button. */
+/** The label goes where the line has no room for it, which leaves the icon to name what it stands on. */
 @Composable
 private fun IconAndLabel(
     @DrawableRes icon: Int,
     label: String,
+    iconSize: Dp = IconSizes.small,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+    colour: Color = LocalContentColor.current,
 ) {
     Layout(
         content = {
-            Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(IconSizes.small))
-            Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Icon(painterResource(icon), contentDescription = label, tint = colour, modifier = Modifier.size(iconSize))
+            Text(text = label, style = style, color = colour, maxLines = 1)
         },
     ) { (iconMeasurable, labelMeasurable), constraints ->
         val iconPlaceable = iconMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
@@ -400,11 +406,14 @@ fun ComparePill(modifier: Modifier = Modifier) {
                 .background(CensorkaTheme.colors.overlay.pill, CircleShape)
                 .padding(start = Spacing.s10, end = Spacing.s14),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
     ) {
-        val paper = CensorkaTheme.colors.overlay.paper
-        Icon(painterResource(R.drawable.ic_visibility), contentDescription = null, tint = paper, modifier = Modifier.size(IconSizes.xsmall))
-        Text(text = stringResource(R.string.editor_original), style = MaterialTheme.typography.labelLargeEmphasized, color = paper)
+        IconAndLabel(
+            R.drawable.ic_visibility,
+            stringResource(R.string.editor_original),
+            iconSize = IconSizes.xsmall,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            colour = CensorkaTheme.colors.overlay.paper,
+        )
     }
 }
 

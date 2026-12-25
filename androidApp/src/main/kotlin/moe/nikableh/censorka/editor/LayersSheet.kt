@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -102,7 +103,10 @@ import moe.nikableh.censorka.ui.editor.AddImageState
 import moe.nikableh.censorka.ui.editor.LayerRow
 import moe.nikableh.censorka.ui.editor.LayersPanelState
 import moe.nikableh.censorka.ui.text
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Frame 11: every layer top first, then the original image. A row tap makes the layer current, and the current row
@@ -343,10 +347,11 @@ private fun LayerPanelRow(
                     .padding(start = Spacing.s8, end = Spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (layer.shape is LayerShape.Framed) {
-                PictureThumbnail(layerPictures[layer.id], layer.hidden, checked)
+            val picture = layerPictures[layer.id]
+            if (layer.shape is LayerShape.Image) {
+                ImageLayerThumbnail(picture, layer.hidden, checked)
             } else {
-                LayerThumbnail(layer, document, original, checked)
+                LayerThumbnail(layer, document, original, picture, checked)
             }
             Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
                 Text(
@@ -477,13 +482,15 @@ private fun RowAction(
 
 /**
  * `components.sheetRow`'s 40 dp thumbnail: the layer alone in its colour over the original image around its box. Frame
- * 11 draws a plain paper tile, which tells two lines apart only by angle.
+ * 11 draws a plain paper tile, which tells two lines apart only by angle. [picture] holds the letters of a text, upright,
+ * and is null until they are drawn.
  */
 @Composable
 private fun LayerThumbnail(
     layer: Layer,
     document: Document,
     original: ImageBitmap?,
+    picture: ImageBitmap?,
     checked: Boolean,
 ) {
     val soft = CensorkaTheme.colors.overlay.inkSoft
@@ -529,11 +536,32 @@ private fun LayerThumbnail(
                 }
             }
         }
+
+        fun drawText(
+            text: LayerShape.Text,
+            letters: ImageBitmap,
+        ) {
+            val reach = text.reach
+            val angle = reach.rotationDegrees * PI.toFloat() / 180
+            val lettersToThumbnail =
+                affine { x, y ->
+                    val across = (x / letters.width - 0.5f) * reach.width
+                    val down = (y / letters.height - 0.5f) * if (text.flipped) -reach.height else reach.height
+                    sourceToThumbnail.map(
+                        Offset(
+                            reach.center.x + across * cos(angle) - down * sin(angle),
+                            reach.center.y + across * sin(angle) + down * cos(angle),
+                        ),
+                    )
+                }
+            withTransform({ transform(lettersToThumbnail) }) { drawImage(letters, alpha = alpha) }
+        }
         for (part in layer.shape.sections) {
             erasable(part.hasErases) {
                 when (val shape = part.shape) {
                     is LayerShape.Stroke -> drawPaths(shape.paths)
-                    is LayerShape.Framed -> Unit
+                    is LayerShape.Image -> Unit
+                    is LayerShape.Text -> picture?.let { drawText(shape, it) }
                     is LayerShape.Region -> drawPath(regionPath(shape.parts).also { it.transform(sourceToThumbnail) }, inkOf(shape.style))
                 }
                 drawPaths(part.erases)
@@ -542,9 +570,9 @@ private fun LayerThumbnail(
     }
 }
 
-/** The whole of an added image or a text, wherever the layer lies. [image] is null until it is decoded or drawn. */
+/** The whole of an added image, wherever the layer lies. [image] is null until it is decoded. */
 @Composable
-private fun PictureThumbnail(
+private fun ImageLayerThumbnail(
     image: ImageBitmap?,
     hidden: Boolean,
     checked: Boolean,
