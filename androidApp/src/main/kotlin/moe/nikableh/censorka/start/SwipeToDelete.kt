@@ -304,7 +304,7 @@ private fun Modifier.swipeBin(swipe: RowSwipe): Modifier {
     val dark = CensorkaTheme.colors.isDark
     val pale = if (dark) colors.errorContainer.copy(alpha = PALE_ALPHA).compositeOver(colors.background) else colors.errorContainer
     val strong = if (dark) colors.errorContainer else colors.error
-    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val fade = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     val red = animateColorAsState(if (loose) strong else pale, fade, label = "red")
     val ink = animateColorAsState(if (loose && !dark) colors.onError else colors.onErrorContainer, fade, label = "bin")
     val bin = painterResource(if (loose) R.drawable.ic_delete_filled else R.drawable.ic_delete)

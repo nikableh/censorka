@@ -1331,7 +1331,7 @@
       "looseBinScale": 1.25,
       "popVelocity": 9,
       "leaveVelocity": 500,
-      "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, defaultEffects for the colours"
+      "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, fastEffects for the colours"
     },
     "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt)"
   },

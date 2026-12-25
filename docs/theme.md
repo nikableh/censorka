@@ -370,7 +370,7 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 
 ### Swipe to delete
 
-`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0. The springs are `MaterialTheme.motionScheme`, Material's expressive one. In Material 3 1.5.0 `fastSpatial` has damping 0.6 and stiffness 800, `defaultSpatial` 0.8 and 380, `defaultEffects` 1 and 1600.
+`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0. The springs are `MaterialTheme.motionScheme`, Material's expressive one. In Material 3 1.5.0 `fastSpatial` has damping 0.6 and stiffness 800, `defaultSpatial` 0.8 and 380, `fastEffects` 1 and 3800.
 
 | Token | Value | Use |
 |---|---|---|
@@ -380,7 +380,7 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 | pop | `fastSpatial` to 1.25, from 9 sizes a second | The bin grows with a jump as it fills |
 | leave | `defaultSpatial`, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.5 of its width on. The draft goes as soon as the row is out |
 | closeUp | `defaultSpatial` | The rows below close the gap, or make room after Undo |
-| colours | `defaultEffects` | The red and the bin change colour |
+| colours | `fastEffects` | The red and the bin change colour |
 
 ### Images
 
