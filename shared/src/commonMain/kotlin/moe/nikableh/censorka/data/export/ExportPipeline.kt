@@ -67,7 +67,7 @@ sealed interface EncodeResult {
 
 /**
  * Encodes pixels into a fresh file and renders nothing itself. No metadata block is copied from anywhere, so the file
- * holds pixels, an sRGB profile at most, and nothing else. [quality] is from 0 to 100 and ignored for PNG. Never throws
+ * holds pixels, an sRGB profile at most, and nothing else. [ExportMetadata] adds what the user keeps afterwards. [quality] is from 0 to 100 and ignored for PNG. Never throws
  * at the caller except [kotlinx.coroutines.CancellationException].
  */
 fun interface PhotoEncoder {

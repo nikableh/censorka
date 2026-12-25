@@ -20,6 +20,7 @@ import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
+import moe.nikableh.censorka.data.export.FakeExportMetadata
 import moe.nikableh.censorka.data.export.FakePhotoEncoder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.document.Document
@@ -61,6 +62,7 @@ class ExportPreviewViewModelTest {
         val flattener: FakeExportFlattener,
         val encoder: FakePhotoEncoder,
         val cache: FakeExportCache,
+        val metadata: FakeExportMetadata,
         /** Export collecting the state, which keeps the encodes running. */
         var export: Job,
     ) {
@@ -77,18 +79,19 @@ class ExportPreviewViewModelTest {
         val flattener = FakeExportFlattener()
         val encoder = FakePhotoEncoder()
         val cache = FakeExportCache()
+        val metadata = FakeExportMetadata()
         val viewModel =
             ExportPreviewViewModel(
                 DRAFT_ID,
                 drafts,
                 autosaver,
                 FakeSettingsRepository(),
-                ExportEncoding(flattener, encoder, cache),
+                ExportEncoding(flattener, encoder, cache, metadata),
                 cache,
                 backgroundScope,
             )
         val export = backgroundScope.launch { viewModel.uiState.collect {} }
-        return Preview(viewModel, autosaver, flattener, encoder, cache, export)
+        return Preview(viewModel, autosaver, flattener, encoder, cache, metadata, export)
     }
 
     @Test
@@ -111,6 +114,19 @@ class ExportPreviewViewModelTest {
             assertFalse(preview.state.open)
             assertEquals(PreviewImage.Ready(result.outputPath, 400, 300), preview.state.result)
             assertEquals(PreviewImage.Ready(original.outputPath, 400, 300), preview.state.original)
+        }
+
+    @Test
+    fun keepingMetadataEncodesResultAgainAndNeverOriginal() =
+        runTest(dispatcher) {
+            val preview = preview()
+            advanceUntilIdle()
+            assertTrue(preview.metadata.written.isEmpty())
+
+            preview.autosaver.update(DRAFT_ID) { it.copy(export = it.export.copy(keepMetadata = true)) }
+            advanceUntilIdle()
+            val result = assertIs<PreviewImage.Ready>(preview.state.result)
+            assertEquals(listOf(result.path), preview.metadata.written)
         }
 
     @Test

@@ -9,6 +9,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -27,6 +30,7 @@ import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
+import moe.nikableh.censorka.ui.export.MetadataSummary
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -58,6 +62,7 @@ class ExportScreenTest {
             onHomeClick = { calls += "home" },
             onFormatSelect = { calls += "format:$it" },
             onPreviewClick = { calls += "preview" },
+            onKeepMetadataChange = { calls += "keep:$it" },
             onMetadataRemovedToggle = { calls += "removed" },
         )
 
@@ -117,6 +122,33 @@ class ExportScreenTest {
         compose.onNodeWithText(text(R.string.export_preview_row)).performClick()
         compose.waitForIdle()
         assertEquals(listOf("preview"), calls)
+    }
+
+    @Test
+    fun keepMetadataTogglesAndShortensWhatIsRemoved() {
+        show(ExportFixtures.ready(metadataRemovedOpen = true))
+        val row = compose.onNodeWithText(text(R.string.export_keep_metadata))
+        row.assertIsOff().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("keep:true"), calls)
+
+        state = ExportFixtures.ready(metadataRemovedOpen = true, keepMetadata = true)
+        compose.waitForIdle()
+        row.assertIsOn()
+        compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.export_removed_thumbnail)).assertExists()
+    }
+
+    @Test
+    fun withoutMetadataTheSwitchSaysWhyAndStaysOff() {
+        show(ExportFixtures.ready(metadata = MetadataSummary()))
+        compose
+            .onNodeWithText(text(R.string.reason_no_metadata))
+            .assertIsNotEnabled()
+            .assertIsOff()
+            .performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), calls)
     }
 
     @Test

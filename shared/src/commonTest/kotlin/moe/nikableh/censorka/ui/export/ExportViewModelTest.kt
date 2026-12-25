@@ -22,6 +22,7 @@ import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
+import moe.nikableh.censorka.data.export.FakeExportMetadata
 import moe.nikableh.censorka.data.export.FakePhotoEncoder
 import moe.nikableh.censorka.data.export.FakePhotoSaver
 import moe.nikableh.censorka.data.export.SaveResult
@@ -39,6 +40,9 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.metadata.MetadataKind
+import moe.nikableh.censorka.domain.metadata.MetadataText
+import moe.nikableh.censorka.domain.metadata.PhotoMetadata
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageAction
@@ -93,6 +97,7 @@ class ExportViewModelTest {
         val encoder: FakePhotoEncoder,
         val saver: FakePhotoSaver,
         val cache: FakeExportCache,
+        val metadata: FakeExportMetadata,
     ) {
         fun ready(): ExportUiState.Ready = assertIs<ExportUiState.Ready>(viewModel.uiState.value)
     }
@@ -104,6 +109,7 @@ class ExportViewModelTest {
         given: FakeDraftRepository? = null,
         saver: FakePhotoSaver = FakePhotoSaver(),
         appScope: CoroutineScope = backgroundScope,
+        metadata: FakeExportMetadata = FakeExportMetadata(),
     ): Export {
         val drafts = given ?: FakeDraftRepository().also { it.save(draft) }
         drafts.saved.clear()
@@ -117,14 +123,15 @@ class ExportViewModelTest {
                 drafts,
                 autosaver,
                 FakeSettingsRepository(settings),
-                ExportEncoding(flattener, encoder, cache),
+                ExportEncoding(flattener, encoder, cache, metadata),
+                metadata,
                 saver,
                 cache,
                 appScope,
             ) { "c0ffee00-7f3a" }
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
-        return Export(viewModel, drafts, autosaver, flattener, encoder, saver, cache)
+        return Export(viewModel, drafts, autosaver, flattener, encoder, saver, cache, metadata)
     }
 
     private suspend fun TestScope.saveAndSettle(export: Export) {
@@ -176,6 +183,50 @@ class ExportViewModelTest {
             export.viewModel.onOpenSavedHandled(opened = false)
             advanceUntilIdle()
             assertEquals(UserMessage(MessageKey.NothingToOpen), export.ready().userMessage, "No viewer is said, not swallowed")
+        }
+
+    @Test
+    fun everyExportCarriesMetadataOnlyWhileTheSwitchIsOn() =
+        runTest(dispatcher) {
+            val photo = PhotoMetadata(texts = listOf(MetadataText("Author", "Someone")))
+            val export = export(metadata = FakeExportMetadata(photo))
+            assertFalse(export.ready().keepMetadata, "Off for a new image")
+            assertEquals(Availability.Available, export.ready().metadataSwitch)
+            assertEquals(MetadataSummary(setOf(MetadataKind.Author), losingFormats = setOf(ExportFormat.Webp)), export.ready().metadata)
+            saveAndSettle(export)
+            assertTrue(export.metadata.written.isEmpty())
+
+            export.viewModel.onKeepMetadataChanged(true)
+            advanceUntilIdle()
+            assertTrue(export.ready().keepMetadata)
+            saveAndSettle(export)
+            for (handOff in listOf(export.viewModel::onShareClicked, export.viewModel::onCopyClicked)) {
+                handOff()
+                advanceUntilIdle()
+                assertEquals(assertNotNull(export.ready().handOff).path.substringAfterLast('/'), "image-7f3a.jpg")
+                export.viewModel.onHandOffResult(taken = true)
+                advanceUntilIdle()
+            }
+            val withMetadata = export.metadata.written.size
+            assertTrue(withMetadata > 0)
+
+            export.viewModel.onKeepMetadataChanged(false)
+            advanceUntilIdle()
+            val encodes = export.encoder.calls.size
+            saveAndSettle(export)
+            assertEquals(encodes + 1, export.encoder.calls.size, "Not a copy of the shared file")
+            assertEquals(withMetadata, export.metadata.written.size)
+        }
+
+    @Test
+    fun aPhotoWithoutMetadataRefusesTheSwitchAndSaysWhy() =
+        runTest(dispatcher) {
+            val export = export()
+            assertEquals(Availability.Unavailable(UnavailableReason.NoMetadata), export.ready().metadataSwitch)
+            export.viewModel.onKeepMetadataChanged(true)
+            advanceUntilIdle()
+            assertFalse(export.ready().keepMetadata)
+            assertTrue(export.drafts.saved.isEmpty())
         }
 
     @Test

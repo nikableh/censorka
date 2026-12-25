@@ -56,7 +56,7 @@ It works offline, and the file it saves is one flat image without the covered pi
 
 Censorka has no internet permission, so your images cannot leave the device through it. A CI check fails if that permission appears. There are no ads, accounts or tracking
 
-Every export is a new file without the metadata of the original:
+Every export is a new file without the metadata of the original, unless you turn on Keep metadata for that image:
 
 - Location
 - Device and camera, with maker notes
@@ -65,6 +65,8 @@ Every export is a new file without the metadata of the original:
 - XMP, IPTC and content credentials
 - HDR gain map and depth data
 - Original file name
+
+The embedded thumbnail, content credentials, gain map, depth data and original file name are removed even then
 
 ## Requirements
 

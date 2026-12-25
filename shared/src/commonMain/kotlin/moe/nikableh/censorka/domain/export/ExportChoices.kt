@@ -49,11 +49,13 @@ object ExportQuality {
 
 /**
  * What Export changed for the open image only. Null follows Settings, or [ExportQuality.DEFAULT] for quality. Kept in
- * the draft so it survives process death, and never written back to Settings.
+ * the draft so it survives process death, and never written back to Settings. [keepMetadata] has no setting to follow, so
+ * every image starts without its metadata.
  */
 data class ExportChoices(
     val format: ExportFormat? = null,
     val quality: Int? = null,
+    val keepMetadata: Boolean = false,
 )
 
 /** The format Save copy writes, with [defaultFormat] from Settings when Export left it open. */

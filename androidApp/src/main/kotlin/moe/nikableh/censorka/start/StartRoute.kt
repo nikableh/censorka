@@ -37,6 +37,7 @@ import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.OutsideRequest
 import moe.nikableh.censorka.ui.ClipboardImageEffect
 import moe.nikableh.censorka.ui.IMAGES_ONLY
+import moe.nikableh.censorka.ui.PickPhotoWithLocation
 import moe.nikableh.censorka.ui.clipboardImageUri
 import moe.nikableh.censorka.ui.rememberShareTargetCallback
 import moe.nikableh.censorka.ui.start.DraftRow
@@ -62,7 +63,7 @@ fun StartRoute(
     ClipboardImageEffect(onClipboardChange = viewModel::onClipboardChanged)
 
     val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        rememberLauncherForActivityResult(PickPhotoWithLocation()) { uri ->
             if (uri != null) viewModel.onImageChosen(uri.toString())
         }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::onPhotoReturned)

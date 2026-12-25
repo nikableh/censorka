@@ -9,6 +9,7 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.metadata.PhotoMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -23,7 +24,7 @@ class ExportEncodingTest {
         runTest {
             val flattener = FakeExportFlattener()
             val encoder = FakePhotoEncoder()
-            val encoding = ExportEncoding(flattener, encoder, FakeExportCache())
+            val encoding = ExportEncoding(flattener, encoder, FakeExportCache(), FakeExportMetadata())
             val gate = CompletableDeferred<Unit>()
             encoder.gates += gate
             val document = Document(ImageSize(40, 30))
@@ -45,7 +46,7 @@ class ExportEncodingTest {
             val flattener = FakeExportFlattener()
             val encoder = FakePhotoEncoder()
             val cache = FakeExportCache()
-            val encoding = ExportEncoding(flattener, encoder, cache)
+            val encoding = ExportEncoding(flattener, encoder, cache, FakeExportMetadata())
             val document = Document(ImageSize(40, 30))
             val preview = assertIs<Encoded.File>(encoding.encode(files, document, ExportFormat.Jpeg, 90, "preview.jpg"))
             encoder.gates += CompletableDeferred()
@@ -64,7 +65,7 @@ class ExportEncodingTest {
         runTest {
             val flattener = FakeExportFlattener()
             val cache = FakeExportCache()
-            val encoding = ExportEncoding(flattener, FakePhotoEncoder(), cache)
+            val encoding = ExportEncoding(flattener, FakePhotoEncoder(), cache, FakeExportMetadata())
             val document = Document(ImageSize(40, 30))
             val first = assertIs<Encoded.File>(encoding.encode(files, document, ExportFormat.Jpeg, 90, "preview.jpg"))
             cache.delete(first.path)
@@ -78,10 +79,38 @@ class ExportEncodingTest {
     fun twoDraftsWithEqualDocumentsNeverShareAFile() =
         runTest {
             val flattener = FakeExportFlattener()
-            val encoding = ExportEncoding(flattener, FakePhotoEncoder(), FakeExportCache())
+            val encoding = ExportEncoding(flattener, FakePhotoEncoder(), FakeExportCache(), FakeExportMetadata())
             val document = Document(ImageSize(40, 30))
             encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg")
             encoding.encode(DraftFiles("/drafts/other"), document, ExportFormat.Jpeg, 90, "image.jpg")
             assertEquals(2, flattener.flattened.size, "Unedited images of one size have equal documents")
+        }
+
+    @Test
+    fun aFileWithMetadataNeverStandsInForOneWithout() =
+        runTest {
+            val metadata = FakeExportMetadata()
+            val encoding = ExportEncoding(FakeExportFlattener(), FakePhotoEncoder(), FakeExportCache(), metadata)
+            val document = Document(ImageSize(40, 30))
+            val kept = encoding.encode(files, document, ExportFormat.Jpeg, 90, "preview.jpg", keepMetadata = true)
+            val plain = encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg")
+            assertEquals(listOf(assertIs<Encoded.File>(kept).path), metadata.written)
+            assertEquals("/cache/exports/2/image.jpg", assertIs<Encoded.File>(plain).path, "Encoded again, not copied")
+        }
+
+    @Test
+    fun metadataThatCannotBeKeptFailsTheExportAndLeavesNoFile() =
+        runTest {
+            val metadata = FakeExportMetadata(source = null)
+            val cache = FakeExportCache()
+            val encoding = ExportEncoding(FakeExportFlattener(), FakePhotoEncoder(), cache, metadata)
+            val document = Document(ImageSize(40, 30))
+
+            suspend fun encode() = encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg", keepMetadata = true)
+            assertEquals(Encoded.Failed(ExportFailure.SourceUnreadable), encode())
+            metadata.source = PhotoMetadata()
+            metadata.failWrites = true
+            assertEquals(Encoded.Failed(ExportFailure.WriteFailed), encode())
+            assertTrue(cache.files.isEmpty())
         }
 }
