@@ -4,15 +4,18 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
@@ -22,6 +25,8 @@ import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
+import moe.nikableh.censorka.ui.export.ExportWork
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -108,7 +113,9 @@ class ExportScreenTest {
         val save = compose.onNode(hasClickAction() and hasText(text(R.string.export_save_copy)))
         val before = save.getBoundsInRoot()
 
-        state = ExportFixtures.ready(save = running).copy(share = running, copy = running)
+        state = saving
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(OUTLASTED_MILLIS)
         compose.waitForIdle()
         save.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, reason))
         val toast = compose.onNodeWithText(reason).assertExists().getBoundsInRoot()
@@ -124,11 +131,57 @@ class ExportScreenTest {
         assertEquals(emptyList<String>(), calls)
     }
 
+    @Test
+    fun anExportThatEndsAtOnceLeavesTheButtonsAsTheyAre() {
+        show(ready())
+        val reason = text(R.string.reason_export_running)
+        val before = pixels()
+
+        compose.mainClock.autoAdvance = false
+        state = saving
+        compose.waitForIdle()
+        repeat(BRIEF_FRAMES) {
+            compose.mainClock.advanceTimeByFrame()
+            assertArrayEquals(before, pixels())
+        }
+        state = ready()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(OUTLASTED_MILLIS)
+        assertArrayEquals(before, pixels())
+        compose.onNodeWithText(reason).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTapWhileAnExportHasJustStartedSaysWhyItIsRefused() {
+        show(ready())
+        compose.mainClock.autoAdvance = false
+        state = saving
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+
+        compose.onNodeWithText(text(R.string.export_save_copy)).performClick()
+        repeat(BRIEF_FRAMES) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText(text(R.string.reason_export_running)).assertExists()
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    private fun pixels(): IntArray {
+        val shown = compose.onRoot().captureToImage().asAndroidBitmap()
+        return IntArray(shown.width * shown.height).also { shown.getPixels(it, 0, shown.width, 0, 0, shown.width, shown.height) }
+    }
+
     private val running = Availability.Unavailable(UnavailableReason.ExportRunning)
 
-    private fun ready(save: Availability = Availability.Available) = ExportFixtures.ready(save = save)
+    private val saving = ExportFixtures.ready(save = running).copy(share = running, copy = running, working = ExportWork.Saving)
+
+    private fun ready() = ExportFixtures.ready()
 
     private companion object {
+        /** Past the wait before a running export shows. */
+        const val OUTLASTED_MILLIS = 400L
+
+        /** Longer than the one or two frames that handing over a file the preview made takes. */
+        const val BRIEF_FRAMES = 5
         const val TOAST_MILLIS = 2000L
         const val FADE_MILLIS = 500L
     }

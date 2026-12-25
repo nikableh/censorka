@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
@@ -461,7 +463,8 @@ private fun RemovedItem(
 
 /**
  * Save copy, then Share and Copy. When they cannot run, they draw greyed and a toast above the row says why, so the row
- * keeps its place while an export runs. The toast shows when the refusal starts and again on a tap on a greyed button.
+ * keeps its place while an export runs. An export that ends within [RUNNING_SHOWS_AFTER_MILLIS] changes nothing here, since
+ * the file is often ready from the preview and the row would only flash. A tap on a refused button shows the toast at once.
  */
 @Composable
 private fun ExportActionRow(
@@ -471,7 +474,17 @@ private fun ExportActionRow(
     val refused =
         listOf(state.save, state.share, state.copy).firstNotNullOfOrNull { (it as? Availability.Unavailable)?.reason }?.text()
     var shown by remember { mutableIntStateOf(0) }
-    LaunchedEffect(refused != null) { if (refused != null) shown++ }
+    var outlasted by remember { mutableStateOf(false) }
+    LaunchedEffect(refused != null) {
+        outlasted = false
+        if (refused != null) {
+            delay(RUNNING_SHOWS_AFTER_MILLIS)
+            outlasted = true
+            shown++
+        }
+    }
+    val refusal = refused.takeIf { outlasted }
+    val working = state.working.takeIf { outlasted }
     val onRefusedClick: () -> Unit = { shown++ }
     Box(
         modifier =
@@ -484,25 +497,24 @@ private fun ExportActionRow(
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
             SaveButton(
                 text = stringResource(R.string.export_save_copy),
-                availability = state.save,
-                working = state.working == ExportWork.Saving,
-                onClick = actions.onSaveClick,
-                onRefusedClick = onRefusedClick,
+                onClick = if (state.save.isAvailable) actions.onSaveClick else onRefusedClick,
+                working = working == ExportWork.Saving,
+                refusal = refusal,
                 modifier = Modifier.weight(1f),
             )
             SquareAction(
                 icon = R.drawable.ic_share,
                 label = stringResource(R.string.export_share),
                 onClick = if (state.share.isAvailable) actions.onShareClick else onRefusedClick,
-                working = state.working == ExportWork.Sharing,
-                refusal = (state.share as? Availability.Unavailable)?.reason?.text(),
+                working = working == ExportWork.Sharing,
+                refusal = refusal,
             )
             SquareAction(
                 icon = R.drawable.ic_content_copy,
                 label = stringResource(R.string.export_copy),
                 onClick = if (state.copy.isAvailable) actions.onCopyClick else onRefusedClick,
-                working = state.working == ExportWork.Copying,
-                refusal = (state.copy as? Availability.Unavailable)?.reason?.text(),
+                working = working == ExportWork.Copying,
+                refusal = refusal,
             )
         }
         PillToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
@@ -513,17 +525,15 @@ private fun ExportActionRow(
 @Composable
 private fun SaveButton(
     text: String,
-    availability: Availability,
-    working: Boolean,
     onClick: () -> Unit,
-    onRefusedClick: () -> Unit,
+    working: Boolean,
+    refusal: String?,
     modifier: Modifier = Modifier,
 ) {
-    val reason = (availability as? Availability.Unavailable)?.reason?.text()
     Button(
-        onClick = if (reason == null) onClick else onRefusedClick,
-        modifier = modifier.heightIn(min = Sizes.row).refusedBy(reason),
-        colors = ButtonDefaults.buttonColors().refusedIf(reason != null),
+        onClick = onClick,
+        modifier = modifier.heightIn(min = Sizes.row).refusedBy(refusal),
+        colors = ButtonDefaults.buttonColors().refusedIf(refusal != null),
         shape = CircleShape,
         contentPadding = PaddingValues(start = Spacing.s20, end = Spacing.s24),
     ) {
@@ -542,3 +552,5 @@ private fun SaveButton(
 }
 
 private const val MAX_QUALITY = 100f
+
+private const val RUNNING_SHOWS_AFTER_MILLIS = 300L
