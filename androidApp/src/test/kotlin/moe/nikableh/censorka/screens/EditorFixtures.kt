@@ -47,6 +47,7 @@ import moe.nikableh.censorka.domain.history.HistoryMove
 import moe.nikableh.censorka.domain.render.AddedImages
 import moe.nikableh.censorka.domain.render.ImagePart
 import moe.nikableh.censorka.domain.render.InMemorySourceRegionReader
+import moe.nikableh.censorka.domain.render.LayerPictures
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
@@ -102,7 +103,7 @@ object EditorFixtures {
         val bitmap = photo()
         val pixels = Pixels(bitmap.width, bitmap.height)
         bitmap.getPixels(pixels.argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers, addedImages)
+        SourceSampler(InMemorySourceRegionReader(pixels), AndroidMaskRasterizer(), dispatchers, LayerPictures(addedImages))
     }
 
     fun photo(): Bitmap {

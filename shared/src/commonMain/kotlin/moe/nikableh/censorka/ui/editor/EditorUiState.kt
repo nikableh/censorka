@@ -11,6 +11,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.document.TextFont
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -63,6 +64,12 @@ sealed interface EditorUiState {
         val newLayer: Availability = Availability.Unavailable(UnavailableReason.LayerStillEmpty),
         val addImage: AddImageState = AddImageState(),
         val selection: SelectionState = SelectionState(),
+        /** Non-null while the keyboard types into a text. Nothing is selected meanwhile. */
+        val typing: TypingState? = null,
+        /** Set while [sheet] is [EditorSheet.Text]. */
+        val textSheet: TextSheetState? = null,
+        /** Goes up when a font came or went, so the app draws the texts again. */
+        val fontsRevision: Int = 0,
         val layersPanel: LayersPanelState,
         /** Non-null while crop and straighten is open. The toolbar gives way to frame 12's controls. */
         val crop: CropState? = null,
@@ -139,6 +146,9 @@ sealed interface EditorSheet {
 
     /** Change style: the style of the selected shape. */
     data object LayerStyle : EditorSheet
+
+    /** The settings of the selected text or the one being typed. */
+    data object Text : EditorSheet
 
     /** Frame 31, opened by a long press on Undo. */
     data object History : EditorSheet
@@ -231,6 +241,11 @@ sealed interface EditorDialog {
             return mapOf(typing to 1..most, other to 1..otherMost)
         }
     }
+
+    /** Asks before an added font goes, since texts in any image may use it. */
+    data class RemoveFont(
+        val font: TextFont.Added,
+    ) : EditorDialog
 
     /** Frame 37. */
     data class RulerAngle(

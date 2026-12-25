@@ -180,9 +180,9 @@ class AddedImagesTest {
         runTest {
             val shown = document.plus(placed(photo))
             val gone = FileImages({ _, _ -> null }, { it.value }, dispatchers())
-            val sources = SourceSampler(InMemorySourceRegionReader(photo), FakeMaskRasterizer(), dispatchers(), gone)
+            val sources = SourceSampler(InMemorySourceRegionReader(photo), FakeMaskRasterizer(), dispatchers(), LayerPictures(gone))
             val other = FileImages({ _, _ -> InMemorySourceRegionReader(noise(10, 10, seed = 3)) }, { it.value }, dispatchers())
-            val wrongSize = SourceSampler(InMemorySourceRegionReader(photo), FakeMaskRasterizer(), dispatchers(), other)
+            val wrongSize = SourceSampler(InMemorySourceRegionReader(photo), FakeMaskRasterizer(), dispatchers(), LayerPictures(other))
             for (from in listOf(sources, wrongSize)) {
                 assertFailsWith<IOException> { renderer().render(shown, photo.copy(), RenderMode.Export, from) }
             }
@@ -278,7 +278,7 @@ class AddedImagesTest {
         InMemorySourceRegionReader(photo),
         FakeMaskRasterizer(),
         dispatchers(),
-        FileImages({ _, _ -> InMemorySourceRegionReader(added) }, { it.value }, dispatchers()),
+        LayerPictures(FileImages({ _, _ -> InMemorySourceRegionReader(added) }, { it.value }, dispatchers())),
     )
 
     private fun TestScope.renderer() = RedactionRenderer(FakeMaskRasterizer(), dispatchers())

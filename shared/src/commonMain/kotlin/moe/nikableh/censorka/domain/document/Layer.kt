@@ -21,10 +21,11 @@ enum class LayerKind {
     Stroke,
     Region,
     Image,
+    Text,
 }
 
 /**
- * One layer over the photo, a redaction or an added image. Geometry is in source image pixels, so it does not depend on
+ * One layer over the photo, a redaction, an added image or a text. Geometry is in source image pixels, so it does not depend on
  * the view or on the image transform.
  * Its look is in its [shape]: each brush stroke and each region keeps the style it was drawn in.
  *
@@ -47,6 +48,7 @@ data class Layer(
                 is LayerShape.Stroke -> LayerKind.Stroke
                 is LayerShape.Region -> LayerKind.Region
                 is LayerShape.Image -> LayerKind.Image
+                is LayerShape.Text -> LayerKind.Text
             }
 
     val ref: LayerRef get() = LayerRef(kind, number, name)
@@ -144,6 +146,9 @@ sealed interface LayerShape {
         /** Its rows run up the frame, so one added while the photo is shown mirrored reads the right way round. */
         val flipped: Boolean
 
+        /** All it may draw on, which can be more than its [frame]. */
+        val reach: RegionPrimitive.Rectangle get() = frame
+
         override val sections: List<MergedPart> get() = listOf(MergedPart(this))
 
         fun framedBy(frame: RegionPrimitive.Rectangle): Framed
@@ -161,6 +166,26 @@ sealed interface LayerShape {
         override val flipped: Boolean = false,
     ) : Framed {
         override fun framedBy(frame: RegionPrimitive.Rectangle): Image = copy(frame = frame)
+    }
+
+    /**
+     * [words] in lines, each ended by a line break alone. [frame] is the box the platform measured for them, kept here so
+     * that a text keeps its place when its font is gone. Outline and shadow may reach past it.
+     */
+    data class Text(
+        val words: String,
+        val look: TextLook,
+        /** The height of the letters' em in image pixels. */
+        val size: Float,
+        override val frame: RegionPrimitive.Rectangle,
+        override val flipped: Boolean = false,
+    ) : Framed {
+        override val reach: RegionPrimitive.Rectangle
+            get() = (look.overhang * size * 2).let { frame.copy(width = frame.width + it, height = frame.height + it) }
+
+        /** The letters grow with their box. */
+        override fun framedBy(frame: RegionPrimitive.Rectangle): Text =
+            copy(frame = frame, size = if (frame.width == this.frame.width) size else size * frame.width / this.frame.width)
     }
 }
 

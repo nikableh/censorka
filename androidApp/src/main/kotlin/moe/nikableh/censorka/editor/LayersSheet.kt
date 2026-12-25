@@ -78,7 +78,6 @@ import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
-import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -110,7 +109,7 @@ import kotlin.math.abs
  * has a ring. A long press, or Select in frame 20's menu, checks the row for Delete, and while any row is checked a
  * tap checks or unchecks. With none checked Merge down and Delete take the current layer. The handle drags a row to a new place and
  * More opens the menu. New layer in the header opens a menu too. It adds an image, or an empty layer above the current
- * one, which shows as a row of its own until a stroke goes into it. [addedImages] are small copies of the images that are
+ * one, which shows as a row of its own until a stroke goes into it. [layerPictures] are small copies of the images that are
  * layers. [snackbar] shows in the sheet, so a message shows while the sheet stays open.
  */
 @Composable
@@ -123,7 +122,7 @@ fun LayersSheet(
     addImage: AddImageState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
+    layerPictures: Map<LayerId, ImageBitmap> = emptyMap(),
     snackbar: SnackbarHostState? = null,
     inPanel: Boolean = false,
 ) {
@@ -159,7 +158,7 @@ fun LayersSheet(
                     checking = checking,
                     document = document,
                     original = original,
-                    addedImages = addedImages,
+                    layerPictures = layerPictures,
                     actions = actions,
                     onDragStart = {
                         dragging = index
@@ -310,7 +309,7 @@ private fun LayerPanelRow(
     checking: Boolean,
     document: Document,
     original: ImageBitmap?,
-    addedImages: Map<ImageId, ImageBitmap>,
+    layerPictures: Map<LayerId, ImageBitmap>,
     actions: LayerActions,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
@@ -344,11 +343,10 @@ private fun LayerPanelRow(
                     .padding(start = Spacing.s8, end = Spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val image = layer.shape as? LayerShape.Image
-            if (image == null) {
-                LayerThumbnail(layer, document, original, checked)
+            if (layer.shape is LayerShape.Framed) {
+                PictureThumbnail(layerPictures[layer.id], layer.hidden, checked)
             } else {
-                AddedImageThumbnail(addedImages[image.id], layer.hidden, checked)
+                LayerThumbnail(layer, document, original, checked)
             }
             Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
                 Text(
@@ -369,6 +367,9 @@ private fun LayerPanelRow(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                    // A text can hold more words than the sheet has room for
+                    maxLines = if (layer.shape is LayerShape.Text) 2 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (layer.hidden) {
@@ -532,7 +533,7 @@ private fun LayerThumbnail(
             erasable(part.hasErases) {
                 when (val shape = part.shape) {
                     is LayerShape.Stroke -> drawPaths(shape.paths)
-                    is LayerShape.Image -> Unit
+                    is LayerShape.Framed -> Unit
                     is LayerShape.Region -> drawPath(regionPath(shape.parts).also { it.transform(sourceToThumbnail) }, inkOf(shape.style))
                 }
                 drawPaths(part.erases)
@@ -541,9 +542,9 @@ private fun LayerThumbnail(
     }
 }
 
-/** The whole added image as its file has it, wherever the layer lies. [image] is null until it is decoded. */
+/** The whole of an added image or a text, wherever the layer lies. [image] is null until it is decoded or drawn. */
 @Composable
-private fun AddedImageThumbnail(
+private fun PictureThumbnail(
     image: ImageBitmap?,
     hidden: Boolean,
     checked: Boolean,

@@ -4,7 +4,6 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
-import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.roundToInt
 
@@ -18,10 +17,9 @@ fun Document.placedImage(
 ): LayerShape.Image {
     val shown = outputSize(imageSize, transform)
     val middle = outputToSource(Point(shown.width / 2f, shown.height / 2f), imageSize, transform)
-    val degrees = SnapFrame.shown(imageSize, transform).degrees
-    val turns = (degrees / QUARTER).roundToInt()
-    val straight = abs(degrees - turns * QUARTER) < STRAIGHT
-    val sideways = turns % 2 != 0
+    val degrees = uprightDegrees()
+    val straight = degrees % QUARTER == 0f
+    val sideways = quarterTurns(degrees) % 2 != 0
     return LayerShape.Image(
         id = id,
         size = size,
@@ -38,9 +36,9 @@ fun Document.placedImage(
                     },
                 width = size.width.toFloat(),
                 height = size.height.toFloat(),
-                rotationDegrees = if (straight) turns * QUARTER else degrees,
+                rotationDegrees = degrees,
             ),
-        flipped = transform.flipHorizontal != transform.flipVertical,
+        flipped = showsMirrored(),
     )
 }
 
@@ -50,5 +48,7 @@ private fun onPixels(
     length: Int,
 ): Float = round(middle - length / 2f) + length / 2f
 
-private const val QUARTER = 90f
-private const val STRAIGHT = 1e-3f
+internal fun quarterTurns(degrees: Float): Int = (degrees / QUARTER).roundToInt()
+
+internal const val QUARTER = 90f
+internal const val STRAIGHT = 1e-3f

@@ -38,6 +38,15 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
+    data class AddText(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
+    /** The words of a text changed, all of one visit to the keyboard. */
+    data class EditText(
+        val layer: LayerRef,
+    ) : HistoryLabel
+
     data class DeleteLayers(
         val layers: List<LayerRef>,
     ) : HistoryLabel
@@ -99,7 +108,7 @@ sealed interface HistoryLabel {
         val layer: LayerRef,
     ) : HistoryLabel
 
-    /** Everything one visit to a shape's Change style sheet changed. */
+    /** Everything one visit to a shape's Change style sheet or a text's Text sheet changed. */
     data class ChangeStyle(
         val layer: LayerRef,
     ) : HistoryLabel

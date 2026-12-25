@@ -19,6 +19,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
 import moe.nikableh.censorka.platform.AppDispatchers
@@ -49,7 +50,8 @@ class KeptThumbnailTest {
     private val rendering =
         PreviewRendering(
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { it.value }, AndroidMaskRasterizer(), dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { it.value }, AndroidMaskRasterizer(), TextPainter.None, dispatchers),
+            TextPainter.None,
             AndroidPhotoDecoder(dispatchers) { ImageDecoder.createSource(ByteBuffer.wrap(File(it).readBytes())) },
             Dispatchers.Unconfined,
         )

@@ -301,8 +301,8 @@ data class EditOutline(
 /**
  * The outline and handles of [shape]. [gap] is frame 10's distance from the layer to its white line and [ring] the
  * further distance to its ink ring, and [stem] the distance from the white line to the rotate knob, all in source
- * pixels. Regions get the handles [regionHandles] gives. A stroke layer and an added image get one on each corner that
- * scales them whole, since moving one end would kink a stroke and stretch an image. Each of these gets the rotate handle too. With [middleSide], a polygon shows its
+ * pixels. Regions get the handles [regionHandles] gives. A stroke layer, an added image and a text get one on each corner that
+ * scales them whole, since moving one end would kink a stroke and stretch the others. Each of these gets the rotate handle too. With [middleSide], a polygon shows its
  * corners in place of the box, with a middle handle on each side at least that many source pixels long, so short sides
  * do not pile handles on top of each other, and no rotate handle.
  */
@@ -338,7 +338,7 @@ fun editOutline(
             shape.strokeBox(frame::toFrame)?.let { scaleOutline(it, frame, pivot, gap, ring, stem) }
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             val area = shape.area.orEmpty()
             val frame = SnapFrame.of(area, document.imageSize, document.transform)
             regionBox(area, frame)?.let { scaleOutline(it, frame, pivot, gap, ring, stem) }
@@ -396,7 +396,7 @@ private fun scaleOutline(
 private fun LayerShape.withArea(parts: List<RegionPart>): LayerShape =
     when (this) {
         is LayerShape.Region -> copy(parts = parts)
-        is LayerShape.Image -> copy(frame = parts.single().primitive as RegionPrimitive.Rectangle)
+        is LayerShape.Framed -> framedBy(parts.single().primitive as RegionPrimitive.Rectangle)
         is LayerShape.Stroke -> this
     }
 

@@ -172,6 +172,7 @@ class ToolbarScrollTest {
                 R.string.editor_tool_hand,
                 R.string.editor_tool_brush,
                 R.string.editor_tool_select,
+                R.string.editor_tool_text,
                 R.string.editor_tool_pointer,
                 R.string.editor_ruler,
             )

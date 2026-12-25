@@ -129,7 +129,7 @@ internal fun List<Layer>.paints(): List<Paint> {
 private fun Paint.over(below: List<LayerShape.Framed>): Paint {
     if (style !is RedactionStyle.SmartFill) return this
     val bounds = sample.shape.bounds()?.inflate(1f) ?: return this
-    return copy(pictures = below.filter { it.frame.bounds()?.meets(bounds) == true })
+    return copy(pictures = below.filter { it.bounds()?.meets(bounds) == true })
 }
 
 /**

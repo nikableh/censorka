@@ -15,6 +15,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Strokes
@@ -22,7 +23,7 @@ import moe.nikableh.censorka.ui.editor.SelectionState
 
 /**
  * The edge of the area Select draws, frame 8, and the outline of the selected layer, frame 10, drawn over the canvas.
- * Each layer of a group has an outline without handles.
+ * Each layer of a group has an outline without handles, and so has the text being [typed].
  * [document] is the one the canvas shows, so the outline follows a drag of its layer and stays with it after lift.
  */
 @Composable
@@ -34,6 +35,7 @@ fun EditOverlay(
     screenScale: Float,
     density: Float,
     modifier: Modifier = Modifier,
+    typed: LayerShape.Text? = null,
 ) {
     Canvas(modifier.fillMaxSize()) {
         val selectedLayer = selection.layer?.layer
@@ -74,8 +76,7 @@ fun EditOverlay(
             }
         }
 
-        for (id in selection.group) {
-            val shape = document.layer(id)?.shape ?: continue
+        for (shape in selection.group.mapNotNull { document.layer(it)?.shape } + listOfNotNull(typed)) {
             val outline = editOutline(shape, document, ComponentSizes.editOutlineLayerGap.value / scale, Strokes.regular.value / scale)
             if (outline != null) {
                 drawLayerOutline(outline.corners.map(sourceToScreen::map), outline.keyline.map(sourceToScreen::map), handles = emptyList())

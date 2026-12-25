@@ -11,6 +11,8 @@ class AppPaths(
     val exportCacheDir: String,
     /** Photos the camera app is writing, until the draft has its copy. Never a cache, which Android may empty meanwhile. */
     val captureDir: String,
+    /** Font files the user added for texts, offered to every image. */
+    val fontsDir: String,
     /** The report of the last crash, written by the platform's uncaught exception handler. */
     val crashReportFile: String,
 )

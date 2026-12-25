@@ -990,6 +990,14 @@
       "container": "{color.surfaceContainer}",
       "title": "{typography.titleMedium}"
     },
+    "textSheet": {
+      "pane": 420,
+      "chips": "{ext.chip} 40 high, {spacing.8} apart, {spacing.12} above and below",
+      "dot": "6, {shape.full}, {color.primary}, on the chip of a group that is on",
+      "sectionGap": "{spacing.20}",
+      "fontName": "{typography.titleLarge} in the font's own letters",
+      "fontRow": "{size.rowTwoLine}, {color.surfaceContainer}, {spacing.2} apart"
+    },
     "styleCard": {
       "height": 100,
       "padding": "{spacing.8}",

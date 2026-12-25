@@ -5,7 +5,9 @@ import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.crash.CrashHandler
 import moe.nikableh.censorka.data.draft.DraftImageFiles
+import moe.nikableh.censorka.data.font.AddedFontFiles
 import moe.nikableh.censorka.di.AppGraph
+import moe.nikableh.censorka.domain.document.BuiltInFont
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.platform.AndroidExportFlattener
@@ -19,7 +21,11 @@ import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
 import moe.nikableh.censorka.platform.recordCrash
+import moe.nikableh.censorka.render.AndroidFontLibrary
+import moe.nikableh.censorka.render.AndroidFonts
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import moe.nikableh.censorka.render.AndroidTextPainter
+import moe.nikableh.censorka.render.resources
 import moe.nikableh.censorka.shell.sharedFileUri
 
 class CensorkaApplication : Application() {
@@ -36,20 +42,24 @@ class CensorkaApplication : Application() {
             exportCacheDir = cacheDir.resolve("exports").absolutePath,
             // Not the cache, which Android may empty while the camera is open, and FileProvider cannot reach no_backup
             captureDir = filesDir.resolve("captures").absolutePath,
+            fontsDir = noBackupFilesDir.resolve("fonts").absolutePath,
             crashReportFile = noBackupFilesDir.resolve("crash-report.txt").absolutePath,
         )
     }
 
     private val appInfo = AppInfo(versionName = BuildConfig.VERSION_NAME, commit = BuildConfig.COMMIT)
 
+    val fonts by lazy { AndroidFonts(resources, BuiltInFont::resources, AddedFontFiles(paths)::path) }
+
     val graph: AppGraph by lazy {
         val rasterizer = AndroidMaskRasterizer()
         val regionReaders = AndroidSourceRegionReaders(dispatchers)
+        val textPainter = AndroidTextPainter(fonts, dispatchers)
         // The flattener is a graph input, so it cannot take the graph's renderer. Both are stateless
         val flattener =
             AndroidExportFlattener(
                 RedactionRenderer(rasterizer, dispatchers),
-                SourceSamplers(regionReaders, DraftImageFiles(paths), rasterizer, dispatchers),
+                SourceSamplers(regionReaders, DraftImageFiles(paths), rasterizer, textPainter, dispatchers),
                 dispatchers,
             )
         createGraphFactory<AppGraph.Factory>().create(
@@ -60,6 +70,8 @@ class CensorkaApplication : Application() {
             sharedFileUris = { sharedFileUri(it).toString() },
             photoDecoder = photoDecoder,
             maskRasterizer = rasterizer,
+            textPainter = textPainter,
+            fontLibrary = AndroidFontLibrary(fonts, dispatchers),
             sourceRegionReaders = regionReaders,
             exportFlattener = flattener,
             photoEncoder = AndroidPhotoEncoder(dispatchers),

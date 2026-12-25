@@ -1,20 +1,30 @@
 package moe.nikableh.censorka.editor
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.font.AddedFontFiles
+import moe.nikableh.censorka.data.font.FontShelf
 import moe.nikableh.censorka.data.image.ImageAdder
 import moe.nikableh.censorka.data.image.ImportedSource
 import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.data.image.SourceImporter
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.document.ImageId
+import moe.nikableh.censorka.domain.document.TextFont
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.settings.Settings
+import moe.nikableh.censorka.domain.text.FontLibrary
+import moe.nikableh.censorka.domain.text.FontTraits
+import moe.nikableh.censorka.domain.text.OfferedFont
+import moe.nikableh.censorka.platform.AppDispatchers
+import moe.nikableh.censorka.platform.AppPaths
 import okio.Buffer
+import okio.FileSystem
 import okio.Source
 
 /** Keeps the draft in memory, as the editor's Compose tests need it. */
@@ -78,4 +88,25 @@ fun memoryImageAdder(
         }
     var ids = 0
     return ImageAdder(importer, decoder, drafts) { "image-${++ids}" }
+}
+
+/** No phone and no added fonts, for a document whose texts are never set. */
+fun memoryFontShelf(): FontShelf {
+    val library =
+        object : FontLibrary {
+            override suspend fun phone(words: String) = emptyList<OfferedFont>()
+
+            override suspend fun read(font: TextFont): FontTraits? = null
+
+            override suspend fun draws(path: String) = false
+
+            override fun forget(font: TextFont.Added) = Unit
+        }
+    val paths = AppPaths("/settings.json", "/draft", "/exports", "/captures", "/no-fonts", "/crash.txt")
+    val importer =
+        object : SourceImporter {
+            override suspend fun open(uri: String): ImportedSource? = null
+        }
+    val dispatchers = AppDispatchers(io = Dispatchers.Unconfined, compute = Dispatchers.Unconfined)
+    return FontShelf(AddedFontFiles(paths), paths, FileSystem.SYSTEM, importer, library, dispatchers)
 }

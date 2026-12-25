@@ -75,7 +75,7 @@ internal fun brushPreviewShows(
         when (tool) {
             CanvasTool.Brush, CanvasTool.View -> true
 
-            CanvasTool.Select, CanvasTool.Pointer, CanvasTool.Eyedropper, CanvasTool.StrengthPicker, CanvasTool.MatchAngle,
+            CanvasTool.Select, CanvasTool.Pointer, CanvasTool.Eyedropper, CanvasTool.Tap, CanvasTool.MatchAngle,
             CanvasTool.None,
             -> false
         }

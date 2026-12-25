@@ -52,7 +52,9 @@ import moe.nikableh.censorka.domain.render.MaskRasterizer
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceRegionReaders
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.domain.settings.Settings
+import moe.nikableh.censorka.domain.text.FontLibrary
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppInfo
 import moe.nikableh.censorka.platform.AppPaths
@@ -74,6 +76,8 @@ interface AppGraph : ViewModelGraph {
 
     /** Full resolution reads for smart fill and the eyedropper, one sampler per open image. */
     val sourceSamplers: SourceSamplers
+
+    val textPainter: TextPainter
 
     @Binds
     val CensorkaViewModelFactory.bind: MetroViewModelFactory
@@ -186,6 +190,8 @@ interface AppGraph : ViewModelGraph {
             @Provides sharedFileUris: SharedFileUris,
             @Provides photoDecoder: PhotoDecoder,
             @Provides maskRasterizer: MaskRasterizer,
+            @Provides textPainter: TextPainter,
+            @Provides fontLibrary: FontLibrary,
             @Provides sourceRegionReaders: SourceRegionReaders,
             @Provides exportFlattener: ExportFlattener,
             @Provides photoEncoder: PhotoEncoder,

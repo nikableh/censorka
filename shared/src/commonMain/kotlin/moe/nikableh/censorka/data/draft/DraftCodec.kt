@@ -38,7 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 28
+    const val FORMAT_VERSION: Int = 29
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -91,6 +91,7 @@ internal object DraftCodec {
                     nextStrokeNumber = document.nextStrokeNumber,
                     nextRegionNumber = document.nextRegionNumber,
                     nextImageNumber = document.nextImageNumber,
+                    nextTextNumber = document.nextTextNumber,
                     layers = document.layers.map(keys::keyOf),
                 )
             }
@@ -160,6 +161,7 @@ internal object DraftCodec {
                             nextStrokeNumber = step.nextStrokeNumber,
                             nextRegionNumber = step.nextRegionNumber,
                             nextImageNumber = step.nextImageNumber,
+                            nextTextNumber = step.nextTextNumber,
                             corners = step.corners?.toCorners(size),
                         ),
                 )
@@ -263,6 +265,7 @@ internal object DraftCodec {
                     LayerKind.Stroke -> LayerKindDto.Stroke
                     LayerKind.Region -> LayerKindDto.Region
                     LayerKind.Image -> LayerKindDto.Image
+                    LayerKind.Text -> LayerKindDto.Text
                 },
             number = number,
             name = name,
@@ -275,6 +278,7 @@ internal object DraftCodec {
                     LayerKindDto.Stroke -> LayerKind.Stroke
                     LayerKindDto.Region -> LayerKind.Region
                     LayerKindDto.Image -> LayerKind.Image
+                    LayerKindDto.Text -> LayerKind.Text
                 },
             number = number,
             name = name,
@@ -304,6 +308,8 @@ internal object DraftCodec {
             is HistoryLabel.Erase -> LabelDto.Erase(layer.toDto())
             is HistoryLabel.AddRegion -> LabelDto.AddRegion(layer.toDto(), shape.toDto(), square)
             is HistoryLabel.AddImage -> LabelDto.AddImage(layer.toDto())
+            is HistoryLabel.AddText -> LabelDto.AddText(layer.toDto())
+            is HistoryLabel.EditText -> LabelDto.EditText(layer.toDto())
             is HistoryLabel.DeleteLayers -> LabelDto.DeleteLayers(layers.map { it.toDto() })
             is HistoryLabel.Duplicate -> LabelDto.Duplicate(source.toDto(), copy.toDto())
             is HistoryLabel.MergeDown -> LabelDto.MergeDown(upper.toDto(), layer.toDto())
@@ -330,6 +336,8 @@ internal object DraftCodec {
             is LabelDto.Erase -> HistoryLabel.Erase(layer.toDomain())
             is LabelDto.AddRegion -> HistoryLabel.AddRegion(layer.toDomain(), shape.toDomain(), square)
             is LabelDto.AddImage -> HistoryLabel.AddImage(layer.toDomain())
+            is LabelDto.AddText -> HistoryLabel.AddText(layer.toDomain())
+            is LabelDto.EditText -> HistoryLabel.EditText(layer.toDomain())
             is LabelDto.DeleteLayers -> HistoryLabel.DeleteLayers(layers.map { it.toDomain() })
             is LabelDto.Duplicate -> HistoryLabel.Duplicate(source.toDomain(), copy.toDomain())
             is LabelDto.MergeDown -> HistoryLabel.MergeDown(upper.toDomain(), layer.toDomain())

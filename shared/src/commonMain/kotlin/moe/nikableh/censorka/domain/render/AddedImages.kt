@@ -201,25 +201,12 @@ private fun average(
     return ((alpha + 2) / 4 shl 24) or channel(16) or channel(8) or channel(0)
 }
 
-/** The colours of [picture] over [rect], as the function for its kind says. */
-internal suspend fun AddedImages.sampled(
-    picture: LayerShape.Framed,
-    rect: PixelRect,
-    originX: Float,
-    originY: Float,
-    scale: Float,
-    live: Boolean,
-): Pixels =
-    when (picture) {
-        is LayerShape.Image -> sampledImage(picture, rect, originX, originY, scale, live)
-    }
-
 /**
  * The colours of [image] at every pixel of [rect], in a buffer that starts at ([originX], [originY]) of the photo with
  * [scale] pixels to one of it. Past the image's edge its nearest pixel goes on. At its own size on whole pixels these are
  * exactly the file's own pixels.
  */
-private suspend fun AddedImages.sampledImage(
+internal suspend fun AddedImages.sampled(
     image: LayerShape.Image,
     rect: PixelRect,
     originX: Float,
@@ -272,36 +259,6 @@ private suspend fun AddedImages.sampledImage(
         }
     }
     return out
-}
-
-/** Draws [picture] into this through its [mask] at [opacity], placed as [sampled] says. */
-internal suspend fun PixelTarget.drawPicture(
-    images: AddedImages,
-    picture: LayerShape.Framed,
-    mask: Mask,
-    originX: Float,
-    originY: Float,
-    scale: Float,
-    opacity: Float,
-    live: Boolean,
-) {
-    val box = mask.box.intersect(PixelRect(0, 0, width, height))
-    if (box.isEmpty || opacity <= 0f) return
-    // In bands, so neither the photo nor an image as large as it has to fit in the heap whole
-    for (band in box.bands()) {
-        currentCoroutineContext().ensureActive()
-        val colours = images.sampled(picture, band, originX, originY, scale, live)
-        val pixels = read(band)
-        for (y in band.top until band.bottom) {
-            for (x in band.left until band.right) {
-                val coverage = mask.at(x, y)
-                if (coverage == 0) continue
-                val index = band.indexOf(x, y)
-                pixels.argb[index] = drawOver(pixels.argb[index], colours.argb[index], coverage * opacity / 255f)
-            }
-        }
-        write(band, pixels)
-    }
 }
 
 /** [over] drawn on [under] at [amount], from 0 to 1, each with its own alpha. */

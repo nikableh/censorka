@@ -58,6 +58,37 @@ class CanvasFocusTest {
         }
     }
 
+    /** Typing moves the view no further than the keyboard makes it. */
+    @Test
+    fun aSpotIsBroughtInWithTheLeastPan() {
+        val clear = area.copy(bottom = 1000f)
+        for (rotation in listOf(0f, 30f)) {
+            val view = CanvasViewState()
+            view.transformBy(Offset.Zero, Offset(-20f, 60f), zoomChange = 1.2f, rotationChange = rotation)
+            val under = Rect(400f, 1500f, 500f, 1600f)
+            val point = view.screenToOutput(under.center, fit)
+            val before = view.target
+            view.applied(view.revealTarget(under, fit, clear, zoomChange = 1f))
+            assertEquals("$rotation x", under.center.x, view.outputToScreen(point, fit).x, 0.5f)
+            assertEquals("$rotation y", clear.bottom - under.height / 2, view.outputToScreen(point, fit).y, 0.5f)
+            assertEquals(before.zoom, view.zoom, 0f)
+
+            assertEquals("A spot in the clear moves nothing", view.target, view.revealTarget(under.translate(0f, -600f), fit, clear, 1f))
+        }
+    }
+
+    @Test
+    fun aSpotLargerThanTheAreaSitsInItsMiddleAndZoomsAboutItself() {
+        val view = CanvasViewState()
+        val spot = Rect(100f, 1200f, 900f, 1700f)
+        val point = view.screenToOutput(spot.center, fit)
+        val clear = area.copy(bottom = 1000f)
+        view.applied(view.revealTarget(spot, fit, clear, zoomChange = 2f))
+        assertEquals(2f, view.zoom, 0.001f)
+        assertEquals(clear.center.x, view.outputToScreen(point, fit).x, 0.5f)
+        assertEquals(clear.center.y, view.outputToScreen(point, fit).y, 0.5f)
+    }
+
     @Test
     fun aGlideToAnUprightViewTurnsTheShorterWay() {
         for ((from, between) in listOf(30f to 0f..30f, -115f to -115f..0f, 350f to 350f..360f, -350f to -360f..-350f)) {

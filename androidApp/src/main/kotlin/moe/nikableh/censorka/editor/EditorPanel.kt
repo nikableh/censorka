@@ -59,6 +59,24 @@ internal fun DockedPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    PanelSurface(modifier) {
+        Column(
+            modifier =
+                Modifier
+                    .animateContentSize(tween(FORM_SLIDE_MILLIS, easing = StandardEasing), Alignment.BottomCenter)
+                    .windowInsetsPadding(panelInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
+    }
+}
+
+/** `components.editorPanel` without its content. */
+@Composable
+internal fun PanelSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Surface(
         modifier =
             modifier
@@ -75,16 +93,8 @@ internal fun DockedPanel(
                 },
         shape = PanelShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .animateContentSize(tween(FORM_SLIDE_MILLIS, easing = StandardEasing), Alignment.BottomCenter)
-                    .windowInsetsPadding(panelInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
-    }
+        content = content,
+    )
 }
 
 /**

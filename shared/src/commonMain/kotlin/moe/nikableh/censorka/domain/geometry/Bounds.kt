@@ -34,7 +34,7 @@ fun LayerShape.bounds(): Rect? =
         }
 
         is LayerShape.Framed -> {
-            frame.bounds()
+            reach.bounds()
         }
     }
 

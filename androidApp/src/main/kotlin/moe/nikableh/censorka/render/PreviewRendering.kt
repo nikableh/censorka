@@ -28,6 +28,7 @@ import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.RenderedChange
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.domain.render.blur
 import moe.nikableh.censorka.domain.render.blurSource
 import moe.nikableh.censorka.domain.render.pixelate
@@ -49,6 +50,7 @@ import kotlin.math.min
 class PreviewRendering(
     private val renderer: RedactionRenderer,
     private val samplers: SourceSamplers,
+    private val texts: TextPainter,
     private val decoder: AndroidPhotoDecoder,
     private val compute: CoroutineDispatcher,
 ) {
@@ -75,6 +77,23 @@ class PreviewRendering(
         path: String,
         maxSide: Int,
     ): Bitmap? = decoder.decode(path, maxSide)
+
+    /** [text] upright with all it draws, at most [side] pixels long. */
+    suspend fun thumbnail(
+        text: LayerShape.Text,
+        side: Int,
+    ): ImageBitmap {
+        val reach = text.reach
+        val scale = side / max(reach.width, reach.height)
+        val area = PixelRect(0, 0, ceil(reach.width * scale).toInt().coerceAtLeast(1), ceil(reach.height * scale).toInt().coerceAtLeast(1))
+        val upright =
+            text.copy(
+                frame = text.frame.copy(center = Point(reach.width / 2, reach.height / 2), rotationDegrees = 0f),
+                flipped = false,
+            )
+        val pixels = texts.draw(upright, area, 0f, 0f, scale)
+        return Bitmap.createBitmap(pixels.argb, area.width, area.height, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
 
     /** The image at the content [uri], for the start screen's waiting image sheet. Null when it does not decode. */
     suspend fun decodeWaiting(

@@ -75,7 +75,7 @@ sealed interface PaintTarget {
 
 /**
  * A brush stroke joins the [current] layer while it is a visible, unlocked brush stroke layer, whatever styles its
- * paths have. A pending layer becomes a new stroke layer. A region or an added image takes no brush strokes, and the brush
+ * paths have. A pending layer becomes a new stroke layer. A region, an added image or a text takes no brush strokes, and the brush
  * never starts a layer on its own, so the user picks New layer or another row.
  */
 fun Document.paintTarget(current: CurrentLayer): PaintTarget =
@@ -89,6 +89,7 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
             val stroke = layer.shape as? LayerShape.Stroke
             when {
                 layer.shape is LayerShape.Image -> PaintTarget.Refused(UnavailableReason.LayerIsAnImage)
+                layer.shape is LayerShape.Text -> PaintTarget.Refused(UnavailableReason.LayerIsAText)
                 stroke == null -> PaintTarget.Refused(UnavailableReason.LayerIsNotAStroke)
                 layer.hidden -> PaintTarget.Refused(UnavailableReason.LayerHidden)
                 layer.locked -> PaintTarget.Refused(UnavailableReason.LayerLocked)
@@ -103,10 +104,14 @@ fun Document.paintTarget(current: CurrentLayer): PaintTarget =
  */
 fun Document.eraseRefusal(current: CurrentLayer): UnavailableReason? {
     val reason = (paintTarget(current) as? PaintTarget.Refused)?.reason
-    return if (reason == UnavailableReason.LayerIsNotAStroke || reason == UnavailableReason.LayerIsAnImage) {
-        UnavailableReason.OnlyStrokesErase
-    } else {
-        reason
+    return when (reason) {
+        UnavailableReason.LayerIsNotAStroke, UnavailableReason.LayerIsAnImage, UnavailableReason.LayerIsAText -> {
+            UnavailableReason.OnlyStrokesErase
+        }
+
+        else -> {
+            reason
+        }
     }
 }
 
@@ -123,6 +128,7 @@ fun Document.mergeRefusal(current: CurrentLayer): UnavailableReason? {
         lower.hidden -> UnavailableReason.LayerBelowHidden
         lower.locked -> UnavailableReason.LayerBelowLocked
         upper.shape is LayerShape.Image || lower.shape is LayerShape.Image -> UnavailableReason.ImagesDoNotMerge
+        upper.shape is LayerShape.Text || lower.shape is LayerShape.Text -> UnavailableReason.TextDoesNotMerge
         else -> null
     }
 }

@@ -45,7 +45,7 @@ class FakeMaskRasterizer : MaskRasterizer {
                 shape.isHit(point, 0f)
             }
 
-            is LayerShape.Region, is LayerShape.Image -> {
+            is LayerShape.Region, is LayerShape.Framed -> {
                 shape.area.orEmpty().fold(false) { inside, part ->
                     val hit = part.primitive.contains(point)
                     if (part.op == CombineOp.Add) inside || hit else inside && !hit

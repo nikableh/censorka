@@ -37,6 +37,7 @@ import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageId
+import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
@@ -595,8 +596,15 @@ class ScreenshotTest(
     @Test
     fun editorImageLayers() =
         shoot("editor_image_layers", {
-            val picture = remember { mapOf(ImageId("picture") to EditorFixtures.picture().asImageBitmap()) }
-            EditorContent(imageLayerState(EditorTool.Pointer, EditorSheet.Layers), addedImages = picture)
+            val picture =
+                remember {
+                    mapOf(
+                        EditorFixtures.imageLayer.document.layers
+                            .last()
+                            .id to EditorFixtures.picture().asImageBitmap(),
+                    )
+                }
+            EditorContent(imageLayerState(EditorTool.Pointer, EditorSheet.Layers), layerPictures = picture)
         })
 
     /** The image over the receipt is current, as right after it was added. */
@@ -1009,7 +1017,7 @@ class ScreenshotTest(
         ruler: RulerViewState? = null,
         images: EditorImages = remember(state.document) { EditorFixtures.images(state.document) },
         view: CanvasViewState.() -> Unit = {},
-        addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
+        layerPictures: Map<LayerId, ImageBitmap> = emptyMap(),
     ) = EditorScreen(
         state = state,
         images = images,
@@ -1018,7 +1026,7 @@ class ScreenshotTest(
         actions = EditorActions(),
         pixels = pixels,
         rulerState = remember { ruler ?: RulerViewState() },
-        addedImages = addedImages,
+        layerPictures = layerPictures,
     )
 
     /** The ruler on at [angle], snapping at 15 degrees, as frames 5 to 7, 18, 37, 38 and 45 show it. */

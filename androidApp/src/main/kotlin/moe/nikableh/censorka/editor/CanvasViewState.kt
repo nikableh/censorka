@@ -88,7 +88,10 @@ class CanvasViewState(
     }
 
     /** Counts [reset] and [transformBy], so a glide gives way to a finger or the zoom chip. */
-    private var moves = 0
+    var moves = 0
+        private set
+
+    val target: ViewTarget get() = ViewTarget(zoom, pan, rotationDegrees)
 
     /**
      * The zoom and pan that put [box], in output pixels, in the middle of [area] at [FOCUS_FILL] of the area's tighter
@@ -110,6 +113,33 @@ class CanvasViewState(
         val offCentre = ((box.center - fit.outputCentre) * (newZoom * fit.fitScale)).rotate(rotation)
         return ViewTarget(newZoom, area.center - fit.centre - offCentre, rotation)
     }
+
+    /**
+     * The view that has [spot], a place on the screen, whole inside [area] after a zoom by [zoomChange], with the least
+     * pan. A spot larger than the area sits in its middle.
+     */
+    fun revealTarget(
+        spot: Rect,
+        fit: CanvasFit,
+        area: Rect,
+        zoomChange: Float,
+    ): ViewTarget {
+        val newZoom = (zoom * zoomChange).coerceIn(minZoom, MAX_ZOOM)
+        val applied = newZoom / zoom
+        val at =
+            Offset(
+                within(spot.center.x, spot.width * applied, area.left, area.right),
+                within(spot.center.y, spot.height * applied, area.top, area.bottom),
+            )
+        return ViewTarget(newZoom, at - fit.centre - (spot.center - fit.centre - pan) * applied, rotationDegrees)
+    }
+
+    private fun within(
+        centre: Float,
+        length: Float,
+        from: Float,
+        to: Float,
+    ): Float = if (length >= to - from) (from + to) / 2 else centre.coerceIn(from + length / 2, to - length / 2)
 
     /** Moves to [target] over [ViewerMotion.GLIDE_MILLIS]. A [transformBy] or [reset] meanwhile ends it where it stands. */
     suspend fun glideTo(target: ViewTarget) {

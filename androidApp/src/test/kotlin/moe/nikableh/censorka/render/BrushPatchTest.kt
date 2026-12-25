@@ -14,6 +14,7 @@ import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RedactionStrength
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.domain.render.blur
 import moe.nikableh.censorka.domain.render.pixelate
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
@@ -41,7 +42,8 @@ class BrushPatchTest {
     private val rendering =
         PreviewRendering(
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { it.value }, AndroidMaskRasterizer(), dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { it.value }, AndroidMaskRasterizer(), TextPainter.None, dispatchers),
+            TextPainter.None,
             AndroidPhotoDecoder(dispatchers),
             Dispatchers.Unconfined,
         )

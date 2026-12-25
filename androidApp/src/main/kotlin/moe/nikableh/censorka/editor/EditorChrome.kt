@@ -407,3 +407,20 @@ fun ComparePill(modifier: Modifier = Modifier) {
         Text(text = stringResource(R.string.editor_original), style = MaterialTheme.typography.labelLargeEmphasized, color = paper)
     }
 }
+
+/** The button that finishes crop, its Corners step or typing. */
+@Composable
+internal fun CheckButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(Sizes.controlLarge),
+        contentPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20),
+    ) {
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(IconSizes.small))
+        Text(text = label, style = MaterialTheme.typography.labelLargeEmphasized, modifier = Modifier.padding(start = Spacing.s8))
+    }
+}

@@ -68,6 +68,7 @@ import kotlinx.coroutines.launch
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.theme.CensorkaTheme
@@ -282,6 +283,8 @@ private fun ReasonTooltipBox(
 data class LayerOptionsActions(
     /** Shows only for a shape. */
     val onStyleClick: () -> Unit = {},
+    /** Shows only for a text. */
+    val onTextSettingsClick: () -> Unit = {},
     val onTransformClick: () -> Unit = {},
     /** Shows only while a polygon's corners do. */
     val onRemoveCornerClick: () -> Unit = {},
@@ -334,6 +337,14 @@ fun LayerOptionsRow(
                     stringResource(R.string.layer_change_style),
                     actions.onStyleClick,
                     availability = restyle,
+                )
+            }
+            if (layer.shape is LayerShape.Text) {
+                RowIconButton(
+                    R.drawable.ic_tune,
+                    stringResource(R.string.text_settings),
+                    actions.onTextSettingsClick,
+                    availability = selection.edit,
                 )
             }
             Box {

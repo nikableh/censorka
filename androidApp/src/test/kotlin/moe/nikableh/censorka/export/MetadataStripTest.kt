@@ -27,6 +27,7 @@ import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.platform.AndroidExportFlattener
 import moe.nikableh.censorka.platform.AndroidPhotoEncoder
 import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
@@ -66,7 +67,13 @@ class MetadataStripTest {
     private val flattener =
         AndroidExportFlattener(
             RedactionRenderer(rasterizer, dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { File(folder.root, it.value).path }, rasterizer, dispatchers),
+            SourceSamplers(
+                AndroidSourceRegionReaders(dispatchers),
+                { File(folder.root, it.value).path },
+                rasterizer,
+                TextPainter.None,
+                dispatchers,
+            ),
             dispatchers,
             openSource = { ImageDecoder.createSource(ByteBuffer.wrap(File(it).readBytes())) },
         )

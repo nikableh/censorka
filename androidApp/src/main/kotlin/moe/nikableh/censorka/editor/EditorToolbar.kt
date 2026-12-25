@@ -88,7 +88,7 @@ fun DockedToolbar(
 }
 
 /**
- * Hand, Brush, Select and Pointer pick the tool. Brush shows as the eraser while [erasing]. Ruler toggles the ruler,
+ * Hand, Brush, Select, Text and Pointer pick the tool. Brush shows as the eraser while [erasing]. Ruler toggles the ruler,
  * frame 5. Without [swipes] an upright drag on Brush is left to the bar's scroll.
  */
 private fun toolItems(
@@ -108,6 +108,7 @@ private fun toolItems(
                 Triple(EditorTool.Brush, R.drawable.ic_brush, R.string.editor_tool_brush)
             },
             Triple(EditorTool.Select, R.drawable.ic_select, R.string.editor_tool_select),
+            Triple(EditorTool.Text, R.drawable.ic_text, R.string.editor_tool_text),
             Triple(EditorTool.Pointer, R.drawable.ic_pointer, R.string.editor_tool_pointer),
         ).forEach { (option, icon, label) ->
             ToolItem(
@@ -125,7 +126,7 @@ private fun toolItems(
         RulerToggle(on = rulerOn, onClick = actions.onRulerClick)
     }
 
-private const val TOOL_COUNT = 5
+private const val TOOL_COUNT = 6
 
 /** How tall the whole vertical toolbar is, with its items and the divider before Ruler. */
 internal val SideToolbarLength =

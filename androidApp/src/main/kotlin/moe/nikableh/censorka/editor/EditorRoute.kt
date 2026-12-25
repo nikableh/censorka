@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.RenderedArea
 import moe.nikableh.censorka.domain.render.latestRenders
+import moe.nikableh.censorka.render.AndroidFonts
 import moe.nikableh.censorka.render.LiveSource
 import moe.nikableh.censorka.render.PreviewImages
 import moe.nikableh.censorka.render.PreviewPage
@@ -62,6 +64,7 @@ import moe.nikableh.censorka.ui.export.EditorRequest
 @Composable
 fun EditorRoute(
     previewRendering: PreviewRendering,
+    fonts: AndroidFonts,
     leaveRequested: Boolean,
     onLeave: () -> Unit,
     onLeaveRequestConsume: () -> Unit,
@@ -89,7 +92,7 @@ fun EditorRoute(
     // The last render stays on screen while the next one runs, so an undo never flashes an empty canvas. A slider
     // moving one layer, in the Change style sheet or on preview opacity, lets the running render land, so the canvas
     // follows it. Any other change cancels it, so a preview that an undo made out of date never lands
-    val preview by produceState<PreviewImages?>(null, page) {
+    val preview by produceState<PreviewImages?>(null, page, ready?.fontsRevision) {
         val drawnOn = page ?: return@produceState
         var previous: Document? = null
         snapshotFlow {
@@ -110,6 +113,11 @@ fun EditorRoute(
         onImagePick = viewModel::onImageChosen,
         onClipboardImageMissing = viewModel::onClipboardImageMissing,
         onRequestConsume = viewModel::onImageRequestHandled,
+    )
+    FontFileRequest(
+        requested = ready?.textSheet?.fonts?.fileRequest == true,
+        onFontPick = viewModel::onFontFileChosen,
+        onRequestConsume = viewModel::onFontFileRequestHandled,
     )
     val cropSource = rememberCropSource(previewRendering, photo, photoPage, ready)
     val images =
@@ -232,6 +240,10 @@ fun EditorRoute(
                     viewModel.onSheetDismissed()
                 }
 
+                current?.typing != null -> {
+                    viewModel.onTypingDone()
+                }
+
                 else -> {
                     viewModel.onCloseClicked()
                 }
@@ -283,7 +295,8 @@ fun EditorRoute(
         pixels = pixels,
         rulerState = rulerState,
         layout = layout,
-        addedImages = rememberAddedImages(previewRendering, ready),
+        layerPictures = key(ready?.fontsRevision) { rememberLayerPictures(previewRendering, ready) },
+        fonts = fonts,
         actions =
             remember(viewModel) {
                 editorActions(
@@ -333,17 +346,43 @@ private fun AddedImageRequests(
     }
 }
 
-/** A small copy of each image that is a layer, for the layers sheet. One is decoded once while a layer shows it. */
+/** Lets the user pick the file Add a font file asks for. */
 @Composable
-private fun rememberAddedImages(
+private fun FontFileRequest(
+    requested: Boolean,
+    onFontPick: (String) -> Unit,
+    onRequestConsume: () -> Unit,
+) {
+    val currentOnFontPick by rememberUpdatedState(onFontPick)
+    val currentOnRequestConsume by rememberUpdatedState(onRequestConsume)
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) currentOnFontPick(uri.toString())
+        }
+    LaunchedEffect(requested) {
+        if (!requested) return@LaunchedEffect
+        picker.launch(FONT_FILES)
+        currentOnRequestConsume()
+    }
+}
+
+// Many apps save a font as a file of no known type
+private val FONT_FILES =
+    arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")
+
+/** A small copy of each image and text that is a layer, for the layers sheet. An image is decoded once while a layer shows it. */
+@Composable
+private fun rememberLayerPictures(
     rendering: PreviewRendering,
     ready: EditorUiState.Ready?,
-): Map<ImageId, ImageBitmap> {
-    val paths =
+): Map<LayerId, ImageBitmap> {
+    val rows =
         ready
             ?.layersPanel
             ?.rows
             .orEmpty()
+    val paths =
+        rows
             .mapNotNull { row -> row.imagePath?.let { (row.layer.shape as LayerShape.Image).id to it } }
             .toMap()
     val images by produceState(emptyMap(), rendering, paths) {
@@ -352,7 +391,19 @@ private fun rememberAddedImages(
             rendering.decode(path, THUMBNAIL_SIDE)?.let { value = value + (id to it.asImageBitmap()) }
         }
     }
-    return images
+    val texts = rows.mapNotNull { row -> (row.layer.shape as? LayerShape.Text)?.let { row.layer.id to it } }.toMap()
+    val drawn by produceState(emptyMap<LayerId, Pair<LayerShape.Text, ImageBitmap>>(), rendering, texts) {
+        value = value.filterKeys { it in texts }
+        for ((id, text) in texts) {
+            // A drag moves the box and leaves the picture as it is
+            if (value[id]?.first?.framedBy(text.frame) != text) value = value + (id to (text to rendering.thumbnail(text, THUMBNAIL_SIDE)))
+        }
+    }
+    return rows
+        .mapNotNull { row ->
+            val picture = (row.layer.shape as? LayerShape.Image)?.let { images[it.id] } ?: drawn[row.layer.id]?.second
+            picture?.let { row.layer.id to it }
+        }.toMap()
 }
 
 // The layer row's 40 dp slot at up to 4 pixels a dp
@@ -529,6 +580,26 @@ internal fun editorActions(
                 onResetClick = viewModel::onCropResetClicked,
                 onApplyClick = viewModel::onCropApplyClicked,
                 onCancel = viewModel::onCropCancelled,
+            ),
+        text =
+            TextActions(
+                onWordsType = viewModel::onWordsTyped,
+                onWordsRefuse = viewModel::onWordsRefused,
+                onTypingDone = viewModel::onTypingDone,
+                onSettingsClick = viewModel::onTextSettingsClicked,
+                onTabSelect = viewModel::onTextTabSelected,
+                onLookChange = viewModel::onTextLookChanged,
+                onSizeChange = viewModel::onTextSizeChanged,
+                fonts =
+                    FontActions(
+                        onOpen = viewModel::onFontsClicked,
+                        onClose = viewModel::onFontsClosed,
+                        onSourceSelect = viewModel::onFontSourceSelected,
+                        onSelect = viewModel::onFontSelected,
+                        onCondensedBlackSelect = viewModel::onCondensedBlackSelected,
+                        onAddClick = viewModel::onAddFontClicked,
+                        onRemoveClick = viewModel::onRemoveFontClicked,
+                    ),
             ),
     )
 

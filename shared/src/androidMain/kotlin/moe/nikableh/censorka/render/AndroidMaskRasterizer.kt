@@ -13,7 +13,6 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
-import moe.nikableh.censorka.domain.document.area
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.render.Mask
@@ -93,7 +92,7 @@ fun drawCoverage(
         when (val plain = part.shape) {
             is LayerShape.Stroke -> drawPaths(canvas, plain.paths)
             is LayerShape.Region -> drawRegion(canvas, plain.parts)
-            is LayerShape.Framed -> drawRegion(canvas, plain.area.orEmpty())
+            is LayerShape.Framed -> drawRegion(canvas, listOf(RegionPart(CombineOp.Add, plain.reach)))
         }
         if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases)
         canvas.restoreToCount(saved)
