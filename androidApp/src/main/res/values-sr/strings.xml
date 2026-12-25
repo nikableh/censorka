@@ -333,6 +333,10 @@
     <string name="crop_turn_right">Окрени удесно за 90 степени</string>
     <string name="crop_flip_horizontal">Преврни хоризонтално</string>
     <string name="crop_flip_vertical">Преврни вертикално</string>
+    <string name="crop_turn_left_short">Лево</string>
+    <string name="crop_turn_right_short">Десно</string>
+    <string name="crop_flip_horizontal_short">Огледало</string>
+    <string name="crop_flip_vertical_short">Обрни</string>
     <string name="crop_size_title">Величина опсецања</string>
     <string name="crop_size_width">Ширина</string>
     <string name="crop_size_height">Висина</string>

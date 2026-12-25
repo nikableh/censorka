@@ -431,7 +431,7 @@
         "weight": 650,
         "tracking": 0,
         "compose": "labelSmall",
-        "use": "Layer count badge, Now tag in history, Painting tag on the open layer",
+        "use": "Layer count badge, Now tag in history, names under the icons in crop's bottom row",
         "override": "12 sp at 650 instead of 11 sp at 500"
       },
       "monoSmall": {
@@ -1130,6 +1130,18 @@
       "tickWidth": "{stroke.hairline} {color.outline} minor, {stroke.regular} {color.onSurface} major",
       "marker": "as wide as the slider handle, full height, {shape.full}, {color.primary}",
       "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
+    },
+    "cropCell": {
+      "height": 60,
+      "minWidth": 66,
+      "paddingX": "{spacing.6}",
+      "gap": "{spacing.4}",
+      "shape": "{shape.large}",
+      "icon": "{icon.large}",
+      "label": "{typography.labelSmall}",
+      "content": "{color.onSurfaceVariant}",
+      "selected": "container {color.secondaryContainer}, content {color.onSecondaryContainer}",
+      "use": "Turn left, Turn right, Mirror, Flip and Corners in crop's bottom row, an icon over a short name, {spacing.4} apart. Corners is selected while the image is the flat page. The row scrolls where the five do not fit"
     },
     "cropHandle": {
       "cornerLength": 22,

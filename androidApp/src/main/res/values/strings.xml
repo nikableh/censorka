@@ -345,6 +345,10 @@
     <string name="crop_turn_right">Turn right 90 degrees</string>
     <string name="crop_flip_horizontal">Flip horizontally</string>
     <string name="crop_flip_vertical">Flip vertically</string>
+    <string name="crop_turn_left_short">Left</string>
+    <string name="crop_turn_right_short">Right</string>
+    <string name="crop_flip_horizontal_short">Mirror</string>
+    <string name="crop_flip_vertical_short">Flip</string>
     <string name="crop_size_title">Crop size</string>
     <string name="crop_size_width">Width</string>
     <string name="crop_size_height">Height</string>
