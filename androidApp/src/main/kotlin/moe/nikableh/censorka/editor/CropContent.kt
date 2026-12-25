@@ -205,8 +205,9 @@ fun CropContent(
 
 /**
  * Frame 12's bar, with the [size] of the file under the title. The title and the size are one button, which opens the crop
- * size dialog. In the Corners step the size follows from the corners, so there it is only shown. Close then goes back to
- * crop and Done takes the place of Apply. A language too long for one line puts Reset and Apply on a line under the title.
+ * size dialog. In the Corners step the size follows from the corners, so there it is only shown. A back arrow then stands
+ * where Close was and goes back to crop, and Done takes the place of Apply. A language too long for one line puts Reset
+ * and Apply on a line under the title.
  */
 @Composable
 private fun CropTopBar(
