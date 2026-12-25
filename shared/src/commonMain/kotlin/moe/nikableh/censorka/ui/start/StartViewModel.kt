@@ -292,8 +292,8 @@ class StartViewModel(
     }
 
     /**
-     * A row was swiped away, or deleted through TalkBack. It hides at once and its files go when Undo does, so a kill before that brings it back. Rows
-     * deleted while Undo shows join the others, and Undo then brings all of them back.
+     * A row was swiped away, or deleted through TalkBack. It hides at once and its files go when Undo does, so a kill
+     * before that brings it back. Rows deleted while Undo shows join the others, and Undo then brings all of them back.
      */
     fun onDraftDeleted(id: DraftId) {
         if (opening.value != Opening.Idle) return
@@ -412,7 +412,7 @@ class StartViewModel(
         val hidden: Set<DraftId> = emptySet(),
         val undoable: Set<DraftId> = emptySet(),
     ) {
-        // The count makes each further swipe a new message, which shows for the full time again
+        // Each further swipe changes the count, and the message shows for the full time again
         val message: UserMessage?
             get() =
                 undoable.size.takeIf { it > 0 }?.let {
