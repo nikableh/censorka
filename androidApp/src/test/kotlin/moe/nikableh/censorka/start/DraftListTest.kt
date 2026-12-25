@@ -10,10 +10,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEqualTo
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -115,6 +115,10 @@ class DraftListTest {
         }
     }
 
+    private val secondRow get() = compose.onNodeWithText("1 redaction layer")
+
+    private val SemanticsNodeInteraction.left get() = getUnclippedBoundsInRoot().left.value
+
     private fun dragSecondRowOn(dp: Int) {
         compose.onRoot().performTouchInput { repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) } }
     }
@@ -144,20 +148,43 @@ class DraftListTest {
     }
 
     @Test
-    fun aSwipedRowStaysUnderTheFingerAndDragsTheRowsBesideItALittleUntilItIsLoose() {
+    fun aSwipedRowStaysUnderTheFingerAndDragsTheRowsBesideItUntilItIsLoose() {
         show(StartUiState(drafts = StartFixtures.several))
-        val row = compose.onNodeWithText("1 redaction layer")
         val beside = compose.onNodeWithText("3 redaction layers")
-        val rowBefore = row.getUnclippedBoundsInRoot().left
-        val besideBefore = beside.getUnclippedBoundsInRoot().left
-        dragSecondRow(100)
+        val afterThat = compose.onNodeWithText("12 redaction layers")
+        val before = listOf(secondRow, beside, afterThat).map { it.left }
+        for (way in listOf(50, 100, 150)) {
+            if (way == 50) dragSecondRow(50) else dragSecondRowOn(50)
+            compose.waitForIdle()
+            assertEquals("The row at $way", way.toFloat(), secondRow.left - before[0], 1f)
+            assertEquals("The row beside it at $way", way * 0.12f, beside.left - before[1], 1f)
+            assertEquals("The one after that at $way", way * 0.04f, afterThat.left - before[2], 1f)
+        }
+        dragSecondRowOn(20)
         compose.waitForIdle()
-        (row.getUnclippedBoundsInRoot().left - rowBefore).assertIsEqualTo(100.dp, "the row's way", tolerance = 1.dp)
-        val dragged = (beside.getUnclippedBoundsInRoot().left - besideBefore).value
-        assertTrue("The row beside it moved by $dragged dp", dragged in 4f..6f)
-        dragSecondRowOn(80)
+        assertEquals("Beside a loose row", before[1], beside.left, 1f)
+        assertEquals("After that", before[2], afterThat.left, 1f)
+    }
+
+    @Test
+    fun aLooseRowIsHarderToDragFurtherAndNeverJumps() {
+        show(StartUiState(drafts = StartFixtures.several))
+        val before = secondRow.left
+        dragSecondRow(150)
+        var last = secondRow.left - before
+        val steps =
+            List(12) {
+                compose.onRoot().performTouchInput { moveBy(Offset(10.dp.toPx(), 0f)) }
+                compose.waitForIdle()
+                val way = secondRow.left - before
+                (way - last).also { last = way }
+            }
+        assertEquals("Up to 160 it follows the finger", 10f, steps[0], 1f)
+        assertTrue("$steps", steps.drop(1).all { it > 0f && it < 3.5f })
+        assertTrue("It gets harder: $steps", steps.last() < steps[1] / 2)
+        dragSecondRowOn(-120)
         compose.waitForIdle()
-        beside.getUnclippedBoundsInRoot().left.assertIsEqualTo(besideBefore, "the row beside a loose one")
+        assertEquals("Back where it was", 150f, secondRow.left - before, 1f)
     }
 
     @Test
