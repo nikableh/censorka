@@ -239,7 +239,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | editor.optionsY | 720 | Options row of the docked panel, 44 high, 358 wide. The panel starts 8 above it |
 | editor.toolbarY | 772 | Tool row of the docked panel, 48 high, ends on the navigation bar (`editor.bottomInset`, 24 for a gesture bar). With none, or one lower than 8, 8 stays below it |
 | topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4. The app does not read this value. Pages draw a `size.bar` bar under the real status bar inset, and the start screen works from `size.statusBarInset` and `size.bar` |
-| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
+| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar. On the start screen it is 16 from the sides and 12 above the buttons, or at the bottom of a short window, where the buttons scroll |
 | editor.toast | 12 above the docked panel or a wide window's floating options, 16 from the sides at least | Names an undo or redo. Same pill as the start screen's, takes no room and lets touches through |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
@@ -289,7 +289,8 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | swatch | touch: `size.controlLarge`; dot: 40; selectedDot: 36; selectedRing: `stroke.thick` `color.primary`; edge: `stroke.hairline` `color.outline` |
 | startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
 | startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, greyed in the disabled colours while the clipboard holds no image; open: filled, `color.primary`; takePhoto: `components.squareAction` beside open, hidden with no camera app; gap: `spacing.8` |
-| draftRow | use: a draft on the start screen, a `components.listItem` with a picture and a bin; padding: `spacing.12` `spacing.4` `spacing.12` `spacing.16`; lead: `components.imageThumbnail` at sizeInDraftRow, or the tile of `components.startCard` in the middle of the same slot for a damaged draft; bin: `icon.large` `color.onSurfaceVariant` icon button; label: `components.listItem` sectionHeader, `spacing.16` below a start card; fade: the list fades into `color.background` over its last `spacing.24`, above the buttons |
+| draftRow | use: a draft on the start screen, a `components.listItem` with a picture and a bin; padding: `spacing.12` `spacing.4` `spacing.12` `spacing.16`; lead: `components.imageThumbnail` at sizeInDraftRow, or the tile of `components.startCard` in the middle of the same slot for a damaged draft; bin: `icon.large` `color.onSurfaceVariant` icon button; label: `components.listItem` sectionHeader, `spacing.16` below a start card; fade: the list fades into `color.background` over its last `spacing.24`, above the buttons; swipe: `components.swipeBin` |
+| swipeBin | use: the room a swiped draftRow leaves, 6 from the row; shape: `shape.largeIncreased`, or half its width when that is less; pale: `color.errorContainer`, in the dark theme at 0.4 over `color.background`, with the outlined bin in `color.onErrorContainer`; loose: `color.error` with the filled bin in `color.background`, in the dark theme `color.errorContainer` with `color.onErrorContainer`; icon: `icon.large`; corners: the row and the edges facing it take `shape.medium` while it holds on and `shape.largeIncreased` once it is loose |
 | startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52 |
 | emptyState | art: the app icon, as on About, in a 200 dp box, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
@@ -366,6 +367,20 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 | formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
 | dialCoast | from 200 dp a second, Android's scroll fling (`rememberSplineBasedDecay`) | editor/TransformPanel.kt (COAST_FROM_DP) | The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0 |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
+
+### Swipe to delete
+
+`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0.
+
+| Token | Value | Use |
+|---|---|---|
+| breakAt | 76, caught again under 0.6 of it | The finger's way before a swiped row comes loose and a lifted finger deletes |
+| hold | 0.6 of the finger's way. The rows beside it go 0.22 and 0.07 of that | A row that still holds on lags behind the finger and pulls at its neighbours |
+| catchUp | spring, damping 0.8, stiffness 1200 | The row closes up on the finger as it comes loose or catches again |
+| back | spring, damping 0.55, stiffness 420 | The row, and the rows beside it, go back to their places |
+| pop | spring, damping 0.35, stiffness 700, from 9 sizes a second | The bin jumps as it fills |
+| leave | spring, damping 1, stiffness 190, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.3 of its width on |
+| closeUp | spring, damping 0.6, stiffness 330 | The rows below close the gap, or make room after Undo |
 
 ### Images
 

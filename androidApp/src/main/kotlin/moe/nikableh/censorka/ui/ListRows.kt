@@ -97,7 +97,7 @@ fun SectionLabel(
  * A grouped list row: 56 dp with one line, 72 dp with a second line.
  * [interactionModifier] carries the click or toggle, so the whole row is one target.
  * Export's rows round their group ends by [outerRadius] and lead with a heading in [titleStyle]. A draft's row has its
- * picture in [leading].
+ * picture in [leading] and its corners in [shape], which change while it is swiped.
  */
 @Composable
 fun ListRow(
@@ -114,6 +114,7 @@ fun ListRow(
     padding: PaddingValues = PaddingValues(horizontal = Spacing.s16, vertical = Spacing.s8),
     minHeight: Dp = if (supporting == null) Sizes.row else Sizes.rowTwoLine,
     outerRadius: Dp = Radii.largeIncreased,
+    shape: Shape = position.shape(outerRadius),
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -121,7 +122,7 @@ fun ListRow(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .clip(position.shape(outerRadius))
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .then(interactionModifier)
                 .padding(padding),

@@ -59,6 +59,11 @@
     <string name="action_keep_photo">Задржи</string>
     <string name="action_delete">Обриши</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">Обрисана је %d радна верзија</item>
+        <item quantity="few">Обрисане су %d радне верзије</item>
+        <item quantity="other">Обрисано је %d радних верзија</item>
+    </plurals>
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_photo_not_opened">Фотографија није могла да се отвори</string>

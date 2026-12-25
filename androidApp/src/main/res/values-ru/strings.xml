@@ -60,6 +60,12 @@
     <string name="action_keep_photo">Оставить</string>
     <string name="action_delete">Удалить</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">Удалён %d черновик</item>
+        <item quantity="few">Удалено %d черновика</item>
+        <item quantity="many">Удалено %d черновиков</item>
+        <item quantity="other">Удалено %d черновика</item>
+    </plurals>
     <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_photo_not_opened">Не удалось открыть фото</string>

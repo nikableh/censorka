@@ -61,6 +61,7 @@ class StartViewModel(
 
     // The draft of an image opened from here is the editor's, so its row waits until this screen is shown again
     private val hiddenDrafts = MutableStateFlow<Set<DraftId>>(emptySet())
+    private val swiped = MutableStateFlow(Swiped())
     private val crashShare = MutableStateFlow<String?>(null)
 
     // An image that came while another one was opening
@@ -74,12 +75,12 @@ class StartViewModel(
 
     val uiState: StateFlow<StartUiState> =
         combine(
-            combine(draftRows(), arrivedPhotos, ::Pair),
+            combine(draftRows(), arrivedPhotos, swiped, ::Triple),
             combine(clipboardHasImage, hasCameraApp, ::Pair),
             combine(userMessage, refused, asking, request, ::Prompts),
             opening,
             combine(crashReports.latest, crashShare, ::Pair),
-        ) { (rows, photos), (hasImage, hasCamera), prompts, opening, (crash, crashShare) ->
+        ) { (rows, photos, swiped), (hasImage, hasCamera), prompts, opening, (crash, crashShare) ->
             val openImage =
                 if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
             // It steps aside for the question it leads to and is back after Keep photo
@@ -96,7 +97,8 @@ class StartViewModel(
                 request = prompts.request,
                 deleteAsked = prompts.asking?.subject,
                 drafts = rows,
-                userMessage = prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
+                // onUserMessageAction and onUserMessageShown go through them in this order too
+                userMessage = swiped.message ?: prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
                 openImage = openImage,
                 openEditor = (opening as? Opening.Done)?.draft,
                 crashCard = crash != null,
@@ -169,8 +171,12 @@ class StartViewModel(
         viewModelScope.launch { captures.delete(photo) }
     }
 
-    /** Try again on a photo that could not be opened. */
+    /** Undo for the swiped drafts, or Try again on a photo that could not be opened. */
     fun onUserMessageAction() {
+        if (swiped.value.undoable.isNotEmpty()) {
+            swiped.update { Swiped(hidden = it.hidden - it.undoable) }
+            return
+        }
         arrivedPhotos.value.firstOrNull()?.let { open(Image(captures.uriOf(it), it)) }
     }
 
@@ -269,6 +275,9 @@ class StartViewModel(
         if (opening.value is Opening.Done) opening.value = Opening.Idle
     }
 
+    /** Another screen or app takes this one's place, and Undo goes with it. A rotation does not count. */
+    fun onHidden() = deleteSwiped()
+
     /**
      * The screen comes into view: when it first shows, on back, and as soon as a back gesture starts to uncover it. The
      * row of an image opened from here shows only from then on, so it never flashes while the editor opens over it.
@@ -281,7 +290,29 @@ class StartViewModel(
         clipboardHasImage.value = hasImage
     }
 
-    /** Every delete asks first. A damaged draft is read again before, since a read error may have passed. */
+    /**
+     * A row was swiped away. It hides at once and its files go when Undo does, so a kill before that brings it back. Rows
+     * swiped while Undo shows join the others, and Undo then brings all of them back.
+     */
+    fun onDraftSwiped(id: DraftId) {
+        if (opening.value != Opening.Idle) return
+        swiped.update { Swiped(hidden = it.hidden + id, undoable = it.undoable + id) }
+    }
+
+    private fun deleteSwiped() {
+        val going = swiped.value.undoable
+        if (going.isEmpty()) return
+        swiped.update { it.copy(undoable = it.undoable - going) }
+        viewModelScope.launch {
+            // Back can clear this ViewModel right after it hides the screen
+            val kept = withContext(NonCancellable) { going.filterNot { autosaver.discard(it) } }
+            if (kept.isEmpty()) return@launch
+            swiped.update { it.copy(hidden = it.hidden - kept.toSet()) }
+            userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+        }
+    }
+
+    /** The bin asks first. A damaged draft is read again before, since a read error may have passed. */
     fun onDeleteDraftClicked(id: DraftId) {
         if (opening.value != Opening.Idle) return
         viewModelScope.launch {
@@ -351,19 +382,22 @@ class StartViewModel(
         processExits.unseenReport()?.let { crashReports.save(it) }
     }
 
-    /** A photo that did not open is gone for good after its message, so dismissing that asks. */
+    /**
+     * Swiped drafts are deleted once their message has gone. A photo that did not open is gone for good after its own, so
+     * dismissing that asks.
+     */
     fun onUserMessageShown() {
-        if (userMessage.value != null) {
-            userMessage.value = null
-        } else {
-            asking.value = arrivedPhotos.value.firstOrNull()?.let { Asking(DeleteSubject.Photo, photo = it) }
+        when {
+            swiped.value.undoable.isNotEmpty() -> deleteSwiped()
+            userMessage.value != null -> userMessage.value = null
+            else -> asking.value = arrivedPhotos.value.firstOrNull()?.let { Asking(DeleteSubject.Photo, photo = it) }
         }
     }
 
     // The file can lag behind the draft in memory, so back after an edit shows its last step
     private fun draftRows(): Flow<List<DraftRow>> =
-        combine(drafts.drafts, autosaver.open, hiddenDrafts) { stored, open, hidden ->
-            stored.filter { it.id !in hidden }.map { draft ->
+        combine(drafts.drafts, autosaver.open, hiddenDrafts, swiped) { stored, open, opened, swiped ->
+            stored.filter { it.id !in opened && it.id !in swiped.hidden }.map { draft ->
                 when (draft) {
                     is StoredDraft.Damaged -> {
                         DraftRow.Damaged(draft.id)
@@ -395,6 +429,19 @@ class StartViewModel(
         val draft: DraftId? = null,
         val photo: String? = null,
     )
+
+    /** The rows swiped away. Those in [undoable] still have their files, and the others are being deleted or gone. */
+    private data class Swiped(
+        val hidden: Set<DraftId> = emptySet(),
+        val undoable: Set<DraftId> = emptySet(),
+    ) {
+        // The count makes each further swipe a new message, which shows for the full time again
+        val message: UserMessage?
+            get() =
+                undoable.size.takeIf { it > 0 }?.let {
+                    UserMessage(MessageKey.DraftsDeleted, listOf(it.toString()), action = MessageAction.Undo)
+                }
+    }
 
     private class Prompts(
         val message: UserMessage?,

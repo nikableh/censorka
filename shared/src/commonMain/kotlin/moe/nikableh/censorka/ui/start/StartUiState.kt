@@ -22,7 +22,7 @@ data class StartUiState(
     val refused: UnavailableReason? = null,
     /** What a button asked of the app. The app does it once and calls [StartViewModel.onRequestHandled]. */
     val request: StartRequest? = null,
-    /** What the user is asked about before it is deleted. */
+    /** What the user is asked about before it is deleted. A swiped draft is not asked about, its [userMessage] has Undo. */
     val deleteAsked: DeleteSubject? = null,
     /**
      * The kept drafts, the last written first. Null until they have been read, so the empty screen does not flash before

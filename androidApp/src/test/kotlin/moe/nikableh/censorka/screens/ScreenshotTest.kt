@@ -21,12 +21,14 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -188,6 +190,31 @@ class ScreenshotTest(
     @Test
     fun startDeleteDamaged() =
         shoot("start_delete_damaged", { StartContent(true, StartFixtures.several, deleteAsked = DeleteSubject.DamagedDraft) })
+
+    private fun shootSwipe(
+        name: String,
+        dp: Int,
+    ) = shoot(name, { StartContent(true, StartFixtures.several) }) {
+        compose.onAllNodesWithContentDescription(string(R.string.start_delete_draft))[1].performTouchInput {
+            down(center)
+            moveBy(Offset(viewConfiguration.touchSlop, 0f))
+            repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun startSwipeHeld() = shootSwipe("start_swipe_held", 70)
+
+    @Test
+    fun startSwipeLoose() = shootSwipe("start_swipe_loose", 130)
+
+    @Test
+    fun startDraftsDeleted() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.DraftsDeleted, listOf("2"), action = MessageAction.Undo)
+        shoot("start_drafts_deleted", { StartContent(true, StartFixtures.one, message) }) { compose.mainClock.advanceTimeBy(1_000) }
+    }
 
     @Test
     fun startDraftNotDeleted() {

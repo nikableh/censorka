@@ -65,6 +65,10 @@
     <string name="action_keep_photo">Keep photo</string>
     <string name="action_delete">Delete</string>
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">%d draft deleted</item>
+        <item quantity="other">%d drafts deleted</item>
+    </plurals>
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
     <string name="message_photo_not_opened">The photo could not be opened</string>

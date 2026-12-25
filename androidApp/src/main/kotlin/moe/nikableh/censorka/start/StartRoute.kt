@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -135,6 +136,10 @@ fun StartRoute(
         }
     }
 
+    LifecycleStartEffect(viewModel) {
+        onStopOrDispose { if (activity?.isChangingConfigurations != true) viewModel.onHidden() }
+    }
+
     val shareTarget = rememberShareTargetCallback(CRASH_REPORT_TARGET_CHOSEN, onTargetPick = viewModel::onCrashReportShareTargetChosen)
     LaunchedEffect(state.shareCrashReport) {
         val report = state.shareCrashReport ?: return@LaunchedEffect
@@ -156,6 +161,7 @@ fun StartRoute(
                 onRefusalShow = viewModel::onRefusalShown,
                 onDraftClick = viewModel::onDraftClicked,
                 onDeleteDraftClick = viewModel::onDeleteDraftClicked,
+                onDraftSwipe = viewModel::onDraftSwiped,
                 onDeleteConfirm = viewModel::onDeleteConfirmed,
                 onDeleteDismiss = viewModel::onDeleteDismissed,
                 onShareCrashReportClick = viewModel::onShareCrashReportClicked,

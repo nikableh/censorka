@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +44,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -64,6 +67,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.SwipeMotion
 import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
@@ -102,15 +106,34 @@ fun StartScreen(
         onConsume = actions.onUserMessageConsume,
         onAction = actions.onUserMessageAction,
     )
+    // In a short window the buttons scroll with the page, and the message is at the bottom
+    var buttonsHeight by remember { mutableIntStateOf(0) }
+    val messageOffset = if (isShortWindow()) Spacing.s0 else with(LocalDensity.current) { buttonsHeight.toDp() } + Spacing.s12
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             val drafts = state.drafts
             if (drafts.isNullOrEmpty()) {
-                StartPrompt(state = state, actions = actions, read = drafts != null)
+                StartPrompt(state = state, actions = actions, read = drafts != null, onButtonsHeightChange = { buttonsHeight = it })
             } else {
-                StartDrafts(drafts = drafts, state = state, actions = actions, now = now, thumbnail = thumbnail)
+                StartDrafts(
+                    drafts = drafts,
+                    state = state,
+                    actions = actions,
+                    now = now,
+                    thumbnail = thumbnail,
+                    onButtonsHeightChange = { buttonsHeight = it },
+                )
             }
-            MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+            MessageHost(
+                hostState = snackbar,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.pageBottom)
+                        .pageWidth(WindowInsets.barsAndCutout),
+                bottomOffset = messageOffset,
+                sideMargin = Layout.screenMargin,
+            )
         }
     }
     state.deleteAsked?.let { DeleteDraftDialog(subject = it, onDelete = actions.onDeleteConfirm, onKeep = actions.onDeleteDismiss) }
@@ -122,6 +145,7 @@ private fun StartPrompt(
     state: StartUiState,
     actions: StartActions,
     read: Boolean,
+    onButtonsHeightChange: (Int) -> Unit,
 ) {
     BoxWithConstraints {
         // A short or large-text window scrolls instead of squeezing the empty state.
@@ -151,7 +175,7 @@ private fun StartPrompt(
                         ),
                 )
             }
-            StartButtons(state = state, actions = actions)
+            StartButtons(state = state, actions = actions, modifier = Modifier.onSizeChanged { onButtonsHeightChange(it.height) })
         }
     }
 }
@@ -164,10 +188,13 @@ private fun StartDrafts(
     actions: StartActions,
     now: Long,
     thumbnail: @Composable (DraftPreview) -> ImageBitmap?,
+    onButtonsHeightChange: (Int) -> Unit,
 ) {
     val short = isShortWindow()
     val list = rememberLazyListState()
     ScrollToNewFirst(list, drafts.first().id)
+    val ids = drafts.map { it.id }
+    val swipes = rememberRowSwipes(ids)
     val wide = Modifier.pageWidth(WindowInsets.barsAndCutout)
     val pageBottom = WindowInsets.pageBottom
     val fade = if (short) Modifier else Modifier.fadedBottom(MaterialTheme.colorScheme.background, Spacing.s24)
@@ -211,19 +238,43 @@ private fun StartDrafts(
                 )
             }
             itemsIndexed(drafts, key = { _, draft -> draft.id.value }) { index, draft ->
-                DraftListRow(
-                    draft = draft,
-                    now = now,
-                    position = groupPosition(index, drafts.size),
-                    enabled = state.openImage == Availability.Available,
-                    onClick = { actions.onDraftClick(draft.id) },
-                    onDeleteClick = { actions.onDeleteDraftClick(draft.id) },
-                    modifier = wide.animateItem().padding(horizontal = Layout.screenMargin),
-                    thumbnail = (draft as? DraftRow.Restorable)?.let { thumbnail(it.preview) },
-                )
+                val enabled = state.openImage == Availability.Available
+                SwipeToDelete(
+                    swipes = swipes,
+                    ids = ids,
+                    index = index,
+                    enabled = enabled,
+                    onDelete = { actions.onDraftSwipe(draft.id) },
+                    modifier = wide.animateItem(placementSpec = SwipeMotion.closeUp).padding(horizontal = Layout.screenMargin),
+                ) { rowModifier, shape ->
+                    DraftListRow(
+                        draft = draft,
+                        now = now,
+                        position = groupPosition(index, drafts.size),
+                        enabled = enabled,
+                        onClick = { actions.onDraftClick(draft.id) },
+                        onDeleteClick = { actions.onDeleteDraftClick(draft.id) },
+                        modifier = rowModifier,
+                        shape = shape,
+                        thumbnail = (draft as? DraftRow.Restorable)?.let { thumbnail(it.preview) },
+                    )
+                }
             }
         }
-        if (!short) StartButtons(state = state, actions = actions, modifier = Modifier.windowInsetsPadding(pageBottom).then(wide))
+        if (!short) {
+            StartButtons(
+                state = state,
+                actions = actions,
+                modifier =
+                    Modifier
+                        .windowInsetsPadding(
+                            pageBottom,
+                        ).then(wide)
+                        .onSizeChanged {
+                            onButtonsHeightChange(it.height)
+                        },
+            )
+        }
     }
 }
 
@@ -336,6 +387,7 @@ data class StartActions(
     val onRefusalShow: () -> Unit = {},
     val onDraftClick: (DraftId) -> Unit = {},
     val onDeleteDraftClick: (DraftId) -> Unit = {},
+    val onDraftSwipe: (DraftId) -> Unit = {},
     val onDeleteConfirm: () -> Unit = {},
     val onDeleteDismiss: () -> Unit = {},
     val onShareCrashReportClick: () -> Unit = {},

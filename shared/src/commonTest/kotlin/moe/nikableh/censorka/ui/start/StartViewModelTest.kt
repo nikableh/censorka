@@ -43,6 +43,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.id.CountingIds
+import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -543,8 +544,10 @@ class StartViewModelTest {
 
             viewModel.onDraftClicked(DRAFT_ID)
             viewModel.onDeleteDraftClicked(DRAFT_ID)
+            viewModel.onDraftSwiped(DRAFT_ID)
             advanceUntilIdle()
 
+            assertNull(viewModel.uiState.value.userMessage)
             assertNull(viewModel.uiState.value.openEditor)
             assertNull(viewModel.uiState.value.deleteAsked)
         }
@@ -614,6 +617,89 @@ class StartViewModelTest {
             viewModel.onUserMessageShown()
             advanceUntilIdle()
             assertNull(viewModel.uiState.value.userMessage)
+        }
+
+    private fun swipedMessage(count: Int) = UserMessage(MessageKey.DraftsDeleted, listOf("$count"), action = MessageAction.Undo)
+
+    @Test
+    fun aSwipedDraftHidesAtOnceAndGoesWithItsMessage() =
+        runTest(dispatcher) {
+            val drafts = oneDraft()
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            viewModel.onDraftSwiped(DRAFT_ID)
+            advanceUntilIdle()
+            assertEquals(emptyList(), viewModel.uiState.value.drafts)
+            assertEquals(swipedMessage(1), viewModel.uiState.value.userMessage)
+            assertNull(viewModel.uiState.value.deleteAsked)
+            assertEquals(listOf(DRAFT_ID), drafts.listed.map { it.id }, "A kill now would bring it back")
+
+            viewModel.onUserMessageShown()
+            advanceUntilIdle()
+            assertEquals(emptyList(), drafts.listed)
+            assertEquals(emptyList(), viewModel.uiState.value.drafts)
+            assertNull(viewModel.uiState.value.userMessage)
+        }
+
+    @Test
+    fun undoBringsEverySwipedDraftBack() =
+        runTest(dispatcher) {
+            val drafts = oneDraft()
+            val bad = DraftId("bad")
+            drafts.damage(bad)
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+            val before = viewModel.uiState.value.drafts
+
+            viewModel.onDraftSwiped(DRAFT_ID)
+            advanceUntilIdle()
+            viewModel.onDraftSwiped(bad)
+            advanceUntilIdle()
+            assertEquals(swipedMessage(2), viewModel.uiState.value.userMessage)
+
+            viewModel.onUserMessageAction()
+            advanceUntilIdle()
+            assertEquals(before, viewModel.uiState.value.drafts)
+            assertNull(viewModel.uiState.value.userMessage)
+
+            viewModel.onHidden()
+            advanceUntilIdle()
+            assertEquals(before, viewModel.uiState.value.drafts, "Leaving after Undo deletes nothing")
+        }
+
+    @Test
+    fun leavingTheScreenDeletesSwipedDraftsEvenAsTheAppCloses() =
+        runTest(dispatcher) {
+            val drafts = oneDraft()
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            viewModel.onDraftSwiped(DRAFT_ID)
+            viewModel.onHidden()
+            runCurrent()
+            viewModel.viewModelScope.cancel()
+            advanceUntilIdle()
+            assertEquals(emptyList(), drafts.listed)
+        }
+
+    @Test
+    fun aSwipedDraftThatCannotBeDeletedComesBackAndSaysSo() =
+        runTest(dispatcher) {
+            val drafts = oneDraft().apply { failDeletes = true }
+            val viewModel = startViewModel(drafts)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            viewModel.onDraftSwiped(DRAFT_ID)
+            advanceUntilIdle()
+            viewModel.onUserMessageShown()
+            advanceUntilIdle()
+            assertEquals(listOf<DraftRow>(oneStrokeRow), viewModel.uiState.value.drafts)
+            assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
         }
 
     private companion object {

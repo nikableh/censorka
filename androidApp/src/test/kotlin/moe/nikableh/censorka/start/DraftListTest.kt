@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,8 +13,12 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -38,13 +43,16 @@ class DraftListTest {
 
     private val opened = mutableListOf<DraftId>()
     private val deleted = mutableListOf<DraftId>()
+    private val swiped = mutableListOf<DraftId>()
+    private var onScreen by mutableStateOf(true)
     private var state by mutableStateOf(StartUiState())
 
     private fun show(shown: StartUiState) {
         state = shown
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
-                StartScreen(state, StartActions(onDraftClick = opened::add, onDeleteDraftClick = deleted::add), now = StartFixtures.NOW)
+                val actions = StartActions(onDraftClick = opened::add, onDeleteDraftClick = deleted::add, onDraftSwipe = swiped::add)
+                if (onScreen) StartScreen(state, actions, now = StartFixtures.NOW)
             }
         }
     }
@@ -57,6 +65,80 @@ class DraftListTest {
         assertEquals(listOf(DraftId("landscape")), opened)
         assertEquals(listOf(DraftId("damaged")), deleted)
         compose.onNodeWithText(text(R.string.start_draft_damaged)).assertHasNoClickAction()
+    }
+
+    /** Drags the second row by each of [moves] in dp, past the touch slop first, and leaves the finger down. */
+    private fun dragSecondRow(vararg moves: Int) {
+        compose.onNodeWithText("1 redaction layer").performTouchInput {
+            down(center)
+            moveBy(Offset(viewConfiguration.touchSlop * moves.first().compareTo(0), 0f))
+            for (dp in moves) repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }
+        }
+    }
+
+    private fun letGo() {
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aSwipeDeletesOnlyOnceTheRowIsLooseAndTheFingerLifts() {
+        show(StartUiState(drafts = StartFixtures.several))
+        dragSecondRow(70)
+        letGo()
+        assertEquals("Let go while the red is pale", emptyList<DraftId>(), swiped)
+
+        dragSecondRow(90, -60)
+        letGo()
+        assertEquals("Moved back before letting go", emptyList<DraftId>(), swiped)
+
+        dragSecondRow(-90)
+        compose.waitForIdle()
+        assertEquals("Still held", emptyList<DraftId>(), swiped)
+        letGo()
+        assertEquals(listOf(DraftId("landscape")), swiped)
+        assertEquals("No bin and no tap", emptyList<DraftId>(), deleted + opened)
+    }
+
+    @Test
+    fun aRowOnItsWayOutIsDeletedEvenIfTheScreenGoes() {
+        show(StartUiState(drafts = StartFixtures.several))
+        dragSecondRow(90)
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(50)
+        assertEquals("Still on its way", emptyList<DraftId>(), swiped)
+        onScreen = false
+        compose.mainClock.advanceTimeBy(50)
+        assertEquals(listOf(DraftId("landscape")), swiped)
+    }
+
+    @Test
+    fun aFastFlickThatStopsShortDeletesNothing() {
+        show(StartUiState(drafts = StartFixtures.several))
+        compose.onNodeWithText("1 redaction layer").performTouchInput {
+            swipe(center, center + Offset(viewConfiguration.touchSlop + 60.dp.toPx(), 0f), durationMillis = 40)
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<DraftId>(), swiped)
+    }
+
+    @Test
+    fun aSwipeTakenOverOrCutOffByAnOpeningImageDeletesNothing() {
+        show(StartUiState(drafts = StartFixtures.several))
+        dragSecondRow(90)
+        compose.onRoot().performTouchInput { cancel() }
+        compose.waitForIdle()
+        assertEquals("Cancelled", emptyList<DraftId>(), swiped)
+
+        dragSecondRow(90)
+        val opening = Availability.Unavailable(UnavailableReason.ImageOpening)
+        state = state.copy(openImage = opening, pasteImage = opening)
+        compose.waitForIdle()
+        letGo()
+        dragSecondRow(90)
+        letGo()
+        assertEquals("An image opens", emptyList<DraftId>(), swiped)
     }
 
     @Test

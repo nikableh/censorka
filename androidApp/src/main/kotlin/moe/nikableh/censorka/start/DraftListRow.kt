@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,7 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.ListRow
+import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.start.DraftRow
 
 private val RowPadding = PaddingValues(start = Spacing.s16, top = Spacing.s12, end = Spacing.s4, bottom = Spacing.s12)
@@ -41,6 +43,7 @@ fun DraftListRow(
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = position.shape(),
     thumbnail: ImageBitmap? = null,
 ) {
     val bin: @Composable () -> Unit = { DeleteButton(enabled = enabled, onClick = onDeleteClick) }
@@ -52,6 +55,7 @@ fun DraftListRow(
                 supporting = if (draft.takenHere) stringResource(R.string.start_draft_only_copy, saved) else saved,
                 position = position,
                 modifier = modifier,
+                shape = shape,
                 interactionModifier =
                     Modifier.clickable(
                         enabled = enabled,
@@ -69,6 +73,7 @@ fun DraftListRow(
                 supporting = stringResource(R.string.start_draft_damaged_detail),
                 position = position,
                 modifier = modifier,
+                shape = shape,
                 interactionModifier = Modifier.semantics(mergeDescendants = true) {},
                 padding = RowPadding,
                 leading = {
