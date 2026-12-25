@@ -14,6 +14,7 @@ import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
@@ -34,7 +35,6 @@ import moe.nikableh.censorka.domain.render.pixelate
 import moe.nikableh.censorka.domain.render.pixelateSource
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import moe.nikableh.censorka.ui.start.DraftPreview
-import java.io.File
 import java.io.IOException
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -55,18 +55,15 @@ class PreviewRendering(
     private var kept: KeptThumbnail? = null
 
     /** The last [thumbnail] drawn, when it is still what [preview] shows. */
-    fun keptThumbnail(preview: DraftPreview): ImageBitmap? =
-        kept?.takeIf { it.preview == preview && it.sourceWritten == File(preview.sourcePath).lastModified() }?.image
+    fun keptThumbnail(preview: DraftPreview): ImageBitmap? = kept?.takeIf { it.preview == preview }?.image
 
     /** Draws [preview] at [THUMBNAIL_SIDE] and keeps it. Null when the source does not decode. */
     suspend fun thumbnail(preview: DraftPreview): ImageBitmap? {
-        // Read before the decode, so an image that replaces this one meanwhile never matches what is kept
-        val sourceWritten = File(preview.sourcePath).lastModified()
         val document = preview.document
-        val photo = decode(preview.sourcePath, THUMBNAIL_SIDE) ?: return null
-        val page = page(preview.sourcePath, photo, document.photoSize, document.corners)
+        val photo = decode(preview.files.sourcePath, THUMBNAIL_SIDE) ?: return null
+        val page = page(preview.files, photo, document.photoSize, document.corners)
         val image = page.use { render(document, it) }?.redacted?.asImageBitmap() ?: return null
-        kept = KeptThumbnail(preview, sourceWritten, image)
+        kept = KeptThumbnail(preview, image)
         return image
     }
 
@@ -90,18 +87,18 @@ class PreviewRendering(
     ): ViewerPicture? = openViewerPicture(path, screen, compute)
 
     /**
-     * What documents with [corners] draw on, from [photo], the decoded source at [path] of [photoSize]. Its full resolution
+     * What documents with [corners] draw on, from [photo], the decoded source in [files] of [photoSize]. Its full resolution
      * reads, for smart fill and the eyedropper, open on first use, so a draft with no smart fill layer never decodes the
      * whole source.
      */
     suspend fun page(
-        path: String,
+        files: DraftFiles,
         photo: Bitmap,
         photoSize: ImageSize,
         corners: PageCorners?,
     ): PreviewPage {
         val bitmap = if (corners == null) photo else withContext(compute) { photo.flattened(photoSize, corners) }
-        return PreviewPage(corners, bitmap, samplers.openLazily(path, photoSize, corners))
+        return PreviewPage(corners, bitmap, samplers.openLazily(files, photoSize, corners))
     }
 
     /** [document] on [page], which holds it. Null when the source can no longer be read for smart fill. */
@@ -276,13 +273,8 @@ class PreviewRendering(
     }
 }
 
-/**
- * Every draft copies its source to the same path, and two unedited images of one size have equal documents, so
- * [sourceWritten], when that file was written, tells their thumbnails apart.
- */
 private class KeptThumbnail(
     val preview: DraftPreview,
-    val sourceWritten: Long,
     val image: ImageBitmap,
 )
 

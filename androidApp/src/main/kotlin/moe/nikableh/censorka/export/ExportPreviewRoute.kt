@@ -19,7 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import moe.nikableh.censorka.di.ExportPreviewViewModelFactory
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.shell.OverlayBackFrame
 import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
@@ -32,10 +34,11 @@ import moe.nikableh.censorka.ui.export.PreviewImage
  */
 @Composable
 fun ExportPreviewRoute(
+    draft: DraftId,
     fileName: String,
     previewRendering: PreviewRendering,
     modifier: Modifier = Modifier,
-    viewModel: ExportPreviewViewModel = metroViewModel(),
+    viewModel: ExportPreviewViewModel = assistedMetroViewModel<ExportPreviewViewModel, ExportPreviewViewModelFactory> { create(draft) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val result = rememberPreviewPicture(state.result, previewRendering)

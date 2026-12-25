@@ -27,6 +27,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.THUMBNAIL_SIDE
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
@@ -46,7 +47,7 @@ fun StartRoute(
     previewRendering: PreviewRendering,
     onAboutClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onOpenEditor: () -> Unit,
+    onOpenEditor: (DraftId) -> Unit,
     inView: Boolean,
     viewModel: StartViewModel = assistedMetroViewModel(),
 ) {
@@ -130,8 +131,8 @@ fun StartRoute(
     }
     val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
     LaunchedEffect(state.openEditor) {
-        if (state.openEditor) {
-            currentOnOpenEditor()
+        state.openEditor?.let {
+            currentOnOpenEditor(it)
             viewModel.onEditorOpened()
         }
     }

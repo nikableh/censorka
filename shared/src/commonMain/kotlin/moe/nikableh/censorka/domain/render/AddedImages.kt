@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
@@ -18,11 +19,6 @@ import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-/** Where the draft keeps the files of added images. */
-fun interface ImageFiles {
-    fun imagePath(id: ImageId): String
-}
 
 /** [pixels] of an image from ([left], [top]) of it on, each [spanX] by [spanY] of its own pixels large. */
 class ImagePart(
@@ -59,12 +55,12 @@ interface AddedImages {
 }
 
 /**
- * Reads added images from their [files]. Each keeps the largest copy of up to [KEPT_EACH] pixels in memory with its halves,
+ * Reads added images from the [files] of their draft. Each keeps the largest copy of up to [KEPT_EACH] pixels in memory with its halves,
  * and more detail than that is read from the file. Close it when the document closes, even during a read.
  */
 class FileImages(
     private val readers: SourceRegionReaders,
-    private val files: ImageFiles,
+    private val files: DraftFiles,
     private val dispatchers: AppDispatchers,
 ) : AddedImages,
     AutoCloseable {

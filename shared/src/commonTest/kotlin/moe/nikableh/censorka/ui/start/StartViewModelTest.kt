@@ -19,7 +19,7 @@ import moe.nikableh.censorka.data.crash.CrashReport
 import moe.nikableh.censorka.data.crash.FakeCrashReportRepository
 import moe.nikableh.censorka.data.crash.FakeProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
-import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.FakePhotoCaptures
@@ -34,11 +34,14 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftFiles
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
@@ -48,6 +51,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -79,7 +83,7 @@ class StartViewModelTest {
         StartViewModel(
             savedState,
             drafts,
-            ImageOpener(importer, decoder, drafts, autosaver),
+            ImageOpener(importer, decoder, drafts, autosaver, CountingIds()),
             autosaver,
             crashReports,
             cache,
@@ -95,6 +99,11 @@ class StartViewModelTest {
             )
         return start.record(HistoryLabel.AddStroke(layer.ref), document)
     }
+
+    private suspend fun oneDraft() =
+        FakeDraftRepository().also { it.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = true)) }
+
+    private val oneStrokeCard = DraftCard.Restore(1, DraftPreview(oneStroke().document, DraftFiles("/drafts/draft")))
 
     @Test
     fun aNativeCrashOrHangOfTheLastProcessShowsTheCrashCardOnce() =
@@ -138,7 +147,7 @@ class StartViewModelTest {
             viewModel.onImageChosen(FakeSourceImporter.URI)
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(Availability.Available, viewModel.uiState.value.openImage)
             assertEquals(
                 0,
@@ -149,7 +158,7 @@ class StartViewModelTest {
 
             viewModel.onEditorOpened()
             advanceUntilIdle()
-            assertFalse(viewModel.uiState.value.openEditor)
+            assertNull(viewModel.uiState.value.openEditor)
         }
 
     @Test
@@ -165,7 +174,7 @@ class StartViewModelTest {
             // A share arriving with the first frame shows Start while the image opens
             viewModel.onShown()
             advanceUntilIdle()
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             viewModel.onEditorOpened()
             advanceUntilIdle()
             assertTrue(cards.all { it == null }, "No card while the editor opens over Start: $cards")
@@ -236,7 +245,7 @@ class StartViewModelTest {
                 val states = cancelAndConsumeRemainingEvents().mapNotNull { (it as? Event.Item)?.value }
                 assertTrue(states.all { it.waitingImage == null }, "The sheet showed between the two opens")
             }
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(listOf(FakeSourceImporter.URI, SECOND_URI), importer.opened)
             assertEquals(null, viewModel.uiState.value.waitingImage)
         }
@@ -244,14 +253,17 @@ class StartViewModelTest {
     @Test
     fun aDraftThatCannotBeReplacedSaysSo() =
         runTest(dispatcher) {
-            val viewModel = startViewModel(FakeDraftRepository().apply { failDeletes = true })
+            val drafts = FakeDraftRepository()
+            drafts.save(Draft(SourceInfo("image/png"), oneStroke(), hasUnexportedChanges = false))
+            drafts.failDeletes = true
+            val viewModel = startViewModel(drafts)
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             viewModel.onImageChosen(FakeSourceImporter.URI)
             advanceUntilIdle()
 
             assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
-            assertFalse(viewModel.uiState.value.openEditor)
+            assertNull(viewModel.uiState.value.openEditor)
         }
 
     @Test
@@ -264,7 +276,7 @@ class StartViewModelTest {
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
-            assertFalse(state.openEditor)
+            assertNull(state.openEditor)
             assertEquals(UserMessage(MessageKey.ImageNotSupported, kind = MessageKind.Sticky), state.userMessage)
         }
 
@@ -279,12 +291,12 @@ class StartViewModelTest {
 
             viewModel.onImageChosen(FakeSourceImporter.URI)
             advanceUntilIdle()
-            assertFalse(viewModel.uiState.value.openEditor)
+            assertNull(viewModel.uiState.value.openEditor)
             assertEquals(kept, drafts.load()?.history)
 
             viewModel.onWaitingImageOpenClicked()
             advanceUntilIdle()
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(
                 emptyList(),
                 drafts
@@ -307,14 +319,14 @@ class StartViewModelTest {
             advanceUntilIdle()
 
             assertEquals(FakeSourceImporter.URI, viewModel.uiState.value.waitingImage)
-            assertFalse(viewModel.uiState.value.openEditor)
+            assertNull(viewModel.uiState.value.openEditor)
             assertTrue(importer.opened.isEmpty())
             assertEquals(kept, drafts.load()?.history)
 
             viewModel.onWaitingImageOpenClicked()
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(null, viewModel.uiState.value.waitingImage)
             assertEquals(
                 0,
@@ -344,7 +356,7 @@ class StartViewModelTest {
             advanceUntilIdle()
 
             assertEquals(FakeSourceImporter.URI, restored.uiState.value.waitingImage)
-            assertFalse(restored.uiState.value.openEditor)
+            assertNull(restored.uiState.value.openEditor)
             assertTrue(importer.opened.isEmpty())
         }
 
@@ -362,7 +374,7 @@ class StartViewModelTest {
             viewModel.onRestoreClicked()
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(null, viewModel.uiState.value.waitingImage)
 
             viewModel.onEditorOpened()
@@ -445,7 +457,7 @@ class StartViewModelTest {
 
             assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), viewModel.uiState.value.userMessage)
             assertEquals(FakeSourceImporter.URI, viewModel.uiState.value.waitingImage)
-            assertFalse(viewModel.uiState.value.openEditor)
+            assertNull(viewModel.uiState.value.openEditor)
         }
 
     @Test
@@ -459,7 +471,7 @@ class StartViewModelTest {
             viewModel.onImageShared(FakeSourceImporter.URI)
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(listOf(FakeSourceImporter.URI), importer.opened)
             assertEquals(null, viewModel.uiState.value.waitingImage)
         }
@@ -498,7 +510,7 @@ class StartViewModelTest {
             viewModel.onImageShared(FakeSourceImporter.URI)
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
             assertEquals(
                 0,
                 drafts
@@ -513,13 +525,13 @@ class StartViewModelTest {
     @Test
     fun aShareWithNoDraftToRestoreOpens() =
         runTest(dispatcher) {
-            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Damaged))
+            val viewModel = startViewModel(FakeDraftRepository().apply { damage() })
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             viewModel.onImageShared(FakeSourceImporter.URI)
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
         }
 
     @Test
@@ -533,15 +545,15 @@ class StartViewModelTest {
             advanceUntilIdle()
 
             // Restore, hide the layer, then back
-            val restored = autosaver.load()!!.history
+            val restored = autosaver.load(DRAFT_ID)!!.history
             val layer = restored.document.layers.single()
             val hidden = restored.record(HistoryLabel.Crop, restored.document.updateLayer(layer.id) { it.copy(hidden = true) })
-            autosaver.update { it.copy(history = hidden) }
+            autosaver.update(DRAFT_ID) { it.copy(history = hidden) }
             autosaver.flush()
             advanceUntilIdle()
 
             assertEquals(
-                DraftCard.Restore(layerCount = 1, preview = DraftPreview(hidden.document, drafts.sourcePath)),
+                DraftCard.Restore(layerCount = 1, preview = DraftPreview(hidden.document, drafts.files(DRAFT_ID))),
                 viewModel.uiState.value.draftCard,
             )
         }
@@ -549,13 +561,13 @@ class StartViewModelTest {
     @Test
     fun restoreOpensTheEditor() =
         runTest(dispatcher) {
-            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Restorable(layerCount = 3)))
+            val viewModel = startViewModel(oneDraft())
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             viewModel.onRestoreClicked()
             advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.openEditor)
+            assertNotNull(viewModel.uiState.value.openEditor)
         }
 
     @Test
@@ -595,11 +607,11 @@ class StartViewModelTest {
     @Test
     fun restorableDraftShowsTheRestoreCardUntilDiscarded() =
         runTest(dispatcher) {
-            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Restorable(layerCount = 3)))
+            val viewModel = startViewModel(oneDraft())
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(), awaitItem())
-                assertEquals(DraftCard.Restore(layerCount = 3), awaitItem().draftCard)
+                assertEquals(oneStrokeCard, awaitItem().draftCard)
 
                 viewModel.onDiscardDraftClicked()
                 assertEquals(null, awaitItem().draftCard)
@@ -621,7 +633,7 @@ class StartViewModelTest {
 
             val document = drafts.load()!!.history.document
             assertEquals(
-                DraftCard.Restore(layerCount = 0, preview = DraftPreview(document, drafts.sourcePath)),
+                DraftCard.Restore(layerCount = 0, preview = DraftPreview(document, drafts.files(DraftId("id1")))),
                 viewModel.uiState.value.draftCard,
             )
         }
@@ -637,7 +649,7 @@ class StartViewModelTest {
 
             assertEquals(UnavailableReason.ClipboardHasNoImage, viewModel.uiState.value.refused)
             assertNull(viewModel.uiState.value.userMessage)
-            assertFalse(viewModel.uiState.value.openEditor)
+            assertNull(viewModel.uiState.value.openEditor)
 
             viewModel.onRefusalShown()
             advanceUntilIdle()
@@ -647,7 +659,7 @@ class StartViewModelTest {
     @Test
     fun damagedDraftShowsTheDamagedCardUntilDismissed() =
         runTest(dispatcher) {
-            val viewModel = startViewModel(FakeDraftRepository(DraftStatus.Damaged))
+            val viewModel = startViewModel(FakeDraftRepository().apply { damage() })
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(), awaitItem())
@@ -661,16 +673,16 @@ class StartViewModelTest {
     @Test
     fun failedDiscardKeepsTheCardAndSaysSo() =
         runTest(dispatcher) {
-            val drafts = FakeDraftRepository(DraftStatus.Restorable(layerCount = 1)).apply { failDeletes = true }
+            val drafts = oneDraft().apply { failDeletes = true }
             val viewModel = startViewModel(drafts)
 
             viewModel.uiState.test {
                 assertEquals(StartUiState(), awaitItem())
-                assertEquals(DraftCard.Restore(layerCount = 1), awaitItem().draftCard)
+                assertEquals(oneStrokeCard, awaitItem().draftCard)
 
                 viewModel.onDiscardDraftClicked()
                 val state = awaitItem()
-                assertEquals(DraftCard.Restore(layerCount = 1), state.draftCard)
+                assertEquals(oneStrokeCard, state.draftCard)
                 assertEquals(UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky), state.userMessage)
 
                 viewModel.onUserMessageShown()
@@ -681,19 +693,19 @@ class StartViewModelTest {
     @Test
     fun aCrashReportShowsBesideTheRestoreCardAndNotNowDeletesIt() =
         runTest(dispatcher) {
-            val drafts = FakeDraftRepository(DraftStatus.Restorable(layerCount = 2))
+            val drafts = oneDraft()
             val reports = FakeCrashReportRepository(CrashReport("java.lang.IllegalStateException: boom"))
             val viewModel = startViewModel(drafts, crashReports = reports)
             backgroundScope.launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.value.crashCard)
-            assertEquals(DraftCard.Restore(layerCount = 2), viewModel.uiState.value.draftCard)
+            assertEquals(oneStrokeCard, viewModel.uiState.value.draftCard)
 
             viewModel.onCrashReportDismissed()
             advanceUntilIdle()
             assertFalse(viewModel.uiState.value.crashCard)
-            assertEquals(DraftCard.Restore(layerCount = 2), viewModel.uiState.value.draftCard)
+            assertEquals(oneStrokeCard, viewModel.uiState.value.draftCard)
         }
 
     @Test

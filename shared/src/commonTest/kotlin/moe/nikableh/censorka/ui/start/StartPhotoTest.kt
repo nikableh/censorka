@@ -28,6 +28,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -38,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -66,7 +68,7 @@ class StartPhotoTest {
             StartViewModel(
                 savedState,
                 drafts,
-                ImageOpener(importer, FakePhotoDecoder(), drafts, autosaver),
+                ImageOpener(importer, FakePhotoDecoder(), drafts, autosaver, CountingIds()),
                 autosaver,
                 FakeCrashReportRepository(),
                 FakeExportCache(),
@@ -139,7 +141,7 @@ class StartPhotoTest {
             val viewModel = start()
             takePhoto(viewModel)
 
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
             assertTrue(captures.photos.isEmpty(), "The draft has its copy, so the camera's file goes")
         }
@@ -151,7 +153,7 @@ class StartPhotoTest {
             val viewModel = start()
             val uri = takePhoto(viewModel)
 
-            assertFalse(viewModel.state.openEditor)
+            assertNull(viewModel.state.openEditor)
             assertFalse(drafts.load()!!.source.takenHere, "The draft stays until the user picks Replace")
             assertEquals(uri, viewModel.state.waitingImage)
             assertNull(viewModel.state.userMessage, "A photo that waits has not failed to open")
@@ -159,7 +161,7 @@ class StartPhotoTest {
             viewModel.onWaitingImageOpenClicked()
             advanceUntilIdle()
 
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
             assertNull(viewModel.state.waitingImage)
             assertTrue(captures.photos.isEmpty())
@@ -174,7 +176,7 @@ class StartPhotoTest {
 
             viewModel.onRestoreClicked()
             advanceUntilIdle()
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
             assertFalse(drafts.load()!!.source.takenHere)
 
             viewModel.onEditorOpened()
@@ -220,7 +222,7 @@ class StartPhotoTest {
 
             assertEquals(uri, restored.state.waitingImage)
             assertNull(restored.state.userMessage)
-            assertFalse(restored.state.openEditor)
+            assertNull(restored.state.openEditor)
             assertEquals(1, captures.photos.size)
         }
 
@@ -231,7 +233,7 @@ class StartPhotoTest {
             val viewModel = start()
             takePhoto(viewModel)
 
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
         }
 
@@ -278,7 +280,7 @@ class StartPhotoTest {
             viewModel.onPhotoReturned(taken = false)
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.openEditor)
+            assertNull(viewModel.state.openEditor)
             assertNull(viewModel.state.userMessage)
             assertIs<DraftCard.Restore>(viewModel.state.draftCard)
             assertTrue(captures.photos.isEmpty())
@@ -299,7 +301,7 @@ class StartPhotoTest {
             restored.onPhotoReturned(taken = true)
             advanceUntilIdle()
 
-            assertTrue(restored.state.openEditor)
+            assertNotNull(restored.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
             assertTrue(captures.photos.isEmpty())
         }
@@ -319,13 +321,13 @@ class StartPhotoTest {
             failedPhoto(viewModel)
 
             assertEquals(photoNotOpened, viewModel.state.userMessage)
-            assertFalse(viewModel.state.openEditor)
+            assertNull(viewModel.state.openEditor)
             assertEquals(1, captures.photos.size)
 
             viewModel.onUserMessageAction()
             advanceUntilIdle()
 
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
             assertNull(viewModel.state.userMessage)
             assertTrue(captures.photos.isEmpty())
         }
@@ -461,7 +463,7 @@ class StartPhotoTest {
             advanceUntilIdle()
 
             assertNull(viewModel.state.waitingImage)
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
         }
 
     @Test
@@ -479,7 +481,7 @@ class StartPhotoTest {
             advanceUntilIdle()
 
             assertNull(viewModel.state.waitingImage)
-            assertTrue(viewModel.state.openEditor)
+            assertNotNull(viewModel.state.openEditor)
         }
 
     @Test
@@ -497,7 +499,7 @@ class StartPhotoTest {
             viewModel.onImageChosen(FakeSourceImporter.URI)
             advanceUntilIdle()
 
-            assertFalse(viewModel.state.openEditor)
+            assertNull(viewModel.state.openEditor)
             assertTrue(captures.photos.isEmpty(), "The user let the photo go for this image")
             assertNull(viewModel.state.userMessage)
         }
@@ -549,7 +551,7 @@ class StartPhotoTest {
             advanceUntilIdle()
 
             assertEquals(FakeSourceImporter.URI, viewModel.state.waitingImage)
-            assertFalse(viewModel.state.openEditor)
+            assertNull(viewModel.state.openEditor)
             assertTrue(drafts.load()!!.source.takenHere)
         }
 }

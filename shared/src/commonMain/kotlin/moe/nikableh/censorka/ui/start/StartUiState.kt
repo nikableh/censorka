@@ -3,6 +3,8 @@ package moe.nikableh.censorka.ui.start
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.DraftFiles
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.ui.message.UserMessage
 
 data class StartUiState(
@@ -31,8 +33,8 @@ data class StartUiState(
     val userMessage: UserMessage? = null,
     /** Open image. Unavailable while an image is being copied into a new draft. */
     val openImage: Availability = Availability.Available,
-    /** The draft is ready. The app opens the editor and calls [StartViewModel.onEditorOpened]. */
-    val openEditor: Boolean = false,
+    /** The draft to open in the editor. The app does so and calls [StartViewModel.onEditorOpened]. */
+    val openEditor: DraftId? = null,
     /** Frame 28. Shown above the restore or damaged draft card when both apply. */
     val crashCard: Boolean = false,
     /**
@@ -68,7 +70,7 @@ sealed interface DraftCard {
     /** Frame 15. */
     data class Restore(
         val layerCount: Int,
-        /** What the thumbnail draws. Null until the draft has been read, or when it no longer reads. */
+        /** What the thumbnail draws. */
         val preview: DraftPreview? = null,
         /** The image was taken from Censorka, so the card says it may be the only copy. */
         val takenHere: Boolean = false,
@@ -78,8 +80,8 @@ sealed interface DraftCard {
     data object Damaged : DraftCard
 }
 
-/** The current document of the draft and its copy of the source, for the restore card's redacted thumbnail. */
+/** The current document of a draft and its files, for a redacted thumbnail. */
 data class DraftPreview(
     val document: Document,
-    val sourcePath: String,
+    val files: DraftFiles,
 )

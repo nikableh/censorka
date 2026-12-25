@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.fakeImageAdder
@@ -108,6 +109,7 @@ class EditorLayersTest {
         drafts.saved.clear()
         val viewModel =
             EditorViewModel(
+                DRAFT_ID,
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(Settings()),

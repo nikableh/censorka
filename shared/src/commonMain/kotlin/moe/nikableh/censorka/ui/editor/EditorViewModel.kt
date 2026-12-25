@@ -2,7 +2,8 @@ package moe.nikableh.censorka.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
-import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.image.AddResult
 import moe.nikableh.censorka.data.image.ImageAdder
@@ -53,6 +54,7 @@ import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.CropSide
@@ -110,8 +112,9 @@ import kotlin.math.roundToInt
  * The editor. Every committed change goes through [History] and is handed to the [Autosaver]. Gestures in progress
  * stay in the app, which calls one method when a gesture ends.
  */
-@Inject
+@AssistedInject
 class EditorViewModel(
+    @Assisted private val draftId: DraftId,
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
@@ -127,7 +130,7 @@ class EditorViewModel(
 
     val uiState: StateFlow<EditorUiState> =
         combine(
-            combine(session.onStart { load() }, autosaver.draft, ::Pair),
+            combine(session.onStart { load() }, autosaver.draft(draftId), ::Pair),
             controls,
             currentSettings.filterNotNull(),
             autosaver.lastWriteFailed,
@@ -177,7 +180,7 @@ class EditorViewModel(
                     autosaver.flush()
                     true
                 } else {
-                    autosaver.discard()
+                    autosaver.discard(draftId)
                 }
             if (left) {
                 exportCache.clear()
@@ -498,7 +501,7 @@ class EditorViewModel(
     }
 
     private suspend fun addImage(uri: String) {
-        when (val result = images.add(uri)) {
+        when (val result = images.add(draftId, uri)) {
             is AddResult.Failed -> {
                 showFailure(result.reason.toMessageKey())
             }
@@ -508,7 +511,7 @@ class EditorViewModel(
                     leaveSheet()
                     controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
                 } else {
-                    images.drop(result)
+                    images.drop(draftId, result)
                 }
             }
         }
@@ -1156,11 +1159,11 @@ class EditorViewModel(
 
     private suspend fun load() {
         if (session.value != Session.NotLoaded) return
-        val draft = autosaver.load()
+        val draft = autosaver.load(draftId)
         session.value =
             when {
                 draft != null -> Session.Open(draft)
-                drafts.status.first() == DraftStatus.Damaged -> Session.Failed(EditorLoadFailure.DraftDamaged)
+                drafts.reread(draftId) is StoredDraft.Damaged -> Session.Failed(EditorLoadFailure.DraftDamaged)
                 else -> Session.Failed(EditorLoadFailure.DraftNotFound)
             }
     }
@@ -1168,7 +1171,7 @@ class EditorViewModel(
     /** The draft in memory, which Export also changes, or the editor's last one once it is leaving the image. */
     private fun openDraft(): Draft? =
         (session.value as? Session.Open)?.let { open ->
-            if (controls.value.leaving) open.draft else autosaver.draft.value ?: open.draft
+            if (controls.value.leaving) open.draft else autosaver.current(draftId) ?: open.draft
         }
 
     private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
@@ -1304,7 +1307,8 @@ class EditorViewModel(
         val changed = history.document != draft.history.document
         // Applied to the latest draft, so a choice or flag Export wrote meanwhile stays
         val updated =
-            autosaver.update { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) } ?: return false
+            autosaver.update(draftId) { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) }
+                ?: return false
         session.value = Session.Open(updated)
         // A checked layer that an undo or delete took away stays unchecked when a redo brings it back
         controls.update {
@@ -1489,6 +1493,7 @@ class EditorViewModel(
         writeFailed: Boolean,
     ): EditorUiState.Ready {
         val history = draft.history
+        val files = drafts.files(draftId)
         val document = controls.shown(history.document)
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
@@ -1500,7 +1505,7 @@ class EditorViewModel(
         val pending = current as? CurrentLayer.Pending
         return EditorUiState.Ready(
             document = document,
-            sourcePath = drafts.sourcePath,
+            files = files,
             tool = controls.tool,
             erasing = controls.erasing,
             newLayerStyle = newLayerStyle,
@@ -1530,7 +1535,7 @@ class EditorViewModel(
                                 layer = it,
                                 delete = it.lockable(),
                                 current = it.id == (current as? CurrentLayer.Existing)?.id,
-                                imagePath = (it.shape as? LayerShape.Image)?.let { image -> drafts.imagePath(image.id) },
+                                imagePath = (it.shape as? LayerShape.Image)?.let { image -> files.imagePath(image.id) },
                             )
                         },
                     checked = checked,

@@ -8,8 +8,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
 
 sealed interface Encoded {
@@ -26,17 +26,16 @@ sealed interface Encoded {
 }
 
 /**
- * Flattens the open image's document and encodes it into a new file in the export cache. Save copy, Share, Copy and
+ * Flattens a draft's document and encodes it into a new file in the export cache. Save copy, Share, Copy and
  * the export preview all come here, so the preview shows exactly the file a save writes.
  *
  * One encode runs at a time. A flatten holds the whole image at full size, and two at once would run out of memory
- * where one alone fits. A request for a document, format and quality that a file in the cache already holds gets a
+ * where one alone fits. A request for a draft's document, format and quality that a file in the cache already holds gets a
  * copy of that file without the wait, so Save copy after the preview has encoded the same choices is a file copy.
  */
 @Inject
 @SingleIn(AppScope::class)
 class ExportEncoding(
-    private val drafts: DraftRepository,
     private val flattener: ExportFlattener,
     private val encoder: PhotoEncoder,
     private val cache: ExportCache,
@@ -48,18 +47,19 @@ class ExportEncoding(
     private val madeLock = Mutex()
 
     suspend fun encode(
+        files: DraftFiles,
         document: Document,
         format: ExportFormat,
         quality: Int,
         fileName: String,
     ): Encoded {
-        val key = Key(document, format, quality)
+        val key = Key(files, document, format, quality)
         copyOf(key, fileName)?.let { return it }
         return lock.withLock {
             copyOf(key, fileName)?.let { return@withLock it }
             val path = cache.newFile(fileName) ?: return@withLock Encoded.Failed(ExportFailure.WriteFailed)
             try {
-                encodeTo(path, document, format, quality).also { encoded ->
+                encodeTo(path, files, document, format, quality).also { encoded ->
                     if (encoded is Encoded.File) remember(Made(key, encoded)) else cache.delete(path)
                 }
             } catch (e: CancellationException) {
@@ -89,11 +89,12 @@ class ExportEncoding(
 
     private suspend fun encodeTo(
         path: String,
+        files: DraftFiles,
         document: Document,
         format: ExportFormat,
         quality: Int,
     ): Encoded =
-        when (val flattened = flattener.flatten(document, drafts.sourcePath)) {
+        when (val flattened = flattener.flatten(document, files)) {
             is FlattenResult.Failed -> {
                 Encoded.Failed(flattened.reason)
             }
@@ -109,6 +110,7 @@ class ExportEncoding(
         }
 
     private data class Key(
+        val files: DraftFiles,
         val document: Document,
         val format: ExportFormat,
         val quality: Int,

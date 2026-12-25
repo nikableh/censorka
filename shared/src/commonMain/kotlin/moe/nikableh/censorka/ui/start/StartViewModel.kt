@@ -5,14 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -20,7 +18,7 @@ import moe.nikableh.censorka.data.crash.CrashReportRepository
 import moe.nikableh.censorka.data.crash.ProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
-import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.image.ImageOpener
 import moe.nikableh.censorka.data.image.OpenFailure
@@ -29,13 +27,13 @@ import moe.nikableh.censorka.data.image.PhotoCaptures
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.message.toMessageKey
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
 class StartViewModel(
     @Assisted savedState: SavedStateHandle,
@@ -55,7 +53,7 @@ class StartViewModel(
     // What waits for an answer to "Delete this photo?"
     private val asking = MutableStateFlow<Step?>(null)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
-    private val opening = MutableStateFlow(Opening.Idle)
+    private val opening = MutableStateFlow<Opening>(Opening.Idle)
 
     // The draft of an image opened from here is the editor's, so its card waits until this screen is shown again
     private val openedDraftHidden = MutableStateFlow(false)
@@ -105,7 +103,7 @@ class StartViewModel(
                 waitingImage = waiting.image().takeIf { settled },
                 userMessage = prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
                 openImage = openImage,
-                openEditor = opening == Opening.Done,
+                openEditor = (opening as? Opening.Done)?.draft,
                 crashCard = crash != null,
                 shareCrashReport = crashShare,
             )
@@ -125,7 +123,7 @@ class StartViewModel(
     private fun begin(step: Step) {
         if (opening.value != Opening.Idle) return
         viewModelScope.launch {
-            val taken = autosaver.load()?.source?.takenHere == true
+            val taken = keptDraft()?.source?.takenHere == true
             // Discard deletes the draft alone, the others leave no way back to a photo that did not open either
             val photoGoes = taken || (step != Step.DiscardDraft && arrivedPhoto.value != null)
             if (photoGoes) asking.value = step else run(step)
@@ -242,7 +240,7 @@ class StartViewModel(
 
     /** Whether the sheet asks before the draft goes. One with a photo from here was asked about in [begin]. */
     private suspend fun draftNeedsAnswer(): Boolean {
-        val draft = autosaver.load() ?: return false
+        val draft = keptDraft() ?: return false
         return draft.hasUnexportedChanges && !draft.source.takenHere
     }
 
@@ -255,7 +253,7 @@ class StartViewModel(
     fun onImageShared(uri: String) {
         pendingImage.value = uri
         viewModelScope.launch {
-            val waits = autosaver.load()?.hasUnexportedChanges == true
+            val waits = keptDraft()?.hasUnexportedChanges == true
             if (!waits && pendingImage.value == uri) open(uri, From.Pending)
         }
     }
@@ -290,11 +288,11 @@ class StartViewModel(
             val keepsPending = result is OpenResult.Failed && result.reason == OpenFailure.DraftNotDeleted
             if (from == From.Pending && !keepsPending) pendingImage.compareAndSet(uri, null)
             when (result) {
-                OpenResult.Opened -> {
+                is OpenResult.Opened -> {
                     // The draft has its copy of the photo, or the user let the photo go for this image
                     if (from != From.Pending) dropArrivedPhoto()
                     val next = pendingImage.value
-                    opening.value = if (next == null) Opening.Done else Opening.Idle
+                    opening.value = if (next == null) Opening.Done(result.id) else Opening.Idle
                     when {
                         next == null -> {}
 
@@ -334,11 +332,14 @@ class StartViewModel(
     }
 
     fun onRestoreClicked() {
-        if (opening.value == Opening.Idle) opening.value = Opening.Done
+        viewModelScope.launch {
+            val draft = keptId() ?: return@launch
+            if (opening.value == Opening.Idle) opening.value = Opening.Done(draft)
+        }
     }
 
     fun onEditorOpened() {
-        if (opening.value == Opening.Done) opening.value = Opening.Idle
+        if (opening.value is Opening.Done) opening.value = Opening.Idle
     }
 
     /**
@@ -356,12 +357,17 @@ class StartViewModel(
     fun onDiscardDraftClicked() = begin(Step.DiscardDraft)
 
     private suspend fun discardDraft() {
-        if (!autosaver.discard()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+        val draft = keptId() ?: return
+        if (!autosaver.discard(draft)) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
     }
 
     fun onDismissDamagedDraftClicked() {
         viewModelScope.launch {
-            if (!drafts.dismissDamaged()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+            val damaged = drafts.drafts.first().filterIsInstance<StoredDraft.Damaged>()
+            if (!damaged.all { drafts.discard(it.id) }) {
+                userMessage.value =
+                    UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+            }
         }
     }
 
@@ -432,7 +438,15 @@ class StartViewModel(
 
     private enum class From { StartScreen, Camera, Pending }
 
-    private enum class Opening { Idle, Running, Done }
+    private sealed interface Opening {
+        data object Idle : Opening
+
+        data object Running : Opening
+
+        data class Done(
+            val draft: DraftId,
+        ) : Opening
+    }
 
     private companion object {
         const val PENDING_IMAGE = "pendingImage"
@@ -443,32 +457,31 @@ class StartViewModel(
         val PHOTO_NOT_OPENED = UserMessage(MessageKey.PhotoNotOpened, kind = MessageKind.Sticky, action = MessageAction.TryAgain)
     }
 
-    // The status stays equal while a restored draft keeps its layer count, and the file can lag behind the draft in
-    // memory, so the card follows that draft whenever there is one. Back after such an edit then shows its last step
+    private suspend fun keptId(): DraftId? =
+        drafts.drafts
+            .first()
+            .firstOrNull { it is StoredDraft.Restorable }
+            ?.id
+
+    private suspend fun keptDraft(): Draft? = keptId()?.let { autosaver.current(it) ?: drafts.load(it) }
+
+    // The file can lag behind the draft in memory, so back after an edit shows its last step
     private fun draftCard(): Flow<DraftCard?> =
-        combine(drafts.status, autosaver.draft, ::Pair).mapLatest { (status, live) -> status.toCard(live) }
+        combine(drafts.drafts, autosaver.open) { stored, open ->
+            when (val kept = stored.firstOrNull { it is StoredDraft.Restorable } ?: stored.firstOrNull()) {
+                null -> {
+                    null
+                }
 
-    private suspend fun DraftStatus.toCard(live: Draft?): DraftCard? =
-        when (this) {
-            DraftStatus.None -> {
-                null
-            }
+                is StoredDraft.Damaged -> {
+                    DraftCard.Damaged
+                }
 
-            is DraftStatus.Restorable -> {
-                val draft = live ?: drafts.load()
-                DraftCard.Restore(
-                    draft
-                        ?.history
-                        ?.document
-                        ?.layers
-                        ?.size ?: layerCount,
-                    draft?.let { DraftPreview(it.history.document, drafts.sourcePath) },
-                    takenHere = draft?.source?.takenHere == true,
-                )
-            }
-
-            DraftStatus.Damaged -> {
-                DraftCard.Damaged
+                is StoredDraft.Restorable -> {
+                    val live = open?.takeIf { it.id == kept.id }?.draft
+                    val document = live?.history?.document ?: kept.document
+                    DraftCard.Restore(document.layers.size, DraftPreview(document, drafts.files(kept.id)), kept.takenHere)
+                }
             }
         }
 }

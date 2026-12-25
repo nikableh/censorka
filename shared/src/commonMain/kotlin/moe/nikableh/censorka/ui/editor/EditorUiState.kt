@@ -11,6 +11,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.ImageSize
@@ -41,10 +42,10 @@ sealed interface EditorUiState {
          */
         val document: Document,
         /**
-         * The draft's copy of the source image. The app decodes it with the orientation applied, downsampled for the
+         * The draft's copy of the source image and of the images added to it. The app decodes the source with the orientation applied, downsampled for the
          * preview, and hands the pixels to the redaction renderer. Reading it again after a restore needs no URI grant.
          */
-        val sourcePath: String,
+        val files: DraftFiles,
         val tool: EditorTool = EditorTool.Brush,
         /** The brush is switched to the eraser, with a size of its own and the same caps. Only with [EditorTool.Brush]. */
         val erasing: Boolean = false,
