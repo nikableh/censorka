@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import moe.nikableh.censorka.about.AboutRoute
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.editor.EditorRoute
 import moe.nikableh.censorka.export.ExportRoute
 import moe.nikableh.censorka.render.PreviewRendering
@@ -26,12 +27,12 @@ import kotlin.random.Random
 
 /**
  * For an [outsideRequest], screens above the editor are popped, and an open editor is asked once to leave as back
- * does, keeping a draft with unexported changes for the restore card. Start takes the request once it is the only
+ * does, keeping a draft that has an edit. Start takes the request once it is the only
  * screen and calls [onOutsideRequestTake]. An editor whose draft cannot be deleted stays open, and the request waits
  * until the user leaves it.
  *
  * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
- * applies it once it is on top again.
+ * applies it once it is on top again. Home on Export has left the image by then, and goes to Start past the editor.
  */
 @Composable
 fun CensorkaNavigation(
@@ -81,7 +82,9 @@ fun CensorkaNavigation(
                             previewRendering = previewRendering,
                             onAboutClick = { backStack.add(AboutKey) },
                             onSettingsClick = { backStack.add(SettingsKey) },
-                            onOpenEditor = { if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(Random.nextLong())) },
+                            onOpenEditor = { draft ->
+                                if (backStack.lastOrNull() !is EditorKey) backStack.add(EditorKey(draft.value, Random.nextLong()))
+                            },
                             // A back gesture seeks toward Start, so it counts as in view from the gesture's start
                             inView = LocalNavAnimatedContentScope.current.transition.targetState == EnterExitState.Visible,
                         )
@@ -91,11 +94,12 @@ fun CensorkaNavigation(
                     val onTop = backStack.lastOrNull() == key
                     ScreenFrame(gesture, backStack, key) {
                         EditorRoute(
+                            draft = DraftId(key.draft),
                             previewRendering = previewRendering,
                             leaveRequested = editorLeave && onTop,
                             onLeave = back,
                             onLeaveRequestConsume = { editorLeave = false },
-                            onOpenExport = { if (backStack.lastOrNull() == key) backStack.add(ExportKey(Random.nextLong())) },
+                            onOpenExport = { if (backStack.lastOrNull() == key) backStack.add(ExportKey(key.draft, Random.nextLong())) },
                             editorRequest = editorRequest.takeIf { onTop },
                             onEditorRequestConsume = { editorRequest = null },
                         )
@@ -104,8 +108,11 @@ fun CensorkaNavigation(
                 entry<ExportKey> { key ->
                     ScreenFrame(gesture, backStack, key) {
                         ExportRoute(
+                            draft = DraftId(key.draft),
                             previewRendering = previewRendering,
                             onBack = back,
+                            // Export and the editor under it go as one step, so the editor does not show on the way
+                            onHome = { if (backStack.lastOrNull() == key) backStack.removeAll { it is ExportKey || it is EditorKey } },
                             onEditorRequest = { request ->
                                 if (backStack.lastOrNull() == key) {
                                     editorRequest = request

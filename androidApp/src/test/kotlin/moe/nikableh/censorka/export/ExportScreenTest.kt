@@ -14,6 +14,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,9 @@ import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
+import moe.nikableh.censorka.ui.message.MessageAction
+import moe.nikableh.censorka.ui.message.MessageKey
+import moe.nikableh.censorka.ui.message.UserMessage
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +55,7 @@ class ExportScreenTest {
     private val actions =
         ExportActions(
             onSaveClick = { calls += "save" },
+            onHomeClick = { calls += "home" },
             onFormatSelect = { calls += "format:$it" },
             onPreviewClick = { calls += "preview" },
             onMetadataRemovedToggle = { calls += "removed" },
@@ -70,6 +75,32 @@ class ExportScreenTest {
         compose.onNodeWithText(text(R.string.export_save_copy)).performClick()
         compose.waitForIdle()
         assertEquals(listOf("save"), calls)
+    }
+
+    @Test
+    fun homeLeavesOnceAndWaitsForARunningExport() {
+        show(ready())
+        val home = compose.onNodeWithContentDescription(text(R.string.export_home))
+        home.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("home"), calls)
+
+        state = saving
+        compose.waitForIdle()
+        home.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.reason_export_running)).assertExists()
+        assertEquals(listOf("home"), calls)
+    }
+
+    @Test
+    fun theReasonStandsAboveAMessageThatIsUp() {
+        show(saving.copy(userMessage = UserMessage(MessageKey.SavedTo, listOf(ALBUM), action = MessageAction.Open)))
+        compose.onNodeWithContentDescription(text(R.string.export_home)).performClick()
+        compose.waitForIdle()
+        val reason = compose.onNodeWithText(text(R.string.reason_export_running)).getBoundsInRoot()
+        val message = compose.onNodeWithText(ALBUM, substring = true).getBoundsInRoot()
+        assertTrue("The reason ends at ${reason.bottom}, the message starts at ${message.top}", reason.bottom <= message.top)
     }
 
     @Test
@@ -172,7 +203,11 @@ class ExportScreenTest {
 
     private val running = Availability.Unavailable(UnavailableReason.ExportRunning)
 
-    private val saving = ExportFixtures.ready(save = running).copy(share = running, copy = running, working = ExportWork.Saving)
+    private val saving =
+        ExportFixtures
+            .ready(
+                save = running,
+            ).copy(share = running, copy = running, home = running, working = ExportWork.Saving)
 
     private fun ready() = ExportFixtures.ready()
 
@@ -184,5 +219,6 @@ class ExportScreenTest {
         const val BRIEF_FRAMES = 5
         const val TOAST_MILLIS = 2000L
         const val FADE_MILLIS = 500L
+        const val ALBUM = "Pictures/Censorka"
     }
 }

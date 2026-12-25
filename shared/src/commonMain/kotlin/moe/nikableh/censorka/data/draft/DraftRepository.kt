@@ -1,58 +1,82 @@
 package moe.nikableh.censorka.data.draft
 
 import kotlinx.coroutines.flow.Flow
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.draft.Draft
-import moe.nikableh.censorka.domain.render.ImageFiles
+import moe.nikableh.censorka.domain.draft.DraftFiles
+import moe.nikableh.censorka.domain.draft.DraftId
 import okio.Source
 
-/** What the start screen offers about the autosaved draft. */
-sealed interface DraftStatus {
-    data object None : DraftStatus
+/** A kept draft, as the start screen lists it. */
+sealed interface StoredDraft {
+    val id: DraftId
 
-    /** [layerCount] counts the layers at the current history step, hidden ones included. */
+    /** When the draft was last written, in milliseconds since 1970. */
+    val savedAt: Long
+
+    /** [document] is the one at the current history step. */
     data class Restorable(
-        val layerCount: Int,
-    ) : DraftStatus
+        override val id: DraftId,
+        override val savedAt: Long,
+        val document: Document,
+        val takenHere: Boolean,
+    ) : StoredDraft
 
-    /**
-     * The draft could not be restored. A draft that did not decode was moved aside and waits for a dismiss. A folder
-     * that could not be read stays where it is, and the next read tries again.
-     */
-    data object Damaged : DraftStatus
+    /** The draft did not decode, or its files could not be read. It stays in its folder until a discard. */
+    data class Damaged(
+        override val id: DraftId,
+        override val savedAt: Long,
+    ) : StoredDraft
 }
 
-interface DraftRepository : ImageFiles {
-    /** Reads the draft folder on collection and again after every change made through this repository. */
-    val status: Flow<DraftStatus>
+interface DraftRepository {
+    /**
+     * Every kept draft, the last written first. Reads the folders on collection, and follows every change made through
+     * this repository.
+     */
+    val drafts: Flow<List<StoredDraft>>
 
-    /** Absolute path of the draft's copy of the source image. The file exists only while a draft does. */
-    val sourcePath: String
+    /** Where the files of [id] are, or will be. */
+    fun files(id: DraftId): DraftFiles
 
-    /** Null when there is no draft or it is damaged. */
-    suspend fun load(): Draft?
+    /** Null when there is no such draft or it is damaged. */
+    suspend fun load(id: DraftId): Draft?
 
-    /** Copies the source image into the draft. Reads [source] to the end and closes it. Returns false when that failed. */
-    suspend fun writeSource(source: Source): Boolean
+    /** Reads one draft again, since a read error may pass. Null when it is gone. */
+    suspend fun reread(id: DraftId): StoredDraft?
 
     /**
-     * Copies an added image to [imagePath]. Reads [source] to the end and closes it. Returns false when that failed or
+     * Copies the source image into the folder of [id], which it makes. Reads [source] to the end and closes it. Returns
+     * false when that failed. There is no draft until the first [save].
+     */
+    suspend fun writeSource(
+        id: DraftId,
+        source: Source,
+    ): Boolean
+
+    /**
+     * Copies an added image into the draft. Reads [source] to the end and closes it. Returns false when that failed or
      * there is no draft to hold it. The file stays until the draft goes, since an undo can bring its layer back.
      */
     suspend fun writeImage(
-        id: ImageId,
+        id: DraftId,
+        image: ImageId,
         source: Source,
     ): Boolean
 
     /** Deletes the file of an added image that no layer took. */
-    suspend fun deleteImage(id: ImageId)
+    suspend fun deleteImage(
+        id: DraftId,
+        image: ImageId,
+    )
 
-    /** Returns false when the draft could not be written. The previous draft stays readable. */
-    suspend fun save(draft: Draft): Boolean
+    /** Returns false when the draft could not be written. The previous one stays readable. */
+    suspend fun save(
+        id: DraftId,
+        draft: Draft,
+    ): Boolean
 
-    /** Deletes the draft and its source copy. Returns false when that failed. */
-    suspend fun discard(): Boolean
-
-    /** Deletes a damaged draft that was moved aside. Returns false when that failed. */
-    suspend fun dismissDamaged(): Boolean
+    /** Deletes the draft with every file of it, damaged or not. Returns false when that failed. */
+    suspend fun discard(id: DraftId): Boolean
 }

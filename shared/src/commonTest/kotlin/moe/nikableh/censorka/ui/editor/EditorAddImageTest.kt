@@ -13,8 +13,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
 import moe.nikableh.censorka.data.image.FakeSourceImporter
 import moe.nikableh.censorka.data.image.fakeImageAdder
@@ -68,7 +68,7 @@ class EditorAddImageTest {
             val line = listOf(Point(50f, y), Point(350f, y))
             document = document.addLayer(LayerShape.Stroke.single(line, 20f, EndCaps.Round)).first
         }
-        drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), History.start(document)))
         val viewModel = open()
         advanceUntilIdle()
         viewModel.onLayerSelected(LayerId(1))
@@ -81,7 +81,13 @@ class EditorAddImageTest {
     private fun TestScope.open(): EditorViewModel {
         val images = fakeImageAdder(drafts, importer, decoder)
         val viewModel =
-            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeSettingsRepository(Settings()), FakeExportCache(), images)
+            EditorViewModel(
+                DRAFT_ID,
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                FakeSettingsRepository(Settings()),
+                images,
+            )
         backgroundScope.launch { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -120,7 +126,7 @@ class EditorAddImageTest {
                     .first()
                     .label,
             )
-            assertEquals("/draft/images/image-1", ready.layersPanel.rows[1].imagePath)
+            assertEquals("/drafts/draft/images/image-1", ready.layersPanel.rows[1].imagePath)
             assertNull(ready.layersPanel.rows[0].imagePath)
 
             viewModel.onUndoClicked()

@@ -6,7 +6,6 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentSender
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -19,9 +18,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.MainActivity
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.di.ExportPreviewViewModelFactory
+import moe.nikableh.censorka.di.ExportViewModelFactory
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.sharedFileUri
@@ -31,21 +33,22 @@ import moe.nikableh.censorka.ui.export.ExportPreviewViewModel
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportViewModel
 import moe.nikableh.censorka.ui.export.HandOffKind
-import moe.nikableh.censorka.ui.export.HandOffResult
-import moe.nikableh.censorka.ui.rememberShareTargetCallback
 
 /**
  * Frame 13's route. Show leaves Export and hand [onEditorRequest] the request, which the editor applies,
- * since it is the only writer of the document.
+ * since it is the only writer of the document. [onHome] goes to the start screen once Home has left the image.
  */
 @Composable
 fun ExportRoute(
+    draft: DraftId,
     previewRendering: PreviewRendering,
     onBack: () -> Unit,
+    onHome: () -> Unit,
     onEditorRequest: (EditorRequest) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ExportViewModel = metroViewModel(),
-    previewViewModel: ExportPreviewViewModel = metroViewModel(),
+    viewModel: ExportViewModel = assistedMetroViewModel<ExportViewModel, ExportViewModelFactory> { create(draft) },
+    previewViewModel: ExportPreviewViewModel =
+        assistedMetroViewModel<ExportPreviewViewModel, ExportPreviewViewModelFactory> { create(draft) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ready = state as? ExportUiState.Ready
@@ -57,10 +60,9 @@ fun ExportRoute(
             .collectAsStateWithLifecycle()
             .value.open
 
-    val shareTarget = rememberShareTargetCallback(SHARE_TARGET_CHOSEN, onTargetPick = viewModel::onShareTargetChosen)
     LaunchedEffect(ready?.handOff) {
         val handOff = ready?.handOff ?: return@LaunchedEffect
-        viewModel.onHandOffResult(context.handOff(handOff, shareTarget))
+        viewModel.onHandOffResult(taken = context.handOff(handOff))
     }
     LaunchedEffect(ready?.openSaved) {
         val uri = ready?.openSaved ?: return@LaunchedEffect
@@ -71,6 +73,13 @@ fun ExportRoute(
         val request = ready?.editorRequest ?: return@LaunchedEffect
         viewModel.onEditorRequestHandled()
         currentOnEditorRequest(request)
+    }
+    val currentOnHome by rememberUpdatedState(onHome)
+    LaunchedEffect(ready?.goHome) {
+        if (ready?.goHome == true) {
+            viewModel.onHomeHandled()
+            currentOnHome()
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -83,6 +92,7 @@ fun ExportRoute(
                 remember(viewModel, previewViewModel, onBack) {
                     ExportActions(
                         onBack = onBack,
+                        onHomeClick = viewModel::onHomeClicked,
                         onPreviewClick = previewViewModel::onOpen,
                         onMetadataRemovedToggle = viewModel::onMetadataRemovedToggled,
                         onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,
@@ -96,20 +106,17 @@ fun ExportRoute(
                     )
                 },
         )
-        ready?.let { ExportPreviewRoute(it.fileName, previewRendering) }
+        ready?.let { ExportPreviewRoute(draft, it.fileName, previewRendering) }
     }
 }
 
-/** Hands the encoded file to the share sheet, which reports a picked app to [shareTarget], or to the clipboard. */
-private fun Context.handOff(
-    handOff: ExportHandOff,
-    shareTarget: IntentSender,
-): HandOffResult {
+/** Hands the encoded file to the share sheet or to the clipboard. False when neither could take it. */
+private fun Context.handOff(handOff: ExportHandOff): Boolean {
     val uri =
         try {
             sharedFileUri(handOff.path)
         } catch (e: IllegalArgumentException) {
-            return HandOffResult.Failed
+            return false
         }
     return when (handOff.kind) {
         HandOffKind.Share -> {
@@ -123,23 +130,23 @@ private fun Context.handOff(
             try {
                 val chooser =
                     Intent
-                        .createChooser(send, null, shareTarget)
+                        .createChooser(send, null)
                         // Sharing into Censorka would only reopen the export as a new image
                         .putExtra(
                             Intent.EXTRA_EXCLUDE_COMPONENTS,
                             arrayOf(ComponentName(this, MainActivity::class.java)),
                         )
                 startActivity(chooser)
-                HandOffResult.ChooserOpened
+                true
             } catch (e: ActivityNotFoundException) {
-                HandOffResult.Failed
+                false
             }
         }
 
         HandOffKind.Copy -> {
-            val clipboard = getSystemService(ClipboardManager::class.java) ?: return HandOffResult.Failed
+            val clipboard = getSystemService(ClipboardManager::class.java) ?: return false
             clipboard.setPrimaryClip(ClipData.newUri(contentResolver, getString(R.string.export_clip_label), uri))
-            HandOffResult.Delivered
+            true
         }
     }
 }
@@ -161,5 +168,3 @@ private fun Context.view(uri: String): Boolean {
 }
 
 private const val IMAGE_TYPE = "image/*"
-
-private const val SHARE_TARGET_CHOSEN = "EXPORT_SHARE_TARGET_CHOSEN"

@@ -2,7 +2,8 @@ package moe.nikableh.censorka.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,8 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
-import moe.nikableh.censorka.data.draft.DraftStatus
-import moe.nikableh.censorka.data.export.ExportCache
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.image.AddResult
 import moe.nikableh.censorka.data.image.ImageAdder
 import moe.nikableh.censorka.data.settings.SettingsRepository
@@ -53,6 +53,7 @@ import moe.nikableh.censorka.domain.document.resolve
 import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.CropSide
@@ -110,12 +111,12 @@ import kotlin.math.roundToInt
  * The editor. Every committed change goes through [History] and is handed to the [Autosaver]. Gestures in progress
  * stay in the app, which calls one method when a gesture ends.
  */
-@Inject
+@AssistedInject
 class EditorViewModel(
+    @Assisted private val draftId: DraftId,
     private val drafts: DraftRepository,
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
-    private val exportCache: ExportCache,
     private val images: ImageAdder,
 ) : ViewModel() {
     private val session = MutableStateFlow<Session>(Session.NotLoaded)
@@ -127,7 +128,7 @@ class EditorViewModel(
 
     val uiState: StateFlow<EditorUiState> =
         combine(
-            combine(session.onStart { load() }, autosaver.draft, ::Pair),
+            combine(session.onStart { load() }, autosaver.draft(draftId), ::Pair),
             controls,
             currentSettings.filterNotNull(),
             autosaver.lastWriteFailed,
@@ -159,28 +160,23 @@ class EditorViewModel(
     // Closing and leaving
 
     /**
-     * The back arrow, system back and a share that arrives. It never asks. With unexported changes the draft stays for
-     * the start screen's restore card, once its last write is through, so a kill right after still restores the last
-     * step. Without them the draft goes. While crop is open, system back should call [onCropCancelled] instead, and
-     * this still leaves the image, so a share waiting for it is not stuck.
+     * The back arrow, system back and a share that arrives. It never asks. A draft that stays has its last write through
+     * first, so a kill right after still restores the last step. While crop is open, system back should call [onCropCancelled] instead, and
+     * this still leaves the image, so a share waiting for it is not stuck. While the draft loads, it leaves once that is done.
      */
     fun onCloseClicked() {
         if (controls.value.leaving) return
+        if (session.value == Session.NotLoaded) {
+            controls.update { it.copy(closeOnceLoaded = true) }
+            return
+        }
         // A style sheet can stay open beside the image, and its choices go to Settings as it closes
         leaveSheet()
-        val keep = openDraft()?.hasUnexportedChanges ?: return
+        if (openDraft() == null) return
         controls.update { it.copy(closing = true) }
         viewModelScope.launch {
             // A failed last write is already on screen, and the draft in memory still restores in this process
-            val left =
-                if (keep) {
-                    autosaver.flush()
-                    true
-                } else {
-                    autosaver.discard()
-                }
-            if (left) {
-                exportCache.clear()
+            if (autosaver.leave(draftId)) {
                 controls.update { it.copy(closing = false, closed = true, left = true) }
             } else {
                 controls.update {
@@ -229,6 +225,8 @@ class EditorViewModel(
 
     /** The app could not decode the draft's copy of the source for the preview. */
     fun onImageUnreadable() {
+        // Back deletes the copy of an image with no edit, maybe before its first preview is decoded
+        if (controls.value.leaving) return
         session.value = Session.Failed(EditorLoadFailure.ImageUnreadable)
     }
 
@@ -498,7 +496,7 @@ class EditorViewModel(
     }
 
     private suspend fun addImage(uri: String) {
-        when (val result = images.add(uri)) {
+        when (val result = images.add(draftId, uri)) {
             is AddResult.Failed -> {
                 showFailure(result.reason.toMessageKey())
             }
@@ -508,7 +506,7 @@ class EditorViewModel(
                     leaveSheet()
                     controls.update { it.copy(tool = EditorTool.Pointer, erasing = false, checked = emptySet()) }
                 } else {
-                    images.drop(result)
+                    images.drop(draftId, result)
                 }
             }
         }
@@ -1156,19 +1154,20 @@ class EditorViewModel(
 
     private suspend fun load() {
         if (session.value != Session.NotLoaded) return
-        val draft = autosaver.load()
+        val draft = autosaver.load(draftId)
         session.value =
             when {
                 draft != null -> Session.Open(draft)
-                drafts.status.first() == DraftStatus.Damaged -> Session.Failed(EditorLoadFailure.DraftDamaged)
+                drafts.reread(draftId) is StoredDraft.Damaged -> Session.Failed(EditorLoadFailure.DraftDamaged)
                 else -> Session.Failed(EditorLoadFailure.DraftNotFound)
             }
+        if (controls.value.closeOnceLoaded) onCloseClicked()
     }
 
     /** The draft in memory, which Export also changes, or the editor's last one once it is leaving the image. */
     private fun openDraft(): Draft? =
         (session.value as? Session.Open)?.let { open ->
-            if (controls.value.leaving) open.draft else autosaver.draft.value ?: open.draft
+            if (controls.value.leaving) open.draft else autosaver.current(draftId) ?: open.draft
         }
 
     private fun readyRuler(): RulerState? = (uiState.value as? EditorUiState.Ready)?.ruler
@@ -1300,11 +1299,8 @@ class EditorViewModel(
         val draft = openDraft() ?: return false
         val history = change(draft.history)
         if (history == draft.history) return false
-        // Undo back to the opened image still counts, since an export may have saved a later step
-        val changed = history.document != draft.history.document
-        // Applied to the latest draft, so a choice or flag Export wrote meanwhile stays
-        val updated =
-            autosaver.update { it.copy(history = history, hasUnexportedChanges = it.hasUnexportedChanges || changed) } ?: return false
+        // Applied to the latest draft, so a choice Export wrote meanwhile stays
+        val updated = autosaver.update(draftId) { it.copy(history = history) } ?: return false
         session.value = Session.Open(updated)
         // A checked layer that an undo or delete took away stays unchecked when a redo brings it back
         controls.update {
@@ -1489,6 +1485,7 @@ class EditorViewModel(
         writeFailed: Boolean,
     ): EditorUiState.Ready {
         val history = draft.history
+        val files = drafts.files(draftId)
         val document = controls.shown(history.document)
         val layers = document.layers
         val newLayerStyle = controls.newLayerStyle ?: settings.defaultStyle
@@ -1500,7 +1497,7 @@ class EditorViewModel(
         val pending = current as? CurrentLayer.Pending
         return EditorUiState.Ready(
             document = document,
-            sourcePath = drafts.sourcePath,
+            files = files,
             tool = controls.tool,
             erasing = controls.erasing,
             newLayerStyle = newLayerStyle,
@@ -1530,7 +1527,7 @@ class EditorViewModel(
                                 layer = it,
                                 delete = it.lockable(),
                                 current = it.id == (current as? CurrentLayer.Existing)?.id,
-                                imagePath = (it.shape as? LayerShape.Image)?.let { image -> drafts.imagePath(image.id) },
+                                imagePath = (it.shape as? LayerShape.Image)?.let { image -> files.imagePath(image.id) },
                             )
                         },
                     checked = checked,
@@ -1586,7 +1583,6 @@ class EditorViewModel(
                         kind = MessageKind.Sticky,
                     ).takeIf { writeFailed && !controls.saveFailureShown },
             historyMove = controls.historyMove,
-            hasUnexportedChanges = draft.hasUnexportedChanges,
             openExport = controls.openExport,
             // An undo or delete before the app moved the view leaves nothing to move to
             locateLayer = controls.locateLayer?.takeIf { document.layer(it) != null },
@@ -1744,11 +1740,13 @@ class EditorViewModel(
         val historyMove: HistoryMove? = null,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
+        /** Back came while the draft was loading. */
+        val closeOnceLoaded: Boolean = false,
         /** The close step is deleting the draft or waiting for its last write. History changes wait it out. */
         val closing: Boolean = false,
         val closed: Boolean = false,
         /**
-         * The image was left, with its draft deleted or kept for the restore card. Unlike [closed], never reset, so a
+         * The image was left, with its draft deleted or kept. Unlike [closed], never reset, so a
          * leaving editor never shows or changes the draft that is there now.
          */
         val left: Boolean = false,

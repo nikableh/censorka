@@ -38,7 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 28
+    const val FORMAT_VERSION: Int = 29
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -98,7 +98,6 @@ internal object DraftCodec {
             formatVersion = FORMAT_VERSION,
             photoSize = photoSizeDto,
             source = SourceInfoDto(source.mimeType, source.takenHere),
-            hasUnexportedChanges = hasUnexportedChanges,
             export = export.toDto(),
             current = history.current,
             paths = paths.paths,
@@ -167,7 +166,6 @@ internal object DraftCodec {
         return Draft(
             source = SourceInfo(source.mimeType, source.takenHere),
             history = History(historySteps, current),
-            hasUnexportedChanges = hasUnexportedChanges,
             export = export.toDomain(),
         )
     }

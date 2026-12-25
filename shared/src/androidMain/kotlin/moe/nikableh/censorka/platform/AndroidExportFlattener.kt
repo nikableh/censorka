@@ -12,6 +12,7 @@ import moe.nikableh.censorka.data.export.ExportFlattener
 import moe.nikableh.censorka.data.export.FlattenResult
 import moe.nikableh.censorka.data.export.FlattenedImage
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
 import moe.nikableh.censorka.domain.render.SourceSamplers
@@ -47,11 +48,11 @@ class AndroidExportFlattener(
 ) : ExportFlattener {
     override suspend fun flatten(
         document: Document,
-        sourcePath: String,
+        files: DraftFiles,
     ): FlattenResult {
         val visible = document.layers.any { !it.hidden }
         val photo =
-            when (val result = withContext(dispatchers.io) { decode(sourcePath) }) {
+            when (val result = withContext(dispatchers.io) { decode(files.sourcePath) }) {
                 is Decoded.Image -> result.bitmap
                 is Decoded.Failed -> return FlattenResult.Failed(result.reason)
             }
@@ -67,7 +68,7 @@ class AndroidExportFlattener(
                 photo.recycle()
             }
             if (visible) {
-                samplers.openLazily(sourcePath, document.photoSize, document.corners).use { sampler ->
+                samplers.openLazily(files, document.photoSize, document.corners).use { sampler ->
                     renderer.render(document, page, RenderMode.Export, sampler)
                 }
             }

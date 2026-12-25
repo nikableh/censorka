@@ -23,16 +23,20 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
+import moe.nikableh.censorka.domain.id.CountingIds
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppPaths
 import okio.Buffer
+import okio.FileMetadata
 import okio.FileSystem
+import okio.ForwardingFileSystem
 import okio.Path
 import okio.Path.Companion.toPath
 import kotlin.random.Random
@@ -41,6 +45,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -48,8 +53,8 @@ import kotlin.test.assertTrue
 class FileDraftRepositoryTest {
     private val fileSystem = FileSystem.SYSTEM
     private val root: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "censorka-draft-${Random.nextLong().toULong().toString(16)}"
-    private val draftDir = root / "draft"
-    private val damagedDir = root / "draft-damaged"
+    private val draftsDir = root / "drafts"
+    private val draftDir = draftsDir / DRAFT_ID.value
     private val imageFile = draftDir / "images" / DraftFixtures.imageId.value
     private val fixtureDir = "src/commonTest/fixtures/draft".toPath()
     private val fixtureText: String by lazy { fileSystem.read(fixtureDir / "draft.json") { readUtf8() } }
@@ -69,12 +74,13 @@ class FileDraftRepositoryTest {
             files,
             AppPaths(
                 settingsFile = (root / "settings.json").toString(),
-                draftDir = draftDir.toString(),
+                draftsDir = draftsDir.toString(),
                 exportCacheDir = "",
                 captureDir = "",
                 crashReportFile = "",
             ),
             AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
+            CountingIds(),
         )
 
     private fun copyFixture() {
@@ -110,7 +116,10 @@ class FileDraftRepositoryTest {
 
     private fun readDraftJson() = Json.parseToJsonElement(fileSystem.read(draftDir / "draft.json") { readUtf8() }).jsonObject
 
-    private fun draftOf(history: History) = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+    private fun draftOf(history: History) = Draft(SourceInfo("image/png"), history)
+
+    /** Of the one draft there. */
+    private suspend fun FileDraftRepository.layerCount() = assertIs<StoredDraft.Restorable>(drafts.first().single()).document.layers.size
 
     private val size = ImageSize(400, 300)
 
@@ -123,8 +132,8 @@ class FileDraftRepositoryTest {
     fun noDraftIsNone() =
         runTest {
             val repository = repository()
-            assertEquals(DraftStatus.None, repository.status.first())
-            assertNull(repository.load())
+            assertTrue(repository.drafts.first().isEmpty())
+            assertNull(repository.load(DRAFT_ID))
         }
 
     @Test
@@ -132,19 +141,19 @@ class FileDraftRepositoryTest {
         runTest {
             copyFixture()
             val repository = repository()
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
-            assertEquals(DraftFixtures.draft, repository.load())
+            assertEquals(6, repository.layerCount())
+            assertEquals(DraftFixtures.draft, repository.load(DRAFT_ID))
         }
 
     @Test
     fun roundTripKeepsEveryStepLabelCurrentIndexAndRedoSteps() =
         runTest {
             val repository = repository()
-            assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
-            assertTrue(repository.writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
-            assertTrue(repository.save(DraftFixtures.draft))
-            assertEquals(DraftFixtures.draft, repository.load())
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
+            assertTrue(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels")))
+            assertTrue(repository.writeImage(DRAFT_ID, DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
+            assertTrue(repository.save(DRAFT_ID, DraftFixtures.draft))
+            assertEquals(DraftFixtures.draft, repository.load(DRAFT_ID))
+            assertEquals(6, repository.layerCount())
             assertEquals("pixels", fileSystem.read(draftDir / "source") { readUtf8() })
         }
 
@@ -152,7 +161,7 @@ class FileDraftRepositoryTest {
     fun writingTheFixtureDraftGivesTheFixtureLayerKeys() =
         runTest {
             val repository = repository()
-            assertTrue(repository.save(DraftFixtures.draft))
+            assertTrue(repository.save(DRAFT_ID, DraftFixtures.draft))
             val fixture = Json.parseToJsonElement(fixtureText).jsonObject
             val written = readDraftJson()
             assertEquals(
@@ -175,10 +184,10 @@ class FileDraftRepositoryTest {
     fun unknownKeysFromALaterVersionAreIgnored() =
         runTest {
             val text =
-                fixtureWith(""""hasUnexportedChanges": true,""", """"hasUnexportedChanges": true, "thumbnail": {"width": 64},""")
+                fixtureWith(""""current": 14,""", """"current": 14, "thumbnail": {"width": 64},""")
                     .replaceFirst(""""locked": false,""", """"locked": false, "blendMode": "multiply",""")
             writeDraftFolder(text)
-            assertEquals(DraftFixtures.draft, repository().load())
+            assertEquals(DraftFixtures.draft, repository().load(DRAFT_ID))
         }
 
     @Test
@@ -199,8 +208,8 @@ class FileDraftRepositoryTest {
                     current = 3,
                 )
             val repository = repository()
-            assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
-            assertTrue(repository.save(draftOf(history)))
+            assertTrue(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels")))
+            assertTrue(repository.save(DRAFT_ID, draftOf(history)))
             val json = readDraftJson()
             assertEquals(
                 listOf("1:1", "1:2"),
@@ -215,7 +224,7 @@ class FileDraftRepositoryTest {
                     (step.jsonObject.getValue("layers") as JsonArray).map { it.jsonPrimitive.content }
                 },
             )
-            assertEquals(draftOf(history), repository.load())
+            assertEquals(draftOf(history), repository.load(DRAFT_ID))
         }
 
     @Test
@@ -231,10 +240,10 @@ class FileDraftRepositoryTest {
             assertNotEquals(withStroke.layers[0], region)
 
             val repository = repository()
-            assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
+            assertTrue(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels")))
             for (history in listOf(strokeBranch, undone, regionBranch)) {
-                assertTrue(repository.save(draftOf(history)))
-                assertEquals(draftOf(history), repository.load())
+                assertTrue(repository.save(DRAFT_ID, draftOf(history)))
+                assertEquals(draftOf(history), repository.load(DRAFT_ID))
             }
             val layers = readDraftJson().getValue("layers").jsonObject
             assertEquals(setOf("1:1"), layers.keys)
@@ -248,40 +257,42 @@ class FileDraftRepositoryTest {
                     .getValue("type")
                     .jsonPrimitive.content,
             )
-            assertEquals(DraftStatus.Restorable(layerCount = 1), repository.status.first())
+            assertEquals(1, repository.layerCount())
         }
 
     @Test
     fun aDraftTheFormatCannotReadBackIsRefusedAndThePreviousOneStays() =
         runTest {
             val repository = repository()
-            assertTrue(repository.writeSource(Buffer().writeUtf8("pixels")))
-            assertTrue(repository.writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
-            assertTrue(repository.save(DraftFixtures.draft))
+            assertTrue(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels")))
+            assertTrue(repository.writeImage(DRAFT_ID, DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
+            assertTrue(repository.save(DRAFT_ID, DraftFixtures.draft))
             val (emptyRegion, _) = Document(size).addLayer(LayerShape.Region(emptyList()))
-            assertFalse(repository.save(draftOf(History.start(emptyRegion))))
+            assertFalse(repository.save(DRAFT_ID, draftOf(History.start(emptyRegion))))
             val subtractFirst =
                 LayerShape.Region(listOf(RegionPart(CombineOp.Subtract, RegionPrimitive.Ellipse(Point(5f, 5f), 4f, 4f))))
             val (subtracting, _) = Document(size).addLayer(subtractFirst)
-            assertFalse(repository.save(draftOf(History.start(subtracting))))
+            assertFalse(repository.save(DRAFT_ID, draftOf(History.start(subtracting))))
             val (once, layer) = Document(size).addLayer(rectangleShape(10f))
-            assertFalse(repository.save(draftOf(History.start(once.copy(layers = listOf(layer, layer.copy(number = 2)))))))
-            assertFalse(repository.save(draftOf(History.start(Document(ImageSize(0, 10))))))
+            assertFalse(repository.save(DRAFT_ID, draftOf(History.start(once.copy(layers = listOf(layer, layer.copy(number = 2)))))))
+            assertFalse(repository.save(DRAFT_ID, draftOf(History.start(Document(ImageSize(0, 10))))))
             val (bad, _) = Document(size).addLayer(strokeShape(Point(Float.NaN, 1f)))
-            assertFalse(repository.save(draftOf(History.start(bad))))
+            assertFalse(repository.save(DRAFT_ID, draftOf(History.start(bad))))
             val (infinite, _) = Document(size).addLayer(rectangleShape(Float.POSITIVE_INFINITY))
-            assertFalse(repository.save(draftOf(History.start(infinite))))
-            assertFalse(repository.save(draftOf(History.start(Document(size)).record(HistoryLabel.Crop, Document(ImageSize(1, 1))))))
-            assertEquals(DraftFixtures.draft, repository.load())
+            assertFalse(repository.save(DRAFT_ID, draftOf(History.start(infinite))))
+            assertFalse(
+                repository.save(DRAFT_ID, draftOf(History.start(Document(size)).record(HistoryLabel.Crop, Document(ImageSize(1, 1))))),
+            )
+            assertEquals(DraftFixtures.draft, repository.load(DRAFT_ID))
         }
 
     @Test
     fun tornWritesKeepThePreviousDraft() =
         runTest {
             repository().apply {
-                assertTrue(writeSource(Buffer().writeUtf8("pixels")))
-                assertTrue(writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
-                assertTrue(save(DraftFixtures.draft))
+                assertTrue(writeSource(DRAFT_ID, Buffer().writeUtf8("pixels")))
+                assertTrue(writeImage(DRAFT_ID, DraftFixtures.imageId, Buffer().writeUtf8("more pixels")))
+                assertTrue(save(DRAFT_ID, DraftFixtures.draft))
             }
             val newer = draftOf(History.start(Document(size)))
             val failures: List<FailingFileSystem.() -> Unit> =
@@ -295,9 +306,9 @@ class FileDraftRepositoryTest {
             for (fail in failures) {
                 val failing = FailingFileSystem(fileSystem).apply(fail)
                 val repository = repository(failing)
-                assertFalse(repository.save(newer))
-                assertFalse(repository.writeSource(Buffer().writeUtf8("other pixels")))
-                assertEquals(DraftFixtures.draft, repository().load())
+                assertFalse(repository.save(DRAFT_ID, newer))
+                assertFalse(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("other pixels")))
+                assertEquals(DraftFixtures.draft, repository().load(DRAFT_ID))
                 assertEquals("pixels", fileSystem.read(draftDir / "source") { readUtf8() })
                 assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
             }
@@ -308,29 +319,13 @@ class FileDraftRepositoryTest {
         runTest {
             val failing = FailingFileSystem(fileSystem).apply { refuseMoveOverExisting = true }
             val repository = repository(failing)
-            assertTrue(repository.writeSource(Buffer().writeUtf8("first")))
-            assertTrue(repository.writeSource(Buffer().writeUtf8("second")))
-            assertTrue(repository.save(DraftFixtures.draft))
+            assertTrue(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("first")))
+            assertTrue(repository.writeSource(DRAFT_ID, Buffer().writeUtf8("second")))
+            assertTrue(repository.save(DRAFT_ID, DraftFixtures.draft))
             val newer = draftOf(History.start(Document(size)))
-            assertTrue(repository.save(newer))
-            assertEquals(newer, repository.load())
+            assertTrue(repository.save(DRAFT_ID, newer))
+            assertEquals(newer, repository.load(DRAFT_ID))
             assertEquals("second", fileSystem.read(draftDir / "source") { readUtf8() })
-        }
-
-    @Test
-    fun statusFollowsChangesMadeThroughTheRepository() =
-        runTest {
-            val repository = repository()
-            repository.status.test {
-                assertEquals(DraftStatus.None, awaitItem())
-                repository.writeSource(Buffer().writeUtf8("pixels"))
-                repository.writeImage(DraftFixtures.imageId, Buffer().writeUtf8("more pixels"))
-                repository.save(DraftFixtures.draft)
-                assertEquals(DraftStatus.Restorable(layerCount = 6), awaitItem())
-                assertTrue(repository.discard())
-                assertEquals(DraftStatus.None, awaitItem())
-                assertFalse(fileSystem.exists(draftDir))
-            }
         }
 
     @Test
@@ -338,8 +333,8 @@ class FileDraftRepositoryTest {
         runTest {
             copyFixture()
             fileSystem.delete(imageFile)
-            assertNull(repository().load())
-            assertEquals(DraftStatus.Damaged, repository().status.first())
+            assertNull(repository().load(DRAFT_ID))
+            assertIs<StoredDraft.Damaged>(repository().drafts.first().single())
         }
 
     @Test
@@ -347,30 +342,23 @@ class FileDraftRepositoryTest {
         runTest {
             val repository = repository()
             val id = ImageId("one")
-            assertFalse(repository.writeImage(id, Buffer().writeUtf8("early")), "No draft to hold it")
+            assertFalse(repository.writeImage(DRAFT_ID, id, Buffer().writeUtf8("early")), "No draft to hold it")
             assertFalse(fileSystem.exists(draftDir))
 
-            repository.writeSource(Buffer().writeUtf8("pixels"))
-            assertTrue(repository.writeImage(id, Buffer().writeUtf8("more pixels")))
-            assertEquals("more pixels", fileSystem.read(repository.imagePath(id).toPath()) { readUtf8() })
-            repository.deleteImage(id)
-            assertFalse(fileSystem.exists(repository.imagePath(id).toPath()))
+            repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels"))
+            repository.save(DRAFT_ID, draftOf(History.start(Document(size))))
+            assertTrue(repository.writeImage(DRAFT_ID, id, Buffer().writeUtf8("more pixels")))
+            assertEquals("more pixels", fileSystem.read(repository.files(DRAFT_ID).imagePath(id).toPath()) { readUtf8() })
+            repository.deleteImage(DRAFT_ID, id)
+            assertFalse(fileSystem.exists(repository.files(DRAFT_ID).imagePath(id).toPath()))
 
             val failing = repository(FailingFileSystem(fileSystem).apply { failWritesAfterBytes = 3 })
-            assertFalse(failing.writeImage(id, Buffer().writeUtf8("more pixels")))
+            assertFalse(failing.writeImage(DRAFT_ID, id, Buffer().writeUtf8("more pixels")))
             assertEquals(emptyList(), fileSystem.list(draftDir / "images"))
 
-            assertTrue(repository.writeImage(id, Buffer().writeUtf8("more pixels")))
-            assertTrue(repository.discard())
+            assertTrue(repository.writeImage(DRAFT_ID, id, Buffer().writeUtf8("more pixels")))
+            assertTrue(repository.discard(DRAFT_ID))
             assertFalse(fileSystem.exists(draftDir))
-        }
-
-    @Test
-    fun aFolderWithOnlyTheSourceIsNoDraft() =
-        runTest {
-            writeDraftFolder(json = null)
-            assertEquals(DraftStatus.None, repository().status.first())
-            assertTrue(fileSystem.exists(draftDir / "source"))
         }
 
     @Test
@@ -426,39 +414,19 @@ class FileDraftRepositoryTest {
     fun aMissingSourceIsDamaged() = runTest { assertDamaged(fixtureText, withSource = false) }
 
     @Test
-    fun aDamagedDraftReplacesAnOlderDamagedOne() =
-        runTest {
-            fileSystem.createDirectories(damagedDir)
-            fileSystem.write(damagedDir / "old") { writeUtf8("old") }
-            assertDamaged("not json")
-            assertFalse(fileSystem.exists(damagedDir / "old"))
-        }
-
-    @Test
-    fun aReadableDraftWinsOverAnOlderDamagedOne() =
-        runTest {
-            fileSystem.createDirectories(damagedDir)
-            fileSystem.write(damagedDir / "draft.json") { writeUtf8("not json") }
-            copyFixture()
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
-            assertTrue(fileSystem.exists(damagedDir / "draft.json"))
-        }
-
-    @Test
     fun aDraftThatCannotBeReadStaysWhereItIs() =
         runTest {
             copyFixture()
             val failing = FailingFileSystem(fileSystem).apply { failReads = true }
             val repository = repository(failing)
-            assertNotEquals(DraftStatus.None, repository.status.first())
-            assertNull(repository.load())
+            assertIs<StoredDraft.Damaged>(repository.drafts.first().single())
+            assertNull(repository.load(DRAFT_ID))
             assertEquals(fixtureText, fileSystem.read(draftDir / "draft.json") { readUtf8() })
             assertTrue(fileSystem.exists(draftDir / "source"))
-            assertFalse(fileSystem.exists(damagedDir))
 
             failing.failReads = false
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
-            assertEquals(DraftFixtures.draft, repository.load())
+            assertEquals(6, repository.layerCount())
+            assertEquals(DraftFixtures.draft, repository.load(DRAFT_ID))
         }
 
     @Test
@@ -467,12 +435,11 @@ class FileDraftRepositoryTest {
             copyFixture()
             val failing = FailingFileSystem(fileSystem).apply { failMetadata = true }
             val repository = repository(failing)
-            assertNotEquals(DraftStatus.None, repository.status.first())
-            assertNull(repository.load())
+            assertIs<StoredDraft.Damaged>(repository.drafts.first().single())
+            assertNull(repository.load(DRAFT_ID))
             failing.failMetadata = false
-            assertFalse(fileSystem.exists(damagedDir))
             assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository.status.first())
+            assertEquals(6, repository.layerCount())
         }
 
     @Test
@@ -480,35 +447,103 @@ class FileDraftRepositoryTest {
         runTest {
             copyFixture()
             fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
+            assertEquals(6, repository().layerCount())
             assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
 
             fileSystem.atomicMove(draftDir / "draft.json", draftDir / "draft.json.old")
-            assertEquals(DraftFixtures.draft, repository().load())
+            assertEquals(DraftFixtures.draft, repository().load(DRAFT_ID))
             assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
 
             fileSystem.atomicMove(draftDir / "source", draftDir / "source.old")
-            assertEquals(DraftStatus.Restorable(layerCount = 6), repository().status.first())
+            assertEquals(6, repository().layerCount())
             assertEquals(listOf("draft.json", "images", "source"), fileSystem.list(draftDir).map { it.name }.sorted())
-            assertFalse(fileSystem.exists(damagedDir))
         }
 
     @Test
-    fun discardAndDismissReportDeleteFailures() =
+    fun theListFollowsEveryChangeWithTheLastWrittenFirst() =
+        runTest {
+            val other = DraftId("other")
+            val repository = repository(datedFiles(latest = other))
+            repository.drafts.test {
+                assertEquals(emptyList(), awaitItem())
+                repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels"))
+                repository.writeImage(DRAFT_ID, DraftFixtures.imageId, Buffer().writeUtf8("more pixels"))
+                repository.save(DRAFT_ID, DraftFixtures.draft)
+                assertEquals(listOf(DRAFT_ID), awaitItem().map { it.id })
+
+                repository.writeSource(other, Buffer().writeUtf8("other pixels"))
+                repository.save(other, draftOf(History.start(Document(size))))
+                assertEquals(listOf(other, DRAFT_ID), awaitItem().map { it.id })
+
+                assertTrue(repository.discard(DRAFT_ID))
+                assertEquals(listOf(other), awaitItem().map { it.id })
+                assertFalse(fileSystem.exists(draftDir))
+                assertEquals("other pixels", fileSystem.read(draftsDir / "other" / "source") { readUtf8() })
+            }
+        }
+
+    @Test
+    fun aNewProcessListsTheLastWrittenFirst() =
+        runTest {
+            val ids = listOf(DraftId("a"), DraftId("b"), DraftId("c"))
+            for (id in ids) {
+                repository().writeSource(id, Buffer().writeUtf8("pixels"))
+                repository().save(id, draftOf(History.start(Document(size))))
+            }
+            for (id in ids) {
+                val listed = repository(datedFiles(latest = id)).drafts.first().map { it.id }
+                assertEquals(id, listed.first())
+                assertEquals(ids.toSet(), listed.toSet())
+            }
+        }
+
+    /** Says the file of [latest] was written after every other, since file times are too coarse to rely on. */
+    private fun datedFiles(latest: DraftId) =
+        object : ForwardingFileSystem(fileSystem) {
+            override fun metadataOrNull(path: Path): FileMetadata? {
+                val metadata = super.metadataOrNull(path)
+                val date = if (path.parent?.name == latest.value) 2_000L else 1_000L
+                return metadata?.copy(lastModifiedAtMillis = date)
+            }
+        }
+
+    @Test
+    fun theDraftOfAnEarlierVersionMovesInAmongTheOthers() =
         runTest {
             copyFixture()
-            fileSystem.createDirectories(damagedDir)
-            fileSystem.write(damagedDir / "draft.json") { writeUtf8("not json") }
-            val failing = repository(FailingFileSystem(fileSystem).apply { failDelete = true })
-            assertFalse(failing.discard())
-            assertFalse(failing.dismissDamaged())
-            assertTrue(fileSystem.exists(draftDir / "draft.json"))
-            assertTrue(fileSystem.exists(damagedDir / "draft.json"))
-            assertTrue(repository().discard())
-            assertTrue(repository().dismissDamaged())
-            assertTrue(repository().discard())
+            fileSystem.atomicMove(draftDir, root / "draft")
+            fileSystem.createDirectories(root / "draft-damaged")
+            fileSystem.write(root / "draft-damaged" / "draft.json") { writeUtf8("not json") }
+
+            val repository = repository()
+            val (damaged, kept) = repository.drafts.first().partition { it is StoredDraft.Damaged }
+            assertEquals(1, damaged.size)
+            assertEquals(DraftFixtures.draft, repository.load(kept.single().id))
+            assertEquals(listOf("drafts"), fileSystem.list(root).map { it.name })
+            assertEquals(2, repository().drafts.first().size, "The next process finds them where they are")
+        }
+
+    @Test
+    fun anImageWhoseOpeningWasCutShortIsDeletedByTheNextProcess() =
+        runTest {
+            val repository = repository()
+            repository.writeSource(DRAFT_ID, Buffer().writeUtf8("pixels"))
+            assertTrue(repository.drafts.first().isEmpty())
+            assertTrue(fileSystem.exists(draftDir / "source"), "It is still being opened")
+
+            assertTrue(repository().drafts.first().isEmpty())
             assertFalse(fileSystem.exists(draftDir))
-            assertFalse(fileSystem.exists(damagedDir))
+        }
+
+    @Test
+    fun aFailedDeleteIsReportedAndTheDraftStaysListed() =
+        runTest {
+            copyFixture()
+            val failing = repository(FailingFileSystem(fileSystem).apply { failDelete = true })
+            assertEquals(6, failing.layerCount())
+            assertFalse(failing.discard(DRAFT_ID))
+            assertEquals(6, failing.layerCount())
+            assertTrue(fileSystem.exists(draftDir / "draft.json"))
         }
 
     private suspend fun TestScope.assertDamaged(
@@ -517,19 +552,13 @@ class FileDraftRepositoryTest {
     ) {
         writeDraftFolder(json, withSource)
         val repository = repository()
-        assertNull(repository.load())
-        assertEquals(DraftStatus.Damaged, repository.status.first())
+        assertNull(repository.load(DRAFT_ID))
+        assertIs<StoredDraft.Damaged>(repository.drafts.first().single())
+        assertIs<StoredDraft.Damaged>(repository().drafts.first().single())
+        assertEquals(json, fileSystem.read(draftDir / "draft.json") { readUtf8() }, "It stays until the user deletes it")
+
+        assertTrue(repository.discard(DRAFT_ID))
         assertFalse(fileSystem.exists(draftDir))
-        assertEquals(json, fileSystem.read(damagedDir / "draft.json") { readUtf8() })
-
-        // A second collection, and a fresh repository after process death, must not move or lose anything again.
-        assertEquals(DraftStatus.Damaged, repository.status.first())
-        assertEquals(DraftStatus.Damaged, repository().status.first())
-        assertEquals(json, fileSystem.read(damagedDir / "draft.json") { readUtf8() })
-        assertNull(repository.load())
-
-        assertTrue(repository.dismissDamaged())
-        assertFalse(fileSystem.exists(damagedDir))
-        assertEquals(DraftStatus.None, repository.status.first())
+        assertTrue(repository.drafts.first().isEmpty())
     }
 }

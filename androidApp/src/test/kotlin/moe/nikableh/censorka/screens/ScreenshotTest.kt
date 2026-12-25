@@ -18,14 +18,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -37,15 +40,12 @@ import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageId
-import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.document.styles
 import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.history.History
-import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.editor.CanvasFit
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
@@ -69,7 +69,6 @@ import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
-import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.message.MessageAction
@@ -78,7 +77,8 @@ import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
-import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.DeleteSubject
+import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Rule
 import org.junit.Test
@@ -149,25 +149,90 @@ class ScreenshotTest(
     }
 
     @Test
-    fun startPasteRefusedWithCards() =
-        shoot("start_paste_refused_cards", { StartContent(false, DraftCard.Restore(layerCount = 3), crash = true) }) {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            val paste = compose.onNodeWithText(context.getString(R.string.start_paste_image))
-            // Scrolling needs the clock running, and the toast needs it stopped before it times out
-            paste.performScrollTo()
-            compose.mainClock.autoAdvance = false
-            paste.performClick()
+    fun startPasteRefusedWithDrafts() {
+        compose.mainClock.autoAdvance = false
+        shoot("start_paste_refused_drafts", { StartContent(false, StartFixtures.several, crash = true) }) {
+            compose.onNodeWithText(string(R.string.start_paste_image)).performClick()
             compose.mainClock.advanceTimeBy(1_000)
         }
+    }
 
     @Test
     fun startOpening() = shoot("start_opening", { StartContent(true, opening = true) })
 
     @Test
-    fun startRestore() =
-        shoot("start_restore", {
-            StartContent(true, DraftCard.Restore(layerCount = 3), thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument))
-        })
+    fun startOpeningWithDrafts() = shoot("start_opening_drafts", { StartContent(true, StartFixtures.several, opening = true) })
+
+    @Test
+    fun startDraft() = shoot("start_draft", { StartContent(true, StartFixtures.one) })
+
+    @Test
+    fun startDrafts() = shoot("start_drafts", { StartContent(true, StartFixtures.several) })
+
+    @Test
+    fun startManyDrafts() = shoot("start_drafts_many", { StartContent(true, StartFixtures.many) })
+
+    @Test
+    fun startManyDraftsScrolled() =
+        shoot("start_drafts_many_scrolled", { StartContent(true, StartFixtures.many) }) {
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(StartFixtures.many.size + 1)
+        }
+
+    @Test
+    fun startCrashDrafts() = shoot("start_crash_drafts", { StartContent(true, StartFixtures.several, crash = true) })
+
+    @Test
+    fun startDeleteDraft() = shoot("start_delete_draft", { StartContent(true, StartFixtures.one, deleteAsked = DeleteSubject.Draft) })
+
+    @Test
+    fun startDeletePhoto() = shoot("start_delete_photo", { StartContent(true, StartFixtures.photo, deleteAsked = DeleteSubject.Photo) })
+
+    @Test
+    fun startDeleteDamaged() =
+        shoot("start_delete_damaged", { StartContent(true, StartFixtures.several, deleteAsked = DeleteSubject.DamagedDraft) })
+
+    private fun shootSwipe(
+        name: String,
+        dp: Int,
+    ) = shoot(name, { StartContent(true, StartFixtures.several) }) {
+        compose.onAllNodesWithContentDescription(string(R.string.start_delete_draft))[1].performTouchInput {
+            down(center)
+            moveBy(Offset(viewConfiguration.touchSlop, 0f))
+            repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun startSwipeHeld() = shootSwipe("start_swipe_held", 70)
+
+    @Test
+    fun startSwipeLoose() = shootSwipe("start_swipe_loose", 130)
+
+    @Test
+    fun startDraftsDeleted() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.DraftsDeleted, listOf("2"), action = MessageAction.Undo)
+        shoot("start_drafts_deleted", { StartContent(true, StartFixtures.one, message) }) { compose.mainClock.advanceTimeBy(1_000) }
+    }
+
+    @Test
+    fun startPasteRefusedOverAMessage() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.DraftsDeleted, listOf("2"), action = MessageAction.Undo)
+        shoot("start_paste_refused_over_message", { StartContent(false, StartFixtures.one, message) }) {
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithText(string(R.string.start_paste_image)).performClick()
+            compose.mainClock.advanceTimeBy(500)
+        }
+    }
+
+    @Test
+    fun startDraftNotDeleted() {
+        compose.mainClock.autoAdvance = false
+        val message = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+        shoot("start_draft_not_deleted", { StartContent(true, StartFixtures.one, message) }) { compose.mainClock.advanceTimeBy(1_000) }
+    }
 
     @Test
     fun editor() =
@@ -860,27 +925,6 @@ class ScreenshotTest(
     fun startNoCamera() = shoot("start_no_camera", { StartContent(true, camera = false) })
 
     @Test
-    fun startRestorePhoto() =
-        shoot("start_restore_photo", {
-            StartContent(
-                true,
-                DraftCard.Restore(layerCount = 3, takenHere = true),
-                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-            )
-        })
-
-    @Test
-    fun startDeletePhoto() =
-        shoot("start_delete_photo", {
-            StartContent(
-                true,
-                DraftCard.Restore(layerCount = 3, takenHere = true),
-                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                deletePhotoAsked = true,
-            )
-        })
-
-    @Test
     fun startPhotoNotOpened() {
         compose.mainClock.autoAdvance = false
         val message = UserMessage(MessageKey.PhotoNotOpened, kind = MessageKind.Sticky, action = MessageAction.TryAgain)
@@ -889,43 +933,6 @@ class ScreenshotTest(
 
     @Test
     fun startCrash() = shoot("start_crash", { StartContent(true, crash = true) })
-
-    @Test
-    fun startCrashRestore() =
-        shoot("start_crash_restore", {
-            StartContent(
-                true,
-                DraftCard.Restore(layerCount = 3),
-                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                crash = true,
-            )
-        })
-
-    @Test
-    fun startRestoreFailed() = shoot("start_restore_failed", { StartContent(true, DraftCard.Damaged) })
-
-    @Test
-    fun startDraftNotDeleted() {
-        compose.mainClock.autoAdvance = false
-        val message = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
-        shoot("start_draft_not_deleted", { StartContent(true, DraftCard.Restore(layerCount = 1), message) }) {
-            compose.mainClock.advanceTimeBy(1_000)
-        }
-    }
-
-    @Test
-    fun startShareChoice() =
-        shoot("start_share_choice", {
-            StartContent(
-                true,
-                DraftCard.Restore(layerCount = 3),
-                thumbnail = EditorFixtures.thumbnail(EditorFixtures.restoreDocument),
-                waiting = EditorFixtures.landscape().asImageBitmap(),
-            )
-        })
-
-    @Test
-    fun startShareWaiting() = shoot("start_share_waiting", { StartContent(true, waiting = EditorFixtures.landscape().asImageBitmap()) })
 
     @Test
     fun settings() = shoot("settings", { SettingsContent(SettingsUiState()) })
@@ -962,14 +969,12 @@ class ScreenshotTest(
     @Composable
     private fun StartContent(
         paste: Boolean,
-        card: DraftCard? = null,
+        drafts: List<DraftRow> = emptyList(),
         message: UserMessage? = null,
-        thumbnail: ImageBitmap? = null,
         opening: Boolean = false,
         crash: Boolean = false,
-        waiting: ImageBitmap? = null,
         camera: Boolean = true,
-        deletePhotoAsked: Boolean = false,
+        deleteAsked: DeleteSubject? = null,
     ) {
         var refused by remember { mutableStateOf<UnavailableReason?>(null) }
         val openImage = if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
@@ -982,10 +987,9 @@ class ScreenshotTest(
                             paste -> Availability.Available
                             else -> Availability.Unavailable(UnavailableReason.ClipboardHasNoImage)
                         },
-                    draftCard = card,
+                    drafts = drafts,
                     refused = refused,
-                    deletePhotoAsked = deletePhotoAsked,
-                    waitingImage = waiting?.let { "content://test/waiting" },
+                    deleteAsked = deleteAsked,
                     userMessage = message,
                     openImage = openImage,
                     takePhoto = openImage.takeIf { camera },
@@ -996,8 +1000,8 @@ class ScreenshotTest(
                     onPasteImageClick = { refused = UnavailableReason.ClipboardHasNoImage },
                     onRefusalShow = { refused = null },
                 ),
-            restoreThumbnail = thumbnail,
-            waitingThumbnail = waiting,
+            now = StartFixtures.NOW,
+            thumbnail = { StartFixtures.thumbnail(it) },
         )
     }
 

@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
@@ -71,16 +72,18 @@ class ExportPreviewViewModelTest {
         val shape = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Round)
         val (document, layer) = history.document.addLayer(shape)
         history = history.record(HistoryLabel.AddStroke(layer.ref), document)
-        val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo(sourceMimeType), history, hasUnexportedChanges = true)) }
-        val autosaver = Autosaver(drafts, backgroundScope).also { it.load() }
+        val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo(sourceMimeType), history)) }
+        val autosaver = Autosaver(drafts, backgroundScope).also { it.load(DRAFT_ID) }
         val flattener = FakeExportFlattener()
         val encoder = FakePhotoEncoder()
         val cache = FakeExportCache()
         val viewModel =
             ExportPreviewViewModel(
+                DRAFT_ID,
+                drafts,
                 autosaver,
                 FakeSettingsRepository(),
-                ExportEncoding(drafts, flattener, encoder, cache),
+                ExportEncoding(flattener, encoder, cache),
                 cache,
                 backgroundScope,
             )
@@ -148,7 +151,7 @@ class ExportPreviewViewModelTest {
             val old = assertIs<PreviewImage.Ready>(preview.state.result).path
 
             listOf(80, 70, 60, 40).forEach { quality ->
-                preview.autosaver.update { it.copy(export = it.export.copy(format = ExportFormat.Webp, quality = quality)) }
+                preview.autosaver.update(DRAFT_ID) { it.copy(export = it.export.copy(format = ExportFormat.Webp, quality = quality)) }
                 advanceTimeBy(ExportPreviewViewModel.SETTLE_MILLIS / 2)
             }
             assertEquals(PreviewImage.Encoding, preview.state.result, "The old file never shows for the new choice")

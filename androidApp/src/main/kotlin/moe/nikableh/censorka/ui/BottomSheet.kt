@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import moe.nikableh.censorka.R
-import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.Elevations
 import moe.nikableh.censorka.theme.Radii
@@ -38,15 +37,13 @@ import moe.nikableh.censorka.theme.SheetShadow
 import moe.nikableh.censorka.theme.Spacing
 
 /**
- * `components.sheet` without its content. The scrim is transparent, so the image behind stays true to colour. With no
- * image behind, [dimBehind] uses the dialogs' scrim, so the screen behind does not look as if it takes taps.
+ * `components.sheet` without its content. The scrim is transparent, so the image behind stays true to colour.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CensorkaBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    dimBehind: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -57,7 +54,7 @@ fun CensorkaBottomSheet(
         sheetState = sheetState,
         shape = SheetShape,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = if (dimBehind) CensorkaTheme.colors.scrim else Color.Transparent,
+        scrimColor = Color.Transparent,
         tonalElevation = Elevations.none,
         dragHandle = { SheetHandle(Modifier.onGloballyPositioned(handlePosition::update)) },
         content = content,

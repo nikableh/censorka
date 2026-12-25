@@ -37,7 +37,7 @@ class FilePhotoCapturesTest {
     private fun TestScope.captures(files: FileSystem = fileSystem): FilePhotoCaptures {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val paths =
-            AppPaths(settingsFile = "", draftDir = "", exportCacheDir = "", captureDir = folder.toString(), crashReportFile = "")
+            AppPaths(settingsFile = "", draftsDir = "", exportCacheDir = "", captureDir = folder.toString(), crashReportFile = "")
         return FilePhotoCaptures(files, paths, AppDispatchers(dispatcher, dispatcher), CountingIds(), uris = { "content://files/$it" })
     }
 

@@ -4,7 +4,6 @@ import android.app.Application
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.Dispatchers
 import moe.nikableh.censorka.crash.CrashHandler
-import moe.nikableh.censorka.data.draft.DraftImageFiles
 import moe.nikableh.censorka.di.AppGraph
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
@@ -32,7 +31,7 @@ class CensorkaApplication : Application() {
     private val paths: AppPaths by lazy {
         AppPaths(
             settingsFile = filesDir.resolve("settings.json").absolutePath,
-            draftDir = noBackupFilesDir.resolve("draft").absolutePath,
+            draftsDir = noBackupFilesDir.resolve("drafts").absolutePath,
             exportCacheDir = cacheDir.resolve("exports").absolutePath,
             // Not the cache, which Android may empty while the camera is open, and FileProvider cannot reach no_backup
             captureDir = filesDir.resolve("captures").absolutePath,
@@ -49,7 +48,7 @@ class CensorkaApplication : Application() {
         val flattener =
             AndroidExportFlattener(
                 RedactionRenderer(rasterizer, dispatchers),
-                SourceSamplers(regionReaders, DraftImageFiles(paths), rasterizer, dispatchers),
+                SourceSamplers(regionReaders, rasterizer, dispatchers),
                 dispatchers,
             )
         createGraphFactory<AppGraph.Factory>().create(

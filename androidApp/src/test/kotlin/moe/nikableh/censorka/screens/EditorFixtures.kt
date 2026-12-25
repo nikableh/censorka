@@ -32,6 +32,7 @@ import moe.nikableh.censorka.domain.document.eraseRefusal
 import moe.nikableh.censorka.domain.document.mergeRefusal
 import moe.nikableh.censorka.domain.document.paintTarget
 import moe.nikableh.censorka.domain.document.withStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
@@ -418,7 +419,7 @@ object EditorFixtures {
                 else -> (history.document.paintTarget(current(currentLayer)) as? PaintTarget.Refused)?.reason
             }?.let(Availability::Unavailable) ?: Availability.Available,
         newLayer = if (currentLayer == null) Availability.Unavailable(UnavailableReason.LayerStillEmpty) else Availability.Available,
-        sourcePath = "/draft/source",
+        files = DraftFiles("/draft"),
         brush = brush,
         newLayerStyle = newLayerStyle,
         styleSheet = styleSheet,

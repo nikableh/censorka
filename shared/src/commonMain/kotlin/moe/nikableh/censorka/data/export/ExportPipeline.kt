@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.data.export
 
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
 
 /** Where Save copy writes, as MediaStore's relative path. Data, not text, so every language shows the same folder. */
@@ -44,7 +45,7 @@ sealed interface FlattenResult {
 }
 
 /**
- * The platform export job. It decodes the source at [sourcePath] at full resolution in sRGB with the orientation
+ * The platform export job. It decodes the source in [files] at full resolution in sRGB with the orientation
  * applied, drops any HDR gain map, draws the document's visible layers fully opaque through
  * [moe.nikableh.censorka.domain.render.RedactionRenderer] in export mode, and applies the image transform. Never throws
  * at the caller except [kotlinx.coroutines.CancellationException].
@@ -52,7 +53,7 @@ sealed interface FlattenResult {
 fun interface ExportFlattener {
     suspend fun flatten(
         document: Document,
-        sourcePath: String,
+        files: DraftFiles,
     ): FlattenResult
 }
 

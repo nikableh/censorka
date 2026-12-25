@@ -7,7 +7,7 @@ import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
  * Frame 13 and its variants 26, 30 and 47. Export reads the open image's draft, which the editor keeps current,
- * and changes only the per-image choices and the unexported flag. The document itself stays the editor's.
+ * and changes only the per-image choices. The document itself stays the editor's.
  */
 sealed interface ExportUiState {
     data object Loading : ExportUiState
@@ -23,8 +23,6 @@ sealed interface ExportUiState {
         val fileName: String,
         /** Frame 13's warning, "1 hidden layer leaves its area uncovered", with Show. Zero hides it. */
         val hiddenLayerCount: Int,
-        /** The original is a photo taken from Censorka, which goes with the draft. Export says so. */
-        val takenHere: Boolean,
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,
@@ -32,14 +30,18 @@ sealed interface ExportUiState {
         val save: Availability,
         val share: Availability,
         val copy: Availability,
+        /**
+         * Home, which leaves the image for the start screen. It waits for a running export, whose result would show on a
+         * screen that is gone, and whose source goes with an image that has no edit.
+         */
+        val home: Availability,
         /** Whether the Metadata removed list is open. It starts folded on every visit. */
         val metadataRemovedOpen: Boolean = false,
         /** Non-null while an export of this image runs. The button that started it shows progress. */
         val working: ExportWork? = null,
         /**
          * An encoded file for Share or Copy. The app hands a FileProvider URI for it to the share sheet or the
-         * clipboard and calls [ExportViewModel.onHandOffResult]. After [HandOffResult.ChooserOpened], it calls
-         * [ExportViewModel.onShareTargetChosen] once the user picks an app.
+         * clipboard and calls [ExportViewModel.onHandOffResult].
          */
         val handOff: ExportHandOff? = null,
         /** Open on a saved message was tapped. The app views this URI and calls [ExportViewModel.onOpenSavedHandled]. */
@@ -49,6 +51,11 @@ sealed interface ExportUiState {
          * [ExportViewModel.onEditorRequestHandled].
          */
         val editorRequest: EditorRequest? = null,
+        /**
+         * Home left the image, its draft kept or deleted. The app goes to the start screen and calls
+         * [ExportViewModel.onHomeHandled].
+         */
+        val goHome: Boolean = false,
         val userMessage: UserMessage? = null,
     ) : ExportUiState
 }
@@ -77,17 +84,6 @@ enum class HandOffKind {
 
     /** The clipboard. */
     Copy,
-}
-
-enum class HandOffResult {
-    /** The file is on the clipboard. */
-    Delivered,
-
-    /** The share sheet opened. The user may still close it without picking an app, so nothing has left the app yet. */
-    ChooserOpened,
-
-    /** Nothing could take the file. */
-    Failed,
 }
 
 /** What Export asks of the editor, which is the only writer of the document. */

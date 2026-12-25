@@ -36,6 +36,11 @@ val SideToolbarSpace = Layout.screenMargin + Sizes.bar + Layout.screenMargin
 /** Back, the undo and redo pill and Export with the bar's gaps. */
 val WideTopBarWidth = Sizes.controlLarge * 3 + ComponentSizes.topBarButtonWidth + Spacing.s6 * 2
 
+/** Too little height for controls that stay in place above or below what scrolls, as on a phone in landscape. */
+@Composable
+fun isShortWindow(): Boolean =
+    !currentWindowAdaptiveInfoV2().windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+
 /**
  * Wide from the expanded width class up. A phone in landscape is wide too, since a bottom sheet would cover its whole
  * image, as long as the top bar fits between the toolbar and the panel.
@@ -44,7 +49,7 @@ val WideTopBarWidth = Sizes.controlLarge * 3 + ComponentSizes.topBarButtonWidth 
 fun currentWindowLayout(): WindowLayout {
     val size = currentWindowAdaptiveInfoV2().windowSizeClass
     val expanded = size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-    val short = !size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    val short = isShortWindow()
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val left = WindowInsets.sidesBeyond(Layout.screenMargin).getLeft(density, direction)

@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
@@ -131,7 +132,6 @@ internal fun MaskRasterizer.maskAt(
 @Inject
 class SourceSamplers(
     private val readers: SourceRegionReaders,
-    private val files: ImageFiles,
     private val rasterizer: MaskRasterizer,
     private val dispatchers: AppDispatchers,
 ) {
@@ -156,12 +156,12 @@ class SourceSamplers(
 
     /** A sampler that opens on its first use. The images added to the document open apart from it, each on its own. */
     fun openLazily(
-        path: String,
+        files: DraftFiles,
         photoSize: ImageSize,
         corners: PageCorners?,
     ): LazySourceSampler {
         val images = FileImages(readers, files, dispatchers)
-        return LazySourceSampler(images) { open(path, photoSize, corners, images) }
+        return LazySourceSampler(images) { open(files.sourcePath, photoSize, corners, images) }
     }
 }
 

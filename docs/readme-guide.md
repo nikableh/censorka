@@ -98,7 +98,7 @@ Sift stores 540 px wide files in `docs/images/` and shows them at `width="170"`,
 | Light | Style sheet | The four styles |
 | Light | Layers sheet | Several layers, one of them hidden |
 | Light | Export | "Metadata removed" opened |
-| Dark | Start | The card that continues the last edit |
+| Dark | Start | Two drafts to continue |
 | Dark | Editor | A stroke in progress along the ruler, with the magnifier |
 | Dark | Crop | A tilted label turned straight, with the frame pulled in around it |
 

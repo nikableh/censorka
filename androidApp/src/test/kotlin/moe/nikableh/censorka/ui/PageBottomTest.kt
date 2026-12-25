@@ -26,6 +26,7 @@ import moe.nikableh.censorka.export.ExportActions
 import moe.nikableh.censorka.export.ExportScreen
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.screens.ExportFixtures
+import moe.nikableh.censorka.screens.StartFixtures
 import moe.nikableh.censorka.settings.SettingsActions
 import moe.nikableh.censorka.settings.SettingsScreen
 import moe.nikableh.censorka.start.StartActions
@@ -34,6 +35,7 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.about.AboutUiState
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.settings.SettingsUiState
+import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -88,6 +90,10 @@ class PageBottomTest {
 
     @Test
     @Config(qualifiers = PORTRAIT)
+    fun startsButtonsStandAboveATaskbarUnderDrafts() = assertStart(StartFixtures.many)
+
+    @Test
+    @Config(qualifiers = PORTRAIT)
     fun startsButtonsStandAboveATaskbarInPortrait() = assertStart()
 
     private fun assertExport() =
@@ -95,9 +101,9 @@ class PageBottomTest {
             ExportScreen(ExportFixtures.ready(), thumbnail = null, actions = ExportActions())
         }
 
-    private fun assertStart() =
+    private fun assertStart(drafts: List<DraftRow> = emptyList()) =
         assertGap(bar = TASKBAR, gap = TASKBAR + 16f, last = { compose.onNodeWithText(text(R.string.start_paste_image)) }) {
-            StartScreen(state = StartUiState(), actions = StartActions())
+            StartScreen(state = StartUiState(drafts = drafts), actions = StartActions())
         }
 
     @Test
