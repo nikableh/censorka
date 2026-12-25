@@ -290,7 +290,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
 | startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, greyed in the disabled colours while the clipboard holds no image; open: filled, `color.primary`; takePhoto: `components.squareAction` beside open, hidden with no camera app; gap: `spacing.8` |
 | draftRow | use: a draft on the start screen, a `components.listItem` with a picture and a bin; padding: `spacing.12` `spacing.4` `spacing.12` `spacing.16`; lead: `components.imageThumbnail` at sizeInDraftRow, or the tile of `components.startCard` in the middle of the same slot for a damaged draft; bin: `icon.large` `color.onSurfaceVariant` icon button; label: `components.listItem` sectionHeader, `spacing.16` below a start card; fade: the list fades into `color.background` over its last `spacing.24`, above the buttons; swipe: `components.swipeBin` |
-| swipeBin | use: the room a swiped draftRow leaves, 6 from the row; shape: `shape.largeIncreased`, or half its width when that is less; pale: `color.errorContainer`, in the dark theme at 0.4 over `color.background`, with the outlined bin in `color.onErrorContainer`; loose: `color.error` with the filled bin in `color.background`, in the dark theme `color.errorContainer` with `color.onErrorContainer`; icon: `icon.large`; corners: the row and the edges facing it take `shape.medium` while it holds on and `shape.largeIncreased` once it is loose |
+| swipeBin | use: the room a swiped draftRow leaves, 6 from the row; shape: `shape.largeIncreased`, or half its width when that is less; pale: `color.errorContainer`, in the dark theme at 0.4 over `color.background`, with the outlined bin in `color.onErrorContainer`; loose: `color.error` with the filled bin in `color.background`, in the dark theme `color.errorContainer` with `color.onErrorContainer`; icon: `icon.large`, 1.25 of it while loose; corners: the row and the edges facing it take `shape.medium` while it is held and `shape.largeIncreased` once it is loose |
 | startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52 |
 | emptyState | art: the app icon, as on About, in a 200 dp box, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
@@ -370,17 +370,17 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 
 ### Swipe to delete
 
-`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0.
+`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0. The springs are `MaterialTheme.motionScheme`, Material's expressive one. In Material 3 1.5.0 `fastSpatial` has damping 0.6 and stiffness 800, `defaultSpatial` 0.8 and 380, `defaultEffects` 1 and 1600.
 
 | Token | Value | Use |
 |---|---|---|
-| breakAt | 76, caught again under 0.6 of it | The finger's way before a swiped row comes loose and a lifted finger deletes |
-| hold | 0.6 of the finger's way. The rows beside it go 0.22 and 0.07 of that | A row that still holds on lags behind the finger and pulls at its neighbours |
-| catchUp | spring, damping 0.8, stiffness 1200 | The row closes up on the finger as it comes loose or catches again |
-| back | spring, damping 0.55, stiffness 420 | The row, and the rows beside it, go back to their places |
-| pop | spring, damping 0.35, stiffness 700, from 9 sizes a second | The bin jumps as it fills |
-| leave | spring, damping 1, stiffness 190, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.3 of its width on |
-| closeUp | spring, damping 0.6, stiffness 330 | The rows below close the gap, or make room after Undo |
+| breakAt | 160, caught again under 0.8 of it | How far a row is swiped before it comes loose and a lifted finger deletes. It stays under the finger all the way |
+| back | `fastSpatial` | The row goes back to its place |
+| corners | `fastSpatial` | The corners of the row and of the ones beside it round to `shape.medium` as the swipe starts and to `shape.largeIncreased` as the row comes loose |
+| pop | `fastSpatial` to 1.25, from 9 sizes a second | The bin grows with a jump as it fills |
+| leave | `defaultSpatial`, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.5 of its width on. The draft goes as soon as the row is out |
+| closeUp | `defaultSpatial` | The rows below close the gap, or make room after Undo |
+| colours | `defaultEffects` | The red and the bin change colour |
 
 ### Images
 

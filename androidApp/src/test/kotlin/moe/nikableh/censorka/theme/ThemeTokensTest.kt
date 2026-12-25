@@ -2,7 +2,6 @@ package moe.nikableh.censorka.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.SpringSpec
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
@@ -199,21 +198,9 @@ class ThemeTokensTest {
         assertDp("breakAt", swipe.double("breakAt"), SwipeMotion.breakAt)
         assertDp("leaveVelocity", swipe.double("leaveVelocity"), SwipeMotion.leaveVelocity)
         assertEquals(swipe.double("catchShare"), SwipeMotion.CATCH_SHARE.toDouble(), 1e-6)
-        assertEquals(swipe.double("heldShare"), SwipeMotion.HELD_SHARE.toDouble(), 1e-6)
-        assertEquals(swipe.getValue("neighbourShares").jsonArray.map { it.jsonPrimitive.float }, SwipeMotion.neighbourShares)
         assertEquals(swipe.double("fadeFrom"), SwipeMotion.FADE_FROM.toDouble(), 1e-6)
+        assertEquals(swipe.double("looseBinScale"), SwipeMotion.LOOSE_BIN_SCALE.toDouble(), 1e-6)
         assertEquals(swipe.double("popVelocity"), SwipeMotion.POP_VELOCITY.toDouble(), 0.0)
-        mapOf(
-            "catchUp" to SwipeMotion.catchUp,
-            "back" to SwipeMotion.back,
-            "pop" to SwipeMotion.pop,
-            "leave" to SwipeMotion.leave,
-            "closeUp" to SwipeMotion.closeUp,
-        ).forEach { (name, spec) ->
-            val spring = spec as SpringSpec<*>
-            assertEquals("$name damping", leaf("motion.swipeToDelete.$name.damping"), spring.dampingRatio.toDouble(), 1e-6)
-            assertEquals("$name stiffness", leaf("motion.swipeToDelete.$name.stiffness"), spring.stiffness.toDouble(), 0.0)
-        }
         assertEquals("{spacing.${SwipeMotion.gap.value.toInt()}}", text("components.swipeBin.gap"))
     }
 

@@ -204,10 +204,10 @@ class ScreenshotTest(
     }
 
     @Test
-    fun startSwipeHeld() = shootSwipe("start_swipe_held", 70)
+    fun startSwipeHeld() = shootSwipe("start_swipe_held", 110)
 
     @Test
-    fun startSwipeLoose() = shootSwipe("start_swipe_loose", 130)
+    fun startSwipeLoose() = shootSwipe("start_swipe_loose", 190)
 
     @Test
     fun startDraftsDeleted() {

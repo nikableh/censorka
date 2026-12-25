@@ -1051,8 +1051,8 @@
       "shape": "{shape.largeIncreased}, or half its width when that is less",
       "pale": "{color.errorContainer}, in the dark theme at 0.4 over {color.background}, with the outlined bin in {color.onErrorContainer}",
       "loose": "{color.error} with the filled bin in {color.background}, in the dark theme {color.errorContainer} with {color.onErrorContainer}",
-      "icon": "{icon.large}",
-      "corners": "The row and the edges facing it take {shape.medium} while it holds on and {shape.largeIncreased} once it is loose"
+      "icon": "{icon.large}, 1.25 of it while loose",
+      "corners": "The row and the edges facing it take {shape.medium} while it is held and {shape.largeIncreased} once it is loose"
     },
     "startCard": {
       "shape": "{shape.extraLarge}",
@@ -1325,18 +1325,13 @@
     },
     "swipeToDelete": {
       "file": "theme/SwipeMotion.kt, drawn by start/SwipeToDelete.kt",
-      "breakAt": 76,
-      "catchShare": 0.6,
-      "heldShare": 0.6,
-      "neighbourShares": [0.22, 0.07],
-      "fadeFrom": 0.3,
+      "breakAt": 160,
+      "catchShare": 0.8,
+      "fadeFrom": 0.5,
+      "looseBinScale": 1.25,
       "popVelocity": 9,
       "leaveVelocity": 500,
-      "catchUp": { "damping": 0.8, "stiffness": 1200 },
-      "back": { "damping": 0.55, "stiffness": 420 },
-      "pop": { "damping": 0.35, "stiffness": 700 },
-      "leave": { "damping": 1, "stiffness": 190 },
-      "closeUp": { "damping": 0.6, "stiffness": 330 }
+      "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, defaultEffects for the colours"
     },
     "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt)"
   },

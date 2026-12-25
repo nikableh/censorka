@@ -67,7 +67,6 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SwipeMotion
 import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
@@ -267,7 +266,11 @@ private fun StartDrafts(
                     index = index,
                     enabled = enabled,
                     onDelete = { actions.onDraftSwipe(draft.id) },
-                    modifier = wide.animateItem(placementSpec = SwipeMotion.closeUp).padding(horizontal = Layout.screenMargin),
+                    modifier =
+                        wide
+                            .animateItem(
+                                placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                            ).padding(horizontal = Layout.screenMargin),
                 ) { rowModifier, shape ->
                     DraftListRow(
                         draft = draft,

@@ -9,7 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEqualTo
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -97,15 +99,15 @@ class DraftListTest {
     @Test
     fun aSwipeDeletesOnlyOnceTheRowIsLooseAndTheFingerLifts() {
         show(StartUiState(drafts = StartFixtures.several))
-        dragSecondRow(70)
+        dragSecondRow(150)
         letGo()
         assertEquals("Let go while the red is pale", emptyList<DraftId>(), swiped)
 
-        dragSecondRow(90, -60)
+        dragSecondRow(170, -60)
         letGo()
         assertEquals("Moved back before letting go", emptyList<DraftId>(), swiped)
 
-        dragSecondRow(-90)
+        dragSecondRow(-170)
         compose.waitForIdle()
         assertEquals("Still held", emptyList<DraftId>(), swiped)
         letGo()
@@ -114,9 +116,32 @@ class DraftListTest {
     }
 
     @Test
+    fun aSwipedRowStaysUnderTheFingerAndTheRowsBesideItStayPut() {
+        show(StartUiState(drafts = StartFixtures.several))
+        val row = compose.onNodeWithText("1 redaction layer")
+        val beside = compose.onNodeWithText("3 redaction layers")
+        val rowBefore = row.getUnclippedBoundsInRoot().left
+        val besideBefore = beside.getUnclippedBoundsInRoot().left
+        dragSecondRow(100)
+        compose.waitForIdle()
+        (row.getUnclippedBoundsInRoot().left - rowBefore).assertIsEqualTo(100.dp, "the row's way", tolerance = 1.dp)
+        beside.getUnclippedBoundsInRoot().left.assertIsEqualTo(besideBefore, "the row beside it")
+    }
+
+    @Test
+    fun theDraftGoesAsSoonAsItsRowIsOut() {
+        show(StartUiState(drafts = StartFixtures.several))
+        dragSecondRow(170)
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(300)
+        assertEquals(listOf(DraftId("landscape")), swiped)
+    }
+
+    @Test
     fun aRowOnItsWayOutIsDeletedEvenIfTheScreenGoes() {
         show(StartUiState(drafts = StartFixtures.several))
-        dragSecondRow(90)
+        dragSecondRow(170)
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { up() }
         compose.mainClock.advanceTimeBy(50)
@@ -129,7 +154,7 @@ class DraftListTest {
     @Test
     fun aRowOnItsWayOutIsDeletedAsTheAppIsLeft() {
         show(StartUiState(drafts = StartFixtures.several))
-        dragSecondRow(90)
+        dragSecondRow(170)
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { up() }
         compose.mainClock.advanceTimeBy(50)
@@ -145,7 +170,7 @@ class DraftListTest {
     fun aFastFlickThatStopsShortDeletesNothing() {
         show(StartUiState(drafts = StartFixtures.several))
         compose.onNodeWithText("1 redaction layer").performTouchInput {
-            swipe(center, center + Offset(viewConfiguration.touchSlop + 60.dp.toPx(), 0f), durationMillis = 40)
+            swipe(center, center + Offset(viewConfiguration.touchSlop + 140.dp.toPx(), 0f), durationMillis = 40)
         }
         compose.waitForIdle()
         assertEquals(emptyList<DraftId>(), swiped)
@@ -154,17 +179,17 @@ class DraftListTest {
     @Test
     fun aSwipeTakenOverOrCutOffByAnOpeningImageDeletesNothing() {
         show(StartUiState(drafts = StartFixtures.several))
-        dragSecondRow(90)
+        dragSecondRow(170)
         compose.onRoot().performTouchInput { cancel() }
         compose.waitForIdle()
         assertEquals("Cancelled", emptyList<DraftId>(), swiped)
 
-        dragSecondRow(90)
+        dragSecondRow(170)
         val opening = Availability.Unavailable(UnavailableReason.ImageOpening)
         state = state.copy(openImage = opening, pasteImage = opening)
         compose.waitForIdle()
         letGo()
-        dragSecondRow(90)
+        dragSecondRow(170)
         letGo()
         assertEquals("An image opens", emptyList<DraftId>(), swiped)
     }
