@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +18,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.data.crash.CrashReportRepository
 import moe.nikableh.censorka.data.crash.ProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
@@ -200,16 +204,26 @@ class StartViewModel(
             while (true) {
                 val id = DraftId(ids.newId())
                 hiddenDrafts.update { it + id }
-                val failure = opener.open(id, image.uri, takenHere = image.photo != null)
-                if (failure == null) image.photo?.let { dropPhoto(it) }
-                val next = nextImage
-                nextImage = null
-                if (next == null) {
-                    finishOpening(id, image, failure)
-                    return@launch
+                try {
+                    // Stopping halfway would strand a copy of the image
+                    val failure = withContext(NonCancellable) { opener.open(id, image.uri, takenHere = image.photo != null) }
+                    ensureActive()
+                    if (failure == null) image.photo?.let { dropPhoto(it) }
+                    val next = nextImage
+                    nextImage = null
+                    if (next == null) {
+                        finishOpening(id, image, failure)
+                        opening.first { it != Opening.Done(id) }
+                        return@launch
+                    }
+                    if (failure == null) autosaver.leave(id)
+                    image = Image(next)
+                } catch (e: CancellationException) {
+                    // The app closed before the editor took the image. Android clears this ViewModel up to seconds after
+                    // back, so the image may have opened meanwhile
+                    withContext(NonCancellable) { autosaver.leave(id) }
+                    throw e
                 }
-                if (failure == null) autosaver.leave(id)
-                image = Image(next)
             }
         }
     }
@@ -244,6 +258,12 @@ class StartViewModel(
     fun onDraftClicked(id: DraftId) {
         if (opening.value == Opening.Idle) opening.value = Opening.Done(id)
     }
+
+    /**
+     * Whether [id] is still the draft to open. The screen may hold a [StartUiState.openEditor] from before a share that
+     * took its place.
+     */
+    fun stillOpens(id: DraftId): Boolean = opening.value == Opening.Done(id)
 
     fun onEditorOpened() {
         if (opening.value is Opening.Done) opening.value = Opening.Idle

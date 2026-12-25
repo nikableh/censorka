@@ -158,11 +158,13 @@ class Autosaver(
 
     /**
      * The user is done with [id] for now. It stays on disk with its last step, or goes when [Draft.staysWhenLeft] says so.
-     * Returns false when that delete failed.
+     * Returns false when that delete failed. Another image may be open by now, since Android can clear a closed screen
+     * seconds later.
      */
     suspend fun leave(id: DraftId): Boolean {
         flush()
-        return current(id)?.staysWhenLeft != false || discard(id)
+        val left = current(id) ?: repository.load(id)
+        return left?.staysWhenLeft != false || discard(id)
     }
 
     /**

@@ -422,6 +422,21 @@ class EditorViewModelTest {
         }
 
     @Test
+    fun backWhileTheDraftLoadsLeavesItLikeAnyOther() =
+        runTest(dispatcher) {
+            val untouched = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true)
+            for ((draft, kept) in listOf(untouched to 0, untouched.copy(history = twoStrokes()) to 1)) {
+                val editor = editor(draft = draft)
+                assertEquals(EditorUiState.Loading, editor.viewModel.uiState.value)
+
+                editor.viewModel.onCloseClicked()
+                advanceUntilIdle()
+                assertTrue(editor.ready().closed)
+                assertEquals(kept, editor.drafts.listed.size)
+            }
+        }
+
+    @Test
     fun backFromAnImageWithNoEditKeepsOnlyAPhotoTakenHere() =
         runTest(dispatcher) {
             for (takenHere in listOf(false, true)) {
@@ -486,6 +501,18 @@ class EditorViewModelTest {
             editor.viewModel.onImageUnreadable()
             advanceUntilIdle()
             assertEquals(EditorUiState.Failed(EditorLoadFailure.ImageUnreadable), editor.viewModel.uiState.value)
+        }
+
+    @Test
+    fun aPreviewThatFailsBecauseBackDeletedTheImageStillCloses() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true))
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            editor.viewModel.onImageUnreadable()
+            advanceUntilIdle()
+            assertTrue(editor.ready().closed)
         }
 
     @Test

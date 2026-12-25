@@ -164,10 +164,14 @@ class EditorViewModel(
     /**
      * The back arrow, system back and a share that arrives. It never asks. A draft that stays has its last write through
      * first, so a kill right after still restores the last step. While crop is open, system back should call [onCropCancelled] instead, and
-     * this still leaves the image, so a share waiting for it is not stuck.
+     * this still leaves the image, so a share waiting for it is not stuck. While the draft loads, it leaves once that is done.
      */
     fun onCloseClicked() {
         if (controls.value.leaving) return
+        if (session.value == Session.NotLoaded) {
+            controls.update { it.copy(closeOnceLoaded = true) }
+            return
+        }
         // A style sheet can stay open beside the image, and its choices go to Settings as it closes
         leaveSheet()
         if (openDraft() == null) return
@@ -224,6 +228,8 @@ class EditorViewModel(
 
     /** The app could not decode the draft's copy of the source for the preview. */
     fun onImageUnreadable() {
+        // Back deletes the copy of an image with no edit, maybe before its first preview is decoded
+        if (controls.value.leaving) return
         session.value = Session.Failed(EditorLoadFailure.ImageUnreadable)
     }
 
@@ -1158,6 +1164,7 @@ class EditorViewModel(
                 drafts.reread(draftId) is StoredDraft.Damaged -> Session.Failed(EditorLoadFailure.DraftDamaged)
                 else -> Session.Failed(EditorLoadFailure.DraftNotFound)
             }
+        if (controls.value.closeOnceLoaded) onCloseClicked()
     }
 
     /** The draft in memory, which Export also changes, or the editor's last one once it is leaving the image. */
@@ -1741,6 +1748,8 @@ class EditorViewModel(
         val historyMove: HistoryMove? = null,
         /** The current run of failed autosaves was reported and dismissed. */
         val saveFailureShown: Boolean = false,
+        /** Back came while the draft was loading. */
+        val closeOnceLoaded: Boolean = false,
         /** The close step is deleting the draft or waiting for its last write. History changes wait it out. */
         val closing: Boolean = false,
         val closed: Boolean = false,

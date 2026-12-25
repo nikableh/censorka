@@ -1,10 +1,12 @@
 package moe.nikableh.censorka.ui.start
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -471,6 +473,62 @@ class StartViewModelTest {
             val second = assertNotNull(viewModel.uiState.value.openEditor)
             assertNotEquals(first, second)
             assertEquals(listOf(second), drafts.listed.map { it.id })
+        }
+
+    @Test
+    fun anImagePassedOverNoLongerOpensTheEditor() =
+        runTest(dispatcher) {
+            val viewModel = startViewModel(FakeDraftRepository())
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            val first = assertNotNull(viewModel.uiState.value.openEditor)
+            assertTrue(viewModel.stillOpens(first))
+
+            // The screen still holds the state from before the share
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            assertFalse(viewModel.stillOpens(first))
+            advanceUntilIdle()
+            assertTrue(viewModel.stillOpens(assertNotNull(viewModel.uiState.value.openEditor)))
+        }
+
+    @Test
+    fun closingTheAppWhileAnImageOpensLeavesNoCopy() =
+        runTest(dispatcher) {
+            val drafts = FakeDraftRepository()
+            val decoder = FakePhotoDecoder().apply { gate = CompletableDeferred() }
+            val viewModel = startViewModel(drafts, decoder = decoder)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.onImageChosen(FakeSourceImporter.URI)
+            advanceUntilIdle()
+            assertEquals(1, drafts.sources.size)
+
+            viewModel.viewModelScope.cancel()
+            decoder.gate?.complete(Unit)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertTrue(drafts.sources.isEmpty())
+            assertTrue(drafts.listed.isEmpty())
+        }
+
+    @Test
+    fun anImageTheEditorNeverTookIsNotKeptAndOneItTookIs() =
+        runTest(dispatcher) {
+            for (taken in listOf(false, true)) {
+                val drafts = FakeDraftRepository()
+                val viewModel = startViewModel(drafts)
+                backgroundScope.launch { viewModel.uiState.collect {} }
+                viewModel.onImageChosen(FakeSourceImporter.URI)
+                advanceUntilIdle()
+                if (taken) viewModel.onEditorOpened()
+                advanceUntilIdle()
+
+                viewModel.viewModelScope.cancel()
+                advanceUntilIdle()
+
+                assertEquals(if (taken) 1 else 0, drafts.listed.size)
+            }
         }
 
     @Test

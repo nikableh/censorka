@@ -213,7 +213,7 @@ fun EditorRoute(
     // Leaving always goes through the ViewModel, which keeps or deletes the draft first
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = ready != null && !ready.closed,
+        isBackEnabled = state == EditorUiState.Loading || ready?.closed == false,
         onBackCompleted = {
             // Back while the image waits for a pick, match angle waits or crop is open leaves that mode, as its Cancel does. A
             // bottom sheet takes back itself, and a side panel goes back to the layers here

@@ -72,6 +72,24 @@ class AutosaverTest {
         }
 
     @Test
+    fun aDraftLeftAfterAnotherOpenedFollowsTheSameRule() =
+        runTest {
+            val autosaver = autosaver()
+            val untouched = DraftId("untouched")
+            val photo = DraftId("photo")
+            autosaver.submit(untouched, draft("png"))
+            autosaver.submit(photo, draft("png").run { copy(source = source.copy(takenHere = true)) })
+            autosaver.submit(DRAFT_ID, draft("png"))
+            runCurrent()
+
+            assertTrue(autosaver.leave(untouched))
+            assertTrue(autosaver.leave(photo))
+
+            assertEquals(setOf(DRAFT_ID, photo), repository.listed.map { it.id }.toSet())
+            assertEquals(draft("png"), autosaver.current(DRAFT_ID))
+        }
+
+    @Test
     fun flushWithNothingSubmittedReturnsAtOnce() =
         runTest {
             autosaver().flush()

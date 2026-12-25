@@ -1,9 +1,11 @@
 package moe.nikableh.censorka.ui.start
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -17,6 +19,7 @@ import moe.nikableh.censorka.data.crash.FakeProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.FakePhotoCaptures
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
@@ -51,6 +54,7 @@ class StartPhotoTest {
     private val drafts = FakeDraftRepository()
     private val importer = FakeSourceImporter()
     private val captures = FakePhotoCaptures(importer)
+    private val decoder = FakePhotoDecoder()
 
     @BeforeTest
     fun setUp() {
@@ -69,7 +73,7 @@ class StartPhotoTest {
             StartViewModel(
                 savedState,
                 drafts,
-                ImageOpener(importer, FakePhotoDecoder(), drafts, autosaver),
+                ImageOpener(importer, decoder, drafts, autosaver),
                 autosaver,
                 FakeCrashReportRepository(),
                 FakeExportCache(),
@@ -374,5 +378,20 @@ class StartPhotoTest {
             viewModel.onShown()
             advanceUntilIdle()
             assertEquals(listOf(false, true), viewModel.state.drafts?.map { (it as DraftRow.Restorable).takenHere })
+        }
+
+    @Test
+    fun aPhotoWhoseOpeningTheAppClosedOnIsStillKept() =
+        runTest(dispatcher) {
+            decoder.gate = CompletableDeferred()
+            val viewModel = start()
+            takePhoto(viewModel)
+
+            viewModel.viewModelScope.cancel()
+            decoder.gate?.complete(Unit)
+            runCurrent()
+            advanceUntilIdle()
+
+            assertTrue(assertIs<StoredDraft.Restorable>(drafts.listed.single()).takenHere)
         }
 }

@@ -8,6 +8,7 @@ import android.content.IntentSender
 import android.net.Uri
 import android.provider.MediaStore
 import android.text.format.DateUtils
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -124,8 +125,11 @@ fun StartRoute(
         if (inView) viewModel.onShown()
     }
     val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
+    val activity = LocalActivity.current
     LaunchedEffect(state.openEditor) {
-        state.openEditor?.let {
+        // After back closes the app, Android may keep it drawing for seconds. An editor opened then would never be left
+        if (activity?.isFinishing == true) return@LaunchedEffect
+        state.openEditor?.takeIf(viewModel::stillOpens)?.let {
             currentOnOpenEditor(it)
             viewModel.onEditorOpened()
         }
