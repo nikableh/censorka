@@ -85,7 +85,7 @@ class DraftListTest {
     @Test
     fun aRowOpensItsDraftExceptADamagedOne() {
         show(StartUiState(drafts = StartFixtures.several))
-        compose.onNodeWithText("1 redaction layer").performClick()
+        compose.onNodeWithText("1 redaction layer", substring = true).performClick()
         assertEquals(listOf(DraftId("landscape")), opened)
         compose.onNodeWithText(text(R.string.start_draft_damaged)).assertHasNoClickAction()
     }
@@ -96,7 +96,7 @@ class DraftListTest {
         for (row in listOf("1 redaction layer", text(R.string.start_draft_damaged))) {
             val action =
                 compose
-                    .onNodeWithText(row)
+                    .onNodeWithText(row, substring = true)
                     .fetchSemanticsNode()
                     .config[SemanticsActions.CustomActions]
                     .single()
@@ -108,14 +108,14 @@ class DraftListTest {
 
     /** Drags the second row by each of [moves] in dp, past the touch slop first, and leaves the finger down. */
     private fun dragSecondRow(vararg moves: Int) {
-        compose.onNodeWithText("1 redaction layer").performTouchInput {
+        compose.onNodeWithText("1 redaction layer", substring = true).performTouchInput {
             down(center)
             moveBy(Offset(viewConfiguration.touchSlop * moves.first().compareTo(0), 0f))
             for (dp in moves) repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }
         }
     }
 
-    private val secondRow get() = compose.onNodeWithText("1 redaction layer")
+    private val secondRow get() = compose.onNodeWithText("1 redaction layer", substring = true)
 
     private val SemanticsNodeInteraction.left get() = getUnclippedBoundsInRoot().left.value
 
@@ -240,7 +240,7 @@ class DraftListTest {
     @Test
     fun aFastFlickThatStopsShortDeletesNothing() {
         show(StartUiState(drafts = StartFixtures.several))
-        compose.onNodeWithText("1 redaction layer").performTouchInput {
+        compose.onNodeWithText("1 redaction layer", substring = true).performTouchInput {
             swipe(center, center + Offset(viewConfiguration.touchSlop + 140.dp.toPx(), 0f), durationMillis = 40)
         }
         compose.waitForIdle()
@@ -302,15 +302,17 @@ class DraftListTest {
     }
 
     @Test
-    fun timesReadAsWords() {
+    fun aRowSaysWhenItsDraftWasSaved() {
         val now = StartFixtures.NOW
-        val minute = 60_000L
-        assertEquals("Now", savedAgo(now, now))
-        assertEquals("Now", savedAgo(now + 60 * minute, now))
-        assertEquals("1 minute ago", savedAgo(now - minute, now))
-        assertEquals("3 hours ago", savedAgo(now - 180 * minute, now))
-        assertEquals("Yesterday", savedAgo(now - 24 * 60 * minute, now))
-        assertEquals("Dec 5, 2026", savedAgo(now - 20 * 24 * 60 * minute, now))
+        val hour = 60 * 60_000L
+
+        // Newer Android versions put a narrow space before AM and PM
+        fun saved(ago: Long) = savedTime(ApplicationProvider.getApplicationContext(), now - ago, now).replace('\u202f', ' ')
+        assertEquals("Today, 12:00 PM", saved(0))
+        assertEquals("Today, 12:00 AM", saved(12 * hour))
+        assertEquals("Yesterday, 11:00 PM", saved(13 * hour))
+        assertEquals("Dec 23, 11:00 PM", saved(37 * hour))
+        assertEquals("Dec 25, 2025, 12:00 PM", saved(365 * 24 * hour))
     }
 
     private fun text(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)

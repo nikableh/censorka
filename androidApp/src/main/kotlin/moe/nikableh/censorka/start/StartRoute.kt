@@ -171,7 +171,7 @@ fun StartRoute(
     )
 }
 
-/** The time the rows count from. It moves every minute while the screen shows, and at once when [drafts] change. */
+/** The time that decides which rows say Today. It moves every minute while the screen shows, and at once when [drafts] change. */
 @Composable
 private fun rememberNow(drafts: List<DraftRow>?): Long {
     val owner = LocalLifecycleOwner.current

@@ -1040,6 +1040,7 @@
       "use": "a draft on the start screen, a {components.listItem} with a picture",
       "padding": "{spacing.12} {spacing.16}",
       "lead": "{components.imageThumbnail} at sizeInDraftRow, or the tile of {components.startCard} in the middle of the same slot for a damaged draft",
+      "text": "When the draft was saved as the title, the layer count under it",
       "label": "{components.listItem} sectionHeader, {spacing.16} below a start card",
       "fade": "The list fades into {color.background} over its last {spacing.24}, above the buttons",
       "swipe": "{components.swipeBin}"

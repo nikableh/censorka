@@ -186,7 +186,7 @@ class ScreenshotTest(
         name: String,
         dp: Int,
     ) = shoot(name, { StartContent(true, StartFixtures.several) }) {
-        compose.onNodeWithText(layers(1)).performTouchInput {
+        compose.onNodeWithText(layers(1), substring = true).performTouchInput {
             down(center)
             moveBy(Offset(viewConfiguration.touchSlop, 0f))
             repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }

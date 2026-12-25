@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.start
 
+import android.content.Context
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.util.ULocale
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -27,6 +29,9 @@ import moe.nikableh.censorka.ui.ImageThumbnail
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.start.DraftRow
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 private val RowPadding = PaddingValues(horizontal = Spacing.s16, vertical = Spacing.s12)
 
@@ -51,10 +56,10 @@ fun DraftListRow(
     val actions = if (enabled) listOf(delete) else emptyList()
     when (draft) {
         is DraftRow.Restorable -> {
-            val saved = savedAgo(draft.savedAt, now)
+            val layers = pluralStringResource(R.plurals.start_draft_layers, draft.layerCount, draft.layerCount)
             ListRow(
-                title = pluralStringResource(R.plurals.start_draft_layers, draft.layerCount, draft.layerCount),
-                supporting = if (draft.takenHere) stringResource(R.string.start_draft_only_copy, saved) else saved,
+                title = savedTime(LocalContext.current, draft.savedAt, now),
+                supporting = if (draft.takenHere) stringResource(R.string.start_draft_only_copy, layers) else layers,
                 position = position,
                 modifier = modifier,
                 shape = shape,
@@ -89,20 +94,38 @@ fun DraftListRow(
     }
 }
 
-/** "Now", "5 minutes ago", "Yesterday", then the date after a week. A clock set back since reads as now. */
-internal fun savedAgo(
+/** "Today, 22:14", "Yesterday, 18:02", then "Dec 5, 14:30", with the year when it is not this one. */
+internal fun savedTime(
+    context: Context,
     savedAt: Long,
     now: Long,
 ): String {
-    if (now - savedAt >= DateUtils.MINUTE_IN_MILLIS) {
-        return DateUtils.getRelativeTimeSpanString(savedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
-    }
-    // DateUtils would say "0 minutes ago"
-    return RelativeDateTimeFormatter
-        .getInstance(
+    val today = localDate(now)
+    val day = localDate(savedAt)
+    val words =
+        RelativeDateTimeFormatter.getInstance(
             ULocale.getDefault(),
             null,
             RelativeDateTimeFormatter.Style.LONG,
             DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE,
-        ).format(RelativeDateTimeFormatter.Direction.PLAIN, RelativeDateTimeFormatter.AbsoluteUnit.NOW)
+        )
+    val date =
+        when (day) {
+            today -> {
+                words.format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+            }
+
+            today.minusDays(1) -> {
+                words.format(RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+            }
+
+            else -> {
+                val year = if (day.year == today.year) DateUtils.FORMAT_NO_YEAR else DateUtils.FORMAT_SHOW_YEAR
+                DateUtils.formatDateTime(context, savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or year)
+            }
+        }
+    // It follows the phone's 12 or 24 hour setting
+    return words.combineDateAndTime(date, DateUtils.formatDateTime(context, savedAt, DateUtils.FORMAT_SHOW_TIME))
 }
+
+private fun localDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()

@@ -87,7 +87,7 @@ import moe.nikableh.censorka.ui.text
 
 /**
  * Frames 1, 15, 28, 29 and 46. With drafts their list takes the place of the prompt and the buttons stay below it. [now]
- * is what the times on the rows count from, and [thumbnail] draws a row's picture while the row shows.
+ * decides which rows say Today and Yesterday, and [thumbnail] draws a row's picture while the row shows.
  */
 @Composable
 fun StartScreen(
