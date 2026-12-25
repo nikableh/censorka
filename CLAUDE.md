@@ -41,7 +41,7 @@ Never build anything listed under "Not in scope", even as a stub.
 - Every action the ViewModel may refuse has `Available` or `Unavailable(reason)`, and the UI shows the reason. Nothing refuses silently
 - Writes report failure through state. Catch specific exceptions and always rethrow `CancellationException`
 - No hardcoded dispatchers, no `GlobalScope`, no coroutines launched in `init`
-- Constructor injection everywhere. Graphs, bindings and providers live in graph files. Outside them, Metro appears only as `@Inject` on a constructor, `@AssistedInject` with its `@Assisted` parameter on a ViewModel that takes a `SavedStateHandle`, the `Application` creating the graph, and the metrox ViewModel factory, `metroViewModel()` and `assistedMetroViewModel()` in the app
+- Constructor injection everywhere. Graphs, bindings and providers live in graph files. Outside them, Metro appears only as `@Inject` on a constructor, `@AssistedInject` with its `@Assisted` parameter on a ViewModel that takes a `SavedStateHandle` or a `DraftId`, the `Application` creating the graph, and the metrox ViewModel factory, `metroViewModel()` and `assistedMetroViewModel()` in the app
 - No raw colour, `dp` or `sp` in a screen. Use the theme tokens
 - `ProjectRulesTest` enforces several of these. When it fails, change the code, not the test
 - The session that changes the app also updates the design: the canvas frames the change touches, docs/theme.md and docs/theme-tokens.json. Use the nearest token first. When a screen really needs a new value, add it to docs/theme-tokens.json, then docs/theme.md and the Kotlin theme, in the same change

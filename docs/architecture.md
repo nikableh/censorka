@@ -22,7 +22,7 @@ Nothing in [Not in scope](#not-in-scope) gets built. The working rules are in [C
 These product decisions are already made, and they override both reports:
 
 - An offline image redaction editor. The manifest has no `INTERNET` permission
-- One photo open at a time. Other images can be added on top of it as layers, see [Added images](#editor-results) (decided on 2026-12-24, before that no second image at all). No batch, no project files
+- One photo open at a time, each in its own draft, and any number of drafts kept (decided on 2026-12-25, before that a new image replaced the only draft). Other images can be added on top of it as layers, see [Added images](#editor-results) (decided on 2026-12-24, before that no second image at all). No batch, no project files
 - Ways in. Open a file, take a photo with the phone's own camera app, paste an image from the clipboard, share one to Censorka from another app, or pick Censorka where another app offers to edit an image. Long press on the launcher icon offers Open image and Paste image as shortcuts. No recent images list, because the originals are sensitive
 - Every redaction and every added image is an editable layer. Regions come from rectangle, ellipse, lasso and polygon areas drawn with Select, one layer each. Brush strokes, along the ruler or free, collect in the current layer until another layer becomes current or New layer starts an empty one. New layer is a menu in the layers sheet header with Empty layer, Open image and Paste image, and a button for an empty layer in the brush options only while the current layer takes no strokes, see [Current layer](#editor-results) (decided on 2026-12-20, replacing the open layer of 2026-12-19, which replaced one layer per brush stroke). Merge down puts the current layer into the one below as one stroke layer, see [Merge down](#editor-results)
 - Crop, straighten, quarter turns and flips, and flattening a page photographed at an angle by its four corners, see [Crop corners](#editor-results). The layers move with the image. No filters or colour adjustments
@@ -43,7 +43,7 @@ The user rejected these. Do not build them, stub them or leave hooks for them, a
 
 - Anything based on OCR or text detection, and face, barcode or licence plate detection
 - Tool presets and export presets
-- Batch, several photos open at once, project files, PDF and stitching. An image added as a layer is clipped at the photo's edge and never makes the canvas larger
+- Batch, several photos open in the editor at once, one export of several photos, project files, PDF and stitching. Several drafts are kept, but one is open at a time, and nothing moves between them. An image added as a layer is clipped at the photo's edge and never makes the canvas larger
 - Document scanning, a camera screen of our own, CameraX and the `CAMERA` permission. Take photo hands over to the phone's camera app, one photo at a time
 - Redaction styles beyond solid, blur, pixelate and smart fill
 - Labels, arrows and watermark tools. A logo from a file can be added as an image layer
@@ -52,7 +52,7 @@ The user rejected these. Do not build them, stub them or leave hooks for them, a
 - Move up and Move down buttons for layers. Reorder is by drag
 - Templates. Built in milestone 3 and removed on 2026-12-19, because the user found no use for them. Nothing reads or writes `templates.json` any more
 - Selecting layers on the image by holding a finger and dragging a rectangle round them. Built on 2026-12-21 and removed on 2026-12-22, because the user did not want it. Rows checked in the Layers sheet still select several
-- A recent images list, and a Settings switch for one
+- A recent images list, and a Settings switch for one. The start screen lists unfinished drafts only. A draft goes when the user leaves it after an export, so an exported image is never listed
 - A licenses screen, list or link in About. License texts stay in the repository
 - An in-app language list
 - Rating, review and update prompts, and anything else from Google Play libraries
@@ -114,7 +114,7 @@ Raised by the user on 2026-12-13. Each needs planning and the user's decision fi
 
 ## Deliberate deviations from the reports
 
-- **No Room 3.** Censorka stores one draft and its settings. A database adds a schema, migrations and KSP for no query that needs it. Revisit only if a feature needs indexed queries, which the rejected list (no project files, no batch) makes unlikely
+- **No Room 3.** Censorka stores a few drafts and its settings. A database adds a schema, migrations and KSP for no query that needs it. Revisit only if a feature needs indexed queries, which the rejected list (no project files, no batch) makes unlikely
 - **No KSP at all, for now.** Room was the only KSP user in the Google plan, and Metro is a compiler plugin. This removes the riskiest unverified pairing in the version baseline
 - **No Ktor, no offline-first sync, no WorkManager, no deep links.** No `INTERNET` permission. The Google sections on networking and sync do not apply
 - **No foreground service.** See the conflicts table
