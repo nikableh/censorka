@@ -1048,6 +1048,7 @@
     "swipeBin": {
       "use": "the room a swiped {components.draftRow} leaves",
       "gap": "{spacing.6}",
+      "held": "The red fills 0.75 of the room up to the gap, and all of it once the row is loose",
       "shape": "{shape.largeIncreased}, or half its width when that is less",
       "pale": "{color.errorContainer}, in the dark theme at 0.4 over {color.background}, with the outlined bin in {color.onErrorContainer}",
       "loose": "{color.error} with the filled bin in {color.background}, in the dark theme {color.errorContainer} with {color.onErrorContainer}",
@@ -1328,10 +1329,13 @@
       "breakAt": 160,
       "catchShare": 0.8,
       "fadeFrom": 0.5,
+      "neighbourDrags": [6, 2],
+      "dragBuildUp": 48,
+      "heldRedShare": 0.75,
       "looseBinScale": 1.25,
       "popVelocity": 9,
       "leaveVelocity": 500,
-      "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, fastEffects for the colours"
+      "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the red reaching the row, the rows beside it letting go, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, fastEffects for the colours"
     },
     "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt)"
   },

@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -36,6 +39,7 @@ import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +55,13 @@ class DraftListTest {
     private val opened = mutableListOf<DraftId>()
     private val deleted = mutableListOf<DraftId>()
     private val swiped = mutableListOf<DraftId>()
+    private val felt = mutableListOf<HapticFeedbackType>()
+    private val haptics =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                felt += hapticFeedbackType
+            }
+        }
     private var onScreen by mutableStateOf(true)
     private val owner =
         object : LifecycleOwner {
@@ -65,7 +76,7 @@ class DraftListTest {
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
                 val actions = StartActions(onDraftClick = opened::add, onDeleteDraftClick = deleted::add, onDraftSwipe = swiped::add)
-                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalHapticFeedback provides haptics) {
                     if (onScreen) StartScreen(state, actions, now = StartFixtures.NOW)
                 }
             }
@@ -89,6 +100,10 @@ class DraftListTest {
             moveBy(Offset(viewConfiguration.touchSlop * moves.first().compareTo(0), 0f))
             for (dp in moves) repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }
         }
+    }
+
+    private fun dragSecondRowOn(dp: Int) {
+        compose.onRoot().performTouchInput { repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) } }
     }
 
     private fun letGo() {
@@ -116,7 +131,7 @@ class DraftListTest {
     }
 
     @Test
-    fun aSwipedRowStaysUnderTheFingerAndTheRowsBesideItStayPut() {
+    fun aSwipedRowStaysUnderTheFingerAndDragsTheRowsBesideItALittleUntilItIsLoose() {
         show(StartUiState(drafts = StartFixtures.several))
         val row = compose.onNodeWithText("1 redaction layer")
         val beside = compose.onNodeWithText("3 redaction layers")
@@ -125,7 +140,24 @@ class DraftListTest {
         dragSecondRow(100)
         compose.waitForIdle()
         (row.getUnclippedBoundsInRoot().left - rowBefore).assertIsEqualTo(100.dp, "the row's way", tolerance = 1.dp)
-        beside.getUnclippedBoundsInRoot().left.assertIsEqualTo(besideBefore, "the row beside it")
+        val dragged = (beside.getUnclippedBoundsInRoot().left - besideBefore).value
+        assertTrue("The row beside it moved by $dragged dp", dragged in 4f..6f)
+        dragSecondRowOn(80)
+        compose.waitForIdle()
+        beside.getUnclippedBoundsInRoot().left.assertIsEqualTo(besideBefore, "the row beside a loose one")
+    }
+
+    @Test
+    fun aRowClicksHardAsItComesLooseAndTicksAsItCatchesAgain() {
+        show(StartUiState(drafts = StartFixtures.several))
+        dragSecondRow(150)
+        assertEquals("Held", emptyList<HapticFeedbackType>(), felt)
+        dragSecondRowOn(20)
+        assertEquals("Loose", listOf(HapticFeedbackType.LongPress), felt)
+        dragSecondRowOn(-60)
+        assertEquals("Caught again", listOf(HapticFeedbackType.LongPress, HapticFeedbackType.SegmentFrequentTick), felt)
+        letGo()
+        assertEquals("Let go", 2, felt.size)
     }
 
     @Test

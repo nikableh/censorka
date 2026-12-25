@@ -53,6 +53,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.SwipeMotion
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
@@ -68,6 +69,7 @@ internal enum class SwipeStage { Rest, Held, Loose, Leaving }
 internal class RowSwipe(
     private val scope: CoroutineScope,
     private val breakAt: Float,
+    private val dragBuildUp: Float,
     private val motion: MotionScheme,
 ) {
     var stage by mutableStateOf(SwipeStage.Rest)
@@ -83,9 +85,19 @@ internal class RowSwipe(
 
     var binScale by mutableFloatStateOf(1f)
         private set
-    private var binJob: Job? = null
+
+    /** The share of the room the row leaves that the red fills. */
+    var redShare by mutableFloatStateOf(SwipeMotion.HELD_RED_SHARE)
+        private set
+
+    // How much the rows beside this one still stick to it
+    private var grip by mutableFloatStateOf(1f)
+    private var turnJob: Job? = null
 
     val offset: Float get() = target + lag
+
+    /** How far the rows beside this one are dragged along, from -1 to 1. It builds up fast and then slips, as friction does. */
+    val friction: Float get() = sign(offset) * (1f - exp(-abs(offset) / dragBuildUp)) * grip
 
     /** 0 until the row leaves, then up to 1. */
     val left: Float get() = if (stage == SwipeStage.Leaving) 1f - (lag / lagAtLeaving).coerceIn(0f, 1f) else 0f
@@ -106,7 +118,7 @@ internal class RowSwipe(
         val loose = abs(target) >= limit
         if (loose == (stage == SwipeStage.Loose)) return
         stage = if (loose) SwipeStage.Loose else SwipeStage.Held
-        growBin(loose)
+        turn(loose)
         onTurn(loose)
     }
 
@@ -114,16 +126,24 @@ internal class RowSwipe(
         if (stage == SwipeStage.Rest) return
         val from = offset
         onLeft = null
-        if (stage != SwipeStage.Held) growBin(false)
+        if (stage != SwipeStage.Held) turn(false)
         stage = SwipeStage.Rest
         target = 0f
         closeUp(from, motion.fastSpatialSpec(), velocity)
     }
 
-    private fun growBin(loose: Boolean) {
-        binJob?.cancel()
-        binJob =
+    /** The red snaps up to the row, the bin grows and the rows beside it let go, or all of it goes back. */
+    private fun turn(loose: Boolean) {
+        turnJob?.cancel()
+        turnJob =
             scope.launch {
+                launch {
+                    animate(grip, if (loose) 0f else 1f, animationSpec = motion.fastSpatialSpec()) { value, _ -> grip = value }
+                }
+                launch {
+                    val share = if (loose) 1f else SwipeMotion.HELD_RED_SHARE
+                    animate(redShare, share, animationSpec = motion.fastSpatialSpec()) { value, _ -> redShare = value }
+                }
                 val size = if (loose) SwipeMotion.LOOSE_BIN_SCALE else 1f
                 val speed = if (loose) SwipeMotion.POP_VELOCITY else 0f
                 animate(binScale, size, speed, motion.fastSpatialSpec()) { value, _ -> binScale = value }
@@ -176,16 +196,17 @@ internal class RowSwipe(
     }
 }
 
-/** The swipes of the listed rows. A row looks at its neighbours' for its corners. */
+/** The swipes of the listed rows. A row looks at its neighbours' for its corners and for how far they drag it along. */
 @Stable
 internal class RowSwipes(
     private val scope: CoroutineScope,
     private val breakAt: Float,
+    private val dragBuildUp: Float,
     private val motion: MotionScheme,
 ) {
     private val byId = mutableMapOf<DraftId, RowSwipe>()
 
-    fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt, motion) }
+    fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt, dragBuildUp, motion) }
 
     fun finishLeaving() = byId.values.toList().forEach(RowSwipe::finishLeaving)
 
@@ -199,8 +220,9 @@ internal class RowSwipes(
 internal fun rememberRowSwipes(ids: List<DraftId>): RowSwipes {
     val scope = rememberCoroutineScope()
     val breakAt = with(LocalDensity.current) { SwipeMotion.breakAt.toPx() }
+    val dragBuildUp = with(LocalDensity.current) { SwipeMotion.dragBuildUp.toPx() }
     val motion = MaterialTheme.motionScheme
-    val swipes = remember(scope, breakAt, motion) { RowSwipes(scope, breakAt, motion) }
+    val swipes = remember(scope, breakAt, dragBuildUp, motion) { RowSwipes(scope, breakAt, dragBuildUp, motion) }
     SideEffect { swipes.keepOnly(ids.toSet()) }
     LifecycleStartEffect(swipes) { onStopOrDispose { swipes.finishLeaving() } }
     return swipes
@@ -226,6 +248,10 @@ internal fun SwipeToDelete(
     val currentEnabled by rememberUpdatedState(enabled)
     val currentOnDelete by rememberUpdatedState(onDelete)
     LaunchedEffect(enabled) { if (!enabled) swipe.back() }
+    val beside =
+        SwipeMotion.neighbourDrags.flatMapIndexed { step, most ->
+            listOf(index - step - 1, index + step + 1).filter { it in ids.indices }.map { swipes.of(ids[it]) to most }
+        }
     Box(
         modifier =
             modifier
@@ -248,8 +274,9 @@ internal fun SwipeToDelete(
                     ) { change, amount ->
                         velocity.addPointerInputChange(change)
                         swipe.drag(amount) { loose ->
+                            // Android plays GestureThresholdActivate as a light tick, and a long press as its heaviest click
                             haptics.performHapticFeedback(
-                                if (loose) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentFrequentTick,
+                                if (loose) HapticFeedbackType.LongPress else HapticFeedbackType.SegmentFrequentTick,
                             )
                         }
                     }
@@ -257,7 +284,7 @@ internal fun SwipeToDelete(
     ) {
         row(
             Modifier.graphicsLayer {
-                translationX = swipe.offset
+                translationX = swipe.offset + beside.fold(0f) { sum, (other, most) -> sum + other.friction * most.toPx() }
                 alpha = 1f - ((abs(swipe.offset) / size.width - SwipeMotion.FADE_FROM) / (1f - SwipeMotion.FADE_FROM)).coerceIn(0f, 1f)
             },
             rowShape(
@@ -295,7 +322,7 @@ private fun edgeRadius(
     else -> Radii.extraSmall
 }
 
-/** The red and its bin in the room the row leaves, pale until the row is loose. */
+/** The red and its bin in the room the row leaves, pale and short of the row until the row is loose. */
 @Composable
 private fun Modifier.swipeBin(swipe: RowSwipe): Modifier {
     val colors = MaterialTheme.colorScheme
@@ -310,7 +337,7 @@ private fun Modifier.swipeBin(swipe: RowSwipe): Modifier {
     val bin = painterResource(if (loose) R.drawable.ic_delete_filled else R.drawable.ic_delete)
     return drawBehind {
         val offset = swipe.offset
-        val width = abs(offset) - SwipeMotion.gap.toPx()
+        val width = (abs(offset) - SwipeMotion.gap.toPx()) * swipe.redShare
         if (width <= 0f) return@drawBehind
         val start = if (offset > 0) 0f else size.width - width
         val alpha = 1f - swipe.left

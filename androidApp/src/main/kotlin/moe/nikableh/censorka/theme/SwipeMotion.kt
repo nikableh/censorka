@@ -8,8 +8,15 @@ object SwipeMotion {
     val breakAt = 160.dp
     const val CATCH_SHARE = 0.8f
 
-    /** Between the red and the row. */
+    /** The most a held row drags the rows beside it along, the nearest first, and how soon it gets there. */
+    val neighbourDrags = listOf(6.dp, 2.dp)
+    val dragBuildUp = 48.dp
+
+    /** Between the red and the row, once the row is loose. */
     val gap = 6.dp
+
+    /** The share of the room that the red fills while the row is held. It snaps up to the row as the row comes loose. */
+    const val HELD_RED_SHARE = 0.75f
 
     /** The row starts to fade at this share of its width and is gone at the full width. */
     const val FADE_FROM = 0.5f

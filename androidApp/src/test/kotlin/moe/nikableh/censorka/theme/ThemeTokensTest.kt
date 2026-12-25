@@ -199,6 +199,12 @@ class ThemeTokensTest {
         assertDp("leaveVelocity", swipe.double("leaveVelocity"), SwipeMotion.leaveVelocity)
         assertEquals(swipe.double("catchShare"), SwipeMotion.CATCH_SHARE.toDouble(), 1e-6)
         assertEquals(swipe.double("fadeFrom"), SwipeMotion.FADE_FROM.toDouble(), 1e-6)
+        assertEquals(
+            swipe.getValue("neighbourDrags").jsonArray.map { it.jsonPrimitive.float },
+            SwipeMotion.neighbourDrags.map { it.value },
+        )
+        assertDp("dragBuildUp", swipe.double("dragBuildUp"), SwipeMotion.dragBuildUp)
+        assertEquals(swipe.double("heldRedShare"), SwipeMotion.HELD_RED_SHARE.toDouble(), 1e-6)
         assertEquals(swipe.double("looseBinScale"), SwipeMotion.LOOSE_BIN_SCALE.toDouble(), 1e-6)
         assertEquals(swipe.double("popVelocity"), SwipeMotion.POP_VELOCITY.toDouble(), 0.0)
         assertEquals("{spacing.${SwipeMotion.gap.value.toInt()}}", text("components.swipeBin.gap"))
