@@ -72,10 +72,12 @@ class ExportViewModel(
 
     val uiState: StateFlow<ExportUiState> =
         combine(load.onStart { load() }, autosaver.draft(draftId), settings.settings, controls) { load, draft, settings, controls ->
+            // Home may have deleted the draft, and Export is drawn as it was until the app has left it
+            val shown = draft ?: controls.leaving
             when {
                 load == Load.NotLoaded -> ExportUiState.Loading
-                load == Load.Missing || draft == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
-                else -> readyState(draft, settings, controls)
+                load == Load.Missing || shown == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
+                else -> readyState(shown, settings, controls)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportUiState.Loading)
 
@@ -98,7 +100,7 @@ class ExportViewModel(
 
     fun onSaveClicked() {
         val ready = ready() ?: return
-        if (!ready.save.isAvailable) return
+        if (!ready.save.isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
         val format = ready.format
         val quality = ready.quality ?: ExportQuality.DEFAULT
@@ -133,6 +135,33 @@ class ExportViewModel(
         controls.update {
             it.copy(openSaved = null, userMessage = if (opened) it.userMessage else UserMessage(MessageKey.NothingToOpen))
         }
+    }
+
+    // Home
+
+    /**
+     * Leaves the image for the start screen, as back from the editor does, so [Autosaver.leave] decides whether the
+     * draft stays. Export does it itself, since the editor under it is not on screen and would show on the way if it
+     * had to. It never asks. A delete that fails says so and Export stays.
+     */
+    fun onHomeClicked() {
+        val ready = ready() ?: return
+        if (!ready.home.isAvailable || controls.value.leaving != null) return
+        val draft = autosaver.current(draftId) ?: return
+        controls.update { it.copy(leaving = draft) }
+        viewModelScope.launch {
+            if (autosaver.leave(draftId)) {
+                controls.update { it.copy(goHome = true) }
+            } else {
+                controls.update {
+                    it.copy(leaving = null, userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky))
+                }
+            }
+        }
+    }
+
+    fun onHomeHandled() {
+        controls.update { it.copy(goHome = false) }
     }
 
     // Warnings
@@ -183,7 +212,7 @@ class ExportViewModel(
 
     private fun handOff(kind: HandOffKind) {
         val ready = ready() ?: return
-        if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable) return
+        if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
         val format = ready.format
         val quality = ready.quality ?: ExportQuality.DEFAULT
@@ -255,6 +284,7 @@ class ExportViewModel(
             handOff = controls.handOff,
             openSaved = controls.openSaved,
             editorRequest = controls.editorRequest,
+            goHome = controls.goHome,
             userMessage = controls.userMessage,
         )
     }
@@ -270,5 +300,8 @@ class ExportViewModel(
         val openSaved: String? = null,
         val editorRequest: EditorRequest? = null,
         val metadataRemovedOpen: Boolean = false,
+        /** The draft as Home found it. Set while Home leaves the image and from then on, so nothing else starts. */
+        val leaving: Draft? = null,
+        val goHome: Boolean = false,
     )
 }

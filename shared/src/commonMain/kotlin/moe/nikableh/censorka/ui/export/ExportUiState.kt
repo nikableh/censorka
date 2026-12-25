@@ -51,6 +51,11 @@ sealed interface ExportUiState {
          * [ExportViewModel.onEditorRequestHandled].
          */
         val editorRequest: EditorRequest? = null,
+        /**
+         * Home left the image, its draft kept or deleted. The app goes to the start screen and calls
+         * [ExportViewModel.onHomeHandled].
+         */
+        val goHome: Boolean = false,
         val userMessage: UserMessage? = null,
     ) : ExportUiState
 }

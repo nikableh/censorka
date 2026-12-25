@@ -83,6 +83,8 @@ class ExportViewModelTest {
         return if (document == history.document) history else history.record(HistoryLabel.Crop, document)
     }
 
+    private fun untouched() = Draft(jpeg, History.start(Document(ImageSize(400, 300))))
+
     private class Export(
         val viewModel: ExportViewModel,
         val drafts: FakeDraftRepository,
@@ -243,6 +245,46 @@ class ExportViewModelTest {
         }
 
     @Test
+    fun homeLeavesAnImageWithAnEditAndKeepsItsDraft() =
+        runTest(dispatcher) {
+            val export = export()
+            export.viewModel.onHomeClicked()
+            advanceUntilIdle()
+            assertTrue(export.ready().goHome)
+            assertNotNull(export.drafts.load(), "Only the start screen deletes a draft that has an edit")
+
+            export.viewModel.onHomeHandled()
+            advanceUntilIdle()
+            assertEquals(false, export.ready().goHome)
+        }
+
+    @Test
+    fun homeDeletesAnImageWithNoEditAndStillShowsExport() =
+        runTest(dispatcher) {
+            val export = export(draft = untouched())
+            export.viewModel.onHomeClicked()
+            advanceUntilIdle()
+            assertNull(export.drafts.load())
+            assertTrue(export.ready().goHome, "Export is drawn until the app has left it, not as a draft that is missing")
+        }
+
+    @Test
+    fun homeThatCannotDeleteStaysAndSaysSo() =
+        runTest(dispatcher) {
+            val export = export(draft = untouched())
+            export.drafts.failDeletes = true
+            export.viewModel.onHomeClicked()
+            advanceUntilIdle()
+            assertEquals(false, export.ready().goHome)
+            assertEquals(MessageKey.DraftNotDeleted, export.ready().userMessage?.key)
+
+            export.drafts.failDeletes = false
+            export.viewModel.onHomeClicked()
+            advanceUntilIdle()
+            assertTrue(export.ready().goHome)
+        }
+
+    @Test
     fun renderAndEncodeFailuresSayWhy() =
         runTest(dispatcher) {
             val export = export()
@@ -289,6 +331,9 @@ class ExportViewModelTest {
                 listOf<Availability>(running, running, running, running),
                 export.ready().let { listOf(it.save, it.share, it.copy, it.home) },
             )
+            export.viewModel.onHomeClicked()
+            advanceUntilIdle()
+            assertEquals(false, export.ready().goHome)
 
             gate.complete(Unit)
             // Nothing in the foreground waits on the gate, so advanceUntilIdle alone would stop at once

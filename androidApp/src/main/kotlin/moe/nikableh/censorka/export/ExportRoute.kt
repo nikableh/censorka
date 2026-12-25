@@ -36,7 +36,7 @@ import moe.nikableh.censorka.ui.export.HandOffKind
 
 /**
  * Frame 13's route. Show leaves Export and hand [onEditorRequest] the request, which the editor applies,
- * since it is the only writer of the document. [onHome] leaves the image for the start screen.
+ * since it is the only writer of the document. [onHome] goes to the start screen once Home has left the image.
  */
 @Composable
 fun ExportRoute(
@@ -74,6 +74,13 @@ fun ExportRoute(
         viewModel.onEditorRequestHandled()
         currentOnEditorRequest(request)
     }
+    val currentOnHome by rememberUpdatedState(onHome)
+    LaunchedEffect(ready?.goHome) {
+        if (ready?.goHome == true) {
+            viewModel.onHomeHandled()
+            currentOnHome()
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         ExportScreen(
@@ -82,10 +89,10 @@ fun ExportRoute(
             // Under the preview's black, so a screen reader stays in the preview
             modifier = if (previewOpen) Modifier.clearAndSetSemantics {} else Modifier,
             actions =
-                remember(viewModel, previewViewModel, onBack, onHome) {
+                remember(viewModel, previewViewModel, onBack) {
                     ExportActions(
                         onBack = onBack,
-                        onHomeClick = onHome,
+                        onHomeClick = viewModel::onHomeClicked,
                         onPreviewClick = previewViewModel::onOpen,
                         onMetadataRemovedToggle = viewModel::onMetadataRemovedToggled,
                         onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,

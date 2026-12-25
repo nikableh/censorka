@@ -32,8 +32,7 @@ import kotlin.random.Random
  * until the user leaves it.
  *
  * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
- * applies it once it is on top again. Home on Export asks the editor to leave in the same way, so the draft stays or
- * goes as it does on back.
+ * applies it once it is on top again. Home on Export has left the image by then, and goes to Start past the editor.
  */
 @Composable
 fun CensorkaNavigation(
@@ -112,12 +111,8 @@ fun CensorkaNavigation(
                             draft = DraftId(key.draft),
                             previewRendering = previewRendering,
                             onBack = back,
-                            onHome = {
-                                if (backStack.lastOrNull() == key) {
-                                    back()
-                                    editorLeave = true
-                                }
-                            },
+                            // Export and the editor under it go as one step, so the editor does not show on the way
+                            onHome = { if (backStack.lastOrNull() == key) backStack.removeAll { it is ExportKey || it is EditorKey } },
                             onEditorRequest = { request ->
                                 if (backStack.lastOrNull() == key) {
                                     editorRequest = request
