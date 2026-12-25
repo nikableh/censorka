@@ -4,16 +4,16 @@ import androidx.compose.ui.unit.dp
 
 /** `motion.swipeToDelete` and `components.swipeBin` from docs/theme-tokens.json. The springs are the theme's motion scheme. */
 object SwipeMotion {
-    /** How far the row goes before it comes loose, and how much of that it goes back to before it catches again. */
+    /** How far the finger goes before the row comes loose, and how much of that it goes back to before the row catches again. */
     val breakAt = 160.dp
     const val CATCH_SHARE = 0.8f
 
-    /** The share of a held row's way that the rows beside it are dragged along, the nearest first. Android's notifications use the same. */
-    val neighbourShares = listOf(0.12f, 0.04f)
-
-    /** Past [breakAt] the row strains. It first goes this share of the finger's way, then less and less, and never [strainMost]. */
-    const val STRAIN_SHARE = 0.3f
-    val strainMost = 40.dp
+    /**
+     * The share of the finger's way that a held row goes, and the share of the row's way that the rows beside it are
+     * dragged along, the nearest first. Android's notifications use the same.
+     */
+    const val HELD_SHARE = 0.5f
+    val neighbourShares = listOf(0.24f, 0.08f)
 
     /** Between the red and the row. */
     val gap = 6.dp

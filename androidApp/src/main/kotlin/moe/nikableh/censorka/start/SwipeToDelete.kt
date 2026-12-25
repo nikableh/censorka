@@ -53,7 +53,6 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.SwipeMotion
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
@@ -62,15 +61,14 @@ import kotlin.math.sign
 internal enum class SwipeStage { Rest, Held, Loose, Leaving }
 
 /**
- * Where one row is while a finger swipes it. It follows the finger until it comes loose at [breakAt], and strains against
- * it from there, so the finger can feel that it went far enough.
+ * Where one row is while a finger swipes it. It is heavy until the finger has gone [breakAt], then comes loose and slides
+ * with it. It goes on from where it is and does not catch up with the finger, since the red would jump in size with it.
  * Everything that moves is read while drawing, so a swipe composes a row only when its [stage] changes.
  */
 @Stable
 internal class RowSwipe(
     private val scope: CoroutineScope,
     private val breakAt: Float,
-    private val strainMost: Float,
     private val motion: MotionScheme,
 ) {
     var stage by mutableStateOf(SwipeStage.Rest)
@@ -123,9 +121,8 @@ internal class RowSwipe(
     }
 
     private fun wayOf(finger: Float): Float {
-        val past = abs(finger) - breakAt
-        if (past <= 0f) return finger
-        return sign(finger) * (breakAt + strainMost * (1f - exp(-past * SwipeMotion.STRAIN_SHARE / strainMost)))
+        val held = finger.coerceIn(-breakAt, breakAt)
+        return held * SwipeMotion.HELD_SHARE + (finger - held)
     }
 
     fun back(velocity: Float = 0f) {
@@ -203,12 +200,11 @@ internal class RowSwipe(
 internal class RowSwipes(
     private val scope: CoroutineScope,
     private val breakAt: Float,
-    private val strainMost: Float,
     private val motion: MotionScheme,
 ) {
     private val byId = mutableMapOf<DraftId, RowSwipe>()
 
-    fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt, strainMost, motion) }
+    fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt, motion) }
 
     fun finishLeaving() = byId.values.toList().forEach(RowSwipe::finishLeaving)
 
@@ -222,9 +218,8 @@ internal class RowSwipes(
 internal fun rememberRowSwipes(ids: List<DraftId>): RowSwipes {
     val scope = rememberCoroutineScope()
     val breakAt = with(LocalDensity.current) { SwipeMotion.breakAt.toPx() }
-    val strainMost = with(LocalDensity.current) { SwipeMotion.strainMost.toPx() }
     val motion = MaterialTheme.motionScheme
-    val swipes = remember(scope, breakAt, strainMost, motion) { RowSwipes(scope, breakAt, strainMost, motion) }
+    val swipes = remember(scope, breakAt, motion) { RowSwipes(scope, breakAt, motion) }
     SideEffect { swipes.keepOnly(ids.toSet()) }
     LifecycleStartEffect(swipes) { onStopOrDispose { swipes.finishLeaving() } }
     return swipes
@@ -269,7 +264,7 @@ internal fun SwipeToDelete(
                             if (swipe.stage == SwipeStage.Loose) {
                                 swipe.leave(size.width.toFloat(), speed, SwipeMotion.leaveVelocity.toPx()) { currentOnDelete() }
                             } else if (swipe.stage == SwipeStage.Held) {
-                                swipe.back(speed)
+                                swipe.back(speed * SwipeMotion.HELD_SHARE)
                             }
                         },
                         onDragCancel = { if (swipe.stage != SwipeStage.Leaving) swipe.back() },

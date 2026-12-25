@@ -374,11 +374,11 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 
 | Token | Value | Use |
 |---|---|---|
-| breakAt | 160, caught again under 0.8 of it | How far a row is swiped before it comes loose and a lifted finger deletes. It stays under the finger until then |
+| breakAt | 160, caught again under 0.8 of it | How far the finger goes before the row comes loose and a lifted finger deletes |
 | back | `fastSpatial` | The row goes back to its place |
 | corners | `fastSpatial` | The corners of the row and of the ones beside it round to `shape.medium` as the swipe starts and to `shape.largeIncreased` as the row comes loose |
-| drag | 0.12 and 0.04 of the row's way | How far a held row drags the nearest rows and the ones after them along, as Android's notifications do. They spring back on `fastSpatial` as the row comes loose |
-| strain | `40 * (1 - e^(-0.3 * past / 40))` | How far a loose row still goes with the finger `past` breakAt. It starts at 0.3 of the finger's way, gets harder and ends short of 40 |
+| hold | 0.5 of the finger's way | How far a held row goes. Once loose it goes all of the finger's way, on from where it is, so nothing jumps |
+| drag | 0.24 and 0.08 of the row's way | How far a held row drags the nearest rows and the ones after them along, as Android's notifications do. They spring back on `fastSpatial` as the row comes loose |
 | pop | `fastSpatial` to 1.25, from 9 sizes a second | The bin grows with a jump as it fills |
 | leave | `defaultSpatial`, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.5 of its width on. The draft goes as soon as the row is out |
 | closeUp | `defaultSpatial` | The rows below close the gap, or make room after Undo |

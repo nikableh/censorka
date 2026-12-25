@@ -148,7 +148,7 @@ class DraftListTest {
     }
 
     @Test
-    fun aSwipedRowStaysUnderTheFingerAndDragsTheRowsBesideItUntilItIsLoose() {
+    fun aHeldRowIsHeavyAndDragsTheRowsBesideItUntilItIsLoose() {
         show(StartUiState(drafts = StartFixtures.several))
         val beside = compose.onNodeWithText("3 redaction layers")
         val afterThat = compose.onNodeWithText("12 redaction layers")
@@ -156,7 +156,7 @@ class DraftListTest {
         for (way in listOf(50, 100, 150)) {
             if (way == 50) dragSecondRow(50) else dragSecondRowOn(50)
             compose.waitForIdle()
-            assertEquals("The row at $way", way.toFloat(), secondRow.left - before[0], 1f)
+            assertEquals("The row at $way", way * 0.5f, secondRow.left - before[0], 1f)
             assertEquals("The row beside it at $way", way * 0.12f, beside.left - before[1], 1f)
             assertEquals("The one after that at $way", way * 0.04f, afterThat.left - before[2], 1f)
         }
@@ -167,7 +167,7 @@ class DraftListTest {
     }
 
     @Test
-    fun aLooseRowIsHarderToDragFurtherAndNeverJumps() {
+    fun aLooseRowSlidesWithTheFingerAndNeverJumps() {
         show(StartUiState(drafts = StartFixtures.several))
         val before = secondRow.left
         dragSecondRow(150)
@@ -179,12 +179,11 @@ class DraftListTest {
                 val way = secondRow.left - before
                 (way - last).also { last = way }
             }
-        assertEquals("Up to 160 it follows the finger", 10f, steps[0], 1f)
-        assertTrue("$steps", steps.drop(1).all { it > 0f && it < 3.5f })
-        assertTrue("It gets harder: $steps", steps.last() < steps[1] / 2)
+        assertEquals("Heavy up to 160", 5f, steps[0], 1f)
+        assertTrue("$steps", steps.drop(1).all { it in 9f..11f })
         dragSecondRowOn(-120)
         compose.waitForIdle()
-        assertEquals("Back where it was", 150f, secondRow.left - before, 1f)
+        assertEquals("Back where it was", 75f, secondRow.left - before, 1f)
     }
 
     @Test
