@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,20 +74,30 @@ fun ListSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = Spacing.s16, end = Spacing.s16, bottom = Spacing.s6),
-        )
+        SectionLabel(title, Modifier.padding(bottom = Spacing.s6))
         content()
     }
+}
+
+/** The label above a group of rows. */
+@Composable
+fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(horizontal = Spacing.s16),
+    )
 }
 
 /**
  * A grouped list row: 56 dp with one line, 72 dp with a second line.
  * [interactionModifier] carries the click or toggle, so the whole row is one target.
- * Export's rows round their group ends by [outerRadius] and lead with a heading in [titleStyle].
+ * Export's rows round their group ends by [outerRadius] and lead with a heading in [titleStyle]. A draft's row has its
+ * picture in [leading] and its corners in [shape], which change while it is swiped.
  */
 @Composable
 fun ListRow(
@@ -99,8 +110,11 @@ fun ListRow(
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     @DrawableRes leadingIcon: Int? = null,
     leadingTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    leading: (@Composable () -> Unit)? = null,
+    padding: PaddingValues = PaddingValues(horizontal = Spacing.s16, vertical = Spacing.s8),
     minHeight: Dp = if (supporting == null) Sizes.row else Sizes.rowTwoLine,
     outerRadius: Dp = Radii.largeIncreased,
+    shape: Shape = position.shape(outerRadius),
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -108,13 +122,14 @@ fun ListRow(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
-                .clip(position.shape(outerRadius))
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .then(interactionModifier)
-                .padding(horizontal = Spacing.s16, vertical = Spacing.s8),
+                .padding(padding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s16),
     ) {
+        leading?.invoke()
         if (leadingIcon != null) {
             Icon(
                 painter = painterResource(leadingIcon),

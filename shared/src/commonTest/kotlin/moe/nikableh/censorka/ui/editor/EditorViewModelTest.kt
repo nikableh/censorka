@@ -14,8 +14,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
-import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
@@ -79,15 +80,17 @@ class EditorViewModelTest {
 
     private suspend fun TestScope.editor(
         draft: Draft? = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = true),
-        status: DraftStatus = DraftStatus.None,
+        damaged: Boolean = false,
         settings: Settings = Settings(),
     ): Editor {
-        val drafts = FakeDraftRepository(status)
+        val drafts = FakeDraftRepository()
+        if (damaged) drafts.damage()
         if (draft != null) drafts.save(draft)
         drafts.saved.clear()
         val settingsRepository = FakeSettingsRepository(settings)
         val viewModel =
             EditorViewModel(
+                DRAFT_ID,
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 settingsRepository,
@@ -123,7 +126,7 @@ class EditorViewModelTest {
     fun missingAndDamagedDraftsFailWithTheirReason() =
         runTest(dispatcher) {
             val missing = editor(draft = null)
-            val damaged = editor(draft = null, status = DraftStatus.Damaged)
+            val damaged = editor(draft = null, damaged = true)
             advanceUntilIdle()
 
             assertEquals(EditorUiState.Failed(EditorLoadFailure.DraftNotFound), missing.viewModel.uiState.value)
@@ -238,7 +241,7 @@ class EditorViewModelTest {
             runCurrent()
             advanceUntilIdle()
             assertTrue(editor.ready().closed)
-            assertEquals(DraftStatus.Restorable(layerCount = 1), editor.drafts.status.first())
+            assertEquals(1, assertIs<StoredDraft.Restorable>(editor.drafts.listed.single()).document.layers.size)
             assertEquals(
                 1,
                 editor.drafts
@@ -290,7 +293,7 @@ class EditorViewModelTest {
 
             assertTrue(editor.ready().closed)
             assertTrue(editor.drafts.saved.isEmpty())
-            assertEquals(DraftStatus.None, editor.drafts.status.first())
+            assertTrue(editor.drafts.listed.isEmpty())
         }
 
     @Test
@@ -415,7 +418,37 @@ class EditorViewModelTest {
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
             assertTrue(editor.ready().closed)
-            assertEquals(DraftStatus.Restorable(layerCount = 0), editor.drafts.status.first())
+            assertEquals(0, assertIs<StoredDraft.Restorable>(editor.drafts.listed.single()).document.layers.size)
+        }
+
+    @Test
+    fun backWhileTheDraftLoadsLeavesItLikeAnyOther() =
+        runTest(dispatcher) {
+            val untouched = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true)
+            for ((draft, kept) in listOf(untouched to 0, untouched.copy(history = twoStrokes()) to 1)) {
+                val editor = editor(draft = draft)
+                assertEquals(EditorUiState.Loading, editor.viewModel.uiState.value)
+
+                editor.viewModel.onCloseClicked()
+                advanceUntilIdle()
+                assertTrue(editor.ready().closed)
+                assertEquals(kept, editor.drafts.listed.size)
+            }
+        }
+
+    @Test
+    fun backFromAnImageWithNoEditKeepsOnlyAPhotoTakenHere() =
+        runTest(dispatcher) {
+            for (takenHere in listOf(false, true)) {
+                val source = SourceInfo("image/png", takenHere)
+                val editor = editor(draft = Draft(source, History.start(Document(size)), hasUnexportedChanges = true))
+                advanceUntilIdle()
+
+                editor.viewModel.onCloseClicked()
+                advanceUntilIdle()
+                assertTrue(editor.ready().closed)
+                assertEquals(takenHere, editor.drafts.listed.isNotEmpty())
+            }
         }
 
     @Test
@@ -427,7 +460,7 @@ class EditorViewModelTest {
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
             assertTrue(editor.ready().closed)
-            assertEquals(DraftStatus.None, editor.drafts.status.first())
+            assertTrue(editor.drafts.listed.isEmpty())
         }
 
     @Test
@@ -463,11 +496,23 @@ class EditorViewModelTest {
         runTest(dispatcher) {
             val editor = editor()
             advanceUntilIdle()
-            assertEquals(editor.drafts.sourcePath, editor.ready().sourcePath)
+            assertEquals(editor.drafts.files(DRAFT_ID), editor.ready().files)
 
             editor.viewModel.onImageUnreadable()
             advanceUntilIdle()
             assertEquals(EditorUiState.Failed(EditorLoadFailure.ImageUnreadable), editor.viewModel.uiState.value)
+        }
+
+    @Test
+    fun aPreviewThatFailsBecauseBackDeletedTheImageStillCloses() =
+        runTest(dispatcher) {
+            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true))
+            advanceUntilIdle()
+
+            editor.viewModel.onCloseClicked()
+            editor.viewModel.onImageUnreadable()
+            advanceUntilIdle()
+            assertTrue(editor.ready().closed)
         }
 
     @Test

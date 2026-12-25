@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.FakePhotoDecoder
@@ -81,7 +82,14 @@ class EditorAddImageTest {
     private fun TestScope.open(): EditorViewModel {
         val images = fakeImageAdder(drafts, importer, decoder)
         val viewModel =
-            EditorViewModel(drafts, Autosaver(drafts, backgroundScope), FakeSettingsRepository(Settings()), FakeExportCache(), images)
+            EditorViewModel(
+                DRAFT_ID,
+                drafts,
+                Autosaver(drafts, backgroundScope),
+                FakeSettingsRepository(Settings()),
+                FakeExportCache(),
+                images,
+            )
         backgroundScope.launch { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -120,7 +128,7 @@ class EditorAddImageTest {
                     .first()
                     .label,
             )
-            assertEquals("/draft/images/image-1", ready.layersPanel.rows[1].imagePath)
+            assertEquals("/drafts/draft/images/image-1", ready.layersPanel.rows[1].imagePath)
             assertNull(ready.layersPanel.rows[0].imagePath)
 
             viewModel.onUndoClicked()

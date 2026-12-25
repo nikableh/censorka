@@ -19,9 +19,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import moe.nikableh.censorka.MainActivity
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.di.ExportPreviewViewModelFactory
+import moe.nikableh.censorka.di.ExportViewModelFactory
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.render.rememberRedactedThumbnail
 import moe.nikableh.censorka.shell.sharedFileUri
@@ -40,12 +43,14 @@ import moe.nikableh.censorka.ui.rememberShareTargetCallback
  */
 @Composable
 fun ExportRoute(
+    draft: DraftId,
     previewRendering: PreviewRendering,
     onBack: () -> Unit,
     onEditorRequest: (EditorRequest) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ExportViewModel = metroViewModel(),
-    previewViewModel: ExportPreviewViewModel = metroViewModel(),
+    viewModel: ExportViewModel = assistedMetroViewModel<ExportViewModel, ExportViewModelFactory> { create(draft) },
+    previewViewModel: ExportPreviewViewModel =
+        assistedMetroViewModel<ExportPreviewViewModel, ExportPreviewViewModelFactory> { create(draft) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ready = state as? ExportUiState.Ready
@@ -96,7 +101,7 @@ fun ExportRoute(
                     )
                 },
         )
-        ready?.let { ExportPreviewRoute(it.fileName, previewRendering) }
+        ready?.let { ExportPreviewRoute(draft, it.fileName, previewRendering) }
     }
 }
 

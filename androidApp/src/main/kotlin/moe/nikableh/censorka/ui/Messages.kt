@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
@@ -37,6 +38,7 @@ fun UserMessage.text(): String =
         MessageKey.SettingsNotSaved -> stringResource(R.string.message_settings_not_saved)
         MessageKey.CommitCopied -> stringResource(R.string.message_commit_copied, *args.toTypedArray())
         MessageKey.DraftNotDeleted -> stringResource(R.string.message_draft_not_deleted)
+        MessageKey.DraftsDeleted -> args.first().toInt().let { pluralStringResource(R.plurals.message_drafts_deleted, it, it) }
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.PhotoNotOpened -> stringResource(R.string.message_photo_not_opened)
@@ -127,7 +129,12 @@ fun MessageEffect(
                 message = text,
                 actionLabel = actionLabel,
                 withDismissAction = sticky,
-                duration = if (sticky) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+                duration =
+                    when {
+                        sticky -> SnackbarDuration.Indefinite
+                        message.action == MessageAction.Undo -> SnackbarDuration.Long
+                        else -> SnackbarDuration.Short
+                    },
             )
         if (result == SnackbarResult.ActionPerformed) currentOnAction() else currentOnConsume()
     }
@@ -138,21 +145,23 @@ private fun MessageAction.label(): String =
     when (this) {
         MessageAction.Open -> stringResource(R.string.action_open)
         MessageAction.TryAgain -> stringResource(R.string.action_try_again)
+        MessageAction.Undo -> stringResource(R.string.editor_undo)
     }
 
 /**
- * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. Built from the
- * content overload, because the SnackbarData one adds its own 12 dp margin.
+ * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen puts it
+ * over its buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
  */
 @Composable
 fun MessageHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     bottomOffset: Dp = Layout.snackbarBottomOffset,
+    sideMargin: Dp = Layout.pageMargin,
 ) {
     SnackbarHost(
         hostState = hostState,
-        modifier = modifier.padding(start = Layout.pageMargin, end = Layout.pageMargin, bottom = bottomOffset),
+        modifier = modifier.padding(start = sideMargin, end = sideMargin, bottom = bottomOffset),
     ) { data ->
         Snackbar(
             shape = MaterialTheme.shapes.small,

@@ -2,6 +2,7 @@ package moe.nikableh.censorka.data.export
 
 import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
 
 class FakeFlattenedImage(
@@ -27,7 +28,7 @@ class FakeExportFlattener : ExportFlattener {
 
     override suspend fun flatten(
         document: Document,
-        sourcePath: String,
+        files: DraftFiles,
     ): FlattenResult {
         throws.removeFirstOrNull()?.let { throw it }
         failures.removeFirstOrNull()?.let { return FlattenResult.Failed(it) }

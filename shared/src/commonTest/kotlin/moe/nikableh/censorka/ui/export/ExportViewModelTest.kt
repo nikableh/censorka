@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.DraftCodec
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.export.ExportEncoding
@@ -109,10 +110,11 @@ class ExportViewModelTest {
         val cache = FakeExportCache()
         val viewModel =
             ExportViewModel(
+                DRAFT_ID,
                 drafts,
                 autosaver,
                 FakeSettingsRepository(settings),
-                ExportEncoding(drafts, flattener, encoder, cache),
+                ExportEncoding(flattener, encoder, cache),
                 saver,
                 cache,
                 appScope,
@@ -281,7 +283,7 @@ class ExportViewModelTest {
             assertEquals(Availability.Unavailable(UnavailableReason.ExportRunning), export.ready().save)
 
             // The editor undid a step while the file was encoding
-            export.autosaver.update { it.copy(history = it.history.undo()) }
+            export.autosaver.update(DRAFT_ID) { it.copy(history = it.history.undo()) }
             gate.complete(Unit)
             advanceUntilIdle()
 
@@ -359,7 +361,7 @@ class ExportViewModelTest {
             advanceUntilIdle()
             assertFalse(export.drafts.load()!!.hasUnexportedChanges)
 
-            export.autosaver.update { it.copy(hasUnexportedChanges = true) }
+            export.autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = true) }
             export.viewModel.onShareTargetChosen()
             advanceUntilIdle()
             assertTrue(export.drafts.load()!!.hasUnexportedChanges, "A second callback for one share changes nothing")
@@ -389,7 +391,8 @@ class ExportViewModelTest {
             advanceUntilIdle()
             assertTrue(export.drafts.load()!!.hasUnexportedChanges)
             assertTrue(
-                export.autosaver.draft.value!!
+                export.autosaver
+                    .current(DRAFT_ID)!!
                     .hasUnexportedChanges,
                 "Closing the image still asks first",
             )

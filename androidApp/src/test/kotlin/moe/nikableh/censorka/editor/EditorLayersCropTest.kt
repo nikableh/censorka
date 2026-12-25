@@ -95,6 +95,7 @@ class EditorLayersCropTest {
         val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
         viewModel =
             EditorViewModel(
+                DRAFT_ID,
                 drafts,
                 Autosaver(drafts, scope),
                 MemorySettingsRepository(),

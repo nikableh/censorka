@@ -2,7 +2,6 @@ package moe.nikableh.censorka.ui.editor
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -11,8 +10,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
-import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
@@ -85,6 +85,7 @@ class EditorExportTest {
         val cache = FakeExportCache()
         val viewModel =
             EditorViewModel(
+                DRAFT_ID,
                 drafts,
                 autosaver,
                 FakeSettingsRepository(Settings()),
@@ -103,7 +104,7 @@ class EditorExportTest {
         runTest(dispatcher) {
             val editor = editor()
             val choices = ExportChoices(ExportFormat.Webp, 70)
-            editor.autosaver.update { it.copy(export = choices) }
+            editor.autosaver.update(DRAFT_ID) { it.copy(export = choices) }
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
@@ -125,7 +126,7 @@ class EditorExportTest {
     fun backAfterAnExportDeletesTheDraft() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.autosaver.update { it.copy(hasUnexportedChanges = false) }
+            editor.autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }
             advanceUntilIdle()
             assertFalse(editor.ready().hasUnexportedChanges)
 
@@ -135,7 +136,7 @@ class EditorExportTest {
             assertNull(editor.ready().dialog)
             assertTrue(editor.ready().closed)
             assertNull(editor.drafts.load())
-            assertNull(editor.autosaver.draft.value)
+            assertNull(editor.autosaver.current(DRAFT_ID))
             assertEquals(1, editor.cache.clears, "Closing the image deletes the files Share and Copy handed out")
         }
 
@@ -143,7 +144,7 @@ class EditorExportTest {
     fun backAfterAnExportAndAnotherEditKeepsTheDraft() =
         runTest(dispatcher) {
             val editor = editor()
-            editor.autosaver.update { it.copy(hasUnexportedChanges = false) }
+            editor.autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()
 
@@ -151,7 +152,7 @@ class EditorExportTest {
             advanceUntilIdle()
 
             assertTrue(editor.ready().closed)
-            assertEquals(DraftStatus.Restorable(layerCount = 3), editor.drafts.status.first())
+            assertEquals(3, assertIs<StoredDraft.Restorable>(editor.drafts.listed.single()).document.layers.size)
             assertTrue(editor.drafts.load()!!.hasUnexportedChanges)
         }
 

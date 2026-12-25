@@ -22,12 +22,18 @@ enum class MessageAction {
 
     /** Imports a photo again that came back from the camera app and could not be opened. */
     TryAgain,
+
+    /** Brings swiped drafts back. Its message shows longer than others, since a draft may hold the only copy of a photo. */
+    Undo,
 }
 
 enum class MessageKey {
     SettingsNotSaved,
     CommitCopied,
     DraftNotDeleted,
+
+    /** Drafts were swiped away. Args: how many. Comes with Undo, and they are deleted once the message goes. */
+    DraftsDeleted,
 
     /** Autosave failed. The previous draft stays readable. */
     DraftNotSaved,
@@ -65,5 +71,4 @@ internal fun OpenFailure.toMessageKey(): MessageKey =
     when (this) {
         OpenFailure.NotReadable -> MessageKey.ImageNotOpened
         OpenFailure.NotAnImage -> MessageKey.ImageNotSupported
-        OpenFailure.DraftNotDeleted -> MessageKey.DraftNotDeleted
     }

@@ -42,7 +42,7 @@ class FileStoresTest {
     private fun TestScope.paths() =
         AppPaths(
             settingsFile = "",
-            draftDir = "",
+            draftsDir = "",
             exportCacheDir = exports.toString(),
             captureDir = "",
             crashReportFile = crashFile.toString(),

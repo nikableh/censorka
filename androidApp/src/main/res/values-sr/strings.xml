@@ -40,32 +40,30 @@
     <string name="about_send_feedback">Пошаљите утиске</string>
     <string name="about_send_feedback_supporting">Пријавите грешке и идеје на GitHub-у</string>
     <string name="message_commit_copied">Комит %1$s је копиран</string>
-    <string name="action_discard">Обриши</string>
-    <string name="action_continue">Настави</string>
-    <string name="start_restore_title">Наставите где сте стали</string>
-    <plurals name="start_restore_layers">
+    <plurals name="start_draft_layers">
         <item quantity="one">%d слој цензуре</item>
         <item quantity="few">%d слоја цензуре</item>
         <item quantity="other">%d слојева цензуре</item>
     </plurals>
-    <string name="start_restore_meta">Аутоматски сачувано</string>
-    <string name="start_restore_meta_photo">Аутоматски сачувано, можда је једина копија</string>
-    <string name="start_replace_title">Заменити радну верзију?</string>
-    <plurals name="start_replace_unexported">
-        <item quantity="one">%d слој цензуре није извезен</item>
-        <item quantity="few">%d слоја цензуре нису извезена</item>
-        <item quantity="other">%d слојева цензуре није извезено</item>
-    </plurals>
+    <string name="start_drafts">Радне верзије</string>
+    <string name="start_draft_only_copy">%1$s, можда је једина копија</string>
+    <string name="start_draft_damaged">Није могла да се врати</string>
+    <string name="start_draft_damaged_detail">Радна верзија је оштећена</string>
+    <string name="start_delete_draft">Обриши радну верзију</string>
+    <string name="start_delete_draft_title">Обрисати ову радну верзију?</string>
+    <string name="start_delete_draft_body">Бришу се и њени слојеви цензуре и историја измена. Оригинална слика се не мења.</string>
+    <string name="start_delete_damaged_body">Оштећена је и не може да се отвори.</string>
     <string name="action_keep_draft">Задржи</string>
-    <string name="action_replace">Замени</string>
     <string name="start_delete_photo_title">Обрисати ову фотографију?</string>
     <string name="start_delete_photo_body">Снимили сте је из апликације Censorka и можда није сачувана нигде другде.</string>
     <string name="action_keep_photo">Задржи</string>
     <string name="action_delete">Обриши</string>
-    <string name="start_open_waiting_title">Отворити ову слику?</string>
-    <string name="start_damaged_title">Последња измена није могла да се врати</string>
-    <string name="start_damaged_body">Аутоматски сачувана радна верзија је оштећена. Оригинална слика није промењена.</string>
     <string name="message_draft_not_deleted">Сачувана копија није обрисана</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">Обрисана је %d радна верзија</item>
+        <item quantity="few">Обрисане су %d радне верзије</item>
+        <item quantity="other">Обрисано је %d радних верзија</item>
+    </plurals>
     <string name="message_draft_not_saved">Измене нису сачуване</string>
     <string name="message_image_not_opened">Слика није могла да се отвори</string>
     <string name="message_photo_not_opened">Фотографија није могла да се отвори</string>

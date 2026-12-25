@@ -22,17 +22,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import dev.zacsweers.metrox.viewmodel.metroViewModel
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import moe.nikableh.censorka.di.EditorViewModelFactory
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.RenderedArea
@@ -61,6 +63,7 @@ import moe.nikableh.censorka.ui.export.EditorRequest
  */
 @Composable
 fun EditorRoute(
+    draft: DraftId,
     previewRendering: PreviewRendering,
     leaveRequested: Boolean,
     onLeave: () -> Unit,
@@ -68,15 +71,15 @@ fun EditorRoute(
     onOpenExport: () -> Unit,
     editorRequest: EditorRequest?,
     onEditorRequestConsume: () -> Unit,
-    viewModel: EditorViewModel = metroViewModel(),
+    viewModel: EditorViewModel = assistedMetroViewModel<EditorViewModel, EditorViewModelFactory> { create(draft) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ready = state as? EditorUiState.Ready
     val window = LocalWindowInfo.current.containerSize
     val maxSide = remember(window) { previewMaxSide(window.width, window.height) }
 
-    val photo by produceState<Bitmap?>(null, ready?.sourcePath, maxSide) {
-        val path = ready?.sourcePath ?: return@produceState
+    val photo by produceState<Bitmap?>(null, ready?.files, maxSide) {
+        val path = ready?.files?.sourcePath ?: return@produceState
         val decoded = previewRendering.decode(path, maxSide)
         if (decoded == null) viewModel.onImageUnreadable() else value = decoded
     }
@@ -210,7 +213,7 @@ fun EditorRoute(
     // Leaving always goes through the ViewModel, which keeps or deletes the draft first
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = ready != null && !ready.closed,
+        isBackEnabled = state == EditorUiState.Loading || ready?.closed == false,
         onBackCompleted = {
             // Back while the image waits for a pick, match angle waits or crop is open leaves that mode, as its Cancel does. A
             // bottom sheet takes back itself, and a side panel goes back to the layers here
@@ -366,12 +369,12 @@ private fun rememberPage(
     ready: EditorUiState.Ready?,
     corners: PageCorners?,
 ): PreviewPage? {
-    val path = ready?.sourcePath
+    val files = ready?.files
     val photoSize = ready?.document?.photoSize
-    val page by produceState<PreviewPage?>(null, photo, path, photoSize, corners) {
+    val page by produceState<PreviewPage?>(null, photo, files, photoSize, corners) {
         value = null
-        if (photo == null || path == null || photoSize == null) return@produceState
-        rendering.page(path, photo, photoSize, corners).use {
+        if (photo == null || files == null || photoSize == null) return@produceState
+        rendering.page(files, photo, photoSize, corners).use {
             value = it
             awaitCancellation()
         }
@@ -396,7 +399,7 @@ private fun rememberCropSource(
     }
     val flat by produceState<Pair<PageCorners, ImageBitmap>?>(null, photo, document, corners) {
         if (photo == null || document == null || corners == null) return@produceState
-        rendering.page(ready.sourcePath, photo, document.photoSize, corners).use { page ->
+        rendering.page(ready.files, photo, document.photoSize, corners).use { page ->
             val rendered = rendering.render(document.withCorners(corners).copy(transform = ImageTransform()), page)
             value = rendered?.let { corners to it.redacted.asImageBitmap() }
         }

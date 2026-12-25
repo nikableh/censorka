@@ -4,6 +4,8 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -14,7 +16,9 @@ import moe.nikableh.censorka.data.format.FormatException
 import moe.nikableh.censorka.domain.document.ImageId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.draft.Draft
-import moe.nikableh.censorka.domain.render.ImageFiles
+import moe.nikableh.censorka.domain.draft.DraftFiles
+import moe.nikableh.censorka.domain.draft.DraftId
+import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.AppPaths
 import okio.BufferedSink
@@ -27,51 +31,50 @@ import okio.buffer
 import okio.use
 
 /**
- * The draft is the folder [AppPaths.draftDir] holding draft.json, the source copy named "source" and the files of added
- * images, see [DraftImageFiles]. A damaged draft is moved whole to the sibling folder "draft-damaged".
+ * Each draft is a folder in [AppPaths.draftsDir] named by its id, holding draft.json and the files of [DraftFiles]. A
+ * damaged one stays where it is, since no other draft writes there.
  */
 @Inject
 class FileDraftRepository(
     private val fileSystem: FileSystem,
     paths: AppPaths,
     private val dispatchers: AppDispatchers,
-) : DraftRepository,
-    ImageFiles by DraftImageFiles(paths) {
-    private val draftDir: Path = paths.draftDir.toPath()
-    private val damagedDir: Path = draftDir.parent?.div(DAMAGED_DIR) ?: DAMAGED_DIR.toPath()
-    private val draftFile: Path = draftDir / DRAFT_FILE
-    private val sourceFile: Path = draftDir / SOURCE_FILE
+    private val ids: IdGenerator,
+) : DraftRepository {
+    private val draftsDir: Path = paths.draftsDir.toPath()
 
-    override val sourcePath: String = sourceFile.toString()
-
-    // Status reads may move the folder aside, so they take the same lock as writes.
     private val mutex = Mutex()
-    private val changes = MutableStateFlow(0L)
 
-    override val status: Flow<DraftStatus> =
-        changes
-            .map {
-                locked {
-                    try {
-                        readStatus()
-                    } catch (e: IOException) {
-                        // A failed read says nothing about the draft, so nothing moves and the next collection reads again
-                        DraftStatus.Damaged
-                    }
-                }
-            }.distinctUntilChanged()
+    // Set by the first use of a process, under the lock
+    private var prepared = false
 
-    override suspend fun load(): Draft? =
+    // What each folder held when last read or written. Nothing else writes there, so only a damaged one is read again
+    private val stored = MutableStateFlow<Map<DraftId, StoredDraft>>(emptyMap())
+
+    override val drafts: Flow<List<StoredDraft>> =
+        flow {
+            locked { readFolders() }
+            emitAll(stored.map { drafts -> drafts.values.sortedByDescending { it.savedAt } })
+        }.distinctUntilChanged()
+
+    override fun files(id: DraftId): DraftFiles = DraftFiles(folder(id).toString())
+
+    override suspend fun load(id: DraftId): Draft? =
         locked {
             try {
-                restoreLeftovers()
-                if (fileSystem.exists(sourceFile)) readDraft() else null
+                restoreLeftovers(id)
+                readDraft(id)
             } catch (e: IOException) {
                 null
             }
         }
 
-    override suspend fun save(draft: Draft): Boolean {
+    override suspend fun reread(id: DraftId): StoredDraft? = locked { refresh(id) }
+
+    override suspend fun save(
+        id: DraftId,
+        draft: Draft,
+    ): Boolean {
         val text =
             try {
                 DraftCodec.encode(draft)
@@ -80,71 +83,136 @@ class FileDraftRepository(
             } catch (e: FormatException) {
                 return false
             }
-        return change { writeAtomically(draftFile) { it.writeUtf8(text) } }
+        return locked {
+            succeeds {
+                writeAtomically(draftFile(id)) { it.writeUtf8(text) }
+                stored.update { it + (id to draft.stored(id)) }
+            }
+        }
     }
 
     /** Atomic like draft.json. */
-    override suspend fun writeSource(source: Source): Boolean =
-        source.use { input -> change { writeAtomically(sourceFile) { it.writeAll(input) } } }
+    override suspend fun writeSource(
+        id: DraftId,
+        source: Source,
+    ): Boolean = source.use { input -> locked { succeeds { writeAtomically(sourceFile(id)) { it.writeAll(input) } } } }
 
     /** Atomic too, so a file that is there is whole. */
     override suspend fun writeImage(
-        id: ImageId,
+        id: DraftId,
+        image: ImageId,
         source: Source,
     ): Boolean =
         source.use { input ->
             locked {
-                try {
-                    // The draft may have been discarded while the image was on its way
-                    if (fileSystem.exists(sourceFile)) {
-                        writeAtomically(imagePath(id).toPath()) { it.writeAll(input) }
-                        true
-                    } else {
-                        false
-                    }
-                } catch (e: IOException) {
-                    false
+                // The draft may have been discarded while the image was on its way
+                succeeds {
+                    if (!fileSystem.exists(sourceFile(id))) throw IOException("No draft ${id.value}")
+                    writeAtomically(imageFile(id, image)) { it.writeAll(input) }
                 }
             }
         }
 
-    override suspend fun deleteImage(id: ImageId) =
-        locked {
-            try {
-                fileSystem.delete(imagePath(id).toPath(), mustExist = false)
-            } catch (e: IOException) {
-                // It goes with the draft
-            }
-        }
-
-    override suspend fun discard(): Boolean = change { fileSystem.deleteRecursively(draftDir, mustExist = false) }
-
-    override suspend fun dismissDamaged(): Boolean = change { fileSystem.deleteRecursively(damagedDir, mustExist = false) }
-
-    private suspend fun <T> locked(block: () -> T): T = withContext(dispatchers.io) { mutex.withLock { block() } }
-
-    private suspend fun change(block: () -> Unit): Boolean {
-        val written =
-            locked {
-                try {
-                    block()
-                    true
-                } catch (e: IOException) {
-                    false
-                }
-            }
-        changes.update { it + 1 }
-        return written
+    override suspend fun deleteImage(
+        id: DraftId,
+        image: ImageId,
+    ) {
+        // One that stays goes with the draft
+        locked { succeeds { fileSystem.delete(imageFile(id, image), mustExist = false) } }
     }
 
+    override suspend fun discard(id: DraftId): Boolean =
+        locked {
+            val deleted = succeeds { fileSystem.deleteRecursively(folder(id), mustExist = false) }
+            if (deleted) stored.update { it - id } else refresh(id)
+            deleted
+        }
+
+    private fun folder(id: DraftId): Path = draftsDir / id.value
+
+    private fun draftFile(id: DraftId): Path = folder(id) / DRAFT_FILE
+
+    private fun sourceFile(id: DraftId): Path = files(id).sourcePath.toPath()
+
+    private fun imageFile(
+        id: DraftId,
+        image: ImageId,
+    ): Path = files(id).imagePath(image).toPath()
+
+    private suspend fun <T> locked(block: () -> T): T =
+        withContext(dispatchers.io) {
+            mutex.withLock {
+                if (!prepared) prepare()
+                prepared = true
+                block()
+            }
+        }
+
+    private inline fun succeeds(block: () -> Unit): Boolean =
+        try {
+            block()
+            true
+        } catch (e: IOException) {
+            false
+        }
+
     /**
-     * Throws when draft.json cannot be read. Null means it was read in full and does not decode, or that the file of an
-     * added image is gone, which leaves layers no render can draw.
+     * Runs before anything of this process is written. It moves the one draft that earlier versions kept, and the damaged
+     * one beside it, in among the others, and deletes a folder with no draft.json, which is an image whose opening was cut
+     * short.
      */
-    private fun readDraft(): Draft? =
-        DraftCodec
-            .decode(fileSystem.read(draftFile) { readUtf8() })
-            ?.takeIf { draft -> draft.addedImages().all { fileSystem.exists(imagePath(it).toPath()) } }
+    private fun prepare() {
+        val parent = draftsDir.parent ?: return
+        for (name in listOf(SINGLE_DRAFT_DIR, SINGLE_DAMAGED_DIR)) {
+            succeeds {
+                if (fileSystem.exists(parent / name)) {
+                    fileSystem.createDirectories(draftsDir)
+                    fileSystem.atomicMove(parent / name, folder(DraftId(ids.newId())))
+                }
+            }
+        }
+        for (id in folders()) {
+            succeeds {
+                restoreLeftovers(id)
+                if (!fileSystem.exists(draftFile(id))) fileSystem.deleteRecursively(folder(id))
+            }
+        }
+    }
+
+    private fun folders(): List<DraftId> = fileSystem.listOrNull(draftsDir).orEmpty().map { DraftId(it.name) }
+
+    private fun readFolders() {
+        for (id in folders()) if (stored.value[id] !is StoredDraft.Restorable) refresh(id)
+    }
+
+    /** Reads [id] into [stored]. A folder with no draft.json is an image that is being opened, not a draft. */
+    private fun refresh(id: DraftId): StoredDraft? {
+        val read =
+            try {
+                restoreLeftovers(id)
+                if (!fileSystem.exists(draftFile(id))) null else readDraft(id)?.stored(id) ?: StoredDraft.Damaged(id, savedAt(id))
+            } catch (e: IOException) {
+                // A failed read says nothing about the draft. The next collection reads it again
+                StoredDraft.Damaged(id, savedAt = 0)
+            }
+        stored.update { if (read == null) it - id else it + (id to read) }
+        return read
+    }
+
+    private fun Draft.stored(id: DraftId) = StoredDraft.Restorable(id, savedAt(id), history.document, source.takenHere)
+
+    private fun savedAt(id: DraftId): Long = fileSystem.metadata(draftFile(id)).lastModifiedAtMillis ?: 0
+
+    /**
+     * Throws when draft.json cannot be read. Null means it was read in full and does not decode, or that the source or the
+     * file of an added image is gone, which leaves a draft no render can draw.
+     */
+    private fun readDraft(id: DraftId): Draft? {
+        if (!fileSystem.exists(sourceFile(id))) return null
+        return DraftCodec
+            .decode(fileSystem.read(draftFile(id)) { readUtf8() })
+            ?.takeIf { draft -> draft.addedImages().all { fileSystem.exists(imageFile(id, it)) } }
+    }
 
     private fun Draft.addedImages(): Set<ImageId> =
         history.steps
@@ -152,30 +220,11 @@ class FileDraftRepository(
             .mapNotNullTo(mutableSetOf()) { (it.shape as? LayerShape.Image)?.id }
 
     /** Puts back a file that a crash inside the [move] fallback left only under its ".old" name. */
-    private fun restoreLeftovers() {
-        for (target in listOf(draftFile, sourceFile)) {
+    private fun restoreLeftovers(id: DraftId) {
+        for (target in listOf(draftFile(id), sourceFile(id))) {
             val previous = target.parent!! / "${target.name}$OLD_SUFFIX"
             if (!fileSystem.exists(target) && fileSystem.exists(previous)) fileSystem.atomicMove(previous, target)
         }
-    }
-
-    private fun readStatus(): DraftStatus {
-        restoreLeftovers()
-        val hasDraftFile = fileSystem.exists(draftFile)
-        val hasSource = fileSystem.exists(sourceFile)
-        if (!hasDraftFile) {
-            // A folder holding only the source is an image opened before its first autosave, not a damaged draft.
-            return if (fileSystem.exists(damagedDir)) DraftStatus.Damaged else DraftStatus.None
-        }
-        val draft = if (hasSource) readDraft() else null
-        if (draft != null) return DraftStatus.Restorable(draft.history.document.layers.size)
-        try {
-            fileSystem.deleteRecursively(damagedDir, mustExist = false)
-            fileSystem.atomicMove(draftDir, damagedDir)
-        } catch (e: IOException) {
-            // The draft stays where it is and the next read tries again. It is damaged either way.
-        }
-        return DraftStatus.Damaged
     }
 
     private fun writeAtomically(
@@ -236,8 +285,11 @@ class FileDraftRepository(
 
     private companion object {
         const val DRAFT_FILE = "draft.json"
-        const val SOURCE_FILE = "source"
-        const val DAMAGED_DIR = "draft-damaged"
+
+        // Where versions up to 1.0.0 kept their only draft
+        const val SINGLE_DRAFT_DIR = "draft"
+        const val SINGLE_DAMAGED_DIR = "draft-damaged"
+
         const val TEMP_SUFFIX = ".tmp"
         const val OLD_SUFFIX = ".old"
     }

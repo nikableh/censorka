@@ -19,6 +19,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.withStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
@@ -66,11 +67,12 @@ class MetadataStripTest {
     private val flattener =
         AndroidExportFlattener(
             RedactionRenderer(rasterizer, dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { File(folder.root, it.value).path }, rasterizer, dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), rasterizer, dispatchers),
             dispatchers,
             openSource = { ImageDecoder.createSource(ByteBuffer.wrap(File(it).readBytes())) },
         )
     private val encoder = AndroidPhotoEncoder(dispatchers)
+    private val files by lazy { DraftFiles(folder.newFolder("draft").path) }
 
     @Test
     fun theJpegFixtureCarriesEveryBlockTheTestLooksFor() {
@@ -129,9 +131,9 @@ class MetadataStripTest {
         runBlocking {
             val fixtures = mapOf("jpg" to MetadataFixtures.jpeg(), "png" to MetadataFixtures.png(), "webp" to MetadataFixtures.webp())
             for ((extension, bytes) in fixtures) {
-                val source = folder.newFile("source.$extension").apply { writeBytes(bytes) }
+                write(bytes, files.sourcePath)
                 for (format in ExportFormat.entries) {
-                    val output = export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
+                    val output = export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
                     assertClean("$extension to $format", output, format)
                     assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
                 }
@@ -142,7 +144,7 @@ class MetadataStripTest {
     fun anAddedImageBringsItsPixelsAndNothingElse() =
         runBlocking {
             val size = ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)
-            val source = folder.newFile("plain.png").apply { writeBytes(MetadataFixtures.png()) }
+            write(MetadataFixtures.png(), files.sourcePath)
             val added =
                 mapOf(
                     "added.jpg" to MetadataFixtures.jpeg(),
@@ -150,17 +152,17 @@ class MetadataStripTest {
                     "added.webp" to MetadataFixtures.webp(),
                 )
             for ((name, bytes) in added) {
-                folder.newFile(name).writeBytes(bytes)
+                write(bytes, files.imagePath(ImageId(name)))
                 val document = Document(size).let { it.addLayer(it.placedImage(ImageId(name), size)).first }
                 for (format in ExportFormat.entries) {
-                    val output = export(source, document, format)
+                    val output = export(document, format)
                     assertClean("$name to $format", output, format)
                     assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
                 }
             }
             val small = Document(size).let { it.addLayer(it.placedImage(ImageId("added.png"), size).scaled(Point(0f, 0f), 0.5f)).first }
-            val plain = decode(export(source, Document(size), ExportFormat.Png))
-            val covered = decode(export(source, small, ExportFormat.Png))
+            val plain = decode(export(Document(size), ExportFormat.Png))
+            val covered = decode(export(small, ExportFormat.Png))
             // The copy at half size puts the bottom right quadrant's colour where the photo has another
             assertEquals(plain.getPixel(72, 48), covered.getPixel(36, 24))
             assertTrue(plain.getPixel(36, 24) != covered.getPixel(36, 24))
@@ -176,13 +178,13 @@ class MetadataStripTest {
                         ImageDecoder.ALLOCATOR_SOFTWARE
                 }
             assertEquals("The fixture has to take the wide decode branch", Bitmap.Config.RGBA_F16, wide.config)
-            val source = folder.newFile("wide.png").apply { writeBytes(bytes) }
+            write(bytes, files.sourcePath)
             for (format in ExportFormat.entries) {
-                val output = export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
+                val output = export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
                 assertClean("16 bit PNG to $format", output, format)
             }
             // The bottom right quadrant is untouched, so it keeps the fixture's colour in sRGB
-            val untouched = decode(export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), ExportFormat.Png))
+            val untouched = decode(export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), ExportFormat.Png))
             assertEquals(ColorSpace.get(ColorSpace.Named.SRGB), untouched.colorSpace)
             val pixel = untouched.getPixel(72, 48)
             assertTrue("Colour lost: %08x".format(pixel), (pixel shr 16 and 0xFF) > 0xC0 && (pixel and 0xFF) < 0x80)
@@ -226,8 +228,8 @@ class MetadataStripTest {
     @Test
     fun theExportDrawsVisibleLayersOpaqueAndLeavesHiddenOnesOut() =
         runBlocking {
-            val source = folder.newFile("source.png").apply { writeBytes(MetadataFixtures.png()) }
-            val output = decode(export(source, document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), ExportFormat.Png))
+            write(MetadataFixtures.png(), files.sourcePath)
+            val output = decode(export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), ExportFormat.Png))
             // The solid layer covers the top left quadrant's middle at preview opacity 0.3, and export ignores that
             assertEquals(0xFF000000.toInt(), output.getPixel(24, 16))
             // The hidden layer sits on the bottom right quadrant, which keeps its colour converted to sRGB
@@ -238,13 +240,13 @@ class MetadataStripTest {
     @Test
     fun orientationIsBakedIntoThePixelsAndTheTransformApplied() =
         runBlocking {
-            val source = folder.newFile("turned.jpg").apply { writeBytes(MetadataFixtures.jpeg(orientation = 6)) }
+            write(MetadataFixtures.jpeg(orientation = 6), files.sourcePath)
             // EXIF 6 turns the stored 96 by 64 a quarter clockwise
             val oriented = ImageSize(MetadataFixtures.HEIGHT, MetadataFixtures.WIDTH)
-            val plain = decode(export(source, document(oriented), ExportFormat.Png))
+            val plain = decode(export(document(oriented), ExportFormat.Png))
             assertEquals(oriented.width, plain.width)
             assertEquals(oriented.height, plain.height)
-            val turned = decode(export(source, document(oriented).copy(transform = ImageTransform(quarterTurns = 1)), ExportFormat.Jpeg))
+            val turned = decode(export(document(oriented).copy(transform = ImageTransform(quarterTurns = 1)), ExportFormat.Jpeg))
             assertEquals(oriented.height, turned.width)
             assertEquals(oriented.width, turned.height)
         }
@@ -252,25 +254,29 @@ class MetadataStripTest {
     @Test
     fun theExportHoldsTheFlatPageAndNothingElseOfThePhoto() =
         runBlocking {
-            val source = folder.newFile("page.png").apply { writeBytes(MetadataFixtures.png()) }
+            write(MetadataFixtures.png(), files.sourcePath)
             val size = ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)
             // The bottom right quadrant of the fixture, which has one colour of its own
             val quadrant = PageCorners(Point(52f, 36f), Point(92f, 36f), Point(92f, 60f), Point(52f, 60f))
             for (format in ExportFormat.entries) {
-                assertClean("a flat page to $format", export(source, Document(size).withCorners(quadrant), format), format)
+                assertClean("a flat page to $format", export(Document(size).withCorners(quadrant), format), format)
             }
-            val whole = decode(export(source, Document(size), ExportFormat.Png))
-            val page = decode(export(source, Document(size).withCorners(quadrant), ExportFormat.Png))
+            val whole = decode(export(Document(size), ExportFormat.Png))
+            val page = decode(export(Document(size).withCorners(quadrant), ExportFormat.Png))
             assertEquals(quadrant.flatSize(size), ImageSize(page.width, page.height))
             for (y in 0 until page.height) for (x in 0 until page.width) assertEquals(whole.getPixel(x + 52, y + 36), page.getPixel(x, y))
         }
 
+    private fun write(
+        bytes: ByteArray,
+        path: String,
+    ) = File(path).apply { parentFile!!.mkdirs() }.writeBytes(bytes)
+
     private suspend fun export(
-        source: File,
         document: Document,
         format: ExportFormat,
     ): ByteArray {
-        val flattened = flattener.flatten(document, source.path)
+        val flattened = flattener.flatten(document, files)
         check(flattened is FlattenResult.Flattened) { "Flatten failed: $flattened" }
         val out = File(folder.root, "out-${System.nanoTime()}.${format.extension}")
         val encoded = flattened.image.use { encoder.encode(it, format, 90, out.path) }

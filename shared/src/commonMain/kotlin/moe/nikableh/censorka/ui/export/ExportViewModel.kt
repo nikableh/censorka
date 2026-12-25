@@ -2,7 +2,8 @@ package moe.nikableh.censorka.ui.export
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +27,7 @@ import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.export.qualityFor
@@ -43,9 +45,10 @@ import moe.nikableh.censorka.ui.start.DraftPreview
  * Export, frames 13, 26 and 30. Saves, shares and copies run in the app scope, so leaving the screen never
  * cuts a write in half. The draft is kept after every export, so editing can go on.
  */
-@Inject
+@AssistedInject
 class ExportViewModel(
-    private val drafts: DraftRepository,
+    @Assisted private val draftId: DraftId,
+    drafts: DraftRepository,
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
     private val encoding: ExportEncoding,
@@ -64,11 +67,12 @@ class ExportViewModel(
                 .takeLast(4)
                 .padStart(4, '0')
 
+    private val files = drafts.files(draftId)
     private val load = MutableStateFlow<Load>(Load.NotLoaded)
     private val controls = MutableStateFlow(Controls())
 
     val uiState: StateFlow<ExportUiState> =
-        combine(load.onStart { load() }, autosaver.draft, settings.settings, controls) { load, draft, settings, controls ->
+        combine(load.onStart { load() }, autosaver.draft(draftId), settings.settings, controls) { load, draft, settings, controls ->
             when {
                 load == Load.NotLoaded -> ExportUiState.Loading
                 load == Load.Missing || draft == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
@@ -79,12 +83,12 @@ class ExportViewModel(
     // Choices for this image. None of them writes back to Settings.
 
     fun onFormatSelected(format: ExportFormat) {
-        autosaver.update { it.copy(export = it.export.copy(format = format)) }
+        autosaver.update(draftId) { it.copy(export = it.export.copy(format = format)) }
     }
 
     /** The slider may report many times a second. Only the latest draft is written. */
     fun onQualityChanged(quality: Int) {
-        autosaver.update { it.copy(export = it.export.copy(quality = ExportQuality.coerce(quality))) }
+        autosaver.update(draftId) { it.copy(export = it.export.copy(quality = ExportQuality.coerce(quality))) }
     }
 
     fun onMetadataRemovedToggled() {
@@ -96,7 +100,7 @@ class ExportViewModel(
     fun onSaveClicked() {
         val ready = ready() ?: return
         if (!ready.save.isAvailable) return
-        val draft = autosaver.draft.value ?: return
+        val draft = autosaver.current(draftId) ?: return
         val format = ready.format
         val quality = ready.quality ?: ExportQuality.DEFAULT
         val name = neutralName(format)
@@ -104,7 +108,7 @@ class ExportViewModel(
         controls.update { it.copy(working = ExportWork.Saving, userMessage = null) }
         appScope.launch {
             runJob(ExportWork.Saving) {
-                when (val encoded = encoding.encode(draft.history.document, format, quality, name)) {
+                when (val encoded = encoding.encode(files, draft.history.document, format, quality, name)) {
                     is Encoded.Failed -> fail(MessageKey.SaveFailed, encoded.reason)
                     is Encoded.File -> finishSave(SaveRequest(encoded.path, format, name), draft.history)
                 }
@@ -180,7 +184,7 @@ class ExportViewModel(
 
     private suspend fun load() {
         if (load.value != Load.NotLoaded) return
-        load.value = if (autosaver.load() == null) Load.Missing else Load.Loaded
+        load.value = if (autosaver.load(draftId) == null) Load.Missing else Load.Loaded
     }
 
     /** Hands the request to the saver and puts its result in state. */
@@ -206,7 +210,7 @@ class ExportViewModel(
     private fun handOff(kind: HandOffKind) {
         val ready = ready() ?: return
         if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable) return
-        val draft = autosaver.draft.value ?: return
+        val draft = autosaver.current(draftId) ?: return
         val format = ready.format
         val quality = ready.quality ?: ExportQuality.DEFAULT
         val work = if (kind == HandOffKind.Share) ExportWork.Sharing else ExportWork.Copying
@@ -214,7 +218,7 @@ class ExportViewModel(
         appScope.launch {
             runJob(work) {
                 // Never the source's own name, which could say what the image shows
-                when (val encoded = encoding.encode(draft.history.document, format, quality, neutralName(format))) {
+                when (val encoded = encoding.encode(files, draft.history.document, format, quality, neutralName(format))) {
                     is Encoded.Failed -> {
                         fail(if (kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed, encoded.reason)
                     }
@@ -252,9 +256,11 @@ class ExportViewModel(
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky, reason = reason)) }
     }
 
-    /** Clears the unexported flag only when the image exported is still the current one. */
+    /** Clears the unexported flag only when the image exported is still as it was then. */
     private fun markExported(exported: History) {
-        autosaver.update { if (it.history == exported) it.copy(hasUnexportedChanges = false) else it }
+        val mark = { draft: Draft -> if (draft.history == exported) draft.copy(hasUnexportedChanges = false) else draft }
+        // A save can finish after another image was opened
+        if (autosaver.update(draftId, mark) == null) appScope.launch { autosaver.updateLeft(draftId, mark) }
     }
 
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
@@ -270,7 +276,7 @@ class ExportViewModel(
         val action = if (running) Availability.Unavailable(UnavailableReason.ExportRunning) else Availability.Available
         val layers = draft.history.document.layers
         return ExportUiState.Ready(
-            preview = DraftPreview(draft.history.document, drafts.sourcePath),
+            preview = DraftPreview(draft.history.document, files),
             fileName = neutralName(format),
             hiddenLayerCount = layers.count { it.hidden },
             takenHere = draft.source.takenHere,
