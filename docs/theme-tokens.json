@@ -405,7 +405,7 @@
         "weight": 400,
         "tracking": 0,
         "compose": "bodySmall",
-        "use": "Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards",
+        "use": "Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright",
         "override": "Tracking 0 instead of 0.4"
       },
       "labelLarge": {
@@ -2806,7 +2806,7 @@
       },
       {
         "value": "Captions 12/16 at 500, tracking 0.4",
-        "resolution": "Dropped, only in the rejected options. The start card second line is {typography.bodySmall}"
+        "resolution": "Dropped, only in the rejected options"
       },
       {
         "value": "Titles 32/40 at 720 and 36/44 at 740",

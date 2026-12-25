@@ -106,7 +106,7 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | bodyLarge | 16 / 24 | 400 | 0 | bodyLarge | Settings and About list titles, radio labels, menu items, field input, start screen supporting text | Tracking 0 instead of 0.5, matching every frame |
 | bodyMedium | 14 / 20 | 400 | 0 | bodyMedium | Supporting text in lists and dialogs, snackbar text, banners, start card text | Tracking 0 instead of 0.25 |
 | bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions, the size under Crop's title | Own style between bodyMedium and bodySmall for dense sheet rows |
-| bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards | Tracking 0 instead of 0.4 |
+| bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright | Tracking 0 instead of 0.4 |
 | labelLarge | 14 / 20 | 600 | 0.1 | labelLarge | Chips, segmented buttons, section headers, slider and value labels | 600 instead of 500, our chips are 44 dp and need the weight |
 | labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Original pill |  |
 | labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history | 12 sp at 650 instead of 11 sp at 500 |
@@ -504,7 +504,7 @@ The user picked layout H, which gen.mjs now draws in Main, StartNoClip, StartRes
 | Button labels 14/20 and 16/24 at 600 | 44 dp labels are 14 at 650 already. 56 dp labels fold to `typography.titleMedium` (T23) |
 | Header title 22/28 at 650 | Kept as a new token, `typography.titleLargeEmphasized` (T21) |
 | Empty state title 28/36 at 650 | `typography.headlineMediumEmphasized` at 700 (T22) |
-| Captions 12/16 at 500, tracking 0.4 | Dropped, only in the rejected options. The start card second line is `typography.bodySmall` |
+| Captions 12/16 at 500, tracking 0.4 | Dropped, only in the rejected options |
 | Titles 32/40 at 720 and 36/44 at 740 | Dropped. displayLarge and displaySmall are removed, nothing in H uses them |
 | FAB shadow (M3 level 3) | Dropped, H has no FAB |
 | FABs 56, 64 and 80, FAB corners 16 and 20 | Dropped, H has no FAB |
