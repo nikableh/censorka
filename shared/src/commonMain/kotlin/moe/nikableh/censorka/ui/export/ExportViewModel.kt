@@ -249,6 +249,7 @@ class ExportViewModel(
             save = action,
             share = action,
             copy = action,
+            home = action,
             metadataRemovedOpen = controls.metadataRemovedOpen,
             working = controls.working,
             handOff = controls.handOff,

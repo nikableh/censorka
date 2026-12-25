@@ -390,6 +390,7 @@
     <string name="export_save_copy">Сачувај копију</string>
     <string name="export_share">Дели</string>
     <string name="export_copy">Копирај у привремену меморију</string>
+    <string name="export_home">Почетна</string>
     <string name="export_clip_label">Прекривена слика</string>
     <string name="export_preview_row">Преглед преко целог екрана</string>
     <string name="export_thumbnail_label">Преглед извезене слике</string>

@@ -23,6 +23,7 @@ object ExportFixtures {
         save = save,
         share = Availability.Available,
         copy = Availability.Available,
+        home = Availability.Available,
         metadataRemovedOpen = metadataRemovedOpen,
         userMessage = userMessage,
     )

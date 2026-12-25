@@ -693,7 +693,7 @@
     },
     "use": {
       "screenMargin": "Editor chrome, settings and About lists, Export, start screen",
-      "pageMargin": "Bottom sheets and snackbar sides only. On the start screen the snackbar takes screenMargin and sits {spacing.12} above the buttons",
+      "pageMargin": "Bottom sheets and snackbar sides only. On the start screen and Export the snackbar takes screenMargin and sits {spacing.12} above the buttons",
       "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
       "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
       "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value",

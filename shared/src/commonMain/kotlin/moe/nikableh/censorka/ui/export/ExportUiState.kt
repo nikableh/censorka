@@ -30,6 +30,11 @@ sealed interface ExportUiState {
         val save: Availability,
         val share: Availability,
         val copy: Availability,
+        /**
+         * Home, which leaves the image for the start screen. It waits for a running export, whose result would show on a
+         * screen that is gone, and whose source goes with an image that has no edit.
+         */
+        val home: Availability,
         /** Whether the Metadata removed list is open. It starts folded on every visit. */
         val metadataRemovedOpen: Boolean = false,
         /** Non-null while an export of this image runs. The button that started it shows progress. */

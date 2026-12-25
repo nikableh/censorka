@@ -98,7 +98,7 @@ class ExportScreenshotTest(
         shoot(
             "export_copying",
             Availability.Unavailable(UnavailableReason.ExportRunning).let { running ->
-                ready().copy(save = running, share = running, copy = running, working = ExportWork.Copying)
+                ready().copy(save = running, share = running, copy = running, home = running, working = ExportWork.Copying)
             },
             waitForMessage = true,
         )

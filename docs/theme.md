@@ -229,7 +229,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 |---|---|---|
 | canvas | 390 by 844 | Frame size |
 | screenMargin | 16 | Editor chrome, settings and About lists, Export, start screen |
-| pageMargin | 20 | Bottom sheets and snackbar sides only |
+| pageMargin | 20 | Bottom sheets and snackbar sides only. On the start screen and Export the snackbar takes screenMargin and sits 12 above the buttons |
 | sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
 | pageMaxWidth | 640 | Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window |
 | statusBarInset | 44 | Top of every screen |

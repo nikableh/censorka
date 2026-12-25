@@ -402,6 +402,7 @@
     <string name="export_save_copy">Зберегти копію</string>
     <string name="export_share">Поділитися</string>
     <string name="export_copy">Копіювати в буфер обміну</string>
+    <string name="export_home">На головну</string>
     <string name="export_clip_label">Зображення з цензурою</string>
     <string name="export_preview_row">Попередній перегляд на весь екран</string>
     <string name="export_thumbnail_label">Попередній перегляд експортованого зображення</string>

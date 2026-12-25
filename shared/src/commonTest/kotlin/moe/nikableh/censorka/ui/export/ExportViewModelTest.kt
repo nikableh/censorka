@@ -277,7 +277,7 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun aRunningSaveRefusesTheOtherExports() =
+    fun aRunningSaveRefusesTheOtherExportsAndHome() =
         runTest(dispatcher) {
             val export = export()
             val gate = CompletableDeferred<Unit>()
@@ -285,7 +285,10 @@ class ExportViewModelTest {
             export.viewModel.onSaveClicked()
             advanceUntilIdle()
             val running = Availability.Unavailable(UnavailableReason.ExportRunning)
-            assertEquals(listOf<Availability>(running, running, running), export.ready().let { listOf(it.save, it.share, it.copy) })
+            assertEquals(
+                listOf<Availability>(running, running, running, running),
+                export.ready().let { listOf(it.save, it.share, it.copy, it.home) },
+            )
 
             gate.complete(Unit)
             // Nothing in the foreground waits on the gate, so advanceUntilIdle alone would stop at once
@@ -293,6 +296,7 @@ class ExportViewModelTest {
             advanceUntilIdle()
             assertEquals(MessageKey.SavedTo, export.ready().userMessage?.key)
             assertEquals(Availability.Available, export.ready().save)
+            assertEquals(Availability.Available, export.ready().home, "Home leaves once the result is on screen")
         }
 
     @Test

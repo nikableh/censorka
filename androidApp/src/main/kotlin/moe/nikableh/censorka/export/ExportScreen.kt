@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -76,6 +77,7 @@ import moe.nikableh.censorka.theme.Strokes
 import moe.nikableh.censorka.ui.ExpandIcon
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ImageThumbnail
+import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.ListRow
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -90,12 +92,14 @@ import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.refusedBy
 import moe.nikableh.censorka.ui.refusedIf
+import moe.nikableh.censorka.ui.rememberOverButtons
 import moe.nikableh.censorka.ui.shape
 import moe.nikableh.censorka.ui.text
 import kotlin.math.roundToInt
 
 data class ExportActions(
     val onBack: () -> Unit = {},
+    val onHomeClick: () -> Unit = {},
     val onPreviewClick: () -> Unit = {},
     val onMetadataRemovedToggle: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
@@ -121,6 +125,7 @@ fun ExportScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? ExportUiState.Ready
+    val over = rememberOverButtons()
     MessageEffect(
         message = ready?.userMessage,
         hostState = snackbar,
@@ -150,11 +155,21 @@ fun ExportScreen(
 
                     is ExportUiState.Ready -> {
                         ExportContent(state, thumbnail, actions, Modifier.weight(1f))
-                        ExportActionRow(state, actions)
+                        ExportButtons(state, actions, toastGap = over.toastGap, onHeightChange = { over.buttonsHeight = it })
                     }
                 }
             }
-            MessageHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars))
+            MessageHost(
+                hostState = snackbar,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.pageBottom)
+                        .pageWidth(WindowInsets.barsAndCutout)
+                        .onSizeChanged { over.messageHeight = it.height },
+                bottomOffset = over.messageOffset,
+                sideMargin = Layout.screenMargin,
+            )
         }
     }
 }
@@ -445,17 +460,21 @@ private fun RemovedItem(
 }
 
 /**
- * Save copy, then Share and Copy. When they cannot run, they draw greyed and a toast above the row says why, so the row
- * keeps its place while an export runs. An export that ends within [RUNNING_SHOWS_AFTER_MILLIS] changes nothing here, since
+ * Save copy, then Share and Copy, above Home. When they cannot run, they draw greyed and a toast above the rows says why,
+ * so the rows keep their place while an export runs. An export that ends within [RUNNING_SHOWS_AFTER_MILLIS] changes nothing here, since
  * the file is often ready from the preview and the row would only flash. A tap on a refused button shows the toast at once.
  */
 @Composable
-private fun ExportActionRow(
+private fun ExportButtons(
     state: ExportUiState.Ready,
     actions: ExportActions,
+    toastGap: Dp,
+    onHeightChange: (Int) -> Unit,
 ) {
     val refused =
-        listOf(state.save, state.share, state.copy).firstNotNullOfOrNull { (it as? Availability.Unavailable)?.reason }?.text()
+        listOf(state.save, state.share, state.copy, state.home)
+            .firstNotNullOfOrNull { (it as? Availability.Unavailable)?.reason }
+            ?.text()
     var shown by remember { mutableIntStateOf(0) }
     var outlasted by remember { mutableStateOf(false) }
     LaunchedEffect(refused != null) {
@@ -477,30 +496,42 @@ private fun ExportActionRow(
                 .padding(horizontal = Layout.screenMargin),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
-            SaveButton(
-                text = stringResource(R.string.export_save_copy),
-                onClick = if (state.save.isAvailable) actions.onSaveClick else onRefusedClick,
-                working = working == ExportWork.Saving,
-                refusal = refusal,
-                modifier = Modifier.weight(1f),
-            )
-            SquareAction(
-                icon = R.drawable.ic_share,
-                label = stringResource(R.string.export_share),
-                onClick = if (state.share.isAvailable) actions.onShareClick else onRefusedClick,
-                working = working == ExportWork.Sharing,
-                refusal = refusal,
-            )
-            SquareAction(
-                icon = R.drawable.ic_content_copy,
-                label = stringResource(R.string.export_copy),
-                onClick = if (state.copy.isAvailable) actions.onCopyClick else onRefusedClick,
-                working = working == ExportWork.Copying,
+        Column(
+            modifier = Modifier.onSizeChanged { onHeightChange(it.height) },
+            verticalArrangement = Arrangement.spacedBy(Spacing.s8),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+                SaveButton(
+                    text = stringResource(R.string.export_save_copy),
+                    onClick = if (state.save.isAvailable) actions.onSaveClick else onRefusedClick,
+                    working = working == ExportWork.Saving,
+                    refusal = refusal,
+                    modifier = Modifier.weight(1f),
+                )
+                SquareAction(
+                    icon = R.drawable.ic_share,
+                    label = stringResource(R.string.export_share),
+                    onClick = if (state.share.isAvailable) actions.onShareClick else onRefusedClick,
+                    working = working == ExportWork.Sharing,
+                    refusal = refusal,
+                )
+                SquareAction(
+                    icon = R.drawable.ic_content_copy,
+                    label = stringResource(R.string.export_copy),
+                    onClick = if (state.copy.isAvailable) actions.onCopyClick else onRefusedClick,
+                    working = working == ExportWork.Copying,
+                    refusal = refusal,
+                )
+            }
+            LargeButton(
+                text = stringResource(R.string.export_home),
+                icon = R.drawable.ic_home,
+                onClick = if (state.home.isAvailable) actions.onHomeClick else onRefusedClick,
+                tonal = true,
                 refusal = refusal,
             )
         }
-        PillToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(Spacing.s12))
+        PillToast(text = refused, shows = shown, modifier = Modifier.aboveAnchor(toastGap))
     }
 }
 

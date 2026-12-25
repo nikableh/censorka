@@ -405,6 +405,7 @@
     <string name="export_save_copy">Save copy</string>
     <string name="export_share">Share</string>
     <string name="export_copy">Copy to clipboard</string>
+    <string name="export_home">Home</string>
     <string name="export_clip_label">Redacted image</string>
     <string name="export_preview_row">Preview full screen</string>
     <string name="export_thumbnail_label">Preview of the exported image</string>

@@ -15,18 +15,25 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -149,8 +156,39 @@ private fun MessageAction.label(): String =
     }
 
 /**
- * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen puts it
- * over its buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
+ * Where a message and the reason a button refuses stand over a screen's buttons. The message is 12 dp above the buttons,
+ * and the reason 12 dp above whichever of the two is on top. With [pinned] false the buttons scroll with the page, so
+ * the message is at the bottom and the reason keeps its 12 dp.
+ */
+@Stable
+class OverButtons(
+    private val density: Density,
+    private val pinned: Boolean,
+) {
+    var buttonsHeight by mutableIntStateOf(0)
+
+    /** The message host's height, which is [messageOffset] alone while no message shows. */
+    var messageHeight by mutableIntStateOf(0)
+
+    val messageOffset: Dp
+        get() = if (pinned) with(density) { buttonsHeight.toDp() } + Spacing.s12 else Spacing.s0
+
+    val toastGap: Dp
+        get() {
+            val message = with(density) { messageHeight.toDp() } - messageOffset
+            return if (!pinned || message <= Spacing.s0) Spacing.s12 else Spacing.s12 + message + Spacing.s12
+        }
+}
+
+@Composable
+fun rememberOverButtons(pinned: Boolean = true): OverButtons {
+    val density = LocalDensity.current
+    return remember(density, pinned) { OverButtons(density, pinned) }
+}
+
+/**
+ * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen and Export put
+ * it over their buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
  */
 @Composable
 fun MessageHost(
