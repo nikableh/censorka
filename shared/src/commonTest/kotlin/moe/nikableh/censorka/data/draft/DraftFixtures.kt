@@ -381,7 +381,6 @@ object DraftFixtures {
                         ),
                     current = 14,
                 ),
-            hasUnexportedChanges = true,
             export = ExportChoices(ExportFormat.Webp, 75),
         )
 }

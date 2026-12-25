@@ -45,13 +45,13 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | onTertiaryFixed | #2A1421 | #2A1421 | onTertiaryFixed | hard-coded #00201E | Content on tertiaryFixed |  |
 | tertiaryContainer | #FFDFED | #603B50 | tertiaryContainer | S.terC | Info banner in the style sheet |  |
 | onTertiaryContainer | #2A1421 | #FFD8EA | onTertiaryContainer | S.onTerC | Content on tertiaryContainer |  |
-| error | #BA1A1A | #FFB4AB | error | S.err | Delete actions, warning icons |  |
-| errorContainer | #FFDAD6 | #93000A | errorContainer | S.errC | Warning banner on Export |  |
+| error | #BA1A1A | #FFB4AB | error | S.err | Delete actions, warning icons, the red behind a draft swiped far enough |  |
+| errorContainer | #FFDAD6 | #93000A | errorContainer | S.errC | Warning banner on Export, the red behind a swiped draft |  |
 | onErrorContainer | #410002 | #FFDAD6 | onErrorContainer | S.onErrC | Content on errorContainer, and the fill of the banner action |  |
 | inverseSurface | #302F35 | #E5E1E8 | inverseSurface | INV.bg, tooltip | Snackbar, tooltip |  |
 | inverseOnSurface | #F3EFF8 | #302F35 | inverseOnSurface | INV.on, tooltip | Text on inverseSurface |  |
 | inversePrimary | #C3C0FF | #4E4BB2 | inversePrimary | INV.pri | Snackbar action |  |
-| scrim | rgba(0,0,0,0.32) | rgba(0,0,0,0.5) | ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000 | SCRIM | Behind dialogs, and behind the start screen's waiting image sheet | Dark uses 50% so the dialog separates from a busy photo |
+| scrim | rgba(0,0,0,0.32) | rgba(0,0,0,0.5) | ext.scrim, whose alpha sets the dialog window's dim. colorScheme.scrim is #000000 | SCRIM | Behind dialogs | Dark uses 50% so the dialog separates from a busy photo |
 <!-- colour:end -->
 
 ### Fixed colours on the photo
@@ -106,10 +106,10 @@ Roboto Flex for text on its variable weight axis, Roboto Mono for numbers. Mono 
 | bodyLarge | 16 / 24 | 400 | 0 | bodyLarge | Settings and About list titles, radio labels, menu items, field input, start screen supporting text | Tracking 0 instead of 0.5, matching every frame |
 | bodyMedium | 14 / 20 | 400 | 0 | bodyMedium | Supporting text in lists and dialogs, snackbar text, banners, start card text | Tracking 0 instead of 0.25 |
 | bodyCompact | 13 / 18 | 400 | 0 | ext.bodyCompact | Second line in 56 dp sheet rows and history steps, Export file details, panel captions, the size under Crop's title | Own style between bodyMedium and bodySmall for dense sheet rows |
-| bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright, second line in start cards | Tracking 0 instead of 0.4 |
+| bodySmall | 12 / 16 | 400 | 0 | bodySmall | Field label and support text, layer pill and strip second line, tooltip, Undone tag, copyright | Tracking 0 instead of 0.4 |
 | labelLarge | 14 / 20 | 600 | 0.1 | labelLarge | Chips, segmented buttons, section headers, slider and value labels | 600 instead of 500, our chips are 44 dp and need the weight |
 | labelLargeEmphasized | 14 / 20 | 650 | 0.1 | labelLargeEmphasized | Every button label up to 48 dp, text buttons, snackbar action, layer pill and strip title, Original pill |  |
-| labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history | 12 sp at 650 instead of 11 sp at 500 |
+| labelSmall | 12 / 16 | 650 | 0 | labelSmall | Layer count badge, Now tag in history, names under the icons in crop's bottom row | 12 sp at 650 instead of 11 sp at 500 |
 | monoSmall | 13 / 20, mono | 500 | 0 | ext.monoSmall | Zoom chip with the zoom and the view angle, eyedropper hex readout, the values on the transform menu's tabs |  |
 | monoMedium | 14 / 20, mono | 500 | 0 | ext.monoMedium | Values next to labels (60%, 5%, 90), commit hash |  |
 | monoLarge | 16 / 24, mono | 500 | 0 | ext.monoLarge | File name on Export, crop angle, hex input, match angle readout |  |
@@ -229,7 +229,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 |---|---|---|
 | canvas | 390 by 844 | Frame size |
 | screenMargin | 16 | Editor chrome, settings and About lists, Export, start screen |
-| pageMargin | 20 | Bottom sheets and snackbar sides only |
+| pageMargin | 20 | Bottom sheets and snackbar sides only. On the start screen and Export the snackbar takes screenMargin and sits 12 above the buttons |
 | sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
 | pageMaxWidth | 640 | Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window |
 | statusBarInset | 44 | Top of every screen |
@@ -239,7 +239,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | editor.optionsY | 720 | Options row of the docked panel, 44 high, 358 wide. The panel starts 8 above it |
 | editor.toolbarY | 772 | Tool row of the docked panel, 48 high, ends on the navigation bar (`editor.bottomInset`, 24 for a gesture bar). With none, or one lower than 8, 8 stays below it |
 | topAppBar | 108 | 44 status bar plus a 64 bar, padding 44 16 0 4. The app does not read this value. Pages draw a `size.bar` bar under the real status bar inset, and the start screen works from `size.statusBarInset` and `size.bar` |
-| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar |
+| snackbar | 20 from the sides, 100 from the bottom | Clears the toolbar. On the start screen it is 16 from the sides and 12 above the buttons, or at the bottom of a short window, where the buttons scroll. A refused button's reason goes 12 above it |
 | editor.toast | 12 above the docked panel or a wide window's floating options, 16 from the sides at least | Names an undo or redo. Same pill as the start screen's, takes no room and lets touches through |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
@@ -271,10 +271,9 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | cropButton | base: `components.zoomChip` container, elevation and height, as wide as it is high; icon: `icon.medium` `color.onSurface`; place: `spacing.8` right of the zoom chip |
 | badge | minSize: 20; paddingX: `spacing.6`; shape: `shape.full`; container: `color.primary`; label: `typography.labelSmall` `color.onPrimary` |
 | tooltip | height: 24; paddingX: `spacing.8`; shape: `shape.extraSmall`; container: `color.inverseSurface`; label: `typography.bodySmall` `color.inverseOnSurface`; note: Material's PlainTooltip, whose own minimum height is the 24 |
-| sheet | shape: `shape.extraLargeIncreased` top corners; padding: 0 `spacing.20` `spacing.28`; container: `color.surfaceContainerLow`; elevation: `elevation.sheet`; handle: 32 by 4, `shape.full`, `color.outline`, margin `spacing.12` 0; title: `typography.headlineSmallEmphasized`; sectionGap: `spacing.20`; scrim: none over an image, so it stays true to colour; `color.scrim` over the start screen |
+| sheet | shape: `shape.extraLargeIncreased` top corners; padding: 0 `spacing.20` `spacing.28`; container: `color.surfaceContainerLow`; elevation: `elevation.sheet`; handle: 32 by 4, `shape.full`, `color.outline`, margin `spacing.12` 0; title: `typography.headlineSmallEmphasized`; sectionGap: `spacing.20`; scrim: none, so the image behind stays true to colour |
 | sheetRow | height: `size.row`; shape: `shape.large`; container: `color.surfaceContainerHigh`; gap: `spacing.4` between rows; title: `typography.titleSmall`; supporting: `typography.bodyCompact` `color.onSurfaceVariant`; thumbnail: 40, `shape.medium`; selected: `color.secondaryContainer`; history uses a `stroke.regular` `color.primary` ring |
 | listItem | height: `size.row` one line, `size.rowTwoLine` two lines; paddingX: `spacing.16`; gap: `spacing.16`; groupGap: `spacing.2`; shape: `shape.largeIncreased` at group ends, `shape.extraSmall` inside; container: `color.surfaceContainer`; title: `typography.bodyLarge`; supporting: `typography.bodyMedium` `color.onSurfaceVariant`; sectionHeader: `typography.labelLarge` `color.primary`, margin 0 `spacing.16` `spacing.6`; sectionGap: `spacing.24` |
-| imageSwap | use: the start screen's waiting image sheet; thumbnail: `components.imageThumbnail.size`; gap: `spacing.16` around the arrow; arrow: `icon.large` `color.onSurfaceVariant`; title: `typography.headlineSmallEmphasized`, centred, `spacing.16` below the images; supporting: `typography.bodyMedium` `color.onSurfaceVariant`, centred, `spacing.4` below the title; actions: outlined and filled `components.button` of equal width, `spacing.8` apart, `spacing.20` below the text |
 | menu | width: 200; widthWithSlider: 260; padding: `spacing.8`; shape: `shape.largeIncreased`; container: `color.surfaceContainerHighest`; elevation: `elevation.level4` plus `elevation.edge`; item: `size.controlLarge`, `shape.medium`, padding 0 `spacing.12`, icon gap `spacing.14`, `typography.bodyLarge`; room: `oneOffSizes.menuShadowRoom` of clear room on each side inside its popup; note: EditorMenu in editor/EditorMenu.kt draws every menu at these tokens, with the hairline in light theme only, below its anchor or above it as Material places a dropdown menu. width is the least a menu takes, and it grows with its longest item. The layer menu is widthWithSlider, fixed |
 | dialog | width: 328; padding: `spacing.24` `spacing.24` `spacing.20`; shape: `shape.extraLarge`; container: `color.surfaceContainerHigh`; elevation: `elevation.level4`; title: `typography.headlineSmallEmphasized`; body: `typography.bodyMedium` `color.onSurfaceVariant`; actionsGap: `spacing.24` after text, `spacing.12` after a radio list because each radio row carries its own 16; actions: text buttons, gap `spacing.8`, end aligned |
 | snackbar | shape: `shape.small`; padding: 6 4 6 16; container: `color.inverseSurface`; text: `typography.bodyMedium` `color.inverseOnSurface`; action: `typography.labelLargeEmphasized` `color.inversePrimary`; elevation: 6 dp, Material's default, the Compose value of `elevation.level3` |
@@ -292,7 +291,9 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | swatch | touch: `size.controlLarge`; dot: 40; selectedDot: 36; selectedRing: `stroke.thick` `color.primary`; edge: `stroke.hairline` `color.outline` |
 | startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
 | startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, greyed in the disabled colours while the clipboard holds no image; open: filled, `color.primary`; takePhoto: `components.squareAction` beside open, hidden with no camera app; gap: `spacing.8` |
-| startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; meta: `typography.bodySmall` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`, or `components.imageThumbnail` at sizeInStartCard; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52 |
+| draftRow | use: a draft on the start screen, a `components.listItem` with a picture and a bin; padding: `spacing.12` `spacing.4` `spacing.12` `spacing.16`; lead: `components.imageThumbnail` at sizeInDraftRow, or the tile of `components.startCard` in the middle of the same slot for a damaged draft; bin: `icon.large` `color.onSurfaceVariant` icon button; label: `components.listItem` sectionHeader, `spacing.16` below a start card; fade: the list fades into `color.background` over its last `spacing.24`, above the buttons; swipe: `components.swipeBin` |
+| swipeBin | use: the room a swiped draftRow leaves, 6 from the row; shape: `shape.largeIncreased`, or half its width when that is less; pale: `color.errorContainer`, in the dark theme at 0.4 over `color.background`, with the outlined bin in `color.onErrorContainer`; loose: `color.error` with the filled bin in `color.background`, in the dark theme `color.errorContainer` with `color.onErrorContainer`; icon: `icon.large`; corners: the row and the edges facing it take `shape.medium` while it holds on and `shape.largeIncreased` once it is loose |
+| startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52 |
 | emptyState | art: the app icon, as on About, in a 200 dp box, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
 | colourPicker | squareHeight: 160; squareShape: `shape.large`; knob: 24; knobRing: `stroke.thick` `overlay.paper` with a `stroke.hairline` `overlay.ink` keyline; hueTrack: `components.slider.track`; pairWidth: 72; pairHeight: `size.controlLarge`; pairShape: `shape.medium` |
@@ -300,10 +301,11 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | magnifier | diameter: 160; offset: 144; offsetWithReadout: 160; readoutGap: `spacing.10`; zoom: 2.5; eyedropperZoom: 8; shadowY: 10; shadowBlur: 24; shadowColor: rgba(0,0,0,0.5); elevation: `elevation.overlay`; background: `color.canvas`; note: Offsets run from the finger to the magnifier centre. One source pixel is 8 dp in the eyedropper. zoom is the most the brush magnifier enlarges. For a brush too wide to keep its outline `oneOffSizes.magnifierBrushMargin` inside the edge at 2.5, it enlarges less, and at 1 or less it hides (brushMagnifierZoom and brushMagnifierShows in editor/Magnifier.kt). The Corners step of crop shows the held corner in the same magnifier, always at zoom |
 | ruler | height: `size.rowTwoLine`; control: 32; minorTick: 8; majorTick: 14; minorSpacing: 10; majorSpacing: 50; tickWidth: `stroke.hairline` minor, `stroke.regular` major; container: `overlay.mask`; ticks: `overlay.paperStrong`, mirrored on both long sides, each pointing inward from its edge; edges: `stroke.overlayKeyline` `overlay.paperStrong` along both long sides; grip: `components.ruler.control` circle of `overlay.paperFaint` halfway along the band, centred on its middle line, so 6 dp stay clear of the long ticks on each side, with an `icon.large` `overlay.paper` grip icon; rotateHandle: `components.ruler.control` circle of `overlay.paper` level with the grip, with an `icon.medium` `overlay.ink` rotate icon, `oneOffSizes.rulerHandleAlong` from the grip |
 | straightenRuler | width: 300; height: 36; minorTick: 12; majorTick: 20; minorSpacing: `components.ruler.minorSpacing`; majorSpacing: `components.ruler.majorSpacing`; tickWidth: `stroke.hairline` `color.outline` minor, `stroke.regular` `color.onSurface` major; marker: as wide as the slider handle, full height, `shape.full`, `color.primary`; note: StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as `motion.zeroDetent` says |
+| cropCell | height: 60; minWidth: 66; paddingX: `spacing.6`; gap: `spacing.4`; shape: `shape.large`; icon: `icon.large`; label: `typography.labelSmall`; content: `color.onSurfaceVariant`; selected: container `color.secondaryContainer`, content `color.onSecondaryContainer`; use: Turn left, Turn right, Mirror, Flip and Corners in crop's bottom row, an icon over a short name, `spacing.4` apart. Corners is selected while the image is the flat page. The row scrolls where the five do not fit |
 | cropHandle | cornerLength: 22; sideLength: 28; thickness: 4; color: `overlay.paper`; position: just outside the frame. A side's handle is in the middle of the part between the corners' 24 dp reach that is on screen. The Corners step has a side's handle alone, in the middle of each side with room for one; sideShape: `shape.glyph` |
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer. The Corners step of crop has corner on the page's four, but for the one under the finger |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn and the match angle line. layerGap is how far a selected layer's outline sits outside it |
-| imageThumbnail | use: the draft card, the waiting image sheet and Export's file card; size: 96; sizeInStartCard: 72; fit: the whole image, never cropped, in the middle of a square slot that stays empty around it; shape: `shape.extraSmall`, on the image itself; edge: `stroke.hairline` `color.outline`; placeholder: a `color.surfaceContainerHigh` tile the size of the slot with an `icon.large` `color.onSurfaceVariant` image icon, until the image is decoded |
+| imageThumbnail | use: a draft's row and Export's file card; size: 96; sizeInDraftRow: 72; fit: the whole image, never cropped, in the middle of a square slot that stays empty around it; shape: `shape.extraSmall`, on the image itself; edge: `stroke.hairline` `color.outline`; placeholder: a `color.surfaceContainerHigh` tile the size of the slot with an `icon.large` `color.onSurfaceVariant` image icon, until the image is decoded |
 | bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Metadata removed list on Export |
 <!-- components:end -->
 
@@ -368,6 +370,20 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 | formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
 | dialCoast | from 200 dp a second, Android's scroll fling (`rememberSplineBasedDecay`) | editor/TransformPanel.kt (COAST_FROM_DP) | The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0 |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
+
+### Swipe to delete
+
+`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0.
+
+| Token | Value | Use |
+|---|---|---|
+| breakAt | 76, caught again under 0.6 of it | The finger's way before a swiped row comes loose and a lifted finger deletes |
+| hold | 0.6 of the finger's way. The rows beside it go 0.22 and 0.07 of that | A row that still holds on lags behind the finger and pulls at its neighbours |
+| catchUp | spring, damping 0.8, stiffness 1200 | The row closes up on the finger as it comes loose or catches again |
+| back | spring, damping 0.55, stiffness 420 | The row, and the rows beside it, go back to their places |
+| pop | spring, damping 0.35, stiffness 700, from 9 sizes a second | The bin jumps as it fills |
+| leave | spring, damping 1, stiffness 190, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.3 of its width on |
+| closeUp | spring, damping 0.6, stiffness 330 | The rows below close the gap, or make room after Undo |
 
 ### Images
 
@@ -506,13 +522,13 @@ The user picked layout H, which gen.mjs now draws in Main, StartNoClip, StartRes
 | Button labels 14/20 and 16/24 at 600 | 44 dp labels are 14 at 650 already. 56 dp labels fold to `typography.titleMedium` (T23) |
 | Header title 22/28 at 650 | Kept as a new token, `typography.titleLargeEmphasized` (T21) |
 | Empty state title 28/36 at 650 | `typography.headlineMediumEmphasized` at 700 (T22) |
-| Captions 12/16 at 500, tracking 0.4 | Dropped, only in the rejected options. The start card second line is `typography.bodySmall` |
+| Captions 12/16 at 500, tracking 0.4 | Dropped, only in the rejected options |
 | Titles 32/40 at 720 and 36/44 at 740 | Dropped. displayLarge and displaySmall are removed, nothing in H uses them |
 | FAB shadow (M3 level 3) | Dropped, H has no FAB |
 | FABs 56, 64 and 80, FAB corners 16 and 20 | Dropped, H has no FAB |
 | FAB icon 28 | Dropped, H has no FAB |
 | Recent tiles and list thumbnails | Dropped, the app has no recent images list |
-| Restore card padding 16, gap 12 | Kept as drawn, all on the scale: `components.startCard` |
+| Start card padding 16, gap 12 | Kept as drawn, all on the scale: `components.startCard` |
 | Outlined chip 32 high inside a 48 touch target | Dropped, only in the rejected options |
 | Grid gap 8, column gap 12, row gap 16 | H uses 16 between card and empty state, 8 between the buttons, 12 and 2 inside the card, all on the scale |
 <!-- pending:end -->

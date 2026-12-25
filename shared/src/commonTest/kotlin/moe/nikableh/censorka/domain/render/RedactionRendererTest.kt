@@ -15,6 +15,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.withStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.eraser
@@ -46,7 +47,7 @@ class RedactionRendererTest {
     private fun TestScope.sampler(source: Pixels): SourceSampler =
         SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers())
 
-    private fun TestScope.noImages() = FileImages({ _, _ -> null }, { it.value }, dispatchers())
+    private fun TestScope.noImages() = FileImages({ _, _ -> null }, DraftFiles("/draft"), dispatchers())
 
     private fun Pixels.copy() = Pixels(width, height, argb.copyOf())
 

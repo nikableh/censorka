@@ -39,7 +39,7 @@ class FilePhotoCapturesTest {
         val paths =
             AppPaths(
                 settingsFile = "",
-                draftDir = "",
+                draftsDir = "",
                 exportCacheDir = "",
                 captureDir = folder.toString(),
                 fontsDir = "",

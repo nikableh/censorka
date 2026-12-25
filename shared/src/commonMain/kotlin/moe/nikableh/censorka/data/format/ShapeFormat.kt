@@ -93,7 +93,7 @@ internal sealed interface ShapeDto {
         @SerialName("flipped") val flipped: Boolean = false,
     ) : ShapeDto
 
-    /** [frame] is the box of the words, which the app does not measure again on opening. Added in version 29. */
+    /** [frame] is the box of the words, which the app does not measure again on opening. Added in version 30. */
     @Serializable
     @SerialName("text")
     data class Text(

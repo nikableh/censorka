@@ -42,7 +42,7 @@ class BrushPatchTest {
     private val rendering =
         PreviewRendering(
             RedactionRenderer(AndroidMaskRasterizer(), dispatchers),
-            SourceSamplers(AndroidSourceRegionReaders(dispatchers), { it.value }, AndroidMaskRasterizer(), TextPainter.None, dispatchers),
+            SourceSamplers(AndroidSourceRegionReaders(dispatchers), AndroidMaskRasterizer(), TextPainter.None, dispatchers),
             TextPainter.None,
             AndroidPhotoDecoder(dispatchers),
             Dispatchers.Unconfined,

@@ -15,6 +15,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.document.withStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.translated
@@ -374,7 +375,7 @@ class RenderedChangeTest {
     private fun TestScope.sampler(source: Pixels) =
         SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers(), LayerPictures(images()))
 
-    private fun TestScope.images() = FileImages({ _, _ -> InMemorySourceRegionReader(colours) }, { it.value }, dispatchers())
+    private fun TestScope.images() = FileImages({ _, _ -> InMemorySourceRegionReader(colours) }, DraftFiles("/draft"), dispatchers())
 
     private fun TestScope.dispatchers() = StandardTestDispatcher(testScheduler).let { AppDispatchers(it, it) }
 

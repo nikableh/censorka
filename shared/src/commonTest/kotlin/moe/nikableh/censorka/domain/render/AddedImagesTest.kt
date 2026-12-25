@@ -12,6 +12,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
@@ -179,9 +180,9 @@ class AddedImagesTest {
     fun aFileThatDoesNotReadFailsTheRender() =
         runTest {
             val shown = document.plus(placed(photo))
-            val gone = FileImages({ _, _ -> null }, { it.value }, dispatchers())
+            val gone = FileImages({ _, _ -> null }, DraftFiles("/draft"), dispatchers())
             val sources = SourceSampler(InMemorySourceRegionReader(photo), FakeMaskRasterizer(), dispatchers(), LayerPictures(gone))
-            val other = FileImages({ _, _ -> InMemorySourceRegionReader(noise(10, 10, seed = 3)) }, { it.value }, dispatchers())
+            val other = FileImages({ _, _ -> InMemorySourceRegionReader(noise(10, 10, seed = 3)) }, DraftFiles("/draft"), dispatchers())
             val wrongSize = SourceSampler(InMemorySourceRegionReader(photo), FakeMaskRasterizer(), dispatchers(), LayerPictures(other))
             for (from in listOf(sources, wrongSize)) {
                 assertFailsWith<IOException> { renderer().render(shown, photo.copy(), RenderMode.Export, from) }
@@ -205,7 +206,7 @@ class AddedImagesTest {
                             }
                         }
                     },
-                    { "/draft/images/${it.value}" },
+                    DraftFiles("/draft"),
                     dispatchers(),
                 )
             val shape = placed(photo)
@@ -231,7 +232,7 @@ class AddedImagesTest {
                         return InMemorySourceRegionReader(large).read(rect, sampleSize)
                     }
                 }
-            val images = FileImages({ _, _ -> reader }, { it.value }, dispatchers())
+            val images = FileImages({ _, _ -> reader }, DraftFiles("/draft"), dispatchers())
             val shape = LayerShape.Image(id, ImageSize(3000, 3000), RegionPrimitive.Rectangle(Point(50f, 50f), 3000f, 3000f))
             val area = PixelRect(100, 200, 64, 64)
             repeat(3) { assertEquals(2.0, images.read(shape, area, halvings = 0, live = true).spanX) }
@@ -278,7 +279,7 @@ class AddedImagesTest {
         InMemorySourceRegionReader(photo),
         FakeMaskRasterizer(),
         dispatchers(),
-        LayerPictures(FileImages({ _, _ -> InMemorySourceRegionReader(added) }, { it.value }, dispatchers())),
+        LayerPictures(FileImages({ _, _ -> InMemorySourceRegionReader(added) }, DraftFiles("/draft"), dispatchers())),
     )
 
     private fun TestScope.renderer() = RedactionRenderer(FakeMaskRasterizer(), dispatchers())

@@ -40,34 +40,32 @@
     <string name="about_send_feedback">Обратная связь</string>
     <string name="about_send_feedback_supporting">Сообщайте об ошибках и идеях на GitHub</string>
     <string name="message_commit_copied">Коммит %1$s скопирован</string>
-    <string name="action_discard">Удалить</string>
-    <string name="action_continue">Продолжить</string>
-    <string name="start_restore_title">Продолжить с того места</string>
-    <plurals name="start_restore_layers">
+    <plurals name="start_draft_layers">
         <item quantity="one">%d слой цензуры</item>
         <item quantity="few">%d слоя цензуры</item>
         <item quantity="many">%d слоёв цензуры</item>
         <item quantity="other">%d слоя цензуры</item>
     </plurals>
-    <string name="start_restore_meta">Сохранено автоматически</string>
-    <string name="start_restore_meta_photo">Сохранено автоматически, возможно, это единственная копия</string>
-    <string name="start_replace_title">Заменить черновик?</string>
-    <plurals name="start_replace_unexported">
-        <item quantity="one">%d слой цензуры не экспортирован</item>
-        <item quantity="few">%d слоя цензуры не экспортированы</item>
-        <item quantity="many">%d слоёв цензуры не экспортированы</item>
-        <item quantity="other">%d слоя цензуры не экспортированы</item>
-    </plurals>
+    <string name="start_drafts">Черновики</string>
+    <string name="start_draft_only_copy">%1$s, возможно, это единственная копия</string>
+    <string name="start_draft_damaged">Не удалось восстановить</string>
+    <string name="start_draft_damaged_detail">Черновик повреждён</string>
+    <string name="start_delete_draft">Удалить черновик</string>
+    <string name="start_delete_draft_title">Удалить этот черновик?</string>
+    <string name="start_delete_draft_body">Вместе с ним удалятся слои цензуры и история изменений. Исходное изображение не изменится.</string>
+    <string name="start_delete_damaged_body">Он повреждён, открыть его нельзя.</string>
     <string name="action_keep_draft">Оставить</string>
-    <string name="action_replace">Заменить</string>
     <string name="start_delete_photo_title">Удалить это фото?</string>
     <string name="start_delete_photo_body">Вы сняли его из Censorka, и, возможно, больше оно нигде не сохранено.</string>
     <string name="action_keep_photo">Оставить</string>
     <string name="action_delete">Удалить</string>
-    <string name="start_open_waiting_title">Открыть это изображение?</string>
-    <string name="start_damaged_title">Не удалось восстановить последнюю правку</string>
-    <string name="start_damaged_body">Автосохранённый черновик повреждён. Исходное изображение не изменено.</string>
     <string name="message_draft_not_deleted">Не удалось удалить сохранённую копию</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">Удалён %d черновик</item>
+        <item quantity="few">Удалено %d черновика</item>
+        <item quantity="many">Удалено %d черновиков</item>
+        <item quantity="other">Удалено %d черновика</item>
+    </plurals>
     <string name="message_draft_not_saved">Не удалось сохранить изменения</string>
     <string name="message_image_not_opened">Не удалось открыть изображение</string>
     <string name="message_photo_not_opened">Не удалось открыть фото</string>
@@ -344,6 +342,10 @@
     <string name="crop_turn_right">Повернуть вправо на 90 градусов</string>
     <string name="crop_flip_horizontal">Отразить по горизонтали</string>
     <string name="crop_flip_vertical">Отразить по вертикали</string>
+    <string name="crop_turn_left_short">Влево</string>
+    <string name="crop_turn_right_short">Вправо</string>
+    <string name="crop_flip_horizontal_short">Зеркало</string>
+    <string name="crop_flip_vertical_short">Перевернуть</string>
     <string name="crop_size_title">Размер обрезки</string>
     <string name="crop_size_width">Ширина</string>
     <string name="crop_size_height">Высота</string>
@@ -379,7 +381,6 @@
         <item quantity="other">%1$d скрытого слоя оставляют свои области открытыми</item>
     </plurals>
     <string name="export_show">Показать</string>
-    <string name="export_photo_notice">Когда вы экспортируете и закроете изображение, Censorka удалит исходное фото. Возможно, это единственная копия.</string>
     <string name="export_saves_as">Сохранится как</string>
     <string name="export_file_detail">Один сведённый слой, цензура полностью непрозрачна</string>
     <string name="export_format">Формат</string>
@@ -401,6 +402,7 @@
     <string name="export_save_copy">Сохранить копию</string>
     <string name="export_share">Поделиться</string>
     <string name="export_copy">Копировать в буфер обмена</string>
+    <string name="export_home">На главную</string>
     <string name="export_clip_label">Изображение с цензурой</string>
     <string name="export_preview_row">Предпросмотр на весь экран</string>
     <string name="export_thumbnail_label">Предпросмотр экспортируемого изображения</string>

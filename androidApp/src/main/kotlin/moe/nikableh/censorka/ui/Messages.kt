@@ -15,17 +15,25 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -37,6 +45,7 @@ fun UserMessage.text(): String =
         MessageKey.SettingsNotSaved -> stringResource(R.string.message_settings_not_saved)
         MessageKey.CommitCopied -> stringResource(R.string.message_commit_copied, *args.toTypedArray())
         MessageKey.DraftNotDeleted -> stringResource(R.string.message_draft_not_deleted)
+        MessageKey.DraftsDeleted -> args.first().toInt().let { pluralStringResource(R.plurals.message_drafts_deleted, it, it) }
         MessageKey.DraftNotSaved -> stringResource(R.string.message_draft_not_saved)
         MessageKey.ImageNotOpened -> stringResource(R.string.message_image_not_opened)
         MessageKey.PhotoNotOpened -> stringResource(R.string.message_photo_not_opened)
@@ -137,7 +146,12 @@ fun MessageEffect(
                 message = text,
                 actionLabel = actionLabel,
                 withDismissAction = sticky,
-                duration = if (sticky) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+                duration =
+                    when {
+                        sticky -> SnackbarDuration.Indefinite
+                        message.action == MessageAction.Undo -> SnackbarDuration.Long
+                        else -> SnackbarDuration.Short
+                    },
             )
         if (result == SnackbarResult.ActionPerformed) currentOnAction() else currentOnConsume()
     }
@@ -148,21 +162,54 @@ private fun MessageAction.label(): String =
     when (this) {
         MessageAction.Open -> stringResource(R.string.action_open)
         MessageAction.TryAgain -> stringResource(R.string.action_try_again)
+        MessageAction.Undo -> stringResource(R.string.editor_undo)
     }
 
 /**
- * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. Built from the
- * content overload, because the SnackbarData one adds its own 12 dp margin.
+ * Where a message and the reason a button refuses stand over a screen's buttons. The message is 12 dp above the buttons,
+ * and the reason 12 dp above whichever of the two is on top. With [pinned] false the buttons scroll with the page, so
+ * the message is at the bottom and the reason keeps its 12 dp.
+ */
+@Stable
+class OverButtons(
+    private val density: Density,
+    private val pinned: Boolean,
+) {
+    var buttonsHeight by mutableIntStateOf(0)
+
+    /** The message host's height, which is [messageOffset] alone while no message shows. */
+    var messageHeight by mutableIntStateOf(0)
+
+    val messageOffset: Dp
+        get() = if (pinned) with(density) { buttonsHeight.toDp() } + Spacing.s12 else Spacing.s0
+
+    val toastGap: Dp
+        get() {
+            val message = with(density) { messageHeight.toDp() } - messageOffset
+            return if (!pinned || message <= Spacing.s0) Spacing.s12 else Spacing.s12 + message + Spacing.s12
+        }
+}
+
+@Composable
+fun rememberOverButtons(pinned: Boolean = true): OverButtons {
+    val density = LocalDensity.current
+    return remember(density, pinned) { OverButtons(density, pinned) }
+}
+
+/**
+ * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen and Export put
+ * it over their buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
  */
 @Composable
 fun MessageHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     bottomOffset: Dp = Layout.snackbarBottomOffset,
+    sideMargin: Dp = Layout.pageMargin,
 ) {
     SnackbarHost(
         hostState = hostState,
-        modifier = modifier.padding(start = Layout.pageMargin, end = Layout.pageMargin, bottom = bottomOffset),
+        modifier = modifier.padding(start = sideMargin, end = sideMargin, bottom = bottomOffset),
     ) { data ->
         Snackbar(
             shape = MaterialTheme.shapes.small,

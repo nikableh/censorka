@@ -48,7 +48,7 @@ sealed interface OutsideRequest {
 
 /** The request this intent carries, or null for a plain launch or a relaunch from Recents. */
 fun Intent.outsideRequest(): OutsideRequest? {
-    // Recents relaunches a killed task with its first intent, and a share taken back then would replace the draft
+    // Recents relaunches a killed task with its first intent, and the share was taken when it came
     if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     return when (action) {
         Intent.ACTION_SEND -> {

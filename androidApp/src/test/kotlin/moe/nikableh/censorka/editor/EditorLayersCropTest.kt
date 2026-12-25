@@ -39,7 +39,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.draft.Autosaver
-import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
@@ -99,13 +98,13 @@ class EditorLayersCropTest {
     fun tearDown() = scope.cancel()
 
     private fun show(history: History) {
-        val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
+        val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history))
         viewModel =
             EditorViewModel(
+                DRAFT_ID,
                 drafts,
                 Autosaver(drafts, scope),
                 MemorySettingsRepository(),
-                NoExportCache,
                 memoryImageAdder(drafts, ImageSize(300, 200)),
                 TextPainter.None,
                 memoryFontShelf(),
@@ -467,17 +466,4 @@ class EditorLayersCropTest {
         val fit = CanvasFit.of(area, EditorFixtures.imageSize)
         return fit.centre + fit.outputCentre * fit.fitScale - Offset(2f, 2f)
     }
-}
-
-private object NoExportCache : ExportCache {
-    override suspend fun newFile(fileName: String): String? = null
-
-    override suspend fun copy(
-        from: String,
-        to: String,
-    ): Boolean = false
-
-    override suspend fun delete(path: String) = Unit
-
-    override suspend fun clear(): Boolean = true
 }

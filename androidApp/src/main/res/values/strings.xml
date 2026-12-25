@@ -47,30 +47,28 @@
     <string name="about_send_feedback_supporting">Report bugs and ideas on GitHub</string>
     <string name="about_copyright" translatable="false">© 2026 Nika Krasnova</string>
     <string name="message_commit_copied">Commit %1$s copied</string>
-    <string name="action_discard">Discard</string>
-    <string name="action_continue">Continue</string>
-    <string name="start_restore_title">Continue where you left off</string>
-    <plurals name="start_restore_layers">
+    <plurals name="start_draft_layers">
         <item quantity="one">%d redaction layer</item>
         <item quantity="other">%d redaction layers</item>
     </plurals>
-    <string name="start_restore_meta">Saved automatically</string>
-    <string name="start_restore_meta_photo">Saved automatically, may be the only copy</string>
-    <string name="start_replace_title">Replace your draft?</string>
-    <plurals name="start_replace_unexported">
-        <item quantity="one">%d redaction layer is not exported</item>
-        <item quantity="other">%d redaction layers are not exported</item>
-    </plurals>
+    <string name="start_drafts">Drafts</string>
+    <string name="start_draft_only_copy">%1$s, may be the only copy</string>
+    <string name="start_draft_damaged">Could not be restored</string>
+    <string name="start_draft_damaged_detail">The draft is damaged</string>
+    <string name="start_delete_draft">Delete draft</string>
+    <string name="start_delete_draft_title">Delete this draft?</string>
+    <string name="start_delete_draft_body">Its redactions and undo history are deleted too. The original image is not changed.</string>
+    <string name="start_delete_damaged_body">It is damaged and cannot be opened.</string>
     <string name="action_keep_draft">Keep draft</string>
-    <string name="action_replace">Replace</string>
     <string name="start_delete_photo_title">Delete this photo?</string>
     <string name="start_delete_photo_body">You took it from Censorka, and it may not be saved anywhere else.</string>
     <string name="action_keep_photo">Keep photo</string>
     <string name="action_delete">Delete</string>
-    <string name="start_open_waiting_title">Open this image?</string>
-    <string name="start_damaged_title">Your last edit could not be restored</string>
-    <string name="start_damaged_body">The autosaved draft is damaged. The original image was not changed.</string>
     <string name="message_draft_not_deleted">The saved copy could not be deleted</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">%d draft deleted</item>
+        <item quantity="other">%d drafts deleted</item>
+    </plurals>
     <string name="message_draft_not_saved">Changes could not be saved</string>
     <string name="message_image_not_opened">The image could not be opened</string>
     <string name="message_photo_not_opened">The photo could not be opened</string>
@@ -345,6 +343,10 @@
     <string name="crop_turn_right">Turn right 90 degrees</string>
     <string name="crop_flip_horizontal">Flip horizontally</string>
     <string name="crop_flip_vertical">Flip vertically</string>
+    <string name="crop_turn_left_short">Left</string>
+    <string name="crop_turn_right_short">Right</string>
+    <string name="crop_flip_horizontal_short">Mirror</string>
+    <string name="crop_flip_vertical_short">Flip</string>
     <string name="crop_size_title">Crop size</string>
     <string name="crop_size_width">Width</string>
     <string name="crop_size_height">Height</string>
@@ -382,7 +384,6 @@
         <item quantity="other">%1$d hidden layers leave their areas uncovered</item>
     </plurals>
     <string name="export_show">Show</string>
-    <string name="export_photo_notice">Once you export and close the image, Censorka deletes the original photo. It may be the only copy.</string>
     <string name="export_saves_as">Saves as</string>
     <string name="export_file_detail">One flattened layer, redactions fully opaque</string>
     <string name="export_format">Format</string>
@@ -404,6 +405,7 @@
     <string name="export_save_copy">Save copy</string>
     <string name="export_share">Share</string>
     <string name="export_copy">Copy to clipboard</string>
+    <string name="export_home">Home</string>
     <string name="export_clip_label">Redacted image</string>
     <string name="export_preview_row">Preview full screen</string>
     <string name="export_thumbnail_label">Preview of the exported image</string>

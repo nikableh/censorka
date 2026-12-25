@@ -10,8 +10,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.font.FakeFontLibrary
 import moe.nikableh.censorka.data.font.fakeFontShelf
 import moe.nikableh.censorka.data.image.FakeSourceImporter
@@ -77,13 +77,13 @@ class EditorTextTest {
             document =
                 document.addLayer(document.placedText("Old", look, 20f, FakeTextPainter.measure("Old", look), Point(200f, 150f))).first
         }
-        drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), History.start(document)))
         val viewModel =
             EditorViewModel(
+                DRAFT_ID,
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(Settings()),
-                FakeExportCache(),
                 fakeImageAdder(drafts),
                 library.painter,
                 fakeFontShelf(fileSystem, library, importer),

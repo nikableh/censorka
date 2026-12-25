@@ -2,7 +2,8 @@ package moe.nikableh.censorka.ui.export
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -17,12 +18,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import moe.nikableh.censorka.data.draft.Autosaver
+import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.export.Encoded
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.export.qualityFor
@@ -35,14 +38,17 @@ import moe.nikableh.censorka.domain.settings.Settings
  * and encodes the new one once the choice has stayed put for [SETTLE_MILLIS], so a quality drag does not run an encode
  * per step. Both files sit in the export cache and go when this is cleared or the image goes.
  */
-@Inject
+@AssistedInject
 class ExportPreviewViewModel(
+    @Assisted private val draftId: DraftId,
+    drafts: DraftRepository,
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
     private val encoding: ExportEncoding,
     private val cache: ExportCache,
     private val appScope: CoroutineScope,
 ) : ViewModel() {
+    private val files = drafts.files(draftId)
     private val open = MutableStateFlow(false)
     private val result = MutableStateFlow<Shown?>(null)
     private val original = MutableStateFlow<Shown?>(null)
@@ -52,7 +58,7 @@ class ExportPreviewViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val encodes: Flow<Nothing> =
-        combine(autosaver.draft, settings.settings, attempt) { draft, settings, attempt ->
+        combine(autosaver.draft(draftId), settings.settings, attempt) { draft, settings, attempt ->
             draft?.let { requests(it, settings) to attempt }
         }.distinctUntilChanged()
             .transformLatest { latest ->
@@ -123,7 +129,7 @@ class ExportPreviewViewModel(
     private suspend fun MutableStateFlow<Shown?>.encode(request: Request) {
         val fileName = "${request.name}.${request.format.extension}"
         val image =
-            when (val encoded = encoding.encode(request.document, request.format, request.quality, fileName)) {
+            when (val encoded = encoding.encode(files, request.document, request.format, request.quality, fileName)) {
                 is Encoded.File -> PreviewImage.Ready(encoded.path, encoded.width, encoded.height)
                 is Encoded.Failed -> PreviewImage.Failed(encoded.reason)
             }

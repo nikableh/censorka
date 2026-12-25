@@ -61,7 +61,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -93,8 +92,6 @@ import moe.nikableh.censorka.ui.text
  *
  * [footer] stays at the sheet's bottom edge while the content above it scrolls or changes height. A panel hangs from its
  * top edge and draws no footer.
- *
- * The start screen's waiting image sheet uses it too, with [dimBehind] as it has no image behind it.
  */
 @Composable
 fun EditorBottomSheet(
@@ -103,7 +100,6 @@ fun EditorBottomSheet(
     snackbar: SnackbarHostState? = null,
     inPanel: Boolean = false,
     closable: Boolean = true,
-    dimBehind: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -122,7 +118,6 @@ fun EditorBottomSheet(
     CensorkaBottomSheet(
         onDismiss = onDismiss,
         modifier = modifier,
-        dimBehind = dimBehind,
     ) {
         val showsMessage = snackbar?.currentSnackbarData != null
         val bottomInset = if (showsMessage) Spacing.s14 else Sizes.bottomInset
@@ -190,12 +185,10 @@ fun SidePanel(
 fun SheetTitle(
     text: String,
     modifier: Modifier = Modifier,
-    textAlign: TextAlign? = null,
 ) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmallEmphasized,
-        textAlign = textAlign,
         modifier = modifier.semantics { heading() },
     )
 }

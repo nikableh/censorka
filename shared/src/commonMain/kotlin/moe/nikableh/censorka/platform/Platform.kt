@@ -5,8 +5,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 /** Absolute paths the platform hands to shared code. */
 class AppPaths(
     val settingsFile: String,
-    /** Folder of the autosaved draft. A damaged draft is moved aside next to it. */
-    val draftDir: String,
+    /** Holds a folder for each kept draft. */
+    val draftsDir: String,
     /** Encoded files for a save in progress and for Share and Copy. Cleared when the image closes and at app start. */
     val exportCacheDir: String,
     /** Photos the camera app is writing, until the draft has its copy. Never a cache, which Android may empty meanwhile. */

@@ -26,7 +26,7 @@ import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.editor.TypingState
 import moe.nikableh.censorka.ui.settings.SettingsUiState
-import moe.nikableh.censorka.ui.start.DraftCard
+import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Rule
 import org.junit.Test
@@ -257,16 +257,23 @@ class WideScreenshotTest(
     fun editorCrop() = editor("editor_crop", EditorFixtures.ready(EditorFixtures.fourLayers, crop = EditorFixtures.crop))
 
     @Test
-    fun start() =
-        shoot("start") {
-            val state =
-                StartUiState(
-                    pasteImage = Availability.Available,
-                    takePhoto = Availability.Available,
-                    draftCard = DraftCard.Restore(layerCount = 3),
-                )
-            StartScreen(state, StartActions())
-        }
+    fun start() = start("start", emptyList())
+
+    @Test
+    fun startDrafts() = start("start_drafts", StartFixtures.several)
+
+    private fun start(
+        name: String,
+        drafts: List<DraftRow>,
+    ) = shoot(name) {
+        val state =
+            StartUiState(
+                pasteImage = Availability.Available,
+                takePhoto = Availability.Available,
+                drafts = drafts,
+            )
+        StartScreen(state, StartActions(), now = StartFixtures.NOW, thumbnail = { StartFixtures.thumbnail(it) })
+    }
 
     @Test
     fun settings() = shoot("settings") { SettingsScreen(SettingsUiState(), SettingsActions()) }

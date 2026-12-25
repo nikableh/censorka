@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // A recreated activity still holds the launching intent, and importing it again would replace the draft. A
+        // A recreated activity still holds the launching intent, and importing it again would add a second draft. A
         // request still waiting for the editor to close comes back from the saved state instead
         val waiting = savedInstanceState?.let { OutsideRequest.decode(it.getString(OUTSIDE_REQUEST)) }
         outsideRequest.value = if (savedInstanceState == null) intent.outsideRequest() else waiting

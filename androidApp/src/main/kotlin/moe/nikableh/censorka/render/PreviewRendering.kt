@@ -1,19 +1,22 @@
 package moe.nikableh.censorka.render
 
-import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.scale
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
@@ -35,7 +38,6 @@ import moe.nikableh.censorka.domain.render.pixelate
 import moe.nikableh.censorka.domain.render.pixelateSource
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import moe.nikableh.censorka.ui.start.DraftPreview
-import java.io.File
 import java.io.IOException
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -43,9 +45,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Decodes the draft's source and renders it for the editor preview and the restore card, decodes a waiting image for
- * the waiting image sheet, and opens encoded exports for Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the
- * graph.
+ * Decodes a draft's source and renders it for the editor preview and the thumbnails, and opens encoded exports for
+ * Export's preview. The activity builds it once and hands it to the routes, so composables never reach into the graph.
  */
 class PreviewRendering(
     private val renderer: RedactionRenderer,
@@ -54,21 +55,24 @@ class PreviewRendering(
     private val decoder: AndroidPhotoDecoder,
     private val compute: CoroutineDispatcher,
 ) {
-    private var kept: KeptThumbnail? = null
+    private val kept = LruCache<DraftFiles, KeptThumbnail>(KEPT_THUMBNAILS)
+    private val drawing = Mutex()
 
-    /** The last [thumbnail] drawn, when it is still what [preview] shows. */
-    fun keptThumbnail(preview: DraftPreview): ImageBitmap? =
-        kept?.takeIf { it.preview == preview && it.sourceWritten == File(preview.sourcePath).lastModified() }?.image
+    /** The last [thumbnail] drawn of the draft, when it is still what [preview] shows. */
+    fun keptThumbnail(preview: DraftPreview): ImageBitmap? = kept[preview.files]?.takeIf { it.preview == preview }?.image
 
-    /** Draws [preview] at [THUMBNAIL_SIDE] and keeps it. Null when the source does not decode. */
-    suspend fun thumbnail(preview: DraftPreview): ImageBitmap? {
-        // Read before the decode, so an image that replaces this one meanwhile never matches what is kept
-        val sourceWritten = File(preview.sourcePath).lastModified()
+    /**
+     * Draws [preview] at [THUMBNAIL_SIDE] and keeps it. Null when the source does not decode. The drafts of a list are
+     * drawn one at a time, since each decode takes the memory of a whole photo.
+     */
+    suspend fun thumbnail(preview: DraftPreview): ImageBitmap? = drawing.withLock { keptThumbnail(preview) ?: draw(preview) }
+
+    private suspend fun draw(preview: DraftPreview): ImageBitmap? {
         val document = preview.document
-        val photo = decode(preview.sourcePath, THUMBNAIL_SIDE) ?: return null
-        val page = page(preview.sourcePath, photo, document.photoSize, document.corners)
+        val photo = decode(preview.files.sourcePath, THUMBNAIL_SIDE) ?: return null
+        val page = page(preview.files, photo, document.photoSize, document.corners)
         val image = page.use { render(document, it) }?.redacted?.asImageBitmap() ?: return null
-        kept = KeptThumbnail(preview, sourceWritten, image)
+        kept.put(preview.files, KeptThumbnail(preview, image))
         return image
     }
 
@@ -95,13 +99,6 @@ class PreviewRendering(
         return Bitmap.createBitmap(pixels.argb, area.width, area.height, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 
-    /** The image at the content [uri], for the start screen's waiting image sheet. Null when it does not decode. */
-    suspend fun decodeWaiting(
-        resolver: ContentResolver,
-        uri: String,
-        maxSide: Int,
-    ): Bitmap? = decoder.decode(resolver, uri, maxSide)
-
     /** An encoded export for the full screen preview, sampled to [screen] with sharper parts on demand. */
     suspend fun openPicture(
         path: String,
@@ -109,18 +106,18 @@ class PreviewRendering(
     ): ViewerPicture? = openViewerPicture(path, screen, compute)
 
     /**
-     * What documents with [corners] draw on, from [photo], the decoded source at [path] of [photoSize]. Its full resolution
+     * What documents with [corners] draw on, from [photo], the decoded source in [files] of [photoSize]. Its full resolution
      * reads, for smart fill and the eyedropper, open on first use, so a draft with no smart fill layer never decodes the
      * whole source.
      */
     suspend fun page(
-        path: String,
+        files: DraftFiles,
         photo: Bitmap,
         photoSize: ImageSize,
         corners: PageCorners?,
     ): PreviewPage {
         val bitmap = if (corners == null) photo else withContext(compute) { photo.flattened(photoSize, corners) }
-        return PreviewPage(corners, bitmap, samplers.openLazily(path, photoSize, corners))
+        return PreviewPage(corners, bitmap, samplers.openLazily(files, photoSize, corners))
     }
 
     /** [document] on [page], which holds it. Null when the source can no longer be read for smart fill. */
@@ -295,13 +292,11 @@ class PreviewRendering(
     }
 }
 
-/**
- * Every draft copies its source to the same path, and two unedited images of one size have equal documents, so
- * [sourceWritten], when that file was written, tells their thumbnails apart.
- */
+/** More rows than a tall window shows, at up to 1 MB each. */
+private const val KEPT_THUMBNAILS = 16
+
 private class KeptThumbnail(
     val preview: DraftPreview,
-    val sourceWritten: Long,
     val image: ImageBitmap,
 )
 

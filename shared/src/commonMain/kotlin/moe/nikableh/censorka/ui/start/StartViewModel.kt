@@ -5,37 +5,39 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.data.crash.CrashReportRepository
 import moe.nikableh.censorka.data.crash.ProcessExits
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DraftRepository
-import moe.nikableh.censorka.data.draft.DraftStatus
+import moe.nikableh.censorka.data.draft.StoredDraft
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.image.ImageOpener
 import moe.nikableh.censorka.data.image.OpenFailure
-import moe.nikableh.censorka.data.image.OpenResult
 import moe.nikableh.censorka.data.image.PhotoCaptures
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
-import moe.nikableh.censorka.domain.draft.Draft
+import moe.nikableh.censorka.domain.draft.DraftId
+import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.message.toMessageKey
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
 class StartViewModel(
     @Assisted savedState: SavedStateHandle,
@@ -46,50 +48,43 @@ class StartViewModel(
     private val exportCache: ExportCache,
     private val captures: PhotoCaptures,
     private val processExits: ProcessExits,
+    private val ids: IdGenerator,
 ) : ViewModel() {
     private val clipboardHasImage = MutableStateFlow(false)
     private val hasCameraApp = MutableStateFlow(false)
     private val refused = MutableStateFlow<UnavailableReason?>(null)
     private val request = MutableStateFlow<StartRequest?>(null)
 
-    // What waits for an answer to "Delete this photo?"
-    private val asking = MutableStateFlow<Step?>(null)
+    private val asking = MutableStateFlow<Asking?>(null)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
-    private val opening = MutableStateFlow(Opening.Idle)
+    private val opening = MutableStateFlow<Opening>(Opening.Idle)
 
-    // The draft of an image opened from here is the editor's, so its card waits until this screen is shown again
-    private val openedDraftHidden = MutableStateFlow(false)
+    // The draft of an image opened from here is the editor's, so its row waits until this screen is shown again
+    private val hiddenDrafts = MutableStateFlow<Set<DraftId>>(emptySet())
+    private val swiped = MutableStateFlow(Swiped())
     private val crashShare = MutableStateFlow<String?>(null)
 
-    // A share, or an image picked or pasted, that waits for an answer in the sheet. Saved state comes back with the
-    // task, as a share's read grant does, so a restore from Recents shows the sheet again
-    private val pendingImage = savedState.getMutableStateFlow<String?>(PENDING_IMAGE, null)
+    // An image that came while another one was opening
+    private var nextImage: String? = null
 
-    // The names of a photo the camera app has yet to give back, and of one it gave back that no draft holds yet.
+    // The names of a photo the camera app has yet to give back, and of those it gave back that no draft holds yet.
     // Android may kill this process while the camera is open, and both have to outlive that
     private val awaitedPhoto = savedState.getMutableStateFlow<String?>(AWAITED_PHOTO, null)
-    private val arrivedPhoto = savedState.getMutableStateFlow<String?>(ARRIVED_PHOTO, null)
-
-    // The arrived photo waits in the sheet for an answer. Without this it counts as one that failed to open
-    private val photoWaits = savedState.getMutableStateFlow(PHOTO_WAITS, false)
+    private val arrivedPhotos = savedState.getMutableStateFlow<List<String>>(ARRIVED_PHOTOS, emptyList())
     private var startChecked = false
 
     val uiState: StateFlow<StartUiState> =
         combine(
-            // An image waits with the card, so its sheet never shows without the draft it would replace
-            combine(draftCard(), pendingImage, arrivedPhoto, photoWaits, openedDraftHidden) { card, pending, photo, photoWaits, hidden ->
-                if (hidden) Waiting() else Waiting(card, pending, photo, photoWaits)
-            },
+            combine(draftRows(), arrivedPhotos, swiped, ::Triple),
             combine(clipboardHasImage, hasCameraApp, ::Pair),
             combine(userMessage, refused, asking, request, ::Prompts),
             opening,
             combine(crashReports.latest, crashShare, ::Pair),
-        ) { waiting, (hasImage, hasCamera), prompts, opening, (crash, crashShare) ->
+        ) { (rows, photos, swiped), (hasImage, hasCamera), prompts, opening, (crash, crashShare) ->
             val openImage =
                 if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
-            // Both step aside for "Delete this photo?" and are back after Keep photo
-            val settled = opening == Opening.Idle && prompts.asking == null
-            val photoFailed = waiting.photo != null && !waiting.photoWaits && settled
+            // It steps aside for the question it leads to and is back after Keep photo
+            val photoFailed = photos.isNotEmpty() && opening == Opening.Idle && prompts.asking == null
             StartUiState(
                 pasteImage =
                     when {
@@ -100,60 +95,38 @@ class StartViewModel(
                 takePhoto = openImage.takeIf { hasCamera },
                 refused = prompts.refused,
                 request = prompts.request,
-                deletePhotoAsked = prompts.asking != null,
-                draftCard = waiting.card,
-                waitingImage = waiting.image().takeIf { settled },
-                userMessage = prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
+                deleteAsked = prompts.asking?.subject,
+                drafts = rows,
+                // onUserMessageAction and onUserMessageShown go through them in this order too
+                userMessage = swiped.message ?: prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
                 openImage = openImage,
-                openEditor = opening == Opening.Done,
+                openEditor = (opening as? Opening.Done)?.draft,
                 crashCard = crash != null,
                 shareCrashReport = crashShare,
             )
         }.onStart { startChecks() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StartUiState())
 
     /** The app opens the picker once [StartUiState.request] says so. */
-    fun onOpenImageClicked() = begin(Step.OpenImage)
+    fun onOpenImageClicked() {
+        if (opening.value == Opening.Idle) request.value = StartRequest.PickImage
+    }
 
-    fun onPasteImageClicked() = if (clipboardHasImage.value) begin(Step.PasteImage) else onClipboardImageMissing()
+    fun onPasteImageClicked() {
+        when {
+            opening.value != Opening.Idle -> {}
 
-    fun onTakePhotoClicked() = begin(Step.TakePhoto)
+            clipboardHasImage.value -> {
+                request.value = StartRequest.PasteImage
+            }
 
-    /**
-     * Every button that would let the draft go passes here. A photo taken from Censorka may exist nowhere else, so
-     * the user is asked first, before the picker or the camera opens.
-     */
-    private fun begin(step: Step) {
-        if (opening.value != Opening.Idle) return
-        viewModelScope.launch {
-            val taken = autosaver.load()?.source?.takenHere == true
-            // Discard deletes the draft alone, the others leave no way back to a photo that did not open either
-            val photoGoes = taken || (step != Step.DiscardDraft && arrivedPhoto.value != null)
-            if (photoGoes) asking.value = step else run(step)
+            else -> {
+                onClipboardImageMissing()
+            }
         }
     }
 
-    /**
-     * Delete in "Delete this photo?". For a way in the photo goes only once another image is there to replace it, so
-     * closing the picker or the camera keeps it.
-     */
-    fun onDeletePhotoConfirmed() {
-        val step = asking.value ?: return
-        asking.value = null
-        viewModelScope.launch { run(step) }
-    }
-
-    fun onDeletePhotoDismissed() {
-        asking.value = null
-    }
-
-    private suspend fun run(step: Step) {
-        when (step) {
-            Step.OpenImage -> request.value = StartRequest.PickImage
-            Step.PasteImage -> request.value = StartRequest.PasteImage
-            Step.TakePhoto -> requestPhoto()
-            Step.DiscardDraft -> discardDraft()
-            Step.DropArrivedPhoto -> dropArrivedPhoto()
-        }
+    fun onTakePhotoClicked() {
+        if (opening.value == Opening.Idle) viewModelScope.launch { requestPhoto() }
     }
 
     private suspend fun requestPhoto() {
@@ -174,10 +147,7 @@ class StartViewModel(
         request.value = null
     }
 
-    /**
-     * The camera app closed. It leaves [taken] false when the user backed out, and then nothing changes. The photo does
-     * not replace a draft with unexported changes on its own. It waits in the waiting image sheet, as a share does.
-     */
+    /** The camera app closed. It leaves [taken] false when the user backed out, and then nothing changes. */
     fun onPhotoReturned(taken: Boolean) {
         val photo = awaitedPhoto.value ?: return
         viewModelScope.launch {
@@ -187,12 +157,9 @@ class StartViewModel(
                 if (taken) userMessage.value = UserMessage(MessageKey.ImageNotOpened, kind = MessageKind.Sticky)
                 return@launch
             }
-            val replaced = arrivedPhoto.value
-            photoWaits.value = draftNeedsAnswer()
-            arrivedPhoto.value = photo
+            arrivedPhotos.update { it + photo }
             awaitedPhoto.compareAndSet(photo, null)
-            if (!photoWaits.value) openArrivedPhoto()
-            replaced?.let { captures.delete(it) }
+            open(Image(captures.uriOf(photo), photo))
         }
     }
 
@@ -204,19 +171,17 @@ class StartViewModel(
         viewModelScope.launch { captures.delete(photo) }
     }
 
-    /** Try again on a photo that could not be opened. */
-    fun onUserMessageAction() = openArrivedPhoto()
-
-    private fun openArrivedPhoto() {
-        val photo = arrivedPhoto.value ?: return
-        open(captures.uriOf(photo), From.Camera)
-        // Only now, or the photo would count as failed until the opening starts
-        photoWaits.value = false
+    /** Undo for the swiped drafts, or Try again on a photo that could not be opened. */
+    fun onUserMessageAction() {
+        if (swiped.value.undoable.isNotEmpty()) {
+            swiped.update { Swiped(hidden = it.hidden - it.undoable) }
+            return
+        }
+        arrivedPhotos.value.firstOrNull()?.let { open(Image(captures.uriOf(it), it)) }
     }
 
-    private suspend fun dropArrivedPhoto() {
-        val photo = arrivedPhoto.value ?: return
-        arrivedPhoto.value = null
+    private suspend fun dropPhoto(photo: String) {
+        arrivedPhotos.update { it - photo }
         captures.delete(photo)
     }
 
@@ -225,100 +190,63 @@ class StartViewModel(
     }
 
     /**
-     * Open image and Paste end here with a content URI. The image waits in the waiting image sheet when a draft with
-     * unexported changes is there. Otherwise the editor opens once its copy is saved.
+     * Open image, Paste, a share, an edit request from another app and the launcher shortcuts end here with a content URI.
+     * The editor opens once its copy is saved. One that comes while another image opens follows it, and the last of
+     * several is the one that opens.
      */
     fun onImageChosen(uri: String) {
-        viewModelScope.launch {
-            if (draftNeedsAnswer()) {
-                // The user let a photo that did not open go before the picker opened
-                dropArrivedPhoto()
-                pendingImage.value = uri
-            } else {
-                open(uri, From.StartScreen)
-            }
-        }
+        if (opening.value == Opening.Running) nextImage = uri else open(Image(uri))
     }
 
-    /** Whether the sheet asks before the draft goes. One with a photo from here was asked about in [begin]. */
-    private suspend fun draftNeedsAnswer(): Boolean {
-        val draft = autosaver.load() ?: return false
-        return draft.hasUnexportedChanges && !draft.source.takenHere
-    }
-
-    /**
-     * A share, an edit request from another app, or a pick or paste from a launcher shortcut. None of them passed
-     * [begin], so any draft with unexported changes makes the image wait in the waiting image sheet. The draft in memory
-     * is read first, since the file can lag behind it. A share that comes while another image opens follows it, as that
-     * image has no edits yet. A second share takes the place of the first.
-     */
-    fun onImageShared(uri: String) {
-        pendingImage.value = uri
-        viewModelScope.launch {
-            val waits = autosaver.load()?.hasUnexportedChanges == true
-            if (!waits && pendingImage.value == uri) open(uri, From.Pending)
-        }
-    }
-
-    /** Replace in the sheet, or Open when no draft is left. It discards the draft. */
-    fun onWaitingImageOpenClicked() {
-        if (photoInSheet()) openArrivedPhoto() else pendingImage.value?.let { open(it, From.Pending) }
-    }
-
-    /**
-     * Swiping the sheet away, back or Not now, the only ways a waiting image goes without being opened. A photo may be
-     * the only copy, so it asks first.
-     */
-    fun onWaitingImageDismissed() {
-        if (photoInSheet()) asking.value = Step.DropArrivedPhoto else pendingImage.value = null
-    }
-
-    // The photo comes before any other image, as in Waiting.image
-    private fun photoInSheet(): Boolean = arrivedPhoto.value != null && photoWaits.value
-
-    private fun open(
-        uri: String,
-        from: From,
-    ) {
-        // Every way in is unavailable meanwhile, and the state says why. A share opens once this one is done
+    private fun open(first: Image) {
+        // A photo that comes back meanwhile stays among the arrived ones, whose message offers Try again
         if (opening.value == Opening.Running) return
+        val passedOver = (opening.value as? Opening.Done)?.draft
         opening.value = Opening.Running
-        openedDraftHidden.value = true
         viewModelScope.launch {
-            val result = opener.open(uri, takenHere = from == From.Camera)
-            // A draft that could not be deleted can be retried, an image that does not read cannot
-            val keepsPending = result is OpenResult.Failed && result.reason == OpenFailure.DraftNotDeleted
-            if (from == From.Pending && !keepsPending) pendingImage.compareAndSet(uri, null)
-            when (result) {
-                OpenResult.Opened -> {
-                    // The draft has its copy of the photo, or the user let the photo go for this image
-                    if (from != From.Pending) dropArrivedPhoto()
-                    val next = pendingImage.value
-                    opening.value = if (next == null) Opening.Done else Opening.Idle
-                    when {
-                        next == null -> {}
-
-                        // It would replace a photo that may be the only copy, so it waits in its sheet
-                        from == From.Camera -> {
-                            openedDraftHidden.value = false
-                        }
-
-                        else -> {
-                            open(next, From.Pending)
-                        }
+            // The editor never got to it
+            passedOver?.let { autosaver.leave(it) }
+            var image = first
+            while (true) {
+                val id = DraftId(ids.newId())
+                hiddenDrafts.update { it + id }
+                try {
+                    // Stopping halfway would strand a copy of the image
+                    val failure = withContext(NonCancellable) { opener.open(id, image.uri, takenHere = image.photo != null) }
+                    ensureActive()
+                    if (failure == null) image.photo?.let { dropPhoto(it) }
+                    val next = nextImage
+                    nextImage = null
+                    if (next == null) {
+                        finishOpening(id, image, failure)
+                        opening.first { it != Opening.Done(id) }
+                        return@launch
                     }
-                }
-
-                is OpenResult.Failed -> {
-                    opening.value = Opening.Idle
-                    openedDraftHidden.value = false
-                    // A photo stays as arrivedPhoto, which brings its own message with Try again
-                    if (from != From.Camera) {
-                        userMessage.value = UserMessage(result.reason.toMessageKey(), kind = MessageKind.Sticky)
-                    }
+                    if (failure == null) autosaver.leave(id)
+                    image = Image(next)
+                } catch (e: CancellationException) {
+                    // The app closed before the editor took the image. Android clears this ViewModel up to seconds after
+                    // back, so the image may have opened meanwhile
+                    withContext(NonCancellable) { autosaver.leave(id) }
+                    throw e
                 }
             }
         }
+    }
+
+    private fun finishOpening(
+        id: DraftId,
+        image: Image,
+        failure: OpenFailure?,
+    ) {
+        if (failure == null) {
+            opening.value = Opening.Done(id)
+            return
+        }
+        opening.value = Opening.Idle
+        hiddenDrafts.value = emptySet()
+        // A photo brings its own message with Try again
+        if (image.photo == null) userMessage.value = UserMessage(failure.toMessageKey(), kind = MessageKind.Sticky)
     }
 
     /**
@@ -333,36 +261,90 @@ class StartViewModel(
         refused.value = null
     }
 
-    fun onRestoreClicked() {
-        if (opening.value == Opening.Idle) opening.value = Opening.Done
-    }
-
-    fun onEditorOpened() {
-        if (opening.value == Opening.Done) opening.value = Opening.Idle
+    fun onDraftClicked(id: DraftId) {
+        if (opening.value == Opening.Idle) opening.value = Opening.Done(id)
     }
 
     /**
+     * Whether [id] is still the draft to open. The screen may hold a [StartUiState.openEditor] from before a share that
+     * took its place.
+     */
+    fun stillOpens(id: DraftId): Boolean = opening.value == Opening.Done(id)
+
+    /** The files Share and Copy handed out for the image before go now, so a Copy still pastes after its image is left. */
+    fun onEditorOpened() {
+        if (opening.value is Opening.Done) opening.value = Opening.Idle
+        viewModelScope.launch { exportCache.clear() }
+    }
+
+    /** Another screen or app takes this one's place, and Undo goes with it. A rotation does not count. */
+    fun onHidden() = deleteSwiped()
+
+    /**
      * The screen comes into view: when it first shows, on back, and as soon as a back gesture starts to uncover it. The
-     * card of an image opened from here shows only from then on, so it never flashes while the editor opens over it.
+     * row of an image opened from here shows only from then on, so it never flashes while the editor opens over it.
      */
     fun onShown() {
-        if (opening.value == Opening.Idle) openedDraftHidden.value = false
+        if (opening.value == Opening.Idle) hiddenDrafts.value = emptySet()
     }
 
     fun onClipboardChanged(hasImage: Boolean) {
         clipboardHasImage.value = hasImage
     }
 
-    fun onDiscardDraftClicked() = begin(Step.DiscardDraft)
-
-    private suspend fun discardDraft() {
-        if (!autosaver.discard()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+    /**
+     * A row was swiped away. It hides at once and its files go when Undo does, so a kill before that brings it back. Rows
+     * swiped while Undo shows join the others, and Undo then brings all of them back.
+     */
+    fun onDraftSwiped(id: DraftId) {
+        if (opening.value != Opening.Idle) return
+        swiped.update { Swiped(hidden = it.hidden + id, undoable = it.undoable + id) }
     }
 
-    fun onDismissDamagedDraftClicked() {
+    private fun deleteSwiped() {
+        val going = swiped.value.undoable
+        if (going.isEmpty()) return
+        swiped.update { it.copy(undoable = it.undoable - going) }
         viewModelScope.launch {
-            if (!drafts.dismissDamaged()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+            // Back can clear this ViewModel right after it hides the screen
+            val kept = withContext(NonCancellable) { going.filterNot { autosaver.discard(it) } }
+            if (kept.isEmpty()) return@launch
+            swiped.update { it.copy(hidden = it.hidden - kept.toSet()) }
+            userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
         }
+    }
+
+    /** The bin asks first. A damaged draft is read again before, since a read error may have passed. */
+    fun onDeleteDraftClicked(id: DraftId) {
+        if (opening.value != Opening.Idle) return
+        viewModelScope.launch {
+            val listedAsDamaged =
+                uiState.value.drafts
+                    .orEmpty()
+                    .any { it is DraftRow.Damaged && it.id == id }
+            asking.value =
+                when (val draft = drafts.reread(id)) {
+                    null -> null
+                    is StoredDraft.Damaged -> Asking(DeleteSubject.DamagedDraft, draft = id)
+                    is StoredDraft.Restorable if listedAsDamaged -> null
+                    is StoredDraft.Restorable -> Asking(if (draft.takenHere) DeleteSubject.Photo else DeleteSubject.Draft, draft = id)
+                }
+        }
+    }
+
+    fun onDeleteConfirmed() {
+        val asked = asking.value ?: return
+        asking.value = null
+        viewModelScope.launch {
+            asked.photo?.let { dropPhoto(it) }
+            if (asked.draft != null && !autosaver.discard(asked.draft)) {
+                userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+            }
+        }
+    }
+
+    fun onDeleteDismissed() {
+        asking.value = null
     }
 
     /** Share report on frame 28. The app opens the share sheet with [StartUiState.shareCrashReport] as plain text. */
@@ -388,8 +370,7 @@ class StartViewModel(
     }
 
     /**
-     * Files Share and Copy handed out belong to an image that is closed by now, or to the last process. So does a
-     * photo that saved state does not know. The camera app's write can start this process before its result is in, but
+     * Files Share and Copy handed out belong to the last process. So does a photo that saved state does not know. The camera app's write can start this process before its result is in, but
      * saved state is back by the time this runs. A native crash or a hang of the last process never reached the
      * exception handler, so its report is written here. Once per process, since Start is the first screen.
      */
@@ -397,78 +378,93 @@ class StartViewModel(
         if (startChecked) return
         startChecked = true
         exportCache.clear()
-        captures.deleteLeftovers(keep = setOfNotNull(awaitedPhoto.value, arrivedPhoto.value))
+        captures.deleteLeftovers(keep = arrivedPhotos.value.toSet() + setOfNotNull(awaitedPhoto.value))
         // A report that could not be written has nothing the user could do about it
         processExits.unseenReport()?.let { crashReports.save(it) }
     }
 
-    /** A photo that did not open is the last thing to go from here, so dismissing its message asks. */
+    /**
+     * Swiped drafts are deleted once their message has gone. A photo that did not open is gone for good after its own, so
+     * dismissing that asks.
+     */
     fun onUserMessageShown() {
         when {
+            swiped.value.undoable.isNotEmpty() -> deleteSwiped()
             userMessage.value != null -> userMessage.value = null
-            arrivedPhoto.value != null -> asking.value = Step.DropArrivedPhoto
+            else -> asking.value = arrivedPhotos.value.firstOrNull()?.let { Asking(DeleteSubject.Photo, photo = it) }
         }
     }
 
-    /** What the start screen holds back while an image opened from it is on its way to the editor. */
-    private class Waiting(
-        val card: DraftCard? = null,
-        val pending: String? = null,
+    // The file can lag behind the draft in memory, so back after an edit shows its last step
+    private fun draftRows(): Flow<List<DraftRow>> =
+        combine(drafts.drafts, autosaver.open, hiddenDrafts, swiped) { stored, open, opened, swiped ->
+            stored.filter { it.id !in opened && it.id !in swiped.hidden }.map { draft ->
+                when (draft) {
+                    is StoredDraft.Damaged -> {
+                        DraftRow.Damaged(draft.id)
+                    }
+
+                    is StoredDraft.Restorable -> {
+                        val document =
+                            open
+                                ?.takeIf { it.id == draft.id }
+                                ?.draft
+                                ?.history
+                                ?.document ?: draft.document
+                        val preview = DraftPreview(document, drafts.files(draft.id))
+                        DraftRow.Restorable(draft.id, draft.savedAt, document.layers.size, preview, draft.takenHere)
+                    }
+                }
+            }
+        }
+
+    /** An image to open. [photo] is its name in [captures] when the camera app gave it back. */
+    private class Image(
+        val uri: String,
         val photo: String? = null,
-        val photoWaits: Boolean = false,
     )
 
-    /** What the sheet shows. Another image that waits too follows once the photo is opened or dropped. */
-    private fun Waiting.image(): String? = if (photo != null && photoWaits) captures.uriOf(photo) else pending
+    /** What waits for an answer before it is deleted, a draft or a photo that did not open. */
+    private class Asking(
+        val subject: DeleteSubject,
+        val draft: DraftId? = null,
+        val photo: String? = null,
+    )
+
+    /** The rows swiped away. Those in [undoable] still have their files, and the others are being deleted or gone. */
+    private data class Swiped(
+        val hidden: Set<DraftId> = emptySet(),
+        val undoable: Set<DraftId> = emptySet(),
+    ) {
+        // The count makes each further swipe a new message, which shows for the full time again
+        val message: UserMessage?
+            get() =
+                undoable.size.takeIf { it > 0 }?.let {
+                    UserMessage(MessageKey.DraftsDeleted, listOf(it.toString()), action = MessageAction.Undo)
+                }
+    }
 
     private class Prompts(
         val message: UserMessage?,
         val refused: UnavailableReason?,
-        val asking: Step?,
+        val asking: Asking?,
         val request: StartRequest?,
     )
 
-    private enum class Step { OpenImage, PasteImage, TakePhoto, DiscardDraft, DropArrivedPhoto }
+    private sealed interface Opening {
+        data object Idle : Opening
 
-    private enum class From { StartScreen, Camera, Pending }
+        data object Running : Opening
 
-    private enum class Opening { Idle, Running, Done }
+        data class Done(
+            val draft: DraftId,
+        ) : Opening
+    }
 
     private companion object {
-        const val PENDING_IMAGE = "pendingImage"
         const val AWAITED_PHOTO = "awaitedPhoto"
-        const val ARRIVED_PHOTO = "arrivedPhoto"
-        const val PHOTO_WAITS = "photoWaits"
+        const val ARRIVED_PHOTOS = "arrivedPhotos"
 
         val PHOTO_NOT_OPENED = UserMessage(MessageKey.PhotoNotOpened, kind = MessageKind.Sticky, action = MessageAction.TryAgain)
     }
-
-    // The status stays equal while a restored draft keeps its layer count, and the file can lag behind the draft in
-    // memory, so the card follows that draft whenever there is one. Back after such an edit then shows its last step
-    private fun draftCard(): Flow<DraftCard?> =
-        combine(drafts.status, autosaver.draft, ::Pair).mapLatest { (status, live) -> status.toCard(live) }
-
-    private suspend fun DraftStatus.toCard(live: Draft?): DraftCard? =
-        when (this) {
-            DraftStatus.None -> {
-                null
-            }
-
-            is DraftStatus.Restorable -> {
-                val draft = live ?: drafts.load()
-                DraftCard.Restore(
-                    draft
-                        ?.history
-                        ?.document
-                        ?.layers
-                        ?.size ?: layerCount,
-                    draft?.let { DraftPreview(it.history.document, drafts.sourcePath) },
-                    takenHere = draft?.source?.takenHere == true,
-                )
-            }
-
-            DraftStatus.Damaged -> {
-                DraftCard.Damaged
-            }
-        }
 }

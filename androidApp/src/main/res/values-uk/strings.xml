@@ -40,34 +40,32 @@
     <string name="about_send_feedback">Зворотний зв\'язок</string>
     <string name="about_send_feedback_supporting">Повідомляйте про помилки та ідеї на GitHub</string>
     <string name="message_commit_copied">Коміт %1$s скопійовано</string>
-    <string name="action_discard">Видалити</string>
-    <string name="action_continue">Продовжити</string>
-    <string name="start_restore_title">Продовжити з того місця</string>
-    <plurals name="start_restore_layers">
+    <plurals name="start_draft_layers">
         <item quantity="one">%d шар цензури</item>
         <item quantity="few">%d шари цензури</item>
         <item quantity="many">%d шарів цензури</item>
         <item quantity="other">%d шару цензури</item>
     </plurals>
-    <string name="start_restore_meta">Збережено автоматично</string>
-    <string name="start_restore_meta_photo">Збережено автоматично, можливо, це єдина копія</string>
-    <string name="start_replace_title">Замінити чернетку?</string>
-    <plurals name="start_replace_unexported">
-        <item quantity="one">%d шар цензури не експортовано</item>
-        <item quantity="few">%d шари цензури не експортовано</item>
-        <item quantity="many">%d шарів цензури не експортовано</item>
-        <item quantity="other">%d шару цензури не експортовано</item>
-    </plurals>
+    <string name="start_drafts">Чернетки</string>
+    <string name="start_draft_only_copy">%1$s, можливо, це єдина копія</string>
+    <string name="start_draft_damaged">Не вдалося відновити</string>
+    <string name="start_draft_damaged_detail">Чернетка пошкоджена</string>
+    <string name="start_delete_draft">Видалити чернетку</string>
+    <string name="start_delete_draft_title">Видалити цю чернетку?</string>
+    <string name="start_delete_draft_body">Разом із нею буде видалено шари цензури й історію змін. Оригінальне зображення не зміниться.</string>
+    <string name="start_delete_damaged_body">Вона пошкоджена, відкрити її неможливо.</string>
     <string name="action_keep_draft">Залишити</string>
-    <string name="action_replace">Замінити</string>
     <string name="start_delete_photo_title">Видалити це фото?</string>
     <string name="start_delete_photo_body">Ви зняли його з Censorka, і, можливо, більше воно ніде не збережене.</string>
     <string name="action_keep_photo">Залишити</string>
     <string name="action_delete">Видалити</string>
-    <string name="start_open_waiting_title">Відкрити це зображення?</string>
-    <string name="start_damaged_title">Не вдалося відновити останнє редагування</string>
-    <string name="start_damaged_body">Автозбережена чернетка пошкоджена. Оригінальне зображення не змінено.</string>
     <string name="message_draft_not_deleted">Не вдалося видалити збережену копію</string>
+    <plurals name="message_drafts_deleted">
+        <item quantity="one">Видалено %d чернетку</item>
+        <item quantity="few">Видалено %d чернетки</item>
+        <item quantity="many">Видалено %d чернеток</item>
+        <item quantity="other">Видалено %d чернетки</item>
+    </plurals>
     <string name="message_draft_not_saved">Не вдалося зберегти зміни</string>
     <string name="message_image_not_opened">Не вдалося відкрити зображення</string>
     <string name="message_photo_not_opened">Не вдалося відкрити фото</string>
@@ -344,6 +342,10 @@
     <string name="crop_turn_right">Повернути праворуч на 90 градусів</string>
     <string name="crop_flip_horizontal">Віддзеркалити по горизонталі</string>
     <string name="crop_flip_vertical">Віддзеркалити по вертикалі</string>
+    <string name="crop_turn_left_short">Ліворуч</string>
+    <string name="crop_turn_right_short">Праворуч</string>
+    <string name="crop_flip_horizontal_short">Дзеркало</string>
+    <string name="crop_flip_vertical_short">Перевернути</string>
     <string name="crop_size_title">Розмір обрізання</string>
     <string name="crop_size_width">Ширина</string>
     <string name="crop_size_height">Висота</string>
@@ -379,7 +381,6 @@
         <item quantity="other">%1$d прихованого шару залишають свої ділянки відкритими</item>
     </plurals>
     <string name="export_show">Показати</string>
-    <string name="export_photo_notice">Коли ви експортуєте й закриєте зображення, Censorka видалить оригінальне фото. Можливо, це єдина копія.</string>
     <string name="export_saves_as">Збережеться як</string>
     <string name="export_file_detail">Один зведений шар, цензура повністю непрозора</string>
     <string name="export_format">Формат</string>
@@ -401,6 +402,7 @@
     <string name="export_save_copy">Зберегти копію</string>
     <string name="export_share">Поділитися</string>
     <string name="export_copy">Копіювати в буфер обміну</string>
+    <string name="export_home">На головну</string>
     <string name="export_clip_label">Зображення з цензурою</string>
     <string name="export_preview_row">Попередній перегляд на весь екран</string>
     <string name="export_thumbnail_label">Попередній перегляд експортованого зображення</string>
