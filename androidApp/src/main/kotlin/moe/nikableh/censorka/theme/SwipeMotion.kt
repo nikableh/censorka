@@ -8,12 +8,11 @@ object SwipeMotion {
     val breakAt = 160.dp
     const val CATCH_SHARE = 0.8f
 
-    /**
-     * The share of the finger's way that a held row goes, and the share of the row's way that the rows beside it are
-     * dragged along, the nearest first. Android's notifications use the same.
-     */
-    const val HELD_SHARE = 0.5f
-    val neighbourShares = listOf(0.24f, 0.08f)
+    /** The share of the finger's way that a held row goes. Android's notifications go 0.5, which was too heavy over this distance. */
+    const val HELD_SHARE = 0.75f
+
+    /** The share of the finger's way that the rows beside a held one are dragged along, the nearest first, as Android's notifications are. */
+    val neighbourShares = listOf(0.12f, 0.04f)
 
     /** Between the red and the row. */
     val gap = 6.dp

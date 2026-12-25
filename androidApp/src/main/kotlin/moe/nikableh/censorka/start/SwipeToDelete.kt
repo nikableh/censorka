@@ -92,8 +92,8 @@ internal class RowSwipe(
 
     val offset: Float get() = target + lag
 
-    /** What the rows beside this one are dragged along by, before their share. */
-    val pull: Float get() = offset * grip
+    /** The finger's way as the rows beside this one feel it, before their share. */
+    val pull: Float get() = offset / SwipeMotion.HELD_SHARE * grip
 
     /** 0 until the row leaves, then up to 1. */
     val left: Float get() = if (stage == SwipeStage.Leaving) 1f - (lag / lagAtLeaving).coerceIn(0f, 1f) else 0f

@@ -156,7 +156,7 @@ class DraftListTest {
         for (way in listOf(50, 100, 150)) {
             if (way == 50) dragSecondRow(50) else dragSecondRowOn(50)
             compose.waitForIdle()
-            assertEquals("The row at $way", way * 0.5f, secondRow.left - before[0], 1f)
+            assertEquals("The row at $way", way * 0.75f, secondRow.left - before[0], 1f)
             assertEquals("The row beside it at $way", way * 0.12f, beside.left - before[1], 1f)
             assertEquals("The one after that at $way", way * 0.04f, afterThat.left - before[2], 1f)
         }
@@ -179,11 +179,11 @@ class DraftListTest {
                 val way = secondRow.left - before
                 (way - last).also { last = way }
             }
-        assertEquals("Heavy up to 160", 5f, steps[0], 1f)
+        assertEquals("Heavy up to 160", 7.5f, steps[0], 1f)
         assertTrue("$steps", steps.drop(1).all { it in 9f..11f })
         dragSecondRowOn(-120)
         compose.waitForIdle()
-        assertEquals("Back where it was", 75f, secondRow.left - before, 1f)
+        assertEquals("Back where it was", 112.5f, secondRow.left - before, 1f)
     }
 
     @Test
