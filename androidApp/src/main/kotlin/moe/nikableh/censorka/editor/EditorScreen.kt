@@ -585,8 +585,6 @@ private fun ReadyEditor(
         LaunchedEffect(state.typing == null) { if (state.typing == null) typingView.goBack() }
         // Where the keyboard is going, so the caret is brought clear of it at once
         val keyboard = WindowInsets.imeAnimationTarget.getBottom(density)
-        val ime = WindowInsets.ime
-        val keyboardShown by remember(ime, density, bottomInset) { derivedStateOf { ime.getBottom(density) > bottomInset } }
         val typingArea =
             area.copy(
                 bottom =
@@ -620,8 +618,7 @@ private fun ReadyEditor(
         )
         LocateEffect(state, viewState, fit, area, actions.layers.onLocated)
         val restyleArea =
-            // On a keyboard that is on its way out the sheet has not found its place
-            if (!wide && restyleSheetHeight > 0 && !keyboardShown) {
+            if (!wide && restyleSheetHeight > 0) {
                 val bottom = height - restyleSheetHeight - with(density) { Spacing.s8.toPx() }
                 val from = minOf(area.top, bottom - with(density) { MinRestyleRoom.toPx() }).coerceAtLeast(top.toFloat())
                 area.copy(top = from, bottom = minOf(area.bottom, bottom).coerceAtLeast(from))

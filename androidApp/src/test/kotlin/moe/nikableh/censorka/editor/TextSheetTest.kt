@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -15,6 +17,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.document.BuiltInFont
@@ -40,6 +45,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -76,6 +82,19 @@ class TextSheetTest {
             compose.runOnIdle { state = state.copy(fonts = FontListState(source, emptyList(), emptyList())) }
             assertEquals("$source", top, titleTop(R.string.fonts_title), 0.5f)
         }
+    }
+
+    /** The view is placed by the sheet's height, also while the keyboard of the text being typed is on its way out. */
+    @Test
+    fun aLeavingKeyboardDoesNotRaiseTheSheet() {
+        var height = 0
+        show(modifier = Modifier.onSizeChanged { height = it.height })
+        val rested = height
+        val window = checkNotNull(ShadowDialog.getLatestDialog().window)
+        val keyboard = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 900)).build()
+        compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(window.decorView, keyboard) }
+        compose.waitForIdle()
+        assertEquals(rested, height)
     }
 
     @Test
@@ -159,9 +178,14 @@ class TextSheetTest {
         assertEquals(listOf<TextFont>(TextFont.BuiltIn(BuiltInFont.Lobster)), picked)
     }
 
-    private fun show(actions: TextActions = TextActions()) {
+    private fun show(
+        actions: TextActions = TextActions(),
+        modifier: Modifier = Modifier,
+    ) {
         compose.setContent {
-            CensorkaTheme(darkTheme = false) { TextSheet(state, emptyList(), fonts, actions, ColourActions(), onDismiss = {}) }
+            CensorkaTheme(
+                darkTheme = false,
+            ) { TextSheet(state, emptyList(), fonts, actions, ColourActions(), onDismiss = {}, modifier = modifier) }
         }
         compose.waitForIdle()
     }
