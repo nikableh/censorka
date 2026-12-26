@@ -116,7 +116,8 @@ class RulerViewState(
 
     /**
      * The ruler came on screen. It opens in the middle of the view the first time and stays on its place on the image
-     * after that. A crop moves the output pixels under it, so a ruler no finger has moved goes back to the middle.
+     * after that. The ViewModel gives it the angle that lies level there. A crop moves the output pixels under it, so a
+     * ruler no finger has moved goes back to the middle.
      */
     fun onShown(
         fit: CanvasFit,

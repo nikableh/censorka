@@ -285,8 +285,15 @@ class EditorViewModel(
         leaveUnselectedStyle()
     }
 
-    fun onRulerToggled() {
-        controls.update { it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn).leavingMatch()) }
+    /**
+     * The first time the ruler comes on it lies level on screen, so it takes the view's turn of [viewDegrees] clockwise
+     * as its angle, without snapping. After that it keeps its angle on the image.
+     */
+    fun onRulerToggled(viewDegrees: Float) {
+        controls.update {
+            val angle = if (it.rulerOpened) it.ruler.angleDegrees else normalizeRulerAngle(viewDegrees)
+            it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn, angleDegrees = angle).leavingMatch(), rulerOpened = true)
+        }
     }
 
     /**
@@ -2038,6 +2045,8 @@ class EditorViewModel(
         val fontList: FontListState? = null,
         val fontsRevision: Int = 0,
         val ruler: RulerState = RulerState(),
+        /** The ruler came on once, so it no longer takes the view's turn. */
+        val rulerOpened: Boolean = false,
         /** Null follows Settings until the snap step menu picks a step, which keeps it if the write fails. */
         val snapStepDegrees: Int? = null,
         /** Null follows Settings until the toggle is used. */
