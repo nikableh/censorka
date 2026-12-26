@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -83,6 +84,19 @@ class MessagesTest {
         advance(2_000)
         assertEquals(1, consumed)
         compose.onNodeWithText("2 drafts deleted").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSnackbarKeepsItsHeightWhileTheCountRolls() {
+        show(deleted(1))
+        val undo = compose.onNodeWithText("Undo").getBoundsInRoot()
+        message = deleted(2)
+        repeat(20) {
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals(undo, compose.onNodeWithText("Undo").getBoundsInRoot())
+        }
+        advance(1_000)
+        assertEquals(undo, compose.onNodeWithText("Undo").getBoundsInRoot())
     }
 
     @Test
