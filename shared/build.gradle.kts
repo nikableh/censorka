@@ -27,3 +27,13 @@ kotlin {
         }
     }
 }
+
+tasks.withType<Test>().configureEach {
+    // Read by path in the tests, so Gradle does not see it change by itself
+    inputs
+        .dir("src/commonTest/fixtures")
+        .withPropertyName("fixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // The Kotlin plugin also stores failed runs in the build cache, and allTests passes when one comes back from it
+    outputs.doNotCacheIf("a failed run would be reused as a passed one") { true }
+}
