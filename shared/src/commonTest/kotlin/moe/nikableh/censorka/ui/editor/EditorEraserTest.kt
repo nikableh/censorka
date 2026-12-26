@@ -228,21 +228,21 @@ class EditorEraserTest {
             editor.viewModel.onBrushCapsSelected(EndCaps.Flat)
             editor.viewModel.onBrushStepped(larger = true)
             advanceUntilIdle()
-            assertEquals(Brush(28f, EndCaps.Flat), editor.ready().brush)
+            assertEquals(Brush(27.5f, EndCaps.Flat), editor.ready().brush)
             draw(editor, across)
             val erase = (editor.layer(0).shape as LayerShape.Stroke).paths.last()
-            assertEquals(1080 * 0.28f, erase.width, 0.01f)
+            assertEquals(297f, erase.width, 0.01f)
 
             tap(editor)
             assertEquals(Brush(10f, EndCaps.Flat), editor.ready().brush)
             val kept = editor.settings.state.value
             assertEquals(Brush(10f, EndCaps.Flat), kept.defaultBrush)
-            assertEquals(28f, kept.eraserSize)
+            assertEquals(27.5f, kept.eraserSize)
 
             // After a restart
             val next = editor(settings = editor.settings)
             tap(next)
-            assertEquals(Brush(28f, EndCaps.Flat), next.ready().brush)
+            assertEquals(Brush(27.5f, EndCaps.Flat), next.ready().brush)
         }
 
     @Test
@@ -265,8 +265,8 @@ class EditorEraserTest {
             tap(editor)
             editor.viewModel.onBrushSizeClicked()
             advanceUntilIdle()
-            assertEquals(EditorDialog.BrushSize(erasing = true, widths = 11..540, text = "54"), editor.ready().dialog)
-            listOf("", "10", "541", "abc", "60.5").forEach { text ->
+            assertEquals(EditorDialog.BrushSize(erasing = true, widths = 1..540, text = "54"), editor.ready().dialog)
+            listOf("", "0", "541", "abc", "60.5").forEach { text ->
                 editor.viewModel.onDialogTextChanged(text)
                 editor.viewModel.onDialogConfirmed()
                 advanceUntilIdle()

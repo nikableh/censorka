@@ -23,24 +23,38 @@ class BrushAndColoursTest {
 
     @Test
     fun theSizeSliderRunsFromTheMinimumToTheMaximumAndBack() {
-        val scale = Brush.sizeScale
-        assertEquals(scale.min, scale.valueAt(0f))
-        assertEquals(scale.max, scale.valueAt(1f), 0.01f)
-        assertEquals(scale.max, scale.valueAt(7f), 0.01f)
-        assertEquals(scale.min, scale.valueAt(Float.NaN))
-        for (percent in listOf(1f, 3f, 5f, 20f, 50f)) {
-            assertTrue(abs(scale.valueAt(scale.position(percent)) - percent) < percent * 1e-4f, "$percent")
+        val scale = Brush.widthScale(ImageSize(3000, 4000))
+        assertEquals(1f, scale.valueAt(0f))
+        assertEquals(1500f, scale.valueAt(1f), 0.01f)
+        assertEquals(1500f, scale.valueAt(7f), 0.01f)
+        assertEquals(1f, scale.valueAt(Float.NaN))
+        for (pixels in listOf(1f, 2f, 30f, 150f, 1500f)) {
+            assertTrue(abs(scale.valueAt(scale.position(pixels)) - pixels) < pixels * 1e-4f, "$pixels")
         }
+    }
+
+    @Test
+    fun theSizeSliderOfAnImageWithOneSizeStaysAtItsStart() {
+        val scale = Brush.widthScale(ImageSize(2, 2))
+        assertEquals(0f, scale.position(1f))
+        assertEquals(1f, scale.valueAt(1f))
     }
 
     @Test
     fun theSliderAndTheTypedSizeWorkInWholeImagePixels() {
         val image = ImageSize(1080, 1920)
-        assertEquals(11..540, Brush.imageWidths(image))
-        for (pixels in listOf(11, 37, 540)) assertEquals(pixels.toFloat(), Brush().withImageWidth(pixels, image).imageWidth(image), 0.001f)
-        assertEquals(37f, Brush(sizePercent = 3.4f).inWholePixels(image).imageWidth(image), 0.001f)
+        assertEquals(1..540, Brush.imageWidths(image))
+        assertEquals(1..6000, Brush.imageWidths(ImageSize(12000, 16000)))
+        for (pixels in listOf(
+            1,
+            2,
+            11,
+            37,
+            540,
+        )) {
+            assertEquals(pixels.toFloat(), Brush().withImageWidth(pixels, image).imageWidth(image), 0.001f)
+        }
         assertEquals(50f, Brush().withImageWidth(5000, image).sizePercent)
-        // Too small an image for a tenth of a pixel to mean anything
         assertEquals(1..1, Brush.imageWidths(ImageSize(2, 2)))
         assertEquals(1..25, Brush.imageWidths(ImageSize(50, 50)))
     }
@@ -56,11 +70,18 @@ class BrushAndColoursTest {
     }
 
     @Test
-    fun aKeyStepIsATenthAndAtLeastOne() {
-        assertEquals(22f, Brush(20f).stepped(larger = true).sizePercent)
-        assertEquals(18f, Brush(20f).stepped(larger = false).sizePercent)
-        assertEquals(3f, Brush(2f).stepped(larger = true).sizePercent)
-        assertEquals(1f, Brush(1f).stepped(larger = false).sizePercent)
-        assertEquals(50f, Brush(49f).stepped(larger = true).sizePercent)
+    fun aKeyStepIsATenthAndAtLeastOnePixel() {
+        val image = ImageSize(1080, 1920)
+
+        fun step(
+            from: Int,
+            larger: Boolean,
+        ) = Brush().withImageWidth(from, image).stepped(larger, image).imageWidth(image)
+        assertEquals(220f, step(200, larger = true), 0.001f)
+        assertEquals(180f, step(200, larger = false), 0.001f)
+        assertEquals(2f, step(1, larger = true), 0.001f)
+        assertEquals(1f, step(2, larger = false), 0.001f)
+        assertEquals(1f, step(1, larger = false), 0.001f)
+        assertEquals(540f, step(530, larger = true), 0.001f)
     }
 }

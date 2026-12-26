@@ -33,8 +33,29 @@ internal data class ChangeCut(
     val read: PixelRect,
 )
 
+/** The paints a change sets, and where it does. */
+internal data class ChangedArea(
+    val paints: Set<Paint>,
+    val cut: ChangeCut,
+)
+
+/**
+ * What differs between the draw steps [before] and [after] inside [within] of a preview [size] pixels large, or null
+ * when nothing does.
+ */
+internal fun changedArea(
+    before: List<List<Paint>>,
+    after: List<List<Paint>>,
+    size: ImageSize,
+    imageSize: ImageSize,
+    within: PixelRect,
+): ChangedArea? {
+    val changed = changedPaints(before, after, size.width.toFloat() / imageSize.width)
+    return changeCut(changed, after, size, imageSize, within)?.let { ChangedArea(changed, it) }
+}
+
 /** Where [changed] lies inside [within] of a preview [size] pixels large, or null when it does not. */
-internal fun changeCut(
+private fun changeCut(
     changed: Set<Paint>,
     steps: List<List<Paint>>,
     size: ImageSize,
@@ -56,11 +77,13 @@ internal fun PixelRect.shrunk(times: Int): PixelRect {
 
 /**
  * The paints whose pixels may differ between the draw steps [before] and [after]: those of every step only one of them
- * has, and of each blur or pixelate step over one of those, since it samples what lies below it.
+ * has, and of each blur or pixelate step over one of those, since it samples what lies below it. In a preview at [scale]
+ * either of two paints can reach a pixel past its shape, so they count as meeting when two pixels apart.
  */
 internal fun changedPaints(
     before: List<List<Paint>>,
     after: List<List<Paint>>,
+    scale: Float,
 ): Set<Paint> {
     val kept = before.toSet().intersect(after.toSet())
     val changed = LinkedHashSet<Paint>()
@@ -72,7 +95,7 @@ internal fun changedPaints(
             if (!step.isEffect) continue
             val at = before.indexOf(step)
             val under = below + gone.filter { it.index < at }.flatMap { it.value }
-            if (under.none { changedBelow -> step.any { it.meets(changedBelow) } }) continue
+            if (under.none { changedBelow -> step.any { it.meets(changedBelow, slack = 2f / scale) } }) continue
         }
         changed += step
         below += step
@@ -109,8 +132,11 @@ internal fun changeSource(
 
 internal val List<Paint>.isEffect: Boolean get() = first().isEffect
 
-internal fun Paint.meets(other: Paint): Boolean {
-    val a = shape.bounds()?.inflate(1f) ?: return false
+internal fun Paint.meets(
+    other: Paint,
+    slack: Float = 1f,
+): Boolean {
+    val a = shape.bounds()?.inflate(slack) ?: return false
     val b = other.shape.bounds() ?: return false
     return a.meets(b)
 }

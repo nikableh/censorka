@@ -24,7 +24,8 @@ import kotlin.math.floor
 
 /**
  * Draws layer geometry with android.graphics into an ALPHA_8 bitmap the size of the layer's bounds. Nothing is
- * antialiased, so a pixel is covered whole when its centre lies inside the shape and not at all when it does not.
+ * antialiased, so a pixel is covered whole when its centre lies inside the shape and not at all when it does not. A
+ * stroke too thin to be sure of a centre covers the pixels it runs through, see [geometry].
  */
 class AndroidMaskRasterizer : MaskRasterizer {
     override fun rasterize(
@@ -73,28 +74,29 @@ fun maskBitmap(
     val canvas = Canvas(bitmap)
     canvas.translate(-left.toFloat(), -top.toFloat())
     canvas.scale(scale, scale)
-    drawCoverage(canvas, shape)
+    drawCoverage(canvas, shape, scale)
     return MaskBitmap(bitmap, left, top)
 }
 
 /**
  * Draws what [shape] covers as opaque pixels onto [canvas], which is in source pixels and must hold nothing else yet,
- * such as a new layer.
+ * such as a new layer. One source pixel spans [scale] of the canvas's own.
  */
 fun drawCoverage(
     canvas: Canvas,
     shape: LayerShape,
+    scale: Float,
 ) {
     val sections = shape.sections
     for (part in sections) {
         // An erase takes away all it finds on its canvas, so each of several parts has one of its own
         val saved = if (sections.size > 1) canvas.saveLayer(null, null) else canvas.save()
         when (val plain = part.shape) {
-            is LayerShape.Stroke -> drawPaths(canvas, plain.paths)
+            is LayerShape.Stroke -> drawPaths(canvas, plain.paths, scale)
             is LayerShape.Region -> drawRegion(canvas, plain.parts)
             is LayerShape.Framed -> drawRegion(canvas, listOf(RegionPart(CombineOp.Add, plain.reach)))
         }
-        if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases)
+        if (part.erases.isNotEmpty()) drawPaths(canvas, part.erases, scale)
         canvas.restoreToCount(saved)
     }
 }
@@ -102,8 +104,9 @@ fun drawCoverage(
 private fun drawPaths(
     canvas: Canvas,
     paths: List<StrokePath>,
+    scale: Float,
 ) {
-    for (geometry in paths.geometry()) draw(canvas, geometry, hardPaint(erases = geometry.erases))
+    for (geometry in paths.geometry(scale)) draw(canvas, geometry, hardPaint(erases = geometry.erases))
 }
 
 // Paint() antialiases by default from Android 10 on

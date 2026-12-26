@@ -2,7 +2,6 @@ package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.MIN_LAYER_SIZE
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -19,34 +18,37 @@ data class Brush(
         return if (width.isFinite()) width.coerceAtLeast(MIN_LAYER_SIZE) else MIN_LAYER_SIZE
     }
 
-    /** This brush at the whole number of image pixels nearest to its width, which is what the size slider stops on. */
-    fun inWholePixels(imageSize: ImageSize): Brush = withImageWidth(imageWidth(imageSize).roundToInt(), imageSize)
-
     /** This brush [pixels] wide on an image of [imageSize], or as near as the size limits allow. */
     fun withImageWidth(
         pixels: Int,
         imageSize: ImageSize,
     ): Brush = if (imageSize.shorterSide > 0) copy(sizePercent = coerceSize(pixels * 100f / imageSize.shorterSide)) else this
 
-    /** One key press larger or smaller: a tenth of the size, and at least 1 percent. */
-    fun stepped(larger: Boolean): Brush {
-        val step = (sizePercent * STEP).roundToInt().coerceAtLeast(1)
-        return copy(sizePercent = coerceSize(sizePercent.roundToInt() + if (larger) step.toFloat() else -step.toFloat()))
+    /** One key press larger or smaller on an image of [imageSize]: a tenth of the width, and at least one pixel. */
+    fun stepped(
+        larger: Boolean,
+        imageSize: ImageSize,
+    ): Brush {
+        val width = imageWidth(imageSize).roundToInt()
+        val step = (width * STEP).roundToInt().coerceAtLeast(1)
+        return withImageWidth((if (larger) width + step else width - step).coerceIn(imageWidths(imageSize)), imageSize)
     }
 
     companion object {
         private const val STEP = 0.1f
         const val DEFAULT_SIZE: Float = 5f
+        const val MAX_SIZE: Float = 50f
 
-        /** The size slider, in percent. */
-        val sizeScale = LogScale(min = 1f, max = 50f)
-
-        /** The whole pixel widths the size limits allow on an image of [imageSize]. */
+        /** The whole pixel widths a brush can have on an image of [imageSize]. */
         fun imageWidths(imageSize: ImageSize): IntRange {
-            val least = ceil(imageSize.shorterSide * sizeScale.min / 100).toInt().coerceAtLeast(MIN_LAYER_SIZE.toInt())
-            return least..(imageSize.shorterSide * sizeScale.max / 100).toInt().coerceAtLeast(least)
+            val least = MIN_LAYER_SIZE.toInt()
+            return least..(imageSize.shorterSide * MAX_SIZE / 100).toInt().coerceAtLeast(least)
         }
 
-        fun coerceSize(percent: Float): Float = if (percent.isNaN()) DEFAULT_SIZE else sizeScale.coerce(percent)
+        /** The size slider on an image of [imageSize], in image pixels. */
+        fun widthScale(imageSize: ImageSize): LogScale = imageWidths(imageSize).let { LogScale(it.first.toFloat(), it.last.toFloat()) }
+
+        /** The least size is one pixel, which is another percent in each image, so [imageWidth] keeps to that one. */
+        fun coerceSize(percent: Float): Float = if (percent.isNaN()) DEFAULT_SIZE else percent.coerceIn(0f, MAX_SIZE)
     }
 }

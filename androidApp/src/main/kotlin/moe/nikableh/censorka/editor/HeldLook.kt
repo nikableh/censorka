@@ -299,7 +299,7 @@ private fun DrawScope.drawHeldLayer(
                 if (sharp) {
                     drawPixels(shape, frame.look, visibleSource(this@drawHeldLayer.size, sourceToScreen))
                 } else {
-                    drawCoverage(this, shape)
+                    drawCoverage(this, shape, toScreen.mapRadius(1f))
                 }
             }
             native.drawRect(box, colours)

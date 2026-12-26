@@ -367,7 +367,8 @@ class EditorViewModel(
 
     /** The `[` and `]` keys. */
     fun onBrushStepped(larger: Boolean) {
-        editBrush { it.stepped(larger) }
+        val imageSize = openDraft()?.history?.document?.imageSize ?: return
+        editBrush { it.stepped(larger, imageSize) }
         keepBrush()
     }
 

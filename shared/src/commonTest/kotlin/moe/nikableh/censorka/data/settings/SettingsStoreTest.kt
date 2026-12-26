@@ -109,11 +109,11 @@ class SettingsStoreTest {
             val settings =
                 decode(
                     """{"formatVersion":11,"defaultStyle":{"type":"blur","strength":9},""" +
-                        """"defaultBrush":{"sizePercent":100000,"caps":"star"},"eraserSizePercent":0,"blurStrength":9,"pixelateStrength":-1}""",
+                        """"defaultBrush":{"sizePercent":100000,"caps":"star"},"eraserSizePercent":-3,"blurStrength":9,"pixelateStrength":-1}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
-            assertEquals(Brush(sizePercent = Brush.sizeScale.max), settings.defaultBrush)
-            assertEquals(Brush.sizeScale.min, settings.eraserSize)
+            assertEquals(Brush(sizePercent = Brush.MAX_SIZE), settings.defaultBrush)
+            assertEquals(0f, settings.eraserSize)
             assertEquals(1f, settings.blurStrength)
             assertEquals(0f, settings.pixelateStrength)
         }
