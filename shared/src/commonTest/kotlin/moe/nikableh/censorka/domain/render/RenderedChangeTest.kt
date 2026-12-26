@@ -25,6 +25,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -74,6 +75,16 @@ class RenderedChangeTest {
             val from = empty.plus(line(50f, RedactionStyle.Solid())).plus(box(100f, 20f, 200f, 230f, blur))
             assertSame("under", from, from.addPath(LayerId(1), StrokePath(listOf(Point(30f, 120f), Point(220f, 140f)), 30f, EndCaps.Round)))
         }
+
+    @Test
+    fun aMarkBesideABlurChangesItWhereTheyShareAPreviewPixel() {
+        // In a preview at 0.25 the box and the mark both lie in the pixel from 100 to 104
+        val from = empty.plus(LayerShape.Stroke.single(listOf(Point(103.8f, 60f)), 1f, EndCaps.Round, style = RedactionStyle.Solid()))
+        val to = empty.plus(LayerShape.Stroke.single(listOf(Point(103.8f, 90f)), 1f, EndCaps.Round, style = RedactionStyle.Solid()))
+        val steps = listOf(from, to).map { DrawSteps(FakeMaskRasterizer()).of(it.plus(box(40f, 20f, 102.1f, 200f, blur)).layers, size) }
+        assertTrue(changedPaints(steps[0], steps[1], 0.25f).any { it.isEffect })
+        assertFalse(changedPaints(steps[0], steps[1], 2f).any { it.isEffect })
+    }
 
     @Test
     fun aLayerThatTouchesOthersChangesTheirWholeGroup() =

@@ -257,22 +257,21 @@ class RedactionRenderer(
         colours: LayerSources,
         budget: Long,
     ): RenderedChange? {
-        val changed = changedPaints(before, after)
         var halvings = 0
         var size = source.size(0)
-        var cut = changeCut(changed, after, size, imageSize, within) ?: return null
-        while (cut.read.area > budget) {
+        var change = changedArea(before, after, size, imageSize, within) ?: return null
+        while (change.cut.read.area > budget) {
             halvings++
             size = source.size(halvings)
-            cut = changeCut(changed, after, size, imageSize, within.shrunk(1 shl halvings)) ?: return null
+            change = changedArea(before, after, size, imageSize, within.shrunk(1 shl halvings)) ?: return null
         }
-        val (area, needed) = cut
+        val (area, needed) = change.cut
         val window = Window(needed, size.width.toFloat() / imageSize.width)
         val pixels = source.read(needed, halvings)
         window.render(after, pixels, colours)
         val shown = Pixels(area.width, area.height)
         // The whole strokes, since the image shows again where an erase took part of one
-        for (paint in changed) {
+        for (paint in change.paints) {
             window.mask(paint.painted)?.let { pixels.copyUnder(it, shown, area.left - needed.left, area.top - needed.top) }
         }
         return RenderedChange(area, size, shown)

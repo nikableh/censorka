@@ -40,18 +40,15 @@ fun Document.strokePath(
     if (ruler == null) return if (onePixel) pixelPath(points, tool.style) else StrokePath(points, width, tool.brush.caps, tool.style)
     val frame = SnapFrame.ruler(ruler.degrees, imageSize, transform)
     val along = alongRuler(points, frame, ruler.place, width / 2)
-    if (onePixel) {
-        // A line along the ruler keeps its angle, which steps from pixel to pixel would lose
-        val path = pixelPath(along, tool.style)
-        return if (path.points.size == 1) path else path.copy(points = along)
-    }
+    // Not on the middles, so that a line along the ruler keeps its angle
+    if (onePixel) return StrokePath(along, 1f, EndCaps.Round, tool.style)
     return StrokePath(along, width, tool.brush.caps, tool.style, frame.degrees)
 }
 
 /**
- * One pixel wide through the middles of the pixels [points] lie in, so a tap covers the pixel under the finger and no
- * other. Between two middles it could miss both, as a pixel is covered by its middle alone. Its caps are round whatever the
- * brush has. One pixel looks the same with either, and flat ones would fill the steps of a slanted line.
+ * One pixel wide through the middles of the pixels [points] lie in, so that a drawing covers the same pixels wherever it
+ * is moved. Its caps are round whatever the brush has. One pixel looks the same with either, and flat ones would fill the
+ * steps of a slanted line once it is scaled up.
  */
 private fun pixelPath(
     points: List<Point>,
