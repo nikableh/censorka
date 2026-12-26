@@ -1050,10 +1050,10 @@
       "gap": "{spacing.8}"
     },
     "draftRow": {
-      "use": "a draft on the start screen, a {components.listItem} with a picture and a bin",
-      "padding": "{spacing.12} {spacing.4} {spacing.12} {spacing.16}",
+      "use": "a draft on the start screen, a {components.listItem} with a picture",
+      "padding": "{spacing.12} {spacing.16}",
       "lead": "{components.imageThumbnail} at sizeInDraftRow, or the tile of {components.startCard} in the middle of the same slot for a damaged draft",
-      "bin": "{icon.large} {color.onSurfaceVariant} icon button",
+      "text": "When the draft was saved as the title, the layer count under it",
       "label": "{components.listItem} sectionHeader, {spacing.16} below a start card",
       "fade": "The list fades into {color.background} over its last {spacing.24}, above the buttons",
       "swipe": "{components.swipeBin}"
@@ -1064,8 +1064,8 @@
       "shape": "{shape.largeIncreased}, or half its width when that is less",
       "pale": "{color.errorContainer}, in the dark theme at 0.4 over {color.background}, with the outlined bin in {color.onErrorContainer}",
       "loose": "{color.error} with the filled bin in {color.background}, in the dark theme {color.errorContainer} with {color.onErrorContainer}",
-      "icon": "{icon.large}",
-      "corners": "The row and the edges facing it take {shape.medium} while it holds on and {shape.largeIncreased} once it is loose"
+      "icon": "{icon.large}, 1.25 of it while loose",
+      "corners": "The row takes {shape.medium} while it is held and {shape.largeIncreased} once it has come loose, until it is home again. The rows beside it keep theirs"
     },
     "startCard": {
       "shape": "{shape.extraLarge}",
@@ -1260,8 +1260,8 @@
       },
       "standard": {
         "cubic": [0.2, 0, 0, 1],
-        "file": "editor/CropMotion.kt (StandardEasing)",
-        "use": "Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips"
+        "file": "theme/FormSlide.kt (StandardEasing)",
+        "use": "Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips, a new count in the snackbar"
       },
       "flip": {
         "cubic": [0.4, 0, 0.6, 1],
@@ -1326,9 +1326,9 @@
     },
     "formSlide": {
       "millis": 200,
-      "file": "editor/FormSwitch.kt (FORM_SLIDE_MILLIS)",
+      "file": "theme/FormSlide.kt (FORM_SLIDE_MILLIS)",
       "easing": "{motion.easing.standard}",
-      "use": "On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
+      "use": "On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows. A new count of deleted drafts comes into the snackbar the same way, always from above, and the words that change with it cross fade"
     },
     "thumbnailFade": {
       "millis": 200,
@@ -1350,18 +1350,15 @@
     },
     "swipeToDelete": {
       "file": "theme/SwipeMotion.kt, drawn by start/SwipeToDelete.kt",
-      "breakAt": 76,
-      "catchShare": 0.6,
-      "heldShare": 0.6,
-      "neighbourShares": [0.22, 0.07],
-      "fadeFrom": 0.3,
+      "breakAt": 160,
+      "keepShare": 0.8,
+      "fadeFrom": 0.5,
+      "heldShare": 0.75,
+      "neighbourShares": [0.12, 0.04],
+      "looseBinScale": 1.25,
       "popVelocity": 9,
       "leaveVelocity": 500,
-      "catchUp": { "damping": 0.8, "stiffness": 1200 },
-      "back": { "damping": 0.55, "stiffness": 420 },
-      "pop": { "damping": 0.35, "stiffness": 700 },
-      "leave": { "damping": 1, "stiffness": 190 },
-      "closeUp": { "damping": 0.6, "stiffness": 330 }
+      "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the rows beside it letting go, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, fastEffects for the colours"
     },
     "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt)"
   },

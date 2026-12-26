@@ -9,11 +9,17 @@ import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.ui.start.DraftPreview
 import moe.nikableh.censorka.ui.start.DraftRow
-import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 
-/** Drafts for the start screen, saved at set times before [NOW]. */
+/** Drafts for the start screen, saved at set times before [NOW], which is noon in any time zone. */
 object StartFixtures {
-    val NOW: Long = Instant.parse("2026-12-25T12:00:00Z").toEpochMilli()
+    val NOW: Long =
+        LocalDateTime
+            .of(2026, 12, 25, 12, 0)
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
 
     private const val MINUTE = 60_000L
     private const val HOUR = 60 * MINUTE

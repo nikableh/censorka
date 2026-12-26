@@ -55,7 +55,8 @@ class StartViewModel(
     private val refused = MutableStateFlow<UnavailableReason?>(null)
     private val request = MutableStateFlow<StartRequest?>(null)
 
-    private val asking = MutableStateFlow<Asking?>(null)
+    // The photo that did not open and that the user is asked about
+    private val askedPhoto = MutableStateFlow<String?>(null)
     private val userMessage = MutableStateFlow<UserMessage?>(null)
     private val opening = MutableStateFlow<Opening>(Opening.Idle)
 
@@ -77,14 +78,14 @@ class StartViewModel(
         combine(
             combine(draftRows(), arrivedPhotos, swiped, ::Triple),
             combine(clipboardHasImage, hasCameraApp, ::Pair),
-            combine(userMessage, refused, asking, request, ::Prompts),
+            combine(userMessage, refused, askedPhoto, request, ::Prompts),
             opening,
             combine(crashReports.latest, crashShare, ::Pair),
         ) { (rows, photos, swiped), (hasImage, hasCamera), prompts, opening, (crash, crashShare) ->
             val openImage =
                 if (opening == Opening.Running) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
             // It steps aside for the question it leads to and is back after Keep photo
-            val photoFailed = photos.isNotEmpty() && opening == Opening.Idle && prompts.asking == null
+            val photoFailed = photos.isNotEmpty() && opening == Opening.Idle && prompts.askedPhoto == null
             StartUiState(
                 pasteImage =
                     when {
@@ -95,7 +96,7 @@ class StartViewModel(
                 takePhoto = openImage.takeIf { hasCamera },
                 refused = prompts.refused,
                 request = prompts.request,
-                deleteAsked = prompts.asking?.subject,
+                deletePhotoAsked = prompts.askedPhoto != null,
                 drafts = rows,
                 // onUserMessageAction and onUserMessageShown go through them in this order too
                 userMessage = swiped.message ?: prompts.message ?: if (photoFailed) PHOTO_NOT_OPENED else null,
@@ -293,10 +294,10 @@ class StartViewModel(
     }
 
     /**
-     * A row was swiped away. It hides at once and its files go when Undo does, so a kill before that brings it back. Rows
-     * swiped while Undo shows join the others, and Undo then brings all of them back.
+     * A row was swiped away, or deleted through TalkBack. It hides at once and its files go when Undo does, so a kill
+     * before that brings it back. Rows deleted while Undo shows join the others, and Undo then brings all of them back.
      */
-    fun onDraftSwiped(id: DraftId) {
+    fun onDraftDeleted(id: DraftId) {
         if (opening.value != Opening.Idle) return
         swiped.update { Swiped(hidden = it.hidden + id, undoable = it.undoable + id) }
     }
@@ -307,44 +308,27 @@ class StartViewModel(
         swiped.update { it.copy(undoable = it.undoable - going) }
         viewModelScope.launch {
             // Back can clear this ViewModel right after it hides the screen
-            val kept = withContext(NonCancellable) { going.filterNot { autosaver.discard(it) } }
-            if (kept.isEmpty()) return@launch
-            swiped.update { it.copy(hidden = it.hidden - kept.toSet()) }
-            userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
-        }
-    }
-
-    /** The bin asks first. A damaged draft is read again before, since a read error may have passed. */
-    fun onDeleteDraftClicked(id: DraftId) {
-        if (opening.value != Opening.Idle) return
-        viewModelScope.launch {
-            val listedAsDamaged =
-                uiState.value.drafts
-                    .orEmpty()
-                    .any { it is DraftRow.Damaged && it.id == id }
-            asking.value =
-                when (val draft = drafts.reread(id)) {
-                    null -> null
-                    is StoredDraft.Damaged -> Asking(DeleteSubject.DamagedDraft, draft = id)
-                    is StoredDraft.Restorable if listedAsDamaged -> null
-                    is StoredDraft.Restorable -> Asking(if (draft.takenHere) DeleteSubject.Photo else DeleteSubject.Draft, draft = id)
-                }
-        }
-    }
-
-    fun onDeleteConfirmed() {
-        val asked = asking.value ?: return
-        asking.value = null
-        viewModelScope.launch {
-            asked.photo?.let { dropPhoto(it) }
-            if (asked.draft != null && !autosaver.discard(asked.draft)) {
-                userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
+            withContext(NonCancellable) {
+                val readable = going.filter { readsAgain(it) }.toSet()
+                val failed = (going - readable).filterNot { autosaver.discard(it) }.toSet()
+                swiped.update { it.copy(hidden = it.hidden - readable - failed) }
+                if (failed.isNotEmpty()) userMessage.value = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky)
             }
         }
     }
 
-    fun onDeleteDismissed() {
-        asking.value = null
+    /** A damaged draft was deleted because it did not open. If only a read error was to blame, it is worth keeping. */
+    private suspend fun readsAgain(id: DraftId): Boolean =
+        drafts.drafts.first().any { it is StoredDraft.Damaged && it.id == id } && drafts.reread(id) is StoredDraft.Restorable
+
+    fun onDeletePhotoConfirmed() {
+        val photo = askedPhoto.value ?: return
+        askedPhoto.value = null
+        viewModelScope.launch { dropPhoto(photo) }
+    }
+
+    fun onDeletePhotoDismissed() {
+        askedPhoto.value = null
     }
 
     /** Share report on frame 28. The app opens the share sheet with [StartUiState.shareCrashReport] as plain text. */
@@ -391,7 +375,7 @@ class StartViewModel(
         when {
             swiped.value.undoable.isNotEmpty() -> deleteSwiped()
             userMessage.value != null -> userMessage.value = null
-            else -> asking.value = arrivedPhotos.value.firstOrNull()?.let { Asking(DeleteSubject.Photo, photo = it) }
+            else -> askedPhoto.value = arrivedPhotos.value.firstOrNull()
         }
     }
 
@@ -424,19 +408,12 @@ class StartViewModel(
         val photo: String? = null,
     )
 
-    /** What waits for an answer before it is deleted, a draft or a photo that did not open. */
-    private class Asking(
-        val subject: DeleteSubject,
-        val draft: DraftId? = null,
-        val photo: String? = null,
-    )
-
     /** The rows swiped away. Those in [undoable] still have their files, and the others are being deleted or gone. */
     private data class Swiped(
         val hidden: Set<DraftId> = emptySet(),
         val undoable: Set<DraftId> = emptySet(),
     ) {
-        // The count makes each further swipe a new message, which shows for the full time again
+        // Each further swipe changes the count, and the message shows for the full time again
         val message: UserMessage?
             get() =
                 undoable.size.takeIf { it > 0 }?.let {
@@ -447,7 +424,7 @@ class StartViewModel(
     private class Prompts(
         val message: UserMessage?,
         val refused: UnavailableReason?,
-        val asking: Asking?,
+        val askedPhoto: String?,
         val request: StartRequest?,
     )
 

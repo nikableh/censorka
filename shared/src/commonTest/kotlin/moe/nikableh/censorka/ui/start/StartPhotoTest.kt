@@ -231,15 +231,15 @@ class StartPhotoTest {
 
             viewModel.onUserMessageShown()
             advanceUntilIdle()
-            assertEquals(DeleteSubject.Photo, viewModel.state.deleteAsked)
+            assertTrue(viewModel.state.deletePhotoAsked)
             assertNull(viewModel.state.userMessage)
 
-            viewModel.onDeleteDismissed()
+            viewModel.onDeletePhotoDismissed()
             advanceUntilIdle()
             assertEquals(photoNotOpened, viewModel.state.userMessage, "Keep photo brings Try again back")
 
             viewModel.onUserMessageShown()
-            viewModel.onDeleteConfirmed()
+            viewModel.onDeletePhotoConfirmed()
             advanceUntilIdle()
             assertNull(viewModel.state.userMessage)
             assertTrue(captures.photos.isEmpty())
@@ -282,6 +282,7 @@ class StartPhotoTest {
         runTest(dispatcher) {
             keepDraft(takenHere = true)
             val viewModel = start()
+            assertTrue(assertIs<DraftRow.Restorable>(viewModel.state.drafts?.single()).takenHere)
             viewModel.onClipboardChanged(hasImage = true)
 
             val ways =
@@ -293,7 +294,7 @@ class StartPhotoTest {
             ways.forEach { (click, request) ->
                 click()
                 advanceUntilIdle()
-                assertNull(viewModel.state.deleteAsked)
+                assertFalse(viewModel.state.deletePhotoAsked)
                 assertEquals(request, viewModel.state.request)
                 viewModel.onRequestHandled()
                 advanceUntilIdle()
@@ -303,24 +304,6 @@ class StartPhotoTest {
             advanceUntilIdle()
             assertNotNull(viewModel.state.openEditor)
             assertTrue(drafts.load(DRAFT_ID)!!.source.takenHere)
-        }
-
-    @Test
-    fun theBinAsksBeforeItDeletesAPhotoTakenHere() =
-        runTest(dispatcher) {
-            keepDraft(takenHere = true)
-            val viewModel = start()
-            assertTrue(assertIs<DraftRow.Restorable>(viewModel.state.drafts?.single()).takenHere)
-
-            viewModel.onDeleteDraftClicked(DRAFT_ID)
-            advanceUntilIdle()
-            assertEquals(DeleteSubject.Photo, viewModel.state.deleteAsked)
-            assertNotNull(drafts.load(DRAFT_ID))
-
-            viewModel.onDeleteConfirmed()
-            advanceUntilIdle()
-            assertEquals(emptyList(), viewModel.state.drafts)
-            assertNull(drafts.load(DRAFT_ID))
         }
 
     @Test
@@ -349,7 +332,7 @@ class StartPhotoTest {
 
             viewModel.onUserMessageShown()
             advanceUntilIdle()
-            viewModel.onDeleteConfirmed()
+            viewModel.onDeletePhotoConfirmed()
             advanceUntilIdle()
             assertTrue(captures.photos.isEmpty())
             assertNull(viewModel.state.userMessage)

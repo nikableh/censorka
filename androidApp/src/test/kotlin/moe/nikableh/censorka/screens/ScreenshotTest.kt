@@ -21,7 +21,6 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -84,7 +83,6 @@ import moe.nikableh.censorka.ui.message.MessageKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.settings.SettingsDialog
 import moe.nikableh.censorka.ui.settings.SettingsUiState
-import moe.nikableh.censorka.ui.start.DeleteSubject
 import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
 import org.junit.Rule
@@ -189,20 +187,13 @@ class ScreenshotTest(
     fun startCrashDrafts() = shoot("start_crash_drafts", { StartContent(true, StartFixtures.several, crash = true) })
 
     @Test
-    fun startDeleteDraft() = shoot("start_delete_draft", { StartContent(true, StartFixtures.one, deleteAsked = DeleteSubject.Draft) })
-
-    @Test
-    fun startDeletePhoto() = shoot("start_delete_photo", { StartContent(true, StartFixtures.photo, deleteAsked = DeleteSubject.Photo) })
-
-    @Test
-    fun startDeleteDamaged() =
-        shoot("start_delete_damaged", { StartContent(true, StartFixtures.several, deleteAsked = DeleteSubject.DamagedDraft) })
+    fun startDeletePhoto() = shoot("start_delete_photo", { StartContent(true, StartFixtures.photo, deletePhotoAsked = true) })
 
     private fun shootSwipe(
         name: String,
         dp: Int,
     ) = shoot(name, { StartContent(true, StartFixtures.several) }) {
-        compose.onAllNodesWithContentDescription(string(R.string.start_delete_draft))[1].performTouchInput {
+        compose.onNodeWithText(layers(1), substring = true).performTouchInput {
             down(center)
             moveBy(Offset(viewConfiguration.touchSlop, 0f))
             repeat(10) { moveBy(Offset(dp.dp.toPx() / 10, 0f)) }
@@ -211,10 +202,10 @@ class ScreenshotTest(
     }
 
     @Test
-    fun startSwipeHeld() = shootSwipe("start_swipe_held", 70)
+    fun startSwipeHeld() = shootSwipe("start_swipe_held", 110)
 
     @Test
-    fun startSwipeLoose() = shootSwipe("start_swipe_loose", 130)
+    fun startSwipeLoose() = shootSwipe("start_swipe_loose", 190)
 
     @Test
     fun startDraftsDeleted() {
@@ -1070,7 +1061,7 @@ class ScreenshotTest(
         opening: Boolean = false,
         crash: Boolean = false,
         camera: Boolean = true,
-        deleteAsked: DeleteSubject? = null,
+        deletePhotoAsked: Boolean = false,
     ) {
         var refused by remember { mutableStateOf<UnavailableReason?>(null) }
         val openImage = if (opening) Availability.Unavailable(UnavailableReason.ImageOpening) else Availability.Available
@@ -1085,7 +1076,7 @@ class ScreenshotTest(
                         },
                     drafts = drafts,
                     refused = refused,
-                    deleteAsked = deleteAsked,
+                    deletePhotoAsked = deletePhotoAsked,
                     userMessage = message,
                     openImage = openImage,
                     takePhoto = openImage.takeIf { camera },
@@ -1174,6 +1165,9 @@ class ScreenshotTest(
     private fun dp(point: Pair<Float, Float>) = Offset(point.first * DENSITY, point.second * DENSITY)
 
     private fun string(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+    private fun layers(count: Int) =
+        ApplicationProvider.getApplicationContext<Context>().resources.getQuantityString(R.plurals.start_draft_layers, count, count)
 
     @Composable
     private fun SettingsContent(state: SettingsUiState) = SettingsScreen(state = state, actions = SettingsActions())

@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.util.lerp
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.theme.StandardEasing
 import moe.nikableh.censorka.theme.ViewerMotion
 import moe.nikableh.censorka.ui.editor.CropState
 import kotlin.math.PI
@@ -220,9 +221,6 @@ internal const val TURN_MILLIS = 240
 
 /** Longer than a turn, since the photo changes its shape on the way. */
 internal const val CORNERS_MILLIS = 420
-
-/** Material's standard curve, as the prototype turns the image. The form slide of two form chips runs on it too. */
-internal val StandardEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /**
  * A flip squeezes the image through zero width halfway, so it needs a curve that is symmetric about the middle. On

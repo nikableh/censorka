@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -67,7 +65,6 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
-import moe.nikableh.censorka.theme.SwipeMotion
 import moe.nikableh.censorka.ui.AppIcon
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
@@ -82,7 +79,6 @@ import moe.nikableh.censorka.ui.isShortWindow
 import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.rememberOverButtons
-import moe.nikableh.censorka.ui.start.DeleteSubject
 import moe.nikableh.censorka.ui.start.DraftPreview
 import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -90,7 +86,7 @@ import moe.nikableh.censorka.ui.text
 
 /**
  * Frames 1, 15, 28, 29 and 46. With drafts their list takes the place of the prompt and the buttons stay below it. [now]
- * is what the times on the rows count from, and [thumbnail] draws a row's picture while the row shows.
+ * decides which rows say Today and Yesterday, and [thumbnail] draws a row's picture while the row shows.
  */
 @Composable
 fun StartScreen(
@@ -144,7 +140,7 @@ fun StartScreen(
             )
         }
     }
-    state.deleteAsked?.let { DeleteDraftDialog(subject = it, onDelete = actions.onDeleteConfirm, onKeep = actions.onDeleteDismiss) }
+    if (state.deletePhotoAsked) DeletePhotoDialog(onDelete = actions.onDeletePhotoConfirm, onKeep = actions.onDeletePhotoDismiss)
 }
 
 /** The screen with no drafts. Until the drafts were [read] there is no prompt, since a list may come in its place. */
@@ -260,8 +256,12 @@ private fun StartDrafts(
                     ids = ids,
                     index = index,
                     enabled = enabled,
-                    onDelete = { actions.onDraftSwipe(draft.id) },
-                    modifier = wide.animateItem(placementSpec = SwipeMotion.closeUp).padding(horizontal = Layout.screenMargin),
+                    onDelete = { actions.onDraftDelete(draft.id) },
+                    modifier =
+                        wide
+                            .animateItem(
+                                placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                            ).padding(horizontal = Layout.screenMargin),
                 ) { rowModifier, shape ->
                     DraftListRow(
                         draft = draft,
@@ -269,7 +269,7 @@ private fun StartDrafts(
                         position = groupPosition(index, drafts.size),
                         enabled = enabled,
                         onClick = { actions.onDraftClick(draft.id) },
-                        onDeleteClick = { actions.onDeleteDraftClick(draft.id) },
+                        onDelete = { actions.onDraftDelete(draft.id) },
                         modifier = rowModifier,
                         shape = shape,
                         thumbnail = (draft as? DraftRow.Restorable)?.let { thumbnail(it.preview) },
@@ -404,10 +404,9 @@ data class StartActions(
     val onTakePhotoClick: () -> Unit = {},
     val onRefusalShow: () -> Unit = {},
     val onDraftClick: (DraftId) -> Unit = {},
-    val onDeleteDraftClick: (DraftId) -> Unit = {},
-    val onDraftSwipe: (DraftId) -> Unit = {},
-    val onDeleteConfirm: () -> Unit = {},
-    val onDeleteDismiss: () -> Unit = {},
+    val onDraftDelete: (DraftId) -> Unit = {},
+    val onDeletePhotoConfirm: () -> Unit = {},
+    val onDeletePhotoDismiss: () -> Unit = {},
     val onShareCrashReportClick: () -> Unit = {},
     val onDismissCrashReportClick: () -> Unit = {},
     val onUserMessageConsume: () -> Unit = {},
@@ -500,7 +499,8 @@ internal class StartStateProvider : PreviewParameterProvider<StartUiState> {
             open.copy(crashCard = true),
             open.copy(drafts = drafts),
             open.copy(drafts = drafts + DraftRow.Damaged(DraftId("damaged")), crashCard = true),
-        ) + DeleteSubject.entries.map { open.copy(drafts = drafts, deleteAsked = it) }
+            open.copy(drafts = drafts, deletePhotoAsked = true),
+        )
 }
 
 @Preview(widthDp = 390, heightDp = 844)
