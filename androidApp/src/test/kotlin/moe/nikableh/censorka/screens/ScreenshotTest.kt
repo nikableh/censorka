@@ -360,7 +360,7 @@ class ScreenshotTest(
     @Test
     fun editorStyleLargestBrush() =
         shoot("editor_style_largest_brush", {
-            val brush = Brush(Brush.sizeScale.max)
+            val brush = Brush(Brush.MAX_SIZE)
             EditorContent(
                 EditorFixtures.ready(
                     EditorFixtures.idleHistory,

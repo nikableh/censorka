@@ -146,7 +146,9 @@ private fun BrushSize(
     modifier: Modifier = Modifier,
 ) {
     val name = stringResource(if (erasing) R.string.eraser_size else R.string.brush_size)
-    val value = stringResource(R.string.editor_pixels, brush.imageWidth(imageSize).roundToInt())
+    val width = brush.imageWidth(imageSize)
+    val value = stringResource(R.string.editor_pixels, width.roundToInt())
+    val scale = Brush.widthScale(imageSize)
     // A slider that leaves mid-move, with its tool, still keeps its size
     val release by rememberUpdatedState(actions.onSizeRelease)
     DisposableEffect(Unit) { onDispose { release() } }
@@ -171,11 +173,8 @@ private fun BrushSize(
             Text(text = value, style = CensorkaTheme.extras.monoMedium, modifier = Modifier.clearAndSetSemantics {})
         }
         SheetSlider(
-            value = Brush.sizeScale.position(brush.sizePercent),
-            onValueChange = {
-                val picked = brush.copy(sizePercent = Brush.sizeScale.valueAt(it)).inWholePixels(imageSize)
-                actions.onSizeChange(picked.sizePercent)
-            },
+            value = scale.position(width),
+            onValueChange = { actions.onSizeChange(brush.withImageWidth(scale.valueAt(it).roundToInt(), imageSize).sizePercent) },
             label = name,
             onRelease = actions.onSizeRelease,
             modifier = Modifier.weight(1f).semantics { stateDescription = value }.reportsHold(onHold),
