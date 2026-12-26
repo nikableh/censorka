@@ -63,7 +63,6 @@ import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.CropSide
-import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.LayerTransform
@@ -79,20 +78,20 @@ import moe.nikableh.censorka.domain.geometry.TextBox
 import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.changeOf
 import moe.nikableh.censorka.domain.geometry.clockwiseTurn
-import moe.nikableh.censorka.domain.geometry.growShrink
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
+import moe.nikableh.censorka.domain.geometry.isFinite
 import moe.nikableh.censorka.domain.geometry.isValidRegion
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
-import moe.nikableh.censorka.domain.geometry.nudge
 import moe.nikableh.censorka.domain.geometry.ownAngle
 import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.placedText
 import moe.nikableh.censorka.domain.geometry.polygonRegion
+import moe.nikableh.censorka.domain.geometry.reachable
 import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.restyled
 import moe.nikableh.censorka.domain.geometry.retyped
@@ -103,6 +102,7 @@ import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.stepped
 import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.transformed
+import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -1054,7 +1054,7 @@ class EditorViewModel(
 
     /**
      * A key of the transform menu took [control] [steps] steps up, or down when negative. A step is a pixel to the right
-     * or down, a pixel out on every side of the layer, or a tenth of a degree clockwise. Each press is one undo step.
+     * or down, a pixel of the layer's width, or a tenth of a degree clockwise. Each press is one undo step.
      */
     fun onTransformStepped(
         control: TransformControl,
@@ -1071,15 +1071,8 @@ class EditorViewModel(
                 onLayerNudged(Point(0f, steps.toFloat()))
             }
 
-            TransformControl.Size -> {
-                val grown = growShrink(layer, steps.toFloat())
-                if (grown.reach !is EditReach.None) recordShape(layer, HistoryLabel.Resize(layer.ref), grown.value.shape)
-            }
-
-            TransformControl.Angle -> {
-                val document = history.document
-                val by = control.stepped(from = controls.value.shownAngle(history, layer), by = steps * ANGLE_STEP)
-                onLayerTransformed(layer.id, layer.shape.changeOf(control, by, document.imageSize, document.transform))
+            TransformControl.Size, TransformControl.Angle -> {
+                onLayerTransformed(layer.id, controls.value.stepChange(history, layer, control, steps))
             }
         }
     }
@@ -1142,11 +1135,11 @@ class EditorViewModel(
         delta: Point,
         continues: Boolean,
     ) {
-        val moved = layers.map { nudge(it, delta.x, delta.y) }
-        if (moved.any { it.reach is EditReach.None }) return
+        val moved = layers.map { it.copy(shape = it.shape.translated(delta)) }
+        if (moved.any { !it.shape.isFinite() }) return
         val label = HistoryLabel.Move(layers.refs())
         changeHistory {
-            val next = moved.fold(it.document) { document, layer -> document.updateLayer(layer.value.id) { layer.value } }
+            val next = moved.fold(it.document) { document, layer -> document.updateLayer(layer.id) { layer } }
             val held = continues && it.steps[it.current].label == label
             (if (held) it.undo() else it).record(label, next)
         }
@@ -1924,18 +1917,18 @@ class EditorViewModel(
         val run = transformRun(history, layer) ?: return null
         val lockable = layer.lockable()
 
-        fun reach(amount: Float): Availability {
-            if (layer.locked || transformTab != TransformControl.Size) return lockable
-            return when (val reach = growShrink(layer, amount).reach) {
-                is EditReach.None -> unavailable(reach.reason)
-                else -> Availability.Available
+        fun reach(steps: Int): Availability =
+            when {
+                layer.locked || transformTab != TransformControl.Size -> lockable
+                layer.shape.transformed(stepChange(history, layer, transformTab, steps)) != layer.shape -> Availability.Available
+                steps < 0 -> unavailable(UnavailableReason.LayerAtMinimumSize)
+                else -> unavailable(UnavailableReason.LayerOutOfRange)
             }
-        }
         return TransformMenu(
             tab = transformTab,
             degrees = shownAngle(history, layer),
-            less = reach(-1f),
-            more = reach(1f),
+            less = reach(-1),
+            more = reach(1),
             reset = if (layer.locked || run.start != layer.shape) lockable else unavailable(UnavailableReason.NothingToReset),
         )
     }
@@ -2148,6 +2141,23 @@ class EditorViewModel(
             val transform = history.document.transform
             return layer.shape.ownAngle(history.document.imageSize, transform)
                 ?: halfTurnRange(clockwiseTurn(transformRun(history, layer)?.degrees ?: 0f, transform))
+        }
+
+        /** What a key of the transform menu does when it takes [control]'s value [steps] steps up, as far as [layer] goes. */
+        fun stepChange(
+            history: History,
+            layer: Layer,
+            control: TransformControl,
+            steps: Int,
+        ): LayerTransform {
+            val document = history.document
+            val by =
+                if (control == TransformControl.Angle) {
+                    control.stepped(from = shownAngle(history, layer), by = steps * ANGLE_STEP)
+                } else {
+                    layer.shape.reachable(control, steps.toFloat(), document.imageSize, document.transform)
+                }
+            return layer.shape.changeOf(control, by, document.imageSize, document.transform)
         }
 
         /** A step recorded after an undo past the one the menu opened on replaces that one, so Reset goes back to the step before it. */

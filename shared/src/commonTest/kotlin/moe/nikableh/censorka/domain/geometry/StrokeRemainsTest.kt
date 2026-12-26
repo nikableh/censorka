@@ -101,25 +101,6 @@ class StrokeRemainsTest {
     ) = listOf(Point(from, from), Point(to, from), Point(to, to), Point(from, to))
 
     @Test
-    fun growingUncoversNothingAndShrinkingCoversNothing() {
-        val erased = line.then(eraser(Point(200f, 60f), Point(200f, 140f), width = 30f))
-        for (amount in listOf(4f, -4f)) {
-            val after = erased.grown(amount) as LayerShape.Stroke
-            assertEquals(30f - 2 * amount, after.paths.last().width)
-            assertEquals(erased.paths.last().points, after.paths.last().points)
-            for (y in 80..120) {
-                for (x in 30..370) {
-                    val point = Point(x.toFloat(), y.toFloat())
-                    val (small, large) = if (amount > 0) erased to after else after to erased
-                    assertTrue(!small.isHit(point, 0f) || large.isHit(point, 0f), "$amount at $point")
-                }
-            }
-        }
-        // An erase with no width left goes, and a layer with only strokes is left
-        assertFalse((erased.grown(15f) as LayerShape.Stroke).hasErases)
-    }
-
-    @Test
     fun movingTurningAndScalingTakeTheErasesAlong() {
         val erased = line.then(eraser(Point(200f, 60f), Point(200f, 140f), width = 30f))
         val moved = erased.translated(Point(30f, 50f))

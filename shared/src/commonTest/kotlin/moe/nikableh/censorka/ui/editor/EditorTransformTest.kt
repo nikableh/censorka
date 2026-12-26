@@ -143,10 +143,12 @@ class EditorTransformTest {
             assertEquals(box.translated(Point(0f, 1f)), editor.layer(boxId).shape)
             on(editor) { onTransformStepped(TransformControl.Y, 10) }
             assertEquals(box.translated(Point(10f, 1f)), editor.layer(boxId).shape)
-            on(editor) { onTransformStepped(TransformControl.Size, 1) }
-            assertEquals(62f to 42f, rectangle(editor).let { it.width to it.height })
-            on(editor) { onTransformStepped(TransformControl.Size, -10) }
-            assertEquals(42f to 22f, rectangle(editor).let { it.width to it.height })
+            on(editor) { onTransformStepped(TransformControl.Size, 3) }
+            assertClose(63f, rectangle(editor).width)
+            assertClose(42f, rectangle(editor).height)
+            on(editor) { onTransformStepped(TransformControl.Size, -30) }
+            assertClose(33f, rectangle(editor).width)
+            assertClose(22f, rectangle(editor).height)
             on(editor) { onTransformStepped(TransformControl.Angle, 1) }
             assertClose(0.1f, rectangle(editor).rotationDegrees)
             on(editor) { onTransformStepped(TransformControl.Angle, -10) }
