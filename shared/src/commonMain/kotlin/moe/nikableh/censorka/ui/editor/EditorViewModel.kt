@@ -2003,7 +2003,7 @@ class EditorViewModel(
 
     /** Editor state that is not the draft. Settings fill the rest when the state is built. */
     private data class Controls(
-        val tool: EditorTool = EditorTool.Brush,
+        val tool: EditorTool = EditorTool.Hand,
         /** Brush erases. Only ever set while it is the tool. */
         val erasing: Boolean = false,
         /** Null follows Settings until the style sheet changes it. */

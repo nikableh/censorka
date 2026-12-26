@@ -45,6 +45,7 @@ class BaselineProfileGenerator {
             shareToApp(image.uri)
             device.waitForEditor()
 
+            device.tap(By.desc("Brush"))
             device.stroke(0.40f)
             device.tap(By.descStartsWith("Redaction style"))
             device.tap(By.text("Pixelate"))
