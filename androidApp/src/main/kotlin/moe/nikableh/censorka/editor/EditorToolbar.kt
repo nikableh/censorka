@@ -42,6 +42,7 @@ import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.theme.formChange
 import moe.nikableh.censorka.ui.editor.EditorTool
 
 /** What the toolbar's buttons call. */

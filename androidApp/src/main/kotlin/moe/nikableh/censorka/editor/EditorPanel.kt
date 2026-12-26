@@ -28,11 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import moe.nikableh.censorka.theme.FORM_SLIDE_MILLIS
 import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.PanelShadow
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.StandardEasing
 import moe.nikableh.censorka.ui.BottomEdgeShadow
 
 /** Between the panel's edge, its options row and its tool row. */

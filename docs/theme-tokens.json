@@ -1235,7 +1235,7 @@
       },
       "standard": {
         "cubic": [0.2, 0, 0, 1],
-        "file": "editor/CropMotion.kt (StandardEasing)",
+        "file": "theme/FormSlide.kt (StandardEasing)",
         "use": "Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips"
       },
       "flip": {
@@ -1301,7 +1301,7 @@
     },
     "formSlide": {
       "millis": 200,
-      "file": "editor/FormSwitch.kt (FORM_SLIDE_MILLIS)",
+      "file": "theme/FormSlide.kt (FORM_SLIDE_MILLIS)",
       "easing": "{motion.easing.standard}",
       "use": "On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows"
     },
