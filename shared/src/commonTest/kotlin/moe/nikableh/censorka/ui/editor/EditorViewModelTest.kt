@@ -129,6 +129,17 @@ class EditorViewModelTest {
         }
 
     @Test
+    fun everyImageOpensWithTheHand() =
+        runTest(dispatcher) {
+            val fresh = editor(draft = untouched())
+            val draft = editor()
+            advanceUntilIdle()
+
+            assertEquals(EditorTool.Hand, fresh.ready().tool)
+            assertEquals(EditorTool.Hand, draft.ready().tool)
+        }
+
+    @Test
     fun missingAndDamagedDraftsFailWithTheirReason() =
         runTest(dispatcher) {
             val missing = editor(draft = null)
