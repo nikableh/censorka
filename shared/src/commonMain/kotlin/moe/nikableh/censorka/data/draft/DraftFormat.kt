@@ -308,12 +308,13 @@ internal sealed interface LabelDto {
     ) : LabelDto
 }
 
-/** Null follows Settings. */
+/** Null follows Settings. [keepMetadata] was added in version 31. */
 @Serializable
 @SerialName("export")
 internal data class ExportChoicesDto(
     @SerialName("format") val format: ExportFormatDto? = null,
     @SerialName("quality") val quality: Int? = null,
+    @SerialName("keepMetadata") val keepMetadata: Boolean = false,
 )
 
 @Serializable

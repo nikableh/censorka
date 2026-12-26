@@ -364,6 +364,7 @@ internal object DraftCodec {
                     ExportFormat.Webp -> ExportFormatDto.Webp
                 },
             quality = quality?.let(ExportQuality::coerce),
+            keepMetadata = keepMetadata,
         )
 
     // A quality out of range is clamped rather than counted as damage, since it changes no redaction
@@ -377,5 +378,6 @@ internal object DraftCodec {
                     ExportFormatDto.Webp -> ExportFormat.Webp
                 },
             quality = quality?.let(ExportQuality::coerce),
+            keepMetadata = keepMetadata,
         )
 }

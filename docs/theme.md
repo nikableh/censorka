@@ -124,7 +124,7 @@ Corner radius in dp. Full means half the shorter side: 22 on a 44 dp button, 24 
 | Token | Radius | Compose | Use | Why it differs from M3 |
 |---|---|---|---|---|
 | none | 0 | RectangleShape |  |  |
-| glyph | 2 | ext.glyph | Small marks: Metadata removed bullets, crop side handle ends, slider inner corners | Own token for tiny marks |
+| glyph | 2 | ext.glyph | Small marks: What is removed bullets, crop side handle ends, slider inner corners | Own token for tiny marks |
 | extraSmall | 4 | extraSmall | Text field, tooltip, inner corners of settings groups, image thumbnails |  |
 | small | 8 | small | Snackbar, inner corners of segmented groups |  |
 | medium | 12 | medium | Menu items, list thumbnails, colour pair, selected menu option |  |
@@ -306,7 +306,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer. The Corners step of crop has corner on the page's four, but for the one under the finger |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn and the match angle line. layerGap is how far a selected layer's outline sits outside it |
 | imageThumbnail | use: a draft's row and Export's file card; size: 96; sizeInDraftRow: 72; fit: the whole image, never cropped, in the middle of a square slot that stays empty around it; shape: `shape.extraSmall`, on the image itself; edge: `stroke.hairline` `color.outline`; placeholder: a `color.surfaceContainerHigh` tile the size of the slot with an `icon.large` `color.onSurfaceVariant` image icon, until the image is decoded |
-| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: Metadata removed list on Export |
+| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: What is removed list on Export |
 <!-- components:end -->
 
 ### One-off sizes

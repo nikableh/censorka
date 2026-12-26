@@ -1,6 +1,7 @@
 package moe.nikableh.censorka.platform
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.system.ErrnoException
 import android.system.OsConstants
 import kotlinx.coroutines.withContext
@@ -9,12 +10,13 @@ import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FlattenedImage
 import moe.nikableh.censorka.data.export.PhotoEncoder
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.render.clearGainmap
 import java.io.FileOutputStream
 import java.io.IOException
 
 /**
  * Encodes with `Bitmap.compress`, which writes a fresh file from pixels alone. It never sees the source's EXIF, XMP,
- * IPTC or ICC blocks, so none can be copied. WebP is lossy WebP.
+ * IPTC or ICC blocks, so none can be copied. WebP is lossy WebP. A gain map in a JPEG makes it Ultra HDR.
  */
 class AndroidPhotoEncoder(
     private val dispatchers: AppDispatchers,
@@ -26,8 +28,12 @@ class AndroidPhotoEncoder(
         outputPath: String,
     ): EncodeResult =
         withContext(dispatchers.io) {
-            val bitmap = (image as? BitmapImage)?.bitmap ?: return@withContext EncodeResult.Failed(ExportFailure.WriteFailed)
-            clearGainmap(bitmap)
+            if (image !is BitmapImage) return@withContext EncodeResult.Failed(ExportFailure.WriteFailed)
+            val bitmap = image.bitmap
+            bitmap.clearGainmap()
+            if (image.gainMap != null && format.holdsHdr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                bitmap.gainmap = image.gainMap
+            }
             try {
                 val written = FileOutputStream(outputPath).use { bitmap.compress(format.compressFormat(), quality.coerceIn(0, 100), it) }
                 if (written) EncodeResult.Encoded else EncodeResult.Failed(ExportFailure.WriteFailed)

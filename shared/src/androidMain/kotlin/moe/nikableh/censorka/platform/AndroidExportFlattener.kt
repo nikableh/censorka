@@ -3,6 +3,7 @@ package moe.nikableh.censorka.platform
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorSpace
+import android.graphics.Gainmap
 import android.graphics.ImageDecoder
 import android.os.Build
 import androidx.core.graphics.createBitmap
@@ -16,15 +17,22 @@ import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.render.clearGainmap
+import moe.nikableh.censorka.render.edit
 import moe.nikableh.censorka.render.flattened
 import moe.nikableh.censorka.render.render
+import moe.nikableh.censorka.render.takeGainmap
 import moe.nikableh.censorka.render.toOutputFrame
 import java.io.File
 import java.io.IOException
 
-/** A flattened export held as a bitmap. Closing it frees the pixels. */
+/**
+ * A flattened export held as a bitmap. Closing it frees the pixels. [gainMap] is one with the redactions made in it, to
+ * be written with the picture. One [bitmap] still has on it is never written.
+ */
 class BitmapImage(
     val bitmap: Bitmap,
+    val gainMap: Gainmap? = null,
 ) : FlattenedImage {
     override val width: Int get() = bitmap.width
     override val height: Int get() = bitmap.height
@@ -35,7 +43,8 @@ class BitmapImage(
 /**
  * Decodes the draft's copy of the source at full size with [ImageDecoder], which applies the EXIF orientation and
  * converts to sRGB as the preview does, so the layers land where the editor drew them. The visible layers are drawn
- * fully opaque in place, on the flat page when the document has corners, and the image transform comes last.
+ * fully opaque in place, on the flat page when the document has corners, and the image transform comes last. A gain map
+ * that is kept goes the same way at its own size, with the cells under the layers cleared.
  *
  * The bitmap lies outside the Java heap and the renderer reads it a piece at a time, so a photo larger than the heap
  * exports too. [openSource] exists for the host tests, where [ImageDecoder] cannot read a file.
@@ -49,13 +58,16 @@ class AndroidExportFlattener(
     override suspend fun flatten(
         document: Document,
         files: DraftFiles,
+        keepHdr: Boolean,
     ): FlattenResult {
         val visible = document.layers.any { !it.hidden }
-        val photo =
-            when (val result = withContext(dispatchers.io) { decode(files.sourcePath) }) {
-                is Decoded.Image -> result.bitmap
+        val decoded =
+            when (val result = withContext(dispatchers.io) { decode(files.sourcePath, keepHdr) }) {
+                is Decoded.Image -> result
                 is Decoded.Failed -> return FlattenResult.Failed(result.reason)
             }
+        val photo = decoded.bitmap
+        val gainMap = decoded.gainMap
         if (photo.width != document.photoSize.width || photo.height != document.photoSize.height) {
             photo.recycle()
             return FlattenResult.Failed(ExportFailure.SourceUnreadable)
@@ -67,9 +79,10 @@ class AndroidExportFlattener(
                 page = withContext(dispatchers.compute) { photo.flattened(document.photoSize, corners) }
                 photo.recycle()
             }
-            if (visible) {
-                samplers.openLazily(files, document.photoSize, document.corners).use { sampler ->
-                    renderer.render(document, page, RenderMode.Export, sampler)
+            samplers.openLazily(files, document.photoSize, document.corners).use { sampler ->
+                if (visible) renderer.render(document, page, RenderMode.Export, sampler)
+                if (gainMap != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    withContext(dispatchers.compute) { gainMap.edit(document, renderer, sampler) }
                 }
             }
             output = withContext(dispatchers.compute) { page.toOutputFrame(document.imageSize, document.transform) }
@@ -81,11 +94,13 @@ class AndroidExportFlattener(
             if (output !== page) page.recycle()
         }
         val flattened = output ?: return FlattenResult.Failed(ExportFailure.WriteFailed)
-        clearGainmap(flattened)
-        return FlattenResult.Flattened(BitmapImage(flattened))
+        return FlattenResult.Flattened(BitmapImage(flattened, gainMap))
     }
 
-    private fun decode(path: String): Decoded {
+    private fun decode(
+        path: String,
+        keepHdr: Boolean,
+    ): Decoded {
         val bitmap =
             try {
                 ImageDecoder.decodeBitmap(openSource(path)) { decoder, _, _ ->
@@ -99,7 +114,8 @@ class AndroidExportFlattener(
                 return Decoded.Failed(ExportFailure.NotEnoughMemory)
             }
         return try {
-            Decoded.Image(toExportPixels(bitmap))
+            val gainMap = if (keepHdr) bitmap.takeGainmap() else null
+            Decoded.Image(toExportPixels(bitmap), gainMap)
         } catch (e: OutOfMemoryError) {
             bitmap.recycle()
             Decoded.Failed(ExportFailure.NotEnoughMemory)
@@ -109,6 +125,7 @@ class AndroidExportFlattener(
     private sealed interface Decoded {
         class Image(
             val bitmap: Bitmap,
+            val gainMap: Gainmap?,
         ) : Decoded
 
         class Failed(
@@ -123,7 +140,7 @@ class AndroidExportFlattener(
  * sRGB. Returns [bitmap] itself when it already fits, and otherwise a new bitmap, after recycling [bitmap].
  */
 fun toExportPixels(bitmap: Bitmap): Bitmap {
-    clearGainmap(bitmap)
+    bitmap.clearGainmap()
     val srgb = ColorSpace.get(ColorSpace.Named.SRGB)
     if (bitmap.config == Bitmap.Config.ARGB_8888 && bitmap.colorSpace == srgb) return bitmap
     // 10 bit HEIC and AVIF decode wider than 8 bits, and an HDR one can keep a wide or linear colour space. Drawing
@@ -132,9 +149,4 @@ fun toExportPixels(bitmap: Bitmap): Bitmap {
     Canvas(pixels).drawBitmap(bitmap, 0f, 0f, null)
     bitmap.recycle()
     return pixels
-}
-
-/** Removes an HDR gain map, which `Bitmap.compress` would otherwise write back out as Ultra HDR. */
-fun clearGainmap(bitmap: Bitmap) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && bitmap.hasGainmap()) bitmap.gainmap = null
 }

@@ -20,14 +20,17 @@ import moe.nikableh.censorka.data.export.Encoded
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.export.ExportEncoding
 import moe.nikableh.censorka.data.export.ExportFailure
+import moe.nikableh.censorka.data.export.ExportMetadata
 import moe.nikableh.censorka.data.export.PhotoSaver
 import moe.nikableh.censorka.data.export.SaveRequest
 import moe.nikableh.censorka.data.export.SaveResult
+import moe.nikableh.censorka.data.export.fitsWhole
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.DraftId
+import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.export.qualityFor
@@ -51,6 +54,7 @@ class ExportViewModel(
     private val autosaver: Autosaver,
     private val settings: SettingsRepository,
     private val encoding: ExportEncoding,
+    private val metadata: ExportMetadata,
     private val saver: PhotoSaver,
     private val cache: ExportCache,
     private val appScope: CoroutineScope,
@@ -76,8 +80,8 @@ class ExportViewModel(
             val shown = draft ?: controls.leaving
             when {
                 load == Load.NotLoaded -> ExportUiState.Loading
-                load == Load.Missing || shown == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
-                else -> readyState(shown, settings, controls)
+                load !is Load.Loaded || shown == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
+                else -> readyState(shown, load.metadata, settings, controls)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportUiState.Loading)
 
@@ -92,6 +96,11 @@ class ExportViewModel(
         autosaver.update(draftId) { it.copy(export = it.export.copy(quality = ExportQuality.coerce(quality))) }
     }
 
+    fun onKeepMetadataChanged(keep: Boolean) {
+        if (ready()?.metadataSwitch?.isAvailable != true) return
+        autosaver.update(draftId) { it.copy(export = it.export.copy(keepMetadata = keep)) }
+    }
+
     fun onMetadataRemovedToggled() {
         controls.update { it.copy(metadataRemovedOpen = !it.metadataRemovedOpen) }
     }
@@ -102,16 +111,14 @@ class ExportViewModel(
         val ready = ready() ?: return
         if (!ready.save.isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
-        val format = ready.format
-        val quality = ready.quality ?: ExportQuality.DEFAULT
-        val name = neutralName(format)
+        val name = neutralName(ready.format)
         // A new save replaces an old failure message, since it is the retry frame 30 offers
         controls.update { it.copy(working = ExportWork.Saving, userMessage = null) }
         appScope.launch {
             runJob(ExportWork.Saving) {
-                when (val encoded = encoding.encode(files, draft.history.document, format, quality, name)) {
+                when (val encoded = encoding.encode(files, draft.history.document, ready.encodeOptions(), name)) {
                     is Encoded.Failed -> fail(MessageKey.SaveFailed, encoded.reason)
-                    is Encoded.File -> finishSave(SaveRequest(encoded.path, format, name))
+                    is Encoded.File -> finishSave(SaveRequest(encoded.path, ready.format, name))
                 }
             }
         }
@@ -191,7 +198,15 @@ class ExportViewModel(
 
     private suspend fun load() {
         if (load.value != Load.NotLoaded) return
-        load.value = if (autosaver.load(draftId) == null) Load.Missing else Load.Loaded
+        val draft = autosaver.load(draftId)
+        load.value = if (draft == null) Load.Missing else Load.Loaded(summary(draft))
+    }
+
+    /** Of what a copy would carry. A source that cannot be read has nothing to keep, and the export itself says why. */
+    private suspend fun summary(draft: Draft): MetadataSummary {
+        val source = metadata.read(files) ?: return MetadataSummary()
+        val kept = source.forCopy(draft.history.document.imageSize)
+        return MetadataSummary(kept.kinds, source.locationHidden, ExportFormat.entries.filterNot(kept::fitsWhole).toSet())
     }
 
     /** Hands the request to the saver and puts its result in state. */
@@ -215,13 +230,12 @@ class ExportViewModel(
         if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
         val format = ready.format
-        val quality = ready.quality ?: ExportQuality.DEFAULT
         val work = if (kind == HandOffKind.Share) ExportWork.Sharing else ExportWork.Copying
         controls.update { it.copy(working = work) }
         appScope.launch {
             runJob(work) {
                 // Never the source's own name, which could say what the image shows
-                when (val encoded = encoding.encode(files, draft.history.document, format, quality, neutralName(format))) {
+                when (val encoded = encoding.encode(files, draft.history.document, ready.encodeOptions(), neutralName(format))) {
                     is Encoded.Failed -> {
                         fail(if (kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed, encoded.reason)
                     }
@@ -257,10 +271,13 @@ class ExportViewModel(
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky, reason = reason)) }
     }
 
+    private fun ExportUiState.Ready.encodeOptions() = EncodeOptions(format, quality ?: ExportQuality.DEFAULT, keepMetadata)
+
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
 
     private fun readyState(
         draft: Draft,
+        metadata: MetadataSummary,
         settings: Settings,
         controls: Controls,
     ): ExportUiState.Ready {
@@ -275,6 +292,10 @@ class ExportViewModel(
             hiddenLayerCount = layers.count { it.hidden },
             format = format,
             quality = choices.qualityFor(format),
+            metadata = metadata,
+            keepMetadata = choices.keepMetadata && metadata.kinds.isNotEmpty(),
+            metadataSwitch =
+                if (metadata.kinds.isEmpty()) Availability.Unavailable(UnavailableReason.NoMetadata) else Availability.Available,
             save = action,
             share = action,
             copy = action,
@@ -289,7 +310,15 @@ class ExportViewModel(
         )
     }
 
-    private enum class Load { NotLoaded, Missing, Loaded }
+    private sealed interface Load {
+        data object NotLoaded : Load
+
+        data object Missing : Load
+
+        data class Loaded(
+            val metadata: MetadataSummary,
+        ) : Load
+    }
 
     private data class Controls(
         val working: ExportWork? = null,

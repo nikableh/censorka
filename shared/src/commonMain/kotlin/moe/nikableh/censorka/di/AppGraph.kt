@@ -34,7 +34,9 @@ import moe.nikableh.censorka.data.draft.DraftRepository
 import moe.nikableh.censorka.data.draft.FileDraftRepository
 import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.data.export.ExportFlattener
+import moe.nikableh.censorka.data.export.ExportMetadata
 import moe.nikableh.censorka.data.export.FileExportCache
+import moe.nikableh.censorka.data.export.FileExportMetadata
 import moe.nikableh.censorka.data.export.PhotoEncoder
 import moe.nikableh.censorka.data.export.PhotoSaver
 import moe.nikableh.censorka.data.image.FilePhotoCaptures
@@ -90,6 +92,9 @@ interface AppGraph : ViewModelGraph {
 
     @Binds
     val FileExportCache.bind: ExportCache
+
+    @Binds
+    val FileExportMetadata.bind: ExportMetadata
 
     @Binds
     val FilePhotoCaptures.bind: PhotoCaptures
