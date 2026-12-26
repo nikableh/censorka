@@ -19,6 +19,7 @@ The icon is a white page with a periwinkle outline, a folded top right corner, t
 | Circular avatar | `svg/censorka-icon-circle.svg` |
 | Anywhere that applies its own mask | `svg/censorka-icon-square.svg` |
 | Play Store listing, 512 px | `store/play-store-icon-512.png` |
+| Play Store feature graphic, rendered at 1024 x 500 px | `store/feature-graphic.html` |
 | No background, on a light or dark page | `svg/censorka-mark.svg` |
 | One colour (print, stamps, UI glyph) | `svg/censorka-mono-black.svg`, `svg/censorka-mono-white.svg` |
 | Inline in HTML, takes the text colour | `svg/censorka-mono-currentcolor.svg` |
