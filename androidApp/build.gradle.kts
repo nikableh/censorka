@@ -104,3 +104,11 @@ dependencies {
     testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.okio)
 }
+
+tasks.withType<Test>().configureEach {
+    // Read by path in the tests, so Gradle does not see it change by itself
+    inputs
+        .file("../docs/theme-tokens.json")
+        .withPropertyName("themeTokens")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
