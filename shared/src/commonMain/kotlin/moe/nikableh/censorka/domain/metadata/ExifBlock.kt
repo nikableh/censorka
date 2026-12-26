@@ -246,14 +246,11 @@ private val DROPPED_TAGS =
         0x014A,
         0x0201,
         0x0202,
-        // XMP, IPTC, Photoshop, a colour profile the sRGB copy no longer has, and a raw converter's private data
+        // XMP, IPTC, Photoshop and a colour profile the sRGB copy no longer has
         0x02BC,
         0x83BB,
         0x8649,
         0x8773,
-        0xC634,
-        // The original's file name in a raw file
-        0xC68B,
         // Padding
         0xEA1C,
         0xEA1D,

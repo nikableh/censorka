@@ -66,7 +66,7 @@ Every export is a new file without the metadata of the original, unless you turn
 - HDR gain map and depth data
 - Original file name
 
-The embedded thumbnail, content credentials, gain map, depth data and original file name are removed even then
+The embedded thumbnail, content credentials, gain map and depth data are removed even then
 
 ## Requirements
 

@@ -61,12 +61,14 @@ class PhotoMetadataTest {
     }
 
     @Test
-    fun exifDropsTheRawFilesName() {
+    fun exifKeepsTheRawFilesFields() {
         val exif = TestExif(little = true)
-        val source = exif.block(main = listOf(exif.text(0x010F, "Camera maker"), exif.text(0xC68B, "passport-anna.dng")))
+        val source =
+            exif.block(
+                main = listOf(exif.text(0x010F, "Camera maker"), exif.text(0xC634, "Private"), exif.text(0xC68B, "IMG_1.dng")),
+            )
         val clean = assertNotNull(PhotoMetadata(exif = source).forCopy(size).exif)
-        assertTrue(clean.contains("Camera maker"))
-        assertFalse(clean.contains("passport"))
+        listOf("Camera maker", "Private", "IMG_1.dng").forEach { assertTrue(clean.contains(it), it) }
     }
 
     @Test
@@ -148,21 +150,20 @@ class PhotoMetadataTest {
     }
 
     @Test
-    fun xmpDropsTheOriginalsFileName() {
+    fun xmpKeepsTheOriginalsFileName() {
         val clean =
             assertNotNull(
                 cleaned(
                     xmp(
-                        "<mm:PreservedFileName>passport-anna.dng</mm:PreservedFileName>" +
-                            "<mm:DerivedFrom ref:documentID=\"id-1\" ref:filePath=\"passport-anna.dng\"/>",
+                        "<mm:PreservedFileName>IMG_1.dng</mm:PreservedFileName>" +
+                            "<mm:DerivedFrom ref:documentID=\"id-1\" ref:filePath=\"IMG_1.dng\"/>",
                         "xmlns:mm=\"http://ns.adobe.com/xap/1.0/mm/\" xmlns:ref=\"http://ns.adobe.com/xap/1.0/sType/ResourceRef#\" " +
-                            "xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" crs:RawFileName=\"passport-anna.dng\" " +
+                            "xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" crs:RawFileName=\"IMG_1.dng\" " +
                             "crs:Exposure2012=\"+0.50\"",
                     ),
                 ),
             )
-        assertFalse("passport" in clean, clean)
-        assertTrue("ref:documentID=\"id-1\"" in clean && "crs:Exposure2012=\"+0.50\"" in clean, clean)
+        assertEquals(3, clean.split("IMG_1.dng").size - 1, clean)
     }
 
     @Test

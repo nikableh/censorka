@@ -2,8 +2,8 @@ package moe.nikableh.censorka.domain.metadata
 
 /**
  * The XMP [packet] without the properties that hold a picture or describe a part the copy does not have: thumbnails, the
- * gain map, depth, a motion photo's video and content credentials. The original's file name goes too, and so do the photo's
- * turn and size, since EXIF has the copy's own. Null when it does not parse.
+ * gain map, depth, a motion photo's video and content credentials. The photo's turn and size go too, since EXIF has the
+ * copy's own. Null when it does not parse.
  */
 internal fun cleanXmp(packet: ByteArray): ByteArray? {
     val root = XmlReader(packet.xmpText() ?: return null).read() ?: return null
@@ -297,10 +297,6 @@ private val DROPPED_PROPERTIES =
         "http://ns.adobe.com/tiff/1.0/" to setOf("Orientation", "ImageWidth", "ImageLength"),
         "http://ns.adobe.com/exif/1.0/" to setOf("PixelXDimension", "PixelYDimension", "ColorSpace"),
         "http://ns.adobe.com/photoshop/1.0/" to setOf("ICCProfile"),
-        // The original's file name, which the copy's own neutral name is there to hide
-        "http://ns.adobe.com/xap/1.0/mm/" to setOf("PreservedFileName"),
-        "http://ns.adobe.com/xap/1.0/sType/ResourceRef#" to setOf("filePath"),
-        "http://ns.adobe.com/camera-raw-settings/1.0/" to setOf("RawFileName"),
     )
 
 private val LOCATION_PROPERTIES = setOf("City", "State", "Country", "CountryCode", "Location", "LocationCreated", "LocationShown")

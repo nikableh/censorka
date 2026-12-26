@@ -442,7 +442,7 @@ private fun removedItems(state: ExportUiState.Ready): List<String> =
             add(stringResource(R.string.export_removed_maker_notes))
         }
         add(stringResource(R.string.export_removed_credentials))
-        add(stringResource(R.string.export_removed_file_name))
+        if (!state.keepMetadata) add(stringResource(R.string.export_removed_file_name))
         if (state.keepMetadata && state.format in state.metadata.losingFormats) {
             add(stringResource(R.string.export_removed_unfit, state.format.label()))
         }
