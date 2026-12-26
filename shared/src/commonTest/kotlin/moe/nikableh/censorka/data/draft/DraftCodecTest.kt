@@ -1,6 +1,12 @@
 package moe.nikableh.censorka.data.draft
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.elementNames
 import moe.nikableh.censorka.data.format.FormatException
+import moe.nikableh.censorka.data.format.PrimitiveDto
+import moe.nikableh.censorka.data.format.ShapeDto
+import moe.nikableh.censorka.data.format.StyleDto
+import moe.nikableh.censorka.data.format.TextFontDto
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
@@ -167,12 +173,29 @@ class DraftCodecTest {
         }
     }
 
+    /** The file is frozen at each release, and a kind of step it leaves out would be free to break. */
+    @OptIn(ExperimentalSerializationApi::class)
     @Test
-    fun anOlderVersionIsDamaged() {
+    fun theEncodedFixtureHasEveryType() {
+        val sealed =
+            listOf(
+                LabelDto.serializer(),
+                ShapeDto.serializer(),
+                PrimitiveDto.serializer(),
+                StyleDto.serializer(),
+                TextFontDto.serializer(),
+            )
+        for (type in sealed.flatMap { it.descriptor.getElementDescriptor(1).elementNames }) {
+            assertTrue(""""type":"$type"""" in encodedFixture, type)
+        }
+    }
+
+    @Test
+    fun aVersionFromBeforeTheFirstReleaseIsDamaged() {
         val text =
             encodedFixture.replace(
                 """"formatVersion":${DraftCodec.FORMAT_VERSION}""",
-                """"formatVersion":${DraftCodec.FORMAT_VERSION - 1}""",
+                """"formatVersion":${DraftCodec.OLDEST_VERSION - 1}""",
             )
         assertNotEquals(encodedFixture, text)
         assertNull(DraftCodec.decode(text))

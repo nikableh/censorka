@@ -47,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -375,7 +376,10 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 24""")) }
+    fun aCurrentIndexOutsideTheStepsIsDamaged() =
+        runTest {
+            assertDamaged(fixtureWith(""""current": 14""", """"current": ${DraftFixtures.draft.history.steps.size}"""))
+        }
 
     @Test
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }
@@ -509,17 +513,19 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun theDraftOfAnEarlierVersionMovesInAmongTheOthers() =
+    fun theDraftOfVersion1MovesInAmongTheOthersAndOpens() =
         runTest {
-            copyFixture()
-            fileSystem.atomicMove(draftDir, root / "draft")
+            fileSystem.createDirectories(root / "draft")
+            fileSystem.copy("src/commonTest/fixtures/released/draft-25.json".toPath(), root / "draft" / "draft.json")
+            fileSystem.write(root / "draft" / "source") { writeUtf8("pixels") }
+            val draft = assertNotNull(DraftCodec.decode(fileSystem.read(root / "draft" / "draft.json") { readUtf8() }))
             fileSystem.createDirectories(root / "draft-damaged")
             fileSystem.write(root / "draft-damaged" / "draft.json") { writeUtf8("not json") }
 
             val repository = repository()
             val (damaged, kept) = repository.drafts.first().partition { it is StoredDraft.Damaged }
             assertEquals(1, damaged.size)
-            assertEquals(DraftFixtures.draft, repository.load(kept.single().id))
+            assertEquals(draft, repository.load(kept.single().id))
             assertEquals(listOf("drafts"), fileSystem.list(root).map { it.name })
             assertEquals(2, repository().drafts.first().size, "The next process finds them where they are")
         }

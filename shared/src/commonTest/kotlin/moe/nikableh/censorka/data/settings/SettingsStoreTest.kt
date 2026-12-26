@@ -30,7 +30,11 @@ import kotlin.test.assertTrue
 class SettingsStoreTest {
     private val path = "/data/settings.json".toPath()
 
-    private val version10 =
+    // Written by the encoder, so a change that moves a byte of the format shows here
+    private val encodedFixture = FileSystem.SYSTEM.read("src/commonTest/fixtures/settings-encoded.json".toPath()) { readUtf8() }
+
+    /** The Settings that fixtures/settings-encoded.json holds. */
+    private val fixture =
         Settings(
             themeMode = ThemeMode.Light,
             defaultFormat = DefaultFormat.Png,
@@ -53,13 +57,12 @@ class SettingsStoreTest {
     private suspend fun decode(text: String): Settings = SettingsSerializer.readFrom(Buffer().writeUtf8(text))
 
     @Test
-    fun version10RoundTrips() =
+    fun theFixtureWritesAndReadsBack() =
         runTest {
             val buffer = Buffer()
-            SettingsSerializer.writeTo(version10, buffer)
-            val text = buffer.readUtf8()
-            assertTrue(""""lastColour": "#1C2B3A"""" in text, text)
-            assertEquals(version10, decode(text))
+            SettingsSerializer.writeTo(fixture, buffer)
+            assertEquals(encodedFixture, buffer.readUtf8())
+            assertEquals(fixture, decode(encodedFixture))
             for (style in listOf(RedactionStyle.Solid(0x123456), RedactionStyle.Blur(0.25f), RedactionStyle.SmartFill)) {
                 val out = Buffer()
                 SettingsSerializer.writeTo(Settings(defaultStyle = style), out)
@@ -68,13 +71,24 @@ class SettingsStoreTest {
         }
 
     @Test
-    fun olderVersionsAreNotRead() =
+    fun theSettingsOfVersion1StayAfterAnUpdate() =
         runTest {
-            assertFailsWith<CorruptionException> { decode("""{"formatVersion":10,"themeMode":"dark"}""") }
+            val released = FileSystem.SYSTEM.read("src/commonTest/fixtures/released/settings-10.json".toPath()) { readUtf8() }
             val fileSystem = FakeFileSystem()
             fileSystem.createDirectories(path.parent!!)
-            fileSystem.write(path) { writeUtf8("""{"formatVersion":10,"themeMode":"dark"}""") }
-            assertEquals(Settings(), repository(fileSystem, this).settings.first())
+            fileSystem.write(path) { writeUtf8(released) }
+            val repository = repository(fileSystem, this)
+            assertEquals(ThemeMode.Dark, repository.settings.first().themeMode)
+            assertEquals(released, fileSystem.read(path) { readUtf8() }, "Reading writes nothing over it")
+
+            assertTrue(repository.update { it.copy(snapToLayers = true) })
+            assertEquals(decode(released).copy(snapToLayers = true), repository.settings.first())
+        }
+
+    @Test
+    fun aVersionFromBeforeTheFirstReleaseIsNotRead() =
+        runTest {
+            assertFailsWith<CorruptionException> { decode("""{"formatVersion":${Settings.OLDEST_VERSION - 1},"themeMode":"dark"}""") }
         }
 
     @Test

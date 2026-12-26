@@ -34,11 +34,14 @@ import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
 
 /**
- * Maps [Draft] to draft.json and back. Anything this build cannot read exactly counts as damaged. Before v1.0.0 that
- * includes every older version, since nobody has a draft to keep.
+ * Maps [Draft] to draft.json and back. Reads every version from [OLDEST_VERSION] on, since an update must not cost anyone a
+ * draft. Anything else this build cannot read exactly counts as damaged.
  */
 internal object DraftCodec {
     const val FORMAT_VERSION: Int = 32
+
+    /** What version 1.0.0 of the app writes. It never goes up. */
+    const val OLDEST_VERSION: Int = 25
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -59,7 +62,7 @@ internal object DraftCodec {
         try {
             val element = json.parseToJsonElement(text)
             val version = element.jsonObject["formatVersion"]?.jsonPrimitive?.intOrNull
-            if (version != FORMAT_VERSION) {
+            if (version !in OLDEST_VERSION..FORMAT_VERSION) {
                 null
             } else {
                 json.decodeFromJsonElement(DraftFileDto.serializer(), element).toDomain()

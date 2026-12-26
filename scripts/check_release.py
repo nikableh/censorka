@@ -3,9 +3,11 @@
     python scripts/check_release.py <tag> <certificate SHA-256> <apk> <aab>
 
 It fails when the tag is not v<versionName>, when the APK or the bundle is not signed by exactly that certificate,
-or when a 64-bit native library cannot load on a device with 16 KB pages.
+when a 64-bit native library cannot load on a device with 16 KB pages, or when the draft or settings format it writes
+has no file in fixtures/released, which later versions are tested against.
 """
 
+import json
 import os
 import pathlib
 import re
@@ -17,7 +19,15 @@ import zipfile
 
 PAGE = 16 * 1024
 PT_LOAD = 1
-BUILD_FILE = pathlib.Path(__file__).parent.parent / "androidApp" / "build.gradle.kts"
+ROOT = pathlib.Path(__file__).parent.parent
+BUILD_FILE = ROOT / "androidApp" / "build.gradle.kts"
+SHARED = ROOT / "shared" / "src"
+CODE = SHARED / "commonMain" / "kotlin" / "moe" / "nikableh" / "censorka"
+RELEASED = SHARED / "commonTest" / "fixtures" / "released"
+FORMATS = {
+    "draft": CODE / "data" / "draft" / "DraftCodec.kt",
+    "settings": CODE / "domain" / "settings" / "Settings.kt",
+}
 
 
 def run(*command):
@@ -56,8 +66,21 @@ def misaligned(archive):
     return found
 
 
-def main(tag, certificate, apk, bundle):
+def unfrozen():
+    """Formats this release writes that fixtures/released has no file of."""
     problems = []
+    for name, source in FORMATS.items():
+        version = int(re.search(r"const val FORMAT_VERSION: Int = (\d+)", source.read_text("utf-8")).group(1))
+        file = RELEASED / f"{name}-{version}.json"
+        if not file.exists():
+            problems.append(f"{file.relative_to(ROOT)} is missing, see docs/releasing.md")
+        elif json.loads(file.read_text("utf-8"))["formatVersion"] != version:
+            problems.append(f"{file.relative_to(ROOT)} is not of version {version}")
+    return problems
+
+
+def main(tag, certificate, apk, bundle):
+    problems = unfrozen()
 
     version = re.search(r'^\s*versionName = "(.+)"$', BUILD_FILE.read_text("utf-8"), re.M).group(1)
     if tag != f"v{version}":

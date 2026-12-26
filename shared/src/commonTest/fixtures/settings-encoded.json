@@ -1,0 +1,62 @@
+{
+    "formatVersion": 11,
+    "themeMode": "light",
+    "defaultFormat": "png",
+    "snapStepDegrees": 5,
+    "hapticTickOnSnap": true,
+    "snapToLayers": false,
+    "loupe": true,
+    "styleHintDismissed": true,
+    "defaultStyle": {
+        "type": "pixelate",
+        "strength": 0.5
+    },
+    "defaultBrush": {
+        "sizePercent": 12.0,
+        "caps": "flat"
+    },
+    "eraserSizePercent": 7.5,
+    "recentColors": [
+        "#EDEBE3",
+        "#1C2B3A"
+    ],
+    "lastColour": "#1C2B3A",
+    "blurStrength": 0.25,
+    "pixelateStrength": 0.5,
+    "textLook": {
+        "font": {
+            "type": "phone",
+            "family": "Noto Serif"
+        },
+        "weight": 700,
+        "width": 100,
+        "italic": false,
+        "underline": false,
+        "strikethrough": false,
+        "capitals": false,
+        "alignment": "centre",
+        "letterSpacing": 0,
+        "lineSpacing": 1.25,
+        "color": "#000000",
+        "opacity": 100,
+        "outline": {
+            "on": true,
+            "color": "#FFFFFF",
+            "thickness": 8
+        },
+        "shadow": {
+            "on": false,
+            "color": "#000000",
+            "blur": 10,
+            "distance": 8,
+            "angle": 45
+        },
+        "background": {
+            "on": false,
+            "color": "#EDEBE3",
+            "padding": 30,
+            "roundness": 0
+        }
+    },
+    "textSizePercent": 12.5
+}

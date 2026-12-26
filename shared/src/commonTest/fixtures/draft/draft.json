@@ -10,7 +10,8 @@
     "3": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 0 },
     "4": { "points": [[100, 800], [400, 800]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
     "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
-    "6": { "points": [[200, 780], [200, 870]], "width": 30, "caps": "round", "erases": true, "stretch": { "times": 1.5, "degrees": 90 } }
+    "6": { "points": [[200, 780], [200, 870]], "width": 30, "caps": "round", "erases": true, "stretch": { "times": 1.5, "degrees": 90 } },
+    "7": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 30 }
   },
   "layers": {
     "1:1": {
@@ -285,6 +286,86 @@
         "frame": { "center": [600, 130], "width": 160, "height": 147, "rotationDegrees": -90, "square": false },
         "flipped": true,
         "stretch": 1.25
+      },
+      "name": null,
+      "hidden": false,
+      "locked": false,
+      "previewOpacity": 1
+    },
+    "2:4": {
+      "number": 2,
+      "shape": { "type": "stroke", "paths": ["7"] },
+      "name": null,
+      "hidden": false,
+      "locked": true,
+      "previewOpacity": 1
+    },
+    "5:3": {
+      "number": 3,
+      "shape": {
+        "type": "region",
+        "parts": [
+          {
+            "op": "add",
+            "primitive": { "type": "polygon", "points": [[90, 690], [180, 660], [270, 690], [270, 830], [90, 830]] }
+          }
+        ],
+        "style": { "type": "solid", "color": "#000000" }
+      },
+      "name": null,
+      "hidden": false,
+      "locked": false,
+      "previewOpacity": 1
+    },
+    "9:3": {
+      "number": 1,
+      "shape": {
+        "type": "text",
+        "words": "Two\nlines",
+        "look": {
+          "font": { "type": "added", "name": "Comic Neue" },
+          "weight": 700,
+          "width": 75,
+          "italic": true,
+          "underline": true,
+          "strikethrough": true,
+          "capitals": true,
+          "alignment": "right",
+          "letterSpacing": 5,
+          "lineSpacing": 1.5,
+          "color": "#FFFFFF",
+          "opacity": 80,
+          "outline": { "on": true, "color": "#101010", "thickness": 12 },
+          "shadow": { "on": true, "color": "#202020", "blur": 20, "distance": 4, "angle": 90 },
+          "background": { "on": true, "color": "#303030", "padding": 40, "roundness": 50 }
+        },
+        "size": 45,
+        "frame": { "center": [600, 130], "width": 160, "height": 147, "rotationDegrees": -90, "square": false },
+        "flipped": true,
+        "stretch": 1.25
+      },
+      "name": null,
+      "hidden": false,
+      "locked": false,
+      "previewOpacity": 1
+    },
+    "5:4": {
+      "number": 4,
+      "shape": {
+        "type": "stroke",
+        "paths": [],
+        "merged": [
+          {
+            "shape": {
+              "type": "region",
+              "parts": [
+                { "op": "add", "primitive": { "type": "polygon", "points": [[90, 690], [180, 660], [270, 690], [270, 830], [90, 830]] } }
+              ],
+              "style": { "type": "solid", "color": "#000000" }
+            }
+          },
+          { "shape": { "type": "stroke", "paths": ["4", "5", "6"] } }
+        ]
       },
       "name": null,
       "hidden": false,
@@ -641,6 +722,96 @@
       "nextImageNumber": 2,
       "nextTextNumber": 2,
       "layers": ["4:1", "2:3", "3:2", "5:2", "7:3", "8:1", "9:2"]
+    },
+    {
+      "label": { "type": "rotate", "layer": { "kind": "stroke", "number": 2, "name": null }, "degrees": 30 },
+      "corners": [[100, 80], [1100, 40], [1150, 860], [60, 800]],
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 0,
+        "crop": null,
+        "aspect": "free"
+      },
+      "nextLayerId": 10,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "nextImageNumber": 2,
+      "nextTextNumber": 2,
+      "layers": ["4:1", "2:4", "3:2", "5:2", "7:3", "8:1", "9:2"]
+    },
+    {
+      "label": { "type": "transform", "layer": { "kind": "stroke", "number": 2, "name": null }, "degrees": -30 },
+      "corners": [[100, 80], [1100, 40], [1150, 860], [60, 800]],
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 0,
+        "crop": null,
+        "aspect": "free"
+      },
+      "nextLayerId": 10,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "nextImageNumber": 2,
+      "nextTextNumber": 2,
+      "layers": ["4:1", "2:3", "3:2", "5:2", "7:3", "8:1", "9:2"]
+    },
+    {
+      "label": { "type": "reshape", "layer": { "kind": "region", "number": 3, "name": null } },
+      "corners": [[100, 80], [1100, 40], [1150, 860], [60, 800]],
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 0,
+        "crop": null,
+        "aspect": "free"
+      },
+      "nextLayerId": 10,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "nextImageNumber": 2,
+      "nextTextNumber": 2,
+      "layers": ["4:1", "2:3", "3:2", "5:3", "7:3", "8:1", "9:2"]
+    },
+    {
+      "label": { "type": "changeStyle", "layer": { "kind": "text", "number": 1, "name": null } },
+      "corners": [[100, 80], [1100, 40], [1150, 860], [60, 800]],
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 0,
+        "crop": null,
+        "aspect": "free"
+      },
+      "nextLayerId": 10,
+      "nextStrokeNumber": 4,
+      "nextRegionNumber": 5,
+      "nextImageNumber": 2,
+      "nextTextNumber": 2,
+      "layers": ["4:1", "2:3", "3:2", "5:3", "7:3", "8:1", "9:3"]
+    },
+    {
+      "label": { "type": "mergeDown", "upper": { "kind": "stroke", "number": 3, "name": null }, "layer": { "kind": "stroke", "number": 4, "name": null } },
+      "corners": [[100, 80], [1100, 40], [1150, 860], [60, 800]],
+      "transform": {
+        "quarterTurns": 1,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "straightenDegrees": 0,
+        "crop": null,
+        "aspect": "free"
+      },
+      "nextLayerId": 10,
+      "nextStrokeNumber": 5,
+      "nextRegionNumber": 5,
+      "nextImageNumber": 2,
+      "nextTextNumber": 2,
+      "layers": ["4:1", "2:3", "3:2", "5:4", "8:1", "9:3"]
     }
   ]
 }

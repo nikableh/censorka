@@ -1,0 +1,26 @@
+{
+    "formatVersion": 10,
+    "themeMode": "dark",
+    "defaultFormat": "webp",
+    "snapStepDegrees": 30,
+    "hapticTickOnSnap": false,
+    "snapToLayers": false,
+    "loupe": false,
+    "styleHintDismissed": true,
+    "defaultStyle": {
+        "type": "pixelate",
+        "strength": 0.5
+    },
+    "defaultBrush": {
+        "sizePercent": 12.0,
+        "caps": "flat"
+    },
+    "eraserSizePercent": 7.5,
+    "recentColors": [
+        "#EDEBE3",
+        "#1C2B3A"
+    ],
+    "lastColour": "#1C2B3A",
+    "blurStrength": 0.25,
+    "pixelateStrength": 0.5
+}

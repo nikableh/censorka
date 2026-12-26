@@ -30,8 +30,8 @@ import moe.nikableh.censorka.domain.settings.ThemeMode
  * settings.json, written the way draft.json writes styles and colours. Version 6 added lastColour,
  * blurStrength and pixelateStrength, and the brush's sizePercent became a share of the image. Version 8 dropped
  * version 7's alwaysRemovedSeen. Version 9 added styleHintDismissed. Version 10 added
- * eraserSizePercent. Version 11 added textLook and textSizePercent. Older versions are not read, see
- * SettingsSerializer. The style keys each read on their own and fall back to their default, so one value this build
+ * eraserSizePercent. Version 11 added textLook and textSizePercent. Versions from 10 on are read, with defaults for
+ * what they lack. The style keys each read on their own and fall back to their default, so one value this build
  * cannot read never resets the rest of the file.
  */
 
