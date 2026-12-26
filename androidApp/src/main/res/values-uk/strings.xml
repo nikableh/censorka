@@ -368,7 +368,6 @@
     <string name="failure_write_failed">Не вдалося записати файл.</string>
     <string name="reason_export_running">Дочекайтеся завершення поточного експорту</string>
     <string name="reason_no_metadata">Метаданих у зображенні не знайдено</string>
-    <string name="reason_only_jpeg_keeps_hdr">HDR зберігається лише в JPEG</string>
     <string name="action_open">Відкрити</string>
     <string name="export_title">Експорт</string>
     <string name="export_back">Назад до редактора</string>
@@ -384,8 +383,6 @@
     <string name="export_format">Формат</string>
     <string name="export_quality">Якість</string>
     <string name="export_quality_label">Якість %1$s</string>
-    <string name="export_keep_hdr">Зберігати HDR</string>
-    <string name="export_keep_hdr_hint">Закриті ділянки матимуть звичайну яскравість</string>
     <string name="export_keep_metadata">Зберігати метадані</string>
     <string name="export_location_hidden">Android видалив місцезнаходження</string>
     <string name="export_metadata_removed">Що видаляється</string>

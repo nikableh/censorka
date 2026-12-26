@@ -94,7 +94,6 @@ fun ExportRoute(
                         onBack = onBack,
                         onHomeClick = viewModel::onHomeClicked,
                         onPreviewClick = previewViewModel::onOpen,
-                        onKeepHdrChange = viewModel::onKeepHdrChanged,
                         onKeepMetadataChange = viewModel::onKeepMetadataChanged,
                         onMetadataRemovedToggle = viewModel::onMetadataRemovedToggled,
                         onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,

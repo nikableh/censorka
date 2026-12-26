@@ -25,7 +25,6 @@ import moe.nikableh.censorka.data.export.PhotoSaver
 import moe.nikableh.censorka.data.export.SaveRequest
 import moe.nikableh.censorka.data.export.SaveResult
 import moe.nikableh.censorka.data.export.fitsWhole
-import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -34,7 +33,6 @@ import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
-import moe.nikableh.censorka.domain.export.keepsHdr
 import moe.nikableh.censorka.domain.export.qualityFor
 import moe.nikableh.censorka.domain.export.resolveFormat
 import moe.nikableh.censorka.domain.id.IdGenerator
@@ -57,7 +55,6 @@ class ExportViewModel(
     private val settings: SettingsRepository,
     private val encoding: ExportEncoding,
     private val metadata: ExportMetadata,
-    private val decoder: PhotoDecoder,
     private val saver: PhotoSaver,
     private val cache: ExportCache,
     private val appScope: CoroutineScope,
@@ -84,7 +81,7 @@ class ExportViewModel(
             when {
                 load == Load.NotLoaded -> ExportUiState.Loading
                 load !is Load.Loaded || shown == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
-                else -> readyState(shown, load, settings, controls)
+                else -> readyState(shown, load.metadata, settings, controls)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportUiState.Loading)
 
@@ -102,11 +99,6 @@ class ExportViewModel(
     fun onKeepMetadataChanged(keep: Boolean) {
         if (ready()?.metadataSwitch?.isAvailable != true) return
         autosaver.update(draftId) { it.copy(export = it.export.copy(keepMetadata = keep)) }
-    }
-
-    fun onKeepHdrChanged(keep: Boolean) {
-        if (ready()?.hdrSwitch?.isAvailable != true) return
-        autosaver.update(draftId) { it.copy(export = it.export.copy(keepHdr = keep)) }
     }
 
     fun onMetadataRemovedToggled() {
@@ -207,16 +199,7 @@ class ExportViewModel(
     private suspend fun load() {
         if (load.value != Load.NotLoaded) return
         val draft = autosaver.load(draftId)
-        if (draft == null) {
-            load.value = Load.Missing
-            return
-        }
-        val loaded = Load.Loaded(summary(draft), hasGainMap = draft.export.keepHdr)
-        load.value = loaded
-        // The screen does not wait for this, since a large photo takes a moment to decode
-        if (!loaded.hasGainMap) {
-            viewModelScope.launch { if (decoder.hasGainMap(files.sourcePath)) load.value = loaded.copy(hasGainMap = true) }
-        }
+        load.value = if (draft == null) Load.Missing else Load.Loaded(summary(draft))
     }
 
     /** Of what a copy would carry. A source that cannot be read has nothing to keep, and the export itself says why. */
@@ -288,13 +271,13 @@ class ExportViewModel(
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky, reason = reason)) }
     }
 
-    private fun ExportUiState.Ready.encodeOptions() = EncodeOptions(format, quality ?: ExportQuality.DEFAULT, keepMetadata, keepHdr)
+    private fun ExportUiState.Ready.encodeOptions() = EncodeOptions(format, quality ?: ExportQuality.DEFAULT, keepMetadata)
 
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
 
     private fun readyState(
         draft: Draft,
-        photo: Load.Loaded,
+        metadata: MetadataSummary,
         settings: Settings,
         controls: Controls,
     ): ExportUiState.Ready {
@@ -303,20 +286,12 @@ class ExportViewModel(
         val running = controls.working != null || controls.handOff != null
         val action = if (running) Availability.Unavailable(UnavailableReason.ExportRunning) else Availability.Available
         val layers = draft.history.document.layers
-        val metadata = photo.metadata
         return ExportUiState.Ready(
             preview = DraftPreview(draft.history.document, files),
             fileName = neutralName(format),
             hiddenLayerCount = layers.count { it.hidden },
             format = format,
             quality = choices.qualityFor(format),
-            keepHdr = photo.hasGainMap && choices.keepsHdr(format),
-            hdrSwitch =
-                when {
-                    !photo.hasGainMap -> null
-                    format.holdsHdr -> Availability.Available
-                    else -> Availability.Unavailable(UnavailableReason.OnlyJpegKeepsHdr)
-                },
             metadata = metadata,
             keepMetadata = choices.keepMetadata && metadata.kinds.isNotEmpty(),
             metadataSwitch =
@@ -342,7 +317,6 @@ class ExportViewModel(
 
         data class Loaded(
             val metadata: MetadataSummary,
-            val hasGainMap: Boolean,
         ) : Load
     }
 

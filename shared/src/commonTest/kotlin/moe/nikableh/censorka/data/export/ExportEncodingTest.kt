@@ -100,14 +100,12 @@ class ExportEncodingTest {
         }
 
     @Test
-    fun aFileWithHdrNeverStandsInForOneWithout() =
+    fun onlyAJpegKeepsHdr() =
         runTest {
             val flattener = FakeExportFlattener()
             val encoding = ExportEncoding(flattener, FakePhotoEncoder(), FakeExportCache(), FakeExportMetadata())
-            val document = Document(ImageSize(40, 30))
-            encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, keepHdr = true), "preview.jpg")
-            encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg), "image.jpg")
-            assertEquals(listOf(true, false), flattener.flattened.map { it.keepHdr })
+            for (format in ExportFormat.entries) encoding.encode(files, Document(ImageSize(40, 30)), EncodeOptions(format), "image")
+            assertEquals(ExportFormat.entries.map { it == ExportFormat.Jpeg }, flattener.flattened.map { it.keepHdr })
         }
 
     @Test

@@ -365,7 +365,6 @@ internal object DraftCodec {
                 },
             quality = quality?.let(ExportQuality::coerce),
             keepMetadata = keepMetadata,
-            keepHdr = keepHdr,
         )
 
     // A quality out of range is clamped rather than counted as damage, since it changes no redaction
@@ -380,6 +379,5 @@ internal object DraftCodec {
                 },
             quality = quality?.let(ExportQuality::coerce),
             keepMetadata = keepMetadata,
-            keepHdr = keepHdr,
         )
 }

@@ -85,20 +85,6 @@ class ExportScreenshotTest(
         shoot("export_metadata_kept", ExportFixtures.ready(metadataRemovedOpen = true, metadata = allMetadata, keepMetadata = true))
 
     @Test
-    fun exportHdrKept() =
-        shoot(
-            "export_hdr_kept",
-            ExportFixtures.ready(metadataRemovedOpen = true, keepHdr = true, hdrSwitch = Availability.Available),
-        )
-
-    @Test
-    fun exportHdrRefused() =
-        shoot(
-            "export_hdr_refused",
-            ExportFixtures.ready(format = ExportFormat.Png, hdrSwitch = Availability.Unavailable(UnavailableReason.OnlyJpegKeepsHdr)),
-        )
-
-    @Test
     fun exportLocationHidden() =
         shoot(
             "export_location_hidden",

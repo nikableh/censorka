@@ -3,11 +3,9 @@ package moe.nikableh.censorka.platform
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import android.os.Build
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.data.image.PhotoDecoder
 import moe.nikableh.censorka.domain.geometry.ImageSize
-import moe.nikableh.censorka.render.takeGainmap
 import java.io.File
 import java.io.IOException
 import kotlin.math.max
@@ -36,14 +34,6 @@ class AndroidPhotoDecoder(
             val swapped = (probe.width > probe.height) != (size.width > size.height) && probe.width != probe.height
             if (swapped) ImageSize(size.height, size.width) else size
         }
-
-    override suspend fun hasGainMap(path: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
-        return withContext(dispatchers.io) {
-            val probe = decode(path) { width, height -> max(1, max(width, height) / PROBE_SIDE) } ?: return@withContext false
-            (probe.takeGainmap() != null).also { probe.recycle() }
-        }
-    }
 
     /**
      * Decodes the image at [path] with its longer side at most [maxSide] pixels, or at full size when [maxSide] is null.

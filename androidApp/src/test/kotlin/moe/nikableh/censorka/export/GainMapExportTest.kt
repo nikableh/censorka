@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.nio.ByteBuffer
 
 /**
- * What Keep HDR leaves in the gain map. Robolectric neither decodes nor writes one, so the tests make it by hand: a photo
+ * What an export leaves in the gain map. Robolectric neither decodes nor writes one, so the tests make it by hand: a photo
  * of 400 by 200 under a gain map of 100 by 50, dark but for a bright [secret] that a layer covers.
  */
 @RunWith(RobolectricTestRunner::class)

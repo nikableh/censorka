@@ -130,31 +130,6 @@ class ExportPreviewViewModelTest {
         }
 
     @Test
-    fun keepingHdrEncodesResultAgainAndNeverOriginal() =
-        runTest(dispatcher) {
-            val preview = preview()
-            advanceUntilIdle()
-            preview.autosaver.update(DRAFT_ID) { it.copy(export = it.export.copy(keepHdr = true)) }
-            advanceUntilIdle()
-            assertEquals(listOf(false, false, true), preview.flattener.flattened.map { it.keepHdr })
-            assertEquals(
-                1,
-                preview.flattener.flattened
-                    .last()
-                    .document.layers.size,
-            )
-
-            preview.autosaver.update(DRAFT_ID) { it.copy(export = it.export.copy(format = ExportFormat.Webp)) }
-            advanceUntilIdle()
-            assertFalse(
-                preview.flattener.flattened
-                    .last()
-                    .keepHdr,
-                "WebP holds none",
-            )
-        }
-
-    @Test
     fun theOriginalOfAPngStaysLossless() =
         runTest(dispatcher) {
             val preview = preview("image/png")

@@ -52,14 +52,13 @@ object ExportQuality {
 
 /**
  * What Export changed for the open image only. Null follows Settings, or [ExportQuality.DEFAULT] for quality. Kept in
- * the draft so it survives process death, and never written back to Settings. [keepMetadata] and [keepHdr] have no setting
- * to follow, so every image starts without either.
+ * the draft so it survives process death, and never written back to Settings. [keepMetadata] has no setting
+ * to follow, so every image starts without it.
  */
 data class ExportChoices(
     val format: ExportFormat? = null,
     val quality: Int? = null,
     val keepMetadata: Boolean = false,
-    val keepHdr: Boolean = false,
 )
 
 /** How an export writes a document into a file. [quality] is ignored for a [format] that has none. */
@@ -67,7 +66,6 @@ data class EncodeOptions(
     val format: ExportFormat,
     val quality: Int = ExportQuality.DEFAULT,
     val keepMetadata: Boolean = false,
-    val keepHdr: Boolean = false,
 )
 
 /** The format Save copy writes, with [defaultFormat] from Settings when Export left it open. */
@@ -78,6 +76,3 @@ fun ExportChoices.resolveFormat(
 
 /** The quality Save copy writes in [format], or null for PNG, which has none. */
 fun ExportChoices.qualityFor(format: ExportFormat): Int? = if (format.hasQuality) quality ?: ExportQuality.DEFAULT else null
-
-/** Whether Save copy keeps HDR in [format]. The choice stays while another format is picked. */
-fun ExportChoices.keepsHdr(format: ExportFormat): Boolean = keepHdr && format.holdsHdr

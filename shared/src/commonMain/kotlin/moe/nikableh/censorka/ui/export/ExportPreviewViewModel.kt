@@ -29,14 +29,13 @@ import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
-import moe.nikableh.censorka.domain.export.keepsHdr
 import moe.nikableh.censorka.domain.export.qualityFor
 import moe.nikableh.censorka.domain.export.resolveFormat
 import moe.nikableh.censorka.domain.settings.Settings
 
 /**
  * Export's full screen preview. It lives as long as Export does and encodes both files while Export collects its
- * state, Result first, so the preview has them when it opens. A change of format, quality or what is kept drops the old Result at once
+ * state, Result first, so the preview has them when it opens. A format, quality or metadata change drops the old Result at once
  * and encodes the new one once the choice has stayed put for [SETTLE_MILLIS], so a quality drag does not run an encode
  * per step. Both files sit in the export cache and go when this is cleared or the image goes.
  */
@@ -102,7 +101,7 @@ class ExportPreviewViewModel(
     }
 
     /**
-     * Result is what Save copy writes now. Original drops the layers, the metadata and HDR and keeps the crop and turns. A PNG source stays
+     * Result is what Save copy writes now. Original drops the layers and the metadata and keeps the crop and turns. A PNG source stays
      * lossless, and any other is a photo, whose PNG would take seconds to encode.
      */
     private fun requests(
@@ -113,7 +112,7 @@ class ExportPreviewViewModel(
         val quality = draft.export.qualityFor(format) ?: ExportQuality.DEFAULT
         val document = draft.history.document
         val originalFormat = if (ExportFormat.of(draft.source.mimeType) == ExportFormat.Png) ExportFormat.Png else ExportFormat.Jpeg
-        return Request(document, EncodeOptions(format, quality, draft.export.keepMetadata, draft.export.keepsHdr(format)), RESULT) to
+        return Request(document, EncodeOptions(format, quality, draft.export.keepMetadata), RESULT) to
             Request(document.copy(layers = emptyList()), EncodeOptions(originalFormat, ExportQuality.MAX), ORIGINAL)
     }
 

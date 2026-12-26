@@ -63,12 +63,12 @@ Every export is a new file without the metadata of the original, unless you turn
 - Dates and times
 - Embedded thumbnail
 - XMP, IPTC and content credentials
-- HDR gain map and depth data
+- Depth data
 - Original file name
 
-The embedded thumbnail, content credentials, gain map and depth data are removed even then
+The embedded thumbnail, content credentials and depth data are removed even then
 
-An HDR photo can keep its gain map in a JPEG with Keep HDR, off by default. Censorka clears the gain map under everything you cover
+An HDR photo stays HDR when you export it as JPEG on Android 14 or newer. Censorka clears its gain map, the layer that holds the extra brightness, under everything you cover. PNG and WebP drop it
 
 ## Requirements
 
