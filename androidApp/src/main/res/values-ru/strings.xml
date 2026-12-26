@@ -51,10 +51,6 @@
     <string name="start_draft_damaged">Не удалось восстановить</string>
     <string name="start_draft_damaged_detail">Черновик повреждён</string>
     <string name="start_delete_draft">Удалить черновик</string>
-    <string name="start_delete_draft_title">Удалить этот черновик?</string>
-    <string name="start_delete_draft_body">Вместе с ним удалятся слои цензуры и история изменений. Исходное изображение не изменится.</string>
-    <string name="start_delete_damaged_body">Он повреждён, открыть его нельзя.</string>
-    <string name="action_keep_draft">Оставить</string>
     <string name="start_delete_photo_title">Удалить это фото?</string>
     <string name="start_delete_photo_body">Вы сняли его из Censorka, и, возможно, больше оно нигде не сохранено.</string>
     <string name="action_keep_photo">Оставить</string>

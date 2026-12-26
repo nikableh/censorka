@@ -160,10 +160,9 @@ fun StartRoute(
                 onTakePhotoClick = viewModel::onTakePhotoClicked,
                 onRefusalShow = viewModel::onRefusalShown,
                 onDraftClick = viewModel::onDraftClicked,
-                onDeleteDraftClick = viewModel::onDeleteDraftClicked,
-                onDraftSwipe = viewModel::onDraftSwiped,
-                onDeleteConfirm = viewModel::onDeleteConfirmed,
-                onDeleteDismiss = viewModel::onDeleteDismissed,
+                onDraftDelete = viewModel::onDraftDeleted,
+                onDeletePhotoConfirm = viewModel::onDeletePhotoConfirmed,
+                onDeletePhotoDismiss = viewModel::onDeletePhotoDismissed,
                 onShareCrashReportClick = viewModel::onShareCrashReportClicked,
                 onDismissCrashReportClick = viewModel::onCrashReportDismissed,
                 onUserMessageConsume = viewModel::onUserMessageShown,
@@ -172,7 +171,7 @@ fun StartRoute(
     )
 }
 
-/** The time the rows count from. It moves every minute while the screen shows, and at once when [drafts] change. */
+/** The time that decides which rows say Today. It moves every minute while the screen shows, and at once when [drafts] change. */
 @Composable
 private fun rememberNow(drafts: List<DraftRow>?): Long {
     val owner = LocalLifecycleOwner.current

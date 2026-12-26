@@ -11,6 +11,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,16 +19,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -125,7 +129,8 @@ fun UnavailableReason.text(): String =
 /**
  * Shows [message] once and calls [onConsume] when it has gone. Sticky messages wait for a dismiss. A tap on the
  * message's action calls [onAction] instead of [onConsume], because the action clears the message itself and a second
- * call would count a message still waiting as shown.
+ * call would count a message still waiting as shown. When only the [UserMessage.args] change, such as a count, the
+ * snackbar stays, takes the new text and shows for its full time again.
  */
 @Composable
 fun MessageEffect(
@@ -138,24 +143,46 @@ fun MessageEffect(
     val actionLabel = message?.action?.label()
     val currentOnConsume by rememberUpdatedState(onConsume)
     val currentOnAction by rememberUpdatedState(onAction)
-    LaunchedEffect(message) {
-        if (message == null || text == null) return@LaunchedEffect
-        val sticky = message.kind == MessageKind.Sticky
-        val result =
-            hostState.showSnackbar(
-                message = text,
-                actionLabel = actionLabel,
-                withDismissAction = sticky,
-                duration =
-                    when {
-                        sticky -> SnackbarDuration.Indefinite
-                        message.action == MessageAction.Undo -> SnackbarDuration.Long
-                        else -> SnackbarDuration.Short
-                    },
-            )
-        if (result == SnackbarResult.ActionPerformed) currentOnAction() else currentOnConsume()
+    val timeout = message?.timeout()
+    val visuals =
+        remember(message?.copy(args = emptyList())) {
+            text?.let { MessageVisuals(it, actionLabel, timeout == null, counts = message.key == MessageKey.DraftsDeleted) }
+        }
+    LaunchedEffect(visuals) {
+        if (visuals == null) return@LaunchedEffect
+        if (hostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) currentOnAction() else currentOnConsume()
+    }
+    LaunchedEffect(visuals, message) {
+        if (visuals == null || text == null) return@LaunchedEffect
+        visuals.message = text
+        delay(timeout ?: return@LaunchedEffect)
+        hostState.currentSnackbarData?.takeIf { it.visuals === visuals }?.dismiss()
     }
 }
+
+/** What the snackbar shows. It has no time of its own, since Material would not start that again for a new text. */
+private class MessageVisuals(
+    text: String,
+    override val actionLabel: String?,
+    override val withDismissAction: Boolean,
+    val counts: Boolean,
+) : SnackbarVisuals {
+    override var message by mutableStateOf(text)
+    override val duration = SnackbarDuration.Indefinite
+}
+
+/** Material's times for a short and a long snackbar, longer if the accessibility settings ask for it. Null for a sticky message. */
+@Composable
+private fun UserMessage.timeout(): Long? {
+    if (kind == MessageKind.Sticky) return null
+    val millis = if (action == MessageAction.Undo) LONG_MILLIS else SHORT_MILLIS
+    val accessibility = LocalAccessibilityManager.current ?: return millis
+    val hasAction = action != null
+    return accessibility.calculateRecommendedTimeoutMillis(millis, containsIcons = true, containsText = true, containsControls = hasAction)
+}
+
+private const val SHORT_MILLIS = 4_000L
+private const val LONG_MILLIS = 10_000L
 
 @Composable
 private fun MessageAction.label(): String =
@@ -239,7 +266,8 @@ fun MessageHost(
                     null
                 },
         ) {
-            Text(text = data.visuals.message)
+            val visuals = data.visuals
+            if (visuals is MessageVisuals && visuals.counts) CountText(visuals.message) else Text(text = visuals.message)
         }
     }
 }

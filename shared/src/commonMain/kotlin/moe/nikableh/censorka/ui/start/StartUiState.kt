@@ -22,8 +22,8 @@ data class StartUiState(
     val refused: UnavailableReason? = null,
     /** What a button asked of the app. The app does it once and calls [StartViewModel.onRequestHandled]. */
     val request: StartRequest? = null,
-    /** What the user is asked about before it is deleted. A swiped draft is not asked about, its [userMessage] has Undo. */
-    val deleteAsked: DeleteSubject? = null,
+    /** Whether to ask before a photo that did not open is deleted. A deleted draft asks nothing, its [userMessage] has Undo. */
+    val deletePhotoAsked: Boolean = false,
     /**
      * The kept drafts, the last written first. Null until they have been read, so the empty screen does not flash before
      * them. While [openImage] is unavailable they cannot be opened or deleted either.
@@ -59,16 +59,6 @@ sealed interface StartRequest {
     data class TakePhoto(
         val uri: String,
     ) : StartRequest
-}
-
-/** What a delete would take. The dialog's text depends on it. */
-enum class DeleteSubject {
-    Draft,
-
-    /** A photo taken from Censorka, in a draft or one that did not open. It may exist nowhere else. */
-    Photo,
-
-    DamagedDraft,
 }
 
 /** A kept draft in the list on the start screen. */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
@@ -37,6 +39,9 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -56,13 +61,16 @@ import kotlin.math.sign
 internal enum class SwipeStage { Rest, Held, Loose, Leaving }
 
 /**
- * Where one row is while a finger swipes it. It holds on to its place at first, then comes loose and follows the finger.
+ * Where one row is while a finger swipes it. It is heavy until the finger has gone [breakAt], then comes loose and slides
+ * with it. It goes on from where it is and does not catch up with the finger, since the red would jump in size with it.
+ * Once loose, the rows beside it stay behind until it is home again, even if it goes back to being only [SwipeStage.Held].
  * Everything that moves is read while drawing, so a swipe composes a row only when its [stage] changes.
  */
 @Stable
 internal class RowSwipe(
     private val scope: CoroutineScope,
     private val breakAt: Float,
+    private val motion: MotionScheme,
 ) {
     var stage by mutableStateOf(SwipeStage.Rest)
         private set
@@ -76,18 +84,30 @@ internal class RowSwipe(
     private var lagJob: Job? = null
     private var onLeft: (() -> Unit)? = null
 
-    // How much of this row's pull the rows beside it feel
-    private var grip by mutableFloatStateOf(1f)
-    private var gripJob: Job? = null
-
     var binScale by mutableFloatStateOf(1f)
         private set
+
+    // How much the rows beside this one still stick to it
+    private var grip by mutableFloatStateOf(1f)
+    private var gripJob: Job? = null
     private var binJob: Job? = null
+
+    /** It came loose and has not been home since. */
+    private var torn by mutableStateOf(false)
 
     val offset: Float get() = target + lag
 
-    /** What the rows beside this one move by, before their share. */
-    val pull: Float get() = (breakAt * SwipeMotion.HELD_SHARE).let { offset.coerceIn(-it, it) } * grip
+    /** The finger's way as the rows beside this one feel it, before their share. */
+    val pull: Float get() = offset / SwipeMotion.HELD_SHARE * grip
+
+    /** The least its corners are rounded. The rows beside it keep theirs. */
+    val corner: Dp
+        get() =
+            when {
+                stage == SwipeStage.Rest -> Radii.extraSmall
+                stage == SwipeStage.Held && !torn -> Radii.medium
+                else -> Radii.largeIncreased
+            }
 
     /** 0 until the row leaves, then up to 1. */
     val left: Float get() = if (stage == SwipeStage.Leaving) 1f - (lag / lagAtLeaving).coerceIn(0f, 1f) else 0f
@@ -96,44 +116,65 @@ internal class RowSwipe(
         if (stage != SwipeStage.Rest) return
         stage = SwipeStage.Held
         finger = 0f
-        gripJob?.cancel()
-        grip = 1f
     }
 
-    /** Moves the finger. [onTurn] is called as the row comes loose, with true, and as it catches again. */
+    /** Moves the finger. [onTurn] is called as the row comes loose, with true, and as it goes back to held. */
     fun drag(
         by: Float,
         onTurn: (loose: Boolean) -> Unit,
     ) {
         if (stage != SwipeStage.Held && stage != SwipeStage.Loose) return
-        finger += by
-        val limit = if (stage == SwipeStage.Loose) breakAt * SwipeMotion.CATCH_SHARE else breakAt
-        val loose = abs(finger) >= limit
-        val turned = loose != (stage == SwipeStage.Loose)
         val from = offset
-        target = if (loose) finger else finger * SwipeMotion.HELD_SHARE
-        if (!turned) return
+        finger += by
+        target = wayOf(finger)
+        if (torn && from * offset <= 0f) settle()
+        val limit = if (stage == SwipeStage.Loose) breakAt * SwipeMotion.KEEP_SHARE else breakAt
+        val loose = abs(finger) >= limit
+        if (loose == (stage == SwipeStage.Loose)) return
         stage = if (loose) SwipeStage.Loose else SwipeStage.Held
-        closeUp(from, SwipeMotion.catchUp)
-        gripJob?.cancel()
-        gripJob = scope.launch { animate(grip, if (loose) 0f else 1f, animationSpec = SwipeMotion.back) { value, _ -> grip = value } }
-        if (loose) {
-            binJob?.cancel()
-            binJob =
-                scope.launch {
-                    animate(1f, 1f, SwipeMotion.POP_VELOCITY, SwipeMotion.pop) { value, _ -> binScale = value }
-                }
-        }
+        turn(loose)
         onTurn(loose)
+    }
+
+    private fun wayOf(finger: Float): Float {
+        val held = finger.coerceIn(-breakAt, breakAt)
+        return held * SwipeMotion.HELD_SHARE + (finger - held)
     }
 
     fun back(velocity: Float = 0f) {
         if (stage == SwipeStage.Rest) return
         val from = offset
         onLeft = null
+        if (stage != SwipeStage.Held) turn(false)
         stage = SwipeStage.Rest
         target = 0f
-        closeUp(from, SwipeMotion.back, velocity)
+        closeUp(from, motion.fastSpatialSpec(), velocity)
+    }
+
+    /** The bin grows and the rows beside this one let go. Back to held only the bin goes back, since what is torn stays torn. */
+    private fun turn(loose: Boolean) {
+        if (loose) {
+            torn = true
+            gripJob?.cancel()
+            gripJob =
+                scope.launch {
+                    animate(grip, 0f, animationSpec = motion.fastSpatialSpec()) { value, _ -> grip = value }
+                }
+        }
+        binJob?.cancel()
+        binJob =
+            scope.launch {
+                val size = if (loose) SwipeMotion.LOOSE_BIN_SCALE else 1f
+                val speed = if (loose) SwipeMotion.POP_VELOCITY else 0f
+                animate(binScale, size, speed, motion.fastSpatialSpec()) { value, _ -> binScale = value }
+            }
+    }
+
+    /** The row is home, so the rows beside it stick to it again. */
+    private fun settle() {
+        gripJob?.cancel()
+        grip = 1f
+        torn = false
     }
 
     /** Moves on by [distance] the way it was swiped, at [velocity] or [leastVelocity], then calls [onLeft]. */
@@ -145,11 +186,14 @@ internal class RowSwipe(
     ) {
         val from = offset
         val side = sign(finger)
-        target = side * max(distance, abs(from) + breakAt)
+        target = side * max(distance, abs(from) + 1f)
         lagAtLeaving = from - target
         stage = SwipeStage.Leaving
         this.onLeft = onLeft
-        closeUp(from, SwipeMotion.leave, side * max(velocity * side, leastVelocity), ::finishLeaving)
+        closeUp(from, motion.defaultSpatialSpec(), side * max(velocity * side, leastVelocity)) {
+            // Gone already, and the spring would only swing about out there
+            if (lag * side >= 0f) finishLeaving()
+        }
     }
 
     /** Ends the way out now. The finger has already decided, and no frame runs once the screen has stopped. */
@@ -165,27 +209,31 @@ internal class RowSwipe(
         from: Float,
         spec: AnimationSpec<Float>,
         velocity: Float = 0f,
-        onEnd: () -> Unit = {},
+        onStep: () -> Unit = {},
     ) {
         lagJob?.cancel()
         lag = from - target
         lagJob =
             scope.launch {
-                animate(lag, 0f, velocity, spec) { value, _ -> lag = value }
-                onEnd()
+                animate(lag, 0f, velocity, spec) { value, _ ->
+                    lag = value
+                    onStep()
+                }
+                if (stage == SwipeStage.Rest) settle()
             }
     }
 }
 
-/** The swipes of the listed rows, which move the rows beside them. */
+/** The swipes of the listed rows. A row looks at its neighbours' for how far they drag it along. */
 @Stable
 internal class RowSwipes(
     private val scope: CoroutineScope,
     private val breakAt: Float,
+    private val motion: MotionScheme,
 ) {
     private val byId = mutableMapOf<DraftId, RowSwipe>()
 
-    fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt) }
+    fun of(id: DraftId): RowSwipe = byId.getOrPut(id) { RowSwipe(scope, breakAt, motion) }
 
     fun finishLeaving() = byId.values.toList().forEach(RowSwipe::finishLeaving)
 
@@ -199,7 +247,8 @@ internal class RowSwipes(
 internal fun rememberRowSwipes(ids: List<DraftId>): RowSwipes {
     val scope = rememberCoroutineScope()
     val breakAt = with(LocalDensity.current) { SwipeMotion.breakAt.toPx() }
-    val swipes = remember(scope, breakAt) { RowSwipes(scope, breakAt) }
+    val motion = MaterialTheme.motionScheme
+    val swipes = remember(scope, breakAt, motion) { RowSwipes(scope, breakAt, motion) }
     SideEffect { swipes.keepOnly(ids.toSet()) }
     LifecycleStartEffect(swipes) { onStopOrDispose { swipes.finishLeaving() } }
     return swipes
@@ -244,15 +293,16 @@ internal fun SwipeToDelete(
                             if (swipe.stage == SwipeStage.Loose) {
                                 swipe.leave(size.width.toFloat(), speed, SwipeMotion.leaveVelocity.toPx()) { currentOnDelete() }
                             } else if (swipe.stage == SwipeStage.Held) {
-                                swipe.back(speed)
+                                swipe.back(speed * SwipeMotion.HELD_SHARE)
                             }
                         },
                         onDragCancel = { if (swipe.stage != SwipeStage.Leaving) swipe.back() },
                     ) { change, amount ->
                         velocity.addPointerInputChange(change)
                         swipe.drag(amount) { loose ->
+                            // Android plays GestureThresholdActivate as a light tick, and a long press as its heaviest click
                             haptics.performHapticFeedback(
-                                if (loose) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentFrequentTick,
+                                if (loose) HapticFeedbackType.LongPress else HapticFeedbackType.SegmentFrequentTick,
                             )
                         }
                     }
@@ -264,34 +314,28 @@ internal fun SwipeToDelete(
                 alpha = 1f - ((abs(swipe.offset) / size.width - SwipeMotion.FADE_FROM) / (1f - SwipeMotion.FADE_FROM)).coerceIn(0f, 1f)
             },
             rowShape(
-                above = ids.getOrNull(index - 1)?.let { swipes.of(it).stage },
-                own = swipe.stage,
-                below = ids.getOrNull(index + 1)?.let { swipes.of(it).stage },
+                own = swipe.corner,
+                first = index == 0,
+                last = index == ids.lastIndex,
             ),
         )
     }
 }
 
-/** The corners of a row in the group. They round where a row beside it, or the row itself, is being swiped. */
+/** The corners of a row in the group. They round while the row itself is being swiped. */
 @Composable
 private fun rowShape(
-    above: SwipeStage?,
-    own: SwipeStage,
-    below: SwipeStage?,
+    own: Dp,
+    first: Boolean,
+    last: Boolean,
 ): Shape {
-    val top by animateDpAsState(edgeRadius(own, above), label = "top corners")
-    val bottom by animateDpAsState(edgeRadius(own, below), label = "bottom corners")
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
-
-private fun edgeRadius(
-    own: SwipeStage,
-    beside: SwipeStage?,
-) = when {
-    beside == null -> Radii.largeIncreased
-    own >= SwipeStage.Loose || beside >= SwipeStage.Loose -> Radii.largeIncreased
-    own == SwipeStage.Held || beside == SwipeStage.Held -> Radii.medium
-    else -> Radii.extraSmall
+    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val top by animateDpAsState(if (first) Radii.largeIncreased else own, spring, label = "top corners")
+    val bottom by animateDpAsState(if (last) Radii.largeIncreased else own, spring, label = "bottom corners")
+    // The spring swings past its end, and a corner cannot be less than square
+    val topRadius = top.coerceAtLeast(0.dp)
+    val bottomRadius = bottom.coerceAtLeast(0.dp)
+    return RoundedCornerShape(topStart = topRadius, topEnd = topRadius, bottomStart = bottomRadius, bottomEnd = bottomRadius)
 }
 
 /** The red and its bin in the room the row leaves, pale until the row is loose. */
@@ -303,8 +347,9 @@ private fun Modifier.swipeBin(swipe: RowSwipe): Modifier {
     val dark = CensorkaTheme.colors.isDark
     val pale = if (dark) colors.errorContainer.copy(alpha = PALE_ALPHA).compositeOver(colors.background) else colors.errorContainer
     val strong = if (dark) colors.errorContainer else colors.error
-    val red = animateColorAsState(if (loose) strong else pale, label = "red")
-    val ink = animateColorAsState(if (loose && !dark) colors.onError else colors.onErrorContainer, label = "bin")
+    val fade = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val red = animateColorAsState(if (loose) strong else pale, fade, label = "red")
+    val ink = animateColorAsState(if (loose && !dark) colors.onError else colors.onErrorContainer, fade, label = "bin")
     val bin = painterResource(if (loose) R.drawable.ic_delete_filled else R.drawable.ic_delete)
     return drawBehind {
         val offset = swipe.offset

@@ -291,8 +291,8 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | swatch | touch: `size.controlLarge`; dot: 40; selectedDot: 36; selectedRing: `stroke.thick` `color.primary`; edge: `stroke.hairline` `color.outline` |
 | startHeader | height: `size.bar`; padding: 0 4 0 16; title: `typography.titleLargeEmphasized`; actions: About and Settings, `size.controlLarge` round buttons, `color.onSurfaceVariant` |
 | startActions | button: `components.buttonLarge`; width: full, `layout.screenMargin` from each side; paste: tonal, `color.secondaryContainer`, greyed in the disabled colours while the clipboard holds no image; open: filled, `color.primary`; takePhoto: `components.squareAction` beside open, hidden with no camera app; gap: `spacing.8` |
-| draftRow | use: a draft on the start screen, a `components.listItem` with a picture and a bin; padding: `spacing.12` `spacing.4` `spacing.12` `spacing.16`; lead: `components.imageThumbnail` at sizeInDraftRow, or the tile of `components.startCard` in the middle of the same slot for a damaged draft; bin: `icon.large` `color.onSurfaceVariant` icon button; label: `components.listItem` sectionHeader, `spacing.16` below a start card; fade: the list fades into `color.background` over its last `spacing.24`, above the buttons; swipe: `components.swipeBin` |
-| swipeBin | use: the room a swiped draftRow leaves, 6 from the row; shape: `shape.largeIncreased`, or half its width when that is less; pale: `color.errorContainer`, in the dark theme at 0.4 over `color.background`, with the outlined bin in `color.onErrorContainer`; loose: `color.error` with the filled bin in `color.background`, in the dark theme `color.errorContainer` with `color.onErrorContainer`; icon: `icon.large`; corners: the row and the edges facing it take `shape.medium` while it holds on and `shape.largeIncreased` once it is loose |
+| draftRow | use: a draft on the start screen, a `components.listItem` with a picture; padding: `spacing.12` `spacing.16`; lead: `components.imageThumbnail` at sizeInDraftRow, or the tile of `components.startCard` in the middle of the same slot for a damaged draft; text: when the draft was saved as the title, the layer count under it; label: `components.listItem` sectionHeader, `spacing.16` below a start card; fade: the list fades into `color.background` over its last `spacing.24`, above the buttons; swipe: `components.swipeBin` |
+| swipeBin | use: the room a swiped draftRow leaves, up to 6 from the row; shape: `shape.largeIncreased`, or half its width when that is less; pale: `color.errorContainer`, in the dark theme at 0.4 over `color.background`, with the outlined bin in `color.onErrorContainer`; loose: `color.error` with the filled bin in `color.background`, in the dark theme `color.errorContainer` with `color.onErrorContainer`; icon: `icon.large`, 1.25 of it while loose; corners: the row takes `shape.medium` while it is held and `shape.largeIncreased` once it is loose, and the rows beside it keep theirs |
 | startCard | shape: `shape.extraLarge`; padding: `spacing.16`; gap: `spacing.12`; leadGap: `spacing.16`; textGap: `spacing.2`; container: `color.surfaceContainer`; title: `typography.titleMedium`; body: `typography.bodyMedium` `color.onSurfaceVariant`; lead: 52 dp tile at `shape.large` on `color.surfaceContainerHigh`; actions: outlined and filled 44 dp buttons, end aligned, `spacing.8` apart; note: Roomier than the Export card (14 and 10) because it sits alone on the start screen; leadSize: 52 |
 | emptyState | art: the app icon, as on About, in a 200 dp box, 140 when a start card is shown; title: `typography.headlineMediumEmphasized`; titleGap: `spacing.32`, `spacing.24` with a card; body: `typography.bodyLarge` `color.onSurfaceVariant`, `spacing.8` below the title; hint: `typography.bodyMedium` with an `icon.small` share icon, `spacing.12` gap, `spacing.20` below the body; padding: 0 `spacing.16` |
 | aboutIcon | size: 96; shape: `shape.extraLarge`; border: `stroke.hairline` `color.outlineVariant` |
@@ -335,7 +335,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 | Token | Curve | Android name | File | Use |
 |---|---|---|---|---|
 | emphasized | two cubic segments: 0.05 0, 0.133333 0.06 to 0.166666 0.4, then 0.208333 0.82, 0.25 1 to 1 1 | fast_out_extra_slow_in | theme/ScreenMotion.kt | Screens moving on open and close, and both screens after a back gesture is released |
-| standard | 0.2 0 0 1 |  | editor/CropMotion.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips |
+| standard | 0.2 0 0 1 |  | theme/FormSlide.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips, a new count in the snackbar |
 | flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
 | backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
 | linear | 0 0 1 1 |  |  | Screen fades, a thumbnail fading in, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
@@ -367,23 +367,25 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 |---|---|---|---|
 | cropTurn | 240, `standard` for a quarter turn, `flip` for a flip | editor/CropMotion.kt (TURN_MILLIS), run by editor/CropCanvas.kt | The image and the crop frame move to their new place after Turn left, Turn right or a flip. Nothing moves while the system's animator duration scale is 0 |
 | cropCorners | 420, `1 - (1 - t)^3` (ViewerMotion.glide) | editor/CropMotion.kt (CORNERS_MILLIS), run by editor/CropCanvas.kt | The photo and the outline move between the Corners step and crop, and the page goes flat or back into the photo on the way. Reset in either glides too. Nothing moves while the system's animator duration scale is 0 |
-| formSlide | 200, `standard` | editor/FormSwitch.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows |
+| formSlide | 200, `standard` | theme/FormSlide.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows. A new count of deleted drafts comes into the snackbar the same way, always from above, and the words that change with it cross fade |
 | dialCoast | from 200 dp a second, Android's scroll fling (`rememberSplineBasedDecay`) | editor/TransformPanel.kt (COAST_FROM_DP) | The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0 |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
 
 ### Swipe to delete
 
-`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0.
+`theme/SwipeMotion.kt`, drawn by `start/SwipeToDelete.kt`. Nothing springs while the system's animator duration scale is 0. The springs are `MaterialTheme.motionScheme`, Material's expressive one. In Material 3 1.5.0 `fastSpatial` has damping 0.6 and stiffness 800, `defaultSpatial` 0.8 and 380, `fastEffects` 1 and 3800.
 
 | Token | Value | Use |
 |---|---|---|
-| breakAt | 76, caught again under 0.6 of it | The finger's way before a swiped row comes loose and a lifted finger deletes |
-| hold | 0.6 of the finger's way. The rows beside it go 0.22 and 0.07 of that | A row that still holds on lags behind the finger and pulls at its neighbours |
-| catchUp | spring, damping 0.8, stiffness 1200 | The row closes up on the finger as it comes loose or catches again |
-| back | spring, damping 0.55, stiffness 420 | The row, and the rows beside it, go back to their places |
-| pop | spring, damping 0.35, stiffness 700, from 9 sizes a second | The bin jumps as it fills |
-| leave | spring, damping 1, stiffness 190, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.3 of its width on |
-| closeUp | spring, damping 0.6, stiffness 330 | The rows below close the gap, or make room after Undo |
+| breakAt | 160, and back under 0.8 of it to keep the draft | How far the finger goes before the row comes loose and a lifted finger deletes |
+| back | `fastSpatial` | The row goes back to its place |
+| corners | `fastSpatial` | The corners of the swiped row round to `shape.medium` as the swipe starts and to `shape.largeIncreased` as it comes loose, which they keep until it is home again |
+| hold | 0.75 of the finger's way | How far a held row goes. Once loose it goes all of the finger's way, on from where it is, so nothing jumps |
+| drag | 0.12 and 0.04 of the finger's way | How far a held row drags the nearest rows and the ones after them along, as Android's notifications do. They spring back on `fastSpatial` as the row comes loose, and stay there until it is home again |
+| pop | `fastSpatial` to 1.25, from 9 sizes a second | The bin grows with a jump as it fills |
+| leave | `defaultSpatial`, from 500 dp a second at least | The row leaves the way it was swiped, fading from 0.5 of its width on. The draft goes as soon as the row is out |
+| closeUp | `defaultSpatial` | The rows below close the gap, or make room after Undo |
+| colours | `fastEffects` | The red and the bin change colour |
 
 ### Images
 

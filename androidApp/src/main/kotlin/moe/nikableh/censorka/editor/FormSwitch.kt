@@ -1,14 +1,8 @@
 package moe.nikableh.censorka.editor
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -27,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import moe.nikableh.censorka.theme.FORM_SLIDE_MILLIS
 import moe.nikableh.censorka.theme.Spacing
+import moe.nikableh.censorka.theme.StandardEasing
+import moe.nikableh.censorka.theme.formChange
 
 /**
  * The inside of a chip with two forms, such as Rectangle and Square. [content] draws the icon and name of one form,
@@ -54,21 +51,6 @@ fun FormSwitch(
         }
         if (twoForms) FormDots(second)
     }
-}
-
-/**
- * The icon and name move with the lit dot: down and out, the new form in from above, for the second form, and up for
- * the first. The chip's width follows over the same 200 ms.
- */
-internal fun formChange(down: Boolean): ContentTransform {
-    val spec = tween<IntOffset>(FORM_SLIDE_MILLIS, easing = StandardEasing)
-    val fade = tween<Float>(FORM_SLIDE_MILLIS, easing = StandardEasing)
-    val sign = if (down) 1 else -1
-    return ContentTransform(
-        targetContentEnter = slideInVertically(spec) { -sign * it / 2 } + fadeIn(fade),
-        initialContentExit = slideOutVertically(spec) { sign * it / 2 } + fadeOut(fade),
-        sizeTransform = SizeTransform(clip = false) { _, _ -> tween(FORM_SLIDE_MILLIS, easing = StandardEasing) },
-    )
 }
 
 /** What the dots take at the end of a chip, with the gap before them. */
@@ -113,8 +95,6 @@ internal fun Modifier.formSwipe(
 
 /** Nothing to scroll, so an upright drag is free for [formSwipe]. */
 internal val ScrollState.isStill: Boolean get() = maxValue == 0
-
-internal const val FORM_SLIDE_MILLIS = 200
 
 /** The unlit form dot, as the design draws it. The theme has no token for it. */
 private const val DIM_DOT_ALPHA = 0.3f
