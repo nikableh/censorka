@@ -42,7 +42,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -101,7 +100,7 @@ internal class RowSwipe(
     /** The finger's way as the rows beside this one feel it, before their share. */
     val pull: Float get() = offset / SwipeMotion.HELD_SHARE * grip
 
-    /** The least its corners are rounded, and those of the rows beside it that face it. */
+    /** The least its corners are rounded. The rows beside it keep theirs. */
     val corner: Dp
         get() =
             when {
@@ -225,7 +224,7 @@ internal class RowSwipe(
     }
 }
 
-/** The swipes of the listed rows. A row looks at its neighbours' for its corners and for how far they drag it along. */
+/** The swipes of the listed rows. A row looks at its neighbours' for how far they drag it along. */
 @Stable
 internal class RowSwipes(
     private val scope: CoroutineScope,
@@ -315,24 +314,24 @@ internal fun SwipeToDelete(
                 alpha = 1f - ((abs(swipe.offset) / size.width - SwipeMotion.FADE_FROM) / (1f - SwipeMotion.FADE_FROM)).coerceIn(0f, 1f)
             },
             rowShape(
-                above = ids.getOrNull(index - 1)?.let { swipes.of(it).corner },
                 own = swipe.corner,
-                below = ids.getOrNull(index + 1)?.let { swipes.of(it).corner },
+                first = index == 0,
+                last = index == ids.lastIndex,
             ),
         )
     }
 }
 
-/** The corners of a row in the group. They round where a row beside it, or the row itself, is being swiped. */
+/** The corners of a row in the group. They round while the row itself is being swiped. */
 @Composable
 private fun rowShape(
-    above: Dp?,
     own: Dp,
-    below: Dp?,
+    first: Boolean,
+    last: Boolean,
 ): Shape {
     val spring = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val top by animateDpAsState(above?.let { max(own, it) } ?: Radii.largeIncreased, spring, label = "top corners")
-    val bottom by animateDpAsState(below?.let { max(own, it) } ?: Radii.largeIncreased, spring, label = "bottom corners")
+    val top by animateDpAsState(if (first) Radii.largeIncreased else own, spring, label = "top corners")
+    val bottom by animateDpAsState(if (last) Radii.largeIncreased else own, spring, label = "bottom corners")
     // The spring swings past its end, and a corner cannot be less than square
     val topRadius = top.coerceAtLeast(0.dp)
     val bottomRadius = bottom.coerceAtLeast(0.dp)

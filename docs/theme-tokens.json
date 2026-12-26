@@ -1052,7 +1052,7 @@
       "pale": "{color.errorContainer}, in the dark theme at 0.4 over {color.background}, with the outlined bin in {color.onErrorContainer}",
       "loose": "{color.error} with the filled bin in {color.background}, in the dark theme {color.errorContainer} with {color.onErrorContainer}",
       "icon": "{icon.large}, 1.25 of it while loose",
-      "corners": "The row and the edges facing it take {shape.medium} while it is held and {shape.largeIncreased} once it has come loose, until it is home again"
+      "corners": "The row takes {shape.medium} while it is held and {shape.largeIncreased} once it has come loose, until it is home again. The rows beside it keep theirs"
     },
     "startCard": {
       "shape": "{shape.extraLarge}",
