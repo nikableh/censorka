@@ -338,7 +338,7 @@ Every duration and curve the app sets. Durations in ms, distances in dp. A cubic
 | standard | 0.2 0 0 1 |  | theme/FormSlide.kt (StandardEasing) | Crop quarter turns, the form slide on the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips, a new count in the snackbar |
 | flip | 0.4 0 0.6 1 |  | editor/CropMotion.kt (FlipEasing) | Crop flips. It is symmetric about the middle, where the image passes through zero width |
 | backGesture | 0.1 0.1 0 1 | BackGestureInterpolator | theme/ScreenMotion.kt | Turns the back gesture's progress into how far both screens shrink and the leaving one moves |
-| linear | 0 0 1 1 |  |  | Screen fades, a thumbnail fading in, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
+| linear | 0 0 1 1 |  |  | Screen fades, a thumbnail fading in, a layer's frame fading, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases |
 
 ### Screens
 
@@ -369,6 +369,7 @@ The icon's own 450 ms fade and scale is brand art in `res/drawable/splash_icon.x
 | cropCorners | 420, `1 - (1 - t)^3` (ViewerMotion.glide) | editor/CropMotion.kt (CORNERS_MILLIS), run by editor/CropCanvas.kt | The photo and the outline move between the Corners step and crop, and the page goes flat or back into the photo on the way. Reset in either glides too. Nothing moves while the system's animator duration scale is 0 |
 | formSlide | 200, `standard` | theme/FormSlide.kt (FORM_SLIDE_MILLIS) | On the Rectangle and Ellipse buttons and the 4:3 and 16:9 crop chips the lit dot slides to the new form, the icon and name slide half their height and cross fade, and the button's width follows. A new count of deleted drafts comes into the snackbar the same way, always from above, and the words that change with it cross fade |
 | dialCoast | from 200 dp a second, Android's scroll fling (`rememberSplineBasedDecay`) | editor/TransformPanel.kt (COAST_FROM_DP) | The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0 |
+| frameFade | 150, `linear`, and 700 after a key's last step | editor/SelectionOverlay.kt (FRAME_FADE_MILLIS, KEY_HOLD_MILLIS) | A layer's frame and handles fade out once a drag, two fingers, a dial or a key changes the layer, and back in when it ends. The rotate knob and its stem stay while a finger holds the knob, and snap guides always do. It cuts while the system's animator duration scale is 0 |
 | zeroDetent | catch 3 degrees, release 5 degrees | shared domain/geometry/AngleDetent.kt (ZERO_DETENT_CATCH_DEGREES, ZERO_DETENT_RELEASE_DEGREES) | Two finger view rotation and the straighten ruler stick at 0. A turn towards 0 lands on it from 3 degrees away, and leaves it once it has gone 5 degrees past |
 
 ### Swipe to delete

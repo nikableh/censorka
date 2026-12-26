@@ -645,6 +645,20 @@ class ScreenshotTest(
         EditorContent(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection))
     })
 
+    /** A finger is moving the layer, so its frame is out of the way. */
+    @Test
+    fun editorLayerHeld() =
+        shoot("editor_layer_held", {
+            val document = EditorFixtures.fiveLayers.document
+            val selection = EditorFixtures.layerSelection(document, document.layers[2].id)
+            EditorContent(EditorFixtures.ready(EditorFixtures.fiveLayers, tool = EditorTool.Pointer, selection = selection))
+        }) {
+            compose.onRoot().performTouchInput {
+                down(Offset(157.dp.toPx(), 437.dp.toPx()))
+                repeat(10) { moveBy(Offset(1.dp.toPx(), 8.dp.toPx())) }
+            }
+        }
+
     @Test
     fun editorNewLayer() =
         shoot("editor_new_layer", {

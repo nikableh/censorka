@@ -156,6 +156,11 @@ internal fun TransformControls(
     val values = TransformValues.of(shape, menu.degrees + clockwiseTurn(editState.turnedPast(document), document.transform), document)
     val transform = actions.layers.transform
     val tab = menu.tab
+
+    fun step(steps: Int) {
+        editState.keySteps++
+        transform.onStep(tab, steps)
+    }
     Column(modifier) {
         TitleLine(menu.reset, transform.onResetClick)
         TabRow(menu.tabs, Modifier.padding(top = Spacing.s8).selectableGroup()) {
@@ -178,7 +183,7 @@ internal fun TransformControls(
             LockButton(tab.control, locked = tab.control in selection.locks, onToggle = { transform.onLockToggle(tab.control) })
             if (tab.control == TransformControl.Size) LinkButton(selection.linked, transform.onLinkToggle)
             val (less, more) = tab.keys()
-            StepKey(less, menu.less) { transform.onStep(tab, -it) }
+            StepKey(less, menu.less) { step(-it) }
             // A dial starts afresh on another tab or layer, which drops a drag that was under way
             Box(Modifier.weight(1f)) {
                 key(tab, selection.id) {
@@ -193,7 +198,7 @@ internal fun TransformControls(
                     )
                 }
             }
-            StepKey(more, menu.more) { transform.onStep(tab, it) }
+            StepKey(more, menu.more) { step(it) }
         }
     }
 }
@@ -542,6 +547,8 @@ private fun startDrag(
     actions: EditorActions,
 ): DialDrag? {
     val shape = document.layer(selection.id)?.shape ?: return null
+    // The dial has its own touch slop
+    editState.carried = true
     return DialDrag(tab, from, document, TransformEdit(document, selection.id, shape, editState, actions.selection.onLayerTransform))
 }
 

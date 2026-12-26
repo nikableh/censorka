@@ -9,12 +9,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
@@ -45,12 +49,15 @@ import moe.nikableh.censorka.domain.geometry.transformed
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
+import moe.nikableh.censorka.theme.OverlayColors
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.WindowLayout
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.TransformMenu
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -59,6 +66,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.roundToInt
 
 /** The transform menu's dials, keys and locks, and two fingers on a layer while it is open. */
 @RunWith(RobolectricTestRunner::class)
@@ -555,6 +563,101 @@ class TransformGestureTest {
             repeat(10) { moveBy(0, screen(Point(5f, 9f)) - screen(Point.Zero)) }
             up(0)
         }
+
+    /** The colour of the canvas at [source]. */
+    private fun colourAt(source: Point): Int {
+        compose.waitForIdle()
+        val at = screen(source)
+        return compose.onRoot().captureToImage().asAndroidBitmap()[at.x.roundToInt(), at.y.roundToInt()]
+    }
+
+    /** Whether the frame's top left handle shows on the rectangle as the canvas has it now. */
+    private fun frameShows(): Boolean {
+        compose.waitForIdle()
+        val shape = editState.shapeOf(layer.id, document) as LayerShape.Region
+        val now = shape.parts.single().primitive as RegionPrimitive.Rectangle
+        return colourAt(now.center - Point(now.width / 2, now.height / 2)) == OverlayColors.accent.toArgb()
+    }
+
+    @Test
+    fun theFrameGoesOnceADragHasPassedTheSlopAndIsBackOnLift() {
+        show(menu = null)
+        assertTrue(frameShows())
+        compose.onRoot().performTouchInput {
+            down(0, screen(Point(300f, 300f)))
+            moveBy(0, Offset(viewConfiguration.touchSlop / 2, 0f))
+        }
+        assertTrue("within the slop", frameShows())
+        compose.onRoot().performTouchInput { repeat(5) { moveBy(0, Offset(20f, 30f)) } }
+        assertFalse("while the layer moves", frameShows())
+        compose.onRoot().performTouchInput { up(0) }
+        assertTrue("after the lift", frameShows())
+    }
+
+    @Test
+    fun aDragALockRefusesKeepsTheFrame() {
+        show(TransformMenu(TransformTab.X), locks = setOf(TransformControl.X, TransformControl.Y))
+        compose.onRoot().performTouchInput {
+            down(0, screen(Point(300f, 300f)))
+            repeat(5) { moveBy(0, Offset(20f, 30f)) }
+        }
+        assertTrue(frameShows())
+    }
+
+    @Test
+    fun theRotateKnobStaysUnderTheFingerWhileTheRestOfTheFrameGoes() {
+        show(menu = null)
+        val knob = Point(300f, 250f - 6f - 96f)
+        assertEquals(OverlayColors.paper.toArgb(), colourAt(knob))
+        val level = Point(300f + 152f, 300f)
+        compose.onRoot().performTouchInput {
+            down(0, screen(knob))
+            moveTo(0, screen(Point(408f, 192f)))
+            moveTo(0, screen(level))
+        }
+        assertEquals(OverlayColors.paper.toArgb(), colourAt(level))
+        // A quarter turn takes the top left corner to the top right of the turned box
+        assertNotEquals(OverlayColors.accent.toArgb(), colourAt(Point(350f, 200f)))
+        compose.onRoot().performTouchInput { up(0) }
+        assertEquals(OverlayColors.accent.toArgb(), colourAt(Point(350f, 200f)))
+    }
+
+    @Test
+    fun twoFingersHideTheFrameToo() {
+        show(TransformMenu(TransformTab.X))
+        compose.onRoot().performTouchInput {
+            down(0, screen(Point(250f, 300f)))
+            down(1, screen(Point(350f, 300f)))
+            updatePointerTo(0, screen(Point(200f, 340f)))
+            updatePointerTo(1, screen(Point(380f, 340f)))
+            move()
+        }
+        assertTrue(editState.hidesFrame)
+        assertFalse(frameShows())
+    }
+
+    @Test
+    fun aCoastingDialKeepsTheFrameAwayUntilItLands() {
+        flickMidway()
+        compose.mainClock.advanceTimeBy(FRAME_FADE_MILLIS.toLong())
+        assertTrue(editState.hidesFrame)
+        assertFalse(frameShows())
+        compose.mainClock.autoAdvance = true
+        assertTrue(frameShows())
+    }
+
+    @Test
+    fun aRunOfKeyTapsKeepsTheFrameAwayUntilItIsOver() {
+        show(TransformMenu(TransformTab.X))
+        compose.mainClock.autoAdvance = false
+        repeat(3) {
+            node(R.string.transform_right).performClick()
+            compose.mainClock.advanceTimeBy(KEY_HOLD_MILLIS * 2 / 3)
+            assertFalse("tap $it", frameShows())
+        }
+        compose.mainClock.advanceTimeBy(KEY_HOLD_MILLIS / 2 + FRAME_FADE_MILLIS * 2)
+        assertTrue(frameShows())
+    }
 
     @Test
     fun aLockedAxisHoldsAOneFingerMoveWithTheMenuClosed() {

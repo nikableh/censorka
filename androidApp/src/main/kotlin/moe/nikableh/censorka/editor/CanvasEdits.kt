@@ -2,6 +2,7 @@ package moe.nikableh.censorka.editor
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -120,6 +121,19 @@ class CanvasEditState {
     var turn by mutableStateOf<LiveTurn?>(null)
 
     var guides by mutableStateOf(emptyList<Segment>())
+
+    /** The drag has gone past the touch slop, so a finger resting on a layer does not hide its frame. */
+    var carried by mutableStateOf(false)
+
+    /** The finger is turning the layer by its rotate knob. */
+    var knobHeld by mutableStateOf(false)
+
+    /** Counts the taps on the transform menu's keys, which change the layer without a drag. */
+    var keySteps by mutableIntStateOf(0)
+
+    /** A drag, a pinch or a dial is changing layers, so their frames give way to what lies under them. */
+    val hidesFrame: Boolean get() = carried && layers.isNotEmpty()
+
     val polygon = mutableStateListOf<Point>()
     var polygonFinger by mutableStateOf<Point?>(null)
 
@@ -153,6 +167,8 @@ class CanvasEditState {
     }
 
     fun clearDrag() {
+        carried = false
+        knobHeld = false
         area = null
         layers = emptyList()
         turn = null
@@ -679,7 +695,10 @@ class CanvasEdits(
         private val from = (grab - pivot).degrees()
         private val edit = transformEdit(id, start)
 
-        override fun moveTo(source: Point) = edit.show(LayerTransform(degrees = halfTurnRange((source - pivot).degrees() - from)))
+        override fun moveTo(source: Point) {
+            editState.knobHeld = true
+            edit.show(LayerTransform(degrees = halfTurnRange((source - pivot).degrees() - from)))
+        }
 
         override fun end() = edit.end()
 

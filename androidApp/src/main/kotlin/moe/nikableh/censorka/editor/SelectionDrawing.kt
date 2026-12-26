@@ -3,14 +3,17 @@ package moe.nikableh.censorka.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.RegionPart
@@ -175,17 +178,45 @@ fun DrawScope.drawLayerOutline(
     keyline: List<Offset>,
     handles: List<Offset>,
     rotate: Pair<Offset, Offset>? = null,
+    alpha: Float = 1f,
+    rotateAlpha: Float = alpha,
 ) {
     val overlay = OverlayColors
     val line = Strokes.regular.toPx()
-    closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(line)) }
-    closedPath(corners)?.let { drawPath(it, overlay.paper, style = Stroke(line)) }
-    rotate?.let { (base, end) ->
-        drawLine(overlay.ink, base, end, Strokes.thick.toPx())
-        drawLine(overlay.paper, base, end, line)
+
+    fun DrawScope.drawStem() =
+        rotate?.let { (base, end) ->
+            drawLine(overlay.ink, base, end, Strokes.thick.toPx())
+            drawLine(overlay.paper, base, end, line)
+        }
+
+    fun DrawScope.drawRotateKnob() =
+        rotate?.let { (_, end) -> drawKnob(end, ComponentSizes.editHandleCorner.toPx() / 2, overlay.paper, line) }
+    if (rotateAlpha > alpha) {
+        faded(rotateAlpha) {
+            drawStem()
+            drawRotateKnob()
+        }
     }
-    handles.forEach { drawKnob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
-    rotate?.let { (_, end) -> drawKnob(end, ComponentSizes.editHandleCorner.toPx() / 2, overlay.paper, line) }
+    faded(alpha) {
+        closedPath(keyline)?.let { drawPath(it, overlay.ink, style = Stroke(line)) }
+        closedPath(corners)?.let { drawPath(it, overlay.paper, style = Stroke(line)) }
+        drawStem()
+        handles.forEach { drawKnob(it, ComponentSizes.editHandleLayer.toPx() / 2, overlay.accent, line) }
+        drawRotateKnob()
+    }
+}
+
+/** Draws [draw] as one picture at [alpha], so its lines do not show through its knobs. */
+private inline fun DrawScope.faded(
+    alpha: Float,
+    draw: DrawScope.() -> Unit,
+) {
+    when {
+        alpha <= 0f -> Unit
+        alpha >= 1f -> draw()
+        else -> drawContext.canvas.withSaveLayer(size.toRect(), Paint().apply { this.alpha = alpha }) { draw() }
+    }
 }
 
 private fun closedPath(corners: List<Offset>): Path? {

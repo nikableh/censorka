@@ -1277,7 +1277,7 @@
       },
       "linear": {
         "cubic": [0, 0, 1, 1],
-        "use": "Screen fades, a thumbnail fading in, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
+        "use": "Screen fades, a thumbnail fading in, a layer's frame fading, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
       }
     },
     "screen": {
@@ -1342,6 +1342,13 @@
       "file": "editor/TransformPanel.kt (COAST_FROM_DP)",
       "easing": "Android's scroll fling, rememberSplineBasedDecay",
       "use": "The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0"
+    },
+    "frameFade": {
+      "millis": 150,
+      "afterKeyMillis": 700,
+      "file": "editor/SelectionOverlay.kt (FRAME_FADE_MILLIS, KEY_HOLD_MILLIS)",
+      "easing": "{motion.easing.linear}",
+      "use": "A layer's frame and handles fade out once a drag, two fingers, a dial or a key changes the layer, and back in when it ends, which for a key is this long after its last step. The rotate knob and its stem stay while a finger holds the knob, and snap guides always do. It cuts while the system's animator duration scale is 0"
     },
     "zeroDetent": {
       "catchDegrees": 3,
