@@ -23,13 +23,15 @@ It works offline, and the file it saves is one flat image without the covered pi
 
 1. Open an image from the gallery, take a photo, paste one, or share it to Censorka from another app
 2. Cover what should stay private with the brush, or select an area
-3. Check the small details in the magnifier. Everything you draw stays on layers you can move, restyle, hide or delete
+3. Check the small details in the magnifier. Everything you draw stays on layers you can move, hide or delete, and an area can get another style
 4. Export a copy to the Censorka album, share it, or copy it to the clipboard
 
 ## Features
 
 - A ruler for tilted text. Lay it along the line, and strokes that touch it come out straight
 - Rectangles, ellipses, lassos and polygons for areas the brush is too slow for
+- Text you type on the image, in built-in fonts or your own, with an outline, a shadow or a background
+- Other images as layers on top
 - A history that can take you back to any step
 - Crop, turn, flip and straighten, or pull the four corners of a page shot at an angle to make it flat
 - Autosaved drafts, one for each image, so you can close the app and continue any of them later

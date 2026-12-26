@@ -1,6 +1,6 @@
-Censorka covers the parts of an image that other people should not see. You open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it
+Censorka covers the parts of an image that other people should not see. Open a screenshot or a photo, draw over a name, a face or an account number, then save a copy or share it
 
-The app has no internet permission, so your images cannot leave the device through it. It has no ads, no accounts and no tracking
+The app has no internet permission, so your images cannot leave the device through it. There are no ads, accounts or tracking
 
 <b>Cover</b>
 
@@ -9,18 +9,27 @@ The app has no internet permission, so your images cannot leave the device throu
 • Lay the ruler along a tilted line of text and strokes follow it
 • Zoom with two fingers, and check small details in the magnifier
 
+<b>Add</b>
+
+• Type text on the image, with an outline, a shadow or a background, in a built-in font or one of yours
+• Put other images on top
+
 <b>Change</b>
 
-• Brush strokes collect in one layer until you start a new one, and every region is a layer of its own. Move, resize, restyle, hide, lock or delete any layer
-• Undo any step from the history
-• Crop, turn, flip and straighten
+• Everything you draw or add stays on layers. Move, resize, turn, hide, lock or delete them, and give a selected area another style later
+• Erase part of a brush stroke, or go back to any step in the history
+• Crop, turn, flip and straighten, or pull the four corners of a page shot at an angle to make it flat
+• Every image you edit is kept as a draft, so you can close the app and continue any of them later
 
 <b>Export</b>
 
-• Save a copy as JPEG, PNG or WebP into the Censorka album
+• Save a copy as JPEG, PNG or WebP into the Censorka album, share it or copy it to the clipboard
 • The result is one flat image, and the covered pixels are not in it
-• Location, camera details, dates, the embedded thumbnail and other metadata are removed, unless you choose to keep them
+• Location, camera details, dates and other metadata are removed, unless you choose to keep them. The embedded thumbnail is always removed
+• An HDR photo stays HDR as JPEG on Android 14 or newer
 
-Blur and pixelate over text can sometimes be reversed. Use solid or smart fill for text
+Blur and pixelate over text can sometimes be reversed, so cover text with solid or smart fill
+
+On tablets and Chromebooks the layers sit in a side panel, and the editor works with a mouse and a keyboard
 
 Available in English, Russian, Ukrainian and Serbian. The source code is open under the MIT license
