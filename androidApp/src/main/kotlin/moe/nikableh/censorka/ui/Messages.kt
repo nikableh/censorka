@@ -131,7 +131,7 @@ fun MessageEffect(
     val timeout = message?.timeout()
     val visuals =
         remember(message?.copy(args = emptyList())) {
-            text?.let { MessageVisuals(it, actionLabel, withDismissAction = timeout == null) }
+            text?.let { MessageVisuals(it, actionLabel, timeout == null, counts = message.key == MessageKey.DraftsDeleted) }
         }
     LaunchedEffect(visuals) {
         if (visuals == null) return@LaunchedEffect
@@ -150,6 +150,7 @@ private class MessageVisuals(
     text: String,
     override val actionLabel: String?,
     override val withDismissAction: Boolean,
+    val counts: Boolean,
 ) : SnackbarVisuals {
     override var message by mutableStateOf(text)
     override val duration = SnackbarDuration.Indefinite
@@ -219,7 +220,8 @@ fun MessageHost(
                     null
                 },
         ) {
-            Text(text = data.visuals.message)
+            val visuals = data.visuals
+            if (visuals is MessageVisuals && visuals.counts) CountText(visuals.message) else Text(text = visuals.message)
         }
     }
 }

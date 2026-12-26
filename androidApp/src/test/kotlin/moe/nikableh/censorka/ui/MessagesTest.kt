@@ -74,6 +74,7 @@ class MessagesTest {
         repeat(20) {
             compose.mainClock.advanceTimeByFrame()
             compose.onAllNodesWithText("Undo").assertCountEquals(1)
+            compose.onAllNodesWithText("deleted", substring = true).assertCountEquals(1)
         }
         compose.onNodeWithText("1 draft deleted").assertDoesNotExist()
         compose.onNodeWithText("2 drafts deleted").assertExists()

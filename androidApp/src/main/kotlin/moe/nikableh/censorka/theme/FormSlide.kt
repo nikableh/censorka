@@ -18,7 +18,7 @@ internal const val FORM_SLIDE_MILLIS = 200
 
 /**
  * The icon and name move with the lit dot: down and out, the new form in from above, for the second form, and up for
- * the first. The chip's width follows over the same 200 ms.
+ * the first. The chip's width follows over the same 200 ms. A count that goes up in a message comes in from above too.
  */
 internal fun formChange(down: Boolean): ContentTransform {
     val spec = tween<IntOffset>(FORM_SLIDE_MILLIS, easing = StandardEasing)

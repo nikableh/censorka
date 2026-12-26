@@ -74,7 +74,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | A way in from another app or the launcher | `shell/OutsideRequest.kt` reads the intent, `MainActivity` holds the request, `CensorkaNavigation` clears the way to Start and `StartRoute` takes it. Launcher shortcuts are in `res/xml/shortcuts.xml` | `OutsideRequestTest`, and `StartViewModelTest` for what Start does with the image |
 | A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
 | A field in the draft | `data/draft/DraftFormat.kt` | A format version bump and the fixtures in `shared/src/commonTest/fixtures` rewritten for it |
-| Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt` |
+| Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt`. `ui/CountText.kt` rolls the count of a message |
 | A colour, size or text style | Add the token to `theme-tokens.json`, then `theme.md` | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
 | A new platform need | An interface in `commonMain`, with a fake for tests | The Android class in `androidMain/platform` and a graph input in `AppGraph.Factory` |
 | A new screen | A ViewModel and `UiState` in `shared`, a key in `shell/Routes.kt` | Route, Screen, graph binding, screenshots |
