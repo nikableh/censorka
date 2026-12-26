@@ -32,6 +32,19 @@ Stop and report. That covers a check that disagrees with docs/architecture.md, a
 
 Never build anything listed under "Not in scope", even as a stub.
 
+## Saved data survives every update
+
+This is non-negotiable. Someone who updates from any released version, however many they skip, keeps every draft and every setting. No feature or cleanup is worth breaking that. When a change seems to need it, stop and ask the user.
+
+It covers `draft.json`, the files beside it, `settings.json`, the added fonts, and the places they are kept in.
+
+- Every format change is backwards compatible and bumps `FORMAT_VERSION`. The reader takes every version from `OLDEST_VERSION`, which is what v1.0.0 writes and never goes up
+- A new field has a default that means what its absence meant. One without a default makes every older draft unreadable
+- Never rename, remove or reuse a key, a type or an enum value that an older file may hold. When a meaning has to change, convert the old value on read, by the file's version. That goes for rules outside the file too, such as **Flat page size**, when they decide what a stored number means
+- When files move, the app finds them in the old place and moves them, as `FileDraftRepository.prepare` does
+- `shared/src/commonTest/fixtures/released` holds what released versions wrote. Never edit or delete a file there. When `ReleasedFormatsTest` fails, change the code, not the test. A key goes on its `dropped` list only when it held nothing the user made or chose
+- A new kind of step, shape or style also goes into `DraftFixtures`, since that draft is what gets frozen at a release
+
 ## Rules that are easy to break
 
 - `shared/commonMain` has no Compose, no `Context`, no `Resources`, no `Bitmap` and no `java.io.File`
@@ -46,7 +59,6 @@ Never build anything listed under "Not in scope", even as a stub.
 - `ProjectRulesTest` enforces several of these. When it fails, change the code, not the test
 - The session that changes the app also updates the design: the canvas frames the change touches, docs/theme.md and docs/theme-tokens.json. Use the nearest token first. When a screen really needs a new value, add it to docs/theme-tokens.json, then docs/theme.md and the Kotlin theme, in the same change
 - No `INTERNET` permission, no Google Play libraries, no Firebase. A CI check fails on `INTERNET` in the merged manifest
-- `draft.json` and the settings file are contracts. A format change bumps `formatVersion`. Before v1.0.0 it need not read older versions or add a fixture, since nobody has data to keep. From v1.0.0 on it reads older versions with defaults and adds a fixture
 - Export re-encodes pixels into a fresh file. With Keep metadata on it copies the original's metadata through `PhotoMetadata.forCopy`, which drops anything that holds a second picture
 - No release candidate dependencies in a release build
 

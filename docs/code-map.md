@@ -79,8 +79,8 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | Whether a draft stays when its image is left | `Draft.staysWhenLeft`, which `Autosaver.leave` applies for the editor's back, for Home on Export and for an image another one follows. An export has no part in it | `EditorViewModelTest`, `StartViewModelTest`, `ExportViewModelTest` |
 | Leaving an image for the start screen from Export | Home in `ExportHeader` in `export/ExportScreen.kt`, allowed by `ExportUiState.Ready.home`. `ExportViewModel.onHomeClicked` calls `Autosaver.leave` and sets `goHome`, and `CensorkaNavigation` drops Export and the editor in one step | `ExportScreenTest`, `ExportViewModelTest` |
 | A way in from another app or the launcher | `shell/OutsideRequest.kt` reads the intent, `MainActivity` holds the request, `CensorkaNavigation` clears the way to Start and `StartRoute` takes it. Launcher shortcuts are in `res/xml/shortcuts.xml` | `OutsideRequestTest`, and `StartViewModelTest` for what Start does with the image |
-| A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with a fixture from v1.0.0 on. A new default value needs neither |
-| A field in the draft | `data/draft/DraftFormat.kt` | A format version bump and the fixtures in `shared/src/commonTest/fixtures` rewritten for it |
+| A setting | `domain/settings/Settings.kt`, then `data/settings/SettingsFormat.kt` | `SettingsViewModel`, `SettingsScreen`, and a format version bump when a field is added or its meaning changes, with `fixtures/settings-encoded.json` rewritten for it. A new default value needs neither. Released versions have to keep reading, see "Saved data survives every update" in [CLAUDE.md](../CLAUDE.md) |
+| A field in the draft | `data/draft/DraftFormat.kt` | A default for older files, a format version bump, and `draft-encoded.json` and `draft/draft.json` in `shared/src/commonTest/fixtures` rewritten for it. Never those in `released`, see "Saved data survives every update" in [CLAUDE.md](../CLAUDE.md) |
 | Text the user sees | `strings.xml` in all five languages | A `MessageKey` or `UnavailableReason` if shared code causes it, resolved in `ui/Messages.kt`. `ui/CountText.kt` rolls the count of a message |
 | A colour, size or text style | Add the token to `theme-tokens.json`, then `theme.md` | The Kotlin value in `theme/`, which `ThemeTokensTest` compares |
 | A new platform need | An interface in `commonMain`, with a fake for tests | The Android class in `androidMain/platform` and a graph input in `AppGraph.Factory` |
@@ -94,7 +94,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 - `ThemeTokensTest` compares the Kotlin theme with `theme-tokens.json`
 - `AccessibilityTest` checks labels and touch targets on the main screens
 - `MetadataStripTest` parses exported files and fails on any metadata with Keep metadata off, and on a second picture with it on. `GainMapExportTest` fails on anything left in a gain map under a layer
-- The draft fixture tests read the current format only. Before v1.0.0 neither the draft nor the settings keep older fixtures
+- `ReleasedFormatsTest` reads a draft and a settings file of every released format and fails when anything in them is lost
 - Lint, ktlint with compose-rules and the `INTERNET` check run in `./gradlew check`
 
 Nothing checks how a screen looks. Record the screenshots and look at the ones that changed.

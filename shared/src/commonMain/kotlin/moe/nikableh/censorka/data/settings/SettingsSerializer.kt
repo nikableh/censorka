@@ -21,11 +21,11 @@ internal object SettingsSerializer : OkioSerializer<Settings> {
 
     override val defaultValue: Settings = Settings()
 
-    // Before v1.0.0 nobody has settings to keep, so an older file counts as damaged and DataStore starts from defaults
+    // DataStore writes the defaults over a file that is refused here, so every version since the first release has to pass
     override suspend fun readFrom(source: BufferedSource): Settings =
         try {
             val dto = json.decodeFromString(SettingsDto.serializer(), source.readUtf8())
-            if (dto.formatVersion < Settings.FORMAT_VERSION) throw CorruptionException("Settings version ${dto.formatVersion} is not read")
+            if (dto.formatVersion < Settings.OLDEST_VERSION) throw CorruptionException("Settings version ${dto.formatVersion} is not read")
             dto.toDomain(json)
         } catch (e: SerializationException) {
             throw CorruptionException("Settings file cannot be read", e)

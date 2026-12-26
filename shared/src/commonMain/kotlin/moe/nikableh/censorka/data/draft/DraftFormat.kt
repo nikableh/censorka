@@ -11,6 +11,8 @@ import moe.nikableh.censorka.data.format.StrokePathDto
  * The draft.json format. These classes are the file and nothing else. A Kotlin rename must never change the format, so
  * every class, subtype and enum constant carries its own serial name.
  *
+ * Files of released versions stay readable, so a field added since has a default that means what its absence did.
+ *
  * Each layer revision is stored once in [layers], keyed "id:revision". A step lists the keys of its layers bottom first.
  * Each stroke path is stored once in [paths], since every stroke added to a layer makes a revision that repeats the
  * paths before it.
@@ -47,9 +49,9 @@ internal data class StepDto(
     @SerialName("nextStrokeNumber") val nextStrokeNumber: Int,
     @SerialName("nextRegionNumber") val nextRegionNumber: Int,
     /** Added in version 27. */
-    @SerialName("nextImageNumber") val nextImageNumber: Int,
+    @SerialName("nextImageNumber") val nextImageNumber: Int = 1,
     /** Added in version 30. */
-    @SerialName("nextTextNumber") val nextTextNumber: Int,
+    @SerialName("nextTextNumber") val nextTextNumber: Int = 1,
     @SerialName("layers") val layers: List<String>,
 )
 
@@ -264,8 +266,8 @@ internal sealed interface LabelDto {
     @SerialName("rotate")
     data class Rotate(
         @SerialName("layer") val layer: LayerRefDto,
-        /** Added in version 26. */
-        @SerialName("degrees") val degrees: Float,
+        /** Added in version 26. The layer's shape has its angle either way, so 0 only leaves the turn out of the transform menu. */
+        @SerialName("degrees") val degrees: Float = 0f,
     ) : LabelDto
 
     /** Added in version 26. */

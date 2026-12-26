@@ -11,6 +11,7 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerKind
 import moe.nikableh.censorka.domain.document.LayerRef
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
@@ -249,6 +250,27 @@ object DraftFixtures {
                     flipped = true,
                 ),
         )
+
+    private val stroke2Turned =
+        stroke2Moved.copy(
+            shape = LayerShape.Stroke((stroke2Moved.shape as LayerShape.Stroke).paths.map { it.copy(stampDegrees = 30f) }),
+        )
+
+    private val region3Reshaped =
+        region3.copy(shape = polygon(Point(90f, 690f), Point(180f, 660f), Point(270f, 690f), Point(270f, 830f), Point(90f, 830f)))
+
+    private val text1Restyled =
+        text1Retyped.copy(
+            shape = (text1Retyped.shape as LayerShape.Text).let { it.copy(look = it.look.copy(font = TextFont.Added("Comic Neue"))) },
+        )
+
+    // Stroke 3 merged into region 3, which makes it a stroke
+    private val stroke4 =
+        region3Reshaped.copy(
+            number = 4,
+            shape = LayerShape.Stroke(emptyList(), listOf(MergedPart(region3Reshaped.shape), MergedPart(stroke3Erased.shape))),
+        )
+
     private val turnedPage = ImageTransform(quarterTurns = 1, flipHorizontal = true)
     private val page = PageCorners(Point(100f, 80f), Point(1100f, 40f), Point(1150f, 860f), Point(60f, 800f))
 
@@ -381,6 +403,51 @@ object DraftFixtures {
                                 HistoryLabel.EditText(text1.ref),
                                 listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased, image1, text1Retyped),
                                 Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
+                            step(
+                                HistoryLabel.Rotate(stroke(2), 30f),
+                                listOf(region2, stroke2Turned, region1Faded, region3Resized, stroke3Erased, image1, text1Retyped),
+                                Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
+                            step(
+                                HistoryLabel.Transform(stroke(2), -30f),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased, image1, text1Retyped),
+                                Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
+                            step(
+                                HistoryLabel.Reshape(region(3)),
+                                listOf(region2, stroke2Moved, region1Faded, region3Reshaped, stroke3Erased, image1, text1Retyped),
+                                Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
+                            step(
+                                HistoryLabel.ChangeStyle(text1.ref),
+                                listOf(region2, stroke2Moved, region1Faded, region3Reshaped, stroke3Erased, image1, text1Restyled),
+                                Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
+                            step(
+                                HistoryLabel.MergeDown(stroke(3), stroke(4)),
+                                listOf(region2, stroke2Moved, region1Faded, stroke4, image1, text1Restyled),
+                                Triple(10, 5, 5),
                                 turnedPage,
                                 page,
                                 nextImageNumber = 2,

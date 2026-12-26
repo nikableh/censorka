@@ -79,5 +79,8 @@ data class Settings(
 ) {
     companion object {
         const val FORMAT_VERSION: Int = 11
+
+        /** What version 1.0.0 of the app writes. It never goes up. */
+        const val OLDEST_VERSION: Int = 10
     }
 }

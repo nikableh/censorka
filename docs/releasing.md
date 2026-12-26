@@ -4,7 +4,9 @@ A tag named `v<versionName>` starts [the release workflow](../.github/workflows/
 
 1. Raise `versionCode` and `versionName` in `androidApp/build.gradle.kts`. They stay literals, so F-Droid's update checker can read them
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, in English and at most 500 characters
-3. Commit, tag and push the tag
+3. Freeze the formats this release writes, unless `shared/src/commonTest/fixtures/released` has them already. Copy `draft-encoded.json` from the folder above it to `released/draft-<version>.json` and `settings-encoded.json` to `released/settings-<version>.json`, with the `formatVersion` in each. Never change a file that is there. The release check fails without them
+4. Install the last released APK on an emulator, make a draft in it and change some settings. Install the new build over it and check that the draft opens and the settings are still there
+5. Commit, tag and push the tag
 
 ## One-time setup
 
