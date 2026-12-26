@@ -46,6 +46,7 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.editor.CanvasFit
 import moe.nikableh.censorka.editor.CanvasViewState
@@ -615,28 +616,32 @@ class ScreenshotTest(
         })
 
     @Test
-    fun editorTransform() = shootTransform("editor_transform", TransformMenu(TransformControl.X))
+    fun editorTransform() = shootTransform("editor_transform", TransformMenu(TransformTab.X))
 
     @Test
     fun editorTransformAngle() =
         shootTransform(
             "editor_transform_angle",
-            TransformMenu(TransformControl.Angle, degrees = -12.5f, reset = Availability.Available),
+            TransformMenu(TransformTab.Angle, degrees = -12.5f, reset = Availability.Available),
             locks = setOf(TransformControl.Angle, TransformControl.Size),
         )
 
     @Test
-    fun editorTransformSize() =
-        shootTransform("editor_transform_size", TransformMenu(TransformControl.Size, reset = Availability.Available))
+    fun editorTransformSize() = shootTransform("editor_transform_size", TransformMenu(TransformTab.Size, reset = Availability.Available))
+
+    @Test
+    fun editorTransformWidth() =
+        shootTransform("editor_transform_width", TransformMenu(TransformTab.Width, reset = Availability.Available), linked = false)
 
     private fun shootTransform(
         name: String,
         menu: TransformMenu,
         locks: Set<TransformControl> = emptySet(),
+        linked: Boolean = true,
     ) = shoot(name, {
         val history = EditorFixtures.fiveLayers
         val document = history.document
-        val selection = EditorFixtures.layerSelection(document, document.layers[2].id, transform = menu, locks = locks)
+        val selection = EditorFixtures.layerSelection(document, document.layers[2].id, transform = menu, locks = locks, linked = linked)
         EditorContent(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection))
     })
 

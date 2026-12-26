@@ -262,7 +262,7 @@ class RegionSnapTest {
     fun handlesSitOnTheCornersAndSidesOfATurnedBox() {
         val frame = SnapFrame(30f)
         val rectangle = RegionPrimitive.Rectangle(Point(500f, 400f), 200f, 100f, 30f)
-        val handles = regionHandles(region(add(rectangle)).parts, frame)
+        val handles = region(add(rectangle)).parts.handles(frame)
         assertEquals(8, handles.size)
         assertClose(frame.fromFrame(frame.toFrame(Point(500f, 400f)) + Point(100f, 50f)), handles[2].position, 0.01f)
         assertEquals(setOf(BoxEdge.Right, BoxEdge.Bottom), handles[2].edges)
@@ -364,10 +364,24 @@ class RegionSnapTest {
     @Test
     fun aRegionWithASquarePartHasOnlyCornerHandles() {
         val square = RegionPrimitive.Rectangle(Point(100f, 100f), 50f, 50f, square = true)
-        assertEquals(4, regionHandles(region(add(square)).parts, upright).size)
-        assertEquals(4, regionHandles(region(add(rectangle(0f, 0f, 300f, 20f)), add(square)).parts, upright).size)
+        assertEquals(4, region(add(square)).parts.handles(upright).size)
+        assertEquals(4, region(add(rectangle(0f, 0f, 300f, 20f)), add(square)).parts.handles(upright).size)
         // A square cut out of a rectangle leaves it free to stretch
-        assertEquals(8, regionHandles(region(add(rectangle(0f, 0f, 300f, 200f)), subtract(square)).parts, upright).size)
+        assertEquals(8, region(add(rectangle(0f, 0f, 300f, 200f)), subtract(square)).parts.handles(upright).size)
+    }
+
+    @Test
+    fun linkedSidesScaleARectangleAndUnlinkedOnesStretchASquare() {
+        val rectangle = region(add(rectangle(100f, 100f, 300f, 200f))).parts
+        assertEquals(4, rectangle.handles(upright, linked = true).size)
+        val corner = setOf(BoxEdge.Right, BoxEdge.Bottom)
+        val scaled = resizeRegion(rectangle, upright, corner, Point(400f, 210f), linked = true)
+        assertClose(Rect(100f, 100f, 400f, 250f), regionBox(scaled.parts, upright)!!, 0.01f)
+
+        val square = region(add(RegionPrimitive.Rectangle(Point(150f, 150f), 100f, 100f, square = true))).parts
+        assertEquals(8, square.handles(upright, linked = false).size)
+        val wide = resizeRegion(square, upright, setOf(BoxEdge.Right), Point(260f, 0f), linked = false)
+        assertEquals(RegionPrimitive.Rectangle(Point(180f, 150f), 160f, 100f), wide.parts.single().primitive)
     }
 
     @Test
@@ -441,6 +455,11 @@ class RegionSnapTest {
         assertEquals(listOf(90f, 110f), targets.x.map { it.position })
         assertEquals(listOf(80f, 120f), targets.y.map { it.position })
     }
+
+    private fun List<RegionPart>.handles(
+        frame: SnapFrame,
+        linked: Boolean = keepsSquare(),
+    ) = boxHandles(regionBox(this, frame)!!, frame, linked)
 
     private fun part(pair: Pair<CombineOp, RegionPrimitive>) = RegionPart(pair.first, pair.second)
 }

@@ -51,6 +51,34 @@ fun LayerShape.stretched(
     return mapped(path = { it.stretched(anchor, held) }, primitive = { it.stretched(anchor, held) })
 }
 
+/**
+ * The stroke layer with the [edges] of [box], its [strokeBox] in [frame], dragged to [finger], brush widths with it. The
+ * edges across from them stay, and each way stops as [stretched] says.
+ */
+fun LayerShape.Stroke.resized(
+    box: Rect,
+    frame: SnapFrame,
+    edges: Set<BoxEdge>,
+    finger: Point,
+): LayerShape {
+    val at = frame.toFrame(finger)
+    val anchor =
+        frame.fromFrame(Point(if (BoxEdge.Left in edges) box.right else box.left, if (BoxEdge.Top in edges) box.bottom else box.top))
+    val across =
+        when {
+            BoxEdge.Left in edges -> (box.right - at.x) / box.width
+            BoxEdge.Right in edges -> (at.x - box.left) / box.width
+            else -> 1f
+        }
+    val down =
+        when {
+            BoxEdge.Top in edges -> (box.bottom - at.y) / box.height
+            BoxEdge.Bottom in edges -> (at.y - box.top) / box.height
+            else -> 1f
+        }
+    return stretched(anchor, Stretch(across, frame.degrees)).stretched(anchor, Stretch(down, frame.degrees + 90f))
+}
+
 /** The least times [stretched] makes along the axis at [degrees]. */
 internal fun LayerShape.leastStretch(degrees: Float): Float =
     when (this) {

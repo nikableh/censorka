@@ -6,6 +6,7 @@ import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 
 /**
  * What the Select tool draws next, frame 8, and what Pointer edits: the current layer, frames 10 and 19, or a group.
@@ -41,6 +42,8 @@ data class LayerSelection(
     val delete: Availability,
     /** What fingers on the image leave as it is, menu open or not. The menu's dials and keys still change it. */
     val locks: Set<TransformControl> = emptySet(),
+    /** A resize keeps the layer's proportions, by its handles, the dial and the keys alike. */
+    val linked: Boolean = true,
     /** Frame 19's transform menu, or null while it is closed. */
     val transform: TransformMenu? = null,
     /**
@@ -65,8 +68,10 @@ data class LayerSelection(
 
 /** Frame 19's transform menu for the current layer. */
 data class TransformMenu(
-    /** The control whose dial and keys show. */
-    val tab: TransformControl = TransformControl.X,
+    /** The tab whose dial and keys show. */
+    val tab: TransformTab = TransformTab.X,
+    /** Every tab in the order they stand, Size or Width and Height as [LayerSelection.linked] says. */
+    val tabs: List<TransformTab> = tabsFor(linked = true),
     /**
      * Degrees clockwise on screen: a rectangle's or ellipse's own angle, or for a layer that stores none the turn since
      * the menu opened.
@@ -81,5 +86,8 @@ data class TransformMenu(
     companion object {
         /** A held key makes this many of its steps at once. */
         const val HELD_STEPS: Int = 10
+
+        fun tabsFor(linked: Boolean): List<TransformTab> =
+            TransformTab.entries - if (linked) setOf(TransformTab.Width, TransformTab.Height) else setOf(TransformTab.Size)
     }
 }

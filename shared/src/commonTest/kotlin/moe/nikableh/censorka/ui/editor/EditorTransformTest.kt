@@ -33,6 +33,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.geometry.assertClose
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
@@ -126,12 +127,12 @@ class EditorTransformTest {
     fun theButtonOpensAndClosesTheMenuOnItsLastTab() =
         runTest(dispatcher) {
             val editor = editor(boxId)
-            assertEquals(TransformControl.X, editor.menu().tab)
-            on(editor) { onTransformTabSelected(TransformControl.Angle) }
+            assertEquals(TransformTab.X, editor.menu().tab)
+            on(editor) { onTransformTabSelected(TransformTab.Angle) }
             on(editor) { onTransformClicked() }
             assertNull(editor.selected().transform)
             on(editor) { onTransformClicked() }
-            assertEquals(TransformControl.Angle, editor.menu().tab)
+            assertEquals(TransformTab.Angle, editor.menu().tab)
         }
 
     @Test
@@ -139,22 +140,88 @@ class EditorTransformTest {
         runTest(dispatcher) {
             // A clockwise quarter turn shows the source's y axis growing to the left
             val editor = editor(boxId, ImageTransform(quarterTurns = 1))
-            on(editor) { onTransformStepped(TransformControl.X, -1) }
+            on(editor) { onTransformStepped(TransformTab.X, -1) }
             assertEquals(box.translated(Point(0f, 1f)), editor.layer(boxId).shape)
-            on(editor) { onTransformStepped(TransformControl.Y, 10) }
+            on(editor) { onTransformStepped(TransformTab.Y, 10) }
             assertEquals(box.translated(Point(10f, 1f)), editor.layer(boxId).shape)
-            on(editor) { onTransformStepped(TransformControl.Size, 3) }
+            on(editor) { onTransformStepped(TransformTab.Size, 3) }
             assertClose(63f, rectangle(editor).width)
             assertClose(42f, rectangle(editor).height)
-            on(editor) { onTransformStepped(TransformControl.Size, -30) }
+            on(editor) { onTransformStepped(TransformTab.Size, -30) }
             assertClose(33f, rectangle(editor).width)
             assertClose(22f, rectangle(editor).height)
-            on(editor) { onTransformStepped(TransformControl.Angle, 1) }
+            on(editor) { onTransformStepped(TransformTab.Angle, 1) }
             assertClose(0.1f, rectangle(editor).rotationDegrees)
-            on(editor) { onTransformStepped(TransformControl.Angle, -10) }
+            on(editor) { onTransformStepped(TransformTab.Angle, -10) }
             assertClose(-0.9f, rectangle(editor).rotationDegrees)
             // Each press is its own step
             assertEquals(6, editor.labels().size)
+        }
+
+    @Test
+    fun unlinkedSidesHaveATabEachAndTheirKeysChangeOnlyThatSide() =
+        runTest(dispatcher) {
+            val editor = editor(boxId)
+            assertEquals(false, editor.selected().linked)
+            assertEquals(TransformTab.entries - TransformTab.Size, editor.menu().tabs)
+            on(editor) { onTransformTabSelected(TransformTab.Height) }
+            on(editor) { onTransformStepped(TransformTab.Height, 5) }
+            on(editor) { onTransformStepped(TransformTab.Width, -10) }
+            assertClose(50f, rectangle(editor).width)
+            assertClose(45f, rectangle(editor).height)
+            assertEquals(List(2) { HistoryLabel.Resize(editor.layer(boxId).ref) }, editor.labels())
+            on(editor) { onTransformStepped(TransformTab.Height, -100) }
+            assertClose(1f, rectangle(editor).height)
+            assertEquals(Availability.Unavailable(UnavailableReason.LayerAtMinimumSize), editor.menu().less)
+
+            // Linked again it keeps the proportions it has now
+            on(editor) { onTransformLinkToggled() }
+            assertEquals(true, editor.selected().linked)
+            assertEquals(TransformTab.Size, editor.menu().tab)
+            assertEquals(listOf(TransformTab.X, TransformTab.Y, TransformTab.Size, TransformTab.Angle), editor.menu().tabs)
+            on(editor) { onTransformStepped(TransformTab.Size, 50) }
+            assertClose(100f, rectangle(editor).width)
+            assertClose(2f, rectangle(editor).height)
+        }
+
+    @Test
+    fun theChainBelongsToItsLayerAndHoldsWithTheMenuClosed() =
+        runTest(dispatcher) {
+            val editor = editor(boxId)
+            on(editor) { onTransformLinkToggled() }
+            on(editor) { onTransformClicked() }
+            assertEquals(true, editor.selected().linked)
+            on(editor) { onLayerSelected(lassoId) }
+            assertEquals(false, editor.selected().linked)
+            on(editor) { onLayerSelected(boxId) }
+            assertEquals(true, editor.selected().linked)
+        }
+
+    @Test
+    fun aLayerThatTakesTheIdOfAnUndoneOneStartsAsItsShapeSays() =
+        runTest(dispatcher) {
+            val editor = editor(boxId)
+            val primitive = RegionPrimitive.Rectangle(Point(500f, 500f), 90f, 60f)
+
+            suspend fun draw(): LayerId {
+                on(editor) { onToolSelected(EditorTool.Select) }
+                on(editor) { onRegionDrawn(primitive) }
+                on(editor) { onToolSelected(EditorTool.Pointer) }
+                return editor
+                    .ready()
+                    .document.layers
+                    .map { it.id }
+                    .maxBy { it.value }
+            }
+            val first = draw()
+            on(editor) { onLayerSelected(first) }
+            on(editor) { onTransformLinkToggled() }
+            assertEquals(true, editor.selected().linked)
+            on(editor) { onUndoClicked() }
+            val second = draw()
+            on(editor) { onLayerSelected(second) }
+            assertEquals(first, second)
+            assertEquals(false, editor.selected().linked)
         }
 
     @Test
@@ -162,7 +229,7 @@ class EditorTransformTest {
         runTest(dispatcher) {
             val editor = editor(boxId)
             on(editor) { onLayerTransformed(boxId, LayerTransform(degrees = 12.34f)) }
-            on(editor) { onTransformStepped(TransformControl.Angle, 1) }
+            on(editor) { onTransformStepped(TransformTab.Angle, 1) }
             assertClose(12.4f, editor.menu().degrees)
         }
 
@@ -171,9 +238,9 @@ class EditorTransformTest {
         runTest(dispatcher) {
             // The mirrored image turns the other way round in source pixels
             val editor = editor(lassoId, ImageTransform(flipHorizontal = true))
-            on(editor) { onTransformStepped(TransformControl.Angle, 10) }
+            on(editor) { onTransformStepped(TransformTab.Angle, 10) }
             on(editor) { onLayerTransformed(lassoId, LayerTransform(Point(4f, 0f), 1.5f, -20f)) }
-            on(editor) { onTransformStepped(TransformControl.Size, 1) }
+            on(editor) { onTransformStepped(TransformTab.Size, 1) }
             assertClose(21f, editor.menu().degrees)
             on(editor) { onUndoClicked() }
             on(editor) { onUndoClicked() }
@@ -191,7 +258,7 @@ class EditorTransformTest {
             on(editor) { onLayerStyleClicked() }
             on(editor) { onStyleKindSelected(StyleKind.SmartFill) }
             assertEquals(nothingToReset, editor.menu().reset)
-            on(editor) { onTransformStepped(TransformControl.X, 1) }
+            on(editor) { onTransformStepped(TransformTab.X, 1) }
             assertEquals(Availability.Available, editor.menu().reset)
             on(editor) { onTransformResetClicked() }
             assertEquals((box as LayerShape.Region).copy(style = RedactionStyle.SmartFill), editor.layer(boxId).shape)
@@ -225,9 +292,9 @@ class EditorTransformTest {
             val editor = editor(lassoId)
             assertEquals(nothingToReset, editor.menu().reset)
             on(editor) { onTransformLockToggled(TransformControl.X) }
-            on(editor) { onTransformStepped(TransformControl.X, 10) }
-            on(editor) { onTransformStepped(TransformControl.Size, 3) }
-            on(editor) { onTransformStepped(TransformControl.Angle, 10) }
+            on(editor) { onTransformStepped(TransformTab.X, 10) }
+            on(editor) { onTransformStepped(TransformTab.Size, 3) }
+            on(editor) { onTransformStepped(TransformTab.Angle, 10) }
             val changed = editor.layer(lassoId).shape
             assertEquals(Availability.Available, editor.menu().reset)
 
@@ -250,13 +317,13 @@ class EditorTransformTest {
         runTest(dispatcher) {
             val editor = editor(boxId)
             on(editor) { onTransformClicked() }
-            on(editor) { onTransformStepped(TransformControl.X, 1) }
-            on(editor) { onTransformStepped(TransformControl.X, 1) }
+            on(editor) { onTransformStepped(TransformTab.X, 1) }
+            on(editor) { onTransformStepped(TransformTab.X, 1) }
             on(editor) { onTransformClicked() }
             // Undone past where the menu opened, there is nothing it changed
             on(editor) { onUndoClicked() }
             assertEquals(nothingToReset, editor.menu().reset)
-            on(editor) { onTransformStepped(TransformControl.Y, 1) }
+            on(editor) { onTransformStepped(TransformTab.Y, 1) }
             assertEquals(Availability.Available, editor.menu().reset)
             on(editor) { onTransformResetClicked() }
             assertEquals(box.translated(Point(1f, 0f)), editor.layer(boxId).shape)
@@ -275,7 +342,7 @@ class EditorTransformTest {
             on(editor) { onTransformLockToggled(TransformControl.Y) }
             assertEquals(setOf(TransformControl.Angle), editor.selected().locks)
             // The keys still change what is locked
-            on(editor) { onTransformStepped(TransformControl.Angle, 10) }
+            on(editor) { onTransformStepped(TransformTab.Angle, 10) }
             assertEquals(1, editor.labels().size)
         }
 
@@ -284,10 +351,10 @@ class EditorTransformTest {
         runTest(dispatcher) {
             val editor = editor(boxId) { it.updateLayer(boxId) { layer -> layer.copy(locked = true) } }
             val locked = Availability.Unavailable(UnavailableReason.LayerLocked)
-            for (control in TransformControl.entries) {
-                on(editor) { onTransformTabSelected(control) }
+            for (tab in TransformTab.entries) {
+                on(editor) { onTransformTabSelected(tab) }
                 assertEquals(listOf(locked, locked, locked), editor.menu().let { listOf(it.less, it.more, it.reset) })
-                on(editor) { onTransformStepped(control, 1) }
+                on(editor) { onTransformStepped(tab, 1) }
             }
             on(editor) { onTransformResetClicked() }
             assertEquals(box, editor.layer(boxId).shape)

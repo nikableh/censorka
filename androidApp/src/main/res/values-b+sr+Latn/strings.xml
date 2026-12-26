@@ -261,11 +261,17 @@
     <string name="transform_down">Pomeri dole za 1 piksel</string>
     <string name="transform_right">Pomeri desno za 1 piksel</string>
     <string name="transform_size">Veličina</string>
+    <string name="transform_width">Š</string>
+    <string name="transform_height">V</string>
     <string name="transform_angle">Ugao</string>
     <string name="transform_move_x">Pomeranje levo i desno</string>
     <string name="transform_move_y">Pomeranje gore i dole</string>
     <string name="transform_shrink">Smanji za 1 piksel</string>
     <string name="transform_grow">Povećaj za 1 piksel</string>
+    <string name="transform_narrower">Uže za 1 piksel</string>
+    <string name="transform_wider">Šire za 1 piksel</string>
+    <string name="transform_shorter">Niže za 1 piksel</string>
+    <string name="transform_taller">Više za 1 piksel</string>
     <string name="transform_turn_left">Okreni ulevo za 0,1 stepen</string>
     <string name="transform_turn_right">Okreni udesno za 0,1 stepen</string>
     <string name="transform_lock">Zaključaj za prste: %1$s</string>

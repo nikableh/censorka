@@ -50,7 +50,8 @@ fun EditOverlay(
             val cornerEdit = selection.layer?.corners == true
             val middleSide = if (cornerEdit) shortestMiddleSide(scale) else null
             val gap = ComponentSizes.editOutlineLayerGap.value / scale
-            editOutline(shape, document, gap, Strokes.regular.value / scale, middleSide, rotateStem(scale))?.let { start ->
+            val linked = selection.layer?.linked != false
+            editOutline(shape, document, gap, Strokes.regular.value / scale, middleSide, rotateStem(scale), linked)?.let { start ->
                 val turned = if (turn != null) start.turned(turn.pivot, turn.degrees) else start
                 val outline = turned.unlocked(selection.layer?.locks.orEmpty())
                 if (cornerEdit) {

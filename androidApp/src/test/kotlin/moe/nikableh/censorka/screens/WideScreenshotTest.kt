@@ -8,6 +8,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
 import moe.nikableh.censorka.editor.EditorScreen
@@ -219,7 +220,7 @@ class WideScreenshotTest(
     @Test
     fun editorTransform() {
         val document = EditorFixtures.fourLayers.document
-        val selection = EditorFixtures.layerSelection(document, document.layers.last().id, transform = TransformMenu())
+        val selection = EditorFixtures.layerSelection(document, document.layers.last().id, transform = TransformMenu(TransformTab.Width))
         editor("editor_transform", EditorFixtures.ready(EditorFixtures.fourLayers, tool = EditorTool.Pointer, selection = selection))
     }
 

@@ -35,7 +35,7 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.translated
@@ -177,7 +177,7 @@ class EditorLayersTest {
             miss(editor)
             val before = editor.ready()
             editor.viewModel.onLayerNudged(Point(1f, 0f))
-            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
+            editor.viewModel.onTransformStepped(TransformTab.Size, 1)
             editor.viewModel.onTransformClicked()
             advanceUntilIdle()
             assertEquals(before, editor.ready())
@@ -302,7 +302,7 @@ class EditorLayersTest {
             assertEquals(listOf(locked, locked, locked), listOf(menu.less, menu.more, menu.reset))
 
             editor.viewModel.onLayerNudged(Point(1f, 0f))
-            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
+            editor.viewModel.onTransformStepped(TransformTab.Size, 1)
             editor.viewModel.onLayerDeleteClicked(one)
             editor.viewModel.onLayerChanged(one, wide.translated(Point(5f, 5f)))
             advanceUntilIdle()
@@ -697,12 +697,12 @@ class EditorLayersTest {
             select(editor, three)
             editor.viewModel.onTransformClicked()
             advanceUntilIdle()
-            editor.viewModel.onTransformTabSelected(TransformControl.Size)
+            editor.viewModel.onTransformTabSelected(TransformTab.Size)
             advanceUntilIdle()
             val menu = editor.selected()!!.transform!!
             assertEquals(Availability.Unavailable(UnavailableReason.LayerAtMinimumSize), menu.less)
             assertEquals(Availability.Available, menu.more)
-            editor.viewModel.onTransformStepped(TransformControl.Size, -1)
+            editor.viewModel.onTransformStepped(TransformTab.Size, -1)
             advanceUntilIdle()
             assertEquals(0, editor.drafts.saved.size)
         }
@@ -952,7 +952,7 @@ class EditorLayersTest {
             editor.viewModel.onLayerTransformed(one, LayerTransform(degrees = 20f))
             advanceUntilIdle()
             assertEquals(HistoryLabel.Rotate(merged.ref, 20f), editor.lastLabel())
-            editor.viewModel.onTransformStepped(TransformControl.Size, 1)
+            editor.viewModel.onTransformStepped(TransformTab.Size, 1)
             advanceUntilIdle()
             assertEquals(HistoryLabel.Resize(merged.ref), editor.lastLabel())
             assertEquals(Availability.Available, editor.ready().draw)

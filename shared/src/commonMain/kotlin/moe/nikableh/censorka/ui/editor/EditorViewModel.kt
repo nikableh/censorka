@@ -75,6 +75,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.RulerPlace
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.geometry.box
 import moe.nikableh.censorka.domain.geometry.changeOf
 import moe.nikableh.censorka.domain.geometry.clockwiseTurn
@@ -84,6 +85,7 @@ import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.isFinite
 import moe.nikableh.censorka.domain.geometry.isValidRegion
+import moe.nikableh.censorka.domain.geometry.keepsRatio
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
@@ -1043,7 +1045,7 @@ class EditorViewModel(
         controls.update { it.copy(transformFrom = if (it.transformFrom == null) step else null) }
     }
 
-    fun onTransformTabSelected(tab: TransformControl) {
+    fun onTransformTabSelected(tab: TransformTab) {
         controls.update { it.copy(transformTab = tab) }
     }
 
@@ -1053,26 +1055,36 @@ class EditorViewModel(
     }
 
     /**
-     * A key of the transform menu took [control] [steps] steps up, or down when negative. A step is a pixel to the right
-     * or down, a pixel of the layer's width, or a tenth of a degree clockwise. Each press is one undo step.
+     * Links the width and height of the current layer, so a resize keeps its proportions, or lets each change on its own.
+     * It holds for this layer until the image is closed.
+     */
+    fun onTransformLinkToggled() {
+        val layer = pointerLayer()?.let { openDraft()?.history?.document?.layer(it) } ?: return
+        controls.update { it.copy(links = it.links + (layer.id to !it.linked(layer))) }
+    }
+
+    /**
+     * A key of the transform menu took the value of [tab] [steps] steps up, or down when negative. A step is a pixel to
+     * the right or down, a pixel of the layer's width or height, or a tenth of a degree clockwise. Each press is one undo
+     * step.
      */
     fun onTransformStepped(
-        control: TransformControl,
+        tab: TransformTab,
         steps: Int,
     ) {
         val layer = pointerLayer()?.let(::editableLayer) ?: return
         val history = openDraft()?.history ?: return
-        when (control) {
-            TransformControl.X -> {
+        when (tab) {
+            TransformTab.X -> {
                 onLayerNudged(Point(steps.toFloat(), 0f))
             }
 
-            TransformControl.Y -> {
+            TransformTab.Y -> {
                 onLayerNudged(Point(0f, steps.toFloat()))
             }
 
-            TransformControl.Size, TransformControl.Angle -> {
-                onLayerTransformed(layer.id, controls.value.stepChange(history, layer, control, steps))
+            TransformTab.Size, TransformTab.Width, TransformTab.Height, TransformTab.Angle -> {
+                onLayerTransformed(layer.id, controls.value.stepChange(history, layer, tab, steps))
             }
         }
     }
@@ -1595,7 +1607,7 @@ class EditorViewModel(
                     } else {
                         it.copy(checked = checked)
                     }
-                ).followingSteps(draft.history, history)
+                ).followingSteps(draft.history, history).forgettingLinks(history.document)
             // The current layer comes back on a redo, and then selected with its box
             val gone = history.document.resolve(it.current) != it.current
             if (gone) withChecked.copy(deselected = false, cornerEdit = null) else withChecked
@@ -1916,16 +1928,18 @@ class EditorViewModel(
     ): TransformMenu? {
         val run = transformRun(history, layer) ?: return null
         val lockable = layer.lockable()
+        val tab = shownTab(layer)
 
         fun reach(steps: Int): Availability =
             when {
-                layer.locked || transformTab != TransformControl.Size -> lockable
-                layer.shape.transformed(stepChange(history, layer, transformTab, steps)) != layer.shape -> Availability.Available
+                layer.locked || tab.control != TransformControl.Size -> lockable
+                layer.shape.transformed(stepChange(history, layer, tab, steps)) != layer.shape -> Availability.Available
                 steps < 0 -> unavailable(UnavailableReason.LayerAtMinimumSize)
                 else -> unavailable(UnavailableReason.LayerOutOfRange)
             }
         return TransformMenu(
-            tab = transformTab,
+            tab = tab,
+            tabs = TransformMenu.tabsFor(linked(layer)),
             degrees = shownAngle(history, layer),
             less = reach(-1),
             more = reach(1),
@@ -1964,6 +1978,7 @@ class EditorViewModel(
                         edit = lockable,
                         delete = lockable,
                         locks = locks,
+                        linked = linked(it),
                         transform = transformMenu(history, it),
                         corners = corners != null,
                         markedCorner = marked,
@@ -2045,9 +2060,12 @@ class EditorViewModel(
         val deselected: Boolean = false,
         /** The history step the transform menu opened on, or null while it is closed. */
         val transformFrom: Int? = null,
-        val transformTab: TransformControl = TransformControl.X,
+        /** Read through [shownTab], since the current layer may not have it. */
+        val transformTab: TransformTab = TransformTab.X,
         /** What fingers on the image leave as it is, for every layer until the image is closed. */
         val locks: Set<TransformControl> = emptySet(),
+        /** The layers whose sides the user linked or unlinked. Read through [linked], which knows how the others start. */
+        val links: Map<LayerId, Boolean> = emptyMap(),
         /** A second tap on the selected polygon shows its corners in place of the box handles. Null shows the box. */
         val cornerEdit: CornerEdit? = null,
         /** The rows checked in the layers panel, which with Pointer are also the [group] on the image. */
@@ -2143,21 +2161,33 @@ class EditorViewModel(
                 ?: halfTurnRange(clockwiseTurn(transformRun(history, layer)?.degrees ?: 0f, transform))
         }
 
-        /** What a key of the transform menu does when it takes [control]'s value [steps] steps up, as far as [layer] goes. */
+        fun linked(layer: Layer): Boolean = links[layer.id] ?: layer.shape.keepsRatio()
+
+        /** The tab whose dial and keys show for [layer]. */
+        fun shownTab(layer: Layer): TransformTab {
+            val sides = setOf(TransformTab.Width, TransformTab.Height)
+            return when {
+                linked(layer) -> if (transformTab in sides) TransformTab.Size else transformTab
+                transformTab == TransformTab.Size -> TransformTab.Width
+                else -> transformTab
+            }
+        }
+
+        /** What a key of the transform menu does when it takes [tab]'s value [steps] steps up, as far as [layer] goes. */
         fun stepChange(
             history: History,
             layer: Layer,
-            control: TransformControl,
+            tab: TransformTab,
             steps: Int,
         ): LayerTransform {
             val document = history.document
             val by =
-                if (control == TransformControl.Angle) {
-                    control.stepped(from = shownAngle(history, layer), by = steps * ANGLE_STEP)
+                if (tab == TransformTab.Angle) {
+                    tab.stepped(from = shownAngle(history, layer), by = steps * ANGLE_STEP)
                 } else {
-                    layer.shape.reachable(control, steps.toFloat(), document.imageSize, document.transform)
+                    layer.shape.reachable(tab, steps.toFloat(), document.imageSize, document.transform)
                 }
-            return layer.shape.changeOf(control, by, document.imageSize, document.transform)
+            return layer.shape.changeOf(tab, by, document.imageSize, document.transform)
         }
 
         /** A step recorded after an undo past the one the menu opened on replaces that one, so Reset goes back to the step before it. */
@@ -2168,6 +2198,9 @@ class EditorViewModel(
             val opened = transformFrom ?: return this
             return if (to.steps.getOrNull(opened) === from.steps[opened]) this else copy(transformFrom = (to.current - 1).coerceAtLeast(0))
         }
+
+        /** An undone layer gives its id back, and the next one to take it starts as its own shape says. */
+        fun forgettingLinks(document: Document): Controls = copy(links = links.filterKeys { it.value < document.nextLayerId })
 
         val changedBrush: Boolean get() = brush != null || eraserSize != null
 

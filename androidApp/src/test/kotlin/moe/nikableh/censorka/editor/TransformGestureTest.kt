@@ -11,11 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -37,6 +39,7 @@ import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.geometry.showsOnImage
 import moe.nikableh.censorka.domain.geometry.transformed
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -84,9 +87,10 @@ class TransformGestureTest {
         menu: TransformMenu?,
         locks: Set<TransformControl> = emptySet(),
         locked: Boolean = false,
+        linked: Boolean = false,
     ): EditorUiState.Ready {
         val shown = document.updateLayer(layer.id) { it.copy(locked = locked) }
-        val selection = EditorFixtures.layerSelection(shown, layer.id, transform = menu, locks = locks)
+        val selection = EditorFixtures.layerSelection(shown, layer.id, transform = menu, locks = locks, linked = linked)
         return EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection).copy(document = shown)
     }
 
@@ -94,8 +98,9 @@ class TransformGestureTest {
         menu: TransformMenu?,
         locks: Set<TransformControl> = emptySet(),
         locked: Boolean = false,
+        linked: Boolean = false,
     ) {
-        state = ready(menu, locks, locked)
+        state = ready(menu, locks, locked, linked)
         val actions =
             EditorActions(
                 selection =
@@ -110,6 +115,7 @@ class TransformGestureTest {
                             TransformActions(
                                 onTabSelect = { calls += "tab $it" },
                                 onLockToggle = { calls += "lock $it" },
+                                onLinkToggle = { calls += "link" },
                                 onStep = { control, steps -> calls += "$control $steps" },
                                 onResetClick = { calls += "reset" },
                             ),
@@ -155,7 +161,7 @@ class TransformGestureTest {
 
     /** Flicks the X dial and stops the clock while it coasts. */
     private fun flickMidway() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         compose.mainClock.autoAdvance = false
         dragDial(R.string.transform_move_x, 100f, flicks = true)
         compose.mainClock.advanceTimeBy(100)
@@ -164,7 +170,7 @@ class TransformGestureTest {
 
     @Test
     fun aFlickedDialCoastsOnAsOneStep() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         dragDial(R.string.transform_move_x, 100f, flicks = true)
         compose.waitForIdle()
         assertTrue("${changes.single()}", changes.single().delta.x in 140f..260f)
@@ -173,7 +179,7 @@ class TransformGestureTest {
 
     @Test
     fun aFlickToTheLeftCoastsAsFar() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         dragDial(R.string.transform_move_x, -100f, flicks = true)
         compose.waitForIdle()
         assertTrue("${changes.single()}", changes.single().delta.x in -260f..-140f)
@@ -181,7 +187,7 @@ class TransformGestureTest {
 
     @Test
     fun aDialLetGoOfSlowlyStaysWhereItIs() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         dragDial(R.string.transform_move_x, 20f, flicks = true)
         compose.waitForIdle()
         assertEquals(20f, changes.single().delta.x, SLACK)
@@ -216,7 +222,7 @@ class TransformGestureTest {
 
     @Test
     fun aCoastStopsBeforeTheLayerLeavesTheImage() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         node(R.string.transform_move_x).performTouchInput {
             down(center)
             repeat(5) { moveBy(Offset(-38f * DENSITY, 0f)) }
@@ -230,12 +236,12 @@ class TransformGestureTest {
 
     @Test
     fun aDialMovesTheLayerAlongOneAxisInWholePixels() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         dragDial(R.string.transform_move_x, 40.4f)
         compose.waitForIdle()
         assertEquals(40f, changes.single().delta.x, SLACK)
         assertEquals(0f, changes.single().delta.y, SLACK)
-        state = ready(TransformMenu(TransformControl.Y))
+        state = ready(TransformMenu(TransformTab.Y))
         compose.waitForIdle()
         dragDial(R.string.transform_move_y, -30f)
         compose.waitForIdle()
@@ -245,7 +251,7 @@ class TransformGestureTest {
 
     @Test
     fun aDialKeepsItsChangeWhenTheLastMoveIsUnderAPixel() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         node(R.string.transform_move_x).performTouchInput {
             down(center)
             moveBy(Offset(viewConfiguration.touchSlop, 0f))
@@ -262,30 +268,42 @@ class TransformGestureTest {
     @Config(qualifiers = "ru-w786dp-h360dp-xhdpi")
     fun everyTabShowsItsWholeValueInANarrowCard() {
         layout = WindowLayout.Wide
+        assertWholeValues()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h740dp-xxhdpi")
+    fun everyTabShowsItsWholeValueOnANarrowPhone() = assertWholeValues()
+
+    private fun assertWholeValues() {
         show(TransformMenu())
         val large = RegionPrimitive.Rectangle(Point(0f, 0f), 3024f, 4032f)
         for (primitive in listOf(rectangle, large)) {
             val shape = LayerShape.Region(listOf(RegionPart(CombineOp.Add, primitive)))
             val shown = document.updateLayer(layer.id) { it.copy(shape = shape) }
-            val selection = EditorFixtures.layerSelection(shown, layer.id, transform = TransformMenu())
-            state = ready(TransformMenu()).copy(document = shown, selection = selection)
-            compose.waitForIdle()
-            val size = "${primitive.width.toInt()} × ${primitive.height.toInt()}"
-            for (value in listOf(size, "0,0°")) {
-                val results = mutableListOf<TextLayoutResult>()
-                compose
-                    .onNodeWithText(value, useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .config[SemanticsActions.GetTextLayoutResult]
-                    .action!!(results)
-                assertEquals(value, value.length, results.single().getLineEnd(0, visibleEnd = true))
+            val (width, height) = primitive.width.toInt() to primitive.height.toInt()
+            for ((linked, sizes) in mapOf(true to listOf("$width × $height"), false to listOf("$width", "$height"))) {
+                val selection = EditorFixtures.layerSelection(shown, layer.id, transform = TransformMenu(), linked = linked)
+                state = ready(TransformMenu()).copy(document = shown, selection = selection)
+                compose.waitForIdle()
+                for (value in sizes + "0,0°") assertWhole(value)
             }
         }
     }
 
+    private fun assertWhole(value: String) {
+        val results = mutableListOf<TextLayoutResult>()
+        compose
+            .onAllNodesWithText(value, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .forEach { it.config[SemanticsActions.GetTextLayoutResult].action!!(results) }
+        assertTrue(value, results.isNotEmpty())
+        for (result in results) assertEquals(value, value.length, result.getLineEnd(0, visibleEnd = true))
+    }
+
     @Test
     fun theTabsFollowTheDialBeforeItIsLetGo() {
-        show(TransformMenu(TransformControl.Size))
+        show(TransformMenu(TransformTab.Size), linked = true)
         compose.onNodeWithText("200 × 100").assertExists()
         node(R.string.transform_size).performTouchInput {
             down(center)
@@ -305,7 +323,7 @@ class TransformGestureTest {
 
     @Test
     fun aSizeDialPulledFarBelowTheLeastTurnsBackAtOnce() {
-        show(TransformMenu(TransformControl.Size))
+        show(TransformMenu(TransformTab.Size), linked = true)
         node(R.string.transform_size).performTouchInput {
             down(center)
             moveBy(Offset(-viewConfiguration.touchSlop, 0f))
@@ -318,8 +336,38 @@ class TransformGestureTest {
     }
 
     @Test
+    fun aSidesDialChangesThatSideAlone() {
+        show(TransformMenu(TransformTab.Height))
+        dragDial(R.string.crop_size_height, 30f)
+        compose.waitForIdle()
+        val after = (layer.shape.transformed(changes.single()) as LayerShape.Region).parts.single().primitive as RegionPrimitive.Rectangle
+        assertEquals(200f, after.width, SLACK)
+        assertEquals(130f, after.height, SLACK)
+        compose.onNodeWithText("130").assertExists()
+        // X is 200 too
+        compose.onAllNodesWithText("200").assertCountEquals(2)
+    }
+
+    @Test
+    fun theChainStandsOnlyByTheSizeAndSaysWhetherItIsOn() {
+        show(TransformMenu(TransformTab.X), linked = true)
+        node(R.string.crop_size_keep_ratio).assertDoesNotExist()
+        state = ready(TransformMenu(TransformTab.Size), linked = true)
+        compose.waitForIdle()
+        node(R.string.crop_size_keep_ratio).assertIsOn().performClick()
+        assertEquals(listOf("link"), calls)
+        compose.onNodeWithText(string(R.string.transform_width)).assertDoesNotExist()
+        state = ready(TransformMenu(TransformTab.Width))
+        compose.waitForIdle()
+        node(R.string.crop_size_keep_ratio).assertIsOff()
+        compose.onNodeWithText(string(R.string.transform_width)).assertIsSelected()
+        compose.onNodeWithText(string(R.string.transform_height)).assertExists()
+        compose.onNodeWithText(string(R.string.transform_size)).assertDoesNotExist()
+    }
+
+    @Test
     fun theAngleDialTurnsClockwiseInTenths() {
-        show(TransformMenu(TransformControl.Angle))
+        show(TransformMenu(TransformTab.Angle))
         dragDial(R.string.transform_angle, 50f)
         compose.waitForIdle()
         assertEquals(15f, changes.single().degrees, SLACK)
@@ -328,7 +376,7 @@ class TransformGestureTest {
 
     @Test
     fun aDialLeavingMidDragDropsItsChange() {
-        show(TransformMenu(TransformControl.X))
+        show(TransformMenu(TransformTab.X))
         node(R.string.transform_move_x).performTouchInput {
             down(center)
             moveBy(Offset(100f, 0f))
@@ -346,14 +394,16 @@ class TransformGestureTest {
     fun eachControlHasItsOwnKeysAndHoldingOneMakesTenSteps() {
         val keys =
             mapOf(
-                TransformControl.X to (R.string.transform_left to R.string.transform_right),
-                TransformControl.Y to (R.string.transform_up to R.string.transform_down),
-                TransformControl.Size to (R.string.transform_shrink to R.string.transform_grow),
-                TransformControl.Angle to (R.string.transform_turn_left to R.string.transform_turn_right),
+                TransformTab.X to (R.string.transform_left to R.string.transform_right),
+                TransformTab.Y to (R.string.transform_up to R.string.transform_down),
+                TransformTab.Size to (R.string.transform_shrink to R.string.transform_grow),
+                TransformTab.Width to (R.string.transform_narrower to R.string.transform_wider),
+                TransformTab.Height to (R.string.transform_shorter to R.string.transform_taller),
+                TransformTab.Angle to (R.string.transform_turn_left to R.string.transform_turn_right),
             )
         show(TransformMenu())
         for ((control, pair) in keys) {
-            state = ready(TransformMenu(control))
+            state = ready(TransformMenu(control), linked = control == TransformTab.Size)
             compose.waitForIdle()
             node(pair.first).performClick()
             node(pair.second).performTouchInput { longClick() }

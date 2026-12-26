@@ -107,6 +107,33 @@ class StretchTest {
     }
 
     @Test
+    fun aStrokesDraggedEdgesFollowTheFingerAndTheOthersStay() {
+        val stroke =
+            LayerShape.Stroke(
+                listOf(
+                    StrokePath(listOf(Point(100f, 100f), Point(220f, 160f)), 20f, EndCaps.Round),
+                    StrokePath(listOf(Point(130f, 170f), Point(200f, 120f)), 12f, EndCaps.Flat),
+                ),
+            )
+        val frame = SnapFrame(25f)
+        val box = stroke.strokeBox(frame::toFrame)!!
+
+        fun dragged(
+            edges: Set<BoxEdge>,
+            x: Float,
+            y: Float,
+        ) = (stroke.resized(box, frame, edges, frame.fromFrame(Point(x, y))) as LayerShape.Stroke).strokeBox(frame::toFrame)!!
+        assertClose(box.copy(right = box.right + 60f), dragged(setOf(BoxEdge.Right), box.right + 60f, 999f), 0.05f)
+        assertClose(box.copy(top = box.top + 30f), dragged(setOf(BoxEdge.Top), -999f, box.top + 30f), 0.05f)
+        val corner = dragged(setOf(BoxEdge.Left, BoxEdge.Bottom), box.left - 40f, box.bottom + 15f)
+        assertClose(box.copy(left = box.left - 40f, bottom = box.bottom + 15f), corner, 0.05f)
+        // Pulled past the edge across from it, it stops on its own side of it
+        val crossed = dragged(setOf(BoxEdge.Left), box.right + 80f, 0f)
+        assertClose(box.right, crossed.right, 0.05f)
+        assertTrue(crossed.width in 1f..box.width / 5, "$crossed")
+    }
+
+    @Test
     fun aStretchStopsWhereTheThinnestPartKeepsAPixel() {
         val slanted = steps.take(3).fold<Step, LayerShape>(strokes[3]) { was, step -> step.change(was) }
         for (shape in shapes + slanted) {

@@ -29,6 +29,7 @@ import moe.nikableh.censorka.domain.geometry.Segment
 import moe.nikableh.censorka.domain.geometry.SnapFrame
 import moe.nikableh.censorka.domain.geometry.SnapTargets
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.boxHandles
 import moe.nikableh.censorka.domain.geometry.drawnPrimitive
 import moe.nikableh.censorka.domain.geometry.groupBox
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
@@ -37,14 +38,16 @@ import moe.nikableh.censorka.domain.geometry.holdAnAxis
 import moe.nikableh.censorka.domain.geometry.holdPlace
 import moe.nikableh.censorka.domain.geometry.insertCorner
 import moe.nikableh.censorka.domain.geometry.isHit
+import moe.nikableh.censorka.domain.geometry.keepsRatio
 import moe.nikableh.censorka.domain.geometry.moveCorner
 import moe.nikableh.censorka.domain.geometry.moveGroup
 import moe.nikableh.censorka.domain.geometry.moveRegion
+import moe.nikableh.censorka.domain.geometry.ownFrame
 import moe.nikableh.censorka.domain.geometry.pinched
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.geometry.regionBox
-import moe.nikableh.censorka.domain.geometry.regionHandles
 import moe.nikableh.censorka.domain.geometry.resizeRegion
+import moe.nikableh.censorka.domain.geometry.resized
 import moe.nikableh.censorka.domain.geometry.rotationPivot
 import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.geometry.sideMiddles
@@ -197,9 +200,10 @@ internal class TransformEdit(
 sealed interface EditHandle {
     val knob: Point
 
-    /** A corner or side of a region's box. */
+    /** A corner or side of the layer's box, which goes with the finger. [at] is the point of the box it stands for. */
     data class Edges(
         val edges: Set<BoxEdge>,
+        val at: Point,
         override val knob: Point,
     ) : EditHandle
 
@@ -216,7 +220,7 @@ sealed interface EditHandle {
     ) : EditHandle
 
     /**
-     * A corner of a stroke layer's or an added image's box, which scales the whole layer, widths included, about the
+     * A corner of a stroke layer's, an added image's or a text's box, which scales the whole layer, widths included, about the
      * [anchor] corner across from it. [corner] is the box corner the handle stands for.
      */
     data class Scale(
@@ -270,7 +274,7 @@ data class EditOutline(
             handles.map { handle ->
                 when (handle) {
                     is EditHandle.Edges -> {
-                        handle.copy(knob = handle.knob.turn())
+                        handle.copy(at = handle.at.turn(), knob = handle.knob.turn())
                     }
 
                     is EditHandle.Corner -> {
@@ -301,8 +305,8 @@ data class EditOutline(
 /**
  * The outline and handles of [shape]. [gap] is frame 10's distance from the layer to its white line and [ring] the
  * further distance to its ink ring, and [stem] the distance from the white line to the rotate knob, all in source
- * pixels. Regions get the handles [regionHandles] gives. A stroke layer, an added image and a text get one on each corner that
- * scales them whole, since moving one end would kink a stroke and stretch the others. Each of these gets the rotate handle too. With [middleSide], a polygon shows its
+ * pixels. While the sides are not [linked] every layer gets the handles [boxHandles] gives. A linked one has
+ * only the corners, which scale it whole. Each of these gets the rotate handle too. With [middleSide], a polygon shows its
  * corners in place of the box, with a middle handle on each side at least that many source pixels long, so short sides
  * do not pile handles on top of each other, and no rotate handle.
  */
@@ -313,6 +317,7 @@ fun editOutline(
     ring: Float = 0f,
     middleSide: Float? = null,
     stem: Float = 0f,
+    linked: Boolean = shape.keepsRatio(),
 ): EditOutline? {
     val pivot = shape.rotationPivot() ?: return null
     return when (shape) {
@@ -326,7 +331,7 @@ fun editOutline(
                     EditOutline(
                         box.inflate(gap).corners(frame),
                         box.inflate(gap + ring).corners(frame),
-                        regionHandles(shape.parts, frame).map { EditHandle.Edges(it.edges, it.position) } +
+                        boxHandles(box, frame, linked).map { EditHandle.Edges(it.edges, it.position, it.position) } +
                             rotateHandle(pivot, box.inflate(gap), frame, stem),
                     )
                 }
@@ -335,13 +340,13 @@ fun editOutline(
 
         is LayerShape.Stroke -> {
             val frame = SnapFrame.shown(document.imageSize, document.transform)
-            shape.strokeBox(frame::toFrame)?.let { scaleOutline(it, frame, pivot, gap, ring, stem) }
+            shape.strokeBox(frame::toFrame)?.let { boxOutline(it, frame, pivot, gap, ring, stem, linked) }
         }
 
         is LayerShape.Framed -> {
             val area = shape.area.orEmpty()
             val frame = SnapFrame.of(area, document.imageSize, document.transform)
-            regionBox(area, frame)?.let { scaleOutline(it, frame, pivot, gap, ring, stem) }
+            regionBox(area, frame)?.let { boxOutline(it, frame, pivot, gap, ring, stem, linked) }
         }
     }
 }
@@ -373,22 +378,33 @@ private fun cornerOutline(
     return EditOutline(points, emptyList(), points.mapIndexed(EditHandle::Corner) + middles)
 }
 
-/** The outline round [box] of [frame], whose corners scale the layer. */
-private fun scaleOutline(
+/** The outline round [box] of [frame], with the handles on it. */
+private fun boxOutline(
     box: Rect,
     frame: SnapFrame,
     pivot: Point,
     gap: Float,
     ring: Float,
     stem: Float,
+    linked: Boolean,
 ): EditOutline {
     val corners = box.corners(frame)
     val knobs = box.inflate(gap).corners(frame)
     val handles =
-        if (box.width > 0f && box.height > 0f) {
-            corners.indices.map { i -> EditHandle.Scale(corners[i], corners[(i + 2) % corners.size], knobs[i]) }
-        } else {
-            emptyList()
+        when {
+            box.width <= 0f || box.height <= 0f -> {
+                emptyList()
+            }
+
+            linked -> {
+                corners.indices.map { i -> EditHandle.Scale(corners[i], corners[(i + 2) % corners.size], knobs[i]) }
+            }
+
+            else -> {
+                boxHandles(box, frame, linked = false).zip(boxHandles(box.inflate(gap), frame, linked = false)) { at, knob ->
+                    EditHandle.Edges(at.edges, at.position, knob.position)
+                }
+            }
         }
     return EditOutline(knobs, box.inflate(gap + ring).corners(frame), handles + rotateHandle(pivot, box.inflate(gap), frame, stem))
 }
@@ -476,7 +492,9 @@ class CanvasEdits(
         (selected.edit as? Availability.Unavailable)?.let { return if (shape.isHit(source, slop)) RefusedDrag(it.reason) else null }
         val middleSide = if (selected.corners) shortestMiddleSide(viewScale) else null
         val gap = ComponentSizes.editOutlineLayerGap.value / viewScale
-        val outline = editOutline(shape, document, gap, middleSide = middleSide, stem = rotateStem(viewScale))?.unlocked(locks)
+        val outline =
+            editOutline(shape, document, gap, middleSide = middleSide, stem = rotateStem(viewScale), linked = selected.linked)
+                ?.unlocked(locks)
         val handle = outline?.handles?.nearestTo(screen, inside = shape.isHit(source, 0f))
         if (handle != null) {
             return when (handle) {
@@ -485,15 +503,7 @@ class CanvasEdits(
                 }
 
                 is EditHandle.Edges -> {
-                    val region = shape as LayerShape.Region
-                    val frame = SnapFrame.of(region.parts, document.imageSize, document.transform)
-                    val targets = targetsIn(frame, setOf(layer.id))
-                    val offset = handle.knob - source
-                    LayerDrag(layer.id, shape) { finger ->
-                        resizeRegion(region.parts, frame, handle.edges, finger + offset, targets, tolerance).let {
-                            region.copy(parts = it.parts) to it.guides
-                        }
-                    }
+                    resizeDrag(layer.id, shape, handle, handle.at - source, selected.linked)
                 }
 
                 is EditHandle.Corner -> {
@@ -537,6 +547,34 @@ class CanvasEdits(
                 frame,
                 targets,
                 tolerance,
+            ).let { shape.withArea(it.parts) to it.guides }
+        }
+    }
+
+    /** Drags one side or corner of the layer's box. Strokes have no edges to line up, so they do not snap. */
+    private fun resizeDrag(
+        id: LayerId,
+        shape: LayerShape,
+        handle: EditHandle.Edges,
+        offset: Point,
+        linked: Boolean,
+    ): CanvasDrag? {
+        val frame = shape.ownFrame(document.imageSize, document.transform)
+        if (shape is LayerShape.Stroke) {
+            val box = shape.strokeBox(frame::toFrame) ?: return null
+            return LayerDrag(id, shape) { finger -> shape.resized(box, frame, handle.edges, finger + offset) to emptyList() }
+        }
+        val area = shape.area ?: return null
+        val targets = targetsIn(frame, setOf(id))
+        return LayerDrag(id, shape) { finger ->
+            resizeRegion(
+                area,
+                frame,
+                handle.edges,
+                finger + offset,
+                targets,
+                tolerance,
+                linked,
             ).let { shape.withArea(it.parts) to it.guides }
         }
     }

@@ -270,11 +270,17 @@
     <string name="transform_down">Зсунути вниз на 1 піксель</string>
     <string name="transform_right">Зсунути праворуч на 1 піксель</string>
     <string name="transform_size">Розмір</string>
+    <string name="transform_width">Ш</string>
+    <string name="transform_height">В</string>
     <string name="transform_angle">Кут</string>
     <string name="transform_move_x">Зсув ліворуч і праворуч</string>
     <string name="transform_move_y">Зсув угору та вниз</string>
     <string name="transform_shrink">Зменшити на 1 піксель</string>
     <string name="transform_grow">Збільшити на 1 піксель</string>
+    <string name="transform_narrower">Вужче на 1 піксель</string>
+    <string name="transform_wider">Ширше на 1 піксель</string>
+    <string name="transform_shorter">Нижче на 1 піксель</string>
+    <string name="transform_taller">Вище на 1 піксель</string>
     <string name="transform_turn_left">Повернути ліворуч на 0,1 градуса</string>
     <string name="transform_turn_right">Повернути праворуч на 0,1 градуса</string>
     <string name="transform_lock">Закріпити для пальців: %1$s</string>
