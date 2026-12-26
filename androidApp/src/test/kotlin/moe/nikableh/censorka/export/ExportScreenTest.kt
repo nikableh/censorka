@@ -62,6 +62,7 @@ class ExportScreenTest {
             onHomeClick = { calls += "home" },
             onFormatSelect = { calls += "format:$it" },
             onPreviewClick = { calls += "preview" },
+            onKeepHdrChange = { calls += "hdr:$it" },
             onKeepMetadataChange = { calls += "keep:$it" },
             onMetadataRemovedToggle = { calls += "removed" },
         )
@@ -137,6 +138,39 @@ class ExportScreenTest {
         row.assertIsOn()
         compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.export_removed_thumbnail)).assertExists()
+    }
+
+    @Test
+    fun keepHdrTogglesAndHidesForAPhotoWithNone() {
+        show(ExportFixtures.ready(metadataRemovedOpen = true))
+        val row = compose.onNodeWithText(text(R.string.export_keep_hdr))
+        row.assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.export_removed_hdr)).assertExists()
+
+        state = ExportFixtures.ready(metadataRemovedOpen = true, hdrSwitch = Availability.Available)
+        compose.waitForIdle()
+        row.assertIsOff().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("hdr:true"), calls)
+
+        state = ExportFixtures.ready(metadataRemovedOpen = true, hdrSwitch = Availability.Available, keepHdr = true)
+        compose.waitForIdle()
+        row.assertIsOn()
+        compose.onNodeWithText(text(R.string.export_removed_hdr)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.export_removed_depth)).assertExists()
+    }
+
+    @Test
+    fun aFormatWithoutHdrSaysWhyOnTheRow() {
+        val refused = Availability.Unavailable(UnavailableReason.OnlyJpegKeepsHdr)
+        show(ExportFixtures.ready(format = ExportFormat.Webp, hdrSwitch = refused))
+        compose
+            .onNodeWithText(text(R.string.reason_only_jpeg_keeps_hdr))
+            .assertIsNotEnabled()
+            .assertIsOff()
+            .performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), calls)
     }
 
     @Test

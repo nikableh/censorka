@@ -361,6 +361,7 @@
     <string name="failure_write_failed">Datoteka nije mogla da se upiše.</string>
     <string name="reason_export_running">Sačekajte da se trenutni izvoz završi</string>
     <string name="reason_no_metadata">Metapodaci nisu pronađeni u slici</string>
+    <string name="reason_only_jpeg_keeps_hdr">Samo JPEG čuva HDR</string>
     <string name="action_open">Otvori</string>
     <string name="export_title">Izvoz</string>
     <string name="export_back">Nazad u uređivač</string>
@@ -375,6 +376,8 @@
     <string name="export_format">Format</string>
     <string name="export_quality">Kvalitet</string>
     <string name="export_quality_label">Kvalitet %1$s</string>
+    <string name="export_keep_hdr">Zadrži HDR</string>
+    <string name="export_keep_hdr_hint">Prekrivene oblasti ostaju uobičajene osvetljenosti</string>
     <string name="export_keep_metadata">Zadrži metapodatke</string>
     <string name="export_location_hidden">Android je uklonio lokaciju</string>
     <string name="export_metadata_removed">Šta se uklanja</string>
@@ -390,6 +393,7 @@
     <string name="export_removed_file_name">Originalni naziv datoteke</string>
     <string name="export_removed_unfit">Polja koja %1$s ne čuva</string>
     <string name="export_removed_hdr">HDR mapa pojačanja i podaci o dubini</string>
+    <string name="export_removed_depth">Podaci o dubini</string>
     <string name="state_expanded">Prošireno</string>
     <string name="state_collapsed">Skupljeno</string>
     <string name="export_srgb">Profil boja postaje sRGB</string>

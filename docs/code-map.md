@@ -56,6 +56,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 | The redacted thumbnail on a draft's row and Export's file card | `rememberRedactedThumbnail` in `render/RedactedThumbnail.kt`. `PreviewRendering.thumbnail` draws it and keeps the last one of each draft, and `ui/ImageThumbnail.kt` shows it and fades it in | `KeptThumbnailTest`, `ImageThumbnailTest` |
 | Export's full screen preview | `ExportPreviewViewModel` in `shared/ui/export` encodes both sides through `data/export/ExportEncoding.kt`, which Export's own exports share. `export/ExportPreviewRoute.kt` decodes the files through `render/ViewerPicture.kt`, and `export/ViewerImage.kt` and `ViewerZoomState.kt` hold the gestures, with the numbers in `theme/ViewerMotion.kt` | `ExportPreviewViewModelTest`, `ViewerGestureTest`, `ExportPreviewScreenshotTest` |
 | Metadata kept on export | `domain/metadata` says what is kept, dropped and named, with a file each for EXIF, XMP and IPTC. `data/export/MetadataReader.kt` finds the blocks in a file and `MetadataWriter.kt` puts them into the encoded one. `ExportEncoding` calls both through `ExportMetadata` | `PhotoMetadataTest`, `FileExportMetadataTest`, `MetadataStripTest` |
+| What Keep HDR keeps | `gainMapCells` in `domain/render/GainMapCells.kt` says which cells the layers reach, `androidMain/render/GainMap.kt` edits the gain map for `AndroidExportFlattener`, and `data/export/MetadataWriter.kt` keeps it readable beside kept metadata | `GainMapCellsTest`, `GainMapExportTest`, `FileExportMetadataTest` |
 | Turning, flipping and cropping the rendered image | `toOutputFrame` in `shared/androidMain`'s `render/OutputFrame.kt`, which the preview, Export and the thumbnail share | `OutputFrameTest` |
 | How a redaction looks | `domain/render`, never the canvas or Export alone | The export coverage test and `RedactionStrengthTest` |
 | Which blur or pixelate layers draw as one group, which strength each of its pixels takes, and what a group holds in memory | `DrawSteps.kt` turns each layer into paints of one shape and one style, a stroke layer one per run of paths in one style, and groups them, `Coverage.kt` unions their masks a tile at a time, and `blurPlan` in `RedactionEffects.kt` sets the blur's tiles | `DrawStepsTest`, `BlurPlanTest`, `EffectSourceTest` |
@@ -92,7 +93,7 @@ Where things are and how a change goes through the code. The reasons are in [arc
 - `ProjectRulesTest` reads the source and fails on raw sizes and colours in screens, a ViewModel outside a Route, Android or Compose imports in `commonMain`, event streams and hardcoded dispatchers
 - `ThemeTokensTest` compares the Kotlin theme with `theme-tokens.json`
 - `AccessibilityTest` checks labels and touch targets on the main screens
-- `MetadataStripTest` parses exported files and fails on any metadata with Keep metadata off, and on a second picture with it on
+- `MetadataStripTest` parses exported files and fails on any metadata with Keep metadata off, and on a second picture with it on. `GainMapExportTest` fails on anything left in a gain map under a layer
 - The draft fixture tests read the current format only. Before v1.0.0 neither the draft nor the settings keep older fixtures
 - Lint, ktlint with compose-rules and the `INTERNET` check run in `./gradlew check`
 

@@ -112,6 +112,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.TypingOpen -> R.string.reason_typing_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running
             UnavailableReason.NoMetadata -> R.string.reason_no_metadata
+            UnavailableReason.OnlyJpegKeepsHdr -> R.string.reason_only_jpeg_keeps_hdr
             UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
             UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners
             UnavailableReason.LayerStillEmpty -> R.string.reason_layer_still_empty

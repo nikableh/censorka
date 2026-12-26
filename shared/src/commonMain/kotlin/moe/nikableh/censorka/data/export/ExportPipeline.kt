@@ -46,14 +46,15 @@ sealed interface FlattenResult {
 
 /**
  * The platform export job. It decodes the source in [files] at full resolution in sRGB with the orientation
- * applied, drops any HDR gain map, draws the document's visible layers fully opaque through
- * [moe.nikableh.censorka.domain.render.RedactionRenderer] in export mode, and applies the image transform. Never throws
- * at the caller except [kotlinx.coroutines.CancellationException].
+ * applied, draws the document's visible layers fully opaque through
+ * [moe.nikableh.censorka.domain.render.RedactionRenderer] in export mode, and applies the image transform. An HDR gain map
+ * is dropped, or with [flatten]'s `keepHdr` kept with nothing left in it under a visible layer. Never throws at the caller except [kotlinx.coroutines.CancellationException].
  */
 fun interface ExportFlattener {
     suspend fun flatten(
         document: Document,
         files: DraftFiles,
+        keepHdr: Boolean,
     ): FlattenResult
 }
 
@@ -67,8 +68,9 @@ sealed interface EncodeResult {
 
 /**
  * Encodes pixels into a fresh file and renders nothing itself. No metadata block is copied from anywhere, so the file
- * holds pixels, an sRGB profile at most, and nothing else. [ExportMetadata] adds what the user keeps afterwards. [quality] is from 0 to 100 and ignored for PNG. Never throws
- * at the caller except [kotlinx.coroutines.CancellationException].
+ * holds pixels, an sRGB profile at most, and nothing else. A JPEG of an image that kept its gain map holds that too, with
+ * what describes it. [ExportMetadata] adds what the user keeps afterwards. [quality] is from 0 to 100 and ignored for PNG.
+ * Never throws at the caller except [kotlinx.coroutines.CancellationException].
  */
 fun interface PhotoEncoder {
     suspend fun encode(

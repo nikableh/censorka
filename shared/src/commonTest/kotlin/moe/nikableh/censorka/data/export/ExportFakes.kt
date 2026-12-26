@@ -9,6 +9,7 @@ import moe.nikableh.censorka.domain.metadata.PhotoMetadata
 
 class FakeFlattenedImage(
     val document: Document,
+    val keepHdr: Boolean = false,
 ) : FlattenedImage {
     override val width: Int get() = document.imageSize.width
     override val height: Int get() = document.imageSize.height
@@ -31,10 +32,11 @@ class FakeExportFlattener : ExportFlattener {
     override suspend fun flatten(
         document: Document,
         files: DraftFiles,
+        keepHdr: Boolean,
     ): FlattenResult {
         throws.removeFirstOrNull()?.let { throw it }
         failures.removeFirstOrNull()?.let { return FlattenResult.Failed(it) }
-        return FlattenResult.Flattened(FakeFlattenedImage(document).also { flattened += it })
+        return FlattenResult.Flattened(FakeFlattenedImage(document, keepHdr).also { flattened += it })
     }
 }
 

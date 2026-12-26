@@ -9,6 +9,7 @@ import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.domain.metadata.MetadataText
 import moe.nikableh.censorka.domain.metadata.PhotoMetadata
 import moe.nikableh.censorka.domain.metadata.TestExif
+import moe.nikableh.censorka.domain.metadata.be32
 import moe.nikableh.censorka.domain.metadata.contains
 import moe.nikableh.censorka.platform.AppDispatchers
 import okio.Buffer
@@ -156,6 +157,93 @@ class FileExportMetadataTest {
             assertTrue(back.texts.isEmpty())
         }
 
+    /** [jpeg] as Android writes one with a gain map, laid out as a file from Android 17 is. */
+    private fun hdrJpeg(little: Boolean): ByteArray {
+        fun Buffer.int(value: Int) = if (little) writeIntLe(value) else writeInt(value)
+
+        fun Buffer.short(value: Int) = if (little) writeShortLe(value) else writeShort(value)
+
+        fun Buffer.segment(
+            marker: Int,
+            payload: ByteArray,
+        ) = writeShort(marker).writeShort(payload.size + 2).write(payload)
+        val head =
+            Buffer()
+                .write(jpeg, 0, 20)
+                .segment(0xFFE1, EXIF_ID + "only a version".encodeToByteArray())
+                .segment(0xFFE1, XMP_ID + ownXmp.encodeToByteArray())
+                .segment(0xFFE2, "ICC_PROFILE".encodeToByteArray())
+                .readByteArray()
+        val indexSize = 4 + MPF_ID.size + 50 + 32
+        val firstSize = head.size + indexSize + jpeg.size - 20
+        val index =
+            Buffer().write(MPF_ID).writeUtf8(if (little) "II" else "MM").apply {
+                short(42).int(8).short(3)
+                short(0xB000).short(7).int(4).writeUtf8("0100")
+                short(0xB001).short(4).int(1).int(2)
+                short(MPF_PICTURES).short(7).int(32).int(50)
+                int(0)
+                int(0x030000).int(firstSize).int(0).int(0)
+                int(0).int(GAIN_MAP.size).int(firstSize - (head.size + 4 + MPF_ID.size)).int(0)
+            }
+        return Buffer()
+            .write(head)
+            .segment(0xFFE2, index.readByteArray())
+            .write(jpeg, 20, jpeg.size - 20)
+            .write(GAIN_MAP)
+            .readByteArray()
+    }
+
+    private val ownXmp =
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n  <r:RDF xmlns:r=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n    <r:Description " +
+            "xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" hdrgm:Version=\"1.0\"/>\n  </r:RDF>\n</x:xmpmeta>"
+
+    private fun ByteArray.count(text: String): Int = decodeToString().split(text).size - 1
+
+    /** Where the index says the second picture is, and the size it gives the first. */
+    private fun ByteArray.indexed(little: Boolean): Pair<Int, Int> {
+        val block = indexOf(MPF_ID) + MPF_ID.size
+
+        fun int(at: Int) = if (little) le32(at) else be32(at)
+        return block + int(block + 50 + 16 + 8) to int(block + 50 + 4)
+    }
+
+    private fun ByteArray.indexOf(part: ByteArray): Int = indices.first { at -> part.indices.all { getOrNull(at + it) == part[it] } }
+
+    @Test
+    fun metadataJoinsWhatAGainMapNeedsAndTheGainMapIsStillFound() =
+        runTest {
+            for (little in listOf(false, true)) {
+                val hdr = hdrJpeg(little)
+                assertEquals(hdr.size - GAIN_MAP.size to hdr.size - GAIN_MAP.size, hdr.indexed(little), "The fixture is right")
+                assertContentEquals(hdr, add(hdr, ExportFormat.Jpeg, PhotoMetadata()), "Nothing to add changes nothing")
+
+                val written = add(hdr, ExportFormat.Jpeg)
+                val gainMapAt = written.size - GAIN_MAP.size
+                assertContentEquals(GAIN_MAP, written.copyOfRange(gainMapAt, written.size))
+                assertEquals(gainMapAt to gainMapAt, written.indexed(little))
+                assertEquals(1, written.count("http://ns.adobe.com/xap/1.0/\u0000"), "One packet")
+                assertEquals(1, written.count("Exif\u0000"), "One EXIF block")
+                assertFalse(written.contains("only a version"))
+                val packet = assertNotNull(read(written).xmp).decodeToString()
+                assertTrue("hdrgm:Version=\"1.0\"" in packet && "dc:description=\"In XMP\"" in packet, packet)
+                assertTrue(
+                    "<r:Description xmlns:hdrgm=\"http://ns.adobe.com/hdr-gain-map/1.0/\" hdrgm:Version=\"1.0\" " +
+                        "xmlns:r=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"" in packet,
+                    "It keeps a prefix the kept packet does not know: $packet",
+                )
+                assertTrue(MetadataKind.Location in read(written).kinds)
+            }
+        }
+
+    @Test
+    fun aGainMapStaysWithMetadataThatHasNoXmp() =
+        runTest {
+            val written = add(hdrJpeg(little = false), ExportFormat.Jpeg, PhotoMetadata(exif = exif))
+            assertEquals(ownXmp, assertNotNull(read(written).xmp).decodeToString())
+            assertEquals(written.size - GAIN_MAP.size, written.indexed(little = false).first)
+        }
+
     private fun heic(): ByteArray {
         fun box(
             type: String,
@@ -275,4 +363,8 @@ class FileExportMetadataTest {
             assertFalse(metadata.write(all, "/cache/image", ExportFormat.Jpeg, size))
             assertFalse(png.contains("Camera maker"))
         }
+
+    private companion object {
+        val GAIN_MAP = JPEG_START + "gain".encodeToByteArray()
+    }
 }

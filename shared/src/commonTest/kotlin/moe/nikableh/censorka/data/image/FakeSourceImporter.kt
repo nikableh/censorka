@@ -39,6 +39,7 @@ class FakeSourceImporter(
 /** Every file decodes to [size], or none does when it is null. */
 class FakePhotoDecoder(
     var size: ImageSize? = ImageSize(1080, 1440),
+    private val hasGainMap: Boolean = false,
 ) : PhotoDecoder {
     val read = mutableListOf<String>()
 
@@ -50,6 +51,8 @@ class FakePhotoDecoder(
         gate?.await()
         return size
     }
+
+    override suspend fun hasGainMap(path: String): Boolean = hasGainMap
 }
 
 /** Adds the images [importer] serves to [drafts], as "image-1" and so on. */

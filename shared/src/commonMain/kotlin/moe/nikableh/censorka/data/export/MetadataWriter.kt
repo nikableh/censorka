@@ -3,6 +3,8 @@ package moe.nikableh.censorka.data.export
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.metadata.PhotoMetadata
+import moe.nikableh.censorka.domain.metadata.be16
+import moe.nikableh.censorka.domain.metadata.mergeXmp
 import okio.Buffer
 import okio.BufferedSink
 import okio.BufferedSource
@@ -15,11 +17,11 @@ internal fun PhotoMetadata.fitting(format: ExportFormat): PhotoMetadata =
             this
         }
 
-        // A segment's size has 16 bits
+        // A segment's size has 16 bits, and what describes a gain map may have to fit in with the XMP
         ExportFormat.Jpeg -> {
             PhotoMetadata(
                 exif = exif?.takeIf { it.size + EXIF_ID.size <= MAX_SEGMENT },
-                xmp = xmp?.takeIf { it.size + XMP_ID.size <= MAX_SEGMENT },
+                xmp = xmp?.takeIf { it.size + XMP_ID.size <= MAX_SEGMENT - GAIN_MAP_XMP },
                 iptc = iptc?.takeIf { photoshop(it).size <= MAX_SEGMENT },
                 texts = texts.filter { it.comment().size <= MAX_SEGMENT },
             )
@@ -38,7 +40,7 @@ internal fun PhotoMetadata.fitsWhole(format: ExportFormat): Boolean {
 
 /**
  * Copies the image file in [source] to [sink] with [metadata] added. [source] is a file export just encoded, of [size]
- * pixels, with no metadata of its own. Throws [IOException] when it does not look like one.
+ * pixels, with no metadata of its own but what a gain map needs. Throws [IOException] when it does not look like one.
  */
 internal fun copyWithMetadata(
     source: BufferedSource,
@@ -55,35 +57,122 @@ internal fun copyWithMetadata(
     }
 }
 
+/** A segment before the pixels, with how far into the file it stands. */
+private class Segment(
+    val at: Int,
+    val marker: Int,
+    val payload: ByteArray,
+) {
+    val size: Int get() = 4 + payload.size
+
+    fun isBlock(
+        marker: Int,
+        id: ByteArray,
+    ): Boolean = this.marker == marker && payload.startsWith(id)
+}
+
+/**
+ * Android writes a gain map as a second picture after the first, with an XMP packet and an index that say so, and an EXIF
+ * block that holds only a version. The kept EXIF takes the place of that one, the two packets become one, and the index
+ * gets the first picture's new size.
+ */
 private fun copyJpeg(
     source: BufferedSource,
     sink: BufferedSink,
     metadata: PhotoMetadata,
 ) {
     source.expect(JPEG_START)
-    sink.write(JPEG_START)
-    // JFIF wants its segment first
-    source.require(4)
-    if (source.buffer[1] == 0xE0.toByte()) {
-        val size = 2L + (source.buffer[2].toInt() and 0xFF shl 8) + (source.buffer[3].toInt() and 0xFF)
-        sink.write(source, size)
-    }
+    val written = source.readSegments()
 
-    fun segment(
-        marker: Int,
-        payload: ByteArray,
-    ) {
+    fun own(id: ByteArray) = written.firstOrNull { it.isBlock(0xE1, id) }?.payload?.let { it.copyOfRange(id.size, it.size) }
+    val ownXmp = own(XMP_ID)
+    val xmp =
+        when {
+            metadata.xmp == null -> ownXmp
+            ownXmp == null -> metadata.xmp
+            else -> mergeXmp(metadata.xmp, ownXmp) ?: throw IOException("Not XMP that Android writes")
+        }
+    val (jfif, others) = written.partition { it.marker == 0xE0 }
+    val rest = others.filterNot { it.isBlock(0xE1, XMP_ID) || it.isBlock(0xE1, EXIF_ID) }
+    val added =
+        buildList {
+            (metadata.exif ?: own(EXIF_ID))?.let { add(0xE1 to EXIF_ID + it) }
+            xmp?.let { add(0xE1 to XMP_ID + it) }
+            metadata.iptc?.let { add(0xED to photoshop(it)) }
+            metadata.texts.forEach { add(0xFE to it.comment()) }
+        }.map { (marker, payload) -> Segment(0, marker, payload) }
+    // JFIF wants its segment first
+    val segments = jfif + added + rest
+    val grown = segments.sumOf { it.size } - written.sumOf { it.size }
+    sink.write(JPEG_START)
+    var at = JPEG_START.size
+    for (segment in segments) {
+        val payload = if (segment.isBlock(0xE2, MPF_ID)) movedIndex(segment.payload, grown, at - segment.at) else segment.payload
+        if (payload.size > MAX_SEGMENT) throw IOException("A segment is too large")
         sink
             .writeByte(0xFF)
-            .writeByte(marker)
+            .writeByte(segment.marker)
             .writeShort(payload.size + 2)
             .write(payload)
+        at += segment.size
     }
-    metadata.exif?.let { segment(0xE1, EXIF_ID + it) }
-    metadata.xmp?.let { segment(0xE1, XMP_ID + it) }
-    metadata.iptc?.let { segment(0xED, photoshop(it)) }
-    metadata.texts.forEach { segment(0xFE, it.comment()) }
     sink.writeAll(source)
+}
+
+/** The segments up to the first scan, which stays unread. */
+private fun BufferedSource.readSegments(): List<Segment> =
+    buildList {
+        var at = JPEG_START.size
+        while (true) {
+            require(4)
+            val header = peek().readByteArray(4)
+            if (header[0] != 0xFF.toByte()) throw IOException("Not the format export wrote")
+            val marker = header[1].toInt() and 0xFF
+            if (marker == 0xDA) return@buildList
+            skip(4)
+            add(Segment(at, marker, readByteArray(header.be16(2) - 2L)))
+            at += last().size
+        }
+    }
+
+/**
+ * The index of the pictures in a JPEG, after its first one has [grown] and the index itself [moved]. It is a TIFF block of
+ * one directory. Each picture has 16 bytes, its kind, size, offset from the start of the block and two links, and the
+ * first one's offset is always 0.
+ */
+private fun movedIndex(
+    payload: ByteArray,
+    grown: Int,
+    moved: Int,
+): ByteArray {
+    val start = MPF_ID.size
+    val little = payload[start] == 'I'.code.toByte()
+
+    fun read(
+        at: Int,
+        bytes: Int,
+    ): Int = (0 until bytes).fold(0) { sum, i -> (sum shl 8) or (payload[at + if (little) bytes - 1 - i else i].toInt() and 0xFF) }
+    val out = payload.copyOf()
+
+    fun add(
+        at: Int,
+        change: Int,
+    ) {
+        val value = read(at, 4) + change
+        for (i in 0 until 4) out[at + i] = (value ushr if (little) 8 * i else 24 - 8 * i).toByte()
+    }
+    try {
+        val directory = start + read(start + 4, 4)
+        val pictures = (0 until read(directory, 2)).map { directory + 2 + it * 12 }.first { read(it, 2) == MPF_PICTURES }
+        val first = start + read(pictures + 8, 4)
+        add(first + 4, grown)
+        for (picture in 1 until read(pictures + 4, 4) / 16) add(first + picture * 16 + 8, grown - moved)
+    } catch (e: IndexOutOfBoundsException) {
+        throw IOException("Not the index Android writes")
+    } catch (e: NoSuchElementException) {
+        throw IOException("Not the index Android writes")
+    }
+    return out
 }
 
 private fun copyPng(

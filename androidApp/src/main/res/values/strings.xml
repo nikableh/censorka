@@ -377,6 +377,7 @@
     <string name="failure_write_failed">The file could not be written.</string>
     <string name="reason_export_running">Wait for the current export to finish</string>
     <string name="reason_no_metadata">No metadata found in this image</string>
+    <string name="reason_only_jpeg_keeps_hdr">Only JPEG keeps HDR</string>
     <string name="action_open">Open</string>
     <string name="export_title">Export</string>
     <string name="export_back">Back to editor</string>
@@ -390,6 +391,8 @@
     <string name="export_format">Format</string>
     <string name="export_quality">Quality</string>
     <string name="export_quality_label">%1$s quality</string>
+    <string name="export_keep_hdr">Keep HDR</string>
+    <string name="export_keep_hdr_hint">Covered areas stay at normal brightness</string>
     <string name="export_keep_metadata">Keep metadata</string>
     <string name="export_location_hidden">Android removed the location</string>
     <string name="export_metadata_removed">What is removed</string>
@@ -405,6 +408,7 @@
     <string name="export_removed_file_name">Original file name</string>
     <string name="export_removed_unfit">Fields %1$s can\'t hold</string>
     <string name="export_removed_hdr">HDR gain map and depth data</string>
+    <string name="export_removed_depth">Depth data</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="export_srgb">Colour profile becomes sRGB</string>

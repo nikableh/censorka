@@ -7,9 +7,44 @@ package moe.nikableh.censorka.domain.metadata
  */
 internal fun cleanXmp(packet: ByteArray): ByteArray? {
     val root = XmlReader(packet.xmpText() ?: return null).read() ?: return null
-    val clean = root.clean() ?: return null
+    return root.clean()?.packet()
+}
+
+/**
+ * [packet] with the properties of [added] in front of its own, since a file may hold only one. Each keeps the prefixes it
+ * was written with. Null when either does not parse.
+ */
+internal fun mergeXmp(
+    packet: ByteArray,
+    added: ByteArray,
+): ByteArray? {
+    val root = XmlReader(packet.xmpText() ?: return null).read() ?: return null
+    val descriptions = XmlReader(added.xmpText() ?: return null).read()?.descriptions(emptyList()) ?: return null
+    return root.withDescriptions(descriptions)?.packet()
+}
+
+/** The rdf:Descriptions in this one, each with the namespaces declared around it. */
+private fun XmlNode.Element.descriptions(outer: List<XmlAttribute>): List<XmlNode.Element> {
+    val own = attributes.map { it.name.written }
+    val declared = attributes + outer.filterNot { it.name.written in own }
+    if (name.namespace == RDF && name.local == "Description") return listOf(XmlNode.Element(name, declared, children))
+    val passed = declared.filter { it.declaredNamespace != null }
+    return children.flatMap { if (it is XmlNode.Element) it.descriptions(passed) else emptyList() }
+}
+
+/** This one with [descriptions] first in its rdf:RDF, or null when it has none. */
+private fun XmlNode.Element.withDescriptions(descriptions: List<XmlNode.Element>): XmlNode.Element? {
+    if (name.namespace == RDF && name.local == "RDF") return XmlNode.Element(name, attributes, descriptions + children)
+    for ((index, child) in children.withIndex()) {
+        val merged = (child as? XmlNode.Element)?.withDescriptions(descriptions) ?: continue
+        return XmlNode.Element(name, attributes, children.take(index) + merged + children.drop(index + 1))
+    }
+    return null
+}
+
+private fun XmlNode.Element.packet(): ByteArray {
     val out = StringBuilder("<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>")
-    clean.write(out)
+    write(out)
     return out.append("<?xpacket end=\"w\"?>").toString().encodeToByteArray()
 }
 

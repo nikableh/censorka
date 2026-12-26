@@ -93,7 +93,7 @@ class ExportEncoding(
         key: Key,
     ): Encoded {
         val encoded =
-            when (val flattened = flattener.flatten(key.document, key.files)) {
+            when (val flattened = flattener.flatten(key.document, key.files, key.options.keepHdr)) {
                 is FlattenResult.Failed -> {
                     Encoded.Failed(flattened.reason)
                 }

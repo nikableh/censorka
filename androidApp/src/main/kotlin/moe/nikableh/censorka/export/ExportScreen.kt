@@ -103,6 +103,7 @@ data class ExportActions(
     val onBack: () -> Unit = {},
     val onHomeClick: () -> Unit = {},
     val onPreviewClick: () -> Unit = {},
+    val onKeepHdrChange: (Boolean) -> Unit = {},
     val onKeepMetadataChange: (Boolean) -> Unit = {},
     val onMetadataRemovedToggle: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
@@ -257,6 +258,7 @@ private fun ExportContent(
         FileCard(state, thumbnail, actions.onPreviewClick)
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
+        state.hdrSwitch?.let { KeepHdrRow(state.keepHdr, it, actions.onKeepHdrChange) }
         MetadataGroup(state, actions)
     }
 }
@@ -389,6 +391,24 @@ private fun QualitySlider(
     }
 }
 
+@Composable
+private fun KeepHdrRow(
+    checked: Boolean,
+    availability: Availability,
+    onChange: (Boolean) -> Unit,
+) {
+    val refusal = (availability as? Availability.Unavailable)?.reason?.text()
+    SwitchRow(
+        title = stringResource(R.string.export_keep_hdr),
+        checked = checked,
+        onCheckedChange = onChange,
+        position = GroupPosition.Single,
+        supporting = refusal ?: stringResource(R.string.export_keep_hdr_hint),
+        enabled = refusal == null,
+        outerRadius = Radii.panel,
+    )
+}
+
 /** The switch that keeps the photo's metadata, and what goes either way. */
 @Composable
 private fun MetadataGroup(
@@ -446,7 +466,7 @@ private fun removedItems(state: ExportUiState.Ready): List<String> =
         if (state.keepMetadata && state.format in state.metadata.losingFormats) {
             add(stringResource(R.string.export_removed_unfit, state.format.label()))
         }
-        add(stringResource(R.string.export_removed_hdr))
+        add(stringResource(if (state.keepHdr) R.string.export_removed_depth else R.string.export_removed_hdr))
     }
 
 /** What export drops, folded to its title until opened. The arrow turns as it opens. */

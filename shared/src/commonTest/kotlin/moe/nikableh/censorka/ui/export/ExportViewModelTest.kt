@@ -26,6 +26,7 @@ import moe.nikableh.censorka.data.export.FakeExportMetadata
 import moe.nikableh.censorka.data.export.FakePhotoEncoder
 import moe.nikableh.censorka.data.export.FakePhotoSaver
 import moe.nikableh.censorka.data.export.SaveResult
+import moe.nikableh.censorka.data.image.FakePhotoDecoder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
@@ -110,6 +111,7 @@ class ExportViewModelTest {
         saver: FakePhotoSaver = FakePhotoSaver(),
         appScope: CoroutineScope = backgroundScope,
         metadata: FakeExportMetadata = FakeExportMetadata(),
+        hasGainMap: Boolean = false,
     ): Export {
         val drafts = given ?: FakeDraftRepository().also { it.save(draft) }
         drafts.saved.clear()
@@ -125,6 +127,7 @@ class ExportViewModelTest {
                 FakeSettingsRepository(settings),
                 ExportEncoding(flattener, encoder, cache, metadata),
                 metadata,
+                FakePhotoDecoder(hasGainMap = hasGainMap),
                 saver,
                 cache,
                 appScope,
@@ -227,6 +230,51 @@ class ExportViewModelTest {
             advanceUntilIdle()
             assertFalse(export.ready().keepMetadata)
             assertTrue(export.drafts.saved.isEmpty())
+        }
+
+    @Test
+    fun aPhotoWithoutAGainMapHasNoHdrSwitch() =
+        runTest(dispatcher) {
+            val export = export()
+            assertNull(export.ready().hdrSwitch)
+            export.viewModel.onKeepHdrChanged(true)
+            advanceUntilIdle()
+            assertFalse(export.ready().keepHdr)
+            assertTrue(export.drafts.saved.isEmpty())
+        }
+
+    @Test
+    fun everyJpegKeepsHdrOnlyWhileTheSwitchIsOn() =
+        runTest(dispatcher) {
+            val export = export(hasGainMap = true)
+            assertEquals(Availability.Available, export.ready().hdrSwitch)
+            assertFalse(export.ready().keepHdr, "Off for a new image")
+            export.viewModel.onKeepHdrChanged(true)
+            advanceUntilIdle()
+            assertTrue(export.ready().keepHdr)
+            for (start in listOf(export.viewModel::onSaveClicked, export.viewModel::onShareClicked, export.viewModel::onCopyClicked)) {
+                export.cache.clear()
+                start()
+                advanceUntilIdle()
+                export.viewModel.onHandOffResult(taken = true)
+                advanceUntilIdle()
+            }
+            assertEquals(listOf(true, true, true), export.flattener.flattened.map { it.keepHdr })
+
+            export.viewModel.onFormatSelected(ExportFormat.Png)
+            advanceUntilIdle()
+            assertEquals(Availability.Unavailable(UnavailableReason.OnlyJpegKeepsHdr), export.ready().hdrSwitch)
+            assertFalse(export.ready().keepHdr)
+            saveAndSettle(export)
+            assertFalse(
+                export.flattener.flattened
+                    .last()
+                    .keepHdr,
+            )
+
+            export.viewModel.onFormatSelected(ExportFormat.Jpeg)
+            advanceUntilIdle()
+            assertTrue(export.ready().keepHdr, "Another format does not forget the choice")
         }
 
     @Test

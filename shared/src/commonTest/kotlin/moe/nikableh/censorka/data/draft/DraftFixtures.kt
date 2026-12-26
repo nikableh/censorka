@@ -381,6 +381,6 @@ object DraftFixtures {
                         ),
                     current = 14,
                 ),
-            export = ExportChoices(ExportFormat.Webp, 75, keepMetadata = true),
+            export = ExportChoices(ExportFormat.Webp, 75, keepMetadata = true, keepHdr = true),
         )
 }

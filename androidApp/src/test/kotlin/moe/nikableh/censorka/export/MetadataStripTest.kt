@@ -331,7 +331,7 @@ class MetadataStripTest {
         document: Document,
         format: ExportFormat,
     ): ByteArray {
-        val flattened = flattener.flatten(document, files)
+        val flattened = flattener.flatten(document, files, keepHdr = false)
         check(flattened is FlattenResult.Flattened) { "Flatten failed: $flattened" }
         val out = File(folder.root, "out-${System.nanoTime()}.${format.extension}")
         val encoded = flattened.image.use { encoder.encode(it, format, 90, out.path) }

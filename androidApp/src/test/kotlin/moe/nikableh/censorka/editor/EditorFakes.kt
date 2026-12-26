@@ -98,6 +98,8 @@ fun memoryImageAdder(
     val decoder =
         object : PhotoDecoder {
             override suspend fun readSize(path: String) = size
+
+            override suspend fun hasGainMap(path: String) = false
         }
     var ids = 0
     return ImageAdder(importer, decoder, drafts) { "image-${++ids}" }

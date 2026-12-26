@@ -68,6 +68,8 @@ Every export is a new file without the metadata of the original, unless you turn
 
 The embedded thumbnail, content credentials, gain map and depth data are removed even then
 
+An HDR photo can keep its gain map in a JPEG with Keep HDR, off by default. Censorka clears the gain map under everything you cover
+
 ## Requirements
 
 Android 13 or newer. The app is available in English, Russian, Ukrainian and Serbian (Cyrillic and Latin)

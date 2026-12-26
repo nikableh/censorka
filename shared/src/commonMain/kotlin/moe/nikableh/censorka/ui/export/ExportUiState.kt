@@ -27,6 +27,10 @@ sealed interface ExportUiState {
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,
+        /** Whether the files keep the photo's HDR. Off for every new image. */
+        val keepHdr: Boolean,
+        /** Null hides the Keep HDR row, for a photo with no gain map. Unavailable in a format that holds none, with the reason on the row. */
+        val hdrSwitch: Availability?,
         /** What the photo's metadata says, for the Keep metadata row. */
         val metadata: MetadataSummary,
         /** Whether the files carry it. Off for every new image. */

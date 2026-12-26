@@ -308,13 +308,14 @@ internal sealed interface LabelDto {
     ) : LabelDto
 }
 
-/** Null follows Settings. [keepMetadata] was added in version 31. */
+/** Null follows Settings. [keepMetadata] and [keepHdr] were added in version 31. */
 @Serializable
 @SerialName("export")
 internal data class ExportChoicesDto(
     @SerialName("format") val format: ExportFormatDto? = null,
     @SerialName("quality") val quality: Int? = null,
     @SerialName("keepMetadata") val keepMetadata: Boolean = false,
+    @SerialName("keepHdr") val keepHdr: Boolean = false,
 )
 
 @Serializable

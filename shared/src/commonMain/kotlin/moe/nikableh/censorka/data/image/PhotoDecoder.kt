@@ -9,4 +9,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 interface PhotoDecoder {
     /** The size of the image at [path], orientation applied. Null when the file does not decode. */
     suspend fun readSize(path: String): ImageSize?
+
+    /** Whether the image at [path] has an HDR gain map an export can keep. False on Android 13, which reads none. */
+    suspend fun hasGainMap(path: String): Boolean
 }

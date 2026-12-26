@@ -51,6 +51,9 @@ enum class UnavailableReason {
     /** Keep metadata on Export for a photo that has none. */
     NoMetadata,
 
+    /** Keep HDR on Export while the format is one that cannot hold it. */
+    OnlyJpegKeepsHdr,
+
     /** A brush stroke into a hidden layer, or merge down of one. */
     LayerHidden,
 

@@ -11,11 +11,16 @@ internal const val PNG_HEADER_CHUNK = 25L
 internal val EXIF_ID = "Exif\u0000\u0000".encodeToByteArray()
 internal val XMP_ID = "http://ns.adobe.com/xap/1.0/\u0000".encodeToByteArray()
 internal val PHOTOSHOP_ID = "Photoshop 3.0\u0000".encodeToByteArray()
+internal val MPF_ID = "MPF\u0000".encodeToByteArray()
+internal const val MPF_PICTURES = 0xB002
 internal const val XMP_KEYWORD = "XML:com.adobe.xmp"
 internal const val RAW_PROFILE = "Raw profile type "
 internal const val COMMENT = "Comment"
 internal const val MAX_KEYWORD = 79
 internal const val MAX_SEGMENT = 0xFFFF - 2
+
+/** Twice what Android 17 writes. */
+internal const val GAIN_MAP_XMP = 2048
 internal const val WEBP_ALPHA = 0x10
 internal const val WEBP_EXIF = 0x08
 internal const val WEBP_XMP = 0x04
