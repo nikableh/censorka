@@ -356,6 +356,7 @@ class EditorLayersCropTest {
     @Test
     fun aRowTapMakesALayerCurrentAndKeepsTheTool() {
         show(EditorFixtures.paintedHistory)
+        viewModel.onToolSelected(EditorTool.Brush)
         viewModel.onLayersClicked()
         compose.waitForIdle()
         val painted = ready.document.layer(EditorFixtures.paintedLayer)!!
@@ -377,6 +378,7 @@ class EditorLayersCropTest {
     @Test
     fun aRegionRowTapMakesTheBrushSayWhy() {
         show(EditorFixtures.fourLayers)
+        viewModel.onToolSelected(EditorTool.Brush)
         viewModel.onLayersClicked()
         compose.waitForIdle()
         for ((name, draw) in listOf(

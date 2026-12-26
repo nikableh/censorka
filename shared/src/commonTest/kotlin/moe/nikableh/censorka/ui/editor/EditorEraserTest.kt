@@ -96,6 +96,8 @@ class EditorEraserTest {
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
+        viewModel.onToolSelected(EditorTool.Brush)
+        advanceUntilIdle()
         return Editor(viewModel, drafts, settings)
     }
 

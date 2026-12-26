@@ -47,7 +47,7 @@ sealed interface EditorUiState {
          * preview, and hands the pixels to the redaction renderer. Reading it again after a restore needs no URI grant.
          */
         val files: DraftFiles,
-        val tool: EditorTool = EditorTool.Brush,
+        val tool: EditorTool,
         /** The brush is switched to the eraser, with a size of its own and the same caps. Only with [EditorTool.Brush]. */
         val erasing: Boolean = false,
         /** The style new strokes and regions get, shown on the style button of the brush and shape rows. Starts from Settings. */
