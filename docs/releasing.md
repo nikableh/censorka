@@ -46,6 +46,8 @@ Run this with one phone or emulator on API 33 or later connected. It deletes Cen
 ./gradlew :androidApp:generateBaselineProfile
 ```
 
+On Windows run it from a folder whose full path has at most 50 characters, not from a worktree under `.claude`. The recorded files get names too long for `adb` in a deeper one, and Gradle then reports success and leaves the old profile in place. Check that git shows both files changed
+
 Startup timings come from a physical phone:
 
 ```sh
