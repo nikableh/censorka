@@ -131,6 +131,13 @@ class SettingsStoreTest {
             assertEquals(Settings(magnifier = false), decode("""{"formatVersion":11,"loupe":false}"""))
         }
 
+    /** Version 1.0.0 had a step of 1 degree. */
+    @Test
+    fun aStepOfOneDegreeReadsAsTheDefault() =
+        runTest {
+            assertEquals(Settings(), decode("""{"formatVersion":11,"snapStepDegrees":1}"""))
+        }
+
     @Test
     fun unknownFieldsAndValuesFromANewerVersionAreIgnored() =
         runTest {
