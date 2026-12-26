@@ -49,7 +49,7 @@ class ExportFitTest {
         show(ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true))
         val actions = bounds(R.string.export_save_copy)
         val srgb = bounds(R.string.export_srgb)
-        val list = bounds(R.string.export_removed_location)
+        val list = bounds(R.string.export_removed_maker_notes)
         val overflow = srgb.bottom - actions.top
         assertTrue("A scroll of ${overflow.dp} dp is longer than the list", overflow < srgb.bottom - list.top)
     }

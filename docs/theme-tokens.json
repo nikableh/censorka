@@ -482,7 +482,7 @@
     "glyph": {
       "value": 2,
       "compose": "ext.glyph",
-      "use": "Small marks: Metadata removed bullets, crop side handle ends, slider inner corners",
+      "use": "Small marks: What is removed bullets, crop side handle ends, slider inner corners",
       "override": "Own token for tiny marks"
     },
     "extraSmall": {
@@ -1200,7 +1200,7 @@
       "shape": "{shape.glyph}",
       "color": "{color.primary}",
       "gap": "{spacing.8}",
-      "use": "Metadata removed list on Export"
+      "use": "What is removed list on Export"
     }
   },
   "oneOffSizes": {

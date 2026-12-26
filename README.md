@@ -56,15 +56,19 @@ It works offline, and the file it saves is one flat image without the covered pi
 
 Censorka has no internet permission, so your images cannot leave the device through it. A CI check fails if that permission appears. There are no ads, accounts or tracking
 
-Every export is a new file without the metadata of the original:
+Every export is a new file without the metadata of the original, unless you turn on Keep metadata for that image:
 
 - Location
 - Device and camera, with maker notes
 - Dates and times
 - Embedded thumbnail
 - XMP, IPTC and content credentials
-- HDR gain map and depth data
+- Depth data
 - Original file name
+
+The embedded thumbnail, content credentials and depth data are removed even then
+
+An HDR photo stays HDR when you export it as JPEG on Android 14 or newer. Censorka clears its gain map, the layer that holds the extra brightness, under everything you cover. PNG and WebP drop it
 
 ## Requirements
 

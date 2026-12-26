@@ -1,9 +1,12 @@
 package moe.nikableh.censorka.ui
 
+import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -15,6 +18,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 
 val IMAGES_ONLY = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+
+/**
+ * The photo picker for the image to edit. It asks for the photo's location too, which the picker otherwise clears, so
+ * Export can keep it. Android versions that do not know the request ignore it.
+ */
+class PickPhotoWithLocation : ActivityResultContracts.PickVisualMedia() {
+    // The name is a plain string, so it needs no version check
+    @SuppressLint("InlinedApi")
+    override fun createIntent(
+        context: Context,
+        input: PickVisualMediaRequest,
+    ): Intent = super.createIntent(context, input).putExtra(MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS, true)
+}
 
 /**
  * The image in the clipboard, or null without one. It reads the clip itself, which shows Android's paste toast, only when
