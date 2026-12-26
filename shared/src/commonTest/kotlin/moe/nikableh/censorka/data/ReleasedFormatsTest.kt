@@ -5,6 +5,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import moe.nikableh.censorka.data.draft.DraftCodec
 import moe.nikableh.censorka.data.settings.SettingsSerializer
 import moe.nikableh.censorka.domain.settings.Settings
@@ -39,7 +42,9 @@ class ReleasedFormatsTest {
         assertEquals(DraftCodec.OLDEST_VERSION, drafts.keys.min())
         for ((version, text) in drafts) {
             val draft = assertNotNull(DraftCodec.decode(text), "Version $version")
-            assertKept(Json.parseToJsonElement(text), Json.parseToJsonElement(DraftCodec.encode(draft)), "$")
+            val written = Json.parseToJsonElement(DraftCodec.encode(draft))
+            assertEquals(DraftCodec.FORMAT_VERSION, written.version())
+            assertKept(Json.parseToJsonElement(text), written, "$")
         }
     }
 
@@ -49,9 +54,9 @@ class ReleasedFormatsTest {
             val settings = files("settings")
             assertEquals(Settings.OLDEST_VERSION, settings.keys.min())
             for (text in settings.values) {
-                val written = Buffer()
-                SettingsSerializer.writeTo(SettingsSerializer.readFrom(Buffer().writeUtf8(text)), written)
-                assertKept(Json.parseToJsonElement(text), Json.parseToJsonElement(written.readUtf8()), "$")
+                val written = Json.parseToJsonElement(rewriteSettings(text))
+                assertEquals(Settings.FORMAT_VERSION, written.version())
+                assertKept(Json.parseToJsonElement(text), written, "$")
             }
         }
 
@@ -73,6 +78,34 @@ class ReleasedFormatsTest {
             }
         }
     }
+
+    /** One value that no longer reads would reset the whole file. */
+    @Test
+    fun everySettingVersion1CouldWriteStays() =
+        runTest {
+            val text = files("settings").getValue(10)
+            val values =
+                mapOf(
+                    """"themeMode": "dark"""" to listOf("system", "light").map { """"themeMode": "$it"""" },
+                    """"defaultFormat": "webp"""" to listOf("sameAsOriginal", "png", "jpeg").map { """"defaultFormat": "$it"""" },
+                    """"snapStepDegrees": 30""" to listOf(5, 10, 15, 45, 90).map { """"snapStepDegrees": $it""" },
+                )
+            for ((old, others) in values) {
+                for (other in others) {
+                    val changed = text.replace(old, other)
+                    assertNotEquals(text, changed, old)
+                    assertKept(Json.parseToJsonElement(changed), Json.parseToJsonElement(rewriteSettings(changed)), "$")
+                }
+            }
+        }
+
+    private suspend fun rewriteSettings(text: String): String {
+        val written = Buffer()
+        SettingsSerializer.writeTo(SettingsSerializer.readFrom(Buffer().writeUtf8(text)), written)
+        return written.readUtf8()
+    }
+
+    private fun JsonElement.version() = jsonObject.getValue("formatVersion").jsonPrimitive.int
 
     /** Whether [new] has all of [old]. It may have more. */
     private fun assertKept(
