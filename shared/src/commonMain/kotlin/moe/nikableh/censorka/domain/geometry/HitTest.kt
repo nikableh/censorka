@@ -69,9 +69,35 @@ private fun StrokePath.covers(
 ): Boolean =
     when {
         points.isEmpty() -> false
+        stretch != null -> stretchedCovers(point, slop, stretch)
         caps == EndCaps.Flat -> squareSweepCovers(points, width, point, slop, stampDegrees)
         else -> distanceToPolyline(point, points, closed = false) <= width / 2.0 + slop
     }
+
+private fun StrokePath.stretchedCovers(
+    point: Point,
+    slop: Float,
+    stretch: Stretch,
+): Boolean {
+    if (caps == EndCaps.Flat) return sweep().any { outlineContains(it.corners(), point, slop) }
+    val at = stretch.unmap(point)
+    val off = plain.points.offsetFrom(at)
+    val apart = hypot(off.x, off.y)
+    if (apart <= width / 2f) return true
+    val outside = stretch.map(off * (1f - width / 2f / apart))
+    return hypot(outside.x, outside.y) <= slop
+}
+
+/** The way to [point] from the nearest point of the line through these. */
+private fun List<Point>.offsetFrom(point: Point): Point {
+    if (size == 1) return point - first()
+    return zipWithNext { a, b ->
+        val along = b - a
+        val length = along.x * along.x + along.y * along.y
+        val t = if (length == 0f) 0f else (((point - a).x * along.x + (point - a).y * along.y) / length).coerceIn(0f, 1f)
+        point - (a + along * t)
+    }.minBy { hypot(it.x, it.y) }
+}
 
 /** A positive [margin] grows the primitive by that many pixels and a negative one shrinks it. */
 fun RegionPrimitive.contains(

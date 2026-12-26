@@ -30,6 +30,8 @@ fun LayerShape.showsOnImage(
                 paths.any { path ->
                     if (path.caps == EndCaps.Flat) {
                         path.sweep().any { frame.overlaps(it.corners().map(::shown)) }
+                    } else if (path.stretch != null) {
+                        path.stretchedShowsIn(frame, path.stretch, shownOutline(imageSize, transform), ::shown)
                     } else {
                         path.copy(points = path.points.map(::shown)).lineShowsIn(frame)
                     }
@@ -67,6 +69,18 @@ internal fun shownOutline(
 private fun StrokePath.lineShowsIn(frame: Rect): Boolean =
     points.any { frame.distanceTo(it) < width / 2f } ||
         points.zipWithNext().any { (a, b) -> a != b && frame.overlaps(segmentCorners(a, b, width)) }
+
+/** The same line with a stretched brush: an ellipse on each point, and each segment's rectangle stretched. */
+private fun StrokePath.stretchedShowsIn(
+    frame: Rect,
+    stretch: Stretch,
+    outline: List<Point>,
+    shown: (Point) -> Point,
+): Boolean =
+    points.any { RegionPrimitive.Ellipse(it, width * stretch.times, width, stretch.degrees).meets(outline) } ||
+        plain.points.zipWithNext().any { (a, b) ->
+            a != b && frame.overlaps(segmentCorners(a, b, width).map { shown(stretch.map(it)) })
+        }
 
 internal fun segmentCorners(
     a: Point,

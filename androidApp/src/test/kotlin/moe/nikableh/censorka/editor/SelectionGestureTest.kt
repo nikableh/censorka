@@ -28,10 +28,12 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
+import moe.nikableh.censorka.domain.geometry.BoxEdge
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.polygonRegion
+import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -293,13 +295,14 @@ class SelectionGestureTest {
         from: Point,
         step: Offset,
         history: History = EditorFixtures.imageLayer,
+        linked: Boolean = true,
     ): RegionPrimitive.Rectangle {
         val id =
             history.document.layers
                 .last()
                 .id
         val changes = mutableListOf<LayerShape>()
-        val selection = EditorFixtures.layerSelection(history.document, id)
+        val selection = EditorFixtures.layerSelection(history.document, id, linked = linked)
         show(EditorFixtures.ready(history, tool = EditorTool.Pointer, currentLayer = id, selection = selection)) { _, _ ->
             EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
         }
@@ -310,6 +313,43 @@ class SelectionGestureTest {
         }
         compose.waitForIdle()
         return (changes.single() as LayerShape.Image).frame
+    }
+
+    @Test
+    fun aSideOfAnUnlinkedImageStretchesIt() {
+        val before = imageFrame()
+        val side = Point(before.center.x + before.width / 2 + ComponentSizes.editOutlineLayerGap.value * 2, before.center.y)
+        val after = dragImage(side, Offset(3f * DENSITY, 0f), linked = false)
+        assertEquals(before.center.x - before.width / 2, after.center.x - after.width / 2, 0.01f)
+        assertEquals(before.width + 60f, after.width, SNAP_REACH)
+        assertEquals(before.height, after.height, 0.01f)
+    }
+
+    @Test
+    fun aSideOfAnUnlinkedStrokeLayerStretchesItAndItsBrush() {
+        val history = EditorFixtures.paintedHistory
+        val document = history.document
+        val id = EditorFixtures.paintedLayer
+        val before = document.layer(id)!!.shape as LayerShape.Stroke
+        val changes = mutableListOf<LayerShape>()
+        val selection = EditorFixtures.layerSelection(document, id, linked = false)
+        show(EditorFixtures.ready(history, tool = EditorTool.Pointer, selection = selection)) { _, _ ->
+            EditorActions(selection = SelectionActions(onLayerChange = { _, shape -> changes += shape }))
+        }
+        val edges = editOutline(before, document, ComponentSizes.editOutlineLayerGap.value * 2, linked = false)!!.handles
+        val knob = edges.filterIsInstance<EditHandle.Edges>().single { it.edges == setOf(BoxEdge.Right) }.knob
+        compose.onRoot().performTouchInput {
+            down(0, dp(image(knob.x / 2 to knob.y / 2)))
+            repeat(10) { moveBy(0, Offset(3f * DENSITY, 0f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        val old = before.shownBounds(document.imageSize, document.transform)!!
+        val new = changes.single().shownBounds(document.imageSize, document.transform)!!
+        assertEquals(old.left, new.left, 0.1f)
+        assertEquals(old.right + 60f, new.right, 0.1f)
+        assertEquals(old.height, new.height, 0.1f)
+        assertTrue((changes.single() as LayerShape.Stroke).paths.all { it.stretch != null })
     }
 
     @Test

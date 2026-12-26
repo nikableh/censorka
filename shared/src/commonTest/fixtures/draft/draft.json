@@ -1,5 +1,5 @@
 {
-  "formatVersion": 31,
+  "formatVersion": 32,
   "photoSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg", "takenHere": true },
   "export": { "format": "webp", "quality": 75, "keepMetadata": true },
@@ -10,7 +10,7 @@
     "3": { "points": [[320, 690], [720, 690]], "width": 12, "caps": "flat", "style": { "type": "blur", "strength": 0.5 }, "stampDegrees": 0 },
     "4": { "points": [[100, 800], [400, 800]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
     "5": { "points": [[100, 850], [400, 850]], "width": 12, "caps": "round", "style": { "type": "solid", "color": "#000000" }, "stampDegrees": 0 },
-    "6": { "points": [[200, 780], [200, 870]], "width": 30, "caps": "round", "erases": true }
+    "6": { "points": [[200, 780], [200, 870]], "width": 30, "caps": "round", "erases": true, "stretch": { "times": 1.5, "degrees": 90 } }
   },
   "layers": {
     "1:1": {
@@ -283,7 +283,8 @@
         },
         "size": 45,
         "frame": { "center": [600, 130], "width": 160, "height": 147, "rotationDegrees": -90, "square": false },
-        "flipped": true
+        "flipped": true,
+        "stretch": 1.25
       },
       "name": null,
       "hidden": false,

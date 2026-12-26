@@ -6,6 +6,7 @@ import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -28,19 +29,21 @@ class LayerTransformTest {
             ImageTransform(straightenDegrees = 12f),
         )
 
+    private fun Rect.sides() = Point(width, height)
+
     private fun LayerShape.after(
-        control: TransformControl,
+        tab: TransformTab,
         amount: Float,
         transform: ImageTransform = ImageTransform(),
-    ) = transformed(changeOf(control, amount, size, transform))
+    ) = transformed(changeOf(tab, amount, size, transform))
 
     @Test
     fun xAndYMoveTheBoxAlongTheImageAsShown() {
         for (shape in shapes) {
             for (transform in transforms) {
                 val before = shape.shownBounds(size, transform)!!
-                val right = shape.after(TransformControl.X, 7f, transform).shownBounds(size, transform)!!
-                val down = shape.after(TransformControl.Y, -5f, transform).shownBounds(size, transform)!!
+                val right = shape.after(TransformTab.X, 7f, transform).shownBounds(size, transform)!!
+                val down = shape.after(TransformTab.Y, -5f, transform).shownBounds(size, transform)!!
                 assertClose(before.translate(Point(7f, 0f)), right, 0.01f)
                 assertClose(before.translate(Point(0f, -5f)), down, 0.01f)
             }
@@ -51,7 +54,7 @@ class LayerTransformTest {
     fun sizeScalesInProportionAboutThePivotAndCountsTheWidth() {
         for (shape in shapes) {
             val before = shape.ownBox(size, ImageTransform())!!
-            val grown = shape.after(TransformControl.Size, 10f)
+            val grown = shape.after(TransformTab.Size, 10f)
             val after = grown.ownBox(size, ImageTransform())!!
             assertClose(before.width + 10f, after.width, 0.01f)
             assertClose(before.height / before.width, after.height / after.width, 0.001f)
@@ -60,8 +63,45 @@ class LayerTransformTest {
     }
 
     @Test
+    fun widthAndHeightChangeOneOfTheLayersOwnSides() {
+        val turned = region(RegionPrimitive.Rectangle(Point(300f, 200f), 100f, 40f, 33f))
+        val two = StrokePath(listOf(Point(150f, 90f), Point(180f, 170f)), 14f, EndCaps.Flat)
+        val strokes = LayerShape.Stroke((line as LayerShape.Stroke).paths + two)
+        for (shape in shapes + turned + strokes) {
+            for (transform in transforms) {
+                val before = shape.ownBox(size, transform)!!
+                val wider = shape.after(TransformTab.Width, 10f, transform)
+                val lower = shape.after(TransformTab.Height, -7f, transform)
+                assertClose(Point(before.width + 10f, before.height), wider.ownBox(size, transform)!!.sides(), 0.05f, "$transform")
+                assertClose(Point(before.width, before.height - 7f), lower.ownBox(size, transform)!!.sides(), 0.05f, "$transform")
+                assertClose(shape.rotationPivot()!!, wider.rotationPivot()!!, 0.01f)
+                assertClose(shape.rotationPivot()!!, lower.rotationPivot()!!, 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun aSideIsHeldBackToWhereItsThinnestPartKeepsAPixel() {
+        for (shape in shapes) {
+            val before = shape.ownBox(size, ImageTransform())!!
+            val width = shape.reachable(TransformTab.Width, -5000f, size, ImageTransform())
+            val height = shape.reachable(TransformTab.Height, -5000f, size, ImageTransform())
+            val least = shape.after(TransformTab.Width, -5000f).after(TransformTab.Height, 0f).ownBox(size, ImageTransform())!!
+            assertClose(before.width + width, least.width, 0.05f)
+            assertClose(before.height + height, shape.after(TransformTab.Height, -5000f).ownBox(size, ImageTransform())!!.height, 0.05f)
+            assertEquals(-1f, shape.reachable(TransformTab.Height, -1f, size, ImageTransform()))
+        }
+    }
+
+    @Test
+    fun onlyADrawnShapeWithNoSquareStartsWithItsSidesUnlinked() {
+        val square = region(RegionPrimitive.Rectangle(Point(300f, 200f), 100f, 100f, square = true))
+        assertEquals(listOf(false, false, true, true), listOf(box, lasso, line, square).map { it.keepsRatio() })
+    }
+
+    @Test
     fun sizeStopsWhereTheThinnestSideKeepsAPixel() {
-        val least = box.after(TransformControl.Size, -500f)
+        val least = box.after(TransformTab.Size, -500f)
         val rectangle = (least as LayerShape.Region).parts.single().primitive as RegionPrimitive.Rectangle
         assertClose(2.5f, rectangle.width)
         assertClose(1f, rectangle.height)
@@ -72,10 +112,10 @@ class LayerTransformTest {
     fun aSizeIsHeldBackToWhatTheLayerReaches() {
         for (shape in shapes) {
             val before = shape.ownBox(size, ImageTransform())!!.width
-            val held = shape.reachable(TransformControl.Size, -5000f, size, ImageTransform())
-            assertClose(before + held, shape.after(TransformControl.Size, -5000f).ownBox(size, ImageTransform())!!.width, 0.01f)
-            assertEquals(-1f, shape.reachable(TransformControl.Size, -1f, size, ImageTransform()))
-            assertEquals(-5000f, shape.reachable(TransformControl.X, -5000f, size, ImageTransform()))
+            val held = shape.reachable(TransformTab.Size, -5000f, size, ImageTransform())
+            assertClose(before + held, shape.after(TransformTab.Size, -5000f).ownBox(size, ImageTransform())!!.width, 0.01f)
+            assertEquals(-1f, shape.reachable(TransformTab.Size, -1f, size, ImageTransform()))
+            assertEquals(-5000f, shape.reachable(TransformTab.X, -5000f, size, ImageTransform()))
         }
     }
 
@@ -90,7 +130,7 @@ class LayerTransformTest {
                     .map { sourceToOutput(it, size, transform) }
                     .let { (a, b) -> b - a }
             val before = screen(line)
-            val after = screen(line.after(TransformControl.Angle, 30f, transform))
+            val after = screen(line.after(TransformTab.Angle, 30f, transform))
             // y points down on screen, so a clockwise turn takes the angle up
             assertClose(before.turnedAbout(Point.Zero, 30f), after, 0.05f, "$transform")
         }
@@ -101,7 +141,7 @@ class LayerTransformTest {
         for (transform in transforms) {
             val upright = region(RegionPrimitive.Rectangle(Point(300f, 200f), 100f, 40f, SnapFrame.shown(size, transform).degrees))
             assertClose(0f, upright.ownAngle(size, transform)!!, 0.01f, "$transform")
-            assertClose(20f, upright.after(TransformControl.Angle, 20f, transform).ownAngle(size, transform)!!, 0.01f, "$transform")
+            assertClose(20f, upright.after(TransformTab.Angle, 20f, transform).ownAngle(size, transform)!!, 0.01f, "$transform")
         }
         assertNull(lasso.ownAngle(size, ImageTransform()))
         assertNull(line.ownAngle(size, ImageTransform()))
@@ -109,7 +149,7 @@ class LayerTransformTest {
 
     @Test
     fun aTurnedRectangleKeepsItsOwnSize() {
-        val turned = box.after(TransformControl.Angle, 33f)
+        val turned = box.after(TransformTab.Angle, 33f)
         val own = turned.ownBox(size, ImageTransform())!!
         assertClose(100f, own.width, 0.01f)
         assertClose(40f, own.height, 0.01f)
@@ -117,10 +157,10 @@ class LayerTransformTest {
 
     @Test
     fun aDialStepsWholePixelsAndLandsOnTenthsOfADegree() {
-        assertEquals(3f, TransformControl.X.stepped(from = 10.4f, by = 2.6f))
-        assertEquals(-1f, TransformControl.Size.stepped(from = 0f, by = -1.2f))
-        assertClose(12.4f, 12.34f + TransformControl.Angle.stepped(from = 12.34f, by = 0.1f), 0.0001f)
-        assertEquals(0f, TransformControl.Angle.stepped(from = 0f, by = 0.04f))
+        assertEquals(3f, TransformTab.X.stepped(from = 10.4f, by = 2.6f))
+        assertEquals(-1f, TransformTab.Size.stepped(from = 0f, by = -1.2f))
+        assertClose(12.4f, 12.34f + TransformTab.Angle.stepped(from = 12.34f, by = 0.1f), 0.0001f)
+        assertEquals(0f, TransformTab.Angle.stepped(from = 0f, by = 0.04f))
     }
 
     @Test

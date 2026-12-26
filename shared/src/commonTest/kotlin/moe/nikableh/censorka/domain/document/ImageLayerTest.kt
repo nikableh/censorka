@@ -1,15 +1,14 @@
 package moe.nikableh.censorka.domain.document
 
 import moe.nikableh.censorka.domain.UnavailableReason
-import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
-import moe.nikableh.censorka.domain.geometry.grow
 import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.placedImage
+import moe.nikableh.censorka.domain.geometry.scaled
 import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.transformed
 import kotlin.math.abs
@@ -66,18 +65,13 @@ class ImageLayerTest {
 
     @Test
     fun sizeKeepsTheProportions() {
-        val grown = image.grow(10f)
-        val frame = assertIs<LayerShape.Image>(grown.value).frame
+        val frame = assertIs<LayerShape.Image>(image.scaled(image.frame.center, 1.05f)).frame
         assertEquals(420f, frame.width, 0.01f)
         assertEquals(210f, frame.height, 0.01f)
-        assertEquals(EditReach.Full, grown.reach)
 
-        val least = image.grow(-1000f)
-        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), least.reach)
-        val small = assertIs<LayerShape.Image>(least.value)
+        val small = assertIs<LayerShape.Image>(image.scaled(image.frame.center, 0f))
         assertEquals(1f, small.frame.height, 0.01f)
         assertEquals(2f, small.frame.width, 0.01f)
-        assertEquals(EditReach.None(UnavailableReason.LayerAtMinimumSize), small.grow(-1f).reach)
     }
 
     @Test

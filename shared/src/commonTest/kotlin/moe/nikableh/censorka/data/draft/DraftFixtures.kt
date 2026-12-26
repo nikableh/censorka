@@ -32,6 +32,7 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.Stretch
 import moe.nikableh.censorka.domain.geometry.strokeOf
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -120,7 +121,13 @@ object DraftFixtures {
             shape =
                 LayerShape.Stroke(
                     (stroke3Painted.shape as LayerShape.Stroke).paths +
-                        StrokePath(listOf(Point(200f, 780f), Point(200f, 870f)), 30f, EndCaps.Round, style = null),
+                        StrokePath(
+                            listOf(Point(200f, 780f), Point(200f, 870f)),
+                            30f,
+                            EndCaps.Round,
+                            style = null,
+                            stretch = Stretch(1.5f, 90f),
+                        ),
                 ),
         )
 
@@ -226,6 +233,7 @@ object DraftFixtures {
                     size = 45f,
                     frame = RegionPrimitive.Rectangle(Point(600f, 130f), 160f, 147f, rotationDegrees = -90f),
                     flipped = true,
+                    stretch = 1.25f,
                 ),
         )
 

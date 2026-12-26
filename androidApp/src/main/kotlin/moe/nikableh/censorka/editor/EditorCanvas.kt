@@ -112,6 +112,7 @@ fun EditorCanvas(
                     var oneFinger = true
                     var pinch: CanvasPinch? = null
                     var pinching: Pair<PointerId, PointerId>? = null
+                    var pinchedFrom = down.position to down.position
                     var twisting = false
                     var wandered = false
                     var last = down.position
@@ -136,6 +137,8 @@ fun EditorCanvas(
                                     drag?.cancel()
                                     drag = null
                                     pinching = first.id to second.id
+                                    pinchedFrom = first.position to second.position
+                                    editState.carried = wandered
                                 }
                             }
                             val fingers = pinching
@@ -144,6 +147,12 @@ fun EditorCanvas(
                                 val first = pressed.firstOrNull { it.id == fingers.first }
                                 val second = pressed.firstOrNull { it.id == fingers.second }
                                 if (first != null && second != null) {
+                                    val gone =
+                                        maxOf(
+                                            (first.position - pinchedFrom.first).getDistance(),
+                                            (second.position - pinchedFrom.second).getDistance(),
+                                        )
+                                    if (gone > viewConfiguration.touchSlop) editState.carried = true
                                     pinch?.moveTo(Segment(toSource(first.position), toSource(second.position)))
                                 } else {
                                     if (event.changes.any { !it.pressed && it.isConsumed }) pinch?.cancel() else pinch?.end()
@@ -200,6 +209,7 @@ fun EditorCanvas(
                                         }
 
                                         drag != null -> {
+                                            editState.carried = wandered
                                             drag.moveTo(toSource(at))
                                         }
 

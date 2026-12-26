@@ -64,7 +64,7 @@ class LayerBoxTest {
             )
         val moved = shape.translated(Point(12.5f, -3f))
         assertClose(Point(12.5f, -3f), shape.translationTo(moved)!!)
-        assertNull(shape.translationTo(shape.grown(2f)))
+        assertNull(shape.translationTo(shape.scaled(Point(150f, 125f), 1.1f)))
         val bar = stroke(Point(0f, 0f), Point(10f, 0f))
         assertClose(Point(5f, 5f), bar.translationTo(bar.translated(Point(5f, 5f)))!!)
         assertNull(bar.translationTo(bar.withWidth(11f)))

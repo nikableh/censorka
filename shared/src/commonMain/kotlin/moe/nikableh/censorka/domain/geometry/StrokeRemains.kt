@@ -6,6 +6,8 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.MergedPart
 import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -41,11 +43,13 @@ internal sealed interface Extent {
     fun depth(point: Point): Double
 }
 
+/** With [stretch], [points] are the ones before it. A stretch only makes a distance longer, so one measured there is no longer than it is. */
 private class Line(
     val points: List<Point>,
     val half: Double,
+    val stretch: Stretch? = null,
 ) : Extent {
-    override fun depth(point: Point): Double = half - distanceToPolyline(point, points, closed = false)
+    override fun depth(point: Point): Double = half - distanceToPolyline(stretch?.unmap(point) ?: point, points, closed = false)
 }
 
 /** A closed outline, filled by the nonzero rule. */
@@ -98,11 +102,23 @@ private fun StrokePath.extents(toFrame: (Point) -> Point): List<Extent> =
         }
 
         else -> {
-            val line = points.map(toFrame)
+            val turned = stretch?.turnedTo(toFrame)
+            val line = points.map(toFrame).let { all -> if (turned == null) all else all.map(turned::unmap) }
             // Each piece starts at the point the one before ended at
-            (0..maxOf(0, line.lastIndex - 1) step PIECE).map { Line(line.subList(it, minOf(it + PIECE + 1, line.size)), width / 2.0) }
+            (
+                0..maxOf(
+                    0,
+                    line.lastIndex - 1,
+                ) step PIECE
+            ).map { Line(line.subList(it, minOf(it + PIECE + 1, line.size)), width / 2.0, turned) }
         }
     }
+
+/** The same stretch in the frame [toFrame] takes points to. */
+private fun Stretch.turnedTo(toFrame: (Point) -> Point): Stretch {
+    val axis = toFrame(Point(1f, 0f).turned(degrees)) - toFrame(Point.Zero)
+    return copy(degrees = (atan2(axis.y.toDouble(), axis.x.toDouble()) * 180.0 / PI).toFloat())
+}
 
 /** One piece of a path or an area. */
 private class Piece(

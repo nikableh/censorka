@@ -543,6 +543,7 @@ internal fun editorActions(
                         onClick = viewModel::onTransformClicked,
                         onTabSelect = viewModel::onTransformTabSelected,
                         onLockToggle = viewModel::onTransformLockToggled,
+                        onLinkToggle = viewModel::onTransformLinkToggled,
                         onStep = viewModel::onTransformStepped,
                         onResetClick = viewModel::onTransformResetClicked,
                     ),

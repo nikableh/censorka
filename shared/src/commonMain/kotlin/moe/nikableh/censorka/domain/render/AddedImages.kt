@@ -17,7 +17,9 @@ import moe.nikableh.censorka.platform.AppDispatchers
 import okio.IOException
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** [pixels] of an image from ([left], [top]) of it on, each [spanX] by [spanY] of its own pixels large. */
@@ -166,35 +168,62 @@ class FileImages(
 /** Half the size each way, every pixel the average of the four it covers, each counted by its alpha. */
 internal fun Pixels.halved(): Pixels {
     val half = Pixels((width + 1) / 2, (height + 1) / 2)
+    val mean = Mean()
     for (y in 0 until half.height) {
         for (x in 0 until half.width) {
             val right = minOf(x * 2 + 1, width - 1)
             val lower = minOf(y * 2 + 1, height - 1)
-            half.argb[y * half.width + x] = average(this[x * 2, y * 2], this[right, y * 2], this[x * 2, lower], this[right, lower])
+            val a = this[x * 2, y * 2]
+            val b = this[right, y * 2]
+            val c = this[x * 2, lower]
+            val d = this[right, lower]
+            half.argb[y * half.width + x] =
+                if (a == b && a == c && a == d) {
+                    a
+                } else {
+                    mean.clear()
+                    mean.add(a)
+                    mean.add(b)
+                    mean.add(c)
+                    mean.add(d)
+                    mean.colour()
+                }
         }
     }
     return half
 }
 
-private fun average(
-    a: Int,
-    b: Int,
-    c: Int,
-    d: Int,
-): Int {
-    if (a == b && a == c && a == d) return a
-    val wa = a ushr 24
-    val wb = b ushr 24
-    val wc = c ushr 24
-    val wd = d ushr 24
-    val alpha = wa + wb + wc + wd
-    if (alpha == 0) return 0
+/** The average of some colours, each counted by its alpha. */
+private class Mean {
+    private var count = 0
+    private var alpha = 0L
+    private var red = 0L
+    private var green = 0L
+    private var blue = 0L
 
-    fun channel(shift: Int): Int {
-        val sum = wa * (a shr shift and 0xFF) + wb * (b shr shift and 0xFF) + wc * (c shr shift and 0xFF) + wd * (d shr shift and 0xFF)
-        return (sum + alpha / 2) / alpha shl shift
+    fun clear() {
+        count = 0
+        alpha = 0
+        red = 0
+        green = 0
+        blue = 0
     }
-    return ((alpha + 2) / 4 shl 24) or channel(16) or channel(8) or channel(0)
+
+    fun add(argb: Int) {
+        val weight = argb ushr 24
+        count++
+        alpha += weight
+        red += weight * (argb shr 16 and 0xFF)
+        green += weight * (argb shr 8 and 0xFF)
+        blue += weight * (argb and 0xFF)
+    }
+
+    fun colour(): Int {
+        if (alpha == 0L) return 0
+
+        fun level(sum: Long): Int = ((sum + alpha / 2) / alpha).toInt()
+        return ((alpha + count / 2) / count).toInt() shl 24 or (level(red) shl 16) or (level(green) shl 8) or level(blue)
+    }
 }
 
 /**
@@ -212,7 +241,8 @@ internal suspend fun AddedImages.sampled(
 ): Pixels {
     val place = Placement(image, originX, originY, scale)
     var halvings = 0
-    while (place.shrink >= 2 shl halvings) halvings++
+    // A half is one both ways, so an image squeezed one way is read for the other and averaged along the first
+    while (min(place.across, abs(place.down)) >= 2 shl halvings) halvings++
     val whole = PixelRect.of(image.size)
     val reached =
         Rect
@@ -230,8 +260,16 @@ internal suspend fun AddedImages.sampled(
     fun y(v: Double) = (v - part.top) / part.spanY - 0.5
     val out = Pixels(rect.width, rect.height)
     val exact = part.spanX == 1.0 && part.spanY == 1.0 && place.isOnPixels(rect)
-    // Between two halvings one sample a pixel would skip some of the image
-    val spread = if (!live && place.shrink > part.spanX * SPREAD_FROM) 0.25 else 0.0
+    // One sample a pixel would skip some of the image where a pixel spans more of it. A live one may, up to a halving
+    val from = if (live) 2.0 else SPREAD_FROM
+
+    fun samples(
+        shrink: Double,
+        span: Double,
+    ): Int = if (shrink > span * from) ceil(shrink / span).toInt() else 1
+    val across = samples(place.across, part.spanX)
+    val down = samples(abs(place.down), part.spanY)
+    val mean = Mean()
     for (row in 0 until rect.height) {
         val py = rect.top + row + 0.5
         for (column in 0 until rect.width) {
@@ -242,15 +280,17 @@ internal suspend fun AddedImages.sampled(
                         x(place.u(px, py)).roundToInt().coerceIn(0, pixels.width - 1),
                         y(place.v(px, py)).roundToInt().coerceIn(0, pixels.height - 1),
                     ]
-                } else if (spread == 0.0) {
+                } else if (across == 1 && down == 1) {
                     pixels.between(x(place.u(px, py)), y(place.v(px, py)))
                 } else {
-                    average(
-                        pixels.between(x(place.u(px - spread, py - spread)), y(place.v(px - spread, py - spread))),
-                        pixels.between(x(place.u(px + spread, py - spread)), y(place.v(px + spread, py - spread))),
-                        pixels.between(x(place.u(px - spread, py + spread)), y(place.v(px - spread, py + spread))),
-                        pixels.between(x(place.u(px + spread, py + spread)), y(place.v(px + spread, py + spread))),
-                    )
+                    mean.clear()
+                    val u = place.u(px, py)
+                    val v = place.v(px, py)
+                    for (j in 0 until down) {
+                        val sampleY = y(v + ((j + 0.5) / down - 0.5) * place.down)
+                        for (i in 0 until across) mean.add(pixels.between(x(u + ((i + 0.5) / across - 0.5) * place.across), sampleY))
+                    }
+                    mean.colour()
                 }
         }
     }
@@ -283,11 +323,13 @@ private class Placement(
     originY: Float,
     scale: Float,
 ) {
-    /** How many of the image's pixels one of the render spans. */
-    val shrink: Double = image.size.width / (image.frame.width.toDouble() * scale)
-    private val across = Point(1f, 0f).turned(-image.frame.rotationDegrees)
-    private val down = Point(0f, 1f).turned(-image.frame.rotationDegrees)
-    private val stretch = image.size.height / (image.frame.height.toDouble() * scale) * if (image.flipped) -1 else 1
+    /** How many of the image's pixels one of the render spans across the image. */
+    val across: Double = image.size.width / (image.frame.width.toDouble() * scale)
+
+    /** How many it spans down the image, negative when the image's rows run up. */
+    val down: Double = image.size.height / (image.frame.height.toDouble() * scale) * if (image.flipped) -1 else 1
+    private val right = Point(1f, 0f).turned(-image.frame.rotationDegrees)
+    private val below = Point(0f, 1f).turned(-image.frame.rotationDegrees)
     private val centreX =
         (
             image.frame.center.x
@@ -304,16 +346,16 @@ private class Placement(
     fun u(
         x: Double,
         y: Double,
-    ): Double = middleX + ((x - centreX) * across.x + (y - centreY) * down.x) * shrink
+    ): Double = middleX + ((x - centreX) * right.x + (y - centreY) * below.x) * across
 
     fun v(
         x: Double,
         y: Double,
-    ): Double = middleY + ((x - centreX) * across.y + (y - centreY) * down.y) * stretch
+    ): Double = middleY + ((x - centreX) * right.y + (y - centreY) * below.y) * down
 
     /** Whether each pixel of [rect] shows one whole pixel of the image. */
     fun isOnPixels(rect: PixelRect): Boolean {
-        if (abs(across.x * across.y) > TILT || abs(shrink - 1) > TILT) return false
+        if (abs(right.x * right.y) > TILT || abs(across - 1) > TILT || abs(abs(down) - 1) > TILT) return false
         return rect.cornerPoints().all { (x, y) -> isWhole(u(x, y)) && isWhole(v(x, y)) }
     }
 

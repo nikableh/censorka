@@ -275,11 +275,17 @@
     <string name="size_in_pixels" translatable="false">%1$d × %2$d</string>
     <string name="transform_angle_value" translatable="false">%1$s°</string>
     <string name="transform_size">Size</string>
+    <string name="transform_width">W</string>
+    <string name="transform_height">H</string>
     <string name="transform_angle">Angle</string>
     <string name="transform_move_x">Move left and right</string>
     <string name="transform_move_y">Move up and down</string>
     <string name="transform_shrink">Shrink by 1 pixel</string>
     <string name="transform_grow">Grow by 1 pixel</string>
+    <string name="transform_narrower">Narrower by 1 pixel</string>
+    <string name="transform_wider">Wider by 1 pixel</string>
+    <string name="transform_shorter">Shorter by 1 pixel</string>
+    <string name="transform_taller">Taller by 1 pixel</string>
     <string name="transform_turn_left">Turn left 0.1 degrees</string>
     <string name="transform_turn_right">Turn right 0.1 degrees</string>
     <string name="transform_lock">Lock %1$s for fingers</string>

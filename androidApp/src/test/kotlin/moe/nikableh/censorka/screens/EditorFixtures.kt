@@ -45,6 +45,7 @@ import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.keepsRatio
 import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
@@ -528,7 +529,7 @@ object EditorFixtures {
 
     /**
      * Frames 10 and 19: the layer [id] selected on the image, with [corners] after a second tap on a polygon and the
-     * [transform] menu open or not.
+     * [transform] menu open or not. Its sides are [linked] as the layer starts out, or as the chain says.
      */
     fun layerSelection(
         document: Document,
@@ -537,6 +538,7 @@ object EditorFixtures {
         locks: Set<TransformControl> = emptySet(),
         corners: Boolean = false,
         markedCorner: Int? = null,
+        linked: Boolean = document.layer(id)?.shape?.keepsRatio() != false,
     ): SelectionState {
         val layer = document.layer(id)
         val edit = if (layer?.locked == true) Availability.Unavailable(UnavailableReason.LayerLocked) else Availability.Available
@@ -547,7 +549,8 @@ object EditorFixtures {
                     edit = edit,
                     delete = edit,
                     locks = locks,
-                    transform = transform,
+                    linked = linked,
+                    transform = transform?.copy(tabs = TransformMenu.tabsFor(linked)),
                     corners = corners,
                     markedCorner = markedCorner,
                     removeCorner =

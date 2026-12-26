@@ -7,7 +7,6 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.add
 import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.geometry.eraser
-import moe.nikableh.censorka.domain.geometry.grown
 import moe.nikableh.censorka.domain.geometry.isHit
 import moe.nikableh.censorka.domain.geometry.isLeftUnder
 import moe.nikableh.censorka.domain.geometry.rectangle
@@ -200,18 +199,6 @@ class MergeDownTest {
             1f,
             erased.mergedWith(flatLine).scaled(anchor, 0.001f).let { (it.merged[0].shape as LayerShape.Stroke).paths[1].width },
         )
-    }
-
-    @Test
-    fun growingUncoversNothingAndShrinkingCoversNothing() {
-        for (shape in listOf(all, all.then(eraser(Point(100f, 20f), Point(100f, 290f), width = 24f), line.paths.single()))) {
-            for (amount in listOf(4f, -4f)) {
-                val after = shape.grown(amount)
-                assertTrue(after != shape)
-                val (small, large) = if (amount > 0) shape to after else after to shape
-                eachPoint { assertTrue(!small.isHit(it, 0f) || large.isHit(it, 0f), "$amount at $it") }
-            }
-        }
     }
 
     @Test

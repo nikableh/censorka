@@ -74,12 +74,22 @@ private fun LayerShape.paintedBox(toFrame: (Point) -> Point): Rect? =
 
 private fun StrokePath.box(toFrame: (Point) -> Point): Rect? =
     when {
-        points.isEmpty() -> null
+        points.isEmpty() -> {
+            null
+        }
 
         // The square's sides follow the source and its stamp angle, so a straightened frame tilts it
-        caps == EndCaps.Flat -> Rect.of(sweep().flatMap { it.corners() }.map(toFrame))
+        caps == EndCaps.Flat -> {
+            Rect.of(sweep().flatMap { it.corners() }.map(toFrame))
+        }
 
-        else -> Rect.of(points.map(toFrame)).inflate(width / 2f)
+        else -> {
+            val origin = toFrame(Point.Zero)
+            val x = toFrame(Point(1f, 0f)) - origin
+            val y = toFrame(Point(0f, 1f)) - origin
+            // The frame only turns and mirrors, so its axes are the rows of what it does to the source axes
+            Rect.of(points.map(toFrame)).inflate(reachAlong(Point(x.x, y.x)), reachAlong(Point(x.y, y.y)))
+        }
     }
 
 /** A move of [delta] pixels in the image as shown, such as a nudge arrow, as a move in source pixels. */
@@ -130,7 +140,8 @@ private fun List<StrokePath>.samePathsMoved(
     delta: Point,
 ): Boolean =
     allWith(other) { a, b ->
-        a.width == b.width && a.caps == b.caps && a.stampDegrees == b.stampDegrees && a.points.size == b.points.size &&
+        a.width == b.width && a.caps == b.caps && a.stampDegrees == b.stampDegrees && a.stretch == b.stretch &&
+            a.points.size == b.points.size &&
             sameMoved(a.points, b.points, delta)
     }
 

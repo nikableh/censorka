@@ -261,11 +261,17 @@
     <string name="transform_down">Помери доле за 1 пиксел</string>
     <string name="transform_right">Помери десно за 1 пиксел</string>
     <string name="transform_size">Величина</string>
+    <string name="transform_width">Ш</string>
+    <string name="transform_height">В</string>
     <string name="transform_angle">Угао</string>
     <string name="transform_move_x">Померање лево и десно</string>
     <string name="transform_move_y">Померање горе и доле</string>
     <string name="transform_shrink">Смањи за 1 пиксел</string>
     <string name="transform_grow">Повећај за 1 пиксел</string>
+    <string name="transform_narrower">Уже за 1 пиксел</string>
+    <string name="transform_wider">Шире за 1 пиксел</string>
+    <string name="transform_shorter">Ниже за 1 пиксел</string>
+    <string name="transform_taller">Више за 1 пиксел</string>
     <string name="transform_turn_left">Окрени улево за 0,1 степен</string>
     <string name="transform_turn_right">Окрени удесно за 0,1 степен</string>
     <string name="transform_lock">Закључај за прсте: %1$s</string>
