@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="docs/images/editor.png" width="170" alt="The editor with a parcel label. Black strokes cover the name, address and phone number, and a black shape covers the barcode">
-  <img src="docs/images/styles.png" width="170" alt="The redaction style sheet with solid, blur, pixelate and smart fill">
+  <img src="docs/images/styles.png" width="170" alt="The brush sheet with colours, round or flat ends, solid, blur, pixelate and smart fill">
   <img src="docs/images/layers.png" width="170" alt="The layers sheet with Barcode, Phone, Address and Name. Phone is hidden">
   <img src="docs/images/export.png" width="170" alt="The export screen with the list of metadata the file will not have">
 </p>
