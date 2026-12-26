@@ -8,7 +8,8 @@ import moe.nikableh.censorka.domain.settings.SnapSteps
  * and a twist in progress are Compose state in the app, which reports the angle once on gesture end.
  *
  * [angleDegrees] reads counterclockwise from 0 until 360, measured on the image after flips, quarter turns and
- * straighten, with the view rotation ignored. Match angle sets 0 until 180, the way a line of text reads.
+ * straighten. The view rotation sets it only the first time the ruler comes on. Match angle sets 0 until 180, the way a
+ * line of text reads.
  */
 data class RulerState(
     val isOn: Boolean = false,

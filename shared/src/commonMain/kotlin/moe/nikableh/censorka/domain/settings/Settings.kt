@@ -37,7 +37,7 @@ enum class DefaultFormat {
 
 /** Ruler snap steps in degrees. Each divides 90, so the ruler always reaches 0, 90 and 180. */
 object SnapSteps {
-    val all: List<Int> = listOf(1, 5, 10, 15, 30, 45, 90)
+    val all: List<Int> = listOf(5, 10, 15, 30, 45, 90)
     const val DEFAULT: Int = 15
 
     fun coerce(degrees: Int): Int = if (degrees in all) degrees else DEFAULT

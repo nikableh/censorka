@@ -215,15 +215,6 @@ class EditorRulerTest {
     }
 
     @Test
-    fun aFineStepTicksTheFrequentTick() {
-        show(ready(RulerState(isOn = true, snapStepDegrees = 1)))
-        twist()
-        assertEquals(listOf(32f), rotations)
-        assertTrue(ticks.isNotEmpty())
-        assertTrue(ticks.all { it == HapticFeedbackType.SegmentFrequentTick })
-    }
-
-    @Test
     fun twistingLessThanTheSlopTicksNothing() {
         show(ready(RulerState(isOn = true, angleDegrees = 30f)))
         compose.onRoot().performTouchInput {

@@ -1051,17 +1051,14 @@ private fun RulerTurnTicks(
     LaunchedEffect(rulerState) {
         var previous: Float? = null
         snapshotFlow { rulerState.twist }.collect { twist ->
-            val step = twist?.step
-            if (twist == null || step == null) {
+            if (twist?.step == null) {
                 previous = null
             } else if (!twist.turned) {
                 // Before the slop the ruler keeps its unsnapped angle, so small moves under it must not tick
                 previous = twist.from
             } else {
                 if (previous != null && twist.shown != previous && currentEnabled) {
-                    haptics.performHapticFeedback(
-                        if (step < FINE_STEP) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick,
-                    )
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
                 previous = twist.shown
             }
@@ -1678,6 +1675,4 @@ private fun FailedContent(
     }
 }
 
-// Steps below this tick many times per turn, which Android's frequent tick is made for
-private const val FINE_STEP = 5
 private const val HALF_TURN = 180
