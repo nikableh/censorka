@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.font.fakeFontShelf
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
@@ -43,6 +43,7 @@ import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.render.FakeTextPainter
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -83,15 +84,16 @@ class EditorCropTest {
         document = document.addLayer(bar).first
         document = document.addLayer(box.withStyle(RedactionStyle.Blur())).first
         val drafts = FakeDraftRepository()
-        drafts.save(Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), History.start(document)))
         val viewModel =
             EditorViewModel(
                 DRAFT_ID,
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(Settings()),
-                FakeExportCache(),
                 fakeImageAdder(drafts),
+                FakeTextPainter,
+                fakeFontShelf(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()

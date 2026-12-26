@@ -92,6 +92,17 @@ internal sealed interface ShapeDto {
         @SerialName("frame") val frame: PrimitiveDto.Rectangle,
         @SerialName("flipped") val flipped: Boolean = false,
     ) : ShapeDto
+
+    /** [frame] is the box of the words, which the app does not measure again on opening. Added in version 30. */
+    @Serializable
+    @SerialName("text")
+    data class Text(
+        @SerialName("words") val words: String,
+        @SerialName("look") val look: TextLookDto,
+        @SerialName("size") val size: Float,
+        @SerialName("frame") val frame: PrimitiveDto.Rectangle,
+        @SerialName("flipped") val flipped: Boolean = false,
+    ) : ShapeDto
 }
 
 /** A shape that was merged into a stroke layer, with the keys of the paths erased from it. */
@@ -289,6 +300,16 @@ private fun checkImage(
     if (width <= 0f || height <= 0f) throw FormatException("An image has no area")
 }
 
+private fun checkText(
+    words: String,
+    size: Float,
+    width: Float,
+    height: Float,
+) {
+    if (words.isBlank()) throw FormatException("A text has no words")
+    if (size <= 0f || width <= 0f || height <= 0f) throw FormatException("A text has no size")
+}
+
 /** [pathKey] stores a path and gives its key. */
 internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
     when (this) {
@@ -308,6 +329,11 @@ internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
         is LayerShape.Image -> {
             checkImage(id.value, frame.width, frame.height)
             ShapeDto.Image(id.value, size.toDto(), frame.toDto(), flipped)
+        }
+
+        is LayerShape.Text -> {
+            checkText(words, size, frame.width, frame.height)
+            ShapeDto.Text(words, look.toDto(), size, frame.toDto(), flipped)
         }
     }
 
@@ -330,6 +356,11 @@ internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
         is ShapeDto.Image -> {
             checkImage(id, frame.width, frame.height)
             LayerShape.Image(ImageId(id), size.toDomain(), frame.toDomain(), flipped)
+        }
+
+        is ShapeDto.Text -> {
+            checkText(words, size, frame.width, frame.height)
+            LayerShape.Text(words, look.toDomain(), size, frame.toDomain(), flipped)
         }
     }
 

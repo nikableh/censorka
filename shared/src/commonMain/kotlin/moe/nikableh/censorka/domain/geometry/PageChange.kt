@@ -24,7 +24,7 @@ import kotlin.math.sqrt
  * rectangle becomes a polygon and an ellipse an outline of [RIM] points. What lies far outside the new page, towards the
  * line where the perspective ends, is cut there, since it has no place on the page.
  *
- * An added image has straight sides and keeps them. It goes where its centre goes, turned and scaled as the photo is there.
+ * What has its own pixels has straight sides and keeps them. It goes where its centre goes, turned and scaled as the photo is there.
  */
 class PageChange private constructor(
     private val through: Perspective,
@@ -48,8 +48,8 @@ class PageChange private constructor(
                 if (parts.isEmpty()) null else shape.copy(parts = parts)
             }
 
-            is LayerShape.Image -> {
-                frame(shape.frame)?.let { shape.copy(frame = it) }
+            is LayerShape.Framed -> {
+                frame(shape.frame)?.let(shape::framedBy)
             }
         }
     }

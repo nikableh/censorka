@@ -619,7 +619,7 @@ class RedactionRendererTest {
             val source = noise()
             var opens = 0
             val lazy =
-                LazySourceSampler(noImages()) {
+                LazySourceSampler(noImages(), LayerPictures()) {
                     opens++
                     sampler(source)
                 }
@@ -633,7 +633,7 @@ class RedactionRendererTest {
     @Test
     fun aLazySamplerThatFailsToOpenFailsTheSmartFillRender() =
         runTest {
-            val lazy = LazySourceSampler(noImages()) { null }
+            val lazy = LazySourceSampler(noImages(), LayerPictures()) { null }
             val document = document(rectangle(20f, 20f, 60f, 60f) to RedactionStyle.SmartFill)
             assertFailsWith<IOException> { render(document, noise(), RenderMode.Preview, lazy) }
         }
@@ -644,7 +644,7 @@ class RedactionRendererTest {
             val gate = CompletableDeferred<Unit>()
             var opens = 0
             val lazy =
-                LazySourceSampler(noImages()) {
+                LazySourceSampler(noImages(), LayerPictures()) {
                     opens++
                     gate.await()
                     sampler(noise())

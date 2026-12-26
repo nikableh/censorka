@@ -48,7 +48,7 @@ fun LayerShape.showsOnImage(
             }
         }
 
-        is LayerShape.Image -> {
+        is LayerShape.Framed -> {
             frame.overlaps(this.frame.corners().map(::shown))
         }
     }

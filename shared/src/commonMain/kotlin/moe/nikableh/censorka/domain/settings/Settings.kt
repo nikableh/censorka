@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.Strength
+import moe.nikableh.censorka.domain.document.TextLook
+import moe.nikableh.censorka.domain.document.TextSize
 
 @Serializable
 enum class ThemeMode {
@@ -70,8 +72,12 @@ data class Settings(
     val pixelateStrength: Float = Strength.DEFAULT,
     /** Picked and custom solid colours, newest first, at most [RecentColours.MAX]. */
     val recentColours: List<Int> = emptyList(),
+    /** The look the last text got, which the next one starts with. */
+    val textLook: TextLook = TextLook(),
+    /** The size of the last text, as [TextSize] counts it. */
+    val textSize: Float = TextSize.DEFAULT,
 ) {
     companion object {
-        const val FORMAT_VERSION: Int = 10
+        const val FORMAT_VERSION: Int = 11
     }
 }

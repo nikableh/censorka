@@ -77,6 +77,7 @@ class FileDraftRepositoryTest {
                 draftsDir = draftsDir.toString(),
                 exportCacheDir = "",
                 captureDir = "",
+                fontsDir = "",
                 crashReportFile = "",
             ),
             AppDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)),
@@ -116,7 +117,7 @@ class FileDraftRepositoryTest {
 
     private fun readDraftJson() = Json.parseToJsonElement(fileSystem.read(draftDir / "draft.json") { readUtf8() }).jsonObject
 
-    private fun draftOf(history: History) = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+    private fun draftOf(history: History) = Draft(SourceInfo("image/png"), history)
 
     /** Of the one draft there. */
     private suspend fun FileDraftRepository.layerCount() = assertIs<StoredDraft.Restorable>(drafts.first().single()).document.layers.size
@@ -184,7 +185,7 @@ class FileDraftRepositoryTest {
     fun unknownKeysFromALaterVersionAreIgnored() =
         runTest {
             val text =
-                fixtureWith(""""hasUnexportedChanges": true,""", """"hasUnexportedChanges": true, "thumbnail": {"width": 64},""")
+                fixtureWith(""""current": 14,""", """"current": 14, "thumbnail": {"width": 64},""")
                     .replaceFirst(""""locked": false,""", """"locked": false, "blendMode": "multiply",""")
             writeDraftFolder(text)
             assertEquals(DraftFixtures.draft, repository().load(DRAFT_ID))
@@ -374,7 +375,7 @@ class FileDraftRepositoryTest {
         }
 
     @Test
-    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 22""")) }
+    fun aCurrentIndexOutsideTheStepsIsDamaged() = runTest { assertDamaged(fixtureWith(""""current": 14""", """"current": 24""")) }
 
     @Test
     fun anUnknownLabelTypeIsDamaged() = runTest { assertDamaged(fixtureWith(""""type": "crop"""", """"type": "sharpen"""")) }

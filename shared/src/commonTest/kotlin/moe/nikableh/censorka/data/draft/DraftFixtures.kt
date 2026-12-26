@@ -17,6 +17,12 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.StyleKind
+import moe.nikableh.censorka.domain.document.TextAlignment
+import moe.nikableh.censorka.domain.document.TextBackground
+import moe.nikableh.censorka.domain.document.TextFont
+import moe.nikableh.censorka.domain.document.TextLook
+import moe.nikableh.censorka.domain.document.TextOutline
+import moe.nikableh.censorka.domain.document.TextShadow
 import moe.nikableh.censorka.domain.document.withStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
@@ -173,13 +179,56 @@ object DraftFixtures {
         transform: ImageTransform = ImageTransform(),
         corners: PageCorners? = null,
         nextImageNumber: Int = 1,
+        nextTextNumber: Int = 1,
     ) = HistoryStep(
         label,
-        Document(size, transform, layers, counters.first, counters.second, counters.third, nextImageNumber, corners),
+        Document(size, transform, layers, counters.first, counters.second, counters.third, nextImageNumber, nextTextNumber, corners),
     )
 
     /** The image whose file the draft needs. */
     val imageId = ImageId("0b6f3c52-7d4e-4f0a-9c61-2a8e5d1f7b90")
+    private val text1 =
+        Layer(
+            LayerId(9),
+            number = 1,
+            shape =
+                LayerShape.Text(
+                    words = "Top \u0442\u0435\u043a\u0441\u0442",
+                    look = TextLook(),
+                    size = 45f,
+                    frame = RegionPrimitive.Rectangle(Point(600f, 100f), 300f, 56.25f),
+                ),
+        )
+
+    private val text1Retyped =
+        text1.copy(
+            shape =
+                LayerShape.Text(
+                    words = "Two\nlines",
+                    look =
+                        TextLook(
+                            font = TextFont.Phone("Noto Serif"),
+                            weight = 700,
+                            width = 75,
+                            italic = true,
+                            underline = true,
+                            strikethrough = true,
+                            capitals = true,
+                            alignment = TextAlignment.Right,
+                            letterSpacing = 5,
+                            lineSpacing = 1.5f,
+                            rgb = 0xFFFFFF,
+                            opacity = 80,
+                            outline = TextOutline(rgb = 0x101010, thickness = 12, on = true),
+                            shadow = TextShadow(rgb = 0x202020, blur = 20, distance = 4, angle = 90, on = true),
+                            background = TextBackground(rgb = 0x303030, padding = 40, roundness = 50, on = true),
+                        ),
+                    size = 45f,
+                    frame = RegionPrimitive.Rectangle(Point(600f, 130f), 160f, 147f, rotationDegrees = -90f),
+                    flipped = true,
+                ),
+        )
+
     private val image1 =
         Layer(
             id = LayerId(8),
@@ -311,10 +360,27 @@ object DraftFixtures {
                                 page,
                                 nextImageNumber = 2,
                             ),
+                            step(
+                                HistoryLabel.AddText(text1.ref),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased, image1, text1),
+                                Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
+                            step(
+                                HistoryLabel.EditText(text1.ref),
+                                listOf(region2, stroke2Moved, region1Faded, region3Resized, stroke3Erased, image1, text1Retyped),
+                                Triple(10, 4, 5),
+                                turnedPage,
+                                page,
+                                nextImageNumber = 2,
+                                nextTextNumber = 2,
+                            ),
                         ),
                     current = 14,
                 ),
-            hasUnexportedChanges = true,
             export = ExportChoices(ExportFormat.Webp, 75),
         )
 }

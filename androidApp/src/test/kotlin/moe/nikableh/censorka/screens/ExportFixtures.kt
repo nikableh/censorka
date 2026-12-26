@@ -14,17 +14,16 @@ object ExportFixtures {
         save: Availability = Availability.Available,
         metadataRemovedOpen: Boolean = false,
         userMessage: UserMessage? = null,
-        takenHere: Boolean = false,
     ) = ExportUiState.Ready(
         preview = DraftPreview(EditorFixtures.restoreDocument, DraftFiles("/draft")),
         fileName = "image-7f3a.jpg",
         hiddenLayerCount = hiddenLayerCount,
-        takenHere = takenHere,
         format = ExportFormat.Jpeg,
         quality = 90,
         save = save,
         share = Availability.Available,
         copy = Availability.Available,
+        home = Availability.Available,
         metadataRemovedOpen = metadataRemovedOpen,
         userMessage = userMessage,
     )

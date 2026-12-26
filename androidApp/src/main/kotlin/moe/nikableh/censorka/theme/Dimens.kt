@@ -144,6 +144,7 @@ object ComponentSizes {
     val brushBarMaxWidth = 480.dp
     val sheetHandleWidth = 32.dp
     val sheetHandleHeight = 4.dp
+    val textPane = 420.dp
     val styleCardHeight = 100.dp
     val styleCardTile = 52.dp
     val swatchDot = 40.dp
@@ -174,6 +175,8 @@ object ComponentSizes {
     val straightenHeight = 36.dp
     val straightenMinorTick = 12.dp
     val straightenMajorTick = 20.dp
+    val cropCellHeight = 60.dp
+    val cropCellMinWidth = 66.dp
     val cropCornerLength = 22.dp
     val cropSideLength = 28.dp
     val cropHandleThickness = 4.dp
@@ -201,6 +204,7 @@ object ComponentSizes {
                 "radio.dot" to radioDot,
                 "aboutIcon.size" to aboutIcon,
                 "startCard.leadSize" to startCardLead,
+                "textSheet.pane" to textPane,
                 "colourPicker.squareHeight" to colourSquareHeight,
                 "colourPicker.knob" to colourKnob,
                 "colourPicker.pairWidth" to colourPairWidth,
@@ -220,6 +224,8 @@ object ComponentSizes {
                 "straightenRuler.height" to straightenHeight,
                 "straightenRuler.minorTick" to straightenMinorTick,
                 "straightenRuler.majorTick" to straightenMajorTick,
+                "cropCell.height" to cropCellHeight,
+                "cropCell.minWidth" to cropCellMinWidth,
                 "cropHandle.cornerLength" to cropCornerLength,
                 "cropHandle.sideLength" to cropSideLength,
                 "cropHandle.thickness" to cropHandleThickness,

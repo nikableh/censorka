@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import kotlinx.coroutines.CoroutineScope
@@ -38,17 +39,22 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.draft.Autosaver
-import moe.nikableh.censorka.data.export.ExportCache
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerShape
+import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.TextLook
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.history.History
+import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.screens.EditorFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Layout
@@ -92,15 +98,16 @@ class EditorLayersCropTest {
     fun tearDown() = scope.cancel()
 
     private fun show(history: History) {
-        val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
+        val drafts = MemoryDraftRepository(Draft(SourceInfo("image/png"), history))
         viewModel =
             EditorViewModel(
                 DRAFT_ID,
                 drafts,
                 Autosaver(drafts, scope),
                 MemorySettingsRepository(),
-                NoExportCache,
                 memoryImageAdder(drafts, ImageSize(300, 200)),
+                TextPainter.None,
+                memoryFontShelf(),
             )
         compose.setContent {
             CensorkaTheme(darkTheme = false) {
@@ -126,6 +133,18 @@ class EditorLayersCropTest {
     private val ready get() = viewModel.uiState.value as EditorUiState.Ready
 
     private fun string(id: Int) = context.getString(id)
+
+    @Test
+    fun aLongTextTakesTwoLinesOfItsRow() {
+        val words = "word ".repeat(400).trim()
+        val text = LayerShape.Text(words, TextLook(), 20f, RegionPrimitive.Rectangle(Point(100f, 100f), 80f, 30f))
+        val (document, layer) = Document(EditorFixtures.imageSize).addLayer(text)
+        show(History.start(Document(EditorFixtures.imageSize)).record(HistoryLabel.AddText(layer.ref), document))
+        viewModel.onLayersClicked()
+        compose.waitForIdle()
+        val row = compose.onNodeWithText(words, useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue("The words are ${row.size.height} px tall", row.size.height < with(compose.density) { 48.dp.toPx() })
+    }
 
     @Test
     fun newLayerOffersAnEmptyLayerAnImageAndTheClipboards() {
@@ -447,17 +466,4 @@ class EditorLayersCropTest {
         val fit = CanvasFit.of(area, EditorFixtures.imageSize)
         return fit.centre + fit.outputCentre * fit.fitScale - Offset(2f, 2f)
     }
-}
-
-private object NoExportCache : ExportCache {
-    override suspend fun newFile(fileName: String): String? = null
-
-    override suspend fun copy(
-        from: String,
-        to: String,
-    ): Boolean = false
-
-    override suspend fun delete(path: String) = Unit
-
-    override suspend fun clear(): Boolean = true
 }

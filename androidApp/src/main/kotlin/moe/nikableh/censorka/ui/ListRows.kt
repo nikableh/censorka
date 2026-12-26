@@ -108,6 +108,8 @@ fun ListRow(
     supporting: String? = null,
     supportingStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     @DrawableRes leadingIcon: Int? = null,
     leadingTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     leading: (@Composable () -> Unit)? = null,
@@ -142,13 +144,13 @@ fun ListRow(
             Text(
                 text = title,
                 style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = titleColor,
             )
             if (supporting != null) {
                 Text(
                     text = supporting,
                     style = supportingStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = supportingColor,
                 )
             }
         }

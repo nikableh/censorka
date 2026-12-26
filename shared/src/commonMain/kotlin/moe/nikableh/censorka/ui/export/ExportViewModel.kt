@@ -32,7 +32,6 @@ import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.export.qualityFor
 import moe.nikableh.censorka.domain.export.resolveFormat
-import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageAction
@@ -43,7 +42,7 @@ import moe.nikableh.censorka.ui.start.DraftPreview
 
 /**
  * Export, frames 13, 26 and 30. Saves, shares and copies run in the app scope, so leaving the screen never
- * cuts a write in half. The draft is kept after every export, so editing can go on.
+ * cuts a write in half. An export changes nothing in the draft, so editing can go on.
  */
 @AssistedInject
 class ExportViewModel(
@@ -73,10 +72,12 @@ class ExportViewModel(
 
     val uiState: StateFlow<ExportUiState> =
         combine(load.onStart { load() }, autosaver.draft(draftId), settings.settings, controls) { load, draft, settings, controls ->
+            // Home may have deleted the draft, and Export is drawn as it was until the app has left it
+            val shown = draft ?: controls.leaving
             when {
                 load == Load.NotLoaded -> ExportUiState.Loading
-                load == Load.Missing || draft == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
-                else -> readyState(draft, settings, controls)
+                load == Load.Missing || shown == null -> ExportUiState.Failed(ExportLoadFailure.DraftNotFound)
+                else -> readyState(shown, settings, controls)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExportUiState.Loading)
 
@@ -99,7 +100,7 @@ class ExportViewModel(
 
     fun onSaveClicked() {
         val ready = ready() ?: return
-        if (!ready.save.isAvailable) return
+        if (!ready.save.isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
         val format = ready.format
         val quality = ready.quality ?: ExportQuality.DEFAULT
@@ -110,7 +111,7 @@ class ExportViewModel(
             runJob(ExportWork.Saving) {
                 when (val encoded = encoding.encode(files, draft.history.document, format, quality, name)) {
                     is Encoded.Failed -> fail(MessageKey.SaveFailed, encoded.reason)
-                    is Encoded.File -> finishSave(SaveRequest(encoded.path, format, name), draft.history)
+                    is Encoded.File -> finishSave(SaveRequest(encoded.path, format, name))
                 }
             }
         }
@@ -120,34 +121,13 @@ class ExportViewModel(
 
     fun onCopyClicked() = handOff(HandOffKind.Copy)
 
-    /**
-     * The app put the file on the clipboard, opened the share sheet, or could not. Only a file that left the app
-     * counts as exported, so an open share sheet waits for [onShareTargetChosen].
-     */
-    fun onHandOffResult(result: HandOffResult) {
+    /** The app put the file on the clipboard or opened the share sheet, or [taken] is false and it could not. */
+    fun onHandOffResult(taken: Boolean) {
         val pending = controls.value.handOff ?: return
-        controls.update { it.copy(handOff = null) }
-        when (result) {
-            HandOffResult.Delivered -> {
-                markExported(pending.exported)
-            }
-
-            HandOffResult.ChooserOpened -> {
-                controls.update { it.copy(sharing = pending.exported) }
-            }
-
-            HandOffResult.Failed -> {
-                val key = if (pending.handOff.kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed
-                controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky)) }
-            }
+        val key = if (pending.kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed
+        controls.update {
+            it.copy(handOff = null, userMessage = if (taken) it.userMessage else UserMessage(key, kind = MessageKind.Sticky))
         }
-    }
-
-    /** An app was picked in the share sheet, so the shared image has left the app. A closed sheet never calls this. */
-    fun onShareTargetChosen() {
-        val exported = controls.value.sharing ?: return
-        controls.update { it.copy(sharing = null) }
-        markExported(exported)
     }
 
     /** [opened] is false when no app could view the image, which the user is told instead of nothing happening. */
@@ -155,6 +135,33 @@ class ExportViewModel(
         controls.update {
             it.copy(openSaved = null, userMessage = if (opened) it.userMessage else UserMessage(MessageKey.NothingToOpen))
         }
+    }
+
+    // Home
+
+    /**
+     * Leaves the image for the start screen, as back from the editor does, so [Autosaver.leave] decides whether the
+     * draft stays. Export does it itself, since the editor under it is not on screen and would show on the way if it
+     * had to. It never asks. A delete that fails says so and Export stays.
+     */
+    fun onHomeClicked() {
+        val ready = ready() ?: return
+        if (!ready.home.isAvailable || controls.value.leaving != null) return
+        val draft = autosaver.current(draftId) ?: return
+        controls.update { it.copy(leaving = draft) }
+        viewModelScope.launch {
+            if (autosaver.leave(draftId)) {
+                controls.update { it.copy(goHome = true) }
+            } else {
+                controls.update {
+                    it.copy(leaving = null, userMessage = UserMessage(MessageKey.DraftNotDeleted, kind = MessageKind.Sticky))
+                }
+            }
+        }
+    }
+
+    fun onHomeHandled() {
+        controls.update { it.copy(goHome = false) }
     }
 
     // Warnings
@@ -188,15 +195,11 @@ class ExportViewModel(
     }
 
     /** Hands the request to the saver and puts its result in state. */
-    private suspend fun finishSave(
-        request: SaveRequest,
-        exported: History,
-    ) {
+    private suspend fun finishSave(request: SaveRequest) {
         val result = saver.save(request)
         cache.delete(request.encodedPath)
         when (result) {
             is SaveResult.Saved -> {
-                markExported(exported)
                 val message = UserMessage(MessageKey.SavedTo, listOf(ALBUM_FOLDER), action = MessageAction.Open)
                 controls.update { it.copy(userMessage = message, savedUri = result.uri) }
             }
@@ -209,7 +212,7 @@ class ExportViewModel(
 
     private fun handOff(kind: HandOffKind) {
         val ready = ready() ?: return
-        if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable) return
+        if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
         val format = ready.format
         val quality = ready.quality ?: ExportQuality.DEFAULT
@@ -224,9 +227,7 @@ class ExportViewModel(
                     }
 
                     is Encoded.File -> {
-                        controls.update {
-                            it.copy(handOff = PendingHandOff(ExportHandOff(kind, encoded.path, format.mimeType), draft.history))
-                        }
+                        controls.update { it.copy(handOff = ExportHandOff(kind, encoded.path, format.mimeType)) }
                     }
                 }
             }
@@ -256,13 +257,6 @@ class ExportViewModel(
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky, reason = reason)) }
     }
 
-    /** Clears the unexported flag only when the image exported is still as it was then. */
-    private fun markExported(exported: History) {
-        val mark = { draft: Draft -> if (draft.history == exported) draft.copy(hasUnexportedChanges = false) else draft }
-        // A save can finish after another image was opened
-        if (autosaver.update(draftId, mark) == null) appScope.launch { autosaver.updateLeft(draftId, mark) }
-    }
-
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
 
     private fun readyState(
@@ -279,39 +273,35 @@ class ExportViewModel(
             preview = DraftPreview(draft.history.document, files),
             fileName = neutralName(format),
             hiddenLayerCount = layers.count { it.hidden },
-            takenHere = draft.source.takenHere,
             format = format,
             quality = choices.qualityFor(format),
             save = action,
             share = action,
             copy = action,
+            home = action,
             metadataRemovedOpen = controls.metadataRemovedOpen,
             working = controls.working,
-            handOff = controls.handOff?.handOff,
+            handOff = controls.handOff,
             openSaved = controls.openSaved,
             editorRequest = controls.editorRequest,
+            goHome = controls.goHome,
             userMessage = controls.userMessage,
         )
     }
 
     private enum class Load { NotLoaded, Missing, Loaded }
 
-    /** [exported] is the history the file was rendered from, so the flag clears only if nothing changed since. */
-    private data class PendingHandOff(
-        val handOff: ExportHandOff,
-        val exported: History,
-    )
-
     private data class Controls(
         val working: ExportWork? = null,
-        val handOff: PendingHandOff? = null,
-        /** The history of the latest file in an open share sheet. Not an export that runs, so it blocks nothing. */
-        val sharing: History? = null,
+        val handOff: ExportHandOff? = null,
         val userMessage: UserMessage? = null,
         /** What Open on the current saved message views. */
         val savedUri: String? = null,
         val openSaved: String? = null,
         val editorRequest: EditorRequest? = null,
         val metadataRemovedOpen: Boolean = false,
+        /** The draft as Home found it. Set while Home leaves the image and from then on, so nothing else starts. */
+        val leaving: Draft? = null,
+        val goHome: Boolean = false,
     )
 }

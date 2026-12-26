@@ -16,16 +16,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
@@ -33,6 +37,7 @@ import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Layout
+import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -54,6 +59,13 @@ fun UserMessage.text(): String =
         MessageKey.ShareFailed -> stringResource(R.string.message_share_failed)
         MessageKey.CopyFailed -> stringResource(R.string.message_copy_failed)
         MessageKey.NothingToOpen -> stringResource(R.string.message_nothing_to_open)
+        MessageKey.TextLocked -> stringResource(R.string.message_text_locked)
+        MessageKey.TextFull -> stringResource(R.string.message_text_full)
+        MessageKey.FontGone -> stringResource(R.string.fonts_gone_notice, args.first())
+        MessageKey.NotAFont -> stringResource(R.string.message_not_a_font)
+        MessageKey.FontNotDrawable -> stringResource(R.string.message_font_not_drawable)
+        MessageKey.FontNotCopied -> stringResource(R.string.message_font_not_copied)
+        MessageKey.FontNotRemoved -> stringResource(R.string.message_font_not_removed)
         MessageKey.CrashReportNotDeleted -> stringResource(R.string.message_crash_report_not_deleted)
     }.let { text -> reason?.let { "$text ${it.text()}" } ?: text }
 
@@ -84,6 +96,8 @@ fun UnavailableReason.text(): String =
             UnavailableReason.LayerIsNotAStroke -> R.string.reason_layer_is_not_a_stroke
             UnavailableReason.LayerIsAnImage -> R.string.reason_layer_is_an_image
             UnavailableReason.ImagesDoNotMerge -> R.string.reason_images_do_not_merge
+            UnavailableReason.LayerIsAText -> R.string.reason_layer_is_a_text
+            UnavailableReason.TextDoesNotMerge -> R.string.reason_text_does_not_merge
             UnavailableReason.OnlyStrokesErase -> R.string.reason_only_strokes_erase
             UnavailableReason.NoLayersToDelete -> R.string.reason_no_layers_to_delete
             UnavailableReason.LayerLocked -> R.string.reason_layer_locked
@@ -99,6 +113,7 @@ fun UnavailableReason.text(): String =
             UnavailableReason.ClipboardHasNoImage -> R.string.message_clipboard_has_no_image
             UnavailableReason.LayerNameTooLong -> R.string.reason_layer_name_too_long
             UnavailableReason.CropOpen -> R.string.reason_crop_open
+            UnavailableReason.TypingOpen -> R.string.reason_typing_open
             UnavailableReason.ExportRunning -> R.string.reason_export_running
             UnavailableReason.NoCornerMarked -> R.string.reason_no_corner_marked
             UnavailableReason.PolygonAtMinimumCorners -> R.string.reason_polygon_min_corners
@@ -178,8 +193,39 @@ private fun MessageAction.label(): String =
     }
 
 /**
- * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen puts it
- * over its buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
+ * Where a message and the reason a button refuses stand over a screen's buttons. The message is 12 dp above the buttons,
+ * and the reason 12 dp above whichever of the two is on top. With [pinned] false the buttons scroll with the page, so
+ * the message is at the bottom and the reason keeps its 12 dp.
+ */
+@Stable
+class OverButtons(
+    private val density: Density,
+    private val pinned: Boolean,
+) {
+    var buttonsHeight by mutableIntStateOf(0)
+
+    /** The message host's height, which is [messageOffset] alone while no message shows. */
+    var messageHeight by mutableIntStateOf(0)
+
+    val messageOffset: Dp
+        get() = if (pinned) with(density) { buttonsHeight.toDp() } + Spacing.s12 else Spacing.s0
+
+    val toastGap: Dp
+        get() {
+            val message = with(density) { messageHeight.toDp() } - messageOffset
+            return if (!pinned || message <= Spacing.s0) Spacing.s12 else Spacing.s12 + message + Spacing.s12
+        }
+}
+
+@Composable
+fun rememberOverButtons(pinned: Boolean = true): OverButtons {
+    val density = LocalDensity.current
+    return remember(density, pinned) { OverButtons(density, pinned) }
+}
+
+/**
+ * `components.snackbar`, 20 dp from the sides and 100 dp from the bottom, which clears the toolbar. The start screen and Export put
+ * it over their buttons. Built from the content overload, because the SnackbarData one adds its own 12 dp margin.
  */
 @Composable
 fun MessageHost(

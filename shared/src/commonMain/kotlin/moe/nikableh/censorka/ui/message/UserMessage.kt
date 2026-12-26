@@ -58,6 +58,19 @@ enum class MessageKey {
     /** Open on a saved message found no app that views images. The file is saved. */
     NothingToOpen,
 
+    /** A tap with the Text tool opens the words of a text, and this one is locked. */
+    TextLocked,
+
+    /** Typing or pasting past the most letters a text holds. */
+    TextFull,
+
+    /** The open image has a text in a font that is not here. Args: the font's name. */
+    FontGone,
+    NotAFont,
+    FontNotDrawable,
+    FontNotCopied,
+    FontNotRemoved,
+
     /** Not now or Share report on the crash card could not delete the report. */
     CrashReportNotDeleted,
 }

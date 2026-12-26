@@ -143,7 +143,7 @@ fun LayerShape.ownBox(
 ): Rect? =
     when (this) {
         is LayerShape.Region -> regionBox(parts, SnapFrame.of(parts, imageSize, transform))
-        is LayerShape.Image -> frame.extentIn(SnapFrame(frame.rotationDegrees))
+        is LayerShape.Framed -> frame.extentIn(SnapFrame(frame.rotationDegrees))
         is LayerShape.Stroke -> strokeBox(SnapFrame.shown(imageSize, transform)::toFrame)
     }
 

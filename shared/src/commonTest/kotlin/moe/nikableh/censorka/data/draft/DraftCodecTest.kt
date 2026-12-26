@@ -52,7 +52,7 @@ class DraftCodecTest {
                 .start(Document(ImageSize(400, 300)))
                 .record(HistoryLabel.AddRegion(layer.ref, SelectionShape.Polygon), drawn)
                 .record(HistoryLabel.Reshape(layer.ref), reshaped)
-        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val draft = Draft(SourceInfo("image/png"), history)
         assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
     }
 
@@ -68,7 +68,7 @@ class DraftCodecTest {
                     HistoryLabel.ChangeStyle(layer.ref),
                     drawn.updateLayer(layer.id) { it.copy(shape = polygonRegion(triangle, RedactionStyle.SmartFill)) },
                 )
-        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val draft = Draft(SourceInfo("image/png"), history)
         assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
     }
 
@@ -94,7 +94,7 @@ class DraftCodecTest {
                 .record(HistoryLabel.AddStroke(layer.ref), withLine)
                 .record(HistoryLabel.Rotate(layer.ref, 30f), turned)
                 .record(HistoryLabel.Transform(layer.ref, -30f), withLine)
-        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val draft = Draft(SourceInfo("image/png"), history)
         val text = DraftCodec.encode(draft)
         assertTrue(""""type":"rotate"""" in text)
         assertTrue(""""type":"transform"""" in text)
@@ -120,7 +120,7 @@ class DraftCodecTest {
                 .record(HistoryLabel.Erase(layer.ref), erased)
                 .record(HistoryLabel.AddStroke(top.ref), withTop)
                 .record(HistoryLabel.MergeDown(top.ref, lower.ref), again)
-        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val draft = Draft(SourceInfo("image/png"), history)
         val text = DraftCodec.encode(draft)
         assertEquals(draft, DraftCodec.decode(text))
 
@@ -176,7 +176,7 @@ class DraftCodecTest {
                 .start(Document(ImageSize(400, 300)))
                 .record(HistoryLabel.AddStroke(lineLayer.ref), withLine)
                 .record(HistoryLabel.AddRegion(regionLayer.ref, SelectionShape.Rectangle, square = true), document)
-        val draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true)
+        val draft = Draft(SourceInfo("image/png"), history)
         assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
     }
 
@@ -207,7 +207,7 @@ class DraftCodecTest {
     fun aStrokeWithoutPointsIsRefused() {
         val stroke = LayerShape.Stroke.single(emptyList(), 8f, EndCaps.Round)
         val (document, _) = Document(ImageSize(400, 300)).addLayer(stroke)
-        val draft = Draft(SourceInfo("image/png"), History.start(document), hasUnexportedChanges = true)
+        val draft = Draft(SourceInfo("image/png"), History.start(document))
         assertFailsWith<FormatException> { DraftCodec.encode(draft) }
         val text = encodedFixture.replaceFirst(""""2":{"points":[[300.0,700.0],[700.0,700.0]]""", """"2":{"points":[]""")
         assertNotEquals(encodedFixture, text)

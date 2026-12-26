@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,10 +27,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
@@ -37,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -225,6 +229,7 @@ fun SheetSlider(
     onValueChange: (Float) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onRelease: () -> Unit = {},
 ) {
     val currentOnValueChange by rememberUpdatedState(onValueChange)
@@ -236,13 +241,15 @@ fun SheetSlider(
         value = value,
         onValueChange = onValueChange,
         onValueChangeFinished = onRelease,
+        enabled = enabled,
         interactionSource = interactions,
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(Sizes.control)
                 .semantics { contentDescription = label }
-                .pointerInput(interactions, rtl) {
+                .pointerInput(interactions, rtl, enabled) {
+                    if (!enabled) return@pointerInput
                     sliderGestures(interactions, rtl, onMove = { currentOnValueChange(it) }, onRelease = { currentOnRelease() })
                 },
     )
@@ -287,59 +294,81 @@ private fun SegmentedGroup(
     onSelect: (Int) -> Unit,
     enabled: Boolean,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-        options.forEachIndexed { index, option ->
-            val on = index == selected
-            val inner = Radii.small
-            val outer = Sizes.controlLarge / 2
-            val shape =
-                when {
-                    on -> {
-                        CircleShape
-                    }
-
-                    index == 0 -> {
-                        RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
-                    }
-
-                    index == options.lastIndex -> {
-                        RoundedCornerShape(
-                            topStart = inner,
-                            bottomStart = inner,
-                            topEnd = outer,
-                            bottomEnd = outer,
-                        )
-                    }
-
-                    else -> {
-                        RoundedCornerShape(inner)
-                    }
-                }
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .height(Sizes.controlLarge)
-                        .clip(shape)
-                        .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(index) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelLarge,
-                    color =
-                        when {
-                            !enabled -> CensorkaTheme.colors.onSurfaceDisabled
-                            on -> MaterialTheme.colorScheme.onPrimary
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Spacing.s4),
-                )
-            }
+    Segments(options.size, enabled) { index ->
+        ChoiceSegment(index == selected, onClick = { onSelect(index) }) {
+            Text(
+                text = options[index],
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = Spacing.s4),
+            )
         }
+    }
+}
+
+/** The row [SegmentedRow] draws, for segments of any content. [segment] draws the one at an index with [SegmentScope]. */
+@Composable
+internal fun Segments(
+    count: Int,
+    enabled: Boolean = true,
+    segment: @Composable SegmentScope.(index: Int) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        for (index in 0 until count) SegmentScope(this, index, count, enabled).segment(index)
+    }
+}
+
+internal class SegmentScope(
+    private val row: RowScope,
+    private val index: Int,
+    private val count: Int,
+    private val enabled: Boolean,
+) {
+    /** One of several, of which one is on. */
+    @Composable
+    fun ChoiceSegment(
+        on: Boolean,
+        onClick: () -> Unit,
+        modifier: Modifier = Modifier,
+        content: @Composable () -> Unit,
+    ) = Segment(on, modifier.selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick), content)
+
+    /** One that goes on and off by itself. */
+    @Composable
+    fun ToggleSegment(
+        on: Boolean,
+        onChange: (Boolean) -> Unit,
+        modifier: Modifier = Modifier,
+        content: @Composable () -> Unit,
+    ) = Segment(on, modifier.toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = onChange), content)
+
+    @Composable
+    private fun Segment(
+        on: Boolean,
+        modifier: Modifier = Modifier,
+        content: @Composable () -> Unit,
+    ) {
+        val inner = Radii.small
+        val outer = Sizes.controlLarge / 2
+        val start = if (index == 0) outer else inner
+        val end = if (index == count - 1) outer else inner
+        val shape = if (on) CircleShape else RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
+        val colour =
+            when {
+                !enabled -> CensorkaTheme.colors.onSurfaceDisabled
+                on -> MaterialTheme.colorScheme.onPrimary
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+        Box(
+            modifier =
+                with(row) { Modifier.weight(1f) }
+                    .height(Sizes.controlLarge)
+                    .clip(shape)
+                    .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .then(modifier),
+            contentAlignment = Alignment.Center,
+        ) { CompositionLocalProvider(LocalContentColor provides colour, content = content) }
     }
 }
 

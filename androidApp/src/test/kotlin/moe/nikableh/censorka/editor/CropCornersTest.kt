@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -121,7 +122,7 @@ class CropCornersTest {
     ) = assertTrue("Expected $expected but was $actual", abs(expected.x - actual.x) <= 3f && abs(expected.y - actual.y) <= 3f)
 
     @Test
-    fun theCornersChipOpensTheStepAndLightsUpOnceThePageIsFlat() {
+    fun theCornersCellOpensTheStepAndLightsUpOnceThePageIsFlat() {
         show()
         compose.onNodeWithText(text(R.string.crop_corners)).assertIsNotSelected().performClick()
         compose.onNodeWithText(text(R.string.crop_corners_hint)).assertExists()
@@ -133,6 +134,24 @@ class CropCornersTest {
         compose.onNodeWithText(text(R.string.crop_corners)).assertIsSelected()
         compose.onNodeWithText(context.getString(R.string.crop_size, 600, 800)).assertExists()
         assertEquals(emptyList<String>(), clicks)
+    }
+
+    @Test
+    fun theTurnsAndFlipsSayTheWholeSentenceAndNotTheShortName() {
+        show()
+        compose.onNodeWithText(text(R.string.crop_turn_left_short)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.crop_turn_left)).assertHasClickAction()
+        compose.onNodeWithContentDescription(text(R.string.crop_flip_vertical)).assertHasClickAction()
+    }
+
+    @Test
+    fun theStepGoesBackWhereCropCancels() {
+        show()
+        compose.onNodeWithContentDescription(text(R.string.crop_cancel)).assertExists()
+        crop = crop.copy(placing = page)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(text(R.string.crop_cancel)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.crop_corners_back)).assertHasClickAction()
     }
 
     @Test

@@ -257,36 +257,6 @@ internal suspend fun AddedImages.sampled(
     return out
 }
 
-/** Draws [image] into this through its [mask] at [opacity], placed as [sampled] says. */
-internal suspend fun PixelTarget.drawImage(
-    images: AddedImages,
-    image: LayerShape.Image,
-    mask: Mask,
-    originX: Float,
-    originY: Float,
-    scale: Float,
-    opacity: Float,
-    live: Boolean,
-) {
-    val box = mask.box.intersect(PixelRect(0, 0, width, height))
-    if (box.isEmpty || opacity <= 0f) return
-    // In bands, so neither the photo nor an image as large as it has to fit in the heap whole
-    for (band in box.bands()) {
-        currentCoroutineContext().ensureActive()
-        val colours = images.sampled(image, band, originX, originY, scale, live)
-        val pixels = read(band)
-        for (y in band.top until band.bottom) {
-            for (x in band.left until band.right) {
-                val coverage = mask.at(x, y)
-                if (coverage == 0) continue
-                val index = band.indexOf(x, y)
-                pixels.argb[index] = drawOver(pixels.argb[index], colours.argb[index], coverage * opacity / 255f)
-            }
-        }
-        write(band, pixels)
-    }
-}
-
 /** [over] drawn on [under] at [amount], from 0 to 1, each with its own alpha. */
 internal fun drawOver(
     under: Int,

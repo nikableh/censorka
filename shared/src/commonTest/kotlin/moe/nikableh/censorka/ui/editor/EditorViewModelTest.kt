@@ -17,7 +17,7 @@ import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
 import moe.nikableh.censorka.data.draft.StoredDraft
-import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.font.fakeFontShelf
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.Availability
@@ -34,6 +34,7 @@ import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryDirection
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryMove
+import moe.nikableh.censorka.domain.render.FakeTextPainter
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -51,7 +52,8 @@ import kotlin.test.assertTrue
 class EditorViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val size = ImageSize(1080, 1440)
-    private val stroke = LayerShape.Stroke.single(listOf(Point(10f, 10f), Point(200f, 10f)), 24f, EndCaps.Round)
+    private val strokePath = listOf(Point(10f, 10f), Point(200f, 10f))
+    private val stroke = LayerShape.Stroke.single(strokePath, 24f, EndCaps.Round)
 
     @BeforeTest
     fun setUp() {
@@ -79,7 +81,7 @@ class EditorViewModelTest {
     )
 
     private suspend fun TestScope.editor(
-        draft: Draft? = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = true),
+        draft: Draft? = Draft(SourceInfo("image/png"), twoStrokes()),
         damaged: Boolean = false,
         settings: Settings = Settings(),
     ): Editor {
@@ -94,12 +96,16 @@ class EditorViewModelTest {
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 settingsRepository,
-                FakeExportCache(),
                 fakeImageAdder(drafts),
+                FakeTextPainter,
+                fakeFontShelf(),
             )
         backgroundScope.collect(viewModel)
         return Editor(viewModel, drafts, settingsRepository)
     }
+
+    /** An image as it opens, which back deletes. */
+    private fun untouched() = Draft(SourceInfo("image/png"), History.start(Document(size)))
 
     private fun CoroutineScope.collect(viewModel: EditorViewModel) {
         launch { viewModel.uiState.collect {} }
@@ -223,7 +229,7 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun backWithUnexportedChangesKeepsTheDraftOnceItsLastWriteIsThrough() =
+    fun backKeepsAnEditedDraftOnceItsLastWriteIsThrough() =
         runTest(dispatcher) {
             val editor = editor()
             advanceUntilIdle()
@@ -282,13 +288,13 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun undoWhileTheCloseStepDeletesWritesNothing() =
+    fun aStrokeWhileTheCloseStepDeletesWritesNothing() =
         runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))
+            val editor = editor(draft = untouched())
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
-            editor.viewModel.onUndoClicked()
+            editor.viewModel.onStrokeDrawn(strokePath, ruler = null)
             advanceUntilIdle()
 
             assertTrue(editor.ready().closed)
@@ -299,13 +305,13 @@ class EditorViewModelTest {
     @Test
     fun aFailedDiscardLetsEditingGoOn() =
         runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))
+            val editor = editor(draft = untouched())
             editor.drafts.failDeletes = true
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
-            editor.viewModel.onUndoClicked()
+            editor.viewModel.onStrokeDrawn(strokePath, ruler = null)
             advanceUntilIdle()
 
             assertEquals(1, editor.ready().history.current)
@@ -315,7 +321,7 @@ class EditorViewModelTest {
     @Test
     fun failedDiscardStaysOpenAndSaysSo() =
         runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes(), hasUnexportedChanges = false))
+            val editor = editor(draft = untouched())
             editor.drafts.failDeletes = true
             advanceUntilIdle()
 
@@ -397,24 +403,11 @@ class EditorViewModelTest {
         }
 
     @Test
-    fun aFreshImageClosesWithoutAskingUntilItsFirstEdit() =
+    fun backAtTheOpenedImageAfterAnUndoKeepsTheDraft() =
         runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes().jumpTo(0), hasUnexportedChanges = false))
+            val editor = editor(draft = Draft(SourceInfo("image/png"), twoStrokes().jumpTo(0)))
             advanceUntilIdle()
-            assertEquals(false, editor.ready().hasUnexportedChanges)
 
-            editor.viewModel.onRedoClicked()
-            advanceUntilIdle()
-            assertEquals(true, editor.ready().hasUnexportedChanges)
-            assertEquals(
-                true,
-                editor.drafts.saved
-                    .last()
-                    .hasUnexportedChanges,
-            )
-
-            // Back at the opened image it still keeps the draft, since only an export clears the flag
-            editor.viewModel.onUndoClicked()
             editor.viewModel.onCloseClicked()
             advanceUntilIdle()
             assertTrue(editor.ready().closed)
@@ -424,8 +417,7 @@ class EditorViewModelTest {
     @Test
     fun backWhileTheDraftLoadsLeavesItLikeAnyOther() =
         runTest(dispatcher) {
-            val untouched = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true)
-            for ((draft, kept) in listOf(untouched to 0, untouched.copy(history = twoStrokes()) to 1)) {
+            for ((draft, kept) in listOf(untouched() to 0, untouched().copy(history = twoStrokes()) to 1)) {
                 val editor = editor(draft = draft)
                 assertEquals(EditorUiState.Loading, editor.viewModel.uiState.value)
 
@@ -441,7 +433,7 @@ class EditorViewModelTest {
         runTest(dispatcher) {
             for (takenHere in listOf(false, true)) {
                 val source = SourceInfo("image/png", takenHere)
-                val editor = editor(draft = Draft(source, History.start(Document(size)), hasUnexportedChanges = true))
+                val editor = editor(draft = Draft(source, History.start(Document(size))))
                 advanceUntilIdle()
 
                 editor.viewModel.onCloseClicked()
@@ -449,18 +441,6 @@ class EditorViewModelTest {
                 assertTrue(editor.ready().closed)
                 assertEquals(takenHere, editor.drafts.listed.isNotEmpty())
             }
-        }
-
-    @Test
-    fun backAfterAnExportWithNoChangeSinceDeletesTheDraft() =
-        runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = false))
-            advanceUntilIdle()
-
-            editor.viewModel.onCloseClicked()
-            advanceUntilIdle()
-            assertTrue(editor.ready().closed)
-            assertTrue(editor.drafts.listed.isEmpty())
         }
 
     @Test
@@ -506,7 +486,7 @@ class EditorViewModelTest {
     @Test
     fun aPreviewThatFailsBecauseBackDeletedTheImageStillCloses() =
         runTest(dispatcher) {
-            val editor = editor(draft = Draft(SourceInfo("image/png"), History.start(Document(size)), hasUnexportedChanges = true))
+            val editor = editor(draft = untouched())
             advanceUntilIdle()
 
             editor.viewModel.onCloseClicked()
@@ -521,7 +501,7 @@ class EditorViewModelTest {
             var history = twoStrokes()
             val top = history.document.layers.last()
             history = history.record(HistoryLabel.SetLocked(top.ref, true), history.document.updateLayer(top.id) { it.copy(locked = true) })
-            val editor = editor(draft = Draft(SourceInfo("image/png"), history, hasUnexportedChanges = true))
+            val editor = editor(draft = Draft(SourceInfo("image/png"), history))
             advanceUntilIdle()
 
             val row =

@@ -21,7 +21,6 @@ internal data class DraftFileDto(
     @SerialName("formatVersion") val formatVersion: Int,
     @SerialName("photoSize") val photoSize: ImageSizeDto,
     @SerialName("source") val source: SourceInfoDto,
-    @SerialName("hasUnexportedChanges") val hasUnexportedChanges: Boolean,
     @SerialName("export") val export: ExportChoicesDto = ExportChoicesDto(),
     @SerialName("current") val current: Int,
     @SerialName("paths") val paths: Map<String, StrokePathDto> = emptyMap(),
@@ -49,6 +48,8 @@ internal data class StepDto(
     @SerialName("nextRegionNumber") val nextRegionNumber: Int,
     /** Added in version 27. */
     @SerialName("nextImageNumber") val nextImageNumber: Int,
+    /** Added in version 30. */
+    @SerialName("nextTextNumber") val nextTextNumber: Int,
     @SerialName("layers") val layers: List<String>,
 )
 
@@ -115,6 +116,10 @@ internal enum class LayerKindDto {
     /** Added in version 27. */
     @SerialName("image")
     Image,
+
+    /** Added in version 30. */
+    @SerialName("text")
+    Text,
 }
 
 @Serializable
@@ -178,6 +183,20 @@ internal sealed interface LabelDto {
     @Serializable
     @SerialName("addImage")
     data class AddImage(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
+    /** Added in version 30. */
+    @Serializable
+    @SerialName("addText")
+    data class AddText(
+        @SerialName("layer") val layer: LayerRefDto,
+    ) : LabelDto
+
+    /** Added in version 30. */
+    @Serializable
+    @SerialName("editText")
+    data class EditText(
         @SerialName("layer") val layer: LayerRefDto,
     ) : LabelDto
 

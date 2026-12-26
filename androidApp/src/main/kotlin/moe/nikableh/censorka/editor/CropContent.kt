@@ -1,8 +1,10 @@
 package moe.nikableh.censorka.editor
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
@@ -203,8 +205,9 @@ fun CropContent(
 
 /**
  * Frame 12's bar, with the [size] of the file under the title. The title and the size are one button, which opens the crop
- * size dialog. In the Corners step the size follows from the corners, so there it is only shown. Close then goes back to
- * crop and Done takes the place of Apply. A language too long for one line puts Reset and Apply on a line under the title.
+ * size dialog. In the Corners step the size follows from the corners, so there it is only shown. A back arrow then stands
+ * where Close was and goes back to crop, and Done takes the place of Apply. A language too long for one line puts Reset
+ * and Apply on a line under the title.
  */
 @Composable
 private fun CropTopBar(
@@ -233,7 +236,7 @@ private fun CropTopBar(
             ) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
                     EditorIconButton(
-                        icon = R.drawable.ic_close,
+                        icon = if (step) R.drawable.ic_arrow_back else R.drawable.ic_close,
                         label = stringResource(if (step) R.string.crop_corners_back else R.string.crop_cancel),
                         onClick = actions.onCancel,
                     )
@@ -275,18 +278,10 @@ private fun CropTopBar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Button(
+                CheckButton(
+                    label = stringResource(if (step) R.string.action_done else R.string.crop_apply),
                     onClick = if (step) actions.onCornersDoneClick else actions.onApplyClick,
-                    modifier = Modifier.height(Sizes.controlLarge),
-                    contentPadding = PaddingValues(start = Spacing.s14, end = Spacing.s20),
-                ) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(IconSizes.small))
-                    Text(
-                        text = stringResource(if (step) R.string.action_done else R.string.crop_apply),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        modifier = Modifier.padding(start = Spacing.s8),
-                    )
-                }
+                )
             }
         },
     )
@@ -317,8 +312,8 @@ private fun SizeText(
 )
 
 /**
- * The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn, flip and Corners buttons, in a bar
- * of their own in a [wide] window. The Corners step has the zoom chip and its hint alone.
+ * The zoom chip beside the angle, the straighten ruler, the aspect chips and the turn, flip and Corners cells. The
+ * Corners step has the zoom chip and its hint alone.
  */
 @Composable
 private fun ColumnScope.CropControls(
@@ -362,51 +357,60 @@ private fun ColumnScope.CropControls(
     StraightenDial(degrees, hapticTick, actions.onStraightenChange)
     Spacer(Modifier.height(Spacing.s12))
     AspectRow(crop.edit.aspect, crop.rect, swipes, actions.onAspectSelect)
-    if (wide) {
-        Spacer(Modifier.height(Spacing.s14))
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            TurnButtons(crop, actions, Modifier.padding(Spacing.s8))
-        }
-    } else {
-        Spacer(Modifier.height(Spacing.s6))
-        ScrollingRow { TurnButtons(crop, actions) }
+    Spacer(Modifier.height(if (wide) Spacing.s14 else Spacing.s6))
+    ScrollingRow {
+        CropCell(R.drawable.ic_rotate_left, R.string.crop_turn_left_short, R.string.crop_turn_left, actions.onTurnLeftClick)
+        CropCell(R.drawable.ic_rotate_right, R.string.crop_turn_right_short, R.string.crop_turn_right, actions.onTurnRightClick)
+        CropCell(
+            R.drawable.ic_flip_horizontal,
+            R.string.crop_flip_horizontal_short,
+            R.string.crop_flip_horizontal,
+            actions.onFlipHorizontalClick,
+        )
+        CropCell(R.drawable.ic_flip_vertical, R.string.crop_flip_vertical_short, R.string.crop_flip_vertical, actions.onFlipVerticalClick)
+        CropCell(R.drawable.ic_corners, R.string.crop_corners, null, actions.onCornersClick, on = crop.edit.corners != null)
     }
 }
 
+/**
+ * A button of crop's bottom row, an icon over its short [name]. A screen reader hears [description], the whole
+ * sentence, where there is one. Corners is [on] while the image is the flat page.
+ */
 @Composable
-private fun TurnButtons(
-    crop: CropState,
-    actions: CropActions,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.height(Sizes.controlLarge),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
-    ) {
-        CropToolButton(R.drawable.ic_rotate_left, stringResource(R.string.crop_turn_left), actions.onTurnLeftClick)
-        CropToolButton(R.drawable.ic_rotate_right, stringResource(R.string.crop_turn_right), actions.onTurnRightClick)
-        CropToolButton(R.drawable.ic_flip_horizontal, stringResource(R.string.crop_flip_horizontal), actions.onFlipHorizontalClick)
-        CropToolButton(R.drawable.ic_flip_vertical, stringResource(R.string.crop_flip_vertical), actions.onFlipVerticalClick)
-        CropChip(on = crop.edit.corners != null, onClick = actions.onCornersClick, modifier = Modifier.padding(start = Spacing.s4)) {
-            Row(
-                modifier = Modifier.padding(horizontal = Spacing.s12),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s6),
-            ) {
-                Icon(painterResource(R.drawable.ic_corners), contentDescription = null, modifier = Modifier.size(IconSizes.xsmall))
-                Text(text = stringResource(R.string.crop_corners), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CropToolButton(
+private fun CropCell(
     @DrawableRes icon: Int,
-    label: String,
+    @StringRes name: Int,
+    @StringRes description: Int?,
     onClick: () -> Unit,
-) = EditorIconButton(icon = icon, label = label, onClick = onClick)
+    on: Boolean = false,
+) {
+    val spoken = description?.let { stringResource(it) }
+    Column(
+        modifier =
+            Modifier
+                .height(ComponentSizes.cropCellHeight)
+                .widthIn(min = ComponentSizes.cropCellMinWidth)
+                .clip(MaterialTheme.shapes.large)
+                .then(if (on) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    selected = on
+                    if (spoken != null) contentDescription = spoken
+                }.padding(horizontal = Spacing.s6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.s4, Alignment.CenterVertically),
+    ) {
+        val content = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.large), tint = content)
+        Text(
+            text = stringResource(name),
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            maxLines = 1,
+            modifier = if (spoken != null) Modifier.clearAndSetSemantics {} else Modifier,
+        )
+    }
+}
 
 /** "-2.5°" as frame 12 writes it. Whole degrees keep the decimal, so the centred text does not jump as the ruler moves. */
 @Composable

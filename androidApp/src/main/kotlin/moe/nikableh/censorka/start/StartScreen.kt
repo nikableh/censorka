@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -80,6 +78,7 @@ import moe.nikableh.censorka.ui.groupPosition
 import moe.nikableh.censorka.ui.isShortWindow
 import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
+import moe.nikableh.censorka.ui.rememberOverButtons
 import moe.nikableh.censorka.ui.start.DraftPreview
 import moe.nikableh.censorka.ui.start.DraftRow
 import moe.nikableh.censorka.ui.start.StartUiState
@@ -104,15 +103,8 @@ fun StartScreen(
         onConsume = actions.onUserMessageConsume,
         onAction = actions.onUserMessageAction,
     )
-    // In a short window the buttons scroll with the page, and the message is at the bottom
-    var buttonsHeight by remember { mutableIntStateOf(0) }
-    var messageHeight by remember { mutableIntStateOf(0) }
-    val short = isShortWindow()
-    val density = LocalDensity.current
-    val messageOffset = if (short) Spacing.s0 else with(density) { buttonsHeight.toDp() } + Spacing.s12
-    // The reason a button refuses goes above a message that already stands over the buttons
-    val message = with(density) { messageHeight.toDp() } - messageOffset
-    val toastGap = if (short || message <= Spacing.s0) Spacing.s12 else Spacing.s12 + message + Spacing.s12
+    // In a short window the buttons scroll with the page
+    val over = rememberOverButtons(pinned = !isShortWindow())
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             val drafts = state.drafts
@@ -121,8 +113,8 @@ fun StartScreen(
                     state = state,
                     actions = actions,
                     read = drafts != null,
-                    toastGap = toastGap,
-                    onButtonsHeightChange = { buttonsHeight = it },
+                    toastGap = over.toastGap,
+                    onButtonsHeightChange = { over.buttonsHeight = it },
                 )
             } else {
                 StartDrafts(
@@ -131,8 +123,8 @@ fun StartScreen(
                     actions = actions,
                     now = now,
                     thumbnail = thumbnail,
-                    toastGap = toastGap,
-                    onButtonsHeightChange = { buttonsHeight = it },
+                    toastGap = over.toastGap,
+                    onButtonsHeightChange = { over.buttonsHeight = it },
                 )
             }
             MessageHost(
@@ -142,8 +134,8 @@ fun StartScreen(
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.pageBottom)
                         .pageWidth(WindowInsets.barsAndCutout)
-                        .onSizeChanged { messageHeight = it.height },
-                bottomOffset = messageOffset,
+                        .onSizeChanged { over.messageHeight = it.height },
+                bottomOffset = over.messageOffset,
                 sideMargin = Layout.screenMargin,
             )
         }

@@ -431,7 +431,7 @@
         "weight": 650,
         "tracking": 0,
         "compose": "labelSmall",
-        "use": "Layer count badge, Now tag in history, Painting tag on the open layer",
+        "use": "Layer count badge, Now tag in history, names under the icons in crop's bottom row",
         "override": "12 sp at 650 instead of 11 sp at 500"
       },
       "monoSmall": {
@@ -693,7 +693,7 @@
     },
     "use": {
       "screenMargin": "Editor chrome, settings and About lists, Export, start screen",
-      "pageMargin": "Bottom sheets and snackbar sides only. On the start screen the snackbar takes screenMargin and sits {spacing.12} above the buttons",
+      "pageMargin": "Bottom sheets and snackbar sides only. On the start screen and Export the snackbar takes screenMargin and sits {spacing.12} above the buttons",
       "sidePanelWidth": "Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width",
       "pageMaxWidth": "Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window",
       "editor.bottomInset": "A gesture bar under the docked panel's tool row. The app takes the navigation bar's inset, at least {spacing.8}, and does not read this value",
@@ -861,6 +861,11 @@
       "container": "{color.floatingSurface}",
       "note": "Crop shows the zoom alone, at the start of the straighten angle's line"
     },
+    "cropButton": {
+      "base": "{components.zoomChip} container, elevation and height, as wide as it is high",
+      "icon": "{icon.medium} {color.onSurface}",
+      "place": "{spacing.8} right of the zoom chip"
+    },
     "badge": {
       "minSize": 20,
       "paddingX": "{spacing.6}",
@@ -975,6 +980,14 @@
       "gap": "{spacing.10}",
       "container": "{color.surfaceContainer}",
       "title": "{typography.titleMedium}"
+    },
+    "textSheet": {
+      "pane": 420,
+      "chips": "{ext.chip} 40 high, {spacing.8} apart, {spacing.12} above and below",
+      "dot": "6, {shape.full}, {color.primary}, on the chip of a group that is on",
+      "sectionGap": "{spacing.20}",
+      "fontName": "{typography.titleLarge} in the font's own letters",
+      "fontRow": "{size.rowTwoLine}, {color.surfaceContainer}, {spacing.2} apart"
     },
     "styleCard": {
       "height": 100,
@@ -1138,6 +1151,18 @@
       "tickWidth": "{stroke.hairline} {color.outline} minor, {stroke.regular} {color.onSurface} major",
       "marker": "as wide as the slider handle, full height, {shape.full}, {color.primary}",
       "note": "StraightenDial in editor/CropContent.kt, not Material's slider. Ticks and marker span the full width from -45 degrees at the left to 45 at the right, so a major tick marks every 15 degrees and the middle one 0. Ticks are centred on the height. Only a drag turns it, by the distance the finger moves in steps of a tenth of a degree, and a tap changes nothing. It sticks at 0 as {motion.zeroDetent} says"
+    },
+    "cropCell": {
+      "height": 60,
+      "minWidth": 66,
+      "paddingX": "{spacing.6}",
+      "gap": "{spacing.4}",
+      "shape": "{shape.large}",
+      "icon": "{icon.large}",
+      "label": "{typography.labelSmall}",
+      "content": "{color.onSurfaceVariant}",
+      "selected": "container {color.secondaryContainer}, content {color.onSecondaryContainer}",
+      "use": "Turn left, Turn right, Mirror, Flip and Corners in crop's bottom row, an icon over a short name, {spacing.4} apart. Corners is selected while the image is the flat page. The row scrolls where the five do not fit"
     },
     "cropHandle": {
       "cornerLength": 22,

@@ -19,6 +19,7 @@ import moe.nikableh.censorka.about.AboutRoute
 import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.editor.EditorRoute
 import moe.nikableh.censorka.export.ExportRoute
+import moe.nikableh.censorka.render.AndroidFonts
 import moe.nikableh.censorka.render.PreviewRendering
 import moe.nikableh.censorka.settings.SettingsRoute
 import moe.nikableh.censorka.start.StartRoute
@@ -27,18 +28,19 @@ import kotlin.random.Random
 
 /**
  * For an [outsideRequest], screens above the editor are popped, and an open editor is asked once to leave as back
- * does, keeping a draft with unexported changes. Start takes the request once it is the only
+ * does, keeping a draft that has an edit. Start takes the request once it is the only
  * screen and calls [onOutsideRequestTake]. An editor whose draft cannot be deleted stays open, and the request waits
  * until the user leaves it.
  *
  * Show and Review on Export leave a request here, since each screen's ViewModel lives in its own entry. The editor
- * applies it once it is on top again.
+ * applies it once it is on top again. Home on Export has left the image by then, and goes to Start past the editor.
  */
 @Composable
 fun CensorkaNavigation(
     outsideRequest: OutsideRequest?,
     onOutsideRequestTake: () -> Unit,
     previewRendering: PreviewRendering,
+    fonts: AndroidFonts,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(StartKey)
@@ -96,6 +98,7 @@ fun CensorkaNavigation(
                         EditorRoute(
                             draft = DraftId(key.draft),
                             previewRendering = previewRendering,
+                            fonts = fonts,
                             leaveRequested = editorLeave && onTop,
                             onLeave = back,
                             onLeaveRequestConsume = { editorLeave = false },
@@ -111,6 +114,8 @@ fun CensorkaNavigation(
                             draft = DraftId(key.draft),
                             previewRendering = previewRendering,
                             onBack = back,
+                            // Export and the editor under it go as one step, so the editor does not show on the way
+                            onHome = { if (backStack.lastOrNull() == key) backStack.removeAll { it is ExportKey || it is EditorKey } },
                             onEditorRequest = { request ->
                                 if (backStack.lastOrNull() == key) {
                                     editorRequest = request

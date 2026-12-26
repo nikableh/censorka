@@ -30,7 +30,10 @@ enum class UnavailableReason {
     /** A brush stroke into an added image. */
     LayerIsAnImage,
 
-    /** An erase on a region or an added image. */
+    /** A brush stroke into a text. */
+    LayerIsAText,
+
+    /** An erase on a region, an added image or a text. */
     OnlyStrokesErase,
 
     /** Delete in the layers panel while the image has no layers. */
@@ -98,6 +101,12 @@ enum class UnavailableReason {
 
     /** Merge down of an added image, or into one. */
     ImagesDoNotMerge,
+
+    /** Merge down of a text, or into one. */
+    TextDoesNotMerge,
+
+    /** Undo and redo while words are typed on the image. */
+    TypingOpen,
 
     /** A tap that picks a strength landed on no blur or pixelate. */
     NoStrengthThere,

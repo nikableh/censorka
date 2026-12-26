@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         PreviewRendering(
             app.graph.redactionRenderer,
             app.graph.sourceSamplers,
+            app.graph.textPainter,
             app.photoDecoder,
             app.dispatchers.compute,
         )
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
                 outsideRequest = request,
                 onOutsideRequestTake = { outsideRequest.value = null },
                 previewRendering = previewRendering,
+                fonts = (application as CensorkaApplication).fonts,
             )
         }
     }

@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.setMain
 import moe.nikableh.censorka.data.draft.Autosaver
 import moe.nikableh.censorka.data.draft.DRAFT_ID
 import moe.nikableh.censorka.data.draft.FakeDraftRepository
-import moe.nikableh.censorka.data.export.FakeExportCache
+import moe.nikableh.censorka.data.font.fakeFontShelf
 import moe.nikableh.censorka.data.image.fakeImageAdder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.document.CombineOp
@@ -30,6 +30,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.rectangle
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
+import moe.nikableh.censorka.domain.render.FakeTextPainter
 import moe.nikableh.censorka.domain.settings.Settings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -77,7 +78,7 @@ class EditorSelectionTest {
             history = history.record(HistoryLabel.AddStroke(layer.ref), document)
         }
         val drafts = FakeDraftRepository()
-        drafts.save(Draft(SourceInfo("image/png"), history, hasUnexportedChanges = false))
+        drafts.save(Draft(SourceInfo("image/png"), history))
         drafts.saved.clear()
         val viewModel =
             EditorViewModel(
@@ -85,8 +86,9 @@ class EditorSelectionTest {
                 drafts,
                 Autosaver(drafts, backgroundScope),
                 FakeSettingsRepository(settings),
-                FakeExportCache(),
                 fakeImageAdder(drafts),
+                FakeTextPainter,
+                fakeFontShelf(),
             )
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -109,7 +111,6 @@ class EditorSelectionTest {
             assertEquals(listOf(HistoryLabel.AddRegion(layer.ref, SelectionShape.Rectangle)), ready.history.rows.map { it.label })
             assertEquals(layer.id, ready.selection.layer?.id)
             assertEquals(EditorTool.Pointer, ready.tool)
-            assertTrue(ready.hasUnexportedChanges)
 
             editor.viewModel.onUndoClicked()
             advanceUntilIdle()

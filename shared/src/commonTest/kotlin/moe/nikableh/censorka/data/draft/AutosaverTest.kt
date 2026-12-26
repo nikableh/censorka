@@ -10,6 +10,7 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.history.History
 import kotlin.test.Test
@@ -23,8 +24,10 @@ class AutosaverTest {
 
     private fun TestScope.autosaver() = Autosaver(repository, backgroundScope)
 
-    private fun draft(name: String) =
-        Draft(SourceInfo("image/$name"), History.start(Document(ImageSize(10, 10))), hasUnexportedChanges = true)
+    /** A change Export makes to the draft. */
+    private val choices = ExportChoices(quality = 50)
+
+    private fun draft(name: String) = Draft(SourceInfo("image/$name"), History.start(Document(ImageSize(10, 10))))
 
     @Test
     fun theLatestDraftWinsAndWritesNeverOverlap() =
@@ -147,13 +150,13 @@ class AutosaverTest {
     fun updateChangesTheDraftInMemoryAndWritesIt() =
         runTest {
             val autosaver = autosaver()
-            assertNull(autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }, "No draft, nothing to change")
+            assertNull(autosaver.update(DRAFT_ID) { it.copy(export = choices) }, "No draft, nothing to change")
 
             autosaver.submit(DRAFT_ID, draft("1"))
             runCurrent()
-            autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }
+            autosaver.update(DRAFT_ID) { it.copy(export = choices) }
             runCurrent()
-            assertFalse(repository.saved.last().hasUnexportedChanges)
+            assertEquals(choices, repository.saved.last().export)
             val writes = repository.saved.size
             autosaver.update(DRAFT_ID) { it }
             runCurrent()
@@ -186,7 +189,7 @@ class AutosaverTest {
             val discarded = async { autosaver.discard(DRAFT_ID) }
             runCurrent()
 
-            assertNull(autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }, "An export finishing now changes nothing")
+            assertNull(autosaver.update(DRAFT_ID) { it.copy(export = choices) }, "An export finishing now changes nothing")
             gate.complete(Unit)
             assertTrue(discarded.await())
             runCurrent()
@@ -219,10 +222,10 @@ class AutosaverTest {
             repository.save(next, draft("next"))
             repository.gates += CompletableDeferred<Unit>().also { gate -> backgroundScope.launch { gate.complete(Unit) } }
             autosaver.submit(DRAFT_ID, draft("1"))
-            autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }
+            autosaver.update(DRAFT_ID) { it.copy(export = choices) }
 
             assertEquals(draft("next"), autosaver.load(next))
-            assertEquals(draft("1").copy(hasUnexportedChanges = false), repository.load(DRAFT_ID))
+            assertEquals(draft("1").copy(export = choices), repository.load(DRAFT_ID))
             assertNull(autosaver.current(DRAFT_ID))
         }
 
@@ -258,15 +261,12 @@ class AutosaverTest {
             autosaver.submit(next, draft("next"))
             autosaver.flush()
 
-            assertNull(autosaver.update(DRAFT_ID) { it.copy(hasUnexportedChanges = false) })
-            autosaver.updateLeft(DRAFT_ID) { it.copy(hasUnexportedChanges = false) }
-            assertFalse(repository.load(DRAFT_ID)!!.hasUnexportedChanges)
+            assertNull(autosaver.update(DRAFT_ID) { it.copy(export = choices) })
+            assertEquals(draft("1"), repository.load(DRAFT_ID))
             assertEquals(draft("next"), autosaver.current(next))
 
             assertTrue(autosaver.discard(DRAFT_ID))
             assertNull(repository.load(DRAFT_ID))
-            autosaver.updateLeft(DRAFT_ID) { it }
-            assertNull(repository.load(DRAFT_ID), "A draft that is gone stays gone")
             assertEquals(draft("next"), repository.load(next))
             assertEquals(draft("next"), autosaver.current(next))
         }

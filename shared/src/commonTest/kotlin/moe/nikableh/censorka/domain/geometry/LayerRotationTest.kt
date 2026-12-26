@@ -206,10 +206,10 @@ class LayerRotationTest {
                 }
             }
 
-            is LayerShape.Image -> {
+            is LayerShape.Framed -> {
                 assertClose(
                     LayerShape.Region(expected.area!!),
-                    LayerShape.Region(assertIs<LayerShape.Image>(actual).area!!),
+                    LayerShape.Region(assertIs<LayerShape.Framed>(actual).area!!),
                     message,
                 )
             }

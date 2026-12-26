@@ -272,8 +272,10 @@ class StartViewModel(
      */
     fun stillOpens(id: DraftId): Boolean = opening.value == Opening.Done(id)
 
+    /** The files Share and Copy handed out for the image before go now, so a Copy still pastes after its image is left. */
     fun onEditorOpened() {
         if (opening.value is Opening.Done) opening.value = Opening.Idle
+        viewModelScope.launch { exportCache.clear() }
     }
 
     /** Another screen or app takes this one's place, and Undo goes with it. A rotation does not count. */
@@ -352,8 +354,7 @@ class StartViewModel(
     }
 
     /**
-     * Files Share and Copy handed out belong to an image that is closed by now, or to the last process. So does a
-     * photo that saved state does not know. The camera app's write can start this process before its result is in, but
+     * Files Share and Copy handed out belong to the last process. So does a photo that saved state does not know. The camera app's write can start this process before its result is in, but
      * saved state is back by the time this runs. A native crash or a hang of the last process never reached the
      * exception handler, so its report is written here. Once per process, since Start is the first screen.
      */

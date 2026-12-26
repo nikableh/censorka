@@ -72,7 +72,7 @@ class ExportPreviewViewModelTest {
         val shape = LayerShape.Stroke.single(listOf(Point(10f, 20f), Point(200f, 20f)), 12f, EndCaps.Round)
         val (document, layer) = history.document.addLayer(shape)
         history = history.record(HistoryLabel.AddStroke(layer.ref), document)
-        val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo(sourceMimeType), history, hasUnexportedChanges = true)) }
+        val drafts = FakeDraftRepository().also { it.save(Draft(SourceInfo(sourceMimeType), history)) }
         val autosaver = Autosaver(drafts, backgroundScope).also { it.load(DRAFT_ID) }
         val flattener = FakeExportFlattener()
         val encoder = FakePhotoEncoder()

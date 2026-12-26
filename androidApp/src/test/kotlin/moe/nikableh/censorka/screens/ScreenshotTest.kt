@@ -39,6 +39,8 @@ import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageId
+import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
 import moe.nikableh.censorka.domain.geometry.CropSide
@@ -65,11 +67,16 @@ import moe.nikableh.censorka.ui.editor.EditorDialog
 import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
+import moe.nikableh.censorka.ui.editor.FontListState
+import moe.nikableh.censorka.ui.editor.FontSource
 import moe.nikableh.censorka.ui.editor.RulerState
 import moe.nikableh.censorka.ui.editor.SelectionState
 import moe.nikableh.censorka.ui.editor.StylePick
 import moe.nikableh.censorka.ui.editor.StyleTarget
+import moe.nikableh.censorka.ui.editor.TextSheetState
+import moe.nikableh.censorka.ui.editor.TextTab
 import moe.nikableh.censorka.ui.editor.TransformMenu
+import moe.nikableh.censorka.ui.editor.TypingState
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -651,8 +658,15 @@ class ScreenshotTest(
     @Test
     fun editorImageLayers() =
         shoot("editor_image_layers", {
-            val picture = remember { mapOf(ImageId("picture") to EditorFixtures.picture().asImageBitmap()) }
-            EditorContent(imageLayerState(EditorTool.Pointer, EditorSheet.Layers), addedImages = picture)
+            val picture =
+                remember {
+                    mapOf(
+                        EditorFixtures.imageLayer.document.layers
+                            .last()
+                            .id to EditorFixtures.picture().asImageBitmap(),
+                    )
+                }
+            EditorContent(imageLayerState(EditorTool.Pointer, EditorSheet.Layers), layerPictures = picture)
         })
 
     /** The image over the receipt is current, as right after it was added. */
@@ -667,6 +681,88 @@ class ScreenshotTest(
                 .id
         val selection = if (tool == EditorTool.Pointer) EditorFixtures.layerSelection(history.document, id) else SelectionState()
         return EditorFixtures.ready(history, tool = tool, sheet = sheet, currentLayer = id, selection = selection)
+    }
+
+    @Test
+    fun editorTextTool() =
+        shoot("editor_text_tool", { EditorContent(EditorFixtures.ready(EditorFixtures.fourLines, tool = EditorTool.Text)) })
+
+    @Test
+    fun editorTextSelect() = shoot("editor_text_select", { EditorContent(textLayerState()) })
+
+    @Test
+    fun editorTyping() = shoot("editor_typing", { EditorContent(typingState()) })
+
+    @Test
+    fun editorTextSheet() = shoot("editor_text_sheet", { EditorContent(textLayerState(EditorFixtures.textSheet())) })
+
+    @Test
+    fun editorTextSpacing() = shoot("editor_text_spacing", { EditorContent(textLayerState(EditorFixtures.textSheet(TextTab.Spacing))) })
+
+    @Test
+    fun editorTextColour() = shoot("editor_text_colour", { EditorContent(textLayerState(EditorFixtures.textSheet(TextTab.Colour))) })
+
+    @Test
+    fun editorTextOutline() = shoot("editor_text_outline", { EditorContent(textLayerState(EditorFixtures.textSheet(TextTab.Outline))) })
+
+    @Test
+    fun editorTextShadow() = shoot("editor_text_shadow", { EditorContent(textLayerState(EditorFixtures.textSheet(TextTab.Shadow))) })
+
+    @Test
+    fun editorTextBackground() =
+        shoot("editor_text_background", { EditorContent(textLayerState(EditorFixtures.textSheet(TextTab.Background))) })
+
+    @Test
+    fun editorTextFonts() =
+        shoot("editor_text_fonts", {
+            EditorContent(textLayerState(EditorFixtures.textSheet(fonts = FontListState(FontSource.BuiltIn))))
+        })
+
+    @Test
+    fun editorTextMyFonts() =
+        shoot("editor_text_my_fonts", {
+            EditorContent(textLayerState(EditorFixtures.textSheet(fonts = FontListState(FontSource.Added, added = emptyList()))))
+        })
+
+    @Test
+    fun editorTextLayers() =
+        shoot("editor_text_layers", {
+            val id =
+                EditorFixtures.textLayer.document.layers
+                    .last()
+                    .id
+            val letters = remember { mapOf(id to EditorFixtures.textPicture().asImageBitmap()) }
+            EditorContent(textLayerState(sheet = EditorSheet.Layers), layerPictures = letters)
+        })
+
+    /** The text over the receipt is selected, with [textSheet] open on it when there is one. */
+    private fun textLayerState(
+        textSheet: TextSheetState? = null,
+        sheet: EditorSheet? = EditorSheet.Text.takeIf { textSheet != null },
+    ): EditorUiState.Ready {
+        val history = EditorFixtures.textLayer
+        val id =
+            history.document.layers
+                .last()
+                .id
+        return EditorFixtures.ready(
+            history,
+            tool = EditorTool.Pointer,
+            sheet = sheet,
+            currentLayer = id,
+            selection = EditorFixtures.layerSelection(history.document, id),
+            textSheet = textSheet,
+        )
+    }
+
+    /** The caret stands where the finger came down on the second line. */
+    private fun typingState(): EditorUiState.Ready {
+        val history = EditorFixtures.textLayer
+        val layer = history.document.layers.last()
+        val text = layer.shape as LayerShape.Text
+        val frame = text.frame
+        val tapped = Point(frame.center.x + frame.width / 2, frame.center.y + frame.height / 4)
+        return EditorFixtures.ready(history, tool = EditorTool.Text, currentLayer = layer.id, typing = TypingState(text, tapped))
     }
 
     @Test
@@ -1004,7 +1100,7 @@ class ScreenshotTest(
         ruler: RulerViewState? = null,
         images: EditorImages = remember(state.document) { EditorFixtures.images(state.document) },
         view: CanvasViewState.() -> Unit = {},
-        addedImages: Map<ImageId, ImageBitmap> = emptyMap(),
+        layerPictures: Map<LayerId, ImageBitmap> = emptyMap(),
     ) = EditorScreen(
         state = state,
         images = images,
@@ -1013,7 +1109,7 @@ class ScreenshotTest(
         actions = EditorActions(),
         pixels = pixels,
         rulerState = remember { ruler ?: RulerViewState() },
-        addedImages = addedImages,
+        layerPictures = layerPictures,
     )
 
     /** The ruler on at [angle], snapping at 15 degrees, as frames 5 to 7, 18, 37, 38 and 45 show it. */

@@ -46,7 +46,7 @@ internal fun Modifier.landsCoast(editState: CanvasEditState): Modifier =
 
 /**
  * Ctrl+Z, Ctrl+Shift+Z, R for the ruler, `[` and `]` for the brush, and the arrows and Delete for the selected layer or
- * group. They do what the buttons do, so they wait while a dialog, crop or a pick for the style sheet has the editor. A focused control gets its keys
+ * group. They do what the buttons do, so they wait while a dialog, crop, a pick for the style sheet or typing has the editor. A focused control gets its keys
  * first, and the arrows and Delete reach a layer and Space holds to compare with the Hand only while no control has the focus.
  */
 @Composable
@@ -69,7 +69,8 @@ internal fun Modifier.editorKeys(
         }
     }
     // A control that had the focus may go away, such as a closed panel's, and the keys would go with it
-    LaunchedEffect(anyFocused) { if (!anyFocused) focus.requestFocus() }
+    val typing = state?.typing != null
+    LaunchedEffect(anyFocused, typing) { if (!anyFocused && !typing) focus.requestFocus() }
     return this
         .onFocusChanged {
             anyFocused = it.hasFocus
@@ -80,7 +81,8 @@ internal fun Modifier.editorKeys(
                 actions.onCompareChange(false)
                 return@onKeyEvent true
             }
-            val ready = current?.takeIf { it.crop == null && it.dialog == null && it.pick == null } ?: return@onKeyEvent false
+            val ready =
+                current?.takeIf { it.crop == null && it.dialog == null && it.pick == null && it.typing == null } ?: return@onKeyEvent false
             if (event.key == Key.Spacebar && selfFocused && ready.tool == EditorTool.Hand) {
                 if (event.type == KeyEventType.KeyDown && !spaceHeld) {
                     spaceHeld = true
@@ -95,7 +97,7 @@ internal fun Modifier.editorKeys(
             awaitEachGesture {
                 // Only presses no control took, which are the ones on the image
                 awaitFirstDown(requireUnconsumed = true)
-                focus.requestFocus()
+                if (current?.typing == null) focus.requestFocus()
             }
         }
 }

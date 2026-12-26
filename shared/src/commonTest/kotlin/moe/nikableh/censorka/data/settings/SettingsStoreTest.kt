@@ -11,6 +11,10 @@ import moe.nikableh.censorka.domain.document.Brush
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.Strength
+import moe.nikableh.censorka.domain.document.TextFont
+import moe.nikableh.censorka.domain.document.TextLook
+import moe.nikableh.censorka.domain.document.TextOutline
+import moe.nikableh.censorka.domain.document.TextSize
 import moe.nikableh.censorka.domain.settings.DefaultFormat
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.domain.settings.ThemeMode
@@ -38,6 +42,8 @@ class SettingsStoreTest {
             defaultStyle = RedactionStyle.Pixelate(0.5f),
             defaultBrush = Brush(sizePercent = 12f, caps = EndCaps.Flat),
             eraserSize = 7.5f,
+            textLook = TextLook(font = TextFont.Phone("Noto Serif"), weight = 700, outline = TextOutline(on = true)),
+            textSize = 12.5f,
             recentColours = listOf(0xEDEBE3, 0x1C2B3A),
             lastColour = 0x1C2B3A,
             blurStrength = 0.25f,
@@ -64,10 +70,10 @@ class SettingsStoreTest {
     @Test
     fun olderVersionsAreNotRead() =
         runTest {
-            assertFailsWith<CorruptionException> { decode("""{"formatVersion":9,"themeMode":"dark"}""") }
+            assertFailsWith<CorruptionException> { decode("""{"formatVersion":10,"themeMode":"dark"}""") }
             val fileSystem = FakeFileSystem()
             fileSystem.createDirectories(path.parent!!)
-            fileSystem.write(path) { writeUtf8("""{"formatVersion":9,"themeMode":"dark"}""") }
+            fileSystem.write(path) { writeUtf8("""{"formatVersion":10,"themeMode":"dark"}""") }
             assertEquals(Settings(), repository(fileSystem, this).settings.first())
         }
 
@@ -77,9 +83,9 @@ class SettingsStoreTest {
             val settings =
                 decode(
                     """
-                    {"formatVersion":10,"themeMode":"dark",
+                    {"formatVersion":11,"themeMode":"dark",
                      "defaultStyle":{"type":"hologram"},
-                     "defaultBrush":{"sizePercent":"wide"},"eraserSizePercent":"wide",
+                     "defaultBrush":{"sizePercent":"wide"},"eraserSizePercent":"wide","textLook":{"weight":5000},"textSizePercent":"big",
                      "recentColors":["#12345","#ABCDEF",7,"#000000","#abcdef","#111111","#222222"],
                      "lastColour":"black","blurStrength":"strong","pixelateStrength":0.25}
                     """.trimIndent(),
@@ -88,6 +94,8 @@ class SettingsStoreTest {
             assertEquals(RedactionStyle.Solid(), settings.defaultStyle)
             assertEquals(Brush(), settings.defaultBrush)
             assertEquals(Brush.DEFAULT_SIZE, settings.eraserSize)
+            assertEquals(TextLook(), settings.textLook)
+            assertEquals(TextSize.DEFAULT, settings.textSize)
             // Black is a fixed swatch, the repeat drops, and the row keeps two
             assertEquals(listOf(0xABCDEF, 0x111111), settings.recentColours)
             assertEquals(RedactionStyle.BLACK, settings.lastColour)
@@ -100,7 +108,7 @@ class SettingsStoreTest {
         runTest {
             val settings =
                 decode(
-                    """{"formatVersion":10,"defaultStyle":{"type":"blur","strength":9},""" +
+                    """{"formatVersion":11,"defaultStyle":{"type":"blur","strength":9},""" +
                         """"defaultBrush":{"sizePercent":100000,"caps":"star"},"eraserSizePercent":0,"blurStrength":9,"pixelateStrength":-1}""",
                 )
             assertEquals(RedactionStyle.Blur(1f), settings.defaultStyle)
@@ -113,20 +121,20 @@ class SettingsStoreTest {
     @Test
     fun missingFieldsTakeDefaults() =
         runTest {
-            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":10,"themeMode":"light"}"""))
+            assertEquals(Settings(themeMode = ThemeMode.Light), decode("""{"formatVersion":11,"themeMode":"light"}"""))
         }
 
     /** Version 1.0.0 called the magnifier a loupe, and its files keep that choice. */
     @Test
     fun theMagnifierReadsItsOldKey() =
         runTest {
-            assertEquals(Settings(magnifier = false), decode("""{"formatVersion":10,"loupe":false}"""))
+            assertEquals(Settings(magnifier = false), decode("""{"formatVersion":11,"loupe":false}"""))
         }
 
     @Test
     fun unknownFieldsAndValuesFromANewerVersionAreIgnored() =
         runTest {
-            val settings = decode("""{"formatVersion":11,"themeMode":"sepia","snapStepDegrees":7,"newThing":true}""")
+            val settings = decode("""{"formatVersion":12,"themeMode":"sepia","snapStepDegrees":7,"newThing":true}""")
             assertEquals(ThemeMode.System, settings.themeMode)
             assertEquals(15, settings.snapStepDegrees)
         }
@@ -143,7 +151,7 @@ class SettingsStoreTest {
             val buffer = Buffer()
             SettingsSerializer.writeTo(Settings(formatVersion = 0, magnifier = false), buffer)
             val text = buffer.readUtf8()
-            assertTrue(""""formatVersion": 10""" in text, text)
+            assertTrue(""""formatVersion": 11""" in text, text)
             assertEquals(Settings(magnifier = false), decode(text))
         }
 

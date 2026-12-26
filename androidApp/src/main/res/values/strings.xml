@@ -339,6 +339,10 @@
     <string name="crop_turn_right">Turn right 90 degrees</string>
     <string name="crop_flip_horizontal">Flip horizontally</string>
     <string name="crop_flip_vertical">Flip vertically</string>
+    <string name="crop_turn_left_short">Left</string>
+    <string name="crop_turn_right_short">Right</string>
+    <string name="crop_flip_horizontal_short">Mirror</string>
+    <string name="crop_flip_vertical_short">Flip</string>
     <string name="crop_size_title">Crop size</string>
     <string name="crop_size_width">Width</string>
     <string name="crop_size_height">Height</string>
@@ -376,7 +380,6 @@
         <item quantity="other">%1$d hidden layers leave their areas uncovered</item>
     </plurals>
     <string name="export_show">Show</string>
-    <string name="export_photo_notice">Once you export and close the image, Censorka deletes the original photo. It may be the only copy.</string>
     <string name="export_saves_as">Saves as</string>
     <string name="export_file_detail">One flattened layer, redactions fully opaque</string>
     <string name="export_format">Format</string>
@@ -398,6 +401,7 @@
     <string name="export_save_copy">Save copy</string>
     <string name="export_share">Share</string>
     <string name="export_copy">Copy to clipboard</string>
+    <string name="export_home">Home</string>
     <string name="export_clip_label">Redacted image</string>
     <string name="export_preview_row">Preview full screen</string>
     <string name="export_thumbnail_label">Preview of the exported image</string>
@@ -411,4 +415,97 @@
     <string name="preview_unreadable">Couldn\'t open the preview.</string>
     <string name="preview_hide_controls">Hide the controls</string>
     <string name="preview_show_controls">Show the controls</string>
+    <string name="editor_tool_text">Text</string>
+    <string name="layer_text">Text %1$d</string>
+    <string name="reason_layer_is_a_text">Brush can\'t draw on text</string>
+    <string name="reason_text_does_not_merge">Text can\'t be merged</string>
+    <string name="history_edit_text">Words of %1$s</string>
+    <string name="text_hint">Tap the image to add text</string>
+    <string name="text_words">Words of the text</string>
+    <string name="text_settings">Text settings</string>
+    <string name="text_tab_font">Font</string>
+    <string name="text_tab_spacing">Spacing</string>
+    <string name="text_tab_colour">Colour</string>
+    <string name="text_tab_outline">Outline</string>
+    <string name="text_tab_shadow">Shadow</string>
+    <string name="text_tab_background">Background</string>
+    <string name="text_on">On</string>
+    <string name="text_typeface">Typeface</string>
+    <string name="text_size">Size</string>
+    <string name="text_weight">Weight</string>
+    <string name="text_weight_value" translatable="false">%1$d</string>
+    <string name="text_weight_named" translatable="false">%2$s, %1$d</string>
+    <string name="text_weight_thin">Thin</string>
+    <string name="text_weight_light">Light</string>
+    <string name="text_weight_regular">Regular</string>
+    <string name="text_weight_medium">Medium</string>
+    <string name="text_weight_bold">Bold</string>
+    <string name="text_weight_black">Black</string>
+    <string name="text_one_weight">One weight</string>
+    <string name="text_any_weight">Any weight</string>
+    <plurals name="text_weights">
+        <item quantity="one">%1$d weight</item>
+        <item quantity="other">%1$d weights</item>
+    </plurals>
+    <string name="text_any_width">any width</string>
+    <string name="text_one_width">One width</string>
+    <string name="text_style">Style</string>
+    <string name="text_italic">Italic</string>
+    <string name="text_underline">Underline</string>
+    <string name="text_strikethrough">Strikethrough</string>
+    <string name="text_capitals">Capitals</string>
+    <string name="text_align">Align</string>
+    <string name="text_align_left">Align left</string>
+    <string name="text_align_centre">Align centre</string>
+    <string name="text_align_right">Align right</string>
+    <string name="text_letter_spacing">Letter spacing</string>
+    <string name="text_line_spacing">Line spacing</string>
+    <string name="text_line_spacing_value" translatable="false">%1$.2f</string>
+    <string name="text_width">Width</string>
+    <string name="text_opacity">Opacity</string>
+    <string name="text_thickness">Thickness</string>
+    <string name="text_blur">Blur</string>
+    <string name="text_distance">Distance</string>
+    <string name="text_shadow_angle">Angle</string>
+    <string name="text_padding">Padding</string>
+    <string name="text_round_corners">Round corners</string>
+    <string name="text_percent" translatable="false">%1$d%%</string>
+    <string name="fonts_title">Fonts</string>
+    <string name="fonts_back">Back to text settings</string>
+    <string name="fonts_built_in">Built in</string>
+    <string name="fonts_phone">This phone</string>
+    <string name="fonts_added">My fonts</string>
+    <string name="fonts_roboto_flex" translatable="false">Roboto Flex</string>
+    <string name="fonts_roboto_mono" translatable="false">Roboto Mono</string>
+    <string name="fonts_condensed_black" translatable="false">Roboto Flex Condensed Black</string>
+    <string name="fonts_comic_relief" translatable="false">Comic Relief</string>
+    <string name="fonts_tinos" translatable="false">Tinos</string>
+    <string name="fonts_oswald" translatable="false">Oswald</string>
+    <string name="fonts_lobster" translatable="false">Lobster</string>
+    <string name="fonts_kind_meme">Top and bottom text</string>
+    <string name="fonts_kind_comic">Comic</string>
+    <string name="fonts_kind_serif">Serif</string>
+    <string name="fonts_kind_captions">Captions</string>
+    <string name="fonts_kind_script">Script</string>
+    <string name="fonts_no_letters">No letters for this text</string>
+    <string name="fonts_gone">Not on this phone. Shown in Roboto Flex</string>
+    <string name="fonts_gone_notice">%1$s is not on this phone. The text shows in Roboto Flex</string>
+    <string name="fonts_add">Add a font file</string>
+    <string name="fonts_none_added">Fonts you add stay in Censorka and work in every image</string>
+    <string name="fonts_remove">Remove %1$s</string>
+    <string name="fonts_remove_title">Remove this font?</string>
+    <string name="fonts_remove_body">Text that uses %1$s will show in Roboto Flex until you add the file again.</string>
+    <string name="fonts_remove_confirm">Remove</string>
+    <string name="message_not_a_font">This file is not a TrueType or OpenType font</string>
+    <string name="message_font_not_drawable">This phone can\'t draw this font</string>
+    <string name="message_font_not_copied">The font file could not be copied</string>
+    <string name="message_text_locked">This text is locked. Unlock it in Layers</string>
+    <string name="message_text_full">Text can hold up to 2,000 characters</string>
+    <string name="reason_typing_open">Finish typing first</string>
+    <string name="text_sheet_title">Text</string>
+    <string name="text_off">Off</string>
+    <string name="fonts_kind_and_traits" translatable="false">%1$s. %2$s</string>
+    <string name="fonts_kind_plain">Plain</string>
+    <string name="fonts_kind_mono">Even width</string>
+    <string name="message_font_not_removed">The font could not be removed</string>
 </resources>

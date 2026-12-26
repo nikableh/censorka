@@ -373,7 +373,7 @@ class RenderedChangeTest {
     private fun TestScope.renderer() = RedactionRenderer(FakeMaskRasterizer(), dispatchers())
 
     private fun TestScope.sampler(source: Pixels) =
-        SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers(), images())
+        SourceSampler(InMemorySourceRegionReader(source), FakeMaskRasterizer(), dispatchers(), LayerPictures(images()))
 
     private fun TestScope.images() = FileImages({ _, _ -> InMemorySourceRegionReader(colours) }, DraftFiles("/draft"), dispatchers())
 
