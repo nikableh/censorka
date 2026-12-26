@@ -72,6 +72,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.TextAlignment
 import moe.nikableh.censorka.domain.document.TextLook
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.box
 import moe.nikableh.censorka.render.AndroidTextPainter
 import moe.nikableh.censorka.render.SetFont
 import moe.nikableh.censorka.theme.Layout
@@ -223,15 +224,15 @@ private fun fieldStyle(
 
 /**
  * Where the field for [text] lies. It is laid out upright, [fontSize] pixels to the text's size, and turned, mirrored and
- * scaled by [rest] onto the text's box.
+ * scaled by [rest], and across by the text's stretch too, onto the text's box.
  */
 private class FieldPlace(
     val text: LayerShape.Text,
     private val sourceToScreen: Matrix,
     val screenScale: Float,
 ) {
-    private val across = (text.frame.width / text.size - text.look.paddingAcross * 2).coerceAtLeast(0f)
-    private val down = text.frame.height / text.size
+    private val across = (text.box.width - text.look.paddingAcross * 2).coerceAtLeast(0f)
+    private val down = text.box.height
     private val onScreen = text.size * screenScale
 
     // Neither a glyph nor a long line grows past what a layout can hold, however far the view is zoomed in
@@ -266,7 +267,7 @@ private class FieldPlace(
         val along = x * cos(radians) + y * sin(radians)
         val upright = (y * cos(radians) - x * sin(radians)) * if (text.flipped) -1 else 1
         val scale = fontSize / text.size
-        return Offset(middle + along * scale, height / 2 + upright * scale)
+        return Offset(middle + along * scale / text.stretch, height / 2 + upright * scale)
     }
 
     /** The box on the screen round [rect] of the field, [height] tall. */
@@ -276,7 +277,7 @@ private class FieldPlace(
     ): Rect {
         val step = fontSize / text.size
 
-        fun at(corner: Offset) = centre + right * ((corner.x - middle) / step) + below * ((corner.y - height / 2) / step)
+        fun at(corner: Offset) = centre + right * ((corner.x - middle) / step * text.stretch) + below * ((corner.y - height / 2) / step)
         val corners = listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight).map(::at)
         return Rect(corners.minOf { it.x }, corners.minOf { it.y }, corners.maxOf { it.x }, corners.maxOf { it.y })
     }
@@ -301,7 +302,7 @@ private fun Modifier.placedAt(place: FieldPlace): Modifier =
                 translationX = place.centre.x - pivot.x
                 translationY = place.centre.y - pivot.y
                 rotationZ = place.degrees
-                scaleX = place.rest
+                scaleX = place.rest * place.text.stretch
                 scaleY = place.rest * place.mirror
             }
         }

@@ -53,9 +53,11 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,7 +80,6 @@ import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
-import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -90,6 +91,8 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.shownBounds
 import moe.nikableh.censorka.domain.geometry.sourceToOutput
+import moe.nikableh.censorka.render.StrokeGeometry
+import moe.nikableh.censorka.render.geometry
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
 import moe.nikableh.censorka.theme.IconSizes
@@ -519,20 +522,26 @@ private fun LayerThumbnail(
 
         fun drawPaths(paths: List<StrokePath>) {
             for (stroke in paths) {
-                val path =
-                    Path().apply {
-                        stroke.points.firstOrNull()?.let { moveTo(it.x, it.y) }
-                        stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
+                val ink = stroke.style?.let(::inkOf)
+                for (piece in listOf(stroke).geometry()) {
+                    val look =
+                        if (piece is StrokeGeometry.Line) {
+                            Stroke(
+                                piece.width,
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round,
+                            )
+                        } else {
+                            Fill
+                        }
+                    withTransform({ transform(sourceToThumbnail) }) {
+                        drawPath(
+                            piece.path.asComposePath(),
+                            ink ?: Color.Black,
+                            style = look,
+                            blendMode = if (ink == null) BlendMode.Clear else BlendMode.SrcOver,
+                        )
                     }
-                val style = stroke.style
-                if (style == null) {
-                    stroke.points.singleOrNull()?.let { path.lineTo(it.x, it.y) }
-                    path.transform(sourceToThumbnail)
-                    val cap = if (stroke.caps == EndCaps.Round) StrokeCap.Round else StrokeCap.Square
-                    drawPath(path, Color.Black, style = Stroke(stroke.width * scale, cap = cap), blendMode = BlendMode.Clear)
-                } else {
-                    path.transform(sourceToThumbnail)
-                    drawPath(path, inkOf(style), style = Stroke(stroke.width * scale))
                 }
             }
         }

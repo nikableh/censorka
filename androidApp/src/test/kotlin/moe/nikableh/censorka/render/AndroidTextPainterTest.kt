@@ -13,6 +13,7 @@ import moe.nikableh.censorka.domain.document.TextLook
 import moe.nikableh.censorka.domain.document.TextOutline
 import moe.nikableh.censorka.domain.document.TextShadow
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.bounds
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.platform.AppDispatchers
@@ -77,6 +78,29 @@ class AndroidTextPainterTest {
             assertEquals("$font across", box.width, ink.width.toFloat(), 14f)
             assertEquals("$font middle", MIDDLE.x, ink.left + ink.width / 2f, 4f)
             assertTrue("$font $ink", ink.top >= MIDDLE.y - box.height / 2 && ink.bottom <= MIDDLE.y + box.height / 2)
+        }
+    }
+
+    @Test
+    fun aStretchedTextFillsItsBoxAndStaysInItsReach() {
+        val plain = text("HOH", TextLook(), size = 30f)
+        val before = draw(plain, WHOLE).inked()
+        for ((across, down) in listOf(2.5f to 1f, 1f to 2f, 0.5f to 1f)) {
+            val shape = plain.framedBy(plain.frame.copy(width = plain.frame.width * across, height = plain.frame.height * down))
+            val ink = draw(shape as LayerShape.Text, WHOLE).inked()
+            assertEquals(before.width * across, ink.width.toFloat(), 3f)
+            assertEquals(before.height * down, ink.height.toFloat(), 3f)
+        }
+        val shaded = text("HOH", TextLook(shadow = TextShadow(blur = 100, distance = 0, on = true)), size = 30f)
+        for (across in listOf(4f, 0.3f)) {
+            val shape = shaded.framedBy(shaded.frame.copy(width = shaded.frame.width * across)) as LayerShape.Text
+            val reach = shape.reach.bounds()!!.inflate(1f)
+            val pixels = draw(shape, WHOLE)
+            for (y in 0 until WHOLE.height) {
+                for (x in 0 until WHOLE.width) {
+                    if (pixels[x, y] ushr 24 > 3) assertTrue("$across at $x, $y", Point(x + 0.5f, y + 0.5f) in reach)
+                }
+            }
         }
     }
 

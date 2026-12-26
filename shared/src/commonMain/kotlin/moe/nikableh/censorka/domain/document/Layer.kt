@@ -4,8 +4,12 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.Remains
+import moe.nikableh.censorka.domain.geometry.Stretch
 import moe.nikableh.censorka.domain.geometry.bounds
+import moe.nikableh.censorka.domain.geometry.thickness
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.sqrt
 
 /** Unique within one image's history. */
 data class LayerId(
@@ -105,9 +109,9 @@ sealed interface LayerShape {
             }
         }
 
-        /** The widest brush stroke's width, which the width slider shows and scales from. 0 when areas are all there is. */
+        /** How thick the thickest brush stroke is, which blur and pixelate go by. 0 when areas are all there is. */
         val widest: Float
-            get() = max(painted.maxOfOrNull { it.width } ?: 0f, merged.maxOfOrNull { (it.shape as? Stroke)?.widest ?: 0f } ?: 0f)
+            get() = max(painted.maxOfOrNull { it.thickness } ?: 0f, merged.maxOfOrNull { (it.shape as? Stroke)?.widest ?: 0f } ?: 0f)
 
         /** How many strokes the layer reads as. A merged area counts as one. */
         val strokeCount: Int get() = painted.size + merged.sumOf { (it.shape as? Stroke)?.strokeCount ?: 1 }
@@ -139,7 +143,7 @@ sealed interface LayerShape {
         val firstSquare: Boolean get() = parts.first().primitive.square
     }
 
-    /** Something with pixels of its own, laid over the photo inside a [frame] that keeps its proportions. */
+    /** Something with pixels of its own, laid over the photo inside a [frame] and stretched to it. */
     sealed interface Framed : LayerShape {
         val frame: RegionPrimitive.Rectangle
 
@@ -160,7 +164,7 @@ sealed interface LayerShape {
      */
     data class Image(
         val id: ImageId,
-        /** The image's own size in pixels. [frame] keeps its proportions. */
+        /** The image's own size in pixels. */
         val size: ImageSize,
         override val frame: RegionPrimitive.Rectangle,
         override val flipped: Boolean = false,
@@ -179,13 +183,32 @@ sealed interface LayerShape {
         val size: Float,
         override val frame: RegionPrimitive.Rectangle,
         override val flipped: Boolean = false,
+        /** How many times as wide as their font has them the letters are. */
+        val stretch: Float = 1f,
     ) : Framed {
         override val reach: RegionPrimitive.Rectangle
-            get() = (look.overhang * size * 2).let { frame.copy(width = frame.width + it, height = frame.height + it) }
+            get() {
+                val out = look.overhang * size * 2
+                // A blurred shadow spreads evenly, by the mean of both ways
+                val blurred = sqrt(stretch)
+                return frame.copy(width = frame.width + out * max(stretch, blurred), height = frame.height + out * max(1f, blurred))
+            }
 
-        /** The letters grow with their box. */
-        override fun framedBy(frame: RegionPrimitive.Rectangle): Text =
-            copy(frame = frame, size = if (frame.width == this.frame.width) size else size * frame.width / this.frame.width)
+        /** The letters follow their box. */
+        override fun framedBy(frame: RegionPrimitive.Rectangle): Text {
+            val down = frame.height / this.frame.height
+            val uneven = frame.width / this.frame.width / down
+            return copy(
+                frame = frame,
+                size = if (down == 1f) size else size * down,
+                stretch = if (abs(uneven - 1f) < SAME_RATIO) stretch else stretch * uneven,
+            )
+        }
+
+        private companion object {
+            /** Floats put the ratio of a box scaled evenly this near to what it was. */
+            const val SAME_RATIO = 1e-4f
+        }
     }
 }
 
@@ -200,7 +223,9 @@ val LayerShape.area: List<RegionPart>?
 
 /**
  * One finger's line. [width] is in image pixels and [caps] shape its start and end. Flat caps
- * slide a square along the points, see `sweep`, turned [stampDegrees] clockwise from the source axes. [style]
+ * slide a square along the points, see `sweep`, turned [stampDegrees] clockwise from the source axes. A layer stretched
+ * more one way than the other stretches the brush too, turned square or circle and all, and then [stretch] says how and [width] is
+ * the brush's shorter side. [style]
  * is the one it was drawn in, and nothing changes it. Null is an erase, which uncovers what the paths before it in its
  * layer cover and changes nothing else about them. A path after it covers again.
  */
@@ -210,6 +235,7 @@ data class StrokePath(
     val caps: EndCaps,
     val style: RedactionStyle? = RedactionStyle.Solid(),
     val stampDegrees: Float = 0f,
+    val stretch: Stretch? = null,
 ) {
     val erases: Boolean get() = style == null
 }

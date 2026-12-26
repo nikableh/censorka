@@ -17,20 +17,22 @@ enum class TransformControl {
 }
 
 /**
- * One change of a layer's place, size and angle: scaled by [scale] and turned [degrees] clockwise in source pixels
+ * One change of a layer's place, size and angle: scaled by [scale], stretched by [stretch] and turned [degrees] clockwise in source pixels
  * about its [rotationPivot], then moved by [delta] source pixels.
  */
 data class LayerTransform(
     val delta: Point = Point.Zero,
     val scale: Float = 1f,
     val degrees: Float = 0f,
+    val stretch: Stretch? = null,
 )
 
-/** The shape after [change]. The scale stops as [scaled] says, and a change past the float range changes nothing. */
+/** The shape after [change]. The scale and the stretch stop as [scaled] and [stretched] say, and a change past the float range changes nothing. */
 fun LayerShape.transformed(change: LayerTransform): LayerShape {
     val pivot = rotationPivot() ?: return this
     val sized = if (change.scale == 1f) this else scaled(pivot, change.scale)
-    val turned = if (halfTurnRange(change.degrees) == 0f) sized else sized.rotated(pivot, change.degrees)
+    val shaped = if (change.stretch == null) sized else sized.stretched(pivot, change.stretch)
+    val turned = if (halfTurnRange(change.degrees) == 0f) shaped else shaped.rotated(pivot, change.degrees)
     val moved = if (change.delta == Point.Zero) turned else turned.translated(change.delta)
     return if (moved.isFinite()) moved else this
 }

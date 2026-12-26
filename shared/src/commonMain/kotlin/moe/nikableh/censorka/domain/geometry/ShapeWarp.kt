@@ -63,8 +63,13 @@ private fun LayerShape.marks(): List<Point> =
         }
     }
 
-/** Both sides of a straight path, whose two points alone say nothing about its width. */
+/** Both sides of a straight path, whose two points alone say nothing about its width, and the corners of a stretched dot. */
 private fun StrokePath.marks(): List<Point> {
+    if (stretch != null && points.size < 3) {
+        val plain = plain
+        val marks = if (points.size == 1) corners(plain.points.single(), width, width, stampDegrees) else plain.marks()
+        return marks.map(stretch::map)
+    }
     if (points.size != 2) return points
     val (start, end) = points
     val length = start.distanceTo(end)

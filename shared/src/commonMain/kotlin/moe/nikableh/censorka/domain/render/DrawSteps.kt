@@ -12,6 +12,7 @@ import moe.nikableh.censorka.domain.document.styleRuns
 import moe.nikableh.censorka.domain.document.withoutErases
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.bounds
+import moe.nikableh.censorka.domain.geometry.thickness
 import kotlin.concurrent.Volatile
 import kotlin.math.ceil
 import kotlin.math.max
@@ -133,13 +134,13 @@ private fun Paint.over(below: List<LayerShape.Framed>): Paint {
 }
 
 /**
- * One paint per part of [styleRuns], and an effect run one per width. The merged parts of a layer give the paints they
+ * One paint per part of [styleRuns], and an effect run one per thickness. The merged parts of a layer give the paints they
  * gave before the merge, so the picture stays, with one strength and one smart fill colour for them all.
  */
 private fun Layer.paints(): List<Paint> {
     val sections =
         shape.sections.map { part ->
-            part.styleRuns().flatMap { (style, run) -> Paint(id, run, style, previewOpacity).byWidth() }
+            part.styleRuns().flatMap { (style, run) -> Paint(id, run, style, previewOpacity).byThickness() }
         }
     val merged = (shape as? LayerShape.Stroke)?.merged?.size ?: 0
     return sections.take(merged).flatten().alike() + sections.drop(merged).flatten()
@@ -158,10 +159,10 @@ private fun List<Paint>.alike(): List<Paint> {
     }
 }
 
-private fun Paint.byWidth(): List<Paint> {
+private fun Paint.byThickness(): List<Paint> {
     val stroke = shape as? LayerShape.Stroke
     if (stroke == null || stroke.merged.isNotEmpty() || !isEffect) return listOf(this)
-    val parts = stroke.partsBy { it.width }
+    val parts = stroke.partsBy { it.thickness }
     return if (parts.size < 2) listOf(this) else parts.map { copy(shape = it) }
 }
 

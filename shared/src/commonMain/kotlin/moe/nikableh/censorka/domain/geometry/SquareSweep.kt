@@ -6,9 +6,23 @@ import kotlin.math.sqrt
 /**
  * [squareSweep] of this path. Flat caps draw a stroke as a square stamp slid along its points, with the square's sides
  * turned [StrokePath.stampDegrees] from the source axes and its side the stroke's width, so the ends are whole squares
- * and a tap is one square.
+ * and a tap is one square. A stretched brush sweeps before the stretch, and its polygons are stretched.
  */
-fun StrokePath.sweep(grow: Float = 0f): List<FloatArray> = squareSweep(points, width, grow, stampDegrees)
+fun StrokePath.sweep(): List<FloatArray> {
+    val swept = plain.let { squareSweep(it.points, width, stampDegrees = stampDegrees) }
+    if (stretch == null) return swept
+    return swept.map { polygon -> polygon.mapped(stretch::map) }
+}
+
+private fun FloatArray.mapped(map: (Point) -> Point): FloatArray {
+    val mapped = FloatArray(size)
+    for (i in indices step 2) {
+        val at = map(Point(this[i], this[i + 1]))
+        mapped[i] = at.x
+        mapped[i + 1] = at.y
+    }
+    return mapped
+}
 
 /**
  * How far the outline of a flat freehand stroke may reach past its squares to fill the steps finger jitter leaves in
@@ -41,14 +55,7 @@ fun squareSweep(
     val pivot = points.first()
     val upright = points.map { it.turnedAbout(pivot, -stampDegrees) }
     return runs(upright, tolerance).map { polygon ->
-        val outline = polygon.outline(width / 2f + grow, tolerance)
-        FloatArray(outline.size).also { turned ->
-            for (i in outline.indices step 2) {
-                val at = Point(outline[i], outline[i + 1]).turnedAbout(pivot, stampDegrees)
-                turned[i] = at.x
-                turned[i + 1] = at.y
-            }
-        }
+        polygon.outline(width / 2f + grow, tolerance).mapped { it.turnedAbout(pivot, stampDegrees) }
     }
 }
 

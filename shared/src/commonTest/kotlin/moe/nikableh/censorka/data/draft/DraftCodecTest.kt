@@ -153,6 +153,21 @@ class DraftCodecTest {
     }
 
     @Test
+    fun aStretchThatNoLayerCanHaveIsDamaged() {
+        val brush = """"stretch":{"times":1.5,"degrees":90.0}"""
+        val text = """"stretch":1.25"""
+        for ((old, new) in listOf(
+            brush to """"stretch":{"times":0.5,"degrees":90.0}""",
+            brush to """"stretch":{"times":1e99,"degrees":90.0}""",
+            text to """"stretch":0.0""",
+            text to """"stretch":1e99""",
+        )) {
+            assertTrue(old in encodedFixture, old)
+            assertNull(DraftCodec.decode(encodedFixture.replace(old, new)), new)
+        }
+    }
+
+    @Test
     fun anOlderVersionIsDamaged() {
         val text =
             encodedFixture.replace(

@@ -13,7 +13,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -373,8 +372,7 @@ fun List<RegionPart>.keepsSquare(): Boolean = any { it.op == CombineOp.Add && it
  * Drags the [edges] of the region's box in [frame] to [finger] and stretches every part with them. An edge stops
  * [MIN_LAYER_SIZE] short of the opposite one rather than passing it, and sooner when a narrower part would fall below
  * that size, so every result is a region the editor keeps. With [targets], the moving edges snap as
- * [snapResize] does. A rectangle or ellipse turned against the frame keeps its rotation and stretches along its own
- * axes by the frame's stretch measured on them, which is close for small turns and keeps it a rectangle or ellipse.
+ * [snapResize] does. A rectangle turned against the frame becomes the polygon the stretch makes of it.
  * A region that [keepsSquare] scales as a whole about the opposite corner instead, as [scaleRegion] says.
  */
 fun resizeRegion(
@@ -444,7 +442,7 @@ private fun scaleRegion(
         Corner(Point(if (signX > 0f) box.left else box.right, if (signY > 0f) box.top else box.bottom), signX, signY, box.width, box.height)
     val scaled = corner.scaledTo(at, MIN_LAYER_SIZE / minOf(box.width, box.height), targets, tolerance)
 
-    fun fit(scale: Float) = parts.map { it.copy(primitive = it.primitive.fitted(box, corner.box(scale), frame, scale, scale)) }
+    fun fit(scale: Float) = parts.map { it.copy(primitive = it.primitive.scaled(frame.fromFrame(corner.fixed), scale)) }
     val fitted = fit(scaled.scale)
     if (fitted.isValidRegion() || !parts.isValidRegion()) {
         return RegionSnap(fitted, scaled.snap.guides.map { it.fromFrame(frame) }, scaled.snap.snapped)
@@ -526,44 +524,18 @@ internal fun RegionPrimitive.extentIn(frame: SnapFrame): Rect? =
         }
     }
 
-/** Maps the primitive from box [from] to box [to], both in [frame], stretched by [sx] and [sy] along the frame. */
+/** Stretches the primitive as box [from] stretches to box [to], both in [frame]. */
 private fun RegionPrimitive.fitted(
     from: Rect,
     to: Rect,
     frame: SnapFrame,
-    sx: Float = if (from.width > 0f) to.width / from.width else 1f,
-    sy: Float = if (from.height > 0f) to.height / from.height else 1f,
 ): RegionPrimitive {
-    fun map(point: Point): Point {
-        val p = frame.toFrame(point)
-        return frame.fromFrame(Point(to.left + (p.x - from.left) * sx, to.top + (p.y - from.top) * sy))
-    }
-
-    fun stretch(degrees: Float): Pair<Float, Float> {
-        val radians = (degrees - frame.degrees) * PI / 180.0
-        val c = cos(radians)
-        val s = sin(radians)
-        return hypot(sx * c, sy * s).toFloat() to hypot(sx * s, sy * c).toFloat()
-    }
-    return when (this) {
-        is RegionPrimitive.Rectangle -> {
-            val (along, across) = stretch(rotationDegrees)
-            copy(center = map(center), width = width * along, height = height * across)
-        }
-
-        is RegionPrimitive.Ellipse -> {
-            val (along, across) = stretch(rotationDegrees)
-            copy(center = map(center), width = width * along, height = height * across)
-        }
-
-        is RegionPrimitive.Lasso -> {
-            copy(points = points.map(::map))
-        }
-
-        is RegionPrimitive.Polygon -> {
-            copy(points = points.map(::map))
-        }
-    }
+    val anchor = frame.fromFrame(Point(from.left, from.top))
+    val across = if (from.width > 0f) to.width / from.width else 1f
+    val down = if (from.height > 0f) to.height / from.height else 1f
+    return stretched(anchor, Stretch(across, frame.degrees))
+        .stretched(anchor, Stretch(down, frame.degrees + 90f))
+        .translated(frame.fromFrame(Point(to.left, to.top)) - anchor)
 }
 
 private const val ALIGNED_DEGREES: Double = 0.5

@@ -74,8 +74,8 @@ import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.RulerPlace
-import moe.nikableh.censorka.domain.geometry.TextBox
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.box
 import moe.nikableh.censorka.domain.geometry.changeOf
 import moe.nikableh.censorka.domain.geometry.clockwiseTurn
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
@@ -821,7 +821,7 @@ class EditorViewModel(
     fun onTextSizeChanged(percent: Float) {
         val imageSize = openDraft()?.history?.document?.imageSize ?: return
         val size = TextSize.pixels(TextSize.coerce(percent), imageSize)
-        editText { it.restyled(it.look, size, TextBox(it.frame.width / it.size, it.frame.height / it.size)) }
+        editText { it.restyled(it.look, size, it.box) }
     }
 
     // The list of fonts
@@ -963,7 +963,7 @@ class EditorViewModel(
     ) {
         val layer = editableLayer(id) ?: return
         val moves = change.delta != Point.Zero
-        val scales = change.scale != 1f
+        val scales = change.scale != 1f || change.stretch != null
         val turns = halfTurnRange(change.degrees) != 0f
         val label =
             when {
@@ -2285,10 +2285,9 @@ private fun LayerShape.isKeepable(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
             (paths.isNotEmpty() || merged.isNotEmpty()) &&
-                (paths + merged.flatMap { it.erases }).all { path ->
-                    path.points.isNotEmpty() && path.points.all { it.isFinite } && path.width.isFinite() &&
-                        path.width >= MIN_LAYER_SIZE
-                } && merged.all { it.shape.isKeepable() }
+                isFinite() &&
+                (paths + merged.flatMap { it.erases }).all { it.points.isNotEmpty() && it.width >= MIN_LAYER_SIZE } &&
+                merged.all { it.shape.isKeepable() }
         }
 
         is LayerShape.Region -> {

@@ -11,7 +11,7 @@ import moe.nikableh.censorka.domain.document.StrokePath
 const val MIN_LAYER_SIZE: Float = 1f
 
 /** The shape with every path changed by [path] and every primitive of an area, or the frame of an image, by [primitive]. */
-private fun LayerShape.mapped(
+internal fun LayerShape.mapped(
     path: (StrokePath) -> StrokePath,
     primitive: (RegionPrimitive) -> RegionPrimitive,
 ): LayerShape =
@@ -67,7 +67,7 @@ fun LayerShape.rotationPivot(): Point? {
 
 /**
  * The shape turned [degrees] clockwise in source pixels about [pivot]. Rectangles and ellipses keep their size and add
- * the turn to their rotation, each stroke path turns its flat cap stamp with it, and outlines and strokes turn their
+ * the turn to their rotation, each stroke path turns its brush with it, and outlines and strokes turn their
  * points.
  */
 fun LayerShape.rotated(
@@ -79,6 +79,7 @@ fun LayerShape.rotated(
             path.copy(
                 points = path.points.map { it.turnedAbout(pivot, degrees) },
                 stampDegrees = halfTurnRange(path.stampDegrees + degrees),
+                stretch = path.stretch?.let { it.copy(degrees = halfTurnRange(it.degrees + degrees)) },
             )
         },
         primitive = { it.rotated(pivot, degrees) },
@@ -150,19 +151,25 @@ fun LayerShape.scaled(
     factor: Float,
 ): LayerShape {
     val by = if (factor.isFinite()) factor.coerceAtLeast(leastScale()) else 1f
-
-    fun Point.scaled() = anchor + (this - anchor) * by
     return mapped(
-        path = { path -> path.copy(points = path.points.map { it.scaled() }, width = path.width * by) },
-        primitive = {
-            when (it) {
-                is RegionPrimitive.Rectangle -> it.copy(center = it.center.scaled(), width = it.width * by, height = it.height * by)
-                is RegionPrimitive.Ellipse -> it.copy(center = it.center.scaled(), width = it.width * by, height = it.height * by)
-                is RegionPrimitive.Lasso -> it.copy(points = it.points.map { point -> point.scaled() })
-                is RegionPrimitive.Polygon -> it.copy(points = it.points.map { point -> point.scaled() })
-            }
-        },
+        path = { path -> path.copy(points = path.points.map { anchor + (it - anchor) * by }, width = held(path.width, by.toDouble())) },
+        primitive = { it.scaled(anchor, by) },
     )
+}
+
+/** Scales the primitive by [factor] about [anchor] with no least size. */
+internal fun RegionPrimitive.scaled(
+    anchor: Point,
+    factor: Float,
+): RegionPrimitive {
+    fun Point.scaled() = anchor + (this - anchor) * factor
+    val by = factor.toDouble()
+    return when (this) {
+        is RegionPrimitive.Rectangle -> copy(center = center.scaled(), width = held(width, by), height = held(height, by))
+        is RegionPrimitive.Ellipse -> copy(center = center.scaled(), width = held(width, by), height = held(height, by))
+        is RegionPrimitive.Lasso -> copy(points = points.map { it.scaled() })
+        is RegionPrimitive.Polygon -> copy(points = points.map { it.scaled() })
+    }
 }
 
 fun LayerShape.Stroke.scaled(
@@ -171,11 +178,7 @@ fun LayerShape.Stroke.scaled(
 ): LayerShape.Stroke = (this as LayerShape).scaled(anchor, factor) as LayerShape.Stroke
 
 /** The smallest factor [scaled] takes. */
-internal fun LayerShape.leastScale(): Float {
-    val thinnest = thinnest() ?: return 1f
-    // A layer scaled down to the least can come out a rounding error above it
-    return if (thinnest > MIN_LAYER_SIZE + 1e-3f) MIN_LAYER_SIZE / thinnest else 1f
-}
+internal fun LayerShape.leastScale(): Float = leastFor(thinnest() ?: return 1f)
 
 private fun LayerShape.thinnest(): Float? =
     when (this) {
@@ -204,7 +207,8 @@ internal fun LayerShape.isFinite(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
             (paths + merged.flatMap { it.erases }).all { path ->
-                path.points.all { it.isFinite } && path.width.isFinite() && path.stampDegrees.isFinite()
+                path.points.all { it.isFinite } && path.width.isFinite() && path.stampDegrees.isFinite() &&
+                    path.stretch?.let { it.times.isFinite() && it.degrees.isFinite() } != false
             } && merged.all { it.shape.isFinite() }
         }
 

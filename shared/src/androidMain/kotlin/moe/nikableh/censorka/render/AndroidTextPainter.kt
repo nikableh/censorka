@@ -14,6 +14,7 @@ import moe.nikableh.censorka.domain.document.TextAlignment
 import moe.nikableh.censorka.domain.document.TextFont
 import moe.nikableh.censorka.domain.document.TextLook
 import moe.nikableh.censorka.domain.geometry.TextBox
+import moe.nikableh.censorka.domain.geometry.box
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.Pixels
 import moe.nikableh.censorka.domain.render.TextPainter
@@ -58,9 +59,8 @@ class AndroidTextPainter(
                 canvas.translate(text.frame.center.x - originX, text.frame.center.y - originY)
                 canvas.rotate(text.frame.rotationDegrees)
                 if (text.flipped) canvas.scale(1f, -1f)
-                canvas.scale(text.size / EM, text.size / EM)
-                Lines(text.words, text.look, fonts.set(text.look))
-                    .draw(canvas, TextBox(text.frame.width / text.size, text.frame.height / text.size))
+                canvas.scale(text.size * text.stretch / EM, text.size / EM)
+                Lines(text.words, text.look, fonts.set(text.look)).draw(canvas, text.box)
                 val pixels = Pixels(rect.width, rect.height)
                 bitmap.getPixels(pixels.argb, 0, rect.width, 0, 0, rect.width, rect.height)
                 pixels
