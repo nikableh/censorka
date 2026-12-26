@@ -15,12 +15,15 @@ import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.export.ExportActions
 import moe.nikableh.censorka.export.ExportScreen
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
+import moe.nikableh.censorka.ui.export.MetadataSummary
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -78,6 +81,20 @@ class ExportScreenshotTest(
     fun exportMetadataRemovedOpen() = shoot("export_removed_open", ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true))
 
     @Test
+    fun exportMetadataKept() =
+        shoot("export_metadata_kept", ExportFixtures.ready(metadataRemovedOpen = true, metadata = allMetadata, keepMetadata = true))
+
+    @Test
+    fun exportLocationHidden() =
+        shoot(
+            "export_location_hidden",
+            ExportFixtures.ready(metadata = MetadataSummary(setOf(MetadataKind.Dates, MetadataKind.Camera), true)),
+        )
+
+    @Test
+    fun exportNoMetadata() = shoot("export_no_metadata", ExportFixtures.ready(metadata = MetadataSummary()))
+
+    @Test
     fun exportSaved() =
         shoot(
             "export_saved",
@@ -107,6 +124,8 @@ class ExportScreenshotTest(
         hiddenLayerCount: Int = 0,
         userMessage: UserMessage? = null,
     ) = ExportFixtures.ready(hiddenLayerCount, userMessage = userMessage)
+
+    private val allMetadata = MetadataSummary(MetadataKind.entries.toSet(), losingFormats = setOf(ExportFormat.Jpeg))
 
     companion object {
         @JvmStatic

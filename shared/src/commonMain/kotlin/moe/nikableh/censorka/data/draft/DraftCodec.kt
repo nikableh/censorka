@@ -38,7 +38,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * includes every older version, since nobody has a draft to keep.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 30
+    const val FORMAT_VERSION: Int = 32
 
     // No coerceInputValues, because an unknown style or label type from a newer build must fail, not turn into a default.
     private val json =
@@ -364,6 +364,7 @@ internal object DraftCodec {
                     ExportFormat.Webp -> ExportFormatDto.Webp
                 },
             quality = quality?.let(ExportQuality::coerce),
+            keepMetadata = keepMetadata,
         )
 
     // A quality out of range is clamped rather than counted as damage, since it changes no redaction
@@ -377,5 +378,6 @@ internal object DraftCodec {
                     ExportFormatDto.Webp -> ExportFormat.Webp
                 },
             quality = quality?.let(ExportQuality::coerce),
+            keepMetadata = keepMetadata,
         )
 }

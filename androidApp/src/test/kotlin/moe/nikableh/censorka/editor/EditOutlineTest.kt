@@ -65,6 +65,18 @@ class EditOutlineTest {
     }
 
     @Test
+    fun everyUnlinkedLayerHasAHandleOnEachCornerAndSide() {
+        val stroke = LayerShape.Stroke.single(listOf(Point(100f, 100f), Point(250f, 100f)), 20f, EndCaps.Round)
+        val image = LayerShape.Image(ImageId("a"), ImageSize(100, 60), RegionPrimitive.Rectangle(Point(200f, 150f), 50f, 30f, 90f))
+        for ((shape, box) in listOf(stroke to Rect(90f, 90f, 260f, 110f), image to Rect(185f, 125f, 215f, 175f))) {
+            val edges = editOutline(shape, Document(size), gap = 3f, linked = false)!!.handles.filterIsInstance<EditHandle.Edges>()
+            assertEquals(8, edges.map { it.edges }.toSet().size)
+            assertSame(box, Rect.of(edges.map { it.at }))
+            assertSame(box.inflate(3f), Rect.of(edges.map { it.knob }))
+        }
+    }
+
+    @Test
     fun everyShapeHasARotateKnobOnAStemAboveItsOutline() {
         val shapes =
             listOf(

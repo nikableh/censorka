@@ -79,6 +79,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.geometry.changeOf
 import moe.nikableh.censorka.domain.geometry.clockwiseTurn
 import moe.nikableh.censorka.domain.geometry.crossesMark
@@ -108,10 +109,12 @@ import kotlin.math.roundToInt
 data class TransformActions(
     /** Opens or closes the menu. */
     val onClick: () -> Unit = {},
-    val onTabSelect: (TransformControl) -> Unit = {},
+    val onTabSelect: (TransformTab) -> Unit = {},
     val onLockToggle: (TransformControl) -> Unit = {},
-    /** A key took the control this many steps up, or down when negative. */
-    val onStep: (TransformControl, steps: Int) -> Unit = { _, _ -> },
+    /** Links the layer's width and height, or lets each change on its own. */
+    val onLinkToggle: () -> Unit = {},
+    /** A key took the tab's value this many steps up, or down when negative. */
+    val onStep: (TransformTab, steps: Int) -> Unit = { _, _ -> },
     val onResetClick: () -> Unit = {},
 )
 
@@ -137,7 +140,7 @@ internal fun TransformCard(
 
 /**
  * Frame 19: Reset, a tab with its value for each of X, Y, Size and Angle, and the picked one's lock, keys and dial. The
- * values follow whatever changes the layer on the image.
+ * size has a chain too, which splits its tab into W and H. The values follow whatever changes the layer on the image.
  */
 @Composable
 internal fun TransformControls(
@@ -153,15 +156,22 @@ internal fun TransformControls(
     val values = TransformValues.of(shape, menu.degrees + clockwiseTurn(editState.turnedPast(document), document.transform), document)
     val transform = actions.layers.transform
     val tab = menu.tab
+
+    fun step(steps: Int) {
+        editState.keySteps++
+        transform.onStep(tab, steps)
+    }
     Column(modifier) {
         TitleLine(menu.reset, transform.onResetClick)
-        TabRow(Modifier.padding(top = Spacing.s8).selectableGroup()) {
-            TransformControl.entries.forEach { control ->
+        TabRow(menu.tabs, Modifier.padding(top = Spacing.s8).selectableGroup()) {
+            menu.tabs.forEachIndexed { i, shown ->
                 ValueTab(
-                    control = control,
-                    value = values.text(control),
-                    selected = control == tab,
-                    onClick = { transform.onTabSelect(control) },
+                    label = stringResource(shown.label),
+                    value = values.text(shown),
+                    selected = shown == tab,
+                    first = i == 0,
+                    last = i == menu.tabs.lastIndex,
+                    onClick = { transform.onTabSelect(shown) },
                 )
             }
         }
@@ -170,14 +180,15 @@ internal fun TransformControls(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
         ) {
-            LockButton(tab, locked = tab in selection.locks, onToggle = { transform.onLockToggle(tab) })
+            LockButton(tab.control, locked = tab.control in selection.locks, onToggle = { transform.onLockToggle(tab.control) })
+            if (tab.control == TransformControl.Size) LinkButton(selection.linked, transform.onLinkToggle)
             val (less, more) = tab.keys()
-            StepKey(less, menu.less) { transform.onStep(tab, -it) }
+            StepKey(less, menu.less) { step(-it) }
             // A dial starts afresh on another tab or layer, which drops a drag that was under way
             Box(Modifier.weight(1f)) {
                 key(tab, selection.id) {
                     TransformDial(
-                        control = tab,
+                        tab = tab,
                         value = values.of(tab),
                         valueText = values.text(tab),
                         availability = selection.edit,
@@ -187,7 +198,7 @@ internal fun TransformControls(
                     )
                 }
             }
-            StepKey(more, menu.more) { transform.onStep(tab, it) }
+            StepKey(more, menu.more) { step(it) }
         }
     }
 }
@@ -224,18 +235,19 @@ private fun TitleLine(
 }
 
 /**
- * One tab for each control, the Size tab [SIZE_TAB_WEIGHT] times as wide as the others. Where that cuts a value short,
+ * One place for each of [tabs], the Size tab [SIZE_TAB_WEIGHT] times as wide as the others. Where that cuts a value short,
  * as in a small wide window, each tab gets the width of its text and an equal part of what is left.
  */
 @Composable
 private fun TabRow(
+    tabs: List<TransformTab>,
     modifier: Modifier = Modifier,
-    tabs: @Composable () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    Layout(content = tabs, modifier = modifier) { measurables, constraints ->
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
         val gap = Spacing.s2.roundToPx()
         val free = constraints.maxWidth - gap * (measurables.size - 1)
-        val weights = TransformControl.entries.map { if (it == TransformControl.Size) SIZE_TAB_WEIGHT else 1f }
+        val weights = tabs.map { if (it == TransformTab.Size) SIZE_TAB_WEIGHT else 1f }
         val shares = weights.map { free * it / weights.sum() }
         val texts = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
         val left = (free - texts.sum()).toFloat() / texts.size
@@ -252,15 +264,17 @@ private fun TabRow(
 
 @Composable
 private fun ValueTab(
-    control: TransformControl,
+    label: String,
     value: String,
     selected: Boolean,
+    first: Boolean,
+    last: Boolean,
     onClick: () -> Unit,
 ) {
     val colours = MaterialTheme.colorScheme
     val end = Sizes.controlLarge / 2
-    val left = if (control == TransformControl.entries.first()) end else Radii.small
-    val right = if (control == TransformControl.entries.last()) end else Radii.small
+    val left = if (first) end else Radii.small
+    val right = if (last) end else Radii.small
     Column(
         modifier =
             Modifier
@@ -274,7 +288,7 @@ private fun ValueTab(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(control.label),
+            text = label,
             style = MaterialTheme.typography.labelLarge,
             color = if (selected) colours.onPrimary else colours.onSurface,
             maxLines = 1,
@@ -295,11 +309,39 @@ private fun LockButton(
     locked: Boolean,
     onToggle: () -> Unit,
 ) {
+    SquareToggle(
+        on = locked,
+        icon = if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open,
+        label = stringResource(R.string.transform_lock, stringResource(control.label)),
+        onToggle = onToggle,
+    )
+}
+
+/** Keeps the layer's proportions while it is on. */
+@Composable
+private fun LinkButton(
+    linked: Boolean,
+    onToggle: () -> Unit,
+) {
+    SquareToggle(
+        on = linked,
+        icon = if (linked) R.drawable.ic_link else R.drawable.ic_link_off,
+        label = stringResource(R.string.crop_size_keep_ratio),
+        onToggle = onToggle,
+    )
+}
+
+@Composable
+private fun SquareToggle(
+    on: Boolean,
+    @DrawableRes icon: Int,
+    label: String,
+    onToggle: () -> Unit,
+) {
     val colours = MaterialTheme.colorScheme
-    val label = stringResource(R.string.transform_lock, stringResource(control.label))
     val border =
         when {
-            !locked -> colours.outlineVariant
+            !on -> colours.outlineVariant
             CensorkaTheme.colors.isDark -> colours.secondaryContainer
             else -> colours.primary
         }
@@ -309,16 +351,16 @@ private fun LockButton(
                 .minimumInteractiveComponentSize()
                 .size(Sizes.control)
                 .clip(CensorkaTheme.extras.chip)
-                .background(if (locked) colours.secondaryContainer else colours.surfaceContainer)
+                .background(if (on) colours.secondaryContainer else colours.surfaceContainer)
                 .border(Strokes.hairline, border, CensorkaTheme.extras.chip)
-                .toggleable(value = locked, role = Role.Switch, onValueChange = { onToggle() })
+                .toggleable(value = on, role = Role.Switch, onValueChange = { onToggle() })
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painterResource(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open),
+            painterResource(icon),
             contentDescription = null,
-            tint = if (locked) colours.onSecondaryContainer else colours.onSurface,
+            tint = if (on) colours.onSecondaryContainer else colours.onSurface,
             modifier = Modifier.size(IconSizes.medium),
         )
     }
@@ -369,7 +411,7 @@ private fun StepKey(
  */
 @Composable
 private fun TransformDial(
-    control: TransformControl,
+    tab: TransformTab,
     value: Float,
     valueText: String,
     availability: Availability,
@@ -378,7 +420,7 @@ private fun TransformDial(
     onStart: (from: Float) -> DialDrag?,
 ) {
     val reason = (availability as? Availability.Unavailable)?.reason?.text()
-    val label = stringResource(control.dialLabel)
+    val label = stringResource(tab.dialLabel)
     val colours = MaterialTheme.colorScheme
     val disabled = CensorkaTheme.colors.onSurfaceDisabled
     val haptics = LocalHapticFeedback.current
@@ -407,9 +449,9 @@ private fun TransformDial(
                     AnimationState(0f, velocity).animateDecay(decay) {
                         val before = turned.value
                         val position = this.value
-                        if (!turned.coastBy((position - at) / density * control.perDp)) cancelAnimation()
+                        if (!turned.coastBy((position - at) / density * tab.perDp)) cancelAnimation()
                         at = position
-                        if (currentHapticTick && crossesMark(before, turned.value, MARK_DP * control.perDp)) {
+                        if (currentHapticTick && crossesMark(before, turned.value, MARK_DP * tab.perDp)) {
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         }
                     }
@@ -445,15 +487,15 @@ private fun TransformDial(
                         rememberDraggableState { delta ->
                             val dragged = drag ?: return@rememberDraggableState
                             val before = dragged.value
-                            dragged.by(delta / density * control.perDp)
-                            if (currentHapticTick && crossesMark(before, dragged.value, MARK_DP * control.perDp)) {
+                            dragged.by(delta / density * tab.perDp)
+                            if (currentHapticTick && crossesMark(before, dragged.value, MARK_DP * tab.perDp)) {
                                 haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             }
                         },
                 ),
         ) {
             drawDialTicks(
-                zero = center.x + value / control.perDp * density,
+                zero = center.x + value / tab.perDp * density,
                 minor = if (reason == null) colours.outline else disabled,
                 major = if (reason == null) colours.onSurface else disabled,
             )
@@ -464,26 +506,26 @@ private fun TransformDial(
     }
 }
 
-/** A drag of [control]'s dial from the value [from], which changes the layer through [edit]. */
+/** A drag of [tab]'s dial from the value [from], which changes the layer through [edit]. */
 private class DialDrag(
-    private val control: TransformControl,
+    private val tab: TransformTab,
     private val from: Float,
     private val document: Document,
     private val edit: TransformEdit,
 ) {
     private var dragged = 0f
 
-    val value: Float get() = from + control.stepped(from, dragged)
+    val value: Float get() = from + tab.stepped(from, dragged)
 
     fun by(units: Float) {
-        dragged = edit.start.reachable(control, dragged + units, document.imageSize, document.transform)
-        edit.show(edit.start.changeOf(control, control.stepped(from, dragged), document.imageSize, document.transform))
+        dragged = edit.start.reachable(tab, dragged + units, document.imageSize, document.transform)
+        edit.show(edit.start.changeOf(tab, tab.stepped(from, dragged), document.imageSize, document.transform))
     }
 
     /** Goes on as [by] does after the finger let go. False where it stops, before the layer leaves the image or at its least size. */
     fun coastBy(units: Float): Boolean {
-        val next = edit.start.reachable(control, dragged + units, document.imageSize, document.transform)
-        val change = edit.start.changeOf(control, control.stepped(from, next), document.imageSize, document.transform)
+        val next = edit.start.reachable(tab, dragged + units, document.imageSize, document.transform)
+        val change = edit.start.changeOf(tab, tab.stepped(from, next), document.imageSize, document.transform)
         val held = units != 0f && next == dragged
         if (held || !edit.start.transformed(change).showsOnImage(document.imageSize, document.transform)) return false
         dragged = next
@@ -497,7 +539,7 @@ private class DialDrag(
 }
 
 private fun startDrag(
-    control: TransformControl,
+    tab: TransformTab,
     from: Float,
     selection: LayerSelection,
     document: Document,
@@ -505,7 +547,9 @@ private fun startDrag(
     actions: EditorActions,
 ): DialDrag? {
     val shape = document.layer(selection.id)?.shape ?: return null
-    return DialDrag(control, from, document, TransformEdit(document, selection.id, shape, editState, actions.selection.onLayerTransform))
+    // The dial has its own touch slop
+    editState.carried = true
+    return DialDrag(tab, from, document, TransformEdit(document, selection.id, shape, editState, actions.selection.onLayerTransform))
 }
 
 /** What the tabs show: where the layer's box starts in the image as shown, its own size, and its angle on screen. */
@@ -516,21 +560,21 @@ private data class TransformValues(
     val height: Float,
     val degrees: Float,
 ) {
-    fun of(control: TransformControl): Float =
-        when (control) {
-            TransformControl.X -> x
-            TransformControl.Y -> y
-            TransformControl.Size -> width
-            TransformControl.Angle -> degrees
+    fun of(tab: TransformTab): Float =
+        when (tab) {
+            TransformTab.X -> x
+            TransformTab.Y -> y
+            TransformTab.Size, TransformTab.Width -> width
+            TransformTab.Height -> height
+            TransformTab.Angle -> degrees
         }
 
     @Composable
-    fun text(control: TransformControl): String =
-        when (control) {
-            TransformControl.X -> "${x.roundToInt()}"
-            TransformControl.Y -> "${y.roundToInt()}"
-            TransformControl.Size -> stringResource(R.string.size_in_pixels, width.roundToInt(), height.roundToInt())
-            TransformControl.Angle -> stringResource(R.string.transform_angle_value, tenths(degrees))
+    fun text(tab: TransformTab): String =
+        when (tab) {
+            TransformTab.Size -> stringResource(R.string.size_in_pixels, width.roundToInt(), height.roundToInt())
+            TransformTab.Angle -> stringResource(R.string.transform_angle_value, tenths(degrees))
+            else -> "${of(tab).roundToInt()}"
         }.replace('-', MINUS)
 
     companion object {
@@ -565,21 +609,29 @@ private data class KeyFace(
 )
 
 /** The key that lowers the value and the one that raises it. */
-private fun TransformControl.keys(): Pair<KeyFace, KeyFace> =
+private fun TransformTab.keys(): Pair<KeyFace, KeyFace> =
     when (this) {
-        TransformControl.X -> {
+        TransformTab.X -> {
             KeyFace(R.drawable.ic_nudge_left, R.string.transform_left) to KeyFace(R.drawable.ic_nudge_right, R.string.transform_right)
         }
 
-        TransformControl.Y -> {
+        TransformTab.Y -> {
             KeyFace(R.drawable.ic_nudge_up, R.string.transform_up) to KeyFace(R.drawable.ic_nudge_down, R.string.transform_down)
         }
 
-        TransformControl.Size -> {
+        TransformTab.Size -> {
             KeyFace(R.drawable.ic_remove, R.string.transform_shrink) to KeyFace(R.drawable.ic_add, R.string.transform_grow)
         }
 
-        TransformControl.Angle -> {
+        TransformTab.Width -> {
+            KeyFace(R.drawable.ic_remove, R.string.transform_narrower) to KeyFace(R.drawable.ic_add, R.string.transform_wider)
+        }
+
+        TransformTab.Height -> {
+            KeyFace(R.drawable.ic_remove, R.string.transform_shorter) to KeyFace(R.drawable.ic_add, R.string.transform_taller)
+        }
+
+        TransformTab.Angle -> {
             KeyFace(R.drawable.ic_rotate_left, R.string.transform_turn_left) to
                 KeyFace(R.drawable.ic_rotate_right, R.string.transform_turn_right)
         }
@@ -596,16 +648,27 @@ private val TransformControl.label: Int
         }
 
 @get:StringRes
-private val TransformControl.dialLabel: Int
+private val TransformTab.label: Int
     get() =
         when (this) {
-            TransformControl.X -> R.string.transform_move_x
-            TransformControl.Y -> R.string.transform_move_y
-            TransformControl.Size, TransformControl.Angle -> label
+            TransformTab.Width -> R.string.transform_width
+            TransformTab.Height -> R.string.transform_height
+            else -> control.label
+        }
+
+@get:StringRes
+private val TransformTab.dialLabel: Int
+    get() =
+        when (this) {
+            TransformTab.X -> R.string.transform_move_x
+            TransformTab.Y -> R.string.transform_move_y
+            TransformTab.Width -> R.string.crop_size_width
+            TransformTab.Height -> R.string.crop_size_height
+            TransformTab.Size, TransformTab.Angle -> label
         }
 
 /** How far the value goes per dp of the dial. */
-private val TransformControl.perDp: Float get() = if (this == TransformControl.Angle) 0.3f else 1f
+private val TransformTab.perDp: Float get() = if (this == TransformTab.Angle) 0.3f else 1f
 
 /** The speed, in dp a second, from which a dial let go of coasts. Slower than this it stays where the finger left it. */
 private const val COAST_FROM_DP = 200f

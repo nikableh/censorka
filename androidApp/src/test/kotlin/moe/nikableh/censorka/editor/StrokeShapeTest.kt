@@ -5,6 +5,8 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Stretch
+import moe.nikableh.censorka.domain.geometry.isHit
 import moe.nikableh.censorka.domain.geometry.squareSweepCovers
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
 import org.junit.Assert.assertEquals
@@ -51,6 +53,30 @@ class StrokeShapeTest {
             val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
             assertSwept(points, 15f, stampDegrees = 40f) { x, y ->
                 if (x - mask.left in 0 until mask.width && y - mask.top in 0 until mask.height) mask.at(x, y) else 0
+            }
+        }
+    }
+
+    @Test
+    fun theMaskOfAStretchedBrushIsWhereTheStrokeIsHit() {
+        val beside = listOf(Point(-1.5f, 0f), Point(1.5f, 0f), Point(0f, -1.5f), Point(0f, 1.5f))
+        for (caps in EndCaps.entries) {
+            for (points in listOf(diagonal, curve, listOf(Point(80f, 70f)))) {
+                val erase = StrokePath(listOf(Point(80f, 40f), Point(80f, 120f)), 6f, caps, style = null, stretch = Stretch(2f, 0f))
+                val stroke =
+                    LayerShape.Stroke(
+                        listOf(StrokePath(points, 14f, caps, stampDegrees = 20f, stretch = Stretch(2.5f, 65f)), erase),
+                    )
+                val mask = AndroidMaskRasterizer().rasterize(stroke, 1f, imageSize.width, imageSize.height)!!
+                for (y in 0 until imageSize.height) {
+                    for (x in 0 until imageSize.width) {
+                        val centre = Point(x + 0.5f, y + 0.5f)
+                        val hit = stroke.isHit(centre, 0f)
+                        if (beside.any { stroke.isHit(centre + it, 0f) != hit }) continue
+                        val value = if (x - mask.left in 0 until mask.width && y - mask.top in 0 until mask.height) mask.at(x, y) else 0
+                        if (hit) assertTrue("$caps ($x, $y) has $value", value > 240) else assertEquals("$caps ($x, $y)", 0, value)
+                    }
+                }
             }
         }
     }

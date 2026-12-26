@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.editor.SegmentedRow
 import moe.nikableh.censorka.editor.SheetSlider
 import moe.nikableh.censorka.editor.ValueLabel
@@ -83,6 +84,7 @@ import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
 import moe.nikableh.censorka.ui.PillToast
 import moe.nikableh.censorka.ui.SquareAction
+import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
@@ -101,6 +103,7 @@ data class ExportActions(
     val onBack: () -> Unit = {},
     val onHomeClick: () -> Unit = {},
     val onPreviewClick: () -> Unit = {},
+    val onKeepMetadataChange: (Boolean) -> Unit = {},
     val onMetadataRemovedToggle: () -> Unit = {},
     val onShowHiddenLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
@@ -254,7 +257,7 @@ private fun ExportContent(
         FileCard(state, thumbnail, actions.onPreviewClick)
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
-        MetadataRemovedCard(state.metadataRemovedOpen, actions.onMetadataRemovedToggle)
+        MetadataGroup(state, actions)
     }
 }
 
@@ -386,22 +389,70 @@ private fun QualitySlider(
     }
 }
 
-private val removedItems =
-    listOf(
-        R.string.export_removed_location,
-        R.string.export_removed_device,
-        R.string.export_removed_dates,
-        R.string.export_removed_thumbnail,
-        R.string.export_removed_xmp,
-        R.string.export_removed_maker_notes,
-        R.string.export_removed_credentials,
-        R.string.export_removed_file_name,
-        R.string.export_removed_hdr,
-    )
-
-/** What export always drops, folded to its title until opened. The arrow turns as it opens. */
+/** The switch that keeps the photo's metadata, and what goes either way. */
 @Composable
-private fun MetadataRemovedCard(
+private fun MetadataGroup(
+    state: ExportUiState.Ready,
+    actions: ExportActions,
+) {
+    val refusal = (state.metadataSwitch as? Availability.Unavailable)?.reason?.text()
+    val hidden = if (state.metadata.locationHidden) stringResource(R.string.export_location_hidden) else null
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        SwitchRow(
+            title = stringResource(R.string.export_keep_metadata),
+            checked = state.keepMetadata,
+            onCheckedChange = actions.onKeepMetadataChange,
+            position = GroupPosition.First,
+            supporting = listOfNotNull(refusal ?: state.metadata.kinds.listed(), hidden).joinToString("\n"),
+            enabled = refusal == null,
+            outerRadius = Radii.panel,
+        )
+        RemovedCard(removedItems(state), state.metadataRemovedOpen, actions.onMetadataRemovedToggle)
+    }
+}
+
+/** "Location, dates and times", in one order whatever the photo has. */
+@Composable
+private fun Set<MetadataKind>.listed(): String =
+    sorted()
+        .map {
+            stringResource(
+                when (it) {
+                    MetadataKind.Location -> R.string.export_metadata_location
+                    MetadataKind.Dates -> R.string.export_metadata_dates
+                    MetadataKind.Camera -> R.string.export_metadata_device
+                    MetadataKind.Author -> R.string.export_metadata_author
+                    MetadataKind.Other -> R.string.export_metadata_other
+                },
+            )
+        }.mapIndexed { i, name -> if (i == 0) name else name.replaceFirstChar(Char::lowercase) }
+        .joinToString()
+
+@Composable
+private fun removedItems(state: ExportUiState.Ready): List<String> =
+    buildList {
+        if (!state.keepMetadata) {
+            add(stringResource(R.string.export_metadata_location))
+            add(stringResource(R.string.export_metadata_device))
+            add(stringResource(R.string.export_metadata_dates))
+        }
+        add(stringResource(R.string.export_removed_thumbnail))
+        if (!state.keepMetadata) {
+            add(stringResource(R.string.export_removed_xmp))
+            add(stringResource(R.string.export_removed_maker_notes))
+        }
+        add(stringResource(R.string.export_removed_credentials))
+        if (!state.keepMetadata) add(stringResource(R.string.export_removed_file_name))
+        if (state.keepMetadata && state.format in state.metadata.losingFormats) {
+            add(stringResource(R.string.export_removed_unfit, state.format.label()))
+        }
+        add(stringResource(if (state.format.holdsHdr) R.string.export_removed_depth else R.string.export_removed_hdr))
+    }
+
+/** What export drops, folded to its title until opened. The arrow turns as it opens. */
+@Composable
+private fun RemovedCard(
+    items: List<String>,
     open: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -410,12 +461,12 @@ private fun MetadataRemovedCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(GroupPosition.Single.shape(Radii.panel))
+                .clip(GroupPosition.Last.shape(Radii.panel))
                 .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         ListRow(
             title = stringResource(R.string.export_metadata_removed),
-            position = GroupPosition.Single,
+            position = GroupPosition.Last,
             leadingIcon = R.drawable.ic_verified_user,
             outerRadius = Radii.panel,
             interactionModifier =
@@ -445,14 +496,14 @@ private fun MetadataRemovedCard(
                 verticalArrangement = Arrangement.spacedBy(Spacing.s10),
             ) {
                 Column {
-                    removedItems.dropLast(1).chunked(2).forEach { pair ->
+                    items.dropLast(1).chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
                             pair.forEach { RemovedItem(it, Modifier.weight(1f)) }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                     // The longest item takes the whole row, as the frames draw it
-                    RemovedItem(removedItems.last(), Modifier.fillMaxWidth())
+                    RemovedItem(items.last(), Modifier.fillMaxWidth())
                 }
                 Text(
                     text = stringResource(R.string.export_srgb),
@@ -466,7 +517,7 @@ private fun MetadataRemovedCard(
 
 @Composable
 private fun RemovedItem(
-    text: Int,
+    text: String,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.bodyMedium
@@ -479,7 +530,7 @@ private fun RemovedItem(
                 .size(ComponentSizes.bullet)
                 .background(MaterialTheme.colorScheme.primary, CensorkaTheme.extras.glyph),
         )
-        Text(text = stringResource(text), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

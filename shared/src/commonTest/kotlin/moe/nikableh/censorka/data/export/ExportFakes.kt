@@ -4,9 +4,12 @@ import kotlinx.coroutines.CompletableDeferred
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.metadata.PhotoMetadata
 
 class FakeFlattenedImage(
     val document: Document,
+    val keepHdr: Boolean = false,
 ) : FlattenedImage {
     override val width: Int get() = document.imageSize.width
     override val height: Int get() = document.imageSize.height
@@ -29,10 +32,11 @@ class FakeExportFlattener : ExportFlattener {
     override suspend fun flatten(
         document: Document,
         files: DraftFiles,
+        keepHdr: Boolean,
     ): FlattenResult {
         throws.removeFirstOrNull()?.let { throw it }
         failures.removeFirstOrNull()?.let { return FlattenResult.Failed(it) }
-        return FlattenResult.Flattened(FakeFlattenedImage(document).also { flattened += it })
+        return FlattenResult.Flattened(FakeFlattenedImage(document, keepHdr).also { flattened += it })
     }
 }
 
@@ -73,6 +77,27 @@ class FakePhotoSaver : PhotoSaver {
     override suspend fun save(request: SaveRequest): SaveResult {
         requests += request
         return results.removeFirstOrNull() ?: SaveResult.Saved("content://media/album/${request.displayName}")
+    }
+}
+
+/** Has [source] for every draft, and notes what was added to which file. */
+class FakeExportMetadata(
+    var source: PhotoMetadata? = PhotoMetadata(),
+) : ExportMetadata {
+    val written = mutableListOf<String>()
+    var failWrites = false
+
+    override suspend fun read(files: DraftFiles): PhotoMetadata? = source
+
+    override suspend fun write(
+        metadata: PhotoMetadata,
+        path: String,
+        format: ExportFormat,
+        size: ImageSize,
+    ): Boolean {
+        if (failWrites) return false
+        written += path
+        return true
     }
 }
 

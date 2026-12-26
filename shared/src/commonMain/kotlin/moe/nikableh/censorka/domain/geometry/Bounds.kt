@@ -17,7 +17,7 @@ fun Layer.bounds(): Rect? = shape.bounds()
 
 /**
  * Each stroke path reaches half its width out on every side of its points, whatever its caps, except that the corners
- * of a turned flat stamp reach further, so that path's box is the box of its sweep. A region covers its Add parts only,
+ * of a turned or stretched flat stamp reach further, so that path's box is the box of its sweep. A region covers its Add parts only,
  * since Subtract parts can only remove area, and so can the erases of a stroke layer.
  */
 fun LayerShape.bounds(): Rect? =
@@ -41,8 +41,8 @@ fun LayerShape.bounds(): Rect? =
 internal fun StrokePath.bounds(): Rect? =
     when {
         points.isEmpty() -> null
-        stampDegrees != 0f && caps == EndCaps.Flat -> Rect.of(sweep().flatMap { it.corners() })
-        else -> Rect.of(points).inflate(width / 2f)
+        caps == EndCaps.Flat && (stampDegrees != 0f || stretch != null) -> Rect.of(sweep().flatMap { it.corners() })
+        else -> Rect.of(points).inflate(reachAlong(Point(1f, 0f)), reachAlong(Point(0f, 1f)))
     }
 
 fun RegionPrimitive.bounds(): Rect? =

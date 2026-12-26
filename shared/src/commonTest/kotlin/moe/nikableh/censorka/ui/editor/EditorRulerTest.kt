@@ -96,8 +96,11 @@ class EditorRulerTest {
         return Editor(viewModel, drafts, settingsRepository)
     }
 
-    private suspend fun TestScope.rulerOn(editor: Editor) {
-        editor.viewModel.onRulerToggled()
+    private suspend fun TestScope.rulerOn(
+        editor: Editor,
+        viewDegrees: Float = 0f,
+    ) {
+        editor.viewModel.onRulerToggled(viewDegrees)
         advanceUntilIdle()
     }
 
@@ -116,10 +119,53 @@ class EditorRulerTest {
             rulerOn(editor)
             editor.viewModel.onRulerRotated(47f)
             advanceUntilIdle()
-            editor.viewModel.onRulerToggled()
+            editor.viewModel.onRulerToggled(viewDegrees = 0f)
             rulerOn(editor)
             assertTrue(editor.ruler().isOn)
             assertEquals(45f, editor.ruler().angleDegrees)
+        }
+
+    @Test
+    fun theRulerOpensLevelOnATurnedViewWithoutSnapping() =
+        runTest(dispatcher) {
+            val editor = editor(settings = Settings(snapStepDegrees = 15))
+            rulerOn(editor, viewDegrees = 7f)
+            assertEquals(7f, editor.ruler().angleDegrees)
+        }
+
+    @Test
+    fun theOpeningAngleGoesTheFullWayRound() =
+        runTest(dispatcher) {
+            // The view counts its turns past a whole one and below 0
+            for ((viewDegrees, angle) in listOf(-20f to 340f, 200f to 200f, 380f to 20f)) {
+                val editor = editor()
+                rulerOn(editor, viewDegrees)
+                assertEquals(angle, editor.ruler().angleDegrees)
+            }
+        }
+
+    @Test
+    fun onlyTheFirstOpeningTakesTheViewsTurn() =
+        runTest(dispatcher) {
+            val editor = editor()
+            rulerOn(editor, viewDegrees = 7f)
+            editor.viewModel.onRulerToggled(viewDegrees = 40f)
+            rulerOn(editor, viewDegrees = 40f)
+            assertTrue(editor.ruler().isOn)
+            assertEquals(7f, editor.ruler().angleDegrees)
+        }
+
+    @Test
+    fun aResetRulerStaysLevelWithTheImage() =
+        runTest(dispatcher) {
+            val editor = editor()
+            rulerOn(editor, viewDegrees = 7f)
+            editor.viewModel.onRulerReset()
+            advanceUntilIdle()
+            assertEquals(0f, editor.ruler().angleDegrees)
+            editor.viewModel.onRulerToggled(viewDegrees = 7f)
+            rulerOn(editor, viewDegrees = 7f)
+            assertEquals(0f, editor.ruler().angleDegrees)
         }
 
     @Test
@@ -316,7 +362,7 @@ class EditorRulerTest {
 
             rulerOn(editor)
             editor.viewModel.onMatchAngleClicked()
-            editor.viewModel.onRulerToggled()
+            editor.viewModel.onRulerToggled(viewDegrees = 0f)
             advanceUntilIdle()
             assertFalse(editor.ruler().matchingAngle)
         }

@@ -96,13 +96,13 @@ class PageChange private constructor(
     private fun strokes(path: StrokePath): List<StrokePath> {
         val points = cut(path.points, path.brush().maxOf { hypot(it.x, it.y) }, closed = false)
         if (points.isEmpty()) return emptyList()
-        val sizes = points.map { path.halfWidthAt(it, path.stampAt(it)) }
+        val sizes = points.map { path.halfWidthAt(it, path.turnAt(it)) }
         if (sizes.max() <= sizes.min() * MAX_SPREAD) return listOf(path.on(points))
         val runs = mutableListOf(mutableListOf(points.first()))
         var least = sizes.first()
         var most = least
         for (point in path.subdivided(points)) {
-            val size = path.halfWidthAt(point, path.stampAt(point))
+            val size = path.halfWidthAt(point, path.turnAt(point))
             runs.last() += point
             least = minOf(least, size)
             most = maxOf(most, size)
@@ -118,46 +118,52 @@ class PageChange private constructor(
     /** The points after the first, with more between two where the brush grows much from one to the other. */
     private fun StrokePath.subdivided(points: List<Point>): List<Point> =
         points.zipWithNext().flatMap { (a, b) ->
-            val from = halfWidthAt(a, stampAt(a))
-            val to = halfWidthAt(b, stampAt(b))
+            val from = halfWidthAt(a, turnAt(a))
+            val to = halfWidthAt(b, turnAt(b))
             val pieces = if (maxOf(from, to) > minOf(from, to) * STEP_SPREAD) PIECES else 1
             (1..pieces).map { if (it == pieces) b else a + (b - a) * (it / pieces.toFloat()) }
         }
 
     private fun StrokePath.on(points: List<Point>): StrokePath {
-        val stamp = stampAt(points.first())
-        val halves = points.map { halfWidthAt(it, stamp) }
+        val turn = turnAt(points.first())
+        val halves = points.map { halfWidthAt(it, turn) }
         return copy(
             points = points.map(through::map),
             width = (2 * if (erases) halves.min() else halves.max()).toFloat(),
-            stampDegrees = halfTurnRange(stamp.toFloat()),
+            stampDegrees = halfTurnRange((stampDegrees + turn).toFloat()),
+            stretch = stretch?.turned(turn),
         )
     }
 
-    /** The turn that keeps the square of flat caps along the side it lay along at [point]. A round brush has none. */
-    private fun StrokePath.stampAt(point: Point): Double {
-        if (caps != EndCaps.Flat) return 0.0
+    /** How far the brush turns at [point] to keep its longer side, or a side of a square, along what it lay along. A round one does not. */
+    private fun StrokePath.turnAt(point: Point): Double {
+        val along = stretch?.degrees ?: if (caps == EndCaps.Flat) stampDegrees else return 0.0
         val from = through.map(point)
-        val to = through.map(point + Point(width / 2f, 0f).turned(stampDegrees))
-        return atan2((to.y - from.y).toDouble(), (to.x - from.x).toDouble()) * 180.0 / PI
+        val to = through.map(point + Point(width * (stretch?.times ?: 1f) / 2f, 0f).turned(along))
+        return atan2((to.y - from.y).toDouble(), (to.x - from.x).toDouble()) * 180.0 / PI - along
     }
 
+    private fun Stretch.turned(by: Double): Stretch = copy(degrees = halfTurnRange((degrees + by).toFloat()))
+
     /**
-     * Half the width of a brush turned by [stamp] that covers at [point] all this one did there, or for an erase none but
+     * Half the width of this brush turned by [turn] that covers at [point] all this one did there, or for an erase none but
      * what this one did.
      */
     private fun StrokePath.halfWidthAt(
         point: Point,
-        stamp: Double,
+        turn: Double,
     ): Double {
         val centre = through.map(point.x.toDouble(), point.y.toDouble())
-        val c = cos(stamp * PI / 180.0)
-        val s = sin(stamp * PI / 180.0)
+        val c = cos((stampDegrees + turn) * PI / 180.0)
+        val s = sin((stampDegrees + turn) * PI / 180.0)
+        val turned = stretch?.turned(turn)
         val rim =
             brush().map {
                 val at = through.map(point.x + it.x, point.y + it.y)
-                val x = at.x - centre.x
-                val y = at.y - centre.y
+                val away = Point((at.x - centre.x).toFloat(), (at.y - centre.y).toFloat())
+                val plain = turned?.unmap(away) ?: away
+                val x = plain.x.toDouble()
+                val y = plain.y.toDouble()
                 Spot(x * c + y * s, y * c - x * s)
             }
         val flat = caps == EndCaps.Flat
@@ -171,7 +177,7 @@ class PageChange private constructor(
         }
     }
 
-    /** The brush's outline from its middle: its square, or a polygon round its circle, which for an erase is inside it. */
+    /** The brush's outline from its middle: its square, or a polygon round its circle, which for an erase is inside it, stretched as it is. */
     private fun StrokePath.brush(): List<Spot> {
         val corners = if (caps == EndCaps.Flat) 4 else BRUSH_RIM
         val radius =
@@ -186,7 +192,8 @@ class PageChange private constructor(
         val start = if (caps == EndCaps.Flat) stampDegrees * PI / 180.0 + PI / 4 else 0.0
         return List(corners) { i ->
             val angle = start + 2 * PI * i / corners
-            Spot(radius * cos(angle), radius * sin(angle))
+            val at = Point((radius * cos(angle)).toFloat(), (radius * sin(angle)).toFloat())
+            (stretch?.map(at) ?: at).let { Spot(it.x.toDouble(), it.y.toDouble()) }
         }
     }
 

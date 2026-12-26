@@ -2,6 +2,7 @@ package moe.nikableh.censorka.ui.export
 
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.start.DraftPreview
 
@@ -26,6 +27,12 @@ sealed interface ExportUiState {
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,
+        /** What the photo's metadata says, for the Keep metadata row. */
+        val metadata: MetadataSummary,
+        /** Whether the files carry it. Off for every new image. */
+        val keepMetadata: Boolean,
+        /** Unavailable when the photo has no metadata, with the reason on the row. */
+        val metadataSwitch: Availability,
         /** The reason shows under the buttons. */
         val save: Availability,
         val share: Availability,
@@ -35,7 +42,7 @@ sealed interface ExportUiState {
          * screen that is gone, and whose source goes with an image that has no edit.
          */
         val home: Availability,
-        /** Whether the Metadata removed list is open. It starts folded on every visit. */
+        /** Whether the What is removed list is open. It starts folded on every visit. */
         val metadataRemovedOpen: Boolean = false,
         /** Non-null while an export of this image runs. The button that started it shows progress. */
         val working: ExportWork? = null,
@@ -59,6 +66,14 @@ sealed interface ExportUiState {
         val userMessage: UserMessage? = null,
     ) : ExportUiState
 }
+
+data class MetadataSummary(
+    val kinds: Set<MetadataKind> = emptySet(),
+    /** Android cleared the location before Censorka got the photo, so it cannot be kept. */
+    val locationHidden: Boolean = false,
+    /** The formats that hold only a part of it. */
+    val losingFormats: Set<ExportFormat> = emptySet(),
+)
 
 enum class ExportLoadFailure {
     /** No draft, for example after it was discarded from another task. */

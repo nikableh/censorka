@@ -61,6 +61,21 @@ class TextPlacementTest {
     }
 
     @Test
+    fun aStretchedTextKeepsItsStretchAsItIsTypedAndRestyled() {
+        val text = placed("ab")
+        val wide = text.stretched(text.frame.center, Stretch(3f, text.frame.rotationDegrees)) as LayerShape.Text
+        assertEquals(20f to 3f, wide.size to wide.stretch)
+        assertEquals(text.box, wide.box)
+        val longer = wide.typed("abcd")
+        assertEquals(3f, longer.stretch)
+        assertEquals(FakeTextPainter.measure("abcd", wide.look), longer.box)
+        assertEquals(text.box, wide.restyled(wide.look, 40f, wide.box).box)
+        val low = text.stretched(text.frame.center, Stretch(0.5f, text.frame.rotationDegrees + 90f)) as LayerShape.Text
+        assertEquals(10f to 2f, low.size to low.stretch)
+        assertEquals(wide.stretch, (wide.scaled(text.frame.center, 1.37f) as LayerShape.Text).stretch)
+    }
+
+    @Test
     fun aCornerDragScalesTheLetters() {
         val text = placed("abcd")
         val larger = text.framedBy(text.frame.copy(width = text.frame.width * 2, height = text.frame.height * 2))

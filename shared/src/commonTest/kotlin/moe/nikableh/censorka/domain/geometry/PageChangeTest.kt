@@ -25,6 +25,22 @@ class PageChangeTest {
             "round stroke" to LayerShape.Stroke.single(line, 60f, EndCaps.Round),
             "flat stroke" to LayerShape.Stroke.single(line, 60f, EndCaps.Flat),
             "turned flat stroke" to LayerShape.Stroke(listOf(StrokePath(line, 60f, EndCaps.Flat, stampDegrees = 30f))),
+            "stretched round stroke" to stretched(EndCaps.Round),
+            "stretched flat stroke" to stretched(EndCaps.Flat),
+            "stroke erased with a stretched brush" to
+                LayerShape.Stroke(
+                    listOf(
+                        StrokePath(line, 90f, EndCaps.Round),
+                        StrokePath(
+                            listOf(Point(400f, 200f), Point(700f, 500f)),
+                            30f,
+                            EndCaps.Flat,
+                            style = null,
+                            stampDegrees = 20f,
+                            stretch = Stretch(2f, 50f),
+                        ),
+                    ),
+                ),
             "long stroke" to LayerShape.Stroke.single(listOf(Point(600f, 120f), Point(600f, 840f)), 40f, EndCaps.Round),
             "erased round stroke" to
                 LayerShape.Stroke(
@@ -48,6 +64,9 @@ class PageChangeTest {
                     subtract(RegionPrimitive.Ellipse(Point(620f, 450f), 200f, 100f, -30f)),
                 ),
         )
+
+    private fun stretched(caps: EndCaps) =
+        LayerShape.Stroke(listOf(StrokePath(line, 40f, caps, stampDegrees = 10f, stretch = Stretch(2f, 65f))))
 
     private fun samples() =
         (5 until photo.width step 10).flatMap { x ->

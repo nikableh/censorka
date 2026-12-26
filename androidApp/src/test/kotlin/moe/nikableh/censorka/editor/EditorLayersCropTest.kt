@@ -80,7 +80,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.ui.geometry.Rect as ScreenRect
 
-/** The layers sheet and crop driven through the real ViewModel, as the route wires them. */
+/** The layers sheet, crop and the ruler's first open driven through the real ViewModel, as the route wires them. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -114,7 +114,7 @@ class EditorLayersCropTest {
                 val state by viewModel.uiState.collectAsState()
                 val actions =
                     remember {
-                        editorActions(viewModel, {}, {}).let { bound ->
+                        editorActions(viewModel, view, {}, {}).let { bound ->
                             bound.copy(
                                 crop =
                                     bound.crop.copy(onDrag = { grab, delta ->
@@ -133,6 +133,19 @@ class EditorLayersCropTest {
     private val ready get() = viewModel.uiState.value as EditorUiState.Ready
 
     private fun string(id: Int) = context.getString(id)
+
+    @Test
+    fun theRulerOpensLevelOnATurnedAndZoomedView() {
+        show(EditorFixtures.fourLayers)
+        // Past a half turn, where a ruler read as a line would have its handle on the left
+        view.transformBy(Offset.Zero, Offset(150f, 240f), 3f, 200f)
+        compose.onNodeWithContentDescription(string(R.string.editor_ruler)).performClick()
+        compose.waitForIdle()
+        val grip = compose.onNodeWithContentDescription(string(R.string.ruler_move)).getUnclippedBoundsInRoot()
+        val handle = compose.onNodeWithContentDescription(string(R.string.ruler_rotate)).getUnclippedBoundsInRoot()
+        assertEquals(grip.top.value, handle.top.value, 0.5f)
+        assertEquals(76f, (handle.left - grip.left).value, 0.5f)
+    }
 
     @Test
     fun aLongTextTakesTwoLinesOfItsRow() {
@@ -356,6 +369,7 @@ class EditorLayersCropTest {
     @Test
     fun aRowTapMakesALayerCurrentAndKeepsTheTool() {
         show(EditorFixtures.paintedHistory)
+        viewModel.onToolSelected(EditorTool.Brush)
         viewModel.onLayersClicked()
         compose.waitForIdle()
         val painted = ready.document.layer(EditorFixtures.paintedLayer)!!
@@ -377,6 +391,7 @@ class EditorLayersCropTest {
     @Test
     fun aRegionRowTapMakesTheBrushSayWhy() {
         show(EditorFixtures.fourLayers)
+        viewModel.onToolSelected(EditorTool.Brush)
         viewModel.onLayersClicked()
         compose.waitForIdle()
         for ((name, draw) in listOf(

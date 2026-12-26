@@ -60,6 +60,14 @@ class RedactionRenderer(
         renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, sources)
     }
 
+    /** The cells of a gain map of [columns] by [rows] that must not keep what they hold in an export, see [gainMapCells]. */
+    suspend fun gainMapCells(
+        document: Document,
+        columns: Int,
+        rows: Int,
+        sources: LayerSources,
+    ): BooleanArray = withContext(dispatchers.compute) { rasterizer.gainMapCells(document, columns, rows, sources.pictures) }
+
     /**
      * What the user sees inside [rect], a rectangle of source pixels, at full resolution: the source with every
      * visible layer drawn at its preview opacity. The eyedropper samples this. Null when [rect] misses the image.

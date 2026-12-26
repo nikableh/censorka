@@ -13,6 +13,9 @@ data class TextBox(
     val height: Float,
 )
 
+/** The box of this text as its font set it, before any stretch. */
+val LayerShape.Text.box: TextBox get() = TextBox(frame.width / (size * stretch), frame.height / size)
+
 /** [words] with their box round [middle], upright and the right way round in the image as it is shown. */
 fun Document.placedText(
     words: String,
@@ -34,7 +37,7 @@ fun LayerShape.Text.retyped(
     words: String,
     box: TextBox,
 ): LayerShape.Text {
-    val width = box.width * size
+    val width = box.width * size * stretch
     val height = box.height * size
     val across =
         when (look.alignment) {
@@ -52,7 +55,7 @@ fun LayerShape.Text.restyled(
     look: TextLook,
     size: Float,
     box: TextBox,
-): LayerShape.Text = copy(look = look, size = size, frame = frame.copy(width = box.width * size, height = box.height * size))
+): LayerShape.Text = copy(look = look, size = size, frame = frame.copy(width = box.width * size * stretch, height = box.height * size))
 
 /** The angle in source pixels that is level in the image as shown, a whole quarter turn when it is next to one. */
 internal fun Document.uprightDegrees(): Float {

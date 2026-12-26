@@ -275,11 +275,17 @@
     <string name="size_in_pixels" translatable="false">%1$d × %2$d</string>
     <string name="transform_angle_value" translatable="false">%1$s°</string>
     <string name="transform_size">Size</string>
+    <string name="transform_width">W</string>
+    <string name="transform_height">H</string>
     <string name="transform_angle">Angle</string>
     <string name="transform_move_x">Move left and right</string>
     <string name="transform_move_y">Move up and down</string>
     <string name="transform_shrink">Shrink by 1 pixel</string>
     <string name="transform_grow">Grow by 1 pixel</string>
+    <string name="transform_narrower">Narrower by 1 pixel</string>
+    <string name="transform_wider">Wider by 1 pixel</string>
+    <string name="transform_shorter">Shorter by 1 pixel</string>
+    <string name="transform_taller">Taller by 1 pixel</string>
     <string name="transform_turn_left">Turn left 0.1 degrees</string>
     <string name="transform_turn_right">Turn right 0.1 degrees</string>
     <string name="transform_lock">Lock %1$s for fingers</string>
@@ -372,6 +378,7 @@
     <string name="failure_no_write_access">Censorka is no longer allowed to write there.</string>
     <string name="failure_write_failed">The file could not be written.</string>
     <string name="reason_export_running">Wait for the current export to finish</string>
+    <string name="reason_no_metadata">No metadata found in this image</string>
     <string name="action_open">Open</string>
     <string name="export_title">Export</string>
     <string name="export_back">Back to editor</string>
@@ -385,16 +392,22 @@
     <string name="export_format">Format</string>
     <string name="export_quality">Quality</string>
     <string name="export_quality_label">%1$s quality</string>
-    <string name="export_metadata_removed">Metadata removed</string>
-    <string name="export_removed_location">Location</string>
-    <string name="export_removed_device">Device and camera</string>
-    <string name="export_removed_dates">Dates and times</string>
+    <string name="export_keep_metadata">Keep metadata</string>
+    <string name="export_location_hidden">Android removed the location</string>
+    <string name="export_metadata_removed">What is removed</string>
+    <string name="export_metadata_location">Location</string>
+    <string name="export_metadata_device">Device and camera</string>
+    <string name="export_metadata_dates">Dates and times</string>
+    <string name="export_metadata_author">Author and captions</string>
+    <string name="export_metadata_other">Other details</string>
     <string name="export_removed_thumbnail">Embedded thumbnail</string>
     <string name="export_removed_xmp">XMP and IPTC</string>
     <string name="export_removed_maker_notes">Maker notes</string>
     <string name="export_removed_credentials">Content credentials</string>
     <string name="export_removed_file_name">Original file name</string>
+    <string name="export_removed_unfit">Fields %1$s can\'t hold</string>
     <string name="export_removed_hdr">HDR gain map and depth data</string>
+    <string name="export_removed_depth">Depth data</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="export_srgb">Colour profile becomes sRGB</string>

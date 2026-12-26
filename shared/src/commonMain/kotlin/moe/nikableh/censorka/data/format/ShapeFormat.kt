@@ -20,6 +20,7 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Stretch
 
 // Shapes, styles, points and image size as draft.json writes them, and styles as settings.json writes them too. Every
 // class carries its own serial name, because a Kotlin rename must never change the format.
@@ -102,6 +103,7 @@ internal sealed interface ShapeDto {
         @SerialName("size") val size: Float,
         @SerialName("frame") val frame: PrimitiveDto.Rectangle,
         @SerialName("flipped") val flipped: Boolean = false,
+        @SerialName("stretch") val stretch: Float = 1f,
     ) : ShapeDto
 }
 
@@ -126,6 +128,15 @@ internal data class StrokePathDto(
     @SerialName("style") val style: StyleDto? = null,
     @SerialName("erases") val erases: Boolean = false,
     @SerialName("stampDegrees") val stampDegrees: Float = 0f,
+    @SerialName("stretch") val stretch: StretchDto? = null,
+)
+
+/** How a brush was stretched with its layer. Added in version 32. */
+@Serializable
+@SerialName("stretch")
+internal data class StretchDto(
+    @SerialName("times") val times: Float,
+    @SerialName("degrees") val degrees: Float,
 )
 
 @Serializable
@@ -259,6 +270,7 @@ internal fun StrokePath.toDto(): StrokePathDto {
         style = style?.toDto(),
         erases = erases,
         stampDegrees = finite(stampDegrees),
+        stretch = stretch?.let { StretchDto(stretched(it.times), finite(it.degrees)) },
     )
 }
 
@@ -275,7 +287,14 @@ internal fun StrokePathDto.toDomain(): StrokePath {
             },
         style = style?.toDomain(),
         stampDegrees = finite(stampDegrees),
+        stretch = stretch?.let { Stretch(stretched(it.times), finite(it.degrees)) },
     )
+}
+
+// The width is the brush's shorter side, so a stretch only makes it longer
+private fun stretched(times: Float): Float {
+    if (finite(times) < 1f) throw FormatException("A brush is stretched to nothing")
+    return times
 }
 
 private fun checkStrokePaths(
@@ -303,11 +322,12 @@ private fun checkImage(
 private fun checkText(
     words: String,
     size: Float,
+    stretch: Float,
     width: Float,
     height: Float,
 ) {
     if (words.isBlank()) throw FormatException("A text has no words")
-    if (size <= 0f || width <= 0f || height <= 0f) throw FormatException("A text has no size")
+    if (finite(size) <= 0f || finite(stretch) <= 0f || width <= 0f || height <= 0f) throw FormatException("A text has no size")
 }
 
 /** [pathKey] stores a path and gives its key. */
@@ -332,8 +352,8 @@ internal fun LayerShape.toDto(pathKey: (StrokePath) -> String): ShapeDto =
         }
 
         is LayerShape.Text -> {
-            checkText(words, size, frame.width, frame.height)
-            ShapeDto.Text(words, look.toDto(), size, frame.toDto(), flipped)
+            checkText(words, size, stretch, frame.width, frame.height)
+            ShapeDto.Text(words, look.toDto(), size, frame.toDto(), flipped, stretch)
         }
     }
 
@@ -359,8 +379,8 @@ internal fun ShapeDto.toDomain(pathOf: (String) -> StrokePath): LayerShape =
         }
 
         is ShapeDto.Text -> {
-            checkText(words, size, frame.width, frame.height)
-            LayerShape.Text(words, look.toDomain(), size, frame.toDomain(), flipped)
+            checkText(words, size, stretch, frame.width, frame.height)
+            LayerShape.Text(words, look.toDomain(), size, frame.toDomain(), flipped, stretch)
         }
     }
 

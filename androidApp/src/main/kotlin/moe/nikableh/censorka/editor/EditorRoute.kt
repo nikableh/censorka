@@ -304,6 +304,7 @@ fun EditorRoute(
             remember(viewModel) {
                 editorActions(
                     viewModel = viewModel,
+                    viewState = viewState,
                     onCompareChange = { comparing = it },
                     onLeave = { currentOnLeave() },
                 )
@@ -461,6 +462,7 @@ private fun rememberCropSource(
 /** Every editor callback bound to [viewModel]. The Compose tests drive the real ViewModel through it. */
 internal fun editorActions(
     viewModel: EditorViewModel,
+    viewState: CanvasViewState,
     onCompareChange: (Boolean) -> Unit,
     onLeave: () -> Unit,
 ): EditorActions =
@@ -506,7 +508,7 @@ internal fun editorActions(
         onDialogConfirm = viewModel::onDialogConfirmed,
         ruler =
             RulerActions(
-                onToggle = viewModel::onRulerToggled,
+                onToggle = { viewModel.onRulerToggled(viewState.rotationDegrees) },
                 onRotate = viewModel::onRulerRotated,
                 onAngleClick = viewModel::onRulerAngleClicked,
                 onReset = viewModel::onRulerReset,
@@ -541,6 +543,7 @@ internal fun editorActions(
                         onClick = viewModel::onTransformClicked,
                         onTabSelect = viewModel::onTransformTabSelected,
                         onLockToggle = viewModel::onTransformLockToggled,
+                        onLinkToggle = viewModel::onTransformLinkToggled,
                         onStep = viewModel::onTransformStepped,
                         onResetClick = viewModel::onTransformResetClicked,
                     ),

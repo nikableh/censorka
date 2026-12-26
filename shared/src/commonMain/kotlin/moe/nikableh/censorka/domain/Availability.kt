@@ -48,6 +48,9 @@ enum class UnavailableReason {
     /** Reset in the transform menu while the layer is as it was when the menu opened. */
     NothingToReset,
 
+    /** Keep metadata on Export for a photo that has none. */
+    NoMetadata,
+
     /** A brush stroke into a hidden layer, or merge down of one. */
     LayerHidden,
 

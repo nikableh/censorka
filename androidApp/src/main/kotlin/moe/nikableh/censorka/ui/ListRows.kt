@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import moe.nikableh.censorka.R
+import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.IconSizes
 import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
@@ -184,6 +185,7 @@ fun ValueRow(
     }
 }
 
+/** A refused switch is off, and [supporting] says why. */
 @Composable
 fun SwitchRow(
     title: String,
@@ -192,15 +194,20 @@ fun SwitchRow(
     position: GroupPosition,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    enabled: Boolean = true,
+    outerRadius: Dp = Radii.largeIncreased,
 ) {
     ListRow(
         title = title,
         position = position,
         modifier = modifier,
         supporting = supporting,
-        interactionModifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        titleColor = if (enabled) MaterialTheme.colorScheme.onSurface else CensorkaTheme.colors.onSurfaceDisabled,
+        outerRadius = outerRadius,
+        interactionModifier =
+            Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

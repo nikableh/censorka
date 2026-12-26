@@ -11,8 +11,10 @@ import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.LayerTransform
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.RulerPlace
+import moe.nikableh.censorka.domain.geometry.Stretch
 import moe.nikableh.censorka.domain.geometry.rotated
 import moe.nikableh.censorka.domain.geometry.scaled
+import moe.nikableh.censorka.domain.geometry.stretched
 import moe.nikableh.censorka.domain.geometry.transformed
 import moe.nikableh.censorka.domain.geometry.translated
 import org.junit.Assert.assertEquals
@@ -23,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -95,6 +98,26 @@ class PixelBrushTest {
                         )
                     for (shape in changed) {
                         for (scale in listOf(1f, 0.9f, 0.45f, 0.1f)) assertTrue("$shape at $scale", pixels(shape, scale).isNotEmpty())
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aTapStretchedOneWayKeepsItsLength() {
+        val random = Random(1)
+        for (caps in EndCaps.entries) {
+            for (degrees in listOf(0f, 30f, 90f)) {
+                repeat(20) {
+                    val at = Point(400 + random.nextFloat() * 200, 400 + random.nextFloat() * 200)
+                    val moved = stroke(listOf(at), 1, caps).stretched(at, Stretch(20f, 0f)).rotated(Point(500f, 500f), degrees)
+                    for (scale in listOf(1f, 0.45f)) {
+                        val pixels = pixels(moved, scale)
+                        val across = pixels.maxOf { it.first } - pixels.minOf { it.first } + 1
+                        val down = pixels.maxOf { it.second } - pixels.minOf { it.second } + 1
+                        assertEquals("$degrees at $scale", 20f * scale, hypot(across - 1f, down - 1f) + 1f, 2f)
+                        assertTrue("$degrees at $scale has gaps", pixels.size >= maxOf(across, down))
                     }
                 }
             }

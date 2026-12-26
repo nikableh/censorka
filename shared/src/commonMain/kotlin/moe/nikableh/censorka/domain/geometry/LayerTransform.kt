@@ -8,7 +8,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.round
 
-/** What the transform menu changes. Each has a dial, two keys and a lock of its own. */
+/** What the transform menu changes. Each has a lock of its own. */
 enum class TransformControl {
     X,
     Y,
@@ -17,72 +17,105 @@ enum class TransformControl {
 }
 
 /**
- * One change of a layer's place, size and angle: scaled by [scale] and turned [degrees] clockwise in source pixels
+ * A tab of the transform menu, with a dial and two keys of its own. [Size] keeps the layer's proportions. While its two
+ * sides are not linked, [Width] and [Height] take its place. [control] is what the tab's lock holds.
+ */
+enum class TransformTab(
+    val control: TransformControl,
+) {
+    X(TransformControl.X),
+    Y(TransformControl.Y),
+    Size(TransformControl.Size),
+    Width(TransformControl.Size),
+    Height(TransformControl.Size),
+    Angle(TransformControl.Angle),
+}
+
+/**
+ * One change of a layer's place, size and angle: scaled by [scale], stretched by [stretch] and turned [degrees] clockwise in source pixels
  * about its [rotationPivot], then moved by [delta] source pixels.
  */
 data class LayerTransform(
     val delta: Point = Point.Zero,
     val scale: Float = 1f,
     val degrees: Float = 0f,
+    val stretch: Stretch? = null,
 )
 
-/** The shape after [change]. The scale stops as [scaled] says, and a change past the float range changes nothing. */
+/** The shape after [change]. The scale and the stretch stop as [scaled] and [stretched] say, and a change past the float range changes nothing. */
 fun LayerShape.transformed(change: LayerTransform): LayerShape {
     val pivot = rotationPivot() ?: return this
     val sized = if (change.scale == 1f) this else scaled(pivot, change.scale)
-    val turned = if (halfTurnRange(change.degrees) == 0f) sized else sized.rotated(pivot, change.degrees)
+    val shaped = if (change.stretch == null) sized else sized.stretched(pivot, change.stretch)
+    val turned = if (halfTurnRange(change.degrees) == 0f) shaped else shaped.rotated(pivot, change.degrees)
     val moved = if (change.delta == Point.Zero) turned else turned.translated(change.delta)
     return if (moved.isFinite()) moved else this
 }
 
 /**
- * The change that raises [control]'s value by [amount]: pixels of the image as shown to the right, down or of the
- * layer's own width, or degrees clockwise on screen.
+ * The change that raises [tab]'s value by [amount]: pixels of the image as shown to the right or down, pixels of the
+ * layer's own width or height, or degrees clockwise on screen.
  */
 fun LayerShape.changeOf(
-    control: TransformControl,
+    tab: TransformTab,
     amount: Float,
     imageSize: ImageSize,
     transform: ImageTransform,
-): LayerTransform =
-    when (control) {
-        TransformControl.X -> {
+): LayerTransform {
+    fun times(side: Float?): Float = if (side != null && side > 0f) (side + amount) / side else 1f
+    return when (tab) {
+        TransformTab.X -> {
             LayerTransform(delta = shownDeltaToSource(Point(amount, 0f), imageSize, transform))
         }
 
-        TransformControl.Y -> {
+        TransformTab.Y -> {
             LayerTransform(delta = shownDeltaToSource(Point(0f, amount), imageSize, transform))
         }
 
-        TransformControl.Size -> {
-            val width = ownBox(imageSize, transform)?.width ?: 0f
-            LayerTransform(scale = if (width > 0f) (width + amount) / width else 1f)
+        TransformTab.Size -> {
+            LayerTransform(scale = times(ownBox(imageSize, transform)?.width))
         }
 
-        TransformControl.Angle -> {
+        TransformTab.Width -> {
+            LayerTransform(stretch = Stretch(times(ownBox(imageSize, transform)?.width), ownFrame(imageSize, transform).degrees))
+        }
+
+        TransformTab.Height -> {
+            LayerTransform(stretch = Stretch(times(ownBox(imageSize, transform)?.height), ownFrame(imageSize, transform).down))
+        }
+
+        TransformTab.Angle -> {
             LayerTransform(degrees = clockwiseTurn(amount, transform))
         }
     }
+}
 
-/** [amount] for [control], held back to where [changeOf] stops making the layer smaller. */
+/** [amount] for [tab], held back to where [changeOf] stops making the layer smaller. */
 fun LayerShape.reachable(
-    control: TransformControl,
+    tab: TransformTab,
     amount: Float,
     imageSize: ImageSize,
     transform: ImageTransform,
 ): Float {
-    val width = if (control == TransformControl.Size) ownBox(imageSize, transform)?.width else null
-    return if (width != null) amount.coerceAtLeast(width * (leastScale() - 1f)) else amount
+    if (tab.control != TransformControl.Size) return amount
+    val box = ownBox(imageSize, transform) ?: return amount
+    val least =
+        when (tab) {
+            TransformTab.Width -> box.width * (leastStretch(ownFrame(imageSize, transform).degrees) - 1f)
+            TransformTab.Height -> box.height * (leastStretch(ownFrame(imageSize, transform).down) - 1f)
+            else -> box.width * (leastScale() - 1f)
+        }
+    return amount.coerceAtLeast(least)
 }
 
 /**
  * How far a value of [from] goes when its dial has turned by [by]: whole pixels, or for the angle as far as the nearest
  * tenth of a degree.
  */
-fun TransformControl.stepped(
+fun TransformTab.stepped(
     from: Float,
     by: Float,
-): Float = if (this == TransformControl.Angle) round((from + by) * TENTHS) / TENTHS - from else round(by)
+): Float = if (this == TransformTab.Angle) round((from + by) * TENTHS) / TENTHS - from else round(by)
 
 /**
  * The change two fingers make when they go from the ends of [from] to the ends of [to], in source pixels. The layer
@@ -140,12 +173,29 @@ fun Set<TransformControl>.holdPlace(): Boolean = TransformControl.X in this && T
 fun LayerShape.ownBox(
     imageSize: ImageSize,
     transform: ImageTransform,
-): Rect? =
-    when (this) {
-        is LayerShape.Region -> regionBox(parts, SnapFrame.of(parts, imageSize, transform))
-        is LayerShape.Framed -> frame.extentIn(SnapFrame(frame.rotationDegrees))
-        is LayerShape.Stroke -> strokeBox(SnapFrame.shown(imageSize, transform)::toFrame)
+): Rect? {
+    val frame = ownFrame(imageSize, transform)
+    return when (this) {
+        is LayerShape.Region -> regionBox(parts, frame)
+        is LayerShape.Framed -> this.frame.extentIn(frame)
+        is LayerShape.Stroke -> strokeBox(frame::toFrame)
     }
+}
+
+/** The axes of [ownBox]. */
+fun LayerShape.ownFrame(
+    imageSize: ImageSize,
+    transform: ImageTransform,
+): SnapFrame = SnapFrame.of(area.orEmpty(), imageSize, transform)
+
+/** Which way the frame's own y axis goes. */
+private val SnapFrame.down: Float get() = degrees + 90f
+
+/**
+ * Whether the layer keeps its proportions in a resize until the user says otherwise. A shape drawn over something gets
+ * fitted to it side by side, while a stroke, an image or a text would come out distorted, and a square would stop being one.
+ */
+fun LayerShape.keepsRatio(): Boolean = this !is LayerShape.Region || parts.keepsSquare()
 
 /**
  * How far an added image or a region's first rectangle or ellipse is turned clockwise on screen from level, or null for a shape that

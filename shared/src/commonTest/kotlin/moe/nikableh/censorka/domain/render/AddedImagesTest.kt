@@ -15,10 +15,12 @@ import moe.nikableh.censorka.domain.document.RegionPrimitive
 import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Stretch
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.outputToSource
 import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.scaled
+import moe.nikableh.censorka.domain.geometry.stretched
 import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.platform.AppDispatchers
 import okio.IOException
@@ -110,6 +112,22 @@ class AddedImagesTest {
                 val out = export(document.plus(placed(added).scaled(Point(50f, 50f), factor)), added)
                 for (y in 40 until 60) {
                     for (x in 40 until 60) assertTrue(abs((out[x, y] and 0xFF) - 128) <= 2, "$factor gives ${out[x, y] and 0xFF}")
+                }
+            }
+        }
+
+    @Test
+    fun anImageSqueezedOneWayIsTheAverageOfWhatItCovers() =
+        runTest {
+            val columns = Pixels(800, 60, IntArray(800 * 60) { if (it % 800 % 2 == 0) OPAQUE else WHITE })
+            val rows = Pixels(60, 800, IntArray(60 * 800) { if (it / 60 % 2 == 0) OPAQUE else WHITE })
+            for (times in listOf(0.1f, 0.0834f, 0.0625f)) {
+                for ((added, degrees) in listOf(columns to 0f, rows to 90f)) {
+                    val shape = placed(added).stretched(Point(50f, 50f), Stretch(times, degrees))
+                    val out = export(document.plus(shape), added)
+                    for (y in 40 until 60) {
+                        for (x in 40 until 60) assertTrue(abs((out[x, y] and 0xFF) - 128) <= 6, "$times gives ${out[x, y] and 0xFF}")
+                    }
                 }
             }
         }

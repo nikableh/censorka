@@ -69,7 +69,12 @@ data class Rect(
 
     fun translate(delta: Point): Rect = Rect(left + delta.x, top + delta.y, right + delta.x, bottom + delta.y)
 
-    fun inflate(amount: Float): Rect = Rect(left - amount, top - amount, right + amount, bottom + amount)
+    fun inflate(amount: Float): Rect = inflate(amount, amount)
+
+    fun inflate(
+        across: Float,
+        down: Float,
+    ): Rect = Rect(left - across, top - down, right + across, bottom + down)
 
     companion object {
         fun of(points: Iterable<Point>): Rect {

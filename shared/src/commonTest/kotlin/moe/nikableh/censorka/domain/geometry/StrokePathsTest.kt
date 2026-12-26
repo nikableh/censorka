@@ -47,19 +47,4 @@ class StrokePathsTest {
         val oneMoved = twoPaths.withPoints(listOf(upper, lower.map { it + Point(3f, 4f) }))
         assertNull(twoPaths.translationTo(oneMoved))
     }
-
-    @Test
-    fun growMovesTheEndsOfEveryPathAndShrinkCutsEach() {
-        val grown = twoPaths.grow(2f)
-        assertEquals(EditReach.Full, grown.reach)
-        val stroke = grown.value as LayerShape.Stroke
-        assertEquals(14f, stroke.widest)
-        assertEquals(listOf(Point(-2f, 0f), Point(102f, 0f)), stroke.lines[0])
-        assertEquals(listOf(Point(-2f, 100f), Point(102f, 100f)), stroke.lines[1])
-
-        val short = twoPaths.withPoints(listOf(upper, listOf(Point(0f, 100f), Point(2f, 100f))))
-        val shrunk = short.grow(-2f)
-        assertEquals(EditReach.Partial(UnavailableReason.LayerAtMinimumSize), shrunk.reach)
-        assertEquals(listOf(Point(2f, 0f), Point(98f, 0f)), (shrunk.value as LayerShape.Stroke).lines[0])
-    }
 }

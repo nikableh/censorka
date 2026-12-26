@@ -482,7 +482,7 @@
     "glyph": {
       "value": 2,
       "compose": "ext.glyph",
-      "use": "Small marks: Metadata removed bullets, crop side handle ends, slider inner corners",
+      "use": "Small marks: What is removed bullets, crop side handle ends, slider inner corners",
       "override": "Own token for tiny marks"
     },
     "extraSmall": {
@@ -959,9 +959,10 @@
     },
     "transformMenu": {
       "title": "{typography.titleSmall}, with Reset as a text button at the end, in a {size.control} line, {spacing.8} above the tabs",
-      "tabs": "{size.controlLarge} high, {spacing.2} apart, {shape.small} inside and fully round at the row's two ends. Label {typography.labelLarge}, value {typography.monoSmall}. Picked {color.primary}, others {color.surfaceContainerHighest}. Size is 1.35 times as wide as the others. Where that cuts a value short, each tab is as wide as its text and they share the rest equally",
-      "controls": "{spacing.12} below the tabs, {spacing.4} apart: the lock, a key, the dial, a key",
+      "tabs": "{size.controlLarge} high, {spacing.2} apart, {shape.small} inside and fully round at the row's two ends. Label {typography.labelLarge}, value {typography.monoSmall}. Picked {color.primary}, others {color.surfaceContainerHighest}. Size is 1.35 times as wide as the others, and W and H in its place are as wide as the others. Where that cuts a value short, each tab is as wide as its text and they share the rest equally",
+      "controls": "{spacing.12} below the tabs, {spacing.4} apart: the lock, the chain on the size tabs, a key, the dial, a key",
       "lock": "A {size.control} square in ext.chip with a {stroke.hairline} edge, {color.secondaryContainer} while on",
+      "chain": "The same square, with a whole chain while on and a broken one while off",
       "key": "{size.controlLarge} by {size.control} in ext.chip, {color.surfaceContainerHighest}",
       "dial": "{size.control} high, with the ticks and the marker of {components.straightenRuler}. The ticks run under a marker that stays in the middle and fade over 18% of the width at each end. A dp is 1 pixel, or 0.3 degrees",
       "lockedBadge": "{components.badge} with a lock of {oneOffSizes.lockBadgeIcon} on the transform button while any control is locked"
@@ -1200,7 +1201,7 @@
       "shape": "{shape.glyph}",
       "color": "{color.primary}",
       "gap": "{spacing.8}",
-      "use": "Metadata removed list on Export"
+      "use": "What is removed list on Export"
     }
   },
   "oneOffSizes": {
@@ -1276,7 +1277,7 @@
       },
       "linear": {
         "cubic": [0, 0, 1, 1],
-        "use": "Screen fades, a thumbnail fading in, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
+        "use": "Screen fades, a thumbnail fading in, a layer's frame fading, the back gesture's release clock and seek timeline, and the crop motion's clock, which each turn or flip then eases"
       }
     },
     "screen": {
@@ -1341,6 +1342,13 @@
       "file": "editor/TransformPanel.kt (COAST_FROM_DP)",
       "easing": "Android's scroll fling, rememberSplineBasedDecay",
       "use": "The transform menu's dials coast on when let go of at this speed or faster. Nothing coasts while the system's animator duration scale is 0"
+    },
+    "frameFade": {
+      "millis": 150,
+      "afterKeyMillis": 700,
+      "file": "editor/SelectionOverlay.kt (FRAME_FADE_MILLIS, KEY_HOLD_MILLIS)",
+      "easing": "{motion.easing.linear}",
+      "use": "A layer's frame and handles fade out once a drag, two fingers, a dial or a key changes the layer, and back in when it ends, which for a key is this long after its last step. The rotate knob and its stem stay while a finger holds the knob, and snap guides always do. It cuts while the system's animator duration scale is 0"
     },
     "zeroDetent": {
       "catchDegrees": 3,

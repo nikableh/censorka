@@ -20,7 +20,7 @@ data class SourceInfo(
 data class Draft(
     val source: SourceInfo,
     val history: History,
-    /** Format and quality picked on Export for this image. */
+    /** Format, quality and metadata picked on Export for this image. */
     val export: ExportChoices = ExportChoices(),
 ) {
     /**

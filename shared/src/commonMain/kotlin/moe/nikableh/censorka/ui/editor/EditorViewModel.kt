@@ -63,7 +63,6 @@ import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
 import moe.nikableh.censorka.domain.geometry.CropSide
-import moe.nikableh.censorka.domain.geometry.EditReach
 import moe.nikableh.censorka.domain.geometry.HIT_SLOP_DP
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.LayerTransform
@@ -75,24 +74,26 @@ import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.RulerPlace
-import moe.nikableh.censorka.domain.geometry.TextBox
 import moe.nikableh.censorka.domain.geometry.TransformControl
+import moe.nikableh.censorka.domain.geometry.TransformTab
+import moe.nikableh.censorka.domain.geometry.box
 import moe.nikableh.censorka.domain.geometry.changeOf
 import moe.nikableh.censorka.domain.geometry.clockwiseTurn
-import moe.nikableh.censorka.domain.geometry.growShrink
 import moe.nikableh.censorka.domain.geometry.halfTurnRange
 import moe.nikableh.censorka.domain.geometry.hasArea
 import moe.nikableh.censorka.domain.geometry.hasStrengthToPick
 import moe.nikableh.censorka.domain.geometry.hitTest
+import moe.nikableh.censorka.domain.geometry.isFinite
 import moe.nikableh.censorka.domain.geometry.isValidRegion
+import moe.nikableh.censorka.domain.geometry.keepsRatio
 import moe.nikableh.censorka.domain.geometry.matchMinDistance
 import moe.nikableh.censorka.domain.geometry.matchRulerAngle
 import moe.nikableh.censorka.domain.geometry.normalizeRulerAngle
-import moe.nikableh.censorka.domain.geometry.nudge
 import moe.nikableh.censorka.domain.geometry.ownAngle
 import moe.nikableh.censorka.domain.geometry.placedImage
 import moe.nikableh.censorka.domain.geometry.placedText
 import moe.nikableh.censorka.domain.geometry.polygonRegion
+import moe.nikableh.censorka.domain.geometry.reachable
 import moe.nikableh.censorka.domain.geometry.removeCorner
 import moe.nikableh.censorka.domain.geometry.restyled
 import moe.nikableh.censorka.domain.geometry.retyped
@@ -103,6 +104,7 @@ import moe.nikableh.censorka.domain.geometry.snapRulerAngle
 import moe.nikableh.censorka.domain.geometry.stepped
 import moe.nikableh.censorka.domain.geometry.strengthAt
 import moe.nikableh.censorka.domain.geometry.transformed
+import moe.nikableh.censorka.domain.geometry.translated
 import moe.nikableh.censorka.domain.geometry.translationTo
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -285,8 +287,15 @@ class EditorViewModel(
         leaveUnselectedStyle()
     }
 
-    fun onRulerToggled() {
-        controls.update { it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn).leavingMatch()) }
+    /**
+     * The first time the ruler comes on it lies level on screen, so it takes the view's turn of [viewDegrees] clockwise
+     * as its angle, without snapping. After that it keeps its angle on the image.
+     */
+    fun onRulerToggled(viewDegrees: Float) {
+        controls.update {
+            val angle = if (it.rulerOpened) it.ruler.angleDegrees else normalizeRulerAngle(viewDegrees)
+            it.copy(ruler = it.ruler.copy(isOn = !it.ruler.isOn, angleDegrees = angle).leavingMatch(), rulerOpened = true)
+        }
     }
 
     /**
@@ -822,7 +831,7 @@ class EditorViewModel(
     fun onTextSizeChanged(percent: Float) {
         val imageSize = openDraft()?.history?.document?.imageSize ?: return
         val size = TextSize.pixels(TextSize.coerce(percent), imageSize)
-        editText { it.restyled(it.look, size, TextBox(it.frame.width / it.size, it.frame.height / it.size)) }
+        editText { it.restyled(it.look, size, it.box) }
     }
 
     // The list of fonts
@@ -964,7 +973,7 @@ class EditorViewModel(
     ) {
         val layer = editableLayer(id) ?: return
         val moves = change.delta != Point.Zero
-        val scales = change.scale != 1f
+        val scales = change.scale != 1f || change.stretch != null
         val turns = halfTurnRange(change.degrees) != 0f
         val label =
             when {
@@ -1044,7 +1053,7 @@ class EditorViewModel(
         controls.update { it.copy(transformFrom = if (it.transformFrom == null) step else null) }
     }
 
-    fun onTransformTabSelected(tab: TransformControl) {
+    fun onTransformTabSelected(tab: TransformTab) {
         controls.update { it.copy(transformTab = tab) }
     }
 
@@ -1054,33 +1063,36 @@ class EditorViewModel(
     }
 
     /**
-     * A key of the transform menu took [control] [steps] steps up, or down when negative. A step is a pixel to the right
-     * or down, a pixel out on every side of the layer, or a tenth of a degree clockwise. Each press is one undo step.
+     * Links the width and height of the current layer, so a resize keeps its proportions, or lets each change on its own.
+     * It holds for this layer until the image is closed.
+     */
+    fun onTransformLinkToggled() {
+        val layer = pointerLayer()?.let { openDraft()?.history?.document?.layer(it) } ?: return
+        controls.update { it.copy(links = it.links + (layer.id to !it.linked(layer))) }
+    }
+
+    /**
+     * A key of the transform menu took the value of [tab] [steps] steps up, or down when negative. A step is a pixel to
+     * the right or down, a pixel of the layer's width or height, or a tenth of a degree clockwise. Each press is one undo
+     * step.
      */
     fun onTransformStepped(
-        control: TransformControl,
+        tab: TransformTab,
         steps: Int,
     ) {
         val layer = pointerLayer()?.let(::editableLayer) ?: return
         val history = openDraft()?.history ?: return
-        when (control) {
-            TransformControl.X -> {
+        when (tab) {
+            TransformTab.X -> {
                 onLayerNudged(Point(steps.toFloat(), 0f))
             }
 
-            TransformControl.Y -> {
+            TransformTab.Y -> {
                 onLayerNudged(Point(0f, steps.toFloat()))
             }
 
-            TransformControl.Size -> {
-                val grown = growShrink(layer, steps.toFloat())
-                if (grown.reach !is EditReach.None) recordShape(layer, HistoryLabel.Resize(layer.ref), grown.value.shape)
-            }
-
-            TransformControl.Angle -> {
-                val document = history.document
-                val by = control.stepped(from = controls.value.shownAngle(history, layer), by = steps * ANGLE_STEP)
-                onLayerTransformed(layer.id, layer.shape.changeOf(control, by, document.imageSize, document.transform))
+            TransformTab.Size, TransformTab.Width, TransformTab.Height, TransformTab.Angle -> {
+                onLayerTransformed(layer.id, controls.value.stepChange(history, layer, tab, steps))
             }
         }
     }
@@ -1143,11 +1155,11 @@ class EditorViewModel(
         delta: Point,
         continues: Boolean,
     ) {
-        val moved = layers.map { nudge(it, delta.x, delta.y) }
-        if (moved.any { it.reach is EditReach.None }) return
+        val moved = layers.map { it.copy(shape = it.shape.translated(delta)) }
+        if (moved.any { !it.shape.isFinite() }) return
         val label = HistoryLabel.Move(layers.refs())
         changeHistory {
-            val next = moved.fold(it.document) { document, layer -> document.updateLayer(layer.value.id) { layer.value } }
+            val next = moved.fold(it.document) { document, layer -> document.updateLayer(layer.id) { layer } }
             val held = continues && it.steps[it.current].label == label
             (if (held) it.undo() else it).record(label, next)
         }
@@ -1603,7 +1615,7 @@ class EditorViewModel(
                     } else {
                         it.copy(checked = checked)
                     }
-                ).followingSteps(draft.history, history)
+                ).followingSteps(draft.history, history).forgettingLinks(history.document)
             // The current layer comes back on a redo, and then selected with its box
             val gone = history.document.resolve(it.current) != it.current
             if (gone) withChecked.copy(deselected = false, cornerEdit = null) else withChecked
@@ -1924,19 +1936,21 @@ class EditorViewModel(
     ): TransformMenu? {
         val run = transformRun(history, layer) ?: return null
         val lockable = layer.lockable()
+        val tab = shownTab(layer)
 
-        fun reach(amount: Float): Availability {
-            if (layer.locked || transformTab != TransformControl.Size) return lockable
-            return when (val reach = growShrink(layer, amount).reach) {
-                is EditReach.None -> unavailable(reach.reason)
-                else -> Availability.Available
+        fun reach(steps: Int): Availability =
+            when {
+                layer.locked || tab.control != TransformControl.Size -> lockable
+                layer.shape.transformed(stepChange(history, layer, tab, steps)) != layer.shape -> Availability.Available
+                steps < 0 -> unavailable(UnavailableReason.LayerAtMinimumSize)
+                else -> unavailable(UnavailableReason.LayerOutOfRange)
             }
-        }
         return TransformMenu(
-            tab = transformTab,
+            tab = tab,
+            tabs = TransformMenu.tabsFor(linked(layer)),
             degrees = shownAngle(history, layer),
-            less = reach(-1f),
-            more = reach(1f),
+            less = reach(-1),
+            more = reach(1),
             reset = if (layer.locked || run.start != layer.shape) lockable else unavailable(UnavailableReason.NothingToReset),
         )
     }
@@ -1972,6 +1986,7 @@ class EditorViewModel(
                         edit = lockable,
                         delete = lockable,
                         locks = locks,
+                        linked = linked(it),
                         transform = transformMenu(history, it),
                         corners = corners != null,
                         markedCorner = marked,
@@ -2004,7 +2019,7 @@ class EditorViewModel(
 
     /** Editor state that is not the draft. Settings fill the rest when the state is built. */
     private data class Controls(
-        val tool: EditorTool = EditorTool.Brush,
+        val tool: EditorTool = EditorTool.Hand,
         /** Brush erases. Only ever set while it is the tool. */
         val erasing: Boolean = false,
         /** Null follows Settings until the style sheet changes it. */
@@ -2039,6 +2054,8 @@ class EditorViewModel(
         val fontList: FontListState? = null,
         val fontsRevision: Int = 0,
         val ruler: RulerState = RulerState(),
+        /** The ruler came on once, so it no longer takes the view's turn. */
+        val rulerOpened: Boolean = false,
         /** Null follows Settings until the snap step menu picks a step, which keeps it if the write fails. */
         val snapStepDegrees: Int? = null,
         /** Null follows Settings until the toggle is used. */
@@ -2053,9 +2070,12 @@ class EditorViewModel(
         val deselected: Boolean = false,
         /** The history step the transform menu opened on, or null while it is closed. */
         val transformFrom: Int? = null,
-        val transformTab: TransformControl = TransformControl.X,
+        /** Read through [shownTab], since the current layer may not have it. */
+        val transformTab: TransformTab = TransformTab.X,
         /** What fingers on the image leave as it is, for every layer until the image is closed. */
         val locks: Set<TransformControl> = emptySet(),
+        /** The layers whose sides the user linked or unlinked. Read through [linked], which knows how the others start. */
+        val links: Map<LayerId, Boolean> = emptyMap(),
         /** A second tap on the selected polygon shows its corners in place of the box handles. Null shows the box. */
         val cornerEdit: CornerEdit? = null,
         /** The rows checked in the layers panel, which with Pointer are also the [group] on the image. */
@@ -2151,6 +2171,35 @@ class EditorViewModel(
                 ?: halfTurnRange(clockwiseTurn(transformRun(history, layer)?.degrees ?: 0f, transform))
         }
 
+        fun linked(layer: Layer): Boolean = links[layer.id] ?: layer.shape.keepsRatio()
+
+        /** The tab whose dial and keys show for [layer]. */
+        fun shownTab(layer: Layer): TransformTab {
+            val sides = setOf(TransformTab.Width, TransformTab.Height)
+            return when {
+                linked(layer) -> if (transformTab in sides) TransformTab.Size else transformTab
+                transformTab == TransformTab.Size -> TransformTab.Width
+                else -> transformTab
+            }
+        }
+
+        /** What a key of the transform menu does when it takes [tab]'s value [steps] steps up, as far as [layer] goes. */
+        fun stepChange(
+            history: History,
+            layer: Layer,
+            tab: TransformTab,
+            steps: Int,
+        ): LayerTransform {
+            val document = history.document
+            val by =
+                if (tab == TransformTab.Angle) {
+                    tab.stepped(from = shownAngle(history, layer), by = steps * ANGLE_STEP)
+                } else {
+                    layer.shape.reachable(tab, steps.toFloat(), document.imageSize, document.transform)
+                }
+            return layer.shape.changeOf(tab, by, document.imageSize, document.transform)
+        }
+
         /** A step recorded after an undo past the one the menu opened on replaces that one, so Reset goes back to the step before it. */
         fun followingSteps(
             from: History,
@@ -2159,6 +2208,9 @@ class EditorViewModel(
             val opened = transformFrom ?: return this
             return if (to.steps.getOrNull(opened) === from.steps[opened]) this else copy(transformFrom = (to.current - 1).coerceAtLeast(0))
         }
+
+        /** An undone layer gives its id back, and the next one to take it starts as its own shape says. */
+        fun forgettingLinks(document: Document): Controls = copy(links = links.filterKeys { it.value < document.nextLayerId })
 
         val changedBrush: Boolean get() = brush != null || eraserSize != null
 
@@ -2276,10 +2328,9 @@ private fun LayerShape.isKeepable(): Boolean =
     when (this) {
         is LayerShape.Stroke -> {
             (paths.isNotEmpty() || merged.isNotEmpty()) &&
-                (paths + merged.flatMap { it.erases }).all { path ->
-                    path.points.isNotEmpty() && path.points.all { it.isFinite } && path.width.isFinite() &&
-                        path.width >= MIN_LAYER_SIZE
-                } && merged.all { it.shape.isKeepable() }
+                isFinite() &&
+                (paths + merged.flatMap { it.erases }).all { it.points.isNotEmpty() && it.width >= MIN_LAYER_SIZE } &&
+                merged.all { it.shape.isKeepable() }
         }
 
         is LayerShape.Region -> {

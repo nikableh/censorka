@@ -6,9 +6,11 @@ import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.Gainmap
 import android.graphics.ImageDecoder
+import android.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.data.export.EncodeResult
+import moe.nikableh.censorka.data.export.FileExportMetadata
 import moe.nikableh.censorka.data.export.FlattenResult
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
@@ -36,6 +38,7 @@ import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.BitmapImage
 import moe.nikableh.censorka.platform.toExportPixels
 import moe.nikableh.censorka.render.AndroidMaskRasterizer
+import okio.FileSystem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -137,6 +141,56 @@ class MetadataStripTest {
                     val output = export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
                     assertClean("$extension to $format", output, format)
                     assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
+                }
+            }
+        }
+
+    @Test
+    fun keptMetadataIsAllThereWithoutASecondPicture() =
+        runBlocking {
+            val metadata = FileExportMetadata(FileSystem.SYSTEM, dispatchers)
+            val fixtures =
+                mapOf("jpg" to MetadataFixtures.jpeg(orientation = 6), "png" to MetadataFixtures.png(), "webp" to MetadataFixtures.webp())
+            for ((extension, bytes) in fixtures) {
+                write(bytes, files.sourcePath)
+                val source = checkNotNull(metadata.read(files))
+                // EXIF 6 turns the stored 96 by 64 a quarter clockwise
+                val size =
+                    if (extension ==
+                        "jpg"
+                    ) {
+                        ImageSize(MetadataFixtures.HEIGHT, MetadataFixtures.WIDTH)
+                    } else {
+                        ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)
+                    }
+                for (format in ExportFormat.entries) {
+                    val case = "$extension to $format"
+                    val plain = export(document(size), format)
+                    val out = File(folder.root, "kept.${format.extension}").apply { writeBytes(plain) }
+                    assertTrue(case, metadata.write(source, out.path, format, size))
+                    val kept = out.readBytes()
+                    val names =
+                        when (format) {
+                            ExportFormat.Jpeg -> jpegBlocks(kept)
+                            ExportFormat.Png -> pngBlocks(kept)
+                            ExportFormat.Webp -> webpBlocks(kept)
+                        }
+                    assertEquals("$case: bytes after the end", 0, names.trailingBytes)
+                    val exif = ExifInterface(ByteArrayInputStream(kept))
+                    assertEquals(case, "Censorka Camera Co", exif.getAttribute(ExifInterface.TAG_MAKE))
+                    assertEquals(case, "2026:12:12 10:00:00", exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+                    val place = FloatArray(2)
+                    assertTrue(case, exif.getLatLong(place))
+                    assertEquals(case, 51.5005f, place[0], 0.001f)
+                    assertEquals(case, 1, exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, 0))
+                    assertFalse(case, exif.hasThumbnail())
+                    val text = String(kept, Charsets.ISO_8859_1)
+                    assertTrue(case, "MakerNote ${MetadataFixtures.SECRET}".take(24) in text)
+                    assertTrue(case, "dc:description=\"${MetadataFixtures.SECRET}\"" in text)
+                    listOf("hdrgm", "Container:", "c2pa", "MPF").forEach { assertFalse("$case: $it", it in text) }
+                    val before = decode(plain)
+                    val after = decode(kept)
+                    assertTrue("$case: pixels changed", before.sameAs(after))
                 }
             }
         }
@@ -277,7 +331,7 @@ class MetadataStripTest {
         document: Document,
         format: ExportFormat,
     ): ByteArray {
-        val flattened = flattener.flatten(document, files)
+        val flattened = flattener.flatten(document, files, keepHdr = format.holdsHdr)
         check(flattened is FlattenResult.Flattened) { "Flatten failed: $flattened" }
         val out = File(folder.root, "out-${System.nanoTime()}.${format.extension}")
         val encoded = flattened.image.use { encoder.encode(it, format, 90, out.path) }
