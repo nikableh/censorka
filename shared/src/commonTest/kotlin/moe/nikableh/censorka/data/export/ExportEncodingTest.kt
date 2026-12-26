@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.DraftFiles
+import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.metadata.PhotoMetadata
@@ -29,8 +30,8 @@ class ExportEncodingTest {
             encoder.gates += gate
             val document = Document(ImageSize(40, 30))
 
-            val save = async { encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg") }
-            val preview = async { encoding.encode(files, document, ExportFormat.Png, 90, "original.png") }
+            val save = async { encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "image.jpg") }
+            val preview = async { encoding.encode(files, document, EncodeOptions(ExportFormat.Png, 90), "original.png") }
             advanceUntilIdle()
             assertEquals(1, flattener.flattened.size, "Two images at full size at once could run out of memory")
 
@@ -48,12 +49,12 @@ class ExportEncodingTest {
             val cache = FakeExportCache()
             val encoding = ExportEncoding(flattener, encoder, cache, FakeExportMetadata())
             val document = Document(ImageSize(40, 30))
-            val preview = assertIs<Encoded.File>(encoding.encode(files, document, ExportFormat.Jpeg, 90, "preview.jpg"))
+            val preview = assertIs<Encoded.File>(encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "preview.jpg"))
             encoder.gates += CompletableDeferred()
-            val original = async { encoding.encode(files, document, ExportFormat.Png, 100, "original.png") }
+            val original = async { encoding.encode(files, document, EncodeOptions(ExportFormat.Png, 100), "original.png") }
             advanceUntilIdle()
 
-            val save = encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg")
+            val save = encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "image.jpg")
             assertEquals(Encoded.File("/cache/exports/3/image.jpg", 40, 30), save)
             assertEquals(2, flattener.flattened.size, "No flatten for the copy")
             assertTrue(preview.path in cache.files, "The preview keeps its own file")
@@ -67,10 +68,10 @@ class ExportEncodingTest {
             val cache = FakeExportCache()
             val encoding = ExportEncoding(flattener, FakePhotoEncoder(), cache, FakeExportMetadata())
             val document = Document(ImageSize(40, 30))
-            val first = assertIs<Encoded.File>(encoding.encode(files, document, ExportFormat.Jpeg, 90, "preview.jpg"))
+            val first = assertIs<Encoded.File>(encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "preview.jpg"))
             cache.delete(first.path)
 
-            assertIs<Encoded.File>(encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg"))
+            assertIs<Encoded.File>(encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "image.jpg"))
             assertEquals(2, flattener.flattened.size)
             assertEquals(1, cache.files.size, "The failed copy leaves no file")
         }
@@ -81,8 +82,8 @@ class ExportEncodingTest {
             val flattener = FakeExportFlattener()
             val encoding = ExportEncoding(flattener, FakePhotoEncoder(), FakeExportCache(), FakeExportMetadata())
             val document = Document(ImageSize(40, 30))
-            encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg")
-            encoding.encode(DraftFiles("/drafts/other"), document, ExportFormat.Jpeg, 90, "image.jpg")
+            encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "image.jpg")
+            encoding.encode(DraftFiles("/drafts/other"), document, EncodeOptions(ExportFormat.Jpeg, 90), "image.jpg")
             assertEquals(2, flattener.flattened.size, "Unedited images of one size have equal documents")
         }
 
@@ -92,8 +93,8 @@ class ExportEncodingTest {
             val metadata = FakeExportMetadata()
             val encoding = ExportEncoding(FakeExportFlattener(), FakePhotoEncoder(), FakeExportCache(), metadata)
             val document = Document(ImageSize(40, 30))
-            val kept = encoding.encode(files, document, ExportFormat.Jpeg, 90, "preview.jpg", keepMetadata = true)
-            val plain = encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg")
+            val kept = encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90, keepMetadata = true), "preview.jpg")
+            val plain = encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90), "image.jpg")
             assertEquals(listOf(assertIs<Encoded.File>(kept).path), metadata.written)
             assertEquals("/cache/exports/2/image.jpg", assertIs<Encoded.File>(plain).path, "Encoded again, not copied")
         }
@@ -106,7 +107,7 @@ class ExportEncodingTest {
             val encoding = ExportEncoding(FakeExportFlattener(), FakePhotoEncoder(), cache, metadata)
             val document = Document(ImageSize(40, 30))
 
-            suspend fun encode() = encoding.encode(files, document, ExportFormat.Jpeg, 90, "image.jpg", keepMetadata = true)
+            suspend fun encode() = encoding.encode(files, document, EncodeOptions(ExportFormat.Jpeg, 90, keepMetadata = true), "image.jpg")
             assertEquals(Encoded.Failed(ExportFailure.SourceUnreadable), encode())
             metadata.source = PhotoMetadata()
             metadata.failWrites = true

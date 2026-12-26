@@ -58,6 +58,13 @@ data class ExportChoices(
     val keepMetadata: Boolean = false,
 )
 
+/** How an export writes a document into a file. [quality] is ignored for a [format] that has none. */
+data class EncodeOptions(
+    val format: ExportFormat,
+    val quality: Int = ExportQuality.DEFAULT,
+    val keepMetadata: Boolean = false,
+)
+
 /** The format Save copy writes, with [defaultFormat] from Settings when Export left it open. */
 fun ExportChoices.resolveFormat(
     defaultFormat: DefaultFormat,

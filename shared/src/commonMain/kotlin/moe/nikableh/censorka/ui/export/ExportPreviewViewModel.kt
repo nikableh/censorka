@@ -26,6 +26,7 @@ import moe.nikableh.censorka.data.settings.SettingsRepository
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.DraftId
+import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.export.qualityFor
@@ -111,8 +112,8 @@ class ExportPreviewViewModel(
         val quality = draft.export.qualityFor(format) ?: ExportQuality.DEFAULT
         val document = draft.history.document
         val originalFormat = if (ExportFormat.of(draft.source.mimeType) == ExportFormat.Png) ExportFormat.Png else ExportFormat.Jpeg
-        return Request(document, format, quality, draft.export.keepMetadata, RESULT) to
-            Request(document.copy(layers = emptyList()), originalFormat, ExportQuality.MAX, keepMetadata = false, ORIGINAL)
+        return Request(document, EncodeOptions(format, quality, draft.export.keepMetadata), RESULT) to
+            Request(document.copy(layers = emptyList()), EncodeOptions(originalFormat, ExportQuality.MAX), ORIGINAL)
     }
 
     private fun MutableStateFlow<Shown?>.isStale(request: Request): Boolean {
@@ -127,9 +128,9 @@ class ExportPreviewViewModel(
     }
 
     private suspend fun MutableStateFlow<Shown?>.encode(request: Request) {
-        val fileName = "${request.name}.${request.format.extension}"
+        val fileName = "${request.name}.${request.options.format.extension}"
         val image =
-            when (val encoded = encoding.encode(files, request.document, request.format, request.quality, fileName, request.keepMetadata)) {
+            when (val encoded = encoding.encode(files, request.document, request.options, fileName)) {
                 is Encoded.File -> PreviewImage.Ready(encoded.path, encoded.width, encoded.height)
                 is Encoded.Failed -> PreviewImage.Failed(encoded.reason)
             }
@@ -138,9 +139,7 @@ class ExportPreviewViewModel(
 
     private data class Request(
         val document: Document,
-        val format: ExportFormat,
-        val quality: Int,
-        val keepMetadata: Boolean,
+        val options: EncodeOptions,
         val name: String,
     )
 

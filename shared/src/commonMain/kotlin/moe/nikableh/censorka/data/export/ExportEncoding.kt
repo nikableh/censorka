@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.DraftFiles
-import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.geometry.ImageSize
 
 sealed interface Encoded {
@@ -31,9 +31,8 @@ sealed interface Encoded {
  * the export preview all come here, so the preview shows exactly the file a save writes.
  *
  * One encode runs at a time. A flatten holds the whole image at full size, and two at once would run out of memory
- * where one alone fits. A request for a draft's document, format and quality that a file in the cache already holds gets a
- * copy of that file without the wait, so Save copy after the preview has encoded the same choices is a file copy. Whether
- * the file keeps the photo's metadata is one of those choices.
+ * where one alone fits. A request for a draft's document and options that a file in the cache already holds gets a copy of
+ * that file without the wait, so Save copy after the preview has encoded the same choices is a file copy.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -52,12 +51,10 @@ class ExportEncoding(
     suspend fun encode(
         files: DraftFiles,
         document: Document,
-        format: ExportFormat,
-        quality: Int,
+        options: EncodeOptions,
         fileName: String,
-        keepMetadata: Boolean = false,
     ): Encoded {
-        val key = Key(files, document, format, quality, keepMetadata)
+        val key = Key(files, document, options)
         copyOf(key, fileName)?.let { return it }
         return lock.withLock {
             copyOf(key, fileName)?.let { return@withLock it }
@@ -103,14 +100,14 @@ class ExportEncoding(
 
                 is FlattenResult.Flattened -> {
                     flattened.image.use { image ->
-                        when (val result = encoder.encode(image, key.format, key.quality, path)) {
+                        when (val result = encoder.encode(image, key.options.format, key.options.quality, path)) {
                             EncodeResult.Encoded -> Encoded.File(path, image.width, image.height)
                             is EncodeResult.Failed -> Encoded.Failed(result.reason)
                         }
                     }
                 }
             }
-        return if (key.keepMetadata && encoded is Encoded.File) addMetadata(encoded, key) else encoded
+        return if (key.options.keepMetadata && encoded is Encoded.File) addMetadata(encoded, key) else encoded
     }
 
     private suspend fun addMetadata(
@@ -118,16 +115,14 @@ class ExportEncoding(
         key: Key,
     ): Encoded {
         val kept = metadata.read(key.files) ?: return Encoded.Failed(ExportFailure.SourceUnreadable)
-        val written = metadata.write(kept, file.path, key.format, ImageSize(file.width, file.height))
+        val written = metadata.write(kept, file.path, key.options.format, ImageSize(file.width, file.height))
         return if (written) file else Encoded.Failed(ExportFailure.WriteFailed)
     }
 
     private data class Key(
         val files: DraftFiles,
         val document: Document,
-        val format: ExportFormat,
-        val quality: Int,
-        val keepMetadata: Boolean,
+        val options: EncodeOptions,
     )
 
     private data class Made(

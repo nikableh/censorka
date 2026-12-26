@@ -30,6 +30,7 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.DraftId
+import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
 import moe.nikableh.censorka.domain.export.qualityFor
@@ -110,16 +111,14 @@ class ExportViewModel(
         val ready = ready() ?: return
         if (!ready.save.isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
-        val format = ready.format
-        val quality = ready.quality ?: ExportQuality.DEFAULT
-        val name = neutralName(format)
+        val name = neutralName(ready.format)
         // A new save replaces an old failure message, since it is the retry frame 30 offers
         controls.update { it.copy(working = ExportWork.Saving, userMessage = null) }
         appScope.launch {
             runJob(ExportWork.Saving) {
-                when (val encoded = encoding.encode(files, draft.history.document, format, quality, name, ready.keepMetadata)) {
+                when (val encoded = encoding.encode(files, draft.history.document, ready.encodeOptions(), name)) {
                     is Encoded.Failed -> fail(MessageKey.SaveFailed, encoded.reason)
-                    is Encoded.File -> finishSave(SaveRequest(encoded.path, format, name))
+                    is Encoded.File -> finishSave(SaveRequest(encoded.path, ready.format, name))
                 }
             }
         }
@@ -231,14 +230,12 @@ class ExportViewModel(
         if (!(if (kind == HandOffKind.Share) ready.share else ready.copy).isAvailable || controls.value.leaving != null) return
         val draft = autosaver.current(draftId) ?: return
         val format = ready.format
-        val quality = ready.quality ?: ExportQuality.DEFAULT
         val work = if (kind == HandOffKind.Share) ExportWork.Sharing else ExportWork.Copying
         controls.update { it.copy(working = work) }
         appScope.launch {
             runJob(work) {
                 // Never the source's own name, which could say what the image shows
-                val document = draft.history.document
-                when (val encoded = encoding.encode(files, document, format, quality, neutralName(format), ready.keepMetadata)) {
+                when (val encoded = encoding.encode(files, draft.history.document, ready.encodeOptions(), neutralName(format))) {
                     is Encoded.Failed -> {
                         fail(if (kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed, encoded.reason)
                     }
@@ -273,6 +270,8 @@ class ExportViewModel(
     ) {
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky, reason = reason)) }
     }
+
+    private fun ExportUiState.Ready.encodeOptions() = EncodeOptions(format, quality ?: ExportQuality.DEFAULT, keepMetadata)
 
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
 
