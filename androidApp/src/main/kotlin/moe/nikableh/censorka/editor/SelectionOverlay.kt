@@ -50,7 +50,7 @@ fun EditOverlay(
     Canvas(modifier.fillMaxSize()) {
         val selectedLayer = selection.layer?.layer
         // A polygon in progress has its own dashed corners
-        editState.area?.let { drawAreaOutline(it.path(), sourceToScreen) }
+        editState.area?.let { drawAreaOutline(it, sourceToScreen) }
 
         val scale = screenScale / density
         if (selectedLayer != null) {

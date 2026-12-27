@@ -96,13 +96,13 @@ private fun polygonPath(points: List<Point>): Path =
 fun Matrix.map(point: Point): Offset = map(Offset(point.x, point.y))
 
 /**
- * Frame 8's edge of an area being drawn: a white dashed line on an ink keyline. [path] is in source pixels and
+ * Frame 8's edge of an area being drawn: a white dashed line on an ink keyline. [area] is in source pixels and
  * [sourceToScreen] maps it, so the lines keep their width at any zoom.
  */
 fun DrawScope.drawAreaOutline(
-    path: Path,
+    area: RegionPrimitive,
     sourceToScreen: Matrix,
-) = drawDashedEdge(Path().apply { addPath(path) }.also { it.transform(sourceToScreen) })
+) = drawDashedEdge(area.path().also { it.transform(sourceToScreen) })
 
 /** Frame 8's dashed white line on an ink keyline along [path], which is on screen. */
 private fun DrawScope.drawDashedEdge(path: Path) {
