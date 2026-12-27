@@ -17,6 +17,9 @@ import kotlin.math.sin
 /** How far outside a layer a tap still selects it, in dp on screen. Divide by the view scale for image pixels. */
 const val HIT_SLOP_DP: Float = 12f
 
+/** Half a square's diagonal over half its side, rounded up. */
+private const val SQUARE_CORNER = 1.42f
+
 /**
  * The topmost visible layer under [point], both in source pixels. Locked layers count, since they can be selected.
  * [slop] widens every hit target by that many pixels, and shrinks the holes that Subtract parts and erases cut.
@@ -68,11 +71,21 @@ private fun StrokePath.covers(
     slop: Float,
 ): Boolean =
     when {
-        points.isEmpty() -> false
+        !mayCover(point, slop) -> false
         stretch != null -> stretchedCovers(point, slop, stretch)
         caps == EndCaps.Flat -> squareSweepCovers(points, width, point, slop, stampDegrees)
         else -> distanceToPolyline(point, points, closed = false) <= width / 2.0 + slop
     }
+
+/** False only where [covers] is false too, and far cheaper than asking it. */
+private fun StrokePath.mayCover(
+    point: Point,
+    slop: Float,
+): Boolean {
+    val box = bounds() ?: return false
+    // The slop of a turned square reaches further at its corners, and a sweep reaches past its squares where the finger wobbled
+    return point in box.inflate(slop * SQUARE_CORNER + jitterTolerance(width) * 2 + 1f)
+}
 
 private fun StrokePath.stretchedCovers(
     point: Point,

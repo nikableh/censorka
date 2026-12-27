@@ -4,7 +4,9 @@ import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
+import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RegionPrimitive
+import moe.nikableh.censorka.domain.document.StrokePath
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -55,6 +57,46 @@ class HitTestTest {
         assertFalse(flat.withCaps(EndCaps.Round).isHit(Point(-4.9f, 4.9f), 0f))
         assertTrue(flat.isHit(Point(-5.9f, 5.9f), 1f))
         assertFalse(flat.isHit(Point(-6.1f, 0f), 1f))
+    }
+
+    /** A path far from the finger is passed over by its box, which must never cost a hit the path itself would give. */
+    @Test
+    fun theBoxNeverRulesOutAHit() {
+        val random = Random(7)
+        repeat(60) { round ->
+            val width = 4f + random.nextFloat() * 60f
+            val points = List(1 + random.nextInt(12)) { Point(random.nextFloat() * 200f, random.nextFloat() * 200f) }
+            val stamp = if (round % 3 == 0) 0f else random.nextFloat() * 90f
+            val stretch = if (round % 2 == 0) null else Stretch(1f + random.nextFloat() * 3f, random.nextFloat() * 180f)
+            val flat = StrokePath(points, width, EndCaps.Flat, stampDegrees = stamp, stretch = stretch)
+            val line = StrokePath(points, width, EndCaps.Round)
+            for (slop in listOf(0f, 1f, 40f)) {
+                repeat(200) {
+                    val at = Point(random.nextFloat() * 500f - 150f, random.nextFloat() * 500f - 150f)
+                    val onFlat =
+                        if (stretch == null) {
+                            squareSweepCovers(points, width, at, slop, stamp)
+                        } else {
+                            flat.sweep().any { RegionPrimitive.Polygon(it.corners()).contains(at, slop) }
+                        }
+                    assertEquals(onFlat, LayerShape.Stroke(listOf(flat)).isHit(at, slop), "$flat at $at by $slop")
+                    val onLine = distanceToPolyline(at, points, closed = false) <= width / 2.0 + slop
+                    assertEquals(onLine, LayerShape.Stroke(listOf(line)).isHit(at, slop), "$line at $at by $slop")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theBoxOfAStretchedDotLeavesRoomForTheSlopAllRound() {
+        val stretch = Stretch(3f, 25f)
+        val dot = LayerShape.Stroke(listOf(StrokePath(listOf(Point(50f, 50f)), 20f, EndCaps.Round, stretch = stretch)))
+        for (degrees in 0 until 360 step 5) {
+            val out = stretch.map(Point(1f, 0f).turned(degrees.toFloat()))
+            val edge = Point(50f, 50f) + out * 10f
+            assertTrue(dot.isHit(edge + out * (11.9f / out.distanceTo(Point.Zero)), 12f), "$degrees")
+            assertFalse(dot.isHit(edge + out * (12.1f / out.distanceTo(Point.Zero)), 12f), "$degrees")
+        }
     }
 
     @Test
