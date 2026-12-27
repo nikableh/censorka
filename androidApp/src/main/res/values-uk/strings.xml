@@ -6,7 +6,7 @@
     <string name="action_cancel">Скасувати</string>
     <string name="action_close">Закрити</string>
     <string name="action_dismiss">Закрити</string>
-    <string name="start_title">Виберіть зображення для цензури</string>
+    <string name="start_title">Виберіть зображення для редагування</string>
     <string name="start_body">Закрийте імена, обличчя й номери, потім збережіть або надішліть результат</string>
     <string name="start_paste_image">Вставити зображення</string>
     <string name="start_open_image">Відкрити зображення</string>
@@ -41,10 +41,10 @@
     <string name="about_send_feedback_supporting">Повідомляйте про помилки та ідеї на GitHub</string>
     <string name="message_commit_copied">Коміт %1$s скопійовано</string>
     <plurals name="start_draft_layers">
-        <item quantity="one">%d шар цензури</item>
-        <item quantity="few">%d шари цензури</item>
-        <item quantity="many">%d шарів цензури</item>
-        <item quantity="other">%d шару цензури</item>
+        <item quantity="one">%d шар</item>
+        <item quantity="few">%d шари</item>
+        <item quantity="many">%d шарів</item>
+        <item quantity="other">%d шару</item>
     </plurals>
     <string name="start_drafts">Чернетки</string>
     <string name="start_draft_only_copy">%1$s, можливо, це єдина копія</string>
@@ -87,7 +87,7 @@
     <string name="editor_tool_pointer">Редагування шарів</string>
     <string name="editor_ruler">Лінійка</string>
     <string name="editor_crop">Обрізання й вирівнювання</string>
-    <string name="editor_style_button">Стиль цензури: %1$s</string>
+    <string name="editor_style_button">Стиль: %1$s</string>
     <string name="editor_eraser_options">Налаштування гумки</string>
     <string name="style_solid">заливка</string>
     <string name="style_blur">розмиття</string>
@@ -202,7 +202,7 @@
         <item quantity="many">Показано %d шарів</item>
         <item quantity="other">Показано %d шару</item>
     </plurals>
-    <string name="style_title">Стиль цензури</string>
+    <string name="style_title">Стиль</string>
     <string name="style_name_solid">Заливка</string>
     <string name="style_name_blur">Розмиття</string>
     <string name="style_name_pixelate">Пікселізація</string>
@@ -385,7 +385,7 @@
     </plurals>
     <string name="export_show">Показати</string>
     <string name="export_saves_as">Збережеться як</string>
-    <string name="export_file_detail">Один зведений шар, цензура повністю непрозора</string>
+    <string name="export_file_detail">Один зведений шар, закриті ділянки повністю непрозорі</string>
     <string name="export_format">Формат</string>
     <string name="export_quality">Якість</string>
     <string name="export_quality_label">Якість %1$s</string>
@@ -413,7 +413,7 @@
     <string name="export_share">Поділитися</string>
     <string name="export_copy">Копіювати в буфер обміну</string>
     <string name="export_home">На головну</string>
-    <string name="export_clip_label">Зображення з цензурою</string>
+    <string name="export_clip_label">Відредаговане зображення</string>
     <string name="export_preview_row">Попередній перегляд на весь екран</string>
     <string name="export_thumbnail_label">Попередній перегляд експортованого зображення</string>
     <string name="preview_result">Результат</string>

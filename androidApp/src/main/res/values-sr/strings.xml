@@ -6,7 +6,7 @@
     <string name="action_cancel">Откажи</string>
     <string name="action_close">Затвори</string>
     <string name="action_dismiss">Одбаци</string>
-    <string name="start_title">Изаберите слику за цензуру</string>
+    <string name="start_title">Изаберите слику за уређивање</string>
     <string name="start_body">Прекријте имена, лица и бројеве, па сачувајте или поделите резултат</string>
     <string name="start_paste_image">Налепи слику</string>
     <string name="start_open_image">Отвори слику</string>
@@ -41,9 +41,9 @@
     <string name="about_send_feedback_supporting">Пријавите грешке и идеје на GitHub-у</string>
     <string name="message_commit_copied">Комит %1$s је копиран</string>
     <plurals name="start_draft_layers">
-        <item quantity="one">%d слој цензуре</item>
-        <item quantity="few">%d слоја цензуре</item>
-        <item quantity="other">%d слојева цензуре</item>
+        <item quantity="one">%d слој</item>
+        <item quantity="few">%d слоја</item>
+        <item quantity="other">%d слојева</item>
     </plurals>
     <string name="start_drafts">Радне верзије</string>
     <string name="start_draft_only_copy">%1$s, можда је једина копија</string>
@@ -85,7 +85,7 @@
     <string name="editor_tool_pointer">Уређивање слојева</string>
     <string name="editor_ruler">Лењир</string>
     <string name="editor_crop">Опсецање и исправљање</string>
-    <string name="editor_style_button">Стил цензуре: %1$s</string>
+    <string name="editor_style_button">Стил: %1$s</string>
     <string name="editor_eraser_options">Подешавања гумице</string>
     <string name="style_solid">пуна боја</string>
     <string name="style_blur">замућење</string>
@@ -194,7 +194,7 @@
         <item quantity="few">Приказана %d слоја</item>
         <item quantity="other">Приказано %d слојева</item>
     </plurals>
-    <string name="style_title">Стил цензуре</string>
+    <string name="style_title">Стил</string>
     <string name="style_name_solid">Пуна боја</string>
     <string name="style_name_blur">Замућење</string>
     <string name="style_name_pixelate">Пикселизација</string>
