@@ -1,9 +1,8 @@
-• Type text on the image, in built-in fonts or your own
-• Put other images on top as layers
-• Keep several drafts and pick any of them on the start screen
-• Change the style of an area after you draw it
-• Resize, stretch and turn layers in the new transform menu
-• Keep an image's metadata when you want to. It is still removed by default
-• HDR photos stay HDR as JPEG on Android 14 or newer
-• Brush sizes from 1 pixel
-• Drafts and settings from 1.0.0 carry over
+– Type text on the image
+– Add other images as layers
+– Keep several drafts on the start screen
+– Change the style of an area after it is drawn
+– New transform menu
+– Toggle to keep an image's metadata
+– HDR photos stay HDR
+– Brush sizes from 1 pixel
