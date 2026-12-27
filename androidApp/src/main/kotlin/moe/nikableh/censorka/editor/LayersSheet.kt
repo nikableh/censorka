@@ -80,6 +80,7 @@ import androidx.compose.ui.zIndex
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerRef
@@ -87,6 +88,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.styles
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.geometry.shownBounds
@@ -146,7 +148,10 @@ fun LayersSheet(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
             val rowHeights = rows.map { heights[it.layer.id]?.toFloat() ?: fallbackHeight }
             val pending = panel.pending
+            // A row is given only what it shows, so a slider on one leaves the others and their thumbnails as they are
+            val last = rows.lastIndex
             rows.forEachIndexed { index, row ->
+                val id = row.layer.id
                 if (pending?.index == index) PendingLayerRow(pending.ref)
                 val from = dragging
                 val target = from?.let { reorderTarget(it, dragOffset, rowHeights, gap) }
@@ -161,11 +166,12 @@ fun LayersSheet(
                     }
                 LayerPanelRow(
                     row = row,
-                    checked = row.layer.id in panel.checked,
+                    checked = id in panel.checked,
                     checking = checking,
-                    document = document,
+                    imageSize = document.imageSize,
+                    transform = document.transform,
                     original = original,
-                    layerPictures = layerPictures,
+                    picture = layerPictures[id],
                     actions = actions,
                     onDragStart = {
                         dragging = index
@@ -176,7 +182,7 @@ fun LayersSheet(
                         val to = target ?: index
                         dragging = null
                         dragOffset = 0f
-                        if (to != index) actions.onReorder(row.layer.id, rows.lastIndex - to)
+                        if (to != index) actions.onReorder(id, last - to)
                     },
                     onDragCancel = {
                         dragging = null
@@ -184,13 +190,13 @@ fun LayersSheet(
                     },
                     modifier =
                         Modifier
-                            .onSizeChanged { heights[row.layer.id] = it.height }
+                            .onSizeChanged { heights[id] = it.height }
                             .zIndex(if (index == dragging) 1f else 0f)
                             .graphicsLayer { translationY = if (index == dragging) dragOffset else shift },
                 )
             }
             if (pending != null && pending.index >= rows.size) PendingLayerRow(pending.ref)
-            OriginalImageRow(document, original)
+            OriginalImageRow(document.imageSize, document.transform, original)
         }
         // Shown with nothing checked too, so checking the first row moves no rows
         LayersBar(panel.checked.size, panel, actions)
@@ -314,9 +320,10 @@ private fun LayerPanelRow(
     row: LayerRow,
     checked: Boolean,
     checking: Boolean,
-    document: Document,
+    imageSize: ImageSize,
+    transform: ImageTransform,
     original: ImageBitmap?,
-    layerPictures: Map<LayerId, ImageBitmap>,
+    picture: ImageBitmap?,
     actions: LayerActions,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
@@ -350,11 +357,10 @@ private fun LayerPanelRow(
                     .padding(start = Spacing.s8, end = Spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val picture = layerPictures[layer.id]
             if (layer.shape is LayerShape.Image) {
                 ImageLayerThumbnail(picture, layer.hidden, checked)
             } else {
-                LayerThumbnail(layer, document, original, picture, checked)
+                LayerThumbnail(layer, imageSize, transform, original, picture, checked)
             }
             Column(Modifier.weight(1f).padding(horizontal = Spacing.s12, vertical = Spacing.s4)) {
                 Text(
@@ -491,13 +497,14 @@ private fun RowAction(
 @Composable
 private fun LayerThumbnail(
     layer: Layer,
-    document: Document,
+    imageSize: ImageSize,
+    transform: ImageTransform,
     original: ImageBitmap?,
     picture: ImageBitmap?,
     checked: Boolean,
 ) {
     val soft = CensorkaTheme.colors.overlay.inkSoft
-    val box = layer.shape.shownBounds(document.imageSize, document.transform)
+    val box = layer.shape.shownBounds(imageSize, transform)
     Canvas(Modifier.thumbnailTile(checked)) {
         if (box == null) return@Canvas
         val side = maxOf(box.width, box.height) * THUMBNAIL_MARGIN
@@ -510,11 +517,11 @@ private fun LayerThumbnail(
             }
         val alpha = if (layer.hidden) HIDDEN_ALPHA else 1f
         if (original != null) {
-            drawOutputImage(original, outputSize(document.imageSize, document.transform), outputToThumbnail, FilterQuality.Low)
+            drawOutputImage(original, outputSize(imageSize, transform), outputToThumbnail, FilterQuality.Low)
         }
         val sourceToThumbnail =
             affine { x, y ->
-                val output = sourceToOutput(Point(x, y), document.imageSize, document.transform)
+                val output = sourceToOutput(Point(x, y), imageSize, transform)
                 outputToThumbnail.map(Offset(output.x, output.y))
             }
 
@@ -642,7 +649,8 @@ private fun RedactionStyle.thumbnailColour(soft: Color): Color = if (this is Red
 
 @Composable
 private fun OriginalImageRow(
-    document: Document,
+    imageSize: ImageSize,
+    transform: ImageTransform,
     original: ImageBitmap?,
 ) {
     Row(
@@ -663,7 +671,7 @@ private fun OriginalImageRow(
                 .border(Strokes.hairline, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
         ) {
             if (original == null) return@Canvas
-            val output = outputSize(document.imageSize, document.transform)
+            val output = outputSize(imageSize, transform)
             val scale = maxOf(size.width / output.width, size.height / output.height)
             val outputToThumbnail =
                 Matrix().apply {

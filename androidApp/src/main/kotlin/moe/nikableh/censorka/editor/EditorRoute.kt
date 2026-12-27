@@ -123,15 +123,12 @@ fun EditorRoute(
         onRequestConsume = viewModel::onFontFileRequestHandled,
     )
     val cropSource = rememberCropSource(previewRendering, photo, photoPage, ready)
+    // Wrapped once, so the layer thumbnails that show it are not drawn again for every preview
+    val original = remember(preview?.original) { preview?.original?.asImageBitmap() }
     val images =
-        remember(preview, cropSource) {
-            preview?.let {
-                EditorImages(
-                    it.original.asImageBitmap(),
-                    it.redacted.asImageBitmap(),
-                    it.document,
-                    cropSource,
-                )
+        remember(preview, original, cropSource) {
+            preview?.let { shown ->
+                original?.let { EditorImages(it, shown.redacted.asImageBitmap(), shown.document, cropSource) }
             }
         }
     ReportDrawnWhen { images != null }

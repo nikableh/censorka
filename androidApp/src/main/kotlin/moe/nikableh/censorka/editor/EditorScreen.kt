@@ -627,17 +627,18 @@ private fun ReadyEditor(
             }
         RestyleViewEffect(state, viewState, fit, restyleArea)
         val matchAngle = liveMatchAngle(state, rulerState, viewState, fit)
-        val onRulerReset = actions.ruler.onReset
         val chromeActions =
-            actions.copy(
-                ruler =
-                    actions.ruler.copy(
-                        onReset = {
-                            rulerState.centreInView(fit, viewState)
-                            onRulerReset()
-                        },
-                    ),
-            )
+            remember(actions, rulerState, viewState, fit) {
+                actions.copy(
+                    ruler =
+                        actions.ruler.copy(
+                            onReset = {
+                                rulerState.centreInView(fit, viewState)
+                                actions.ruler.onReset()
+                            },
+                        ),
+                )
+            }
         ReadyChrome(
             state = state,
             comparing = comparing,
