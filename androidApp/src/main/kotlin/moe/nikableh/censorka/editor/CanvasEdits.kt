@@ -807,7 +807,8 @@ class CanvasEdits(
     private inner class LassoDrag(
         start: Point,
     ) : CanvasDrag {
-        private val points = mutableListOf(start)
+        // Its toList shares the points instead of copying them all on every move
+        private val points = mutableStateListOf(start)
 
         override fun moveTo(source: Point) {
             if ((sourceToScreen.map(source) - sourceToScreen.map(points.last())).getDistance() < LASSO_STEP_DP * density) return
