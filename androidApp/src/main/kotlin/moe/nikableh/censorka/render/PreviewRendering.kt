@@ -126,7 +126,7 @@ class PreviewRendering(
         page: PreviewPage,
     ): PreviewImages? =
         try {
-            renderer.renderPreview(document, page.bitmap, page.sampler, compute)
+            renderer.renderPreview(document, page.bitmap, page.sampler, compute, page::original)
         } catch (e: IOException) {
             null
         }

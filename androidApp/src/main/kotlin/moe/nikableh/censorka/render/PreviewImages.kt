@@ -19,20 +19,21 @@ class PreviewImages(
 
 /**
  * Renders [document]'s visible layers over a copy of [base], the decoded source, and puts both through the image
- * transform. [base] is never written, so compare can draw it as it came from the decoder.
+ * transform. [base] is never written, so compare can draw it as it came from the decoder. [original] puts [base] through it.
  */
 suspend fun RedactionRenderer.renderPreview(
     document: Document,
     base: Bitmap,
     sources: LayerSources,
     compute: CoroutineDispatcher,
+    original: (Document) -> Bitmap = { base.toOutputFrame(it.imageSize, it.transform) },
 ): PreviewImages {
     val copy = withContext(compute) { base.copy(Bitmap.Config.ARGB_8888, true) }
     render(document, copy, RenderMode.Preview, sources)
     return withContext(compute) {
         PreviewImages(
             document = document,
-            original = base.toOutputFrame(document.imageSize, document.transform),
+            original = original(document),
             redacted = copy.toOutputFrame(document.imageSize, document.transform),
         )
     }
