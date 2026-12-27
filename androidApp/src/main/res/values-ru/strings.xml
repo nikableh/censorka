@@ -392,6 +392,7 @@
     <string name="export_keep_metadata">Сохранять метаданные</string>
     <string name="export_location_hidden">Android удалил местоположение</string>
     <string name="export_metadata_removed">Что удаляется</string>
+    <string name="export_metadata_kept">Сохраняется</string>
     <string name="export_metadata_location">Местоположение</string>
     <string name="export_metadata_device">Устройство и камера</string>
     <string name="export_metadata_dates">Дата и время</string>

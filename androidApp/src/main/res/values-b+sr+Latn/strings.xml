@@ -380,6 +380,7 @@
     <string name="export_keep_metadata">Zadrži metapodatke</string>
     <string name="export_location_hidden">Android je uklonio lokaciju</string>
     <string name="export_metadata_removed">Šta se uklanja</string>
+    <string name="export_metadata_kept">Zadržava se</string>
     <string name="export_metadata_location">Lokacija</string>
     <string name="export_metadata_device">Uređaj i kamera</string>
     <string name="export_metadata_dates">Datumi i vreme</string>

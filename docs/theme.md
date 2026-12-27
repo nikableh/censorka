@@ -33,7 +33,7 @@ Every role comes from the app icon's periwinkle `#8F8CF7`, HCT hue 287 and chrom
 | floatingSurface | rgba(252,248,255,0.96) | rgba(32,31,37,0.94) | ext.floatingSurface | S.chip | Chips and the zoom chip that float over the photo | Own role: near opaque so labels stay legible over any photo |
 | onSurface | #1B1B20 | #E5E1E8 | onSurface | S.on | Main text and icons |  |
 | onSurfaceVariant | #47454F | #C8C5D0 | onSurfaceVariant | S.onVar | Supporting text, labels, trailing icons |  |
-| onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps | Own role: still readable, unlike disabled |
+| onSurfaceMuted | #616068 | #A09DA7 | ext.onSurfaceMuted | S.dim | Hidden layers, undone history steps, what Keep metadata keeps in the What is removed list | Own role: still readable, unlike disabled |
 | onSurfaceDisabled | #ACA9B3 | #717078 | ext.onSurfaceDisabled | S.disabled | Disabled icons and labels (redo with nothing to redo, Delete with no layers) | Solid colour instead of onSurface at 38% so it does not tint over the photo |
 | outline | #77767F | #928F99 | outline | S.outline | Sheet handle, outlined buttons, swatch and thumbnail edges, layer menu divider, minor ticks of the straighten ruler |  |
 | outlineVariant | #C8C5D0 | #47464E | outlineVariant | S.outVar | Chip and icon button borders, toolbar dividers and the shade at the ends of a scrolled toolbar or options row, ruler menu dividers, light theme hairline |  |
@@ -306,7 +306,7 @@ Each component in terms of tokens. The canvas board `ThemeComponents.dc.html` dr
 | editHandle | corner: 18; layer: 16; keyline: `stroke.regular` `overlay.ink`; fill: `overlay.accent`; use: corner on polygon corners and match angle ends, layer on a selected layer. The Corners step of crop has corner on the page's four, but for the one under the finger |
 | editOutline | dash: 6; gap: 5; layerGap: 3; pending: `spacing.2` dash with the same gap; use: Dashes on an area being drawn and the match angle line. layerGap is how far a selected layer's outline sits outside it |
 | imageThumbnail | use: a draft's row and Export's file card; size: 96; sizeInDraftRow: 72; fit: the whole image, never cropped, in the middle of a square slot that stays empty around it; shape: `shape.extraSmall`, on the image itself; edge: `stroke.hairline` `color.outline`; placeholder: a `color.surfaceContainerHigh` tile the size of the slot with an `icon.large` `color.onSurfaceVariant` image icon, until the image is decoded |
-| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; use: What is removed list on Export |
+| bullet | size: 6; shape: `shape.glyph`; color: `color.primary`; gap: `spacing.8`; kept: `color.onSurfaceMuted`, on its text too, which is crossed out; use: What is removed list on Export |
 <!-- components:end -->
 
 ### One-off sizes

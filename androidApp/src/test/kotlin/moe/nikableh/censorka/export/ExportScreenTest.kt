@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -21,11 +22,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.screens.ExportFixtures
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.ui.export.ExportUiState
@@ -140,7 +145,7 @@ class ExportScreenTest {
     }
 
     @Test
-    fun keepMetadataTogglesAndShortensWhatIsRemoved() {
+    fun keepMetadataTogglesAndCrossesOutWhatItKeeps() {
         show(ExportFixtures.ready(metadataRemovedOpen = true))
         val row = compose.onNodeWithText(text(R.string.export_keep_metadata))
         row.assertIsOff().performClick()
@@ -150,8 +155,47 @@ class ExportScreenTest {
         state = ExportFixtures.ready(metadataRemovedOpen = true, keepMetadata = true)
         compose.waitForIdle()
         row.assertIsOn()
-        compose.onNodeWithText(text(R.string.export_removed_maker_notes)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.export_removed_thumbnail)).assertExists()
+        for (kept in listOf(
+            R.string.export_metadata_location,
+            R.string.export_metadata_device,
+            R.string.export_metadata_dates,
+            R.string.export_removed_xmp,
+            R.string.export_removed_maker_notes,
+            R.string.export_removed_file_name,
+        )) {
+            assertKept(kept)
+        }
+        for (removed in listOf(R.string.export_removed_thumbnail, R.string.export_removed_credentials, R.string.export_removed_depth)) {
+            assertRemoved(removed)
+        }
+    }
+
+    @Test
+    fun aLocationAndroidRemovedIsNotCrossedOut() {
+        val metadata = MetadataSummary(setOf(MetadataKind.Dates), locationHidden = true)
+        show(ExportFixtures.ready(metadataRemovedOpen = true, metadata = metadata, keepMetadata = true))
+        assertRemoved(R.string.export_metadata_location)
+        assertKept(R.string.export_metadata_dates)
+    }
+
+    private fun assertKept(item: Int) {
+        val node = compose.onNodeWithText(text(item))
+        node.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.export_metadata_kept)))
+        assertEquals(TextDecoration.LineThrough, node.decoration())
+    }
+
+    private fun assertRemoved(item: Int) {
+        val node = compose.onNodeWithText(text(item))
+        node.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        assertEquals(TextDecoration.None, node.decoration() ?: TextDecoration.None)
+    }
+
+    private fun SemanticsNodeInteraction.decoration(): TextDecoration? {
+        val layouts = mutableListOf<TextLayoutResult>()
+        performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts
+            .single()
+            .layoutInput.style.textDecoration
     }
 
     @Test

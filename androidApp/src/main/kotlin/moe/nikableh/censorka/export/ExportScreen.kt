@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
@@ -407,7 +408,7 @@ private fun MetadataGroup(
             enabled = refusal == null,
             outerRadius = Radii.panel,
         )
-        RemovedCard(removedItems(state), state.metadataRemovedOpen, actions.onMetadataRemovedToggle)
+        RemovedCard(removedLines(state), state.metadataRemovedOpen, actions.onMetadataRemovedToggle)
     }
 }
 
@@ -428,31 +429,35 @@ private fun Set<MetadataKind>.listed(): String =
         }.mapIndexed { i, name -> if (i == 0) name else name.replaceFirstChar(Char::lowercase) }
         .joinToString()
 
+/** One line of What is removed. Keep metadata crosses out what it [kept]. */
+private class RemovedLine(
+    val text: String,
+    val kept: Boolean = false,
+)
+
 @Composable
-private fun removedItems(state: ExportUiState.Ready): List<String> =
+private fun removedLines(state: ExportUiState.Ready): List<RemovedLine> =
     buildList {
-        if (!state.keepMetadata) {
-            add(stringResource(R.string.export_metadata_location))
-            add(stringResource(R.string.export_metadata_device))
-            add(stringResource(R.string.export_metadata_dates))
+        val keep = state.keepMetadata
+        // A location Android removed is not in the copy either way
+        add(RemovedLine(stringResource(R.string.export_metadata_location), kept = keep && !state.metadata.locationHidden))
+        add(RemovedLine(stringResource(R.string.export_metadata_device), kept = keep))
+        add(RemovedLine(stringResource(R.string.export_metadata_dates), kept = keep))
+        add(RemovedLine(stringResource(R.string.export_removed_thumbnail)))
+        add(RemovedLine(stringResource(R.string.export_removed_xmp), kept = keep))
+        add(RemovedLine(stringResource(R.string.export_removed_maker_notes), kept = keep))
+        add(RemovedLine(stringResource(R.string.export_removed_credentials)))
+        add(RemovedLine(stringResource(R.string.export_removed_file_name), kept = keep))
+        if (keep && state.format in state.metadata.losingFormats) {
+            add(RemovedLine(stringResource(R.string.export_removed_unfit, state.format.label())))
         }
-        add(stringResource(R.string.export_removed_thumbnail))
-        if (!state.keepMetadata) {
-            add(stringResource(R.string.export_removed_xmp))
-            add(stringResource(R.string.export_removed_maker_notes))
-        }
-        add(stringResource(R.string.export_removed_credentials))
-        if (!state.keepMetadata) add(stringResource(R.string.export_removed_file_name))
-        if (state.keepMetadata && state.format in state.metadata.losingFormats) {
-            add(stringResource(R.string.export_removed_unfit, state.format.label()))
-        }
-        add(stringResource(if (state.format.holdsHdr) R.string.export_removed_depth else R.string.export_removed_hdr))
+        add(RemovedLine(stringResource(if (state.format.holdsHdr) R.string.export_removed_depth else R.string.export_removed_hdr)))
     }
 
 /** What export drops, folded to its title until opened. The arrow turns as it opens. */
 @Composable
 private fun RemovedCard(
-    items: List<String>,
+    lines: List<RemovedLine>,
     open: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -496,14 +501,14 @@ private fun RemovedCard(
                 verticalArrangement = Arrangement.spacedBy(Spacing.s10),
             ) {
                 Column {
-                    items.dropLast(1).chunked(2).forEach { pair ->
+                    lines.dropLast(1).chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s12)) {
                             pair.forEach { RemovedItem(it, Modifier.weight(1f)) }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                     // The longest item takes the whole row, as the frames draw it
-                    RemovedItem(items.last(), Modifier.fillMaxWidth())
+                    RemovedItem(lines.last(), Modifier.fillMaxWidth())
                 }
                 Text(
                     text = stringResource(R.string.export_srgb),
@@ -517,9 +522,11 @@ private fun RemovedCard(
 
 @Composable
 private fun RemovedItem(
-    text: String,
+    line: RemovedLine,
     modifier: Modifier = Modifier,
 ) {
+    val muted = CensorkaTheme.colors.onSurfaceMuted
+    val keptState = stringResource(R.string.export_metadata_kept)
     val style = MaterialTheme.typography.bodyMedium
     // The bullet centres on the first line, so an item that wraps in Russian keeps it beside its first word
     val bulletTop = with(LocalDensity.current) { (style.lineHeight.toDp() - ComponentSizes.bullet) / 2 }
@@ -528,9 +535,16 @@ private fun RemovedItem(
             Modifier
                 .padding(top = bulletTop)
                 .size(ComponentSizes.bullet)
-                .background(MaterialTheme.colorScheme.primary, CensorkaTheme.extras.glyph),
+                .background(if (line.kept) muted else MaterialTheme.colorScheme.primary, CensorkaTheme.extras.glyph),
         )
-        Text(text = text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = line.text,
+            style = style,
+            color = if (line.kept) muted else MaterialTheme.colorScheme.onSurfaceVariant,
+            textDecoration = if (line.kept) TextDecoration.LineThrough else null,
+            // A screen reader does not say that a text is crossed out
+            modifier = if (line.kept) Modifier.semantics { stateDescription = keptState } else Modifier,
+        )
     }
 }
 

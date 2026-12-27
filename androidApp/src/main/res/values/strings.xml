@@ -395,6 +395,7 @@
     <string name="export_keep_metadata">Keep metadata</string>
     <string name="export_location_hidden">Android removed the location</string>
     <string name="export_metadata_removed">What is removed</string>
+    <string name="export_metadata_kept">Kept</string>
     <string name="export_metadata_location">Location</string>
     <string name="export_metadata_device">Device and camera</string>
     <string name="export_metadata_dates">Dates and times</string>

@@ -81,7 +81,7 @@
       "dark": "#A09DA7",
       "compose": "ext.onSurfaceMuted",
       "gen": "S.dim",
-      "use": "Hidden layers, undone history steps",
+      "use": "Hidden layers, undone history steps, what Keep metadata keeps in the What is removed list",
       "override": "Own role: still readable, unlike disabled"
     },
     "onSurfaceDisabled": {
@@ -1201,6 +1201,7 @@
       "shape": "{shape.glyph}",
       "color": "{color.primary}",
       "gap": "{spacing.8}",
+      "kept": "{color.onSurfaceMuted}, on its text too, which is crossed out",
       "use": "What is removed list on Export"
     }
   },
