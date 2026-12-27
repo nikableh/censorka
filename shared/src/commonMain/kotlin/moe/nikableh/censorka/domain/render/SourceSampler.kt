@@ -87,7 +87,7 @@ class SourceSampler(
                 currentCoroutineContext().ensureActive()
                 val tile = PixelRect(left, top, minOf(TILE, area.right - left), minOf(TILE, area.bottom - top))
                 val pixels = reader.read(tile)
-                val scale = pixels.width.toFloat() / tile.width
+                val scale = tile.size.scaleTo(pixels.width, pixels.height)
                 val mask = rasterizer.maskAt(sample.shape, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
                 for (picture in sample.pictures) {
                     val covered = rasterizer.maskAt(picture, left.toFloat(), top.toFloat(), scale, pixels.width, pixels.height) ?: continue
