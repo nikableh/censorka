@@ -6,9 +6,12 @@ import kotlin.math.sqrt
 /**
  * [squareSweep] of this path. Flat caps draw a stroke as a square stamp slid along its points, with the square's sides
  * turned [StrokePath.stampDegrees] from the source axes and its side the stroke's width, so the ends are whole squares
- * and a tap is one square. A stretched brush sweeps before the stretch, and its polygons are stretched.
+ * and a tap is one square. A stretched brush sweeps before the stretch, and its polygons are stretched. The polygons are
+ * shared, so nothing may write to them.
  */
-fun StrokePath.sweep(): List<FloatArray> {
+fun StrokePath.sweep(): List<FloatArray> = swept
+
+internal fun StrokePath.sweepAlong(): List<FloatArray> {
     val swept = plain.let { squareSweep(it.points, width, stampDegrees = stampDegrees) }
     if (stretch == null) return swept
     return swept.map { polygon -> polygon.mapped(stretch::map) }

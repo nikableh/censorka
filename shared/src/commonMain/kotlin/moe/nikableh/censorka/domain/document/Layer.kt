@@ -6,6 +6,8 @@ import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.geometry.Remains
 import moe.nikableh.censorka.domain.geometry.Stretch
 import moe.nikableh.censorka.domain.geometry.bounds
+import moe.nikableh.censorka.domain.geometry.boxAround
+import moe.nikableh.censorka.domain.geometry.sweepAlong
 import moe.nikableh.censorka.domain.geometry.thickness
 import kotlin.math.abs
 import kotlin.math.max
@@ -238,6 +240,10 @@ data class StrokePath(
     val stretch: Stretch? = null,
 ) {
     val erases: Boolean get() = style == null
+
+    // Kept, since every render and every tap asks for them, and a layer keeps its paths from one edit to the next
+    internal val swept: List<FloatArray> by lazy { sweepAlong() }
+    internal val box: Rect? by lazy { boxAround() }
 }
 
 /**

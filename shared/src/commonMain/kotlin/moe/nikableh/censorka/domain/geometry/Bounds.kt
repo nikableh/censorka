@@ -38,7 +38,9 @@ fun LayerShape.bounds(): Rect? =
         }
     }
 
-internal fun StrokePath.bounds(): Rect? =
+internal fun StrokePath.bounds(): Rect? = box
+
+internal fun StrokePath.boxAround(): Rect? =
     when {
         points.isEmpty() -> null
         caps == EndCaps.Flat && (stampDegrees != 0f || stretch != null) -> Rect.of(sweep().flatMap { it.corners() })
