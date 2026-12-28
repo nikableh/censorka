@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
@@ -15,8 +16,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.export.ExportChoices
@@ -121,6 +125,23 @@ class ResizeDialogTest {
         field(R.string.crop_size_width).performTextInput("700")
         compose.waitForIdle()
         assertEquals(Resize.Side(SizeSide.Width, 700), edit.resize)
+    }
+
+    /** With a physical keyboard the first key can arrive in the same frame as the focus. */
+    @Test
+    fun keysRightAfterTheFocusAllCount() {
+        show()
+        compose.mainClock.autoAdvance = false
+        field(R.string.resize_scale).requestFocus()
+        field(R.string.resize_scale).performKeyInput { pressKey(Key.One) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        field(R.string.resize_scale).performKeyInput {
+            pressKey(Key.Five)
+            pressKey(Key.Zero)
+        }
+        compose.waitForIdle()
+        assertEquals(Resize.Percent(150), edit.resize)
     }
 
     @Test

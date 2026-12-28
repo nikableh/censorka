@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -127,12 +128,23 @@ fun LinkedNumberField(
             }
         }
     }
-    // An effect runs after the tap that gave the focus has put the cursor down
-    LaunchedEffect(focused) { if (focused) state.edit { selectAll() } }
+    var textAtFocus by remember { mutableStateOf("") }
+    // The tap that gave the focus puts the cursor down after onFocusChanged, so the number is selected again here. A key
+    // may have come in between, and selecting what it typed would lose it to the next one
+    LaunchedEffect(focused) {
+        if (focused && state.text.contentEquals(textAtFocus)) state.edit { selectAll() }
+    }
     val refusal = UnavailableReason.PixelsOutOfRange.text()
     OutlinedTextField(
         state = state,
-        modifier = modifier.semantics { if (refused) error(refusal) },
+        modifier =
+            modifier
+                .onFocusChanged {
+                    if (it.isFocused) {
+                        textAtFocus = state.text.toString()
+                        state.edit { selectAll() }
+                    }
+                }.semantics { if (refused) error(refusal) },
         textStyle = MaterialTheme.typography.bodyLarge,
         label = { Text(label) },
         suffix = { Text(suffix) },
