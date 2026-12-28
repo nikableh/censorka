@@ -584,7 +584,7 @@
       "bar": "A wide window's toolbar and strips, start screen header",
       "rowTwoLine": "Two line About rows, ruler band",
       "touchTarget": "Minimum hit area of anything tappable. A 44 dp control keeps its 44 dp look and gets a 48 dp hit area",
-      "bottomInset": "Bottom padding on pages, sheets and the start screen. Pages and the start screen end {layout.screenMargin} above a navigation bar where that is more"
+      "bottomInset": "Bottom padding on pages, sheets and the start screen. Pages and the start screen end {layout.screenMargin} above a navigation bar with buttons, and clear of a gesture bar's inset, where that is more"
     },
     "statusBarInset": 44,
     "bottomInset": 28,

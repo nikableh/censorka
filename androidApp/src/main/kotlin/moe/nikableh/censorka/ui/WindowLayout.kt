@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -64,12 +65,16 @@ fun currentWindowLayout(): WindowLayout {
 val WindowInsets.Companion.barsAndCutout: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-/** What stays clear below the last thing on a page: the margin it has at its sides above the navigation bar, if there is one. */
+/**
+ * What stays clear below the last thing on a page: the margin it has at its sides above a navigation bar with buttons.
+ * A gesture bar is a pill in an empty inset and reports no tappable element, so the page only stays clear of that inset.
+ */
 val WindowInsets.Companion.pageBottom: WindowInsets
     @Composable get() =
-        navigationBars
+        tappableElement
             .only(WindowInsetsSides.Bottom)
             .add(WindowInsets(bottom = Layout.screenMargin))
+            .union(navigationBars.only(WindowInsetsSides.Bottom))
             .union(WindowInsets(bottom = Sizes.bottomInset))
 
 /**
