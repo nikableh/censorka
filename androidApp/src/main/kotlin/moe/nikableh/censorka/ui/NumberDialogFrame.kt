@@ -34,7 +34,7 @@ import moe.nikableh.censorka.theme.Spacing
 
 /**
  * Frame 37 round the fields in [content], with Cancel and a Set that waits for [confirm]. [leadingAction] stands before
- * them, on a line of its own where a long language leaves no room. The fields scroll, so the keyboard never hides Set.
+ * them, on a line of its own where a long language leaves no room. The fields scroll, so the keyboard does not hide Set.
  */
 @Composable
 internal fun NumberDialogFrame(
@@ -47,7 +47,7 @@ internal fun NumberDialogFrame(
     leadingAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AppDialog(onDismiss = onDismiss, modifier = modifier) {
+    AppDialog(onDismiss = onDismiss, modifier = modifier, pinsActions = true) {
         SheetTitle(title)
         // A field's floating label adds about 8 dp above the border, so 12 dp here is the frames' 20 dp to the border
         Spacer(Modifier.height(Spacing.s12))

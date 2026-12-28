@@ -926,6 +926,8 @@
     },
     "dialog": {
       "width": 328,
+      "pinningHeight": 288,
+      "scrolling": "the card stays between the system bars and above the keyboard, and scrolls where it does not fit. In a dialog with number fields the fields scroll and the buttons stay in view, from {components.dialog.pinningHeight} up. Lower than that the whole card scrolls",
       "padding": "{spacing.24} {spacing.24} {spacing.20}",
       "shape": "{shape.extraLarge}",
       "container": "{color.surfaceContainerHigh}",
