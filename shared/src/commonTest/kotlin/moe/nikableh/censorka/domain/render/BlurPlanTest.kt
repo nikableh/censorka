@@ -5,6 +5,7 @@ import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.bounds
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -38,6 +39,27 @@ class BlurPlanTest {
 
         assertEquals(listOf(listOf(BlurWindow(box, box))), blurPlan(listOf(box), reach = 1200))
     }
+
+    @Test
+    fun crossingStrokesShowNoLineBetweenWindows() {
+        val along = PixelRect(20, 500, 2500, 160)
+        val across = PixelRect(700, 0, 160, 1300)
+        val coverage = Coverage(listOf(along, across).map { Coverage.Member(covering(it), 40f) })
+        assertTrue(blurPlan(listOf(along, across), blurReach(40f)).flatten().size > 1)
+        val pixels = widePatches().also { blur(it, coverage) }
+
+        // The first window ends at 532 and does not reach the other stroke, which the second does
+        val steps = (21 until across.left).associateWith { x -> (along.top until along.bottom).maxOf { pixels.step(x, it) } }
+        assertTrue(steps.values.max() <= 3, "Steps of ${steps.filterValues { it > 3 }}")
+    }
+
+    private fun covering(box: PixelRect) = Mask(box.left, box.top, box.width, box.height, ByteArray(box.width * box.height) { -1 })
+
+    /** The most a channel changes from the pixel before ([x], [y]) in its row. */
+    private fun Pixels.step(
+        x: Int,
+        y: Int,
+    ): Int = (0..16 step 8).maxOf { abs((this[x, y] shr it and 0xFF) - (this[x - 1, y] shr it and 0xFF)) }
 
     private companion object {
         const val MEGABYTE = 1024L * 1024

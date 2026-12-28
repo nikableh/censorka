@@ -335,12 +335,12 @@ fun blur(
     val averaged = strengths.take(split).map { AveragedBlur(image, coverage, it) }
     val rest = strengths.drop(split)
     if (rest.isNotEmpty()) {
-        val passes =
-            rest.associate {
-                val sampled = if (split == 0) null else coverage.sampledBy(it, blurReach(it.sigma))
-                it.sigma to BlurPass(it.sigma, if (coarse) blurCell(it.sigma) else 1, sampled)
-            }
+        var passes = rest.associate { it.sigma to BlurPass(it.sigma, if (coarse) blurCell(it.sigma) else 1) }
         val plan = blurPlan(rest.flatMap { it.boxes }, passes.values.maxOf { it.reach }, strengths.flatMap { it.boxes }.joint())
+        if (plan.sumOf { it.size } > 1) {
+            passes =
+                rest.associate { it.sigma to passes.getValue(it.sigma).run { BlurPass(it.sigma, cell, coverage.sampledBy(it, reach)) } }
+        }
         blurWindows(image, coverage, plan, passes, alone = split == 0)
     }
     averaged.forEach { it.writeTo(image) }
@@ -472,8 +472,8 @@ internal fun blurCell(
 
 /**
  * One strength of a blur, worked on cells of [cell] pixels a side. What a box pass spreads past the edge of its buffer is
- * lost to the next one, so windows cut to different boxes show a line where they meet. All that work inside [sampled]
- * are cut to it instead of to what each covers.
+ * lost to the next one, so windows cut to different boxes show a line where they meet. Where there are several, all are
+ * cut to [sampled] instead of to what each covers.
  */
 private class BlurPass(
     sigma: Float,
