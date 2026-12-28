@@ -30,15 +30,10 @@
             android:pathData="M39.5,56.26L43.21,64.92L45.97,56.44L49.19,64.36L52.66,56.87L56.27,64.04L59.36,56.07L62.01,64.06L65.44,56.02L69.07,64.13" />
     </group>
     <!-- Under construction tape over the release icon -->
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:rotation="-16">
-        <path
-            android:fillColor="#FFC400"
-            android:pathData="M-40,68H150V82H-40Z" />
-        <path
-            android:fillColor="#16171A"
-            android:pathData="M-24,68h8l-14,14h-8zM-8,68h8l-14,14h-8zM8,68h8l-14,14h-8zM24,68h8l-14,14h-8zM40,68h8l-14,14h-8zM56,68h8l-14,14h-8zM72,68h8l-14,14h-8zM88,68h8l-14,14h-8zM104,68h8l-14,14h-8zM120,68h8l-14,14h-8zM136,68h8l-14,14h-8zM152,68h8l-14,14h-8z" />
-    </group>
+    <path
+        android:fillColor="#FFC400"
+        android:pathData="M-40,68H150V82H-40Z" />
+    <path
+        android:fillColor="#16171A"
+        android:pathData="M-24,68h8l-14,14h-8zM-8,68h8l-14,14h-8zM8,68h8l-14,14h-8zM24,68h8l-14,14h-8zM40,68h8l-14,14h-8zM56,68h8l-14,14h-8zM72,68h8l-14,14h-8zM88,68h8l-14,14h-8zM104,68h8l-14,14h-8zM120,68h8l-14,14h-8zM136,68h8l-14,14h-8zM152,68h8l-14,14h-8z" />
 </vector>
