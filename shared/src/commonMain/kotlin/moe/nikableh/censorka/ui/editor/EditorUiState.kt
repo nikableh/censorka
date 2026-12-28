@@ -14,14 +14,13 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.TextFont
 import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.geometry.CropEdit
-import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.ImageSize
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.geometry.fits
 import moe.nikableh.censorka.domain.geometry.largest
 import moe.nikableh.censorka.domain.geometry.ratioOf
-import moe.nikableh.censorka.domain.geometry.side
-import moe.nikableh.censorka.domain.geometry.sizeOfRatio
 import moe.nikableh.censorka.domain.history.HistoryMove
+import moe.nikableh.censorka.ui.SizeFields
 import moe.nikableh.censorka.ui.message.UserMessage
 
 /**
@@ -166,28 +165,23 @@ sealed interface EditorDialog {
         val confirm: Availability
     }
 
-    /**
-     * Opened from the size under crop's title, over the crop in [edit]. [typing] is the side typed last. While the ratio is
-     * kept the other side follows it at [ratio], width over height, and without one the two are free.
-     */
+    /** Opened from the size under crop's title, over the crop in [edit]. */
     data class CropSize(
         val edit: CropEdit,
-        val width: String = "${edit.outputSize.width}",
-        val height: String = "${edit.outputSize.height}",
-        val typing: CropSide = CropSide.Width,
-        val ratio: Float? = if (edit.aspect == AspectPreset.Free) null else edit.ratioOf(edit.outputSize),
+        val fields: SizeFields =
+            SizeFields(edit.outputSize, ratio = if (edit.aspect == AspectPreset.Free) null else edit.ratioOf(edit.outputSize)),
     ) : EditorDialog {
-        /** What each side takes with the other one as it is. */
-        val ranges: Map<CropSide, IntRange> = fittingRanges()
+        val width: String get() = fields.width
+        val height: String get() = fields.height
+        val ratio: Float? get() = fields.ratio
 
-        /** The sides that hold no number in their range. One that only follows leaves that to the side being typed. */
-        val refused: Set<CropSide> =
-            CropSide.entries.filterTo(mutableSetOf()) { side ->
-                (ratio == null || side == typing) && (pixels(side) ?: 0) !in ranges.getValue(side)
-            }
+        /** What each side takes with the other one as it is. */
+        val ranges: Map<SizeSide, IntRange> = fittingRanges()
+
+        val refused: Set<SizeSide> = fields.refused(ranges)
 
         /** The size Set asks for, or null while a side holds no number. */
-        val size: ImageSize? get() = pixels(CropSide.Width)?.let { w -> pixels(CropSide.Height)?.let { h -> ImageSize(w, h) } }
+        val size: ImageSize? get() = fields.size
 
         val confirm: Availability =
             if (refused.isEmpty() && size?.let(edit::fits) == true) {
@@ -196,47 +190,24 @@ sealed interface EditorDialog {
                 Availability.Unavailable(UnavailableReason.PixelsOutOfRange)
             }
 
-        fun text(side: CropSide): String = if (side == CropSide.Width) width else height
-
         fun typed(
-            side: CropSide,
+            side: SizeSide,
             text: String,
-        ): CropSize = if (text == text(side)) this else with(side, text, ratio)
+        ): CropSize = copy(fields = fields.typed(side, text))
 
-        /** Turned on, it keeps the shape of the size typed so far, and an empty side takes the number that gives it. */
+        /** Turned on, it keeps the shape of the size typed so far. */
         fun keepingRatio(keep: Boolean): CropSize {
             if (keep == (ratio != null)) return this
-            if (!keep) return copy(ratio = null)
-            val kept = edit.ratioOf(size ?: edit.outputSize)
-            val filled = CropSide.entries.singleOrNull { pixels(it) != null } ?: return copy(ratio = kept)
-            return with(filled, text(filled), kept)
+            return copy(fields = fields.keeping(if (keep) edit.ratioOf(size ?: edit.outputSize) else null))
         }
-
-        private fun with(
-            side: CropSide,
-            text: String,
-            ratio: Float?,
-        ): CropSize {
-            val other =
-                if (ratio == null) {
-                    text(side.other)
-                } else {
-                    text.toPixels()?.let { sizeOfRatio(side, it, ratio).side(side.other).toString() }.orEmpty()
-                }
-            val (width, height) = if (side == CropSide.Width) text to other else other to text
-            return copy(width = width, height = height, typing = side, ratio = ratio)
-        }
-
-        private fun pixels(side: CropSide): Int? = text(side).toPixels()
-
-        private fun String.toPixels(): Int? = trim().toIntOrNull()?.takeIf { it > 0 }
 
         /** A side past its range counts as its largest, so the other one still says what goes with that. */
-        private fun fittingRanges(): Map<CropSide, IntRange> {
+        private fun fittingRanges(): Map<SizeSide, IntRange> {
+            val typing = fields.typing
             val other = typing.other
-            val otherPixels = (pixels(other) ?: 1).coerceAtMost(edit.largest(other, 1, ratio))
+            val otherPixels = (fields.pixels(other) ?: 1).coerceAtMost(edit.largest(other, 1, ratio))
             val most = edit.largest(typing, otherPixels, ratio)
-            val otherMost = edit.largest(other, (pixels(typing) ?: 1).coerceAtMost(most), ratio)
+            val otherMost = edit.largest(other, (fields.pixels(typing) ?: 1).coerceAtMost(most), ratio)
             return mapOf(typing to 1..most, other to 1..otherMost)
         }
     }

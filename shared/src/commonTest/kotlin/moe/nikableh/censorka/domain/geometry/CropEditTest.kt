@@ -580,7 +580,7 @@ class CropEditTest {
     fun aTypedSizeIsTheExactCropInsideTheImage() {
         val random = kotlin.random.Random(7)
         forEachSession { edit, message ->
-            for (side in CropSide.entries) {
+            for (side in SizeSide.entries) {
                 val value = random.nextInt(edit.largest(side, 1, null)) + 1
                 val other = random.nextInt(edit.largest(side.other, value, null)) + 1
                 val asked = sizeOf(side, value, other)
@@ -598,7 +598,7 @@ class CropEditTest {
     fun theLargestSideFitsAndOnePixelMoreDoesNot() {
         for (degrees in listOf(0f, 0.1f, -10f, 45f)) {
             val edit = CropEdit(ImageSize(716, 956)).straightened(degrees)
-            for (side in CropSide.entries) {
+            for (side in SizeSide.entries) {
                 for (other in listOf(1, 200, 481)) {
                     val most = edit.largest(side, other, null)
                     assertTrue(edit.fits(sizeOf(side, most, other)), "$degrees $side $other")
@@ -625,7 +625,7 @@ class CropEditTest {
     fun theWidestTypedSizeOfATurnedImageMovesNoFurtherThanItHasTo() {
         val turned = CropEdit(ImageSize(716, 956)).straightened(10f)
         val edit = turned.copy(frame = Rect(300f, 250f, 400f, 300f))
-        val sized = edit.sized(ImageSize(edit.largest(CropSide.Width, 50, null), 50))
+        val sized = edit.sized(ImageSize(edit.largest(SizeSide.Width, 50, null), 50))
         val edges = imageEdges(edit.orientedSize, edit.straightenDegrees)
         assertTrue(edges.hold(sized.crop), "${sized.crop}")
         assertTrue(!edges.hold(sized.crop.translate(Point(0f, -1f))), "${sized.crop}")

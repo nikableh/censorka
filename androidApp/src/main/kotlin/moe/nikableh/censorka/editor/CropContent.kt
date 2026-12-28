@@ -79,11 +79,11 @@ import moe.nikableh.censorka.domain.document.AspectLabel
 import moe.nikableh.censorka.domain.document.AspectPreset
 import moe.nikableh.censorka.domain.document.label
 import moe.nikableh.censorka.domain.geometry.CropGrab
-import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.DetentTurn
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.geometry.crossesMark
 import moe.nikableh.censorka.theme.CensorkaTheme
 import moe.nikableh.censorka.theme.ComponentSizes
@@ -114,7 +114,7 @@ data class CropActions(
     val onDrag: (CropGrab, Point) -> Unit = { _, _ -> },
     /** The size under the title opens the crop size dialog. */
     val onSizeClick: () -> Unit = {},
-    val onSizeType: (CropSide, String) -> Unit = { _, _ -> },
+    val onSizeType: (SizeSide, String) -> Unit = { _, _ -> },
     val onKeepRatioChange: (Boolean) -> Unit = {},
     val onCornersClick: () -> Unit = {},
     /** A drag in the Corners step ended this far from where it began, in photo pixels. Called once per gesture. */
