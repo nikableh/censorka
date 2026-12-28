@@ -233,7 +233,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | sidePanelWidth | 390 | Side panel in a wide editor window, at the right. Holds the layers, style, brush and history sheets and the crop controls. Same width as the phone frames, so their content keeps its drawn width |
 | pageMaxWidth | 640 | Widest a Start, Settings, About or Export page gets, screenMargin included. The page sits centred in a wider window |
 | statusBarInset | 44 | Top of every screen |
-| bottomInset | 28 | Bottom padding on pages, sheets and the start screen. Pages and the start screen end `layout.screenMargin` above a navigation bar where that is more |
+| bottomInset | 28 | Bottom padding on pages, sheets and the start screen. Pages and the start screen end `layout.screenMargin` above a navigation bar with buttons, and clear of a gesture bar's inset, where that is more |
 | editor.topBarY | 44 | Top bar, 48 high |
 | editor.zoomChipY | 100 | Zoom chip with the zoom and the view angle, 44 high |
 | editor.optionsY | 720 | Options row of the docked panel, 44 high, 358 wide. The panel starts 8 above it |
@@ -243,7 +243,7 @@ Shadows as CSS for the canvas, with a Compose elevation to start from. Level 1 i
 | editor.toast | 12 above the docked panel or a wide window's floating options, 16 from the sides at least | Names an undo or redo. Same pill as the start screen's, takes no room and lets touches through |
 | start.header | 44, 64 high, padding 0 4 0 16 | App name and the About and Settings buttons |
 | start.content | 116 from the top, 16 between the card and the empty state | Ends 16 above the buttons |
-| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`) or 16 above a navigation bar where that is more, 8 apart | Open image above Paste image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
+| start.actions | 16 from the sides, 28 from the bottom (`bottomInset`), or 16 above a navigation bar with buttons or clear of a gesture bar's inset where that is more, 8 apart | Open image above Paste image, both 56 high. A refused Paste's reason toast sits 12 above the stack and takes no room |
 
 ## Components
 
