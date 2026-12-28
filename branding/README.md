@@ -46,3 +46,7 @@ Copy the contents of `android/res/` into `app/src/main/res/`, then set this in t
 - `drawable/` holds the foreground and monochrome vector drawables on the 108 dp adaptive canvas
 - `values/ic_launcher_background.xml` holds the background colour
 - `mipmap-*dpi/` holds PNG fallbacks for Android 7.1 and older. Delete them if minSdk is 26 or higher
+
+## Dev build
+
+The dev and debug builds draw the same icon with a yellow `#FFC400` and black `#16171A` construction ribbon across the lower part, turned 16 degrees. The themed layer cuts the page away under the ribbon and keeps the stripes. Both drawables are in `androidApp/src/dev/res/drawable/` and repeat the page from the release ones, so a change to the mark goes into both
