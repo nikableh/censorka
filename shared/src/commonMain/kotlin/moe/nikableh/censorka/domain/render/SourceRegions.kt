@@ -13,6 +13,7 @@ data class PixelRect(
     val bottom: Int get() = top + height
     val isEmpty: Boolean get() = width <= 0 || height <= 0
     val area: Long get() = width.toLong() * height
+    val size: ImageSize get() = ImageSize(width, height)
 
     fun contains(other: PixelRect): Boolean = other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
 
@@ -48,9 +49,9 @@ interface SourceRegionReader : AutoCloseable {
     /**
      * The pixels of [rect], which lies inside [imageSize]. [sampleSize] of 2 or more asks for every so many pixels
      * each way, for reads too large to hold at full size. The result may come back smaller than asked when the
-     * reader itself cannot hold the full image, so callers scale by the width they got. Throws [okio.IOException]
-     * when the region does not decode, and [kotlinx.coroutines.CancellationException] once the reader is closed.
-     * [close] may come while a read runs, and the memory goes once that read ends.
+     * reader itself cannot hold the full image, so callers scale by the size they got, see [ImageSize.scaleTo].
+     * Throws [okio.IOException] when the region does not decode, and [kotlinx.coroutines.CancellationException] once
+     * the reader is closed. [close] may come while a read runs, and the memory goes once that read ends.
      */
     suspend fun read(
         rect: PixelRect,

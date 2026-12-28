@@ -18,6 +18,7 @@ import androidx.core.graphics.get
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.RedactionStyle
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.outputSize
 import moe.nikableh.censorka.domain.render.PixelRect
 import moe.nikableh.censorka.domain.render.latestRenders
@@ -108,8 +109,8 @@ private fun effectInput(
     document: Document,
 ): EffectInput? {
     if (under == null || (style !is RedactionStyle.Blur && style !is RedactionStyle.Pixelate)) return null
-    val outputWidth = outputSize(document.imageSize, document.transform).width
-    return EffectInput(under, style, quarterOctave(reference), outputWidth, document.transform)
+    val output = outputSize(document.imageSize, document.transform)
+    return EffectInput(under, style, quarterOctave(reference), output, document.transform)
 }
 
 /** An effect of [style] over [under], a preview in the output frame, for a stroke [reference] source pixels wide. */
@@ -117,14 +118,14 @@ private data class EffectInput(
     val under: ImageBitmap,
     val style: RedactionStyle,
     val reference: Float,
-    val outputWidth: Int,
+    val output: ImageSize,
     val transform: ImageTransform,
 ) {
     /** What an effect made for this lines up with, though a later preview may hold newer edits. */
     val frame: EffectFrame get() = EffectFrame(transform, under.width, under.height)
 
     /** Preview pixels per output pixel. */
-    val previewScale: Float get() = under.width / outputWidth.toFloat()
+    val previewScale: Float get() = output.scaleTo(under.width, under.height)
 
     fun sameSource(other: EffectInput?): Boolean = other != null && under === other.under && style.kind == other.style.kind
 

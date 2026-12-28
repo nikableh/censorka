@@ -93,7 +93,10 @@ class RedactionRendererTest {
         return Pixels(width, height, IntArray(width * height) { OPAQUE or random.nextInt(0x1000000) })
     }
 
-    private fun filled(colour: Int) = Pixels(size.width, size.height, IntArray(size.width * size.height) { colour })
+    private fun filled(
+        colour: Int,
+        size: ImageSize = this.size,
+    ) = Pixels(size.width, size.height, IntArray(size.width * size.height) { colour })
 
     private fun document(vararg layers: Pair<LayerShape, RedactionStyle>): Document =
         layers.fold(Document(size)) { document, (shape, style) -> document.addLayer(shape.withStyle(style)).first }
@@ -757,6 +760,31 @@ class RedactionRendererTest {
                             )
                         }
                     }
+                }
+            }
+        }
+
+    @Test
+    fun aLongPreviewShowsALayerWhereTheFileHasIt() =
+        runTest {
+            // Neither side divides by the sample size, so a decoder rounds both down
+            for (long in listOf(ImageSize(144, 2399), ImageSize(2399, 144))) {
+                val tall = long.height > long.width
+                val shape = if (tall) rectangle(20f, 2300f, 120f, 2350f) else rectangle(2300f, 20f, 2350f, 120f)
+                val document = Document(long).addLayer(shape.withStyle(RedactionStyle.Solid())).first
+                for (sample in listOf(5, 7, 11)) {
+                    val preview = filled(OPAQUE or 0xFFFFFF, ImageSize(long.width / sample, long.height / sample))
+                    renderer().render(document, preview, RenderMode.Preview, LayerSources { null })
+                    val covered = preview.argb.indices.filter { preview.argb[it] != OPAQUE or 0xFFFFFF }
+                    val along = covered.map { if (tall) it / preview.width else it % preview.width }
+                    val across = covered.map { if (tall) it % preview.width else it / preview.width }
+                    val longest = maxOf(preview.width, preview.height) / 2399f
+                    val shortest = minOf(preview.width, preview.height) / 144f
+                    val case = "$long at $sample"
+                    assertEquals(2300 * longest, along.min().toFloat(), 1f, case)
+                    assertEquals(2350 * longest, along.max() + 1f, 1f, case)
+                    assertEquals(20 * shortest, across.min().toFloat(), 1f, case)
+                    assertEquals(120 * shortest, across.max() + 1f, 1f, case)
                 }
             }
         }

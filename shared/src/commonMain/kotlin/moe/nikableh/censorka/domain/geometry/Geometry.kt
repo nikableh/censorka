@@ -46,6 +46,16 @@ data class ImageSize(
     val height: Int,
 ) {
     val shorterSide: Int get() = minOf(width, height)
+
+    /**
+     * How many pixels of a [width] by [height] copy span one of this image. A decoder rounds each side of a copy to whole
+     * pixels, which on a narrow side is a large part of it. So it is read off the longer side, and then nothing lies more
+     * than about a pixel of the copy off either way.
+     */
+    fun scaleTo(
+        width: Int,
+        height: Int,
+    ): Float = if (this.width >= this.height) width.toFloat() / this.width else height.toFloat() / this.height
 }
 
 /** An axis-aligned rectangle with [left] <= [right] and [top] <= [bottom]. */

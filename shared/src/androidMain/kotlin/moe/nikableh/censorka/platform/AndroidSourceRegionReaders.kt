@@ -149,7 +149,7 @@ class AndroidSourceRegionReaders(
         override val imageSize: ImageSize,
         private val dispatchers: AppDispatchers,
     ) : SourceRegionReader {
-        private val factor = bitmap.width.toFloat() / imageSize.width
+        private val factor = imageSize.scaleTo(bitmap.width, bitmap.height)
         private val guard = ReadGuard { bitmap.recycle() }
 
         override suspend fun read(
