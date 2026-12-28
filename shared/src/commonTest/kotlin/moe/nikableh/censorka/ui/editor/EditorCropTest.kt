@@ -31,12 +31,12 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.geometry.CropEdit
 import moe.nikableh.censorka.domain.geometry.CropGrab
-import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.PageGrab
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.geometry.assertClose
 import moe.nikableh.censorka.domain.geometry.hitTest
 import moe.nikableh.censorka.domain.geometry.rectangle
@@ -426,8 +426,8 @@ class EditorCropTest {
             assertNull(editor.sizeDialog().ratio)
             assertEquals(Availability.Available, editor.sizeDialog().confirm)
 
-            editor.viewModel.onCropSizeTyped(CropSide.Width, "700")
-            editor.viewModel.onCropSizeTyped(CropSide.Height, "300")
+            editor.viewModel.onCropSizeTyped(SizeSide.Width, "700")
+            editor.viewModel.onCropSizeTyped(SizeSide.Height, "300")
             editor.viewModel.onDialogConfirmed()
             advanceUntilIdle()
             assertNull(editor.ready().dialog)
@@ -451,11 +451,11 @@ class EditorCropTest {
             advanceUntilIdle()
             val corners = assertNotNull(editor.crop().edit.corners)
             val page = corners.flatSize(size)
-            assertEquals(1..page.width, editor.sizeDialog().ranges[CropSide.Width])
-            assertEquals(1..page.height, editor.sizeDialog().ranges[CropSide.Height])
+            assertEquals(1..page.width, editor.sizeDialog().ranges[SizeSide.Width])
+            assertEquals(1..page.height, editor.sizeDialog().ranges[SizeSide.Height])
 
-            editor.viewModel.onCropSizeTyped(CropSide.Width, "700")
-            editor.viewModel.onCropSizeTyped(CropSide.Height, "300")
+            editor.viewModel.onCropSizeTyped(SizeSide.Width, "700")
+            editor.viewModel.onCropSizeTyped(SizeSide.Height, "300")
             editor.viewModel.onDialogConfirmed()
             advanceUntilIdle()
             assertEquals(ImageSize(700, 300), editor.crop().edit.outputSize)
@@ -469,14 +469,14 @@ class EditorCropTest {
             editor.viewModel.onCropClicked()
             editor.viewModel.onCropSizeClicked()
             for (text in listOf("1081", "0", "", "99999999999")) {
-                editor.viewModel.onCropSizeTyped(CropSide.Width, text)
+                editor.viewModel.onCropSizeTyped(SizeSide.Width, text)
                 editor.viewModel.onDialogConfirmed()
                 advanceUntilIdle()
                 val dialog = editor.sizeDialog()
                 assertEquals(Availability.Unavailable(UnavailableReason.PixelsOutOfRange), dialog.confirm, text)
-                assertEquals(setOf(CropSide.Width), dialog.refused, text)
-                assertEquals(1..1080, dialog.ranges[CropSide.Width], text)
-                assertEquals(1..1440, dialog.ranges[CropSide.Height], text)
+                assertEquals(setOf(SizeSide.Width), dialog.refused, text)
+                assertEquals(1..1080, dialog.ranges[SizeSide.Width], text)
+                assertEquals(1..1440, dialog.ranges[SizeSide.Height], text)
             }
             assertEquals(ImageSize(1080, 1440), editor.crop().edit.outputSize)
         }
@@ -491,17 +491,17 @@ class EditorCropTest {
             editor.viewModel.onCropSizeClicked()
             advanceUntilIdle()
             assertEquals(4f / 3f, editor.sizeDialog().ratio)
-            assertEquals(1..810, editor.sizeDialog().ranges[CropSide.Height])
+            assertEquals(1..810, editor.sizeDialog().ranges[SizeSide.Height])
 
-            editor.viewModel.onCropSizeTyped(CropSide.Height, "333")
+            editor.viewModel.onCropSizeTyped(SizeSide.Height, "333")
             advanceUntilIdle()
             assertEquals("444", editor.sizeDialog().width)
-            editor.viewModel.onCropSizeTyped(CropSide.Height, "900")
+            editor.viewModel.onCropSizeTyped(SizeSide.Height, "900")
             advanceUntilIdle()
-            assertEquals(setOf(CropSide.Height), editor.sizeDialog().refused)
+            assertEquals(setOf(SizeSide.Height), editor.sizeDialog().refused)
 
             editor.viewModel.onCropRatioKept(false)
-            editor.viewModel.onCropSizeTyped(CropSide.Width, "600")
+            editor.viewModel.onCropSizeTyped(SizeSide.Width, "600")
             advanceUntilIdle()
             assertEquals("900", editor.sizeDialog().height)
             editor.viewModel.onDialogConfirmed()
@@ -516,16 +516,16 @@ class EditorCropTest {
             val editor = editor()
             editor.viewModel.onCropClicked()
             editor.viewModel.onCropSizeClicked()
-            editor.viewModel.onCropSizeTyped(CropSide.Width, "600")
-            editor.viewModel.onCropSizeTyped(CropSide.Height, "300")
+            editor.viewModel.onCropSizeTyped(SizeSide.Width, "600")
+            editor.viewModel.onCropSizeTyped(SizeSide.Height, "300")
             editor.viewModel.onCropRatioKept(true)
-            editor.viewModel.onCropSizeTyped(CropSide.Width, "500")
+            editor.viewModel.onCropSizeTyped(SizeSide.Width, "500")
             advanceUntilIdle()
             assertEquals("250", editor.sizeDialog().height)
 
             editor.viewModel.onCropRatioKept(false)
-            editor.viewModel.onCropSizeTyped(CropSide.Width, "")
-            editor.viewModel.onCropSizeTyped(CropSide.Height, "720")
+            editor.viewModel.onCropSizeTyped(SizeSide.Width, "")
+            editor.viewModel.onCropSizeTyped(SizeSide.Height, "720")
             editor.viewModel.onCropRatioKept(true)
             advanceUntilIdle()
             assertEquals("540", editor.sizeDialog().width, "An empty side takes the shape of the crop")

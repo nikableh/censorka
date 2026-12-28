@@ -132,6 +132,7 @@ object Layout {
 /** Fixed numbers inside `components` that are not references to other tokens. */
 object ComponentSizes {
     val dialogWidth = 328.dp
+    val dialogPinningHeight = 288.dp
     val emptyStateArt = 200.dp
     val emptyStateArtWithCard = 140.dp
     val radioRing = 20.dp
@@ -198,6 +199,7 @@ object ComponentSizes {
         get() =
             mapOf(
                 "dialog.width" to dialogWidth,
+                "dialog.pinningHeight" to dialogPinningHeight,
                 "emptyState.art" to emptyStateArt,
                 "emptyState.artWithCard" to emptyStateArtWithCard,
                 "radio.ring" to radioRing,

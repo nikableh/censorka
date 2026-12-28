@@ -43,8 +43,8 @@ import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.document.SelectionShape
-import moe.nikableh.censorka.domain.geometry.CropSide
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.geometry.TransformControl
 import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.domain.history.History
@@ -938,13 +938,13 @@ class ScreenshotTest(
     @Test
     fun editorCropSizeKept() =
         shoot("editor_crop_size_kept", {
-            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.withAspect(AspectPreset.FourThree)).typed(CropSide.Width, "300"))
+            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.withAspect(AspectPreset.FourThree)).typed(SizeSide.Width, "300"))
         })
 
     @Test
     fun editorCropSizeRefused() =
         shoot("editor_crop_size_refused", {
-            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.straightened(-10f)).typed(CropSide.Width, "650"))
+            CropSizeContent(EditorDialog.CropSize(EditorFixtures.crop.edit.straightened(-10f)).typed(SizeSide.Width, "650"))
         })
 
     @Composable

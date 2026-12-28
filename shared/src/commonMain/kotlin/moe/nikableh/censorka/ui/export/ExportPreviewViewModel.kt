@@ -29,13 +29,13 @@ import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
-import moe.nikableh.censorka.domain.export.qualityFor
+import moe.nikableh.censorka.domain.export.encodeOptions
 import moe.nikableh.censorka.domain.export.resolveFormat
 import moe.nikableh.censorka.domain.settings.Settings
 
 /**
  * Export's full screen preview. It lives as long as Export does and encodes both files while Export collects its
- * state, Result first, so the preview has them when it opens. A format, quality or metadata change drops the old Result at once
+ * state, Result first, so the preview has them when it opens. A format, quality, size or metadata change drops the old Result at once
  * and encodes the new one once the choice has stayed put for [SETTLE_MILLIS], so a quality drag does not run an encode
  * per step. Both files sit in the export cache and go when this is cleared or the image goes.
  */
@@ -101,7 +101,7 @@ class ExportPreviewViewModel(
     }
 
     /**
-     * Result is what Save copy writes now. Original drops the layers and the metadata and keeps the crop and turns. A PNG source stays
+     * Result is what Save copy writes now. Original drops the layers, the metadata and the resize and keeps the crop and turns. A PNG source stays
      * lossless, and any other is a photo, whose PNG would take seconds to encode.
      */
     private fun requests(
@@ -109,10 +109,9 @@ class ExportPreviewViewModel(
         settings: Settings,
     ): Pair<Request, Request> {
         val format = draft.export.resolveFormat(settings.defaultFormat, draft.source.mimeType)
-        val quality = draft.export.qualityFor(format) ?: ExportQuality.DEFAULT
         val document = draft.history.document
         val originalFormat = if (ExportFormat.of(draft.source.mimeType) == ExportFormat.Png) ExportFormat.Png else ExportFormat.Jpeg
-        return Request(document, EncodeOptions(format, quality, draft.export.keepMetadata), RESULT) to
+        return Request(document, draft.export.encodeOptions(format, document.outputSize), RESULT) to
             Request(document.copy(layers = emptyList()), EncodeOptions(originalFormat, ExportQuality.MAX), ORIGINAL)
     }
 
@@ -131,7 +130,7 @@ class ExportPreviewViewModel(
         val fileName = "${request.name}.${request.options.format.extension}"
         val image =
             when (val encoded = encoding.encode(files, request.document, request.options, fileName)) {
-                is Encoded.File -> PreviewImage.Ready(encoded.path, encoded.width, encoded.height)
+                is Encoded.File -> PreviewImage.Ready(encoded.path, encoded.width, encoded.height, encoded.bytes)
                 is Encoded.Failed -> PreviewImage.Failed(encoded.reason)
             }
         value = Shown(request, image)
@@ -152,7 +151,7 @@ class ExportPreviewViewModel(
         const val RESULT = "preview"
         const val ORIGINAL = "original"
 
-        /** How long the format and quality stay put before a new Result encodes. */
+        /** How long the choices stay put before a new Result encodes. */
         const val SETTLE_MILLIS = 300L
     }
 }

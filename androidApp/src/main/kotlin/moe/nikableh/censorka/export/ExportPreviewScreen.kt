@@ -40,6 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.editor.OriginalButton
 import moe.nikableh.censorka.render.ViewerPicture
@@ -116,6 +117,7 @@ fun ExportPreviewScreen(
                     tapLabel = stringResource(if (controls) R.string.preview_hide_controls else R.string.preview_show_controls),
                     onTap = { controls = !controls },
                     onClose = actions.onClose,
+                    frame = (state.result as? PreviewImage.Ready)?.run { IntSize(width, height) } ?: shown.size,
                 )
             } else {
                 PreviewStatus(image, picture, onResult, Modifier.align(Alignment.Center))

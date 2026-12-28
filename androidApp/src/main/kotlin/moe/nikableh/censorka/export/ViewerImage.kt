@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -71,7 +73,8 @@ fun rememberViewerZoomState(): ViewerZoomState {
  * [picture] fitted on the view, with Sift's gestures: double tap zooms to 3x and back, a pinch zooms up to 12x and pans
  * with the fingers, a zoomed image pans and flings, and a drag up or down at 1x closes the preview through [onClose].
  * A tap calls [onTap] once it can no longer become a double tap. The part in view is decoded sharper once the view
- * rests zoomed past what the base decode holds.
+ * rests zoomed past what the base decode holds. It is laid out at [frame], which for Original is Result's size, so the
+ * two line up when Resize stretches the image.
  */
 @Composable
 fun ViewerImage(
@@ -82,12 +85,13 @@ fun ViewerImage(
     onTap: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    frame: IntSize = picture.size,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnClose by rememberUpdatedState(onClose)
     val haptics = LocalHapticFeedback.current
     var patch by remember(picture) { mutableStateOf<PicturePatch?>(null) }
-    LaunchedEffect(picture.size) { zoom.layout(zoom.viewSize, picture.size) }
+    LaunchedEffect(frame) { zoom.layout(zoom.viewSize, frame) }
     LaunchedEffect(picture) {
         val patches = picture.patches ?: return@LaunchedEffect
         snapshotFlow { wantedPatch(zoom, picture) }
@@ -114,7 +118,7 @@ fun ViewerImage(
         modifier =
             modifier
                 .fillMaxSize()
-                .onSizeChanged { zoom.layout(it.toSize(), picture.size) }
+                .onSizeChanged { zoom.layout(it.toSize(), frame) }
                 .semantics {
                     contentDescription = label
                     onClick(label = tapLabel) {
@@ -147,9 +151,9 @@ private fun DrawScope.drawPicture(
     zoom: ViewerZoomState,
 ) {
     val rect = zoom.imageRect
-    val scale = zoom.scale
+    val scale = pictureScale(rect, picture)
     translate(rect.left, rect.top) {
-        scale(scale, scale, pivot = Offset.Zero) {
+        scale(scale.x, scale.y, pivot = Offset.Zero) {
             drawImage(picture.base, dstSize = picture.size, filterQuality = FilterQuality.Medium)
             if (patch != null && patch.sample < picture.baseSample) {
                 drawImage(
@@ -171,16 +175,16 @@ private fun wantedPatch(
     zoom: ViewerZoomState,
     picture: ViewerPicture,
 ): WantedPatch? {
-    val scale = zoom.scale
-    if (scale <= 0f) return null
-    var sample = 1
-    while (sample * 2 <= 1f / scale) sample *= 2
-    if (sample >= picture.baseSample) return null
     val rect = zoom.imageRect
-    val left = max(0f, -rect.left / scale)
-    val top = max(0f, -rect.top / scale)
-    val right = min(picture.size.width.toFloat(), (zoom.viewSize.width - rect.left) / scale)
-    val bottom = min(picture.size.height.toFloat(), (zoom.viewSize.height - rect.top) / scale)
+    val scale = pictureScale(rect, picture)
+    if (scale.x <= 0f || scale.y <= 0f) return null
+    var sample = 1
+    while (sample * 2 <= 1f / max(scale.x, scale.y)) sample *= 2
+    if (sample >= picture.baseSample) return null
+    val left = max(0f, -rect.left / scale.x)
+    val top = max(0f, -rect.top / scale.y)
+    val right = min(picture.size.width.toFloat(), (zoom.viewSize.width - rect.left) / scale.x)
+    val bottom = min(picture.size.height.toFloat(), (zoom.viewSize.height - rect.top) / scale.y)
     if (right <= left || bottom <= top) return null
     // Whole blocks of the sample, so a pan by less than one image pixel asks for the same part
     val visible =
@@ -192,6 +196,12 @@ private fun wantedPatch(
         )
     return WantedPatch(visible, sample)
 }
+
+/** Screen pixels per pixel of [picture] each way, when it fills [rect]. */
+private fun pictureScale(
+    rect: Rect,
+    picture: ViewerPicture,
+): Offset = Offset(rect.width / picture.size.width, rect.height / picture.size.height)
 
 private data class WantedPatch(
     val rect: IntRect,

@@ -7,6 +7,7 @@ import android.graphics.Gainmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import moe.nikableh.censorka.data.export.EncodeResult
+import moe.nikableh.censorka.data.export.FlattenResult
 import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.ImageTransform
@@ -21,6 +22,7 @@ import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
 import moe.nikableh.censorka.domain.render.LayerSources
 import moe.nikableh.censorka.domain.render.RedactionRenderer
+import moe.nikableh.censorka.platform.AndroidImageResizer
 import moe.nikableh.censorka.platform.AndroidPhotoEncoder
 import moe.nikableh.censorka.platform.AppDispatchers
 import moe.nikableh.censorka.platform.BitmapImage
@@ -171,6 +173,28 @@ class GainMapExportTest {
                 assertEquals(EncodeResult.Encoded, AndroidPhotoEncoder(dispatchers).encode(BitmapImage(photo, edited), format, 90, out))
                 assertEquals("$format", format == ExportFormat.Jpeg, photo.hasGainmap())
                 if (photo.hasGainmap()) assertEquals(edited.gainmapContents.generationId, photo.gainmap!!.gainmapContents.generationId)
+            }
+        }
+
+    /** A gain map is laid over the whole picture whatever its size, so a resize takes it along as it is. */
+    @Test
+    fun aResizedJpegKeepsTheEditedGainMap() =
+        runBlocking {
+            val photo = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888)
+            val edited = gainMap().also { it.edited(covered.first()) }
+            for (to in listOf(ImageSize(200, 100), ImageSize(150, 300))) {
+                val resized = AndroidImageResizer(dispatchers).resize(BitmapImage(photo, edited), to) as FlattenResult.Flattened
+                val image = resized.image as BitmapImage
+                assertEquals(to, ImageSize(image.width, image.height))
+                assertEquals(
+                    EncodeResult.Encoded,
+                    AndroidPhotoEncoder(dispatchers).encode(image, ExportFormat.Jpeg, 90, folder.newFile().path),
+                )
+                val written = image.bitmap.gainmap!!
+                assertEquals(setOf(0, REST), written.gainmapContents.reds())
+                assertEquals(4f, written.ratioMax[0], 0f)
+                image.close()
+                assertFalse("The next try still needs it", edited.gainmapContents.isRecycled)
             }
         }
 

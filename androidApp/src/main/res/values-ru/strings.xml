@@ -372,6 +372,7 @@
     <string name="failure_storage_full">Память устройства заполнена.</string>
     <string name="failure_no_write_access">У Censorka больше нет права записывать туда.</string>
     <string name="failure_write_failed">Не удалось записать файл.</string>
+    <string name="failure_over_file_limit">Ни при каком размере изображения файл не укладывается в ограничение.</string>
     <string name="reason_export_running">Дождитесь окончания текущего экспорта</string>
     <string name="reason_no_metadata">Метаданные в изображении не найдены</string>
     <string name="action_open">Открыть</string>
@@ -389,6 +390,17 @@
     <string name="export_format">Формат</string>
     <string name="export_quality">Качество</string>
     <string name="export_quality_label">Качество %1$s</string>
+    <string name="export_resize">Изменить размер</string>
+    <string name="resize_original">Исходный размер</string>
+    <string name="resize_stretched">Растянуто</string>
+    <string name="resize_up_to">До %1$d кБ</string>
+    <string name="resize_scale">Масштаб</string>
+    <string name="resize_limit">Ограничить размер файла</string>
+    <string name="resize_limit_field">Не больше</string>
+    <string name="resize_limit_hint">Уменьшает изображение, пока файл не уложится</string>
+    <string name="kilobytes_suffix">кБ</string>
+    <string name="resize_result_at_most">Результат, не больше</string>
+    <string name="export_finding_size">Подбирается размер…</string>
     <string name="export_keep_metadata">Сохранять метаданные</string>
     <string name="export_location_hidden">Android удалил местоположение</string>
     <string name="export_metadata_removed">Что удаляется</string>

@@ -310,14 +310,44 @@ internal sealed interface LabelDto {
     ) : LabelDto
 }
 
-/** Null follows Settings. [keepMetadata] was added in version 31. */
+/** Null follows Settings. [keepMetadata] was added in version 31, [resize] and [maxKilobytes] in version 33. */
 @Serializable
 @SerialName("export")
 internal data class ExportChoicesDto(
     @SerialName("format") val format: ExportFormatDto? = null,
     @SerialName("quality") val quality: Int? = null,
     @SerialName("keepMetadata") val keepMetadata: Boolean = false,
+    @SerialName("resize") val resize: ResizeDto? = null,
+    @SerialName("maxKilobytes") val maxKilobytes: Int? = null,
 )
+
+@Serializable
+@SerialName("resize")
+internal sealed interface ResizeDto {
+    @Serializable
+    @SerialName("percent")
+    data class Percent(
+        @SerialName("percent") val percent: Int,
+    ) : ResizeDto
+
+    @Serializable
+    @SerialName("width")
+    data class Width(
+        @SerialName("pixels") val pixels: Int,
+    ) : ResizeDto
+
+    @Serializable
+    @SerialName("height")
+    data class Height(
+        @SerialName("pixels") val pixels: Int,
+    ) : ResizeDto
+
+    @Serializable
+    @SerialName("exact")
+    data class Exact(
+        @SerialName("size") val size: ImageSizeDto,
+    ) : ResizeDto
+}
 
 @Serializable
 @SerialName("exportFormat")

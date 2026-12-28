@@ -379,6 +379,7 @@
     <string name="failure_storage_full">The device storage is full.</string>
     <string name="failure_no_write_access">Censorka is no longer allowed to write there.</string>
     <string name="failure_write_failed">The file could not be written.</string>
+    <string name="failure_over_file_limit">No image size fits the file size limit.</string>
     <string name="reason_export_running">Wait for the current export to finish</string>
     <string name="reason_no_metadata">No metadata found in this image</string>
     <string name="action_open">Open</string>
@@ -394,6 +395,21 @@
     <string name="export_format">Format</string>
     <string name="export_quality">Quality</string>
     <string name="export_quality_label">%1$s quality</string>
+    <string name="export_resize">Resize</string>
+    <string name="resize_original">Original size</string>
+    <string name="resize_stretched">Stretched</string>
+    <string name="resize_up_to">Up to %1$d kB</string>
+    <string name="resize_scale">Scale</string>
+    <string name="resize_limit">Limit file size</string>
+    <string name="resize_limit_field">No larger than</string>
+    <string name="resize_limit_hint">Shrinks the image until the file fits</string>
+    <string name="kilobytes_suffix">kB</string>
+    <string name="resize_result_at_most">Result, at most</string>
+    <string name="export_finding_size">Finding a size that fits…</string>
+    <string name="percent_suffix" translatable="false">%</string>
+    <string name="resize_percent" translatable="false">%1$d%%</string>
+    <string name="resize_summary" translatable="false">%1$s, %2$s</string>
+    <string name="export_file_size" translatable="false">%1$s · %2$s</string>
     <string name="export_keep_metadata">Keep metadata</string>
     <string name="export_location_hidden">Android removed the location</string>
     <string name="export_metadata_removed">What is removed</string>
