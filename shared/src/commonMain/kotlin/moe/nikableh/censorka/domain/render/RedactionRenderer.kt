@@ -47,17 +47,19 @@ class RedactionRenderer(
 
     /**
      * Draws every visible layer, bottom first, into [pixels] in place. Throws [okio.IOException] when [sources] cannot
-     * read. A render that throws or is cancelled leaves [pixels] with some layers undrawn, so the caller drops them.
+     * read. A render that throws or is cancelled leaves [pixels] with some layers undrawn, so the caller drops them. With
+     * [blurMemory] in bytes, a blur that would hold more is averaged, see [blur].
      */
     suspend fun render(
         document: Document,
         pixels: PixelTarget,
         mode: RenderMode,
         sources: LayerSources,
+        blurMemory: Long = Long.MAX_VALUE,
     ) = withContext(dispatchers.compute) {
         if (document.imageSize.width <= 0) return@withContext
         val steps = drawSteps.of(document.layers.filterNot { it.hidden }, document.imageSize)
-        renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, sources)
+        renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, sources, blurMemory = blurMemory)
     }
 
     /** The cells of a gain map of [columns] by [rows] that must not keep what they hold in an export, see [gainMapCells]. */
@@ -178,6 +180,7 @@ class RedactionRenderer(
         mode: RenderMode,
         sources: LayerSources,
         coarse: Boolean = false,
+        blurMemory: Long = Long.MAX_VALUE,
         maskOf: (LayerShape) -> Mask? = { rasterizer.maskAt(it, originX, originY, scale, pixels.width, pixels.height) },
     ) = withContext(dispatchers.compute) {
         if (pixels.width == 0 || pixels.height == 0) return@withContext
@@ -198,7 +201,7 @@ class RedactionRenderer(
                 }
 
                 is RedactionStyle.Blur -> {
-                    blur(pixels, coverage(step, maskOf, mode, scale) ?: continue, coarse)
+                    blur(pixels, coverage(step, maskOf, mode, scale) ?: continue, coarse, blurMemory)
                 }
 
                 null -> {
@@ -344,7 +347,7 @@ class RedactionRenderer(
             steps: List<List<Paint>>,
             pixels: Pixels,
             colours: LayerSources,
-        ) = renderAt(steps, pixels, originX, originY, scale, RenderMode.Preview, colours, coarse = true, ::mask)
+        ) = renderAt(steps, pixels, originX, originY, scale, RenderMode.Preview, colours, coarse = true, maskOf = ::mask)
 
         /** What [steps] draw over [pixels], cut to [area]. [pixels] change. */
         suspend fun over(

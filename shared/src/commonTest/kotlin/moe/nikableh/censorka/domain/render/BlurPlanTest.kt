@@ -27,13 +27,9 @@ class BlurPlanTest {
             }
         val plan = blurPlan(boxes, blurReach(RedactionStrength.blurSigma(across, 1f)))
 
-        // A window holds its union coverage, opacities and two float planes, and a row of targets waits for the row
-        // below it at 8 bytes a covered pixel. The box round both strokes is the whole photo, 450 MB at 9 bytes a pixel.
-        val window = plan.flatten().maxOf { it.read.area } * WINDOW_BYTES
-        val rows = plan.map { row -> row.sumOf { window -> boxes.sumOf { it.intersect(window.target).area } } }
-        val held = rows.zipWithNext(Long::plus).maxOrNull() ?: rows.single()
-        val peak = window + held * HELD_BYTES
-        assertTrue(peak < 24L * MEGABYTE, "A window takes ${window / MEGABYTE} MB and held rows ${held * HELD_BYTES / MEGABYTE} MB")
+        // The box round both strokes is the whole photo, 670 MB in one window
+        val peak = blurBytes(plan, boxes)
+        assertTrue(peak < 32L * MEGABYTE, "It holds ${peak / MEGABYTE} MB")
     }
 
     @Test
@@ -44,8 +40,6 @@ class BlurPlanTest {
     }
 
     private companion object {
-        const val WINDOW_BYTES = 10L
-        const val HELD_BYTES = 8L
         const val MEGABYTE = 1024L * 1024
     }
 }

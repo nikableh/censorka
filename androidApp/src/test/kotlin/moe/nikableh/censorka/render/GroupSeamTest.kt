@@ -71,7 +71,7 @@ class GroupSeamTest {
         val random = Random(5)
         val pixels = Pixels(size.width, size.height, IntArray(size.width * size.height) { OPAQUE or random.nextInt(0x1000000) })
         val document = shapes.fold(Document(size)) { document, shape -> document.addLayer(shape.withStyle(style)).first }
-        runBlocking { renderer.render(document, pixels, RenderMode.Export) { null } }
+        runBlocking { renderer.render(document, pixels, RenderMode.Export, { null }) }
         return pixels
     }
 

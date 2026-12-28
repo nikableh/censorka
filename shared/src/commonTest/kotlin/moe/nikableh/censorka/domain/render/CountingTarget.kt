@@ -2,7 +2,7 @@ package moe.nikableh.censorka.domain.render
 
 /** Keeps the [areas] a render reads and writes. */
 internal class CountingTarget(
-    private val pixels: Pixels,
+    val pixels: Pixels,
 ) : PixelTarget by pixels {
     val areas = mutableListOf<PixelRect>()
 

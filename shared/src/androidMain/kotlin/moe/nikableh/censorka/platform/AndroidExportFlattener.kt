@@ -13,10 +13,13 @@ import moe.nikableh.censorka.data.export.ExportFlattener
 import moe.nikableh.censorka.data.export.FlattenResult
 import moe.nikableh.censorka.data.export.FlattenedImage
 import moe.nikableh.censorka.domain.document.Document
+import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.RenderMode
 import moe.nikableh.censorka.domain.render.SourceSamplers
+import moe.nikableh.censorka.domain.render.TIGHT_BLUR_MEMORY
+import moe.nikableh.censorka.domain.render.paints
 import moe.nikableh.censorka.render.clearGainmap
 import moe.nikableh.censorka.render.edit
 import moe.nikableh.censorka.render.flattened
@@ -47,7 +50,9 @@ class BitmapImage(
  * that is kept goes the same way at its own size, with the cells under the layers cleared.
  *
  * The bitmap lies outside the Java heap and the renderer reads it a piece at a time, so a photo larger than the heap
- * exports too. [openSource] exists for the host tests, where [ImageDecoder] cannot read a file.
+ * exports too. When that still runs out of memory and a blur is among the layers, everything is done again from the
+ * file with the large blurs averaged, so an export that fits keeps the exact blur. [openSource] exists for the host
+ * tests, where [ImageDecoder] cannot read a file.
  */
 class AndroidExportFlattener(
     private val renderer: RedactionRenderer,
@@ -59,6 +64,22 @@ class AndroidExportFlattener(
         document: Document,
         files: DraftFiles,
         keepHdr: Boolean,
+    ): FlattenResult {
+        val exact = flatten(document, files, keepHdr, Long.MAX_VALUE)
+        if (exact != FlattenResult.Failed(ExportFailure.NotEnoughMemory)) return exact
+        val blurs =
+            document.layers
+                .filterNot { it.hidden }
+                .paints()
+                .any { it.style is RedactionStyle.Blur }
+        return if (blurs) flatten(document, files, keepHdr, TIGHT_BLUR_MEMORY) else exact
+    }
+
+    private suspend fun flatten(
+        document: Document,
+        files: DraftFiles,
+        keepHdr: Boolean,
+        blurMemory: Long,
     ): FlattenResult {
         val visible = document.layers.any { !it.hidden }
         val decoded =
@@ -80,7 +101,7 @@ class AndroidExportFlattener(
                 photo.recycle()
             }
             samplers.openLazily(files, document.photoSize, document.corners).use { sampler ->
-                if (visible) renderer.render(document, page, RenderMode.Export, sampler)
+                if (visible) renderer.render(document, page, RenderMode.Export, sampler, blurMemory)
                 if (gainMap != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     withContext(dispatchers.compute) { gainMap.edit(document, renderer, sampler) }
                 }

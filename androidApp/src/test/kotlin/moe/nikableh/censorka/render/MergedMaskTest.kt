@@ -68,7 +68,7 @@ class MergedMaskTest {
     ): IntArray {
         val random = Random(5)
         val pixels = Pixels(size.width, size.height, IntArray(size.width * size.height) { OPAQUE or random.nextInt(0x1000000) })
-        runBlocking { renderer.render(document, pixels, mode) { 0x4080C0 } }
+        runBlocking { renderer.render(document, pixels, mode, { 0x4080C0 }) }
         return pixels.argb
     }
 

@@ -18,9 +18,10 @@ suspend fun RedactionRenderer.render(
     bitmap: Bitmap,
     mode: RenderMode,
     sources: LayerSources,
+    blurMemory: Long = Long.MAX_VALUE,
 ) {
     require(bitmap.isMutable && bitmap.config == Bitmap.Config.ARGB_8888) { "Needs a mutable ARGB_8888 bitmap" }
-    render(document, BitmapPixels(bitmap), mode, sources)
+    render(document, BitmapPixels(bitmap), mode, sources, blurMemory)
 }
 
 private class BitmapPixels(
