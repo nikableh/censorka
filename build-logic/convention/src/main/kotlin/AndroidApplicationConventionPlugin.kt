@@ -25,6 +25,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 }
                 lint {
                     checkDependencies = true
+                    // The generated shortcuts.xml is the only user of the shortcut icons and labels
+                    checkGeneratedSources = true
                     configureLint(this)
                 }
             }
