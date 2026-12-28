@@ -92,6 +92,30 @@ class AveragedBlurTest {
     }
 
     @Test
+    fun aLongStrokeOutOfAnAveragedAreaShowsNoLineBetweenItsWindows() {
+        val wide = 2600
+        val tall = 1300
+        val noise = Random(9)
+        val argb = IntArray(wide * tall) { OPAQUE or (it % wide * 255 / wide) }
+        repeat(400) {
+            val colour = OPAQUE or noise.nextInt(0x1000000)
+            val left = noise.nextInt(wide)
+            val top = noise.nextInt(tall)
+            for (y in top until minOf(tall, top + 60)) argb.fill(colour, y * wide + left, y * wide + minOf(wide, left + 300))
+        }
+        val area = Coverage.Member(mask(PixelRect(1100, 50, 1450, 1200)), 260f)
+        val along = Coverage.Member(mask(PixelRect(20, 500, 2500, 160)), 40f)
+        val across = Coverage.Member(mask(PixelRect(300, 0, 90, 1300)), 24f)
+        for (members in listOf(listOf(area, along), listOf(area, along, across))) {
+            val (exact, limited) =
+                listOf(Long.MAX_VALUE, 0L).map { budget ->
+                    Pixels(wide, tall, argb.copyOf()).also { blur(it, Coverage(members), budget = budget) }
+                }
+            assertTrue(difference(exact, limited) <= 3, "${members.size} members are off by ${difference(exact, limited)}")
+        }
+    }
+
+    @Test
     fun clearPixelsAveragedStayAsClear() {
         val coverage = Coverage(large, 90f)
         val clear = IntArray(image.size) { if (it % width > 450) image[it] and 0x40FFFFFF else image[it] }

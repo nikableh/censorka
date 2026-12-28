@@ -335,7 +335,11 @@ fun blur(
     val averaged = strengths.take(split).map { AveragedBlur(image, coverage, it) }
     val rest = strengths.drop(split)
     if (rest.isNotEmpty()) {
-        val passes = rest.associate { it.sigma to BlurPass(it.sigma, if (coarse) blurCell(it.sigma) else 1) }
+        val passes =
+            rest.associate {
+                val sampled = if (split == 0) null else coverage.sampledBy(it, blurReach(it.sigma))
+                it.sigma to BlurPass(it.sigma, if (coarse) blurCell(it.sigma) else 1, sampled)
+            }
         val plan = blurPlan(rest.flatMap { it.boxes }, passes.values.maxOf { it.reach }, strengths.flatMap { it.boxes }.joint())
         blurWindows(image, coverage, plan, passes, alone = split == 0)
     }
@@ -466,10 +470,15 @@ internal fun blurCell(
     return cell
 }
 
-/** One strength of a blur, worked on cells of [cell] pixels a side. */
+/**
+ * One strength of a blur, worked on cells of [cell] pixels a side. What a box pass spreads past the edge of its buffer is
+ * lost to the next one, so windows cut to different boxes show a line where they meet. All that work inside [sampled]
+ * are cut to it instead of to what each covers.
+ */
 private class BlurPass(
     sigma: Float,
     val cell: Int,
+    val sampled: PixelRect? = null,
 ) {
     private val inCells = sigma / cell
     private val kernel = if (inCells < EXACT_GAUSS_BELOW) gaussKernel(inCells) else null
@@ -485,6 +494,22 @@ private class BlurPass(
     ) = if (kernel != null) blurKernel(data, width, height, kernel) else blurBoxes(data, width, height, boxes)
 }
 
+/** The box of the covered pixels within [reach] of those [strength] shows in, which is what one window over them all reads. */
+private fun Coverage.sampledBy(
+    strength: BlurStrength,
+    reach: Int,
+): PixelRect {
+    val box = strength.boxes.joint()
+    if (box.isEmpty) return box
+    val shown =
+        box
+            .bands()
+            .mapNotNull { band -> tile(band).shares.firstOrNull { it.effect == strength.sigma }?.coveredBox(band) }
+            .joint()
+    // A member under stronger ones shows nowhere
+    return if (shown.isEmpty) shown else coveredBox(shown.grownBy(reach)) ?: shown
+}
+
 /**
  * One [strength] of a blur over all [coverage] samples, held as the averages of cells and not as pixels, so a blur of
  * most of a 50 MP photo takes a few MB and not hundreds. Its cells are a quarter of a [coarse][blur] blur's a side. It
@@ -495,9 +520,9 @@ private class AveragedBlur(
     private val coverage: Coverage,
     private val strength: BlurStrength,
 ) {
-    private val area = PixelRect(0, 0, image.width, image.height)
     private val cell = blurCell(strength.sigma, AVERAGED_CELLS_PER_SIGMA)
-    private val covered = coverage.boxes(area).joint()
+    private val pass = BlurPass(strength.sigma, cell)
+    private val covered = coverage.sampledBy(strength, pass.reach).intersect(PixelRect(0, 0, image.width, image.height))
     private val left = covered.left / cell
     private val top = covered.top / cell
     private val width = if (covered.isEmpty) 0 else (covered.right - 1) / cell - left + 1
@@ -509,7 +534,6 @@ private class AveragedBlur(
     init {
         if (!covered.isEmpty) {
             for (band in covered.bands()) add(image.read(band), coverage.tile(band), band)
-            val pass = BlurPass(strength.sigma, cell)
             pass.smooth(weight, width, height)
             // A blur of opaque pixels stays opaque
             for (channel in 0 until if (opaque) ALPHA else CHANNELS) pass.smooth(values[channel], width, height)
@@ -654,7 +678,8 @@ private fun blurShare(
     val target = share.coveredBox(window.target)
     if (target.isEmpty) return null
     val reach = pass.reach
-    val read = tile.coveredBox(target.grownBy(reach).intersect(window.read))
+    val near = target.grownBy(reach).intersect(window.read)
+    val read = pass.sampled?.intersect(near) ?: tile.coveredBox(near)
     val cell = pass.cell
     // Cells line up across windows, so two windows read the same ones
     val left = read.left / cell
