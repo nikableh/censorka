@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,6 +82,7 @@ import moe.nikableh.censorka.theme.Radii
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.theme.Strokes
+import moe.nikableh.censorka.ui.DockedBar
 import moe.nikableh.censorka.ui.ExpandIcon
 import moe.nikableh.censorka.ui.GroupPosition
 import moe.nikableh.censorka.ui.ImageThumbnail
@@ -93,9 +95,11 @@ import moe.nikableh.censorka.ui.SwitchRow
 import moe.nikableh.censorka.ui.TrailingIcon
 import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
+import moe.nikableh.censorka.ui.dockedFill
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.export.PreviewImage
+import moe.nikableh.censorka.ui.goesOnBelow
 import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.refusedBy
@@ -140,6 +144,7 @@ fun ExportScreen(
     val ready = state as? ExportUiState.Ready
     val over = rememberOverButtons()
     val refusal = rememberExportRefusal(ready)
+    val scroll = rememberScrollState()
     MessageEffect(
         message = ready?.userMessage,
         hostState = snackbar,
@@ -149,12 +154,17 @@ fun ExportScreen(
     // A Surface rather than a background, so text outside the cards takes onBackground in both themes
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 ExportHeader(
                     state = ready,
                     actions = actions,
                     refusal = refusal,
-                    modifier = Modifier.pageWidth(WindowInsets.barsAndCutout).padding(horizontal = Layout.screenMargin),
+                    modifier =
+                        Modifier
+                            .background(dockedFill(scroll.canScrollBackward))
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .pageWidth(WindowInsets.barsAndCutout)
+                            .padding(start = Layout.screenMargin, end = Layout.screenMargin, bottom = Spacing.s8),
                 )
                 when (state) {
                     // Reading the draft takes a moment, and the header alone avoids a flash of an empty page
@@ -165,13 +175,15 @@ fun ExportScreen(
                             text = stringResource(R.string.editor_failed_not_found),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Layout.screenMargin, vertical = Spacing.s14),
+                            modifier = Modifier.padding(horizontal = Layout.screenMargin, vertical = Spacing.s6),
                         )
                     }
 
                     is ExportUiState.Ready -> {
-                        ExportContent(state, thumbnail, result, actions, Modifier.weight(1f))
-                        ExportActionRow(state, actions, refusal, toastGap = over.toastGap, onHeightChange = { over.buttonsHeight = it })
+                        ExportContent(state, thumbnail, result, actions, scroll, Modifier.weight(1f))
+                        DockedBar(scrolledUnder = scroll.goesOnBelow) {
+                            ExportActionRow(state, actions, refusal, toastGap = over.toastGap, onHeightChange = { over.buttonsHeight = it })
+                        }
                     }
                 }
             }
@@ -248,15 +260,16 @@ private fun ExportContent(
     thumbnail: ImageBitmap?,
     result: PreviewImage,
     actions: ExportActions,
+    scroll: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .pageWidth(WindowInsets.barsAndCutout)
-                .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s14, bottom = Spacing.s14),
+                .padding(start = Layout.screenMargin, end = Layout.screenMargin, top = Spacing.s6, bottom = Spacing.s2),
         verticalArrangement = Arrangement.spacedBy(Spacing.s14),
     ) {
         if (state.hiddenLayerCount > 0) {
@@ -670,11 +683,7 @@ private fun ExportActionRow(
 ) {
     val working = state.working.takeIf { refusal.drawn != null }
     Box(
-        modifier =
-            Modifier
-                .pageWidth(WindowInsets.barsAndCutout)
-                .windowInsetsPadding(WindowInsets.pageBottom)
-                .padding(horizontal = Layout.screenMargin),
+        modifier = Modifier.padding(horizontal = Layout.screenMargin),
         contentAlignment = Alignment.TopCenter,
     ) {
         Row(

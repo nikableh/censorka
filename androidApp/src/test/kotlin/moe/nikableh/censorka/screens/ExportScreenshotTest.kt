@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,9 +9,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import moe.nikableh.censorka.R
 import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.Availability
@@ -59,6 +67,8 @@ class ExportScreenshotTest(
         state: ExportUiState,
         waitForMessage: Boolean = false,
         result: PreviewImage = ExportFixtures.result(),
+        scrollTo: Int? = null,
+        toTheEnd: Boolean = false,
     ) {
         if (waitForMessage) compose.mainClock.autoAdvance = false
         variant.qualifiers?.let(RuntimeEnvironment::setQualifiers)
@@ -71,6 +81,8 @@ class ExportScreenshotTest(
             }
         }
         if (waitForMessage) compose.mainClock.advanceTimeBy(MESSAGE_SETTLE_MS)
+        scrollTo?.let { compose.onNodeWithText(ApplicationProvider.getApplicationContext<Context>().getString(it)).performScrollTo() }
+        if (toTheEnd) repeat(3) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
         compose.waitForIdle()
         captureScreenRoboImage("src/test/screenshots/${name}_${variant.name.lowercase()}.png")
     }
@@ -85,6 +97,23 @@ class ExportScreenshotTest(
 
     @Test
     fun export() = shoot("export", ready(hiddenLayerCount = 1))
+
+    /** Content under both the header and the buttons, then the end of the page. */
+    @Test
+    fun exportScrolled() =
+        shoot(
+            "export_scrolled",
+            ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true),
+            scrollTo = R.string.export_metadata_removed,
+        )
+
+    @Test
+    fun exportScrolledToTheEnd() =
+        shoot(
+            "export_scrolled_end",
+            ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true),
+            toTheEnd = true,
+        )
 
     @Test
     fun exportResize() = shoot("export_resize", resizing(ExportChoices()))

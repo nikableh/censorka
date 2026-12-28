@@ -37,11 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
@@ -66,6 +61,7 @@ import moe.nikableh.censorka.theme.Layout
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.AppIcon
+import moe.nikableh.censorka.ui.DockedBar
 import moe.nikableh.censorka.ui.LargeButton
 import moe.nikableh.censorka.ui.MessageEffect
 import moe.nikableh.censorka.ui.MessageHost
@@ -207,17 +203,14 @@ private fun StartDrafts(
     val ids = drafts.map { it.id }
     val swipes = rememberRowSwipes(ids)
     val wide = Modifier.pageWidth(WindowInsets.barsAndCutout)
-    val pageBottom = WindowInsets.pageBottom
-    val fade = if (short) Modifier else Modifier.fadedBottom(MaterialTheme.colorScheme.background, Spacing.s24)
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.weight(1f).then(fade),
+            modifier = Modifier.weight(1f),
             state = list,
-            // The last row scrolls clear of the fade
             contentPadding =
                 PaddingValues(
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
-                    bottom = if (short) pageBottom.asPaddingValues().calculateBottomPadding() else Spacing.s24,
+                    bottom = if (short) WindowInsets.pageBottom.asPaddingValues().calculateBottomPadding() else Spacing.s12,
                 ),
             verticalArrangement = Arrangement.spacedBy(Spacing.s2),
         ) {
@@ -278,19 +271,14 @@ private fun StartDrafts(
             }
         }
         if (!short) {
-            StartButtons(
-                state = state,
-                actions = actions,
-                toastGap = toastGap,
-                modifier =
-                    Modifier
-                        .windowInsetsPadding(
-                            pageBottom,
-                        ).then(wide)
-                        .onSizeChanged {
-                            onButtonsHeightChange(it.height)
-                        },
-            )
+            DockedBar(scrolledUnder = list.canScrollForward) {
+                StartButtons(
+                    state = state,
+                    actions = actions,
+                    toastGap = toastGap,
+                    modifier = Modifier.onSizeChanged { onButtonsHeightChange(it.height) },
+                )
+            }
         }
     }
 }
@@ -307,21 +295,6 @@ private fun ScrollToNewFirst(
         shown = first.value
     }
 }
-
-/** Fades what scrolls out at the bottom into [background], so a row cut by the edge does not look like the last one. */
-private fun Modifier.fadedBottom(
-    background: Color,
-    length: Dp,
-): Modifier =
-    drawWithContent {
-        drawContent()
-        val top = size.height - length.toPx()
-        drawRect(
-            brush = Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), top, size.height),
-            topLeft = Offset(0f, top),
-            size = Size(size.width, length.toPx()),
-        )
-    }
 
 @Composable
 private fun StartCrashCard(

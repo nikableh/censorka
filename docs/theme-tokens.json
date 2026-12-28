@@ -1042,6 +1042,12 @@
       "title": "{typography.titleLargeEmphasized}",
       "actions": "About and Settings, {size.controlLarge} round buttons, {color.onSurfaceVariant}"
     },
+    "dockedBar": {
+      "use": "The buttons at the bottom of Export and of the start screen's drafts. Export's header takes the same fill",
+      "container": "{color.background}, {color.surfaceContainerHigh} while content is under it, with animateColorAsState's default spring",
+      "width": "The whole window, also under the navigation bar. The buttons keep to {layout.pageMaxWidth}",
+      "padding": "{spacing.12} above the buttons"
+    },
     "startActions": {
       "button": "{components.buttonLarge}",
       "width": "full, {layout.screenMargin} from each side",
@@ -1056,7 +1062,6 @@
       "lead": "{components.imageThumbnail} at sizeInDraftRow, or the tile of {components.startCard} in the middle of the same slot for a damaged draft",
       "text": "When the draft was saved as the title, the layer count under it",
       "label": "{components.listItem} sectionHeader, {spacing.16} below a start card",
-      "fade": "The list fades into {color.background} over its last {spacing.24}, above the buttons",
       "swipe": "{components.swipeBin}"
     },
     "swipeBin": {
@@ -1369,7 +1374,7 @@
       "leaveVelocity": 500,
       "springs": "Material's expressive motion scheme. fastSpatial for the row going back, the rows beside it letting go, the bin and the corners, defaultSpatial for the row leaving and the rows closing up, fastEffects for the colours"
     },
-    "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt)"
+    "materialDefaults": "Menus open and close with Material's DropdownMenuPopup motion, bottom sheets with ModalBottomSheet's, and snackbars, tooltips and the slider with their own. The page bar's colour change on scroll uses animateColorAsState's default spring (ui/PageTopBar.kt), and so does the docked bar's"
   },
   "excluded": {
     "_note": "Values that look like colours but are not theme tokens",
