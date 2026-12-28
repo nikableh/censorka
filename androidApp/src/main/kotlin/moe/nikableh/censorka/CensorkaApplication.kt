@@ -10,6 +10,7 @@ import moe.nikableh.censorka.domain.document.BuiltInFont
 import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.platform.AndroidExportFlattener
+import moe.nikableh.censorka.platform.AndroidImageResizer
 import moe.nikableh.censorka.platform.AndroidPhotoDecoder
 import moe.nikableh.censorka.platform.AndroidPhotoEncoder
 import moe.nikableh.censorka.platform.AndroidPhotoSaver
@@ -73,6 +74,7 @@ class CensorkaApplication : Application() {
             fontLibrary = AndroidFontLibrary(fonts, dispatchers),
             sourceRegionReaders = regionReaders,
             exportFlattener = flattener,
+            imageResizer = AndroidImageResizer(dispatchers),
             photoEncoder = AndroidPhotoEncoder(dispatchers),
             photoSaver = AndroidPhotoSaver(this, dispatchers),
             processExits = AndroidProcessExits(this, appInfo, noBackupFilesDir.resolve("crash-exit-seen.txt"), dispatchers),

@@ -25,10 +25,13 @@ import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
+import moe.nikableh.censorka.domain.export.FileLimit
+import moe.nikableh.censorka.domain.export.Resize
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.history.HistoryStep
@@ -38,7 +41,7 @@ import moe.nikableh.censorka.domain.history.HistoryStep
  * draft. Anything else this build cannot read exactly counts as damaged.
  */
 internal object DraftCodec {
-    const val FORMAT_VERSION: Int = 32
+    const val FORMAT_VERSION: Int = 33
 
     /** What version 1.0.0 of the app writes. It never goes up. */
     const val OLDEST_VERSION: Int = 25
@@ -368,9 +371,17 @@ internal object DraftCodec {
                 },
             quality = quality?.let(ExportQuality::coerce),
             keepMetadata = keepMetadata,
+            resize =
+                when (val resize = resize) {
+                    null -> null
+                    is Resize.Percent -> ResizeDto.Percent(resize.percent)
+                    is Resize.Side -> if (resize.side == SizeSide.Width) ResizeDto.Width(resize.pixels) else ResizeDto.Height(resize.pixels)
+                    is Resize.Exact -> ResizeDto.Exact(resize.size.toDto())
+                },
+            maxKilobytes = maxKilobytes?.let(FileLimit::coerce),
         )
 
-    // A quality out of range is clamped rather than counted as damage, since it changes no redaction
+    // A number out of range is clamped rather than counted as damage, since it changes no redaction
     private fun ExportChoicesDto.toDomain() =
         ExportChoices(
             format =
@@ -382,5 +393,14 @@ internal object DraftCodec {
                 },
             quality = quality?.let(ExportQuality::coerce),
             keepMetadata = keepMetadata,
+            resize =
+                when (val resize = resize) {
+                    null -> null
+                    is ResizeDto.Percent -> Resize.Percent(resize.percent.coerceAtLeast(1))
+                    is ResizeDto.Width -> Resize.Side(SizeSide.Width, resize.pixels.coerceAtLeast(1))
+                    is ResizeDto.Height -> Resize.Side(SizeSide.Height, resize.pixels.coerceAtLeast(1))
+                    is ResizeDto.Exact -> Resize.Exact(ImageSize(resize.size.width.coerceAtLeast(1), resize.size.height.coerceAtLeast(1)))
+                },
+            maxKilobytes = maxKilobytes?.let(FileLimit::coerce),
         )
 }

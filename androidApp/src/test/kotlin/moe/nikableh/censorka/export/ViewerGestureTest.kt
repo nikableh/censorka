@@ -55,7 +55,7 @@ class ViewerGestureTest {
             }
         }
 
-    private fun show() {
+    private fun show(frame: IntSize = size) {
         compose.setContent {
             zoom = rememberViewerZoomState()
             CensorkaTheme(darkTheme = true) {
@@ -66,6 +66,7 @@ class ViewerGestureTest {
                     tapLabel = "Hide the controls",
                     onTap = { taps++ },
                     onClose = { closes++ },
+                    frame = frame,
                 )
             }
         }
@@ -85,6 +86,21 @@ class ViewerGestureTest {
         compose.waitForIdle()
         assertEquals(1f, zoom.zoom, 0.001f)
         assertEquals(Offset.Zero, zoom.pan)
+    }
+
+    /** Original beside a Result that Resize stretched to half the width. The part it decodes is in its own pixels. */
+    @Test
+    fun aPictureFillsTheFrameItIsGiven() {
+        show(frame = IntSize(size.width / 8, size.height / 4))
+        assertEquals(size.width * 0.5f / size.height, zoom.imageRect.width / zoom.imageRect.height, 0.001f)
+        compose.onRoot().performTouchInput { doubleClick(center) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        val (part, _) = asked.last()
+        assertEquals(size.width / 2f, (part.left + part.right) / 2f, 8f)
+        assertEquals(size.height / 2f, (part.top + part.bottom) / 2f, 8f)
+        assertEquals(zoom.viewSize.width / zoom.imageRect.width, part.width.toFloat() / size.width, 0.01f)
     }
 
     @Test

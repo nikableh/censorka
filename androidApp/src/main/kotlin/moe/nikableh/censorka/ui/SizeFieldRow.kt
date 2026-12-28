@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -40,7 +40,10 @@ import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.theme.Spacing
 
-/** The width and height of [fields] side by side. The line under each names its range, and turns red with its field. */
+/**
+ * The width and height of [fields] side by side. The line under each names its range, and turns red with its field. The
+ * one [typing] keeps what the user types, and is null while both follow another field.
+ */
 @Composable
 fun SizeFieldRow(
     fields: SizeFields,
@@ -51,6 +54,7 @@ fun SizeFieldRow(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     widthModifier: Modifier = Modifier,
+    typing: SizeSide? = fields.typing,
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         @Composable
@@ -59,10 +63,10 @@ fun SizeFieldRow(
             modifier: Modifier = Modifier,
         ) = LinkedNumberField(
             text = fields.text(side),
-            typing = fields.typing == side,
+            typing = typing == side,
             label = stringResource(if (side == SizeSide.Width) R.string.crop_size_width else R.string.crop_size_height),
             suffix = stringResource(R.string.pixels_suffix),
-            range = ranges.getValue(side),
+            hint = ranges.getValue(side).text(),
             refused = side in refused,
             digits = digits,
             onType = { onType(side, it) },
@@ -93,7 +97,7 @@ fun LinkedNumberField(
     typing: Boolean,
     label: String,
     suffix: String,
-    range: IntRange,
+    hint: String,
     refused: Boolean,
     digits: Int,
     onType: (String) -> Unit,
@@ -112,14 +116,17 @@ fun LinkedNumberField(
             }
         }
     }
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     LaunchedEffect(text, typing) {
         if (!typing && !state.text.contentEquals(text)) {
             followed = text
-            state.setTextAndPlaceCursorAtEnd(text)
+            state.edit {
+                replace(0, length, text)
+                if (focused) selectAll() else placeCursorAtEnd()
+            }
         }
     }
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
     // An effect runs after the tap that gave the focus has put the cursor down
     LaunchedEffect(focused) { if (focused) state.edit { selectAll() } }
     val refusal = UnavailableReason.PixelsOutOfRange.text()
@@ -129,7 +136,7 @@ fun LinkedNumberField(
         textStyle = MaterialTheme.typography.bodyLarge,
         label = { Text(label) },
         suffix = { Text(suffix) },
-        supportingText = { Text(stringResource(R.string.crop_size_range, range.first, range.last)) },
+        supportingText = { Text(hint) },
         isError = refused,
         inputTransformation = wholeNumber(digits),
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -140,6 +147,10 @@ fun LinkedNumberField(
         colors = numberFieldColours(),
     )
 }
+
+/** "1 to 4032", under a field that takes these numbers. */
+@Composable
+fun IntRange.text(): String = stringResource(R.string.crop_size_range, first, last)
 
 /** A switch among a dialog's fields. The whole line is its target. */
 @Composable

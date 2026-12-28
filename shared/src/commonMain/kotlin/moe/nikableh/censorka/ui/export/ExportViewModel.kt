@@ -33,8 +33,11 @@ import moe.nikableh.censorka.domain.draft.DraftId
 import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.export.ExportFormat
 import moe.nikableh.censorka.domain.export.ExportQuality
+import moe.nikableh.censorka.domain.export.encodeOptions
 import moe.nikableh.censorka.domain.export.qualityFor
 import moe.nikableh.censorka.domain.export.resolveFormat
+import moe.nikableh.censorka.domain.export.sizeFor
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.id.IdGenerator
 import moe.nikableh.censorka.domain.settings.Settings
 import moe.nikableh.censorka.ui.message.MessageAction
@@ -101,6 +104,47 @@ class ExportViewModel(
         autosaver.update(draftId) { it.copy(export = it.export.copy(keepMetadata = keep)) }
     }
 
+    // Resize
+
+    fun onResizeClicked() {
+        val ready = ready() ?: return
+        val choices = autosaver.current(draftId)?.export ?: return
+        controls.update { it.copy(resizeDialog = ResizeEdit.of(choices, ready.imageSize, ready.format)) }
+    }
+
+    fun onResizePercentTyped(text: String) = editResize { it.percentTyped(text) }
+
+    fun onResizeSideTyped(
+        side: SizeSide,
+        text: String,
+    ) = editResize { it.sideTyped(side, text) }
+
+    fun onResizeRatioKept(keep: Boolean) = editResize { it.keepingRatio(keep) }
+
+    fun onFileLimitChanged(limit: Boolean) = editResize { it.limiting(limit) }
+
+    fun onFileLimitTyped(text: String) = editResize { it.kilobytesTyped(text) }
+
+    /** Puts the image's own size into the fields. Set applies it, as any other. */
+    fun onOriginalSizeClicked() = editResize { it.original() }
+
+    fun onResizeConfirmed() {
+        val dialog = controls.value.resizeDialog ?: return
+        if (!dialog.confirm.isAvailable) return
+        // Not a size to keep, so a later crop leaves the image at its own
+        val resize = dialog.resize.takeIf { dialog.size != dialog.image }
+        autosaver.update(draftId) { it.copy(export = it.export.copy(resize = resize, maxKilobytes = dialog.maxKilobytes)) }
+        onResizeDismissed()
+    }
+
+    fun onResizeDismissed() {
+        controls.update { it.copy(resizeDialog = null) }
+    }
+
+    private fun editResize(change: (ResizeEdit) -> ResizeEdit) {
+        controls.update { it.copy(resizeDialog = it.resizeDialog?.let(change)) }
+    }
+
     fun onMetadataRemovedToggled() {
         controls.update { it.copy(metadataRemovedOpen = !it.metadataRemovedOpen) }
     }
@@ -116,7 +160,7 @@ class ExportViewModel(
         controls.update { it.copy(working = ExportWork.Saving, userMessage = null) }
         appScope.launch {
             runJob(ExportWork.Saving) {
-                when (val encoded = encoding.encode(files, draft.history.document, ready.encodeOptions(), name)) {
+                when (val encoded = encoding.encode(files, draft.history.document, draft.encodeOptions(ready), name)) {
                     is Encoded.Failed -> fail(MessageKey.SaveFailed, encoded.reason)
                     is Encoded.File -> finishSave(SaveRequest(encoded.path, ready.format, name))
                 }
@@ -235,7 +279,7 @@ class ExportViewModel(
         appScope.launch {
             runJob(work) {
                 // Never the source's own name, which could say what the image shows
-                when (val encoded = encoding.encode(files, draft.history.document, ready.encodeOptions(), neutralName(format))) {
+                when (val encoded = encoding.encode(files, draft.history.document, draft.encodeOptions(ready), neutralName(format))) {
                     is Encoded.Failed -> {
                         fail(if (kind == HandOffKind.Share) MessageKey.ShareFailed else MessageKey.CopyFailed, encoded.reason)
                     }
@@ -271,7 +315,8 @@ class ExportViewModel(
         controls.update { it.copy(userMessage = UserMessage(key, kind = MessageKind.Sticky, reason = reason)) }
     }
 
-    private fun ExportUiState.Ready.encodeOptions() = EncodeOptions(format, quality ?: ExportQuality.DEFAULT, keepMetadata)
+    private fun Draft.encodeOptions(ready: ExportUiState.Ready): EncodeOptions =
+        export.copy(keepMetadata = ready.keepMetadata).encodeOptions(ready.format, history.document.outputSize)
 
     private fun neutralName(format: ExportFormat): String = "$stem.${format.extension}"
 
@@ -285,13 +330,18 @@ class ExportViewModel(
         val format = choices.resolveFormat(settings.defaultFormat, draft.source.mimeType)
         val running = controls.working != null || controls.handOff != null
         val action = if (running) Availability.Unavailable(UnavailableReason.ExportRunning) else Availability.Available
-        val layers = draft.history.document.layers
+        val document = draft.history.document
+        val imageSize = document.outputSize
         return ExportUiState.Ready(
-            preview = DraftPreview(draft.history.document, files),
+            preview = DraftPreview(document, files),
             fileName = neutralName(format),
-            hiddenLayerCount = layers.count { it.hidden },
+            hiddenLayerCount = document.layers.count { it.hidden },
             format = format,
             quality = choices.qualityFor(format),
+            imageSize = imageSize,
+            size = choices.resize.sizeFor(imageSize, format),
+            maxKilobytes = choices.maxKilobytes,
+            resizeDialog = controls.resizeDialog,
             metadata = metadata,
             keepMetadata = choices.keepMetadata && metadata.kinds.isNotEmpty(),
             metadataSwitch =
@@ -329,6 +379,7 @@ class ExportViewModel(
         val openSaved: String? = null,
         val editorRequest: EditorRequest? = null,
         val metadataRemovedOpen: Boolean = false,
+        val resizeDialog: ResizeEdit? = null,
         /** The draft as Home found it. Set while Home leaves the image and from then on, so nothing else starts. */
         val leaving: Draft? = null,
         val goHome: Boolean = false,

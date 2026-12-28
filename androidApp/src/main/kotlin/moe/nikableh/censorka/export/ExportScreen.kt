@@ -1,5 +1,6 @@
 package moe.nikableh.censorka.export
 
+import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -65,6 +67,8 @@ import kotlinx.coroutines.delay
 import moe.nikableh.censorka.R
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.percentOf
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.editor.SegmentedRow
 import moe.nikableh.censorka.editor.SheetSlider
@@ -91,6 +95,7 @@ import moe.nikableh.censorka.ui.aboveAnchor
 import moe.nikableh.censorka.ui.barsAndCutout
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
+import moe.nikableh.censorka.ui.export.PreviewImage
 import moe.nikableh.censorka.ui.pageBottom
 import moe.nikableh.censorka.ui.pageWidth
 import moe.nikableh.censorka.ui.refusedBy
@@ -109,6 +114,8 @@ data class ExportActions(
     val onShowHiddenLayersClick: () -> Unit = {},
     val onFormatSelect: (ExportFormat) -> Unit = {},
     val onQualityChange: (Int) -> Unit = {},
+    val onResizeClick: () -> Unit = {},
+    val resize: ResizeActions = ResizeActions(),
     val onSaveClick: () -> Unit = {},
     val onShareClick: () -> Unit = {},
     val onCopyClick: () -> Unit = {},
@@ -118,7 +125,8 @@ data class ExportActions(
 
 /**
  * Frame 13 and its states 26, 30 and 47. The back bar and the actions stay put while the rest scrolls, so two
- * warnings and a long language never squeeze anything. [thumbnail] is the redacted image for the file card.
+ * warnings and a long language never squeeze anything. [thumbnail] is the redacted image for the file card, and [result]
+ * is the file Save copy would write now.
  */
 @Composable
 fun ExportScreen(
@@ -126,6 +134,7 @@ fun ExportScreen(
     thumbnail: ImageBitmap?,
     actions: ExportActions,
     modifier: Modifier = Modifier,
+    result: PreviewImage = PreviewImage.Encoding,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val ready = state as? ExportUiState.Ready
@@ -161,7 +170,7 @@ fun ExportScreen(
                     }
 
                     is ExportUiState.Ready -> {
-                        ExportContent(state, thumbnail, actions, Modifier.weight(1f))
+                        ExportContent(state, thumbnail, result, actions, Modifier.weight(1f))
                         ExportActionRow(state, actions, refusal, toastGap = over.toastGap, onHeightChange = { over.buttonsHeight = it })
                     }
                 }
@@ -179,6 +188,7 @@ fun ExportScreen(
             )
         }
     }
+    ready?.resizeDialog?.let { ResizeDialog(it, actions.resize) }
 }
 
 /** The frames' 48 dp round back button beside the large title, and Home at the end once the draft is read. */
@@ -236,6 +246,7 @@ private fun HeaderButton(
 private fun ExportContent(
     state: ExportUiState.Ready,
     thumbnail: ImageBitmap?,
+    result: PreviewImage,
     actions: ExportActions,
     modifier: Modifier = Modifier,
 ) {
@@ -255,9 +266,10 @@ private fun ExportContent(
                 onAction = actions.onShowHiddenLayersClick,
             )
         }
-        FileCard(state, thumbnail, actions.onPreviewClick)
+        FileCard(state, thumbnail, result, actions.onPreviewClick)
         FormatChoice(state.format, actions.onFormatSelect)
         state.quality?.let { quality -> QualitySlider(state.format, quality, actions.onQualityChange) }
+        ResizeRow(state, result, actions.onResizeClick)
         MetadataGroup(state, actions)
     }
 }
@@ -304,6 +316,7 @@ private fun WarningBanner(
 private fun FileCard(
     state: ExportUiState.Ready,
     thumbnail: ImageBitmap?,
+    result: PreviewImage,
     onPreviewClick: () -> Unit,
 ) {
     val thumbnailLabel = stringResource(R.string.export_thumbnail_label)
@@ -339,6 +352,11 @@ private fun FileCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Text(
+                    text = fileSizeText(state, result),
+                    style = compact,
+                    color = if (result is PreviewImage.Failed) MaterialTheme.colorScheme.error else muted,
+                )
                 Text(text = stringResource(R.string.export_file_detail), style = compact, color = muted)
             }
         }
@@ -351,6 +369,63 @@ private fun FileCard(
         ) {
             TrailingIcon(R.drawable.ic_chevron_right)
         }
+    }
+}
+
+/** The size in pixels and the file size. The first is known at once, unless a file size limit still has to find it. */
+@Composable
+private fun fileSizeText(
+    state: ExportUiState.Ready,
+    result: PreviewImage,
+): String =
+    when (result) {
+        PreviewImage.Encoding -> {
+            if (state.maxKilobytes == null) {
+                stringResource(R.string.export_file_size, state.size.text(), "…")
+            } else {
+                stringResource(R.string.export_finding_size)
+            }
+        }
+
+        is PreviewImage.Failed -> {
+            result.reason.text()
+        }
+
+        is PreviewImage.Ready -> {
+            stringResource(
+                R.string.export_file_size,
+                ImageSize(result.width, result.height).text(),
+                Formatter.formatShortFileSize(LocalContext.current, result.bytes),
+            )
+        }
+    }
+
+/** Opens the Resize dialog, and says what it holds. */
+@Composable
+private fun ResizeRow(
+    state: ExportUiState.Ready,
+    result: PreviewImage,
+    onClick: () -> Unit,
+) {
+    val limit = state.maxKilobytes
+    val percent = state.size.percentOf(state.imageSize)
+    val choice =
+        when {
+            limit != null -> stringResource(R.string.resize_up_to, limit)
+            state.size == state.imageSize -> stringResource(R.string.resize_original)
+            percent != null -> stringResource(R.string.resize_percent, percent)
+            else -> stringResource(R.string.resize_stretched)
+        }
+    val size = if (limit == null) state.size else (result as? PreviewImage.Ready)?.run { ImageSize(width, height) }
+    ListRow(
+        title = stringResource(R.string.export_resize),
+        position = GroupPosition.Single,
+        supporting = if (size == null) choice else stringResource(R.string.resize_summary, choice, size.text()),
+        leadingIcon = R.drawable.ic_resize,
+        outerRadius = Radii.panel,
+        interactionModifier = Modifier.clickable(onClick = onClick),
+    ) {
+        TrailingIcon(R.drawable.ic_chevron_right)
     }
 }
 

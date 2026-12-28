@@ -933,7 +933,7 @@
       "title": "{typography.headlineSmallEmphasized}",
       "body": "{typography.bodyMedium} {color.onSurfaceVariant}",
       "actionsGap": "{spacing.24} after text, {spacing.12} after a radio list because each radio row carries its own 16",
-      "actions": "text buttons, gap {spacing.8}, end aligned"
+      "actions": "text buttons, gap {spacing.8}, end aligned. A third one, as Original size in Resize, stands at the start, on a line of its own above them where the three do not fit"
     },
     "snackbar": {
       "shape": "{shape.small}",

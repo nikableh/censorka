@@ -41,6 +41,12 @@ data class SizeFields(
         return if (ratio == null || filled == null) copy(ratio = ratio) else with(filled, text(filled), ratio)
     }
 
+    /** Back to [ratio], with the side typed last as it is and the other one worked out from it. */
+    fun following(ratio: Float): SizeFields {
+        val side = if (pixels(typing) == null) typing.other else typing
+        return with(side, text(side), ratio)
+    }
+
     private fun with(
         side: SizeSide,
         text: String,

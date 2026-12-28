@@ -372,6 +372,7 @@
     <string name="failure_storage_full">Пам\'ять пристрою заповнена.</string>
     <string name="failure_no_write_access">Censorka більше не має права записувати туди.</string>
     <string name="failure_write_failed">Не вдалося записати файл.</string>
+    <string name="failure_over_file_limit">За жодного розміру зображення файл не вкладається в обмеження.</string>
     <string name="reason_export_running">Дочекайтеся завершення поточного експорту</string>
     <string name="reason_no_metadata">Метаданих у зображенні не знайдено</string>
     <string name="action_open">Відкрити</string>
@@ -389,6 +390,17 @@
     <string name="export_format">Формат</string>
     <string name="export_quality">Якість</string>
     <string name="export_quality_label">Якість %1$s</string>
+    <string name="export_resize">Змінити розмір</string>
+    <string name="resize_original">Початковий розмір</string>
+    <string name="resize_stretched">Розтягнуто</string>
+    <string name="resize_up_to">До %1$d кБ</string>
+    <string name="resize_scale">Масштаб</string>
+    <string name="resize_limit">Обмежити розмір файлу</string>
+    <string name="resize_limit_field">Не більше</string>
+    <string name="resize_limit_hint">Зменшує зображення, доки файл не вміститься</string>
+    <string name="kilobytes_suffix">кБ</string>
+    <string name="resize_result_at_most">Результат, не більше</string>
+    <string name="export_finding_size">Добирається розмір…</string>
     <string name="export_keep_metadata">Зберігати метадані</string>
     <string name="export_location_hidden">Android видалив місцезнаходження</string>
     <string name="export_metadata_removed">Що видаляється</string>

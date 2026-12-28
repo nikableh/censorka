@@ -3,6 +3,7 @@ package moe.nikableh.censorka.data.export
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.draft.DraftFiles
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.geometry.ImageSize
 
 /** Where Save copy writes, as MediaStore's relative path. Data, not text, so every language shows the same folder. */
 const val ALBUM_FOLDER: String = "Pictures/Censorka"
@@ -23,6 +24,9 @@ enum class ExportFailure {
 
     /** Any other failed write or encode. */
     WriteFailed,
+
+    /** No image is small enough for the file size limit, since the metadata kept in the file is larger than that. */
+    OverFileLimit,
 }
 
 /**
@@ -55,6 +59,17 @@ fun interface ExportFlattener {
         document: Document,
         files: DraftFiles,
         keepHdr: Boolean,
+    ): FlattenResult
+}
+
+/**
+ * Draws [FlattenedImage] at another size, smoothed both ways, as a new image. A gain map it kept goes along. Never throws at
+ * the caller except [kotlinx.coroutines.CancellationException].
+ */
+fun interface ImageResizer {
+    suspend fun resize(
+        image: FlattenedImage,
+        size: ImageSize,
     ): FlattenResult
 }
 

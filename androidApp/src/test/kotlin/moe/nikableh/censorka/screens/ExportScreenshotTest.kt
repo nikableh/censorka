@@ -15,7 +15,10 @@ import moe.nikableh.censorka.data.export.ALBUM_FOLDER
 import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
+import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.Resize
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.export.ExportActions
 import moe.nikableh.censorka.export.ExportScreen
@@ -24,6 +27,8 @@ import moe.nikableh.censorka.theme.Sizes
 import moe.nikableh.censorka.ui.export.ExportUiState
 import moe.nikableh.censorka.ui.export.ExportWork
 import moe.nikableh.censorka.ui.export.MetadataSummary
+import moe.nikableh.censorka.ui.export.PreviewImage
+import moe.nikableh.censorka.ui.export.ResizeEdit
 import moe.nikableh.censorka.ui.message.MessageAction
 import moe.nikableh.censorka.ui.message.MessageKey
 import moe.nikableh.censorka.ui.message.MessageKind
@@ -53,6 +58,7 @@ class ExportScreenshotTest(
         name: String,
         state: ExportUiState,
         waitForMessage: Boolean = false,
+        result: PreviewImage = ExportFixtures.result(),
     ) {
         if (waitForMessage) compose.mainClock.autoAdvance = false
         variant.qualifiers?.let(RuntimeEnvironment::setQualifiers)
@@ -60,7 +66,7 @@ class ExportScreenshotTest(
             CensorkaTheme(darkTheme = variant.dark) {
                 Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     Spacer(Modifier.height(Sizes.statusBarInset))
-                    Content(state)
+                    Content(state, result)
                 }
             }
         }
@@ -70,12 +76,57 @@ class ExportScreenshotTest(
     }
 
     @Composable
-    private fun Content(state: ExportUiState) {
-        ExportScreen(state = state, thumbnail = thumbnail, actions = ExportActions())
+    private fun Content(
+        state: ExportUiState,
+        result: PreviewImage,
+    ) {
+        ExportScreen(state = state, thumbnail = thumbnail, actions = ExportActions(), result = result)
     }
 
     @Test
     fun export() = shoot("export", ready(hiddenLayerCount = 1))
+
+    @Test
+    fun exportResize() = shoot("export_resize", resizing(ExportChoices()))
+
+    @Test
+    fun exportResizeLimited() =
+        shoot("export_resize_limited", resizing(ExportChoices(resize = Resize.Exact(ImageSize(1200, 1200)), maxKilobytes = 500)))
+
+    @Test
+    fun exportResizeRefused() =
+        shoot(
+            "export_resize_refused",
+            resizing(ExportChoices()) {
+                percentTyped("999").limiting(true).kilobytesTyped("")
+            },
+        )
+
+    @Test
+    fun exportResized() =
+        ExportChoices(resize = Resize.Percent(50)).let {
+            shoot("export_resized", ExportFixtures.ready(choices = it), result = ExportFixtures.result(ImageSize(1512, 2016), 846_000))
+        }
+
+    @Test
+    fun exportLimitSearching() =
+        shoot("export_limit_searching", ExportFixtures.ready(choices = ExportChoices(maxKilobytes = 500)), result = PreviewImage.Encoding)
+
+    @Test
+    fun exportLimitFailed() =
+        shoot(
+            "export_limit_failed",
+            ExportFixtures.ready(choices = ExportChoices(maxKilobytes = 1)),
+            result = PreviewImage.Failed(ExportFailure.OverFileLimit),
+        )
+
+    private fun resizing(
+        choices: ExportChoices,
+        typed: ResizeEdit.() -> ResizeEdit = { this },
+    ) = ExportFixtures.ready(
+        choices = choices,
+        resizeDialog = ResizeEdit.of(choices, ExportFixtures.photoSize, ExportFormat.Jpeg).typed(),
+    )
 
     @Test
     fun exportMetadataRemovedOpen() = shoot("export_removed_open", ExportFixtures.ready(hiddenLayerCount = 1, metadataRemovedOpen = true))
