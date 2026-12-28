@@ -10,9 +10,10 @@ import moe.nikableh.censorka.domain.metadata.PhotoMetadata
 class FakeFlattenedImage(
     val document: Document,
     val keepHdr: Boolean = false,
+    val size: ImageSize = document.imageSize,
 ) : FlattenedImage {
-    override val width: Int get() = document.imageSize.width
-    override val height: Int get() = document.imageSize.height
+    override val width: Int get() = size.width
+    override val height: Int get() = size.height
     var closed = false
         private set
 
@@ -40,12 +41,31 @@ class FakeExportFlattener : ExportFlattener {
     }
 }
 
-class FakePhotoEncoder : PhotoEncoder {
+class FakeImageResizer : ImageResizer {
+    val failures = ArrayDeque<ExportFailure>()
+    val resized = mutableListOf<FakeFlattenedImage>()
+
+    override suspend fun resize(
+        image: FlattenedImage,
+        size: ImageSize,
+    ): FlattenResult {
+        check(image is FakeFlattenedImage && !image.closed)
+        failures.removeFirstOrNull()?.let { return FlattenResult.Failed(it) }
+        return FlattenResult.Flattened(FakeFlattenedImage(image.document, image.keepHdr, size).also { resized += it })
+    }
+}
+
+/** [cache] learns how long each file is, from [length]. */
+class FakePhotoEncoder(
+    private val cache: FakeExportCache? = null,
+    private val length: (ImageSize) -> Long = { FakeExportCache.LENGTH },
+) : PhotoEncoder {
     data class Call(
         val document: Document,
         val format: ExportFormat,
         val quality: Int,
         val outputPath: String,
+        val size: ImageSize = document.imageSize,
     )
 
     val calls = mutableListOf<Call>()
@@ -61,8 +81,9 @@ class FakePhotoEncoder : PhotoEncoder {
         outputPath: String,
     ): EncodeResult {
         gates.removeFirstOrNull()?.await()
-        calls += Call((image as FakeFlattenedImage).document, format, quality, outputPath)
+        calls += Call((image as FakeFlattenedImage).document, format, quality, outputPath, image.size)
         failures.removeFirstOrNull()?.let { return EncodeResult.Failed(it) }
+        cache?.lengths?.put(outputPath, length(image.size))
         return EncodeResult.Encoded
     }
 }
@@ -80,9 +101,11 @@ class FakePhotoSaver : PhotoSaver {
     }
 }
 
-/** Has [source] for every draft, and notes what was added to which file. */
+/** Has [source] for every draft, and notes what was added to which file. Each write makes the file in [cache] [length] longer. */
 class FakeExportMetadata(
     var source: PhotoMetadata? = PhotoMetadata(),
+    private val cache: FakeExportCache? = null,
+    private val length: Long = 0,
 ) : ExportMetadata {
     val written = mutableListOf<String>()
     var failWrites = false
@@ -97,12 +120,16 @@ class FakeExportMetadata(
     ): Boolean {
         if (failWrites) return false
         written += path
+        cache?.lengths?.let { it[path] = (it[path] ?: 0) + length }
         return true
     }
 }
 
 class FakeExportCache : ExportCache {
     val files = mutableSetOf<String>()
+
+    /** The files that are not [LENGTH] bytes long. */
+    val lengths = mutableMapOf<String, Long>()
     var clears = 0
         private set
     var failNewFiles = false
@@ -118,6 +145,8 @@ class FakeExportCache : ExportCache {
         to: String,
     ): Boolean = from in files
 
+    override suspend fun size(path: String): Long? = if (path in files) lengths[path] ?: LENGTH else null
+
     override suspend fun delete(path: String) {
         files -= path
     }
@@ -126,5 +155,9 @@ class FakeExportCache : ExportCache {
         clears++
         files.clear()
         return true
+    }
+
+    companion object {
+        const val LENGTH = 1000L
     }
 }

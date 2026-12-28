@@ -10,6 +10,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.application")
             pluginManager.apply("censorka.quality")
             pluginManager.apply("censorka.manifest.check")
+            pluginManager.apply("censorka.launcher.shortcuts")
 
             extensions.configure<ApplicationExtension> {
                 compileSdk {
@@ -24,6 +25,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 }
                 lint {
                     checkDependencies = true
+                    // The generated shortcuts.xml is the only user of the shortcut icons and labels
+                    checkGeneratedSources = true
                     configureLint(this)
                 }
             }

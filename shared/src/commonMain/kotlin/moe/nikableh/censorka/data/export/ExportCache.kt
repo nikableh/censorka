@@ -26,6 +26,9 @@ interface ExportCache {
         to: String,
     ): Boolean
 
+    /** How many bytes the file at [path] has, or null when it cannot be read. */
+    suspend fun size(path: String): Long?
+
     /** Deletes a file from [newFile] and its folder. Does nothing for a path that is already gone. */
     suspend fun delete(path: String)
 
@@ -63,6 +66,15 @@ class FileExportCache(
                 true
             } catch (e: IOException) {
                 false
+            }
+        }
+
+    override suspend fun size(path: String): Long? =
+        withContext(dispatchers.io) {
+            try {
+                fileSystem.metadataOrNull(path.toPath())?.size
+            } catch (e: IOException) {
+                null
             }
         }
 

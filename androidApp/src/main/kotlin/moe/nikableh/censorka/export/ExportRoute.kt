@@ -55,10 +55,7 @@ fun ExportRoute(
     val context = LocalContext.current
     val thumbnail = rememberRedactedThumbnail(ready?.preview, previewRendering)
     // Collected for the whole of Export, which keeps the preview encoding before it opens
-    val previewOpen =
-        previewViewModel.uiState
-            .collectAsStateWithLifecycle()
-            .value.open
+    val previewState by previewViewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(ready?.handOff) {
         val handOff = ready?.handOff ?: return@LaunchedEffect
@@ -86,8 +83,9 @@ fun ExportRoute(
         ExportScreen(
             state = state,
             thumbnail = thumbnail,
+            result = previewState.result,
             // Under the preview's black, so a screen reader stays in the preview
-            modifier = if (previewOpen) Modifier.clearAndSetSemantics {} else Modifier,
+            modifier = if (previewState.open) Modifier.clearAndSetSemantics {} else Modifier,
             actions =
                 remember(viewModel, previewViewModel, onBack) {
                     ExportActions(
@@ -99,6 +97,18 @@ fun ExportRoute(
                         onShowHiddenLayersClick = viewModel::onShowHiddenLayersClicked,
                         onFormatSelect = viewModel::onFormatSelected,
                         onQualityChange = viewModel::onQualityChanged,
+                        onResizeClick = viewModel::onResizeClicked,
+                        resize =
+                            ResizeActions(
+                                onPercentType = viewModel::onResizePercentTyped,
+                                onSideType = viewModel::onResizeSideTyped,
+                                onKeepRatioChange = viewModel::onResizeRatioKept,
+                                onLimitChange = viewModel::onFileLimitChanged,
+                                onKilobytesType = viewModel::onFileLimitTyped,
+                                onOriginalSizeClick = viewModel::onOriginalSizeClicked,
+                                onConfirm = viewModel::onResizeConfirmed,
+                                onDismiss = viewModel::onResizeDismissed,
+                            ),
                         onSaveClick = viewModel::onSaveClicked,
                         onShareClick = viewModel::onShareClicked,
                         onCopyClick = viewModel::onCopyClicked,

@@ -50,7 +50,7 @@ internal fun changedArea(
     imageSize: ImageSize,
     within: PixelRect,
 ): ChangedArea? {
-    val changed = changedPaints(before, after, size.width.toFloat() / imageSize.width)
+    val changed = changedPaints(before, after, imageSize.scaleTo(size.width, size.height))
     return changeCut(changed, after, size, imageSize, within)?.let { ChangedArea(changed, it) }
 }
 
@@ -62,7 +62,7 @@ private fun changeCut(
     imageSize: ImageSize,
     within: PixelRect,
 ): ChangeCut? {
-    val scale = size.width.toFloat() / imageSize.width
+    val scale = imageSize.scaleTo(size.width, size.height)
     val image = PixelRect.of(size)
     val area = changed.fold(PixelRect(0, 0, 0, 0)) { box, paint -> box.union(paint.boxAt(scale, image)) }.intersect(within)
     return if (area.isEmpty) null else ChangeCut(area, changeSource(steps, area, scale, image))

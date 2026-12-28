@@ -37,6 +37,7 @@ import moe.nikableh.censorka.data.export.ExportFlattener
 import moe.nikableh.censorka.data.export.ExportMetadata
 import moe.nikableh.censorka.data.export.FileExportCache
 import moe.nikableh.censorka.data.export.FileExportMetadata
+import moe.nikableh.censorka.data.export.ImageResizer
 import moe.nikableh.censorka.data.export.PhotoEncoder
 import moe.nikableh.censorka.data.export.PhotoSaver
 import moe.nikableh.censorka.data.image.FilePhotoCaptures
@@ -197,6 +198,7 @@ interface AppGraph : ViewModelGraph {
             @Provides fontLibrary: FontLibrary,
             @Provides sourceRegionReaders: SourceRegionReaders,
             @Provides exportFlattener: ExportFlattener,
+            @Provides imageResizer: ImageResizer,
             @Provides photoEncoder: PhotoEncoder,
             @Provides photoSaver: PhotoSaver,
             @Provides processExits: ProcessExits,

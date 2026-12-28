@@ -305,7 +305,8 @@ private fun PixelRect.inPixelsOf(
     source: LiveSource,
     document: Document,
 ): PixelRect {
-    val scale = source.size(0).width.toFloat() / document.imageSize.width
+    val size = source.size(0)
+    val scale = document.imageSize.scaleTo(size.width, size.height)
     val x = floor(left * scale).toInt()
     val y = floor(top * scale).toInt()
     return PixelRect(x, y, ceil(right * scale).toInt() - x, ceil(bottom * scale).toInt() - y)

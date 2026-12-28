@@ -315,7 +315,7 @@ private fun Canvas.drawPixels(
 ) {
     val source = look.document.imageSize
     val frame = look.render.rest.frame
-    val scale = frame.width / source.width.toFloat()
+    val scale = source.scaleTo(frame.width, frame.height)
     val left = floor(visible.left * scale).toInt()
     val top = floor(visible.top * scale).toInt()
     val within = PixelRect(left, top, ceil(visible.right * scale).toInt() - left, ceil(visible.bottom * scale).toInt() - top)

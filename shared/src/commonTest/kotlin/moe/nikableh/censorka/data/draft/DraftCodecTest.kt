@@ -19,8 +19,11 @@ import moe.nikableh.censorka.domain.document.StrokePath
 import moe.nikableh.censorka.domain.document.addPath
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.export.ExportChoices
+import moe.nikableh.censorka.domain.export.Resize
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.geometry.polygonRegion
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
@@ -239,6 +242,23 @@ class DraftCodecTest {
         val text = encodedFixture.replace(""""quality":75""", """"quality":250""")
         assertNotEquals(encodedFixture, text)
         assertEquals(100, DraftCodec.decode(text)?.export?.quality)
+    }
+
+    @Test
+    fun everyResizeReadsBackAndABadNumberIsClamped() {
+        val resizes = listOf(null, Resize.Percent(50), Resize.Side(SizeSide.Width, 900), Resize.Side(SizeSide.Height, 900))
+        for (resize in resizes) {
+            val draft = DraftFixtures.draft.copy(export = ExportChoices(resize = resize))
+            assertEquals(draft, DraftCodec.decode(DraftCodec.encode(draft)))
+        }
+        val text =
+            encodedFixture
+                .replace(
+                    """"width":640,"height":300""",
+                    """"width":-5,"height":300""",
+                ).replace(""""maxKilobytes":500""", """"maxKilobytes":0""")
+        assertNotEquals(encodedFixture, text)
+        assertEquals(Resize.Exact(ImageSize(1, 300)) to 1, DraftCodec.decode(text)?.export?.run { resize to maxKilobytes })
     }
 
     @Test

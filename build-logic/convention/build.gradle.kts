@@ -72,5 +72,12 @@ gradlePlugin {
                     .pluginId
             implementationClass = "ManifestCheckConventionPlugin"
         }
+        register("launcherShortcuts") {
+            id =
+                libs.plugins.censorka.launcher.shortcuts
+                    .get()
+                    .pluginId
+            implementationClass = "LauncherShortcutsConventionPlugin"
+        }
     }
 }

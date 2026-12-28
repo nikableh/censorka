@@ -2,34 +2,6 @@ package moe.nikableh.censorka.domain.geometry
 
 import moe.nikableh.censorka.domain.document.AspectPreset
 
-/** One of the two numbers of a crop's size. */
-enum class CropSide {
-    Width,
-    Height,
-    ;
-
-    val other: CropSide get() = if (this == Width) Height else Width
-}
-
-fun ImageSize.side(side: CropSide): Int = if (side == CropSide.Width) width else height
-
-/** A size with [value] on [side] and [other] on the other one. */
-fun sizeOf(
-    side: CropSide,
-    value: Int,
-    other: Int,
-): ImageSize = if (side == CropSide.Width) ImageSize(value, other) else ImageSize(other, value)
-
-/** The size with [value] on [side] whose other side is the whole pixel nearest to [ratio], width over height. */
-fun sizeOfRatio(
-    side: CropSide,
-    value: Int,
-    ratio: Float,
-): ImageSize {
-    val other = nearestPixel(if (side == CropSide.Width) value.toDouble() / ratio else value.toDouble() * ratio)
-    return sizeOf(side, value, other.coerceAtLeast(1))
-}
-
 /**
  * Width over height that keeps the shape of [size]: the picked ratio where the size has it, so rounding to whole pixels
  * never drifts away from 4:3, and the size's own ratio elsewhere.
@@ -47,7 +19,7 @@ fun CropEdit.fits(size: ImageSize): Boolean = middleFrame(size) != null
  * side is [other].
  */
 fun CropEdit.largest(
-    side: CropSide,
+    side: SizeSide,
     other: Int,
     ratio: Float?,
 ): Int {

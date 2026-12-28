@@ -45,7 +45,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The last thing on a page ends 16 dp above the navigation bar, and at least 28 dp above the window's edge. */
+/**
+ * The last thing on a page ends 16 dp above a navigation bar with buttons, clear of a gesture bar, and at least 28 dp
+ * above the window's edge.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w960dp-h400dp-xhdpi")
@@ -59,7 +62,17 @@ class PageBottomTest {
     fun withNoBarSettingsKeepsTheFramesGap() = assertGap(bar = 0, gap = 28f, last = ::defaultFormat) { Settings() }
 
     @Test
-    fun settingsEndsAboveAGestureBar() = assertGap(bar = 24, gap = 40f, last = ::defaultFormat) { Settings() }
+    fun aGestureBarLeavesSettingsTheFramesGap() = assertGap(bar = 24, buttons = false, gap = 28f, last = ::defaultFormat) { Settings() }
+
+    @Test
+    fun settingsEndsClearOfATallGestureBar() = assertGap(bar = 34, buttons = false, gap = 34f, last = ::defaultFormat) { Settings() }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun aGestureBarLeavesStartsButtonsTheFramesGap() =
+        assertGap(bar = 24, buttons = false, gap = 28f, last = { compose.onNodeWithText(text(R.string.start_paste_image)) }) {
+            StartScreen(state = StartUiState(), actions = StartActions())
+        }
 
     @Test
     fun settingsEndsAboveATaskbar() = assertGap(bar = TASKBAR, gap = TASKBAR + 16f, last = ::defaultFormat) { Settings() }
@@ -161,6 +174,7 @@ class PageBottomTest {
         gap: Float,
         last: () -> SemanticsNodeInteraction,
         tolerance: Float = 0.5f,
+        buttons: Boolean = true,
         content: @Composable () -> Unit,
     ) {
         lateinit var view: View
@@ -174,6 +188,7 @@ class PageBottomTest {
                 WindowInsetsCompat
                     .Builder()
                     .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, (bar * density).toInt()))
+                    .setInsets(WindowInsetsCompat.Type.tappableElement(), Insets.of(0, 0, 0, if (buttons) (bar * density).toInt() else 0))
                     .build()
             ViewCompat.dispatchApplyWindowInsets(view, insets)
         }
@@ -191,5 +206,6 @@ class PageBottomTest {
     private companion object {
         const val TASKBAR = 56
         const val PORTRAIT = "w800dp-h1280dp-port-xhdpi"
+        const val PHONE = "w412dp-h915dp-port-xhdpi"
     }
 }

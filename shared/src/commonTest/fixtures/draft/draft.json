@@ -1,8 +1,8 @@
 {
-  "formatVersion": 32,
+  "formatVersion": 33,
   "photoSize": { "width": 1200, "height": 900 },
   "source": { "mimeType": "image/jpeg", "takenHere": true },
-  "export": { "format": "webp", "quality": 75, "keepMetadata": true },
+  "export": { "format": "webp", "quality": 75, "keepMetadata": true, "resize": { "type": "exact", "size": { "width": 640, "height": 300 } }, "maxKilobytes": 500 },
   "current": 14,
   "paths": {
     "1": { "points": [[100, 200], [110, 204], [121, 207.5], [133, 209], [146, 210], [160, 209.5], [175, 207], [191, 203]], "width": 24, "caps": "round", "style": { "type": "solid", "color": "#3366CC" }, "stampDegrees": 0 },

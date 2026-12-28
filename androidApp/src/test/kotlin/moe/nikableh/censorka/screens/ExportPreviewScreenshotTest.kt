@@ -44,7 +44,7 @@ class ExportPreviewScreenshotTest(
     val compose = createComposeRule()
 
     private val size = IntSize(EditorFixtures.imageSize.width, EditorFixtures.imageSize.height)
-    private val ready = PreviewImage.Ready("/cache/exports/1/preview.jpg", size.width, size.height)
+    private val ready = PreviewImage.Ready("/cache/exports/1/preview.jpg", size.width, size.height, bytes = 184_320)
 
     private fun picture(bitmap: ImageBitmap) = PreviewPicture.Shown(ViewerPicture(size, bitmap, baseSample = 1, patches = null))
 

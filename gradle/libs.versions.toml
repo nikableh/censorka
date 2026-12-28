@@ -103,4 +103,5 @@ censorka-android-compose = { id = "censorka.android.compose" }
 censorka-kmp-library = { id = "censorka.kmp.library" }
 censorka-quality = { id = "censorka.quality" }
 censorka-manifest-check = { id = "censorka.manifest.check" }
+censorka-launcher-shortcuts = { id = "censorka.launcher.shortcuts" }
 censorka-android-screenshots = { id = "censorka.android.screenshots" }

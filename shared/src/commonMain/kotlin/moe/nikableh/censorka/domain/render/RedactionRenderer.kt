@@ -59,7 +59,7 @@ class RedactionRenderer(
     ) = withContext(dispatchers.compute) {
         if (document.imageSize.width <= 0) return@withContext
         val steps = drawSteps.of(document.layers.filterNot { it.hidden }, document.imageSize)
-        renderAt(steps, pixels, 0f, 0f, pixels.width.toFloat() / document.imageSize.width, mode, sources, blurMemory = blurMemory)
+        renderAt(steps, pixels, 0f, 0f, document.imageSize.scaleTo(pixels.width, pixels.height), mode, sources, blurMemory = blurMemory)
     }
 
     /** The cells of a gain map of [columns] by [rows] that must not keep what they hold in an export, see [gainMapCells]. */
@@ -130,7 +130,7 @@ class RedactionRenderer(
                 pixels,
                 read.left.toFloat(),
                 read.top.toFloat(),
-                pixels.width.toFloat() / read.width,
+                read.size.scaleTo(pixels.width, pixels.height),
                 RenderMode.Preview,
                 sampler,
             )
@@ -277,7 +277,7 @@ class RedactionRenderer(
             change = changedArea(before, after, size, imageSize, within.shrunk(1 shl halvings)) ?: return null
         }
         val (area, needed) = change.cut
-        val window = Window(needed, size.width.toFloat() / imageSize.width)
+        val window = Window(needed, imageSize.scaleTo(size.width, size.height))
         val pixels = source.read(needed, halvings)
         window.render(after, pixels, colours)
         val shown = Pixels(area.width, area.height)
@@ -421,7 +421,7 @@ class RedactionRenderer(
         var halvings = 0
         while (true) {
             val size = source.size(halvings)
-            val scale = size.width.toFloat() / imageSize.width
+            val scale = imageSize.scaleTo(size.width, size.height)
             val image = PixelRect.of(size)
             val area = above.flatten().boxAt(scale, image).intersect(within.shrunk(1 shl halvings))
             if (area.isEmpty) return null
@@ -464,7 +464,7 @@ class RedactionRenderer(
         var halvings = 0
         while (true) {
             val size = source.size(halvings)
-            val scale = size.width.toFloat() / imageSize.width
+            val scale = imageSize.scaleTo(size.width, size.height)
             val frame = PixelRect.of(size)
             val shown = within.shrunk(1 shl halvings)
             // What has its own pixels has them past the photo's edge too, which a drag can bring in
@@ -568,7 +568,7 @@ class RedactionRenderer(
         var halvings = 0
         while (true) {
             val size = source.size(halvings)
-            val scale = size.width.toFloat() / imageSize.width
+            val scale = imageSize.scaleTo(size.width, size.height)
             val box =
                 Rect(bounds.left * scale, bounds.top * scale, bounds.right * scale, bounds.bottom * scale)
                     .inflate(1f)
@@ -722,7 +722,7 @@ class RenderedArea internal constructor(
     fun cut(rect: PixelRect): Pixels {
         val wanted = rect.intersect(image)
         require(read.contains(wanted)) { "$wanted is outside $read" }
-        val scale = pixels.width.toFloat() / read.width
+        val scale = read.size.scaleTo(pixels.width, pixels.height)
         return Pixels(
             wanted.width,
             wanted.height,

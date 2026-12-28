@@ -373,6 +373,17 @@ class RenderedChangeTest {
             renderer().render(document, it, RenderMode.Preview, sampler(source))
         }
 
+    @Test
+    fun aChangeOnALongPreviewLiesWhereTheLayerIs() =
+        runTest {
+            val long = Document(ImageSize(144, 2399))
+            val preview = Pixels(144 / 7, 2399 / 7, IntArray(144 / 7 * (2399 / 7)) { OPAQUE or 0xFFFFFF })
+            val solid = assertNotNull(change(long, long.plus(box(20f, 2300f, 120f, 2350f, RedactionStyle.Solid())), source = preview))
+            val step = 2399f / preview.height
+            assertEquals(2300f, solid.area.top * step, 2 * step)
+            assertEquals(2350f, solid.area.bottom * step, 2 * step)
+        }
+
     private suspend fun TestScope.change(
         from: Document,
         to: Document,

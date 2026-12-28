@@ -29,6 +29,7 @@ import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.Resize
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageCorners
 import moe.nikableh.censorka.domain.geometry.Point
@@ -456,6 +457,6 @@ object DraftFixtures {
                         ),
                     current = 14,
                 ),
-            export = ExportChoices(ExportFormat.Webp, 75, keepMetadata = true),
+            export = ExportChoices(ExportFormat.Webp, 75, keepMetadata = true, Resize.Exact(ImageSize(640, 300)), maxKilobytes = 500),
         )
 }

@@ -29,6 +29,7 @@ import moe.nikableh.censorka.theme.Spacing
 import moe.nikableh.censorka.ui.AppDialog
 import moe.nikableh.censorka.ui.DialogTextButton
 import moe.nikableh.censorka.ui.editor.EditorDialog
+import moe.nikableh.censorka.ui.rememberOpeningFocus
 import moe.nikableh.censorka.ui.text
 
 /** Frame 39, from the layer menu. The ViewModel checks the name and says why Rename is unavailable. */

@@ -361,6 +361,7 @@
     <string name="failure_storage_full">Memorija uređaja je puna.</string>
     <string name="failure_no_write_access">Censorka više nema dozvolu da piše tamo.</string>
     <string name="failure_write_failed">Datoteka nije mogla da se upiše.</string>
+    <string name="failure_over_file_limit">Ni pri jednoj veličini slike datoteka ne staje u ograničenje.</string>
     <string name="reason_export_running">Sačekajte da se trenutni izvoz završi</string>
     <string name="reason_no_metadata">Metapodaci nisu pronađeni u slici</string>
     <string name="action_open">Otvori</string>
@@ -377,6 +378,17 @@
     <string name="export_format">Format</string>
     <string name="export_quality">Kvalitet</string>
     <string name="export_quality_label">Kvalitet %1$s</string>
+    <string name="export_resize">Promeni veličinu</string>
+    <string name="resize_original">Originalna veličina</string>
+    <string name="resize_stretched">Razvučeno</string>
+    <string name="resize_up_to">Do %1$d kB</string>
+    <string name="resize_scale">Razmera</string>
+    <string name="resize_limit">Ograniči veličinu datoteke</string>
+    <string name="resize_limit_field">Najviše</string>
+    <string name="resize_limit_hint">Smanjuje sliku dok datoteka ne stane</string>
+    <string name="kilobytes_suffix">kB</string>
+    <string name="resize_result_at_most">Rezultat, najviše</string>
+    <string name="export_finding_size">Traži se veličina…</string>
     <string name="export_keep_metadata">Zadrži metapodatke</string>
     <string name="export_location_hidden">Android je uklonio lokaciju</string>
     <string name="export_metadata_removed">Šta se uklanja</string>
