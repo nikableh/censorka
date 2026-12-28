@@ -52,7 +52,13 @@ abstract class GenerateLauncherShortcutsTask : DefaultTask() {
     fun run() {
         val shortcuts = outputDir.get().file("xml/shortcuts.xml").asFile
         shortcuts.parentFile.mkdirs()
-        shortcuts.writeText(template.get().asFile.readText().replace(PLACEHOLDER, applicationId.get()))
+        shortcuts.writeText(
+            template
+                .get()
+                .asFile
+                .readText()
+                .replace(PLACEHOLDER, applicationId.get()),
+        )
     }
 
     private companion object {
