@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Censorka</string>
+    <!-- The name under the launcher icon. The dev build has its own, the name inside the app stays -->
+    <string name="launcher_label" translatable="false">Censorka</string>
     <string name="action_back">Back</string>
     <string name="action_about">About</string>
     <string name="action_settings">Settings</string>

@@ -10,6 +10,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.application")
             pluginManager.apply("censorka.quality")
             pluginManager.apply("censorka.manifest.check")
+            pluginManager.apply("censorka.launcher.shortcuts")
 
             extensions.configure<ApplicationExtension> {
                 compileSdk {
