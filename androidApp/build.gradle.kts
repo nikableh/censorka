@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HostTestBuilder
+
 plugins {
     alias(libs.plugins.censorka.android.application)
     alias(libs.plugins.censorka.android.compose)
@@ -15,6 +17,8 @@ val gitCommit =
             isIgnoreExitValue = true
         }.standardOutput.asText
         .map { it.trim().ifEmpty { "unknown" } }
+
+val devIdSuffix = ".dev"
 
 android {
     namespace = "moe.nikableh.censorka"
@@ -45,9 +49,7 @@ android {
 
     buildTypes {
         debug {
-            if (providers.gradleProperty("censorka.debugSuffix").orNull.toBoolean()) {
-                applicationIdSuffix = ".debug"
-            }
+            applicationIdSuffix = devIdSuffix
         }
         release {
             optimization {
@@ -55,7 +57,17 @@ android {
             }
             signingConfig = signingConfigs.findByName("release")
         }
+        // The release build under its own id and the debug key, so it installs beside the store's
+        create("dev") {
+            initWith(getByName("release"))
+            applicationIdSuffix = devIdSuffix
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
+
+    // The debug build is the same app on a device as the dev build, with the same name and icon
+    sourceSets.getByName("debug").res.directories += "src/dev/res"
 
     dependenciesInfo {
         // F-Droid's scanner reports this block. Play reads it from the bundle
@@ -72,6 +84,15 @@ android {
     androidResources {
         generateLocaleConfig = true
         localeFilters += listOf("en", "ru", "uk", "sr", "b+sr+Latn")
+    }
+}
+
+androidComponents {
+    // The release build's tests cover the same code
+    beforeVariants(selector().withBuildType("dev")) { it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
+    // The Baseline Profile is recorded on the release build only, so its plugin's copies of dev have no use
+    listOf("nonMinifiedDev", "benchmarkDev").forEach { twin ->
+        beforeVariants(selector().withBuildType(twin)) { it.enable = false }
     }
 }
 

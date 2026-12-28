@@ -289,7 +289,7 @@ Evidence for this section is in [research/languages-and-stores.md](research/lang
 - Android Lint in CI with `checkDependencies = true` so `shared` is covered, and a baseline. `checkDependencies` alone does not reach `shared`. At bootstrap a planted `NewApi` error in `shared/androidMain` went unreported until `shared` also applied `com.android.lint`, which adds `:shared:lintAndroidMain` to `check`
 - ktlint 1.8.x through Spotless, plus the compose-rules ruleset. No detekt until 2.0 is stable
 - dependency-analysis plugin for unused dependencies
-- No product flavors (see Play and F-Droid). An opt-in debug `applicationIdSuffix` so a debug build installs beside the release (from Sift's rewrite)
+- No product flavors (see Play and F-Droid). A third build type, `dev`, is the release build with the id suffix `.dev`, the name Censorka Dev and the debug key, so the builds tried before a release install beside the store's and keep their own data. The debug build has the same id and name. Unit tests and the Baseline Profile plugin's variants are off for `dev`, since `release` covers both. A build type differs only in how the same code is packed, so this is not a flavor
 - No release candidate dependencies in a release build. Sift shipped `material3:1.5.0-rc01` in 1.0.0
 - CI on every push and pull request runs lint, ktlint and tests. Sift only had a release workflow, and nothing caught a bad pattern before release
 - A `CLAUDE.md` that lists these rules, the draft format contract and how to run tests and previews, so agents follow the rules instead of copying whatever is nearby
