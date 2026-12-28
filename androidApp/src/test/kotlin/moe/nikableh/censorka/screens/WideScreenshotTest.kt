@@ -12,6 +12,8 @@ import moe.nikableh.censorka.domain.geometry.TransformTab
 import moe.nikableh.censorka.editor.CanvasViewState
 import moe.nikableh.censorka.editor.EditorActions
 import moe.nikableh.censorka.editor.EditorScreen
+import moe.nikableh.censorka.export.ExportActions
+import moe.nikableh.censorka.export.ExportScreen
 import moe.nikableh.censorka.settings.SettingsActions
 import moe.nikableh.censorka.settings.SettingsScreen
 import moe.nikableh.censorka.start.StartActions
@@ -22,7 +24,6 @@ import moe.nikableh.censorka.ui.editor.EditorSheet
 import moe.nikableh.censorka.ui.editor.EditorTool
 import moe.nikableh.censorka.ui.editor.EditorUiState
 import moe.nikableh.censorka.ui.editor.RulerState
-import moe.nikableh.censorka.ui.editor.StyleSheetState
 import moe.nikableh.censorka.ui.editor.StyleTarget
 import moe.nikableh.censorka.ui.editor.TransformMenu
 import moe.nikableh.censorka.ui.editor.TypingState
@@ -262,6 +263,21 @@ class WideScreenshotTest(
 
     @Test
     fun startDrafts() = start("start_drafts", StartFixtures.several)
+
+    /** The buttons' bar reaches both edges of the window. */
+    @Test
+    fun startManyDrafts() = start("start_drafts_many", StartFixtures.many)
+
+    @Test
+    fun export() =
+        shoot("export") {
+            ExportScreen(
+                ExportFixtures.ready(hiddenLayerCount = 1),
+                thumbnail = null,
+                actions = ExportActions(),
+                result = ExportFixtures.result(),
+            )
+        }
 
     private fun start(
         name: String,

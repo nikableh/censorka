@@ -23,6 +23,7 @@ import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
 import moe.nikableh.censorka.data.export.FakeExportMetadata
+import moe.nikableh.censorka.data.export.FakeImageResizer
 import moe.nikableh.censorka.data.export.FakePhotoEncoder
 import moe.nikableh.censorka.data.export.FakePhotoSaver
 import moe.nikableh.censorka.data.export.SaveResult
@@ -31,13 +32,18 @@ import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.UnavailableReason
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
+import moe.nikableh.censorka.domain.document.ImageTransform
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
+import moe.nikableh.censorka.domain.export.ExportChoices
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.Resize
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
+import moe.nikableh.censorka.domain.geometry.Rect
+import moe.nikableh.censorka.domain.geometry.SizeSide
 import moe.nikableh.censorka.domain.history.History
 import moe.nikableh.censorka.domain.history.HistoryLabel
 import moe.nikableh.censorka.domain.metadata.MetadataKind
@@ -123,7 +129,7 @@ class ExportViewModelTest {
                 drafts,
                 autosaver,
                 FakeSettingsRepository(settings),
-                ExportEncoding(flattener, encoder, cache, metadata),
+                ExportEncoding(flattener, FakeImageResizer(), encoder, cache, metadata),
                 metadata,
                 saver,
                 cache,
@@ -240,6 +246,75 @@ class ExportViewModelTest {
             export.viewModel.onMetadataRemovedToggled()
             advanceUntilIdle()
             assertFalse(export.ready().metadataRemovedOpen)
+        }
+
+    @Test
+    fun aResizeIsKeptWithTheImageAndUsedByEveryExport() =
+        runTest(dispatcher) {
+            val export = export()
+            assertEquals(ImageSize(400, 300) to ImageSize(400, 300), export.ready().run { imageSize to size })
+            export.viewModel.onResizeClicked()
+            export.viewModel.onResizePercentTyped("50")
+            advanceUntilIdle()
+            assertEquals("200", assertNotNull(export.ready().resizeDialog).sides.width)
+            assertEquals(ImageSize(400, 300), export.ready().size, "Nothing changes before Set")
+            export.viewModel.onFileLimitChanged(true)
+            export.viewModel.onFileLimitTyped("80")
+            export.viewModel.onResizeConfirmed()
+            advanceUntilIdle()
+            assertNull(export.ready().resizeDialog)
+            assertEquals(ImageSize(200, 150) to 80, export.ready().run { size to maxKilobytes })
+            assertEquals(
+                Resize.Percent(50),
+                export.drafts.saved
+                    .last()
+                    .export.resize,
+            )
+
+            saveAndSettle(export)
+            export.viewModel.onShareClicked()
+            advanceUntilIdle()
+            assertTrue(export.encoder.calls.all { it.size == ImageSize(200, 150) })
+
+            export.viewModel.onResizeClicked()
+            export.viewModel.onOriginalSizeClicked()
+            export.viewModel.onResizeDismissed()
+            advanceUntilIdle()
+            assertEquals(ImageSize(200, 150), export.ready().size, "Cancel leaves it")
+            export.viewModel.onResizeClicked()
+            export.viewModel.onOriginalSizeClicked()
+            export.viewModel.onResizeConfirmed()
+            advanceUntilIdle()
+            assertEquals(ImageSize(400, 300) to null, export.ready().run { size to maxKilobytes })
+        }
+
+    @Test
+    fun aResizeFollowsALaterCrop() =
+        runTest(dispatcher) {
+            val history = history()
+            val cropped = history.document.copy(transform = ImageTransform(crop = Rect(0f, 0f, 200f, 100f)))
+            val draft = Draft(jpeg, history.record(HistoryLabel.Crop, cropped), ExportChoices(resize = Resize.Side(SizeSide.Width, 300)))
+            val export = export(draft = draft)
+            assertEquals(ImageSize(200, 100) to ImageSize(300, 150), export.ready().run { imageSize to size })
+            saveAndSettle(export)
+            assertEquals(
+                ImageSize(300, 150),
+                export.encoder.calls
+                    .single()
+                    .size,
+            )
+        }
+
+    @Test
+    fun aRefusedSizeIsNotSet() =
+        runTest(dispatcher) {
+            val export = export()
+            export.viewModel.onResizeClicked()
+            export.viewModel.onResizeSideTyped(SizeSide.Width, "1601")
+            export.viewModel.onResizeConfirmed()
+            advanceUntilIdle()
+            assertNotNull(export.ready().resizeDialog)
+            assertTrue(export.drafts.saved.isEmpty())
         }
 
     @Test

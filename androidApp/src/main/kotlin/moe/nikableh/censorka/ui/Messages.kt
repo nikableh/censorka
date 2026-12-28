@@ -79,6 +79,7 @@ fun ExportFailure.text(): String =
             ExportFailure.StorageFull -> R.string.failure_storage_full
             ExportFailure.NoWriteAccess -> R.string.failure_no_write_access
             ExportFailure.WriteFailed -> R.string.failure_write_failed
+            ExportFailure.OverFileLimit -> R.string.failure_over_file_limit
         },
     )
 

@@ -2,6 +2,7 @@ package moe.nikableh.censorka.ui.export
 
 import moe.nikableh.censorka.domain.Availability
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.metadata.MetadataKind
 import moe.nikableh.censorka.ui.message.UserMessage
 import moe.nikableh.censorka.ui.start.DraftPreview
@@ -27,6 +28,14 @@ sealed interface ExportUiState {
         val format: ExportFormat,
         /** From 0 to 100. Null hides the Quality row, as PNG does. */
         val quality: Int?,
+        /** The size of the image as cropped, which an export has unless Resize changes it. */
+        val imageSize: ImageSize,
+        /** The size the choices ask for. A file size limit can still make the copy smaller. */
+        val size: ImageSize = imageSize,
+        /** The largest file Limit file size allows, or null with it off. */
+        val maxKilobytes: Int? = null,
+        /** Open while non-null. */
+        val resizeDialog: ResizeEdit? = null,
         /** What the photo's metadata says, for the Keep metadata row. */
         val metadata: MetadataSummary,
         /** Whether the files carry it. Off for every new image. */

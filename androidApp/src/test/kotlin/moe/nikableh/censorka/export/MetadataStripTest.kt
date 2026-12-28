@@ -32,6 +32,7 @@ import moe.nikableh.censorka.domain.render.RedactionRenderer
 import moe.nikableh.censorka.domain.render.SourceSamplers
 import moe.nikableh.censorka.domain.render.TextPainter
 import moe.nikableh.censorka.platform.AndroidExportFlattener
+import moe.nikableh.censorka.platform.AndroidImageResizer
 import moe.nikableh.censorka.platform.AndroidPhotoEncoder
 import moe.nikableh.censorka.platform.AndroidSourceRegionReaders
 import moe.nikableh.censorka.platform.AppDispatchers
@@ -141,6 +142,19 @@ class MetadataStripTest {
                     val output = export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format)
                     assertClean("$extension to $format", output, format)
                     assertFalse(String(output, Charsets.ISO_8859_1).contains(MetadataFixtures.SECRET))
+                }
+            }
+        }
+
+    @Test
+    fun aResizedExportHoldsPixelsAndNothingElse() =
+        runBlocking {
+            write(MetadataFixtures.jpeg(), files.sourcePath)
+            for (size in listOf(ImageSize(30, 20), ImageSize(200, 90))) {
+                for (format in ExportFormat.entries) {
+                    val output = export(document(ImageSize(MetadataFixtures.WIDTH, MetadataFixtures.HEIGHT)), format, resize = size)
+                    assertClean("$size as $format", output, format)
+                    assertEquals(size, decode(output).run { ImageSize(width, height) })
                 }
             }
         }
@@ -330,11 +344,16 @@ class MetadataStripTest {
     private suspend fun export(
         document: Document,
         format: ExportFormat,
+        resize: ImageSize? = null,
     ): ByteArray {
         val flattened = flattener.flatten(document, files, keepHdr = format.holdsHdr)
         check(flattened is FlattenResult.Flattened) { "Flatten failed: $flattened" }
         val out = File(folder.root, "out-${System.nanoTime()}.${format.extension}")
-        val encoded = flattened.image.use { encoder.encode(it, format, 90, out.path) }
+        val encoded =
+            flattened.image.use { image ->
+                val resized = resize?.let { AndroidImageResizer(dispatchers).resize(image, it) as FlattenResult.Flattened }
+                encoder.encode(resized?.image ?: image, format, 90, out.path)
+            }
         assertEquals(EncodeResult.Encoded, encoded)
         return out.readBytes()
     }

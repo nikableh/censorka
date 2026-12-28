@@ -3,6 +3,7 @@ package moe.nikableh.censorka.domain.document
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.PageChange
 import moe.nikableh.censorka.domain.geometry.PageCorners
+import moe.nikableh.censorka.domain.geometry.outputSize
 
 /**
  * One state of the open image. [layers] run bottom first, so the last one draws on top. The original image is not a
@@ -28,6 +29,9 @@ data class Document(
      * rest of the app calls its pixels the source, since only opening a page of the photo tells the two apart.
      */
     val imageSize: ImageSize = corners?.flatSize(photoSize) ?: photoSize
+
+    /** The size of the image as the user sees it, cropped and turned. */
+    val outputSize: ImageSize get() = outputSize(imageSize, transform)
 
     /** This document on another page of its photo, with its layers over the same places. */
     fun withCorners(corners: PageCorners?): Document {

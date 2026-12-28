@@ -14,11 +14,12 @@ import moe.nikableh.censorka.domain.export.EncodeOptions
 import moe.nikableh.censorka.domain.geometry.ImageSize
 
 sealed interface Encoded {
-    /** The file in the export cache, and its size in pixels. */
+    /** The file in the export cache, its size in pixels and its length. */
     data class File(
         val path: String,
         val width: Int,
         val height: Int,
+        val bytes: Long,
     ) : Encoded
 
     data class Failed(
@@ -38,6 +39,7 @@ sealed interface Encoded {
 @SingleIn(AppScope::class)
 class ExportEncoding(
     private val flattener: ExportFlattener,
+    private val resizer: ImageResizer,
     private val encoder: PhotoEncoder,
     private val cache: ExportCache,
     private val metadata: ExportMetadata,
@@ -92,31 +94,54 @@ class ExportEncoding(
         path: String,
         key: Key,
     ): Encoded {
-        val encoded =
-            when (val flattened = flattener.flatten(key.document, key.files, key.options.format.holdsHdr)) {
-                is FlattenResult.Failed -> {
-                    Encoded.Failed(flattened.reason)
-                }
+        val options = key.options
+        return when (val flattened = flattener.flatten(key.document, key.files, options.format.holdsHdr)) {
+            is FlattenResult.Failed -> {
+                Encoded.Failed(flattened.reason)
+            }
 
-                is FlattenResult.Flattened -> {
-                    flattened.image.use { image ->
-                        when (val result = encoder.encode(image, key.options.format, key.options.quality, path)) {
-                            EncodeResult.Encoded -> Encoded.File(path, image.width, image.height)
-                            is EncodeResult.Failed -> Encoded.Failed(result.reason)
-                        }
+            is FlattenResult.Flattened -> {
+                flattened.image.use { image ->
+                    val size = options.size ?: ImageSize(image.width, image.height)
+                    if (options.maxBytes == null) {
+                        encodeAt(size, image, path, key)
+                    } else {
+                        encodeWithin(options.maxBytes, size) { encodeAt(it, image, path, key) }
                     }
                 }
             }
-        return if (key.options.keepMetadata && encoded is Encoded.File) addMetadata(encoded, key) else encoded
+        }
     }
 
-    private suspend fun addMetadata(
-        file: Encoded.File,
+    /** Always from the full [image], so a search for a size never resizes a resized one. */
+    private suspend fun encodeAt(
+        size: ImageSize,
+        image: FlattenedImage,
+        path: String,
         key: Key,
     ): Encoded {
-        val kept = metadata.read(key.files) ?: return Encoded.Failed(ExportFailure.SourceUnreadable)
-        val written = metadata.write(kept, file.path, key.options.format, ImageSize(file.width, file.height))
-        return if (written) file else Encoded.Failed(ExportFailure.WriteFailed)
+        if (size.width == image.width && size.height == image.height) return write(image, path, key)
+        return when (val resized = resizer.resize(image, size)) {
+            is FlattenResult.Failed -> Encoded.Failed(resized.reason)
+            is FlattenResult.Flattened -> resized.image.use { write(it, path, key) }
+        }
+    }
+
+    private suspend fun write(
+        image: FlattenedImage,
+        path: String,
+        key: Key,
+    ): Encoded {
+        val options = key.options
+        val encoded = encoder.encode(image, options.format, options.quality, path)
+        if (encoded is EncodeResult.Failed) return Encoded.Failed(encoded.reason)
+        if (options.keepMetadata) {
+            val kept = metadata.read(key.files) ?: return Encoded.Failed(ExportFailure.SourceUnreadable)
+            val written = metadata.write(kept, path, options.format, ImageSize(image.width, image.height))
+            if (!written) return Encoded.Failed(ExportFailure.WriteFailed)
+        }
+        val bytes = cache.size(path) ?: return Encoded.Failed(ExportFailure.WriteFailed)
+        return Encoded.File(path, image.width, image.height, bytes)
     }
 
     private data class Key(

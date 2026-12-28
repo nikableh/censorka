@@ -21,6 +21,7 @@ import moe.nikableh.censorka.data.export.ExportFailure
 import moe.nikableh.censorka.data.export.FakeExportCache
 import moe.nikableh.censorka.data.export.FakeExportFlattener
 import moe.nikableh.censorka.data.export.FakeExportMetadata
+import moe.nikableh.censorka.data.export.FakeImageResizer
 import moe.nikableh.censorka.data.export.FakePhotoEncoder
 import moe.nikableh.censorka.data.settings.FakeSettingsRepository
 import moe.nikableh.censorka.domain.document.Document
@@ -30,6 +31,7 @@ import moe.nikableh.censorka.domain.document.RedactionStyle
 import moe.nikableh.censorka.domain.draft.Draft
 import moe.nikableh.censorka.domain.draft.SourceInfo
 import moe.nikableh.censorka.domain.export.ExportFormat
+import moe.nikableh.censorka.domain.export.Resize
 import moe.nikableh.censorka.domain.geometry.ImageSize
 import moe.nikableh.censorka.domain.geometry.Point
 import moe.nikableh.censorka.domain.history.History
@@ -86,7 +88,7 @@ class ExportPreviewViewModelTest {
                 drafts,
                 autosaver,
                 FakeSettingsRepository(),
-                ExportEncoding(flattener, encoder, cache, metadata),
+                ExportEncoding(flattener, FakeImageResizer(), encoder, cache, metadata),
                 cache,
                 backgroundScope,
             )
@@ -112,8 +114,8 @@ class ExportPreviewViewModelTest {
             assertEquals(ExportFormat.Jpeg to 100, original.format to original.quality, "A PNG of a photo takes seconds")
             assertTrue(original.document.layers.isEmpty())
             assertFalse(preview.state.open)
-            assertEquals(PreviewImage.Ready(result.outputPath, 400, 300), preview.state.result)
-            assertEquals(PreviewImage.Ready(original.outputPath, 400, 300), preview.state.original)
+            assertEquals(PreviewImage.Ready(result.outputPath, 400, 300, FakeExportCache.LENGTH), preview.state.result)
+            assertEquals(PreviewImage.Ready(original.outputPath, 400, 300, FakeExportCache.LENGTH), preview.state.original)
         }
 
     @Test
@@ -127,6 +129,24 @@ class ExportPreviewViewModelTest {
             advanceUntilIdle()
             val result = assertIs<PreviewImage.Ready>(preview.state.result)
             assertEquals(listOf(result.path), preview.metadata.written)
+        }
+
+    @Test
+    fun aResizeChangesResultAlone() =
+        runTest(dispatcher) {
+            val preview = preview()
+            advanceUntilIdle()
+            preview.autosaver.update(DRAFT_ID) { it.copy(export = it.export.copy(resize = Resize.Percent(50))) }
+            advanceUntilIdle()
+            assertEquals(
+                ImageSize(200, 150),
+                preview.encoder.calls
+                    .drop(2)
+                    .single()
+                    .size,
+            )
+            assertEquals(200 to 150, assertIs<PreviewImage.Ready>(preview.state.result).run { width to height })
+            assertEquals(400 to 300, assertIs<PreviewImage.Ready>(preview.state.original).run { width to height })
         }
 
     @Test
