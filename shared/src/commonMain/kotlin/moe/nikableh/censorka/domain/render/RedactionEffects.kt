@@ -413,16 +413,28 @@ internal fun blurPlan(
 internal fun List<PixelRect>.joint(): PixelRect = fold(PixelRect(0, 0, 0, 0), PixelRect::union)
 
 /**
- * About the most bytes [blur] holds at once in the windows of [plan] for members in [boxes]: one window, and the new
- * colours of two rows of targets, since a row waits for the one below it. The masks of the members are not in it.
+ * About the most bytes [blur] holds at once in the windows of [plan] for [strengths], strongest first: one window, and
+ * the new colours of two rows of targets, since a row waits for the one below it. A pixel that a strength fades into has
+ * a new colour for each of the two. The masks of the members are not in it.
  */
 internal fun blurBytes(
     plan: List<List<BlurWindow>>,
-    boxes: List<PixelRect>,
+    strengths: List<BlurStrength>,
 ): Long {
     val windows = plan.flatten()
     if (windows.isEmpty()) return 0
-    val rows = plan.map { row -> row.sumOf { window -> min(window.target.area, boxes.sumOf { it.intersect(window.target).area }) } }
+    val reached = strengths.map { it.boxes.joint().grownBy(blurFade(it.sigma)) }
+
+    fun pixels(target: PixelRect): Long {
+        var covered = 0L
+        var faded = 0L
+        for (i in strengths.indices.reversed()) {
+            faded += min(covered, reached[i].intersect(target).area)
+            covered = min(target.area, covered + strengths[i].boxes.sumOf { it.intersect(target).area })
+        }
+        return covered + faded
+    }
+    val rows = plan.map { row -> row.sumOf { pixels(it.target) } }
     val held = if (windows.size == 1) 0 else rows.zipWithNext(Long::plus).maxOrNull() ?: rows.single()
     return windows.maxOf { it.read.area } * WINDOW_BYTES + held * HELD_BYTES
 }
@@ -453,7 +465,7 @@ internal fun blurSplit(
         (0..strengths.size).asSequence().map { averaged ->
             val rest = strengths.drop(averaged)
             val boxes = rest.flatMap { it.boxes }
-            val windows = if (rest.isEmpty()) 0 else blurBytes(blurPlan(boxes, rest.maxOf { blurReach(it.sigma) }, within), boxes)
+            val windows = if (rest.isEmpty()) 0 else blurBytes(blurPlan(boxes, rest.maxOf { blurReach(it.sigma) }, within), rest)
             val band = if (averaged == 0) 0 else min(within.area, BAND.toLong()) * BAND_BYTES
             BlurSplit(averaged, strengths.take(averaged).sumOf { averagedBytes(it.sigma, within) } + max(windows, band))
         }

@@ -594,6 +594,24 @@ class RedactionRendererTest {
         }
 
     @Test
+    fun aRegionOfABlurThatFadesIntoAnotherIsThatOfTheFullImage() =
+        runTest {
+            val source = noise()
+            // The group starts at odd places, so a read of it cuts the image elsewhere than the full render does
+            for ((left, top) in listOf(61f to 53f, 66f to 58f)) {
+                val area = rectangle(left, top, left + 90f, top + 100f)
+                val stroke = LayerShape.Stroke.single(listOf(Point(left + 40f, 100f), Point(250f, 118f)), 22f, EndCaps.Round)
+                val document = document(area to RedactionStyle.Blur(0.7f), stroke to RedactionStyle.Blur(0.4f))
+                val full = source.copy().also { render(document, it, RenderMode.Preview, source) }
+                val rect = PixelRect(left.toInt() + 80, 95, 60, 30)
+                val region = renderer().renderRegion(document, sampler(source), rect)!!
+                for (y in 0 until rect.height) {
+                    for (x in 0 until rect.width) assertEquals(full[rect.left + x, rect.top + y], region[x, y], "$left, $top at $x, $y")
+                }
+            }
+        }
+
+    @Test
     fun anAimMovingInsideOneBlurRendersItOnce() =
         runTest {
             val source = noise()

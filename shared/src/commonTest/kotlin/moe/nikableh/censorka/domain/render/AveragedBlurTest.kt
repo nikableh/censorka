@@ -96,7 +96,14 @@ class AveragedBlurTest {
         val area = Coverage.Member(mask(PixelRect(1100, 50, 1450, 1200)), 260f)
         val along = Coverage.Member(mask(PixelRect(20, 500, 2500, 160)), 40f)
         val across = Coverage.Member(mask(PixelRect(300, 0, 90, 1300)), 24f)
-        for (members in listOf(listOf(area, along), listOf(area, along, across))) {
+        val erased =
+            Coverage.Member(
+                along.painted,
+                40f,
+                left = mask(PixelRect(20, 500, 2500, 160)) { x, _ -> x !in 800..900 },
+                opacity = 0.5f,
+            )
+        for (members in listOf(listOf(area, along), listOf(area, along, across), listOf(area, erased, across))) {
             val (exact, limited) =
                 listOf(Long.MAX_VALUE, 0L).map { budget ->
                     widePatches().also { blur(it, Coverage(members), budget = budget) }

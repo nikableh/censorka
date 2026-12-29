@@ -74,7 +74,7 @@ class Coverage(
     ): PixelRect {
         val own = of(effect).boxes(image).joint()
         if (own.isEmpty || effect == strengths.last().effect) return own
-        return own.grownBy(ceil(effect * FADE_PER_SIGMA).toInt()).intersect(boxes(image).joint())
+        return own.grownBy(blurFade(effect)).intersect(boxes(image).joint())
     }
 
     /** The union over [rect]. A single member's own masks are read in place. */
@@ -151,7 +151,8 @@ class Coverage(
 
 /**
  * How a strength fades out beside its own [masks]: from all of it at their edge to none [width] pixels away. Distances
- * are measured between cells a fraction of [width] wide, so a wide fade costs no more than a narrow one.
+ * are measured between cells a fraction of [width] wide, so a wide fade costs no more than a narrow one. The cells start
+ * at the corner of the masks' box, so a render of part of the image that holds all of them fades as the whole does.
  */
 private class Fade(
     private val masks: List<Mask>,
@@ -179,8 +180,10 @@ private class Fade(
             BooleanArray(cells.width * cells.height).also { covered ->
                 for (mask in masks) {
                     for (y in mask.box.top until mask.box.bottom) {
-                        val row = (y.floorDiv(cell) - cells.top) * cells.width - cells.left
-                        for (x in mask.box.left until mask.box.right) if (mask.at(x, y) > 0) covered[row + x.floorDiv(cell)] = true
+                        val row = (y - own.top) / cell * cells.width
+                        for (x in mask.box.left until mask.box.right) {
+                            if (mask.at(x, y) > 0) covered[row + (x - own.left) / cell] = true
+                        }
                     }
                 }
             }
@@ -192,15 +195,25 @@ private class Fade(
     ): Boolean =
         when {
             !cells.contains(column, row) -> false
-            covered != null -> covered[(row - cells.top) * cells.width + column - cells.left]
-            else -> masks.any { it.box.contains(column, row) && it.at(column, row) > 0 }
+            covered != null -> covered[row * cells.width + column]
+            else -> masks.any { it.covers(own.left + column, own.top + row) }
         }
 
     private fun PixelRect.inCells(): PixelRect {
-        val column = left.floorDiv(cell)
-        val row = top.floorDiv(cell)
-        return PixelRect(column, row, (right - 1).floorDiv(cell) - column + 1, (bottom - 1).floorDiv(cell) - row + 1)
+        val column = (left - own.left).floorDiv(cell)
+        val row = (top - own.top).floorDiv(cell)
+        return PixelRect(
+            column,
+            row,
+            (right - 1 - own.left).floorDiv(cell) - column + 1,
+            (bottom - 1 - own.top).floorDiv(cell) - row + 1,
+        )
     }
+
+    private fun Mask.covers(
+        x: Int,
+        y: Int,
+    ): Boolean = box.contains(x, y) && at(x, y) > 0
 
     /** The fade over [rect]. */
     fun over(rect: PixelRect): Near {
@@ -223,7 +236,7 @@ private class Fade(
                 shown[row * area.width + column] = 1f - away * away * (3f - 2f * away)
             }
         }
-        return Near(area, cell, shown)
+        return Near(own.left, own.top, area, cell, shown)
     }
 
     /** Cells to the nearest covered one in the same row, at most [reach], for [area] and [reach] rows above and below it. */
@@ -248,8 +261,10 @@ private class Fade(
         return across
     }
 
-    /** How much of the strength shows at each pixel, from 0 to 1, read between the cells of [area]. */
+    /** How much of the strength shows at each pixel, from 0 to 1, read between the cells of [area] from ([originX], [originY]). */
     class Near(
+        private val originX: Int,
+        private val originY: Int,
         private val area: PixelRect,
         private val cell: Int,
         private val shown: FloatArray,
@@ -258,9 +273,9 @@ private class Fade(
             x: Int,
             y: Int,
         ): Float {
-            if (cell == 1) return shown[(y - area.top) * area.width + x - area.left]
-            val column = (x + 0.5f) / cell - 0.5f - area.left
-            val row = (y + 0.5f) / cell - 0.5f - area.top
+            if (cell == 1) return shown[(y - originY - area.top) * area.width + x - originX - area.left]
+            val column = (x - originX + 0.5f) / cell - 0.5f - area.left
+            val row = (y - originY + 0.5f) / cell - 0.5f - area.top
             val left = column.toInt()
             val top = row.toInt()
             val index = top * area.width + left
@@ -331,8 +346,8 @@ class CoverageTile internal constructor(
 
 /**
  * The part of a tile that takes one [effect]: what is left of its members where no stronger member covers, and in a blur
- * what it fades into. The parts of a pixel that several strengths share add up to what is covered of it. [levels] holds the opacity of each pixel
- * when the members' opacities differ.
+ * what it fades into. The parts of a pixel that several strengths share add up to what is covered of it. [levels] holds
+ * the opacity of each pixel when the members' opacities differ.
  */
 class CoverageShare internal constructor(
     val effect: Float,
@@ -360,6 +375,9 @@ internal fun Mask.coveredBox(rect: PixelRect): PixelRect = rect.intersect(box).c
 
 /** Shapes alike to the eye can differ in the last digits of their size, and a pass for each would show no difference. */
 private const val SAME_EFFECT = 0.99f
+
+/** How many pixels a blur of [sigma] fades out over beside its layers. */
+internal fun blurFade(sigma: Float): Int = ceil(sigma * FADE_PER_SIGMA).toInt()
 
 /** How far a blur fades into a weaker one beside it, in sigmas of its own. */
 private const val FADE_PER_SIGMA = 2f

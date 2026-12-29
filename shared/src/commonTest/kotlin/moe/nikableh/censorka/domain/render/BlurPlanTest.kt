@@ -26,11 +26,38 @@ class BlurPlanTest {
                     .covering()
                     .intersect(PixelRect.of(size))
             }
-        val plan = blurPlan(boxes, blurReach(RedactionStrength.blurSigma(across, 1f)))
+        val sigma = RedactionStrength.blurSigma(across, 1f)
+        val plan = blurPlan(boxes, blurReach(sigma))
 
         // The box round both strokes is the whole photo, 670 MB in one window
-        val peak = blurBytes(plan, boxes)
+        val peak = blurBytes(plan, listOf(BlurStrength(sigma, boxes)))
         assertTrue(peak < 32L * MEGABYTE, "It holds ${peak / MEGABYTE} MB")
+    }
+
+    @Test
+    fun whatABlurHoldsCountsThePixelsOneStrengthFadesInto() {
+        val wide = List(3) { PixelRect(100 + it * 900, 0, 200, 1300) }
+        val thin = List(6) { PixelRect(0, 100 + it * 200, 2600, 100) }
+        val coverage = Coverage(wide.map { Coverage.Member(covering(it), 60f) } + thin.map { Coverage.Member(covering(it), 10f) })
+        val plan = blurPlan(wide + thin, blurReach(60f))
+        val rows =
+            plan.map { row ->
+                row.sumOf { (target) ->
+                    coverage.blurTile(target).shares.sumOf { share ->
+                        (0 until target.area).count {
+                            share.amount(
+                                target.left + (it % target.width).toInt(),
+                                target.top + (it / target.width).toInt(),
+                            ) >
+                                0f
+                        }
+                    }
+                }
+            }
+        // Twelve bytes for each pixel that waits to be written, see [blurBytes]
+        val held = rows.zipWithNext(Int::plus).max() * 12L
+        val estimate = blurBytes(plan, listOf(BlurStrength(60f, wide), BlurStrength(10f, thin)))
+        assertTrue(estimate >= held + plan.flatten().maxOf { it.read.area } * 14, "It holds more than $estimate bytes")
     }
 
     @Test
