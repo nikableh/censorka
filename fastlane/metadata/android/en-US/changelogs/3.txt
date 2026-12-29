@@ -1,0 +1,7 @@
+– Resize the image on Export
+– A strong blur fades into a weaker one it touches
+– Very large blurs no longer fail on export
+– Layers on long screenshots land where they were drawn
+– Faster drawing and blurring
+– Kept metadata is crossed out in the list of what is removed
+– Dialog buttons stay above the keyboard
