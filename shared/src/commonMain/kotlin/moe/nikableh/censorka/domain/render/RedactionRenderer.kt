@@ -487,6 +487,9 @@ class RedactionRenderer(
         val joined = steps.indexOfLast { step -> step.any { it.layer == layer.id } && step.any { it.layer != layer.id } }
         val mates = steps.getOrNull(joined)?.filter { it.layer != layer.id }.orEmpty()
         val (lower, upper) = mates.partition { mate -> below.any { mate in it } }
+        // A stronger blur shows past its edge too, so what the layer uncovers as it moves looks like the group beside it.
+        // Blocks end at the edge, and there each layer has its own
+        val fades = mates.isNotEmpty() && mates.all { it.style is RedactionStyle.Blur }
         val through =
             above
                 .filter { step ->
@@ -535,8 +538,13 @@ class RedactionRenderer(
                 } else if (picture != null) {
                     window.coloursOf(picture, fillArea, colours.pictures)
                 } else {
-                    val hides = upper.mapNotNull { window.mask(it.shape) }
-                    val colour = own.coloursUnder(mask, group, under, layer.previewOpacity, hides).cut(fillArea, read.left, read.top)
+                    val hidden = FloatArray(read.width * read.height)
+                    for (mate in upper) {
+                        window.mask(mate.shape)?.forEach(read.width, read.height) { index, _ ->
+                            hidden[index] = if (fades) max(hidden[index], mate.previewOpacity.coerceIn(0f, 1f)) else HIDDEN
+                        }
+                    }
+                    val colour = own.coloursUnder(mask, group, under, layer.previewOpacity, hidden).cut(fillArea, read.left, read.top)
                     if (block != null) {
                         val all = Mask(0, 0, read.width, read.height, ByteArray(read.width * read.height) { -1 })
                         val blocks = under.copy()
@@ -560,7 +568,7 @@ class RedactionRenderer(
                     for (mate in lower) {
                         window.mask(mate.shape)?.forEach(read.width, read.height) { index, _ -> beside.argb[index] = group.argb[index] }
                     }
-                    mask?.forEach(read.width, read.height) { index, _ -> beside.argb[index] = 0 }
+                    if (!fades) mask?.forEach(read.width, read.height) { index, _ -> beside.argb[index] = 0 }
                     RenderedChange(nearArea, size, beside.cut(nearArea, read.left, read.top))
                 }
             val over =
@@ -646,6 +654,9 @@ class RedactionRenderer(
     }
 }
 
+/** Marks a pixel where a layer shows its own colours although a stronger one lies over it. */
+private const val HIDDEN = -1f
+
 private fun Paint.opacityIn(mode: RenderMode): Float = if (mode == RenderMode.Preview) previewOpacity.coerceIn(0f, 1f) else 1f
 
 /**
@@ -692,24 +703,30 @@ private fun PixelRect.grown(by: Int): PixelRect = PixelRect(left - by, top - by,
 
 /**
  * The pixels [mask] covers best, and the others transparent. Where the layer drew in a [group], what the group shows
- * there with [under] at the layer's [opacity] taken out, but not under the stronger members that hide it, [hides].
+ * there with [under] at the layer's [opacity] taken out, or at the opacity in [hidden] of a stronger member over it when
+ * that is higher. Where [hidden] is [HIDDEN], these pixels.
  */
 private fun Pixels.coloursUnder(
     mask: Mask,
     group: Pixels?,
     under: Pixels,
     opacity: Float,
-    hides: List<Mask>,
+    hidden: FloatArray,
 ): Pixels {
     val colours = Pixels(width, height)
     var best = 0
     mask.forEach(width, height) { _, coverage -> best = max(best, coverage) }
-    val hidden = if (group == null) null else BooleanArray(width * height)
-    if (hidden != null) for (other in hides) other.forEach(width, height) { index, _ -> hidden[index] = true }
     mask.forEach(width, height) { index, coverage ->
         if (coverage < best) return@forEach
+        val shown = max(opacity, hidden[index])
         colours.argb[index] =
-            if (group == null || hidden!![index] || opacity <= 0f) argb[index] else group.argb[index].without(under.argb[index], opacity)
+            if (group == null || hidden[index] == HIDDEN ||
+                shown <= 0f
+            ) {
+                argb[index]
+            } else {
+                group.argb[index].without(under.argb[index], shown)
+            }
     }
     return colours
 }

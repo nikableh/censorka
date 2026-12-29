@@ -12,8 +12,8 @@ import kotlin.math.roundToInt
 
 /**
  * The picture taken apart round one layer, from [RedactionRenderer.renderHeld], so the canvas can put it together in each
- * frame with the layer where the finger has it. From the bottom: the preview, [rest]'s under, [near], [fill] inside the
- * layer's outline at its preview opacity, then [rest]'s over with [over] in place of its part of it.
+ * frame with the layer where the finger has it. From the bottom: the preview, [rest]'s under, [near] outside the layer's
+ * outline, [fill] inside it at the layer's preview opacity, then [rest]'s over with [over] in place of its part of it.
  */
 class HeldRender internal constructor(
     val rest: HeldRest,
@@ -26,7 +26,10 @@ class HeldRender internal constructor(
     val fill: RenderedChange?,
     /** The fill's blocks stay on the image's grid while the layer moves over them. Any other fill moves along with it. */
     val fillStays: Boolean,
-    /** Layers drawn in one group with this one, where they show beside it. */
+    /**
+     * The lower layers drawn in one group with this one. Blurs have what the group shows under this layer too, which a
+     * drag uncovers, and pixelated ones are transparent there.
+     */
     val near: RenderedChange?,
     /** The layers above, where a blur or pixelate among them shows this layer through its effect. */
     val over: RenderedChange?,

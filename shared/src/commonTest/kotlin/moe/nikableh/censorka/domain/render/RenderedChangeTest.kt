@@ -7,6 +7,7 @@ import moe.nikableh.censorka.domain.document.CombineOp
 import moe.nikableh.censorka.domain.document.Document
 import moe.nikableh.censorka.domain.document.EndCaps
 import moe.nikableh.censorka.domain.document.ImageId
+import moe.nikableh.censorka.domain.document.Layer
 import moe.nikableh.censorka.domain.document.LayerId
 import moe.nikableh.censorka.domain.document.LayerShape
 import moe.nikableh.censorka.domain.document.RedactionStyle
@@ -37,6 +38,13 @@ class RenderedChangeTest {
     private val size = ImageSize(256, 256)
     private val noise = Random(7).let { random -> Pixels(256, 256, IntArray(256 * 256) { OPAQUE or random.nextInt(0x1000000) }) }
     private val empty = Document(size)
+
+    /** Bright and dark blocks that a strong blur makes one colour and a weak one does not. */
+    private val blocks =
+        Random(3).let { random ->
+            val cells = IntArray(16 * 16) { if (random.nextBoolean()) 0xF0C0A0 else 0x102030 }
+            Pixels(256, 256, IntArray(256 * 256) { i -> OPAQUE or cells[i / 256 / 16 * 16 + i % 256 / 16] })
+        }
 
     /** Smooth, with a clear left edge that fades in. */
     private val colours =
@@ -241,6 +249,49 @@ class RenderedChangeTest {
             }
         }
 
+    /** What a moved blur uncovers of its group looks blurred like the group beside it, not like the weaker layer alone. */
+    @Test
+    fun aMovedBlurUncoversNoWeakerOneBeforeTheNextRender() =
+        runTest {
+            val boxes = listOf(box(20f, 20f, 150f, 130f, blur), box(100f, 50f, 235f, 170f, blur), box(40f, 90f, 170f, 230f, blur))
+            for (strengths in listOf(listOf(0f, 0.19f, 1f), listOf(1f, 0.19f, 0f), listOf(0.19f, 1f, 0f))) {
+                for (opacity in listOf(1f, 0.6f)) {
+                    val all =
+                        boxes.zip(strengths).fold(empty) { document, (shape, strength) ->
+                            val (next, layer) = document.addLayer(shape.withStyle(RedactionStyle.Blur(strength)))
+                            next.updateLayer(layer.id) { it.copy(previewOpacity = opacity) }
+                        }
+                    for (layer in all.layers) {
+                        val made = assertNotNull(held(all, all, layer.id, null, blocks))
+                        val others = (all.layers - layer).map { covered(it.shape) }
+                        val was = covered(layer.shape)
+                        for (by in listOf(Point(12f, 9f), Point(-12f, 9f), Point(9f, -12f), Point(-9f, -12f))) {
+                            val moved = all.updateLayer(layer.id) { it.copy(shape = it.shape.translated(by)) }
+                            val shown = putTogether(made, all, layer, by, blocks)
+                            val expected = preview(moved, blocks)
+                            val covers = covered(layer.shape.translated(by))
+                            var worst = 0
+                            for (i in shown.argb.indices) {
+                                val beside = others.any { it[i] }
+                                val came = i - by.y.toInt() * size.width - by.x.toInt()
+                                val left = beside && was[i] && !covers[i]
+                                val hidden = !beside && covers[i] && others.any { it.getOrElse(came) { false } }
+                                if (left || hidden) worst = maxOf(worst, shown.off(expected, i))
+                            }
+                            // Without the group's colours up to 139
+                            assertTrue(worst <= 45, "$strengths at $opacity, ${layer.id} moved by $by is off by $worst")
+                        }
+                    }
+                }
+            }
+        }
+
+    private fun covered(shape: LayerShape): BooleanArray {
+        val pixels = BooleanArray(size.width * size.height)
+        FakeMaskRasterizer().rasterize(shape, 1f, size.width, size.height)?.forEach(size.width, size.height) { i, _ -> pixels[i] = true }
+        return pixels
+    }
+
     @Test
     fun aHeldLayerLeavesNothingWhereThePreviewHadIt() =
         runTest {
@@ -323,7 +374,8 @@ class RenderedChangeTest {
         to: Document,
         layer: LayerId,
         kept: HeldRender?,
-    ) = renderer().renderHeld(from, to, layer, Halves(noise), PixelRect.of(size), sampler(noise), kept)
+        source: Pixels = noise,
+    ) = renderer().renderHeld(from, to, layer, Halves(source), PixelRect.of(size), sampler(source), kept)
 
     /** Checks that the parts of [layer]'s render, drawn as [HeldRender] says over the preview of [from], give that of [to]. */
     private suspend fun TestScope.assertHeld(
@@ -333,20 +385,40 @@ class RenderedChangeTest {
         layer: LayerId,
     ) {
         val made = assertNotNull(held(from, to, layer, null), what)
-        val shown = preview(from, noise)
-        made.rest.under?.let { shown.lay(it) }
-        made.near?.let { shown.lay(it) }
-        val fill = assertNotNull(made.fill, what)
-        val mask = FakeMaskRasterizer().rasterize(made.shape, 1f, size.width, size.height)!!
-        shown.drawFill(fill.pixels, fill.area.left, fill.area.top, mask, to.layer(layer)!!.previewOpacity)
-        made.rest.over?.let { shown.lay(it, except = made.over?.area) }
-        made.over?.let { shown.lay(it) }
+        val shown = putTogether(made, from, to.layer(layer)!!)
         val expected = preview(to, noise)
         for (i in shown.argb.indices) {
-            val off = (0..16 step 8).maxOf { abs((shown.argb[i] shr it and 0xFF) - (expected.argb[i] shr it and 0xFF)) }
+            val off = shown.off(expected, i)
             assertTrue(off <= 3, "$what is off by $off at ${i % size.width}, ${i / size.width}")
         }
     }
+
+    /** What the canvas shows of [made] over the preview of [from] with the finger having moved the layer by [by] since. */
+    private suspend fun TestScope.putTogether(
+        made: HeldRender,
+        from: Document,
+        layer: Layer,
+        by: Point = Point(0f, 0f),
+        source: Pixels = noise,
+    ): Pixels {
+        val shown = preview(from, source)
+        val fill = assertNotNull(made.fill)
+        val mask = FakeMaskRasterizer().rasterize(made.shape.translated(by), 1f, size.width, size.height)!!
+        made.rest.under?.let { shown.lay(it) }
+        val under = shown.copy()
+        made.near?.let { shown.lay(it) }
+        mask.forEach(size.width, size.height) { index, _ -> shown.argb[index] = under.argb[index] }
+        val aside = if (made.fillStays) Point(0f, 0f) else by
+        shown.drawFill(fill.pixels, fill.area.left + aside.x.toInt(), fill.area.top + aside.y.toInt(), mask, layer.previewOpacity)
+        made.rest.over?.let { shown.lay(it, except = made.over?.area) }
+        made.over?.let { shown.lay(it) }
+        return shown
+    }
+
+    private fun Pixels.off(
+        other: Pixels,
+        index: Int,
+    ): Int = (0..16 step 8).maxOf { abs((argb[index] shr it and 0xFF) - (other.argb[index] shr it and 0xFF)) }
 
     private fun Pixels.lay(
         change: RenderedChange,

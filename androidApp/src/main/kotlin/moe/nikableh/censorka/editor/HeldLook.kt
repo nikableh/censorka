@@ -238,7 +238,14 @@ internal fun DrawScope.drawHeldFrame(
 ) {
     val look = frame.look
     look.under?.let { drawLivePatch(it, sourceToScreen, previewPixel) }
-    look.near?.let { drawLivePatch(it, sourceToScreen, previewPixel) }
+    look.near?.let { near ->
+        drawIntoCanvas { canvas ->
+            canvas.nativeCanvas.inLayer(RectF(0f, 0f, size.width, size.height), Paint()) {
+                drawLivePatch(near, sourceToScreen, previewPixel)
+                drawOutline(frame, sourceToScreen, previewPixel, takeAway) {}
+            }
+        }
+    }
     drawHeldLayer(frame, sourceToScreen, outputSize, outputToScreen, previewPixel)
     val over = look.over ?: return
     val here = look.overHere
@@ -270,6 +277,28 @@ private fun DrawScope.drawHeldLayer(
     previewPixel: Float,
 ) {
     val shape = frame.layer.shape
+    val opacity = Paint().apply { alpha = (frame.layer.previewOpacity.coerceIn(0f, 1f) * 255f + 0.5f).toInt() }
+    val colours = Paint().apply { blendMode = BlendMode.SRC_IN }
+    val solid = shape.styles.singleOrNull() as? RedactionStyle.Solid
+    if (solid != null) {
+        colours.color = OPAQUE or solid.rgb
+    } else {
+        colours.shader = frame.look.shader(shape, sourceToScreen, outputSize, outputToScreen)
+    }
+    // The stand-in is a few dozen pixels wide, so it is always smooth
+    colours.isFilterBitmap = frame.look.fill?.filter(sourceToScreen, previewPixel) != FilterQuality.None
+    drawOutline(frame, sourceToScreen, previewPixel, opacity) { box -> drawRect(box, colours) }
+}
+
+/** What the layer covers, in a canvas layer of its own that [colour] can draw over and that lands with [paint]. */
+private fun DrawScope.drawOutline(
+    frame: HeldFrame,
+    sourceToScreen: Matrix,
+    previewPixel: Float,
+    paint: Paint,
+    colour: Canvas.(RectF) -> Unit,
+) {
+    val shape = frame.layer.shape
     val bounds = shape.bounds() ?: return
     val toScreen = sourceToScreen.toAndroid()
     val sharp = zoomFilter(sourceToScreen, previewPixel) == FilterQuality.None
@@ -282,27 +311,17 @@ private fun DrawScope.drawHeldLayer(
             .intersect(Rect(0f, 0f, size.width, size.height))
     if (onScreen.isEmpty) return
     val box = RectF(onScreen.left, onScreen.top, onScreen.right, onScreen.bottom)
-    val opacity = Paint().apply { alpha = (frame.layer.previewOpacity.coerceIn(0f, 1f) * 255f + 0.5f).toInt() }
-    val colours = Paint().apply { blendMode = BlendMode.SRC_IN }
-    val solid = shape.styles.singleOrNull() as? RedactionStyle.Solid
-    if (solid != null) {
-        colours.color = OPAQUE or solid.rgb
-    } else {
-        colours.shader = frame.look.shader(shape, sourceToScreen, outputSize, outputToScreen)
-    }
-    // The stand-in is a few dozen pixels wide, so it is always smooth
-    colours.isFilterBitmap = frame.look.fill?.filter(sourceToScreen, previewPixel) != FilterQuality.None
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
-        native.inLayer(box, opacity) {
+        native.inLayer(box, paint) {
             native.withMatrix(toScreen) {
                 if (sharp) {
-                    drawPixels(shape, frame.look, visibleSource(this@drawHeldLayer.size, sourceToScreen))
+                    drawPixels(shape, frame.look, visibleSource(this@drawOutline.size, sourceToScreen))
                 } else {
                     drawCoverage(this, shape, toScreen.mapRadius(1f))
                 }
             }
-            native.drawRect(box, colours)
+            native.colour(box)
         }
     }
 }
@@ -360,6 +379,7 @@ private fun Affine.toAndroid() = android.graphics.Matrix().also { it.setValues(f
 
 private val unfiltered = Paint().apply { isFilterBitmap = false }
 private val clear = Paint().apply { blendMode = BlendMode.CLEAR }
+private val takeAway = Paint().apply { blendMode = BlendMode.DST_OUT }
 
 private const val OPAQUE = 0xFF shl 24
 private const val STAND_IN_SIDE = 48

@@ -111,6 +111,42 @@ class HeldLayerTest {
     @Test
     fun aMovedImageLooksAsItWill() = moves(empty.addLayer(empty.placedImage(ImageId("picture"), EditorFixtures.pictureSize)), exact = true)
 
+    /** Three blurs of different strength in one group, where the place one leaves lies under another. */
+    @Test
+    fun aMovedBlurUncoversNoWeakerOne() {
+        for (opacity in listOf(1f, 0.6f)) {
+            val blurs = listOf(0f to Point(260f, 380f), 1f to Point(400f, 440f), 0.19f to Point(290f, 540f))
+            val document =
+                blurs.fold(empty) { document, (strength, at) ->
+                    val (next, layer) = document.addLayer(box(at.x, at.y, 240f, 200f, RedactionStyle.Blur(strength)))
+                    next.updateLayer(layer.id) { it.copy(previewOpacity = opacity) }
+                }
+            for (layer in document.layers) {
+                for (by in listOf(Point(30f, 24f), Point(-30f, -24f))) {
+                    val shape = layer.shape.translated(by)
+                    val (live, final) = drag(document, layer, shape)
+                    val was = inside(layer.shape)
+                    val covers = inside(shape)
+                    val beside = (document.layers - layer).map { inside(it.shape) }
+                    val off = live.argb.indices.count { i -> was[i] && !covers[i] && beside.any { it[i] } && live.differs(final, i, 45) }
+                    assertTrue("$off pixels that $layer left by $by show the weaker blur", off <= ALLOWED)
+                    free()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aTranslucentBlurInAGroupKeepsItsOpacity() {
+        val (one, layer) = empty.addLayer(box(300f, 420f, 300f, 200f, RedactionStyle.Blur(1f)))
+        val (two, beside) = one.addLayer(box(420f, 520f, 200f, 300f, RedactionStyle.Blur(0.19f)))
+        val document = listOf(layer, beside).fold(two) { all, at -> all.updateLayer(at.id) { it.copy(previewOpacity = 0.5f) } }
+        val shape = layer.shape.translated(Point(1f, 0f))
+        val (live, final) = drag(document, layer, shape)
+        assertSame(live, final)
+        free()
+    }
+
     @Test
     fun aMovedFreehandStrokeFillsItsNewPlace() {
         val points = listOf(Point(180f, 380f), Point(300f, 450f), Point(420f, 400f))
@@ -245,6 +281,17 @@ class HeldLayerTest {
         exact: Boolean = false,
         smooth: Int = SMOOTH,
     ) {
+        val (live, final) = drag(document, layer, shape)
+        if (exact) assertSame(live, final) else assertFilled(live, final, shape, smooth)
+        free()
+    }
+
+    /** The canvas with [layer] dragged to [shape] and no render since, and with the recorded result. Ends with [free]. */
+    private fun drag(
+        document: Document,
+        layer: Layer,
+        shape: LayerShape,
+    ): Pair<Shot, Shot> {
         start(document, EditorTool.Pointer, layer.id)
         settle()
         gate = CompletableDeferred()
@@ -252,9 +299,7 @@ class HeldLayerTest {
         val live = capture()
         editState.layers = emptyList()
         finish(document.updateLayer(layer.id) { it.copy(shape = shape) }, layer.id)
-        val final = capture()
-        if (exact) assertSame(live, final) else assertFilled(live, final, shape, smooth)
-        free()
+        return live to capture()
     }
 
     /** [live] is what [final] is outside [shape], and inside it shows none of the sharp lines of the image. */
