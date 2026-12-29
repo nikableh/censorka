@@ -1,7 +1,6 @@
 name: Release
 
-# A v<versionName> tag builds, checks and attests the bundle and the APK, then publishes a GitHub release and uploads
-# a draft to Google Play.
+# A v<versionName> tag builds, checks and attests the bundle and the APK, then publishes a GitHub release.
 # See docs/releasing.md
 
 on:
@@ -120,37 +119,3 @@ jobs:
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --notes-file "fastlane/metadata/android/en-US/changelogs/$code.txt"
-
-  # Beside the GitHub release, so neither waits for the other or fails with it
-  play:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.4"
-          bundler-cache: true
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: release
-          path: dist
-
-      - name: Upload a draft release to Google Play
-        env:
-          FASTLANE_OPT_OUT_USAGE: 1
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          PLAY_TRACK: ${{ vars.PLAY_TRACK }}
-        run: |
-          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] || [ -z "$PLAY_TRACK" ]; then
-            echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON or variable PLAY_TRACK is not set, see docs/releasing.md"
-            exit 1
-          fi
-          bundle exec fastlane release aab:"dist/censorka-$GITHUB_REF_NAME.aab" version:"${GITHUB_REF_NAME#v}"
