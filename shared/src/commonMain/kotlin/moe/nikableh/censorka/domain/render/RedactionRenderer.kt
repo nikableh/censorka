@@ -527,10 +527,12 @@ class RedactionRenderer(
             }
             val under = source.read(read, halvings)
             window.render(below, under, colours)
-            val own = under.copy()
-            window.render(changeSteps.ofPaints(paints, imageSize), own, colours)
             val group =
                 if (joined < 0) null else source.read(read, halvings).also { window.render(steps.take(joined + 1), it, colours) }
+            // A layer that shows in a group of blurs takes all its colours from the group
+            val own =
+                group?.takeIf { fades && layer.previewOpacity > 0f }
+                    ?: under.copy().also { window.render(changeSteps.ofPaints(paints, imageSize), it, colours) }
             val mask = window.mask(layer.shape)
             val fill =
                 if (mask == null || fillArea.isEmpty) {

@@ -239,10 +239,15 @@ internal fun DrawScope.drawHeldFrame(
     val look = frame.look
     look.under?.let { drawLivePatch(it, sourceToScreen, previewPixel) }
     look.near?.let { near ->
-        drawIntoCanvas { canvas ->
-            canvas.nativeCanvas.inLayer(RectF(0f, 0f, size.width, size.height), Paint()) {
-                drawLivePatch(near, sourceToScreen, previewPixel)
-                drawOutline(frame, sourceToScreen, previewPixel, takeAway) {}
+        // An opaque layer covers what is under it anyway
+        if (frame.layer.previewOpacity >= 1f) {
+            drawLivePatch(near, sourceToScreen, previewPixel)
+        } else {
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.inLayer(onScreen(near.area, sourceToScreen) ?: return@drawIntoCanvas, Paint()) {
+                    drawLivePatch(near, sourceToScreen, previewPixel)
+                    drawOutline(frame, sourceToScreen, previewPixel, takeAway) {}
+                }
             }
         }
     }
@@ -304,13 +309,7 @@ private fun DrawScope.drawOutline(
     val sharp = zoomFilter(sourceToScreen, previewPixel) == FilterQuality.None
     // A covered pixel reaches past the outline by up to half its size
     val reach = 1f + if (sharp) toScreen.mapRadius(previewPixel) else 0f
-    val onScreen =
-        sourceToScreen
-            .map(Rect(bounds.left, bounds.top, bounds.right, bounds.bottom))
-            .inflate(reach)
-            .intersect(Rect(0f, 0f, size.width, size.height))
-    if (onScreen.isEmpty) return
-    val box = RectF(onScreen.left, onScreen.top, onScreen.right, onScreen.bottom)
+    val box = onScreen(Rect(bounds.left, bounds.top, bounds.right, bounds.bottom), sourceToScreen, reach) ?: return
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.inLayer(box, paint) {
@@ -324,6 +323,16 @@ private fun DrawScope.drawOutline(
             native.colour(box)
         }
     }
+}
+
+/** Where [area] of the source lies on the screen, with [reach] pixels round it. Null when that is past its edges. */
+private fun DrawScope.onScreen(
+    area: Rect,
+    sourceToScreen: Matrix,
+    reach: Float = 1f,
+): RectF? {
+    val box = sourceToScreen.map(area).inflate(reach).intersect(Rect(0f, 0f, size.width, size.height))
+    return if (box.isEmpty) null else RectF(box.left, box.top, box.right, box.bottom)
 }
 
 /** What [shape] covers of the pixels [look] was rendered in, those in the [visible] part of the source. */
