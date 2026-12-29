@@ -103,7 +103,7 @@ Sift stores 540 px wide files in `docs/images/` and shows them at `width="170"`,
 | Dark | Crop | A tilted label turned straight, with the frame pulled in around it |
 
 - Take them on an emulator from a current build. The Roborazzi images do not work here. They have an empty strip where the status bar goes, and their document is grey bars, so nobody can see what is being hidden
-- They all show one invented parcel label, [images/parcel.html](images/parcel.html), rendered at 1500 by 2000 px. Use it again for a retake. Never use a real person's details
+- They all show one invented parcel label, [images/parcel.html](images/parcel.html), rendered at 1500 by 2000 px as [images/parcel.jpg](images/parcel.jpg), with invented camera details. Use it again for a retake. Never use a real person's details
 - The files have transparent rounded corners, 40 px at 540 px wide, and a 2 px edge, so they stand out on GitHub in both themes
 - Cover its text with solid or smart fill. A blurred name in the first picture would contradict the advice further down
 - Leave out tooltips, toasts and debug builds
