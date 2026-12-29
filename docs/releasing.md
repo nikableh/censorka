@@ -18,7 +18,7 @@ A tag named `v<versionName>` starts [the release workflow](../.github/workflows/
 python scripts/store_screenshots.py
 ```
 
-The script starts its own emulator, draws the redactions on `docs/images/parcel.jpg` and takes the 17 pictures in `fastlane/metadata/android/en-US/images`, always in the light theme. A phone picture is the screen of a Pixel 9 in a drawn frame with a camera hole. The foldable and tablet ones are the screen alone. A picture that shows the same as before keeps its file. A full run takes about 15 minutes. Give names such as `phoneScreenshots/3_ruler` to take only those. It needs Python with Pillow (`pip install pillow`) and the emulator `Medium_Phone_API_37.0`, or another one named in `--avd`. It finds buttons by their English labels, so a renamed or moved button has to be changed in the script too.
+The script starts its own emulator, draws the redactions on `docs/images/parcel.jpg` and takes the 17 pictures in `fastlane/metadata/android/en-US/images`, always in the light theme. A phone picture is the screen of a Pixel 9 in a drawn frame with a camera hole. The foldable and tablet ones are the screen alone. A picture that shows the same as before keeps its file. A full run takes about 15 minutes. Give names such as `phoneScreenshots/3_ruler` to take only those. It needs Python with Pillow (`pip install pillow`) and the emulator `Medium_Phone_API_37.0`, or another one named in `--avd` whose system has the Pixel 9 cutout overlays. It finds buttons by their English labels, so a renamed or moved button has to be changed in the script too.
 
 It uses the dev build, which is the release build under another id, because the release build has no key on this computer.
 
