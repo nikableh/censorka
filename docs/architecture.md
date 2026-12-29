@@ -130,8 +130,8 @@ censorka/
     src/commonTest/
   androidApp/           com.android.application: Activity, Compose UI, theme, Nav3, container root
   baselineprofile/      com.android.test, the profile generator and the startup benchmark
-  scripts/              the release check the workflow and a local run share
-  fastlane/             store texts
+  scripts/              the release check the workflow and a local run share, and the store pictures
+  fastlane/             store texts and pictures, and the upload to Play
   site/                 the website, a start page and the privacy policy
 ```
 
@@ -339,7 +339,7 @@ One build for both stores, with no product flavors. Play's libraries offer nothi
 - Play gets an Android App Bundle, F-Droid gets an APK, both from the same release variant
 - `dependenciesInfo { includeInApk = false }`, because F-Droid's scanner reports that block. It stays in the bundle for Play's SDK reports
 - `bundle { language { enableSplit = false } }`, so picking an app language that differs from the system's works offline on Play installs
-- fastlane metadata in the repo root under `fastlane/metadata/android/en-US/`, in English only. F-Droid reads it, and the Play listing can be filled from it by hand
+- fastlane metadata in the repo root under `fastlane/metadata/android/en-US/`, in English only. F-Droid reads it, and the release workflow sends it to Play
 - One version code scheme
 
 **Privacy policy**
@@ -709,7 +709,8 @@ From milestone 6, 2026-12-13.
 - **Accessibility test.** Compose's `enableAccessibilityChecks` does not run on Robolectric. `AccessibilityTest` is our own check instead. Each control has a label, and each one but the sliders, which are 44 dp tall, has a 48 dp touch target. It covers Start, Settings and the editor with its layers, history and style sheets. Export, About, crop, the other sheets, the dialogs and contrast are not covered
 - **Baseline and Startup Profiles.** The generator puts a made-up letter in the gallery, shares it to the app and walks brush, style, ruler, an area with Select, the transform menu, a text, the layers sheet, crop, undo, Export and Copy, then goes Home and opens the draft again. One profile for all variants is committed, so a release build needs no device. The start screen and the editor both report when they are fully drawn. All four startup benchmarks run on the emulator, whose timings say nothing about a phone
 - **Release checks.** `scripts/check_release.py` compares the tag, the certificates and the 16 KB alignment, and fails when `fixtures/released` lacks a file of the format the release writes. Without a key the release build is unsigned rather than signed with the debug key, so F-Droid's own build is the same file before signing. The workflow published 1.0.0 from its tag on 2026-12-22. The steps are in [releasing.md](releasing.md)
-- **Store texts.** `fastlane/metadata/android/en-US` has the title, descriptions, changelogs, the feature graphic and screenshots for phones, foldables and tablets. The screenshots come from the release build on an emulator, with the invented parcel in `docs/images/parcel.html`
+- **Store texts.** `fastlane/metadata/android/en-US` has the title, descriptions, changelogs, the feature graphic and screenshots for phones, foldables and tablets. `scripts/store_screenshots.py` takes the screenshots on an emulator, from the dev build and in the light theme only, with the invented parcel in `docs/images/parcel.html`. The phone ones stand in a drawn phone, asked for by the user on 2026-12-29. Play advises against device imagery, which may cost promotion but not the listing
+- **Upload to Play.** A tag's workflow uploads the bundle as a draft release with fastlane, and the store texts and pictures with it. The user rolls it out in Play Console. Decided by the user on 2026-12-29. The foldable screenshots go up by hand, since Play's API has no type for them
 - **Reproducible builds.** Two clean clones of one commit at different paths, built without the build cache, gave the same unsigned APK and the same bundle byte for byte. Both ran on one Windows machine with one JDK and SDK. A Linux build, which is what F-Droid runs, was not compared
 
 ## Build order

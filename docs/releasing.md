@@ -1,12 +1,26 @@
 # Releasing
 
-A tag named `v<versionName>` starts [the release workflow](../.github/workflows/release.yml). It builds the Play bundle and the F-Droid APK from that commit, checks them, attests them and publishes a GitHub release with both files and the R8 mapping. The release is titled with the tag, and its text is the changelog of that version code. Uploading the bundle to Play is done by hand.
+A tag named `v<versionName>` starts [the release workflow](../.github/workflows/release.yml). It builds the Play bundle and the F-Droid APK from that commit, checks them, attests them and publishes a GitHub release with both files and the R8 mapping. The release is titled with the tag, and its text is the changelog of that version code. The workflow also uploads the bundle with that changelog to Play as a draft release, and sends the store texts and pictures in `fastlane/metadata/android/en-US`. Play gets only the pictures that changed. Rolling the release out is done by hand.
 
 1. Raise `versionCode` and `versionName` in `androidApp/build.gradle.kts`. They stay literals, so F-Droid's update checker can read them
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, in English and at most 500 characters
 3. Freeze the formats this release writes, unless `shared/src/commonTest/fixtures/released` has them already. Copy `draft-encoded.json` from the folder above it to `released/draft-<version>.json` and `settings-encoded.json` to `released/settings-<version>.json`, with the `formatVersion` in each. Never change a file that is there. The release check fails without them
 4. Install the last released APK on an emulator, make a draft in it and change some settings. Install the new build over it and check that the draft opens and the settings are still there
-5. Commit, tag and push the tag
+5. Retake [the store pictures](#store-pictures) and look at every one that changed. Correct the store texts if the release makes them wrong
+6. Commit, tag and push the tag
+7. In Play Console, open the draft release, check it and roll it out. Under Publishing overview, send the listing changes for review if they wait there
+8. If a picture in `foldableScreenshots` changed, replace it by hand under Store listings. Play's API has no type for foldables, so the workflow leaves them out
+
+## Store pictures
+
+```sh
+./gradlew :androidApp:assembleDev
+python scripts/store_screenshots.py
+```
+
+The script starts its own emulator, draws the redactions on `docs/images/parcel.jpg` and takes the 17 pictures in `fastlane/metadata/android/en-US/images`, always in the light theme. A phone picture is the screen of a Pixel 9 in a drawn frame with a camera hole. The foldable and tablet ones are the screen alone. A picture that shows the same as before keeps its file. A full run takes about 15 minutes. Give names such as `phoneScreenshots/3_ruler` to take only those. It needs Python with Pillow (`pip install pillow`) and the emulator `Medium_Phone_API_37.0`, or another one named in `--avd`. It finds buttons by their English labels, so a renamed or moved button has to be changed in the script too.
+
+It uses the dev build, which is the release build under another id, because the release build has no key on this computer.
 
 ## One-time setup
 
@@ -24,8 +38,18 @@ The workflow reads these from the repository's Actions settings:
 | `CENSORKA_KEYSTORE_BASE64` | Secret | `release.p12`, base64 encoded |
 | `CENSORKA_KEYSTORE_PASSWORD` | Secret | The password |
 | `CENSORKA_CERT_SHA256` | Variable | The certificate's SHA-256 fingerprint from the second command |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Secret | The key file of the Play service account, as it is |
+| `PLAY_TRACK` | Variable | The track the draft goes to, `alpha` for closed testing or `production` |
 
 In Play App Signing, choose "Change key" and upload this key before any release reaches open testing or production.
+
+For the upload to Play:
+
+1. In a Google Cloud project, enable the Google Play Android Developer API, create a service account with no roles and download a JSON key for it
+2. In Play Console, under Users and permissions, invite the service account's email address. Give it access to Censorka only, with the rights to release to the track in `PLAY_TRACK` and to manage the store presence
+3. In Play Console, under Publishing overview, turn on managed publishing. Without it, new store texts and pictures can go public before the release they describe
+4. Set the secret and the variable in the table
+5. Run the Play check workflow from the Actions tab. It has Play check the key, the store texts and the pictures, and changes nothing
 
 ## A signed build on this computer
 
