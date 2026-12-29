@@ -41,7 +41,7 @@ internal data class ChangedArea(
 
 /**
  * What differs between the draw steps [before] and [after] inside [within] of a preview [size] pixels large, or null
- * when nothing does.
+ * when nothing does. The lower members of [split] count as changed.
  */
 internal fun changedArea(
     before: List<List<Paint>>,
@@ -49,9 +49,13 @@ internal fun changedArea(
     size: ImageSize,
     imageSize: ImageSize,
     within: PixelRect,
+    split: SplitGroups? = null,
 ): ChangedArea? {
-    val changed = changedPaints(before, after, imageSize.scaleTo(size.width, size.height))
-    return changeCut(changed, after, size, imageSize, within)?.let { ChangedArea(changed, it) }
+    val scale = imageSize.scaleTo(size.width, size.height)
+    val changed = changedPaints(before, after, scale) + split?.lower.orEmpty()
+    val cut = changeCut(changed, after, size, imageSize, within) ?: return null
+    val whole = split?.let { changeSource(it.steps, cut.area, scale, PixelRect.of(size)) } ?: cut.read
+    return ChangedArea(changed, cut.copy(read = cut.read.union(whole)))
 }
 
 /** Where [changed] lies inside [within] of a preview [size] pixels large, or null when it does not. */

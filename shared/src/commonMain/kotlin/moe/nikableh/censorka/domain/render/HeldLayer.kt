@@ -52,6 +52,28 @@ internal data class HeldOrder(
 )
 
 /**
+ * Groups that have layers on both sides of a held one, as [steps] of the whole stack draw them, up to the last of those
+ * groups. The two sides drawn apart would not fade one blur into the other.
+ */
+internal class SplitGroups(
+    val steps: List<List<Paint>>,
+    /** Their members below the held layer. */
+    val lower: Set<Paint>,
+    /** Their members above it. */
+    val upper: Set<Paint>,
+)
+
+/** The groups among [steps] that this order takes apart, or null when it takes none. */
+internal fun HeldOrder.splitGroups(steps: List<List<Paint>>): SplitGroups? {
+    val lower = below.toSet()
+    val upper = above.toSet()
+    val last = steps.indexOfLast { step -> step.any(lower::contains) && step.any(upper::contains) }
+    if (last < 0) return null
+    val members = steps.filter { step -> step.any(lower::contains) && step.any(upper::contains) }.flatten().toSet()
+    return SplitGroups(steps.take(last + 1), members intersect lower, members intersect upper)
+}
+
+/**
  * The visible [paints] round those of [held]. In a group each pixel shows its strongest member whatever the stack says,
  * so a stronger layer of the same kind goes above and a weaker one below, unless a layer between them keeps the two out
  * of one group.

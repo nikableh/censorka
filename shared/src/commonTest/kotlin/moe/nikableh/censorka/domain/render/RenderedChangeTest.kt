@@ -222,6 +222,26 @@ class RenderedChangeTest {
         }
 
     @Test
+    fun aHeldLayerKeepsTheOthersInTheirGroups() =
+        runTest {
+            val strong = RedactionStyle.Blur(0.5f)
+            val weak = RedactionStyle.Blur(0.1f)
+            // A held blur lies between the strengths of these two, and any other layer between them in the stack
+            val pairs = listOf(strong to weak, weak to strong, RedactionStyle.Pixelate(0.8f) to pixelate)
+            for ((one, other) in pairs) {
+                val below = empty.plus(box(20f, 20f, 110f, 130f, one))
+                for (style in styles) {
+                    val all = below.plus(box(150f, 180f, 230f, 240f, style)).plus(box(60f, 100f, 200f, 124f, other))
+                    assertHeld("$style between $one and $other", all, all, LayerId(2))
+                    assertHeld("new $style between $one and $other", empty, all, LayerId(2))
+                }
+                // The held one lies under the upper of the two, which shows it through
+                val under = below.plus(box(150f, 90f, 230f, 240f, RedactionStyle.Solid())).plus(box(60f, 100f, 200f, 124f, other))
+                assertHeld("under $other beside $one", under, under, LayerId(2))
+            }
+        }
+
+    @Test
     fun aHeldLayerLeavesNothingWhereThePreviewHadIt() =
         runTest {
             for (style in styles) {

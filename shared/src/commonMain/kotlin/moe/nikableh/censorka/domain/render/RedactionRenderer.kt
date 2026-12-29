@@ -258,7 +258,10 @@ class RedactionRenderer(
             change(before, after, source, to.imageSize, within, coloursFor(before, source, to.imageSize, sources), CHANGE_BUDGET)
         }
 
-    /** Where a preview of the steps [after] differs from one of [before], from a read of at most [budget] pixels. */
+    /**
+     * Where a preview of the steps [after] differs from one of [before], from a read of at most [budget] pixels. The lower
+     * members of [split] show as they do in their whole groups.
+     */
     private suspend fun change(
         before: List<List<Paint>>,
         after: List<List<Paint>>,
@@ -267,19 +270,21 @@ class RedactionRenderer(
         within: PixelRect,
         colours: LayerSources,
         budget: Long,
+        split: SplitGroups? = null,
     ): RenderedChange? {
         var halvings = 0
         var size = source.size(0)
-        var change = changedArea(before, after, size, imageSize, within) ?: return null
+        var change = changedArea(before, after, size, imageSize, within, split) ?: return null
         while (change.cut.read.area > budget) {
             halvings++
             size = source.size(halvings)
-            change = changedArea(before, after, size, imageSize, within.shrunk(1 shl halvings)) ?: return null
+            change = changedArea(before, after, size, imageSize, within.shrunk(1 shl halvings), split) ?: return null
         }
         val (area, needed) = change.cut
         val window = Window(needed, imageSize.scaleTo(size.width, size.height))
         val pixels = source.read(needed, halvings)
         window.render(after, pixels, colours)
+        if (split != null) window.joinLower(split, pixels, source.read(needed, halvings), colours)
         val shown = Pixels(area.width, area.height)
         // The whole strokes, since the image shows again where an erase took part of one
         for (paint in change.paints) {
@@ -349,16 +354,24 @@ class RedactionRenderer(
             colours: LayerSources,
         ) = renderAt(steps, pixels, originX, originY, scale, RenderMode.Preview, colours, coarse = true, maskOf = ::mask)
 
-        /** What [steps] draw over [pixels], cut to [area]. [pixels] change. */
-        suspend fun over(
-            steps: List<List<Paint>>,
+        /**
+         * Gives the lower members of [split] in [pixels] the colours they have in their whole groups, but not under the
+         * upper ones, which are drawn over them. [source] are the pixels of [read] before any layer, and change.
+         */
+        suspend fun joinLower(
+            split: SplitGroups,
             pixels: Pixels,
-            area: PixelRect,
+            source: Pixels,
             colours: LayerSources,
-        ): Pixels {
-            val under = pixels.copy()
-            render(steps, pixels, colours)
-            return pixels.drawnOver(under, shownThrough(steps, colours.pictures)).cut(area, read.left, read.top)
+        ) {
+            render(split.steps, source, colours)
+            val hidden = BooleanArray(read.width * read.height)
+            for (paint in split.upper) mask(paint.shape)?.forEach(read.width, read.height) { index, _ -> hidden[index] = true }
+            for (paint in split.lower) {
+                mask(paint.shape)?.forEach(read.width, read.height) { index, _ ->
+                    if (!hidden[index]) pixels.argb[index] = source.argb[index]
+                }
+            }
         }
     }
 
@@ -394,6 +407,8 @@ class RedactionRenderer(
             val colours = coloursFor(before, source, to.imageSize, sources)
             val below = changeSteps.ofPaints(order.below, to.imageSize)
             val above = changeSteps.ofPaints(order.above, to.imageSize)
+            val others = changeSteps.ofPaints((visible - layer).paints(), to.imageSize)
+            val split = still.splitGroups(others)
             val rest =
                 kept?.rest?.takeIf { it.from === from && it.frame == source.size(0) && it.within == within && it.order == still }
                     ?: HeldRest(
@@ -401,18 +416,28 @@ class RedactionRenderer(
                         source.size(0),
                         within,
                         still,
-                        change(before, below, source, to.imageSize, within, colours, REST_BUDGET),
-                        restOver(below, changeSteps.ofPaints(still.above, to.imageSize), source, to.imageSize, within, colours),
+                        change(before, below, source, to.imageSize, within, colours, REST_BUDGET, split),
+                        restOver(
+                            below,
+                            changeSteps.ofPaints(still.above, to.imageSize),
+                            others.takeIf { split != null },
+                            source,
+                            to.imageSize,
+                            within,
+                            colours,
+                        ),
                     )
             val steps = changeSteps.ofPaints(paints, to.imageSize)
             // Fully opaque, which leaves the layer's own colours where it covers
             val own = paints.filter { it.layer == held }.map { it.copy(previewOpacity = 1f) }
-            heldParts(rest, layer, own, below, above, steps, source, to.imageSize, within, colours)
+            heldParts(rest, layer, own, below, above, steps, order.splitGroups(steps), source, to.imageSize, within, colours)
         }
 
+    /** What [above] draws over [below]. [joined] are the steps of both together when a group has layers in both. */
     private suspend fun restOver(
         below: List<List<Paint>>,
         above: List<List<Paint>>,
+        joined: List<List<Paint>>?,
         source: ScaledSource,
         imageSize: ImageSize,
         within: PixelRect,
@@ -425,19 +450,25 @@ class RedactionRenderer(
             val image = PixelRect.of(size)
             val area = above.flatten().boxAt(scale, image).intersect(within.shrunk(1 shl halvings))
             if (area.isEmpty) return null
-            val read = changeSource(below + above, area, scale, image)
+            val read = changeSource(below + above, area, scale, image).union(changeSource(joined.orEmpty(), area, scale, image))
             if (read.area > REST_BUDGET) {
                 halvings++
                 continue
             }
             val window = Window(read, scale)
-            val pixels = source.read(read, halvings)
-            window.render(below, pixels, colours)
-            return RenderedChange(area, size, window.over(above, pixels, area, colours))
+            val under = source.read(read, halvings)
+            window.render(below, under, colours)
+            val all = if (joined == null) under.copy() else source.read(read, halvings)
+            window.render(joined ?: above, all, colours)
+            val over = all.drawnOver(under, window.shownThrough(above, colours.pictures))
+            return RenderedChange(area, size, over.cut(area, read.left, read.top))
         }
     }
 
-    /** The parts of a [HeldRender] that follow [layer], which draws as [paints]. [steps] draw the whole document. */
+    /**
+     * The parts of a [HeldRender] that follow [layer], which draws as [paints]. [steps] draw the whole document, and
+     * [split] are their groups with layers in both [below] and [above].
+     */
     private suspend fun heldParts(
         rest: HeldRest,
         layer: Layer,
@@ -445,6 +476,7 @@ class RedactionRenderer(
         below: List<List<Paint>>,
         above: List<List<Paint>>,
         steps: List<List<Paint>>,
+        split: SplitGroups?,
         source: ScaledSource,
         imageSize: ImageSize,
         within: PixelRect,
@@ -539,8 +571,9 @@ class RedactionRenderer(
                     if (fill != null && mask != null) {
                         under.drawFill(fill, fillArea.left - read.left, fillArea.top - read.top, mask, opacity)
                     }
-                    val all = group ?: under.copy()
-                    window.render(if (group == null) above else steps.drop(joined + 1), all, colours)
+                    val whole = group == null && split != null && through.any(split.upper::contains)
+                    val all = group ?: if (whole) source.read(read, halvings) else under.copy()
+                    window.render(if (group == null && !whole) above else steps.drop(joined + 1), all, colours)
                     val shows = window.shownThrough(above, colours.pictures)
                     // Where two of a group overlap, both show at the higher opacity of the two
                     val fainter = upper.filter { it.previewOpacity < opacity }.mapNotNull { window.mask(it.shape) }
