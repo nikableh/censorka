@@ -206,11 +206,18 @@ internal fun PixelRect.indexOf(
 private fun List<CoverageShare>.amountUnder(
     x: Int,
     y: Int,
+): Float = last().amountUnder(subList(0, lastIndex), x, y)
+
+/** What this share has to draw so its own amount is left once the [later] ones are drawn over it. */
+private fun CoverageShare.amountUnder(
+    later: List<CoverageShare>,
+    x: Int,
+    y: Int,
 ): Float {
-    val amount = last().amount(x, y)
-    if (size == 1 || amount == 0f) return amount
+    val amount = amount(x, y)
+    if (later.isEmpty() || amount == 0f) return amount
     var over = 0f
-    for (i in 0 until lastIndex) over += this[i].amount(x, y)
+    for (share in later) over += share.amount(x, y)
     return if (over >= 1f) 0f else min(1f, amount / (1f - over))
 }
 
@@ -299,7 +306,7 @@ fun blurSource(
     height: Int,
 ): PixelRect = area.grownBy(blurReach(sigma)).intersect(PixelRect(0, 0, width, height))
 
-private fun PixelRect.grownBy(reach: Int) = PixelRect(left - reach, top - reach, width + reach * 2, height + reach * 2)
+internal fun PixelRect.grownBy(reach: Int) = PixelRect(left - reach, top - reach, width + reach * 2, height + reach * 2)
 
 /** How far from a pixel the blur of [sigma] reads. */
 internal fun blurReach(sigma: Float): Int =
@@ -313,7 +320,8 @@ internal fun blurReach(sigma: Float): Int =
 
 /**
  * A Gaussian blur that samples only covered pixels: the blur of the masked image divided by the blur of the mask. Its
- * sigma at a pixel is the effect [coverage] gives there. All strengths sample everything covered, as it was before any
+ * sigma at a pixel is the effect [coverage] gives there, and where a stronger one fades into a weaker one the pixel is a
+ * mix of the two blurs. All strengths sample everything covered, as it was before any
  * of them, so strokes of nearly the same width show no line where they meet. Three box passes each way stand in for
  * the Gaussian, so the cost does not grow with sigma. A small sigma takes an exact kernel, since a preview scales
  * sigma down and boxes would show it blurrier than the export. Results are rounded to 8 bits per channel. The work
@@ -331,7 +339,7 @@ fun blur(
     val area = PixelRect(0, 0, image.width, image.height)
     val strengths = coverage.effects.map { BlurStrength(it, coverage.of(it).boxes(area)) }
     val split = if (budget == Long.MAX_VALUE) 0 else blurSplit(strengths, budget).averaged
-    // Every strength samples the image as it was before any of them, and no two show in the same pixel
+    // Every strength samples the image as it was before any of them. The averaged ones are drawn over the windows, weakest first
     val averaged = strengths.take(split).map { AveragedBlur(image, coverage, it) }
     val rest = strengths.drop(split)
     if (rest.isNotEmpty()) {
@@ -339,11 +347,17 @@ fun blur(
         val plan = blurPlan(rest.flatMap { it.boxes }, passes.values.maxOf { it.reach }, strengths.flatMap { it.boxes }.joint())
         if (plan.sumOf { it.size } > 1) {
             passes =
-                rest.associate { it.sigma to passes.getValue(it.sigma).run { BlurPass(it.sigma, cell, coverage.sampledBy(it, reach)) } }
+                rest.associate {
+                    it.sigma to
+                        passes
+                            .getValue(
+                                it.sigma,
+                            ).run { BlurPass(it.sigma, cell, coverage.sampledBy(it, reach, area)) }
+                }
         }
         blurWindows(image, coverage, plan, passes, alone = split == 0)
     }
-    averaged.forEach { it.writeTo(image) }
+    averaged.asReversed().forEach { it.writeTo(image) }
 }
 
 /** Blurs the strengths of [passes] in the windows of [plan]. They are [alone] when they are all [coverage] has. */
@@ -356,13 +370,13 @@ private fun blurWindows(
 ) {
     val single = plan.singleOrNull()?.singleOrNull()
     if (single != null && alone) {
-        blurWindow(image, coverage.tile(single.read), single, passes, inPlace = true).forEach { it.writeTo(image) }
+        blurWindow(image, coverage.blurTile(single.read), single, passes, inPlace = true).forEach { it.writeTo(image) }
         return
     }
     // A window reads up to its reach into the row above, so a row is written once the row below it is worked out
     var held = emptyList<BlurredPixels>()
     for (row in plan) {
-        val blurred = row.flatMap { blurWindow(image, coverage.tile(it.read), it, passes, inPlace = false) }
+        val blurred = row.flatMap { blurWindow(image, coverage.blurTile(it.read), it, passes, inPlace = false) }
         held.forEach { it.writeTo(image) }
         held = blurred
     }
@@ -396,7 +410,7 @@ internal fun blurPlan(
     return if (whole.read.area <= largest * 2) listOf(listOf(whole)) else rows.filter { it.isNotEmpty() }
 }
 
-private fun List<PixelRect>.joint(): PixelRect = fold(PixelRect(0, 0, 0, 0), PixelRect::union)
+internal fun List<PixelRect>.joint(): PixelRect = fold(PixelRect(0, 0, 0, 0), PixelRect::union)
 
 /**
  * About the most bytes [blur] holds at once in the windows of [plan] for members in [boxes]: one window, and the new
@@ -498,13 +512,14 @@ private class BlurPass(
 private fun Coverage.sampledBy(
     strength: BlurStrength,
     reach: Int,
+    image: PixelRect,
 ): PixelRect {
-    val box = strength.boxes.joint()
+    val box = blurBox(strength.sigma, image)
     if (box.isEmpty) return box
     val shown =
         box
             .bands()
-            .mapNotNull { band -> tile(band).shares.firstOrNull { it.effect == strength.sigma }?.coveredBox(band) }
+            .mapNotNull { band -> blurTile(band).shares.firstOrNull { it.effect == strength.sigma }?.coveredBox(band) }
             .joint()
     // A member under stronger ones shows nowhere
     return if (shown.isEmpty) shown else coveredBox(shown.grownBy(reach)) ?: shown
@@ -522,7 +537,8 @@ private class AveragedBlur(
 ) {
     private val cell = blurCell(strength.sigma, AVERAGED_CELLS_PER_SIGMA)
     private val pass = BlurPass(strength.sigma, cell)
-    private val covered = coverage.sampledBy(strength, pass.reach).intersect(PixelRect(0, 0, image.width, image.height))
+    private val whole = PixelRect(0, 0, image.width, image.height)
+    private val covered = coverage.sampledBy(strength, pass.reach, whole).intersect(whole)
     private val left = covered.left / cell
     private val top = covered.top / cell
     private val width = if (covered.isEmpty) 0 else (covered.right - 1) / cell - left + 1
@@ -558,19 +574,21 @@ private class AveragedBlur(
         }
     }
 
-    /** Blurs the pixels this strength shows in. */
+    /** Blurs the pixels this strength shows in, for the stronger ones to be drawn over. */
     fun writeTo(image: PixelTarget) {
-        val shown = strength.boxes.joint()
+        val shown = coverage.blurBox(strength.sigma, whole)
         if (shown.isEmpty) return
         val between = CellSample(width, height)
         for (band in shown.bands()) {
-            val share = coverage.tile(band).shares.firstOrNull { it.effect == strength.sigma } ?: continue
+            val shares = coverage.blurTile(band).shares
+            val share = shares.firstOrNull { it.effect == strength.sigma } ?: continue
+            val stronger = shares.takeWhile { it !== share }
             val target = share.coveredBox(band)
             if (target.isEmpty) continue
             val pixels = image.read(target)
             for (y in target.top until target.bottom) {
                 for (x in target.left until target.right) {
-                    val amount = share.amount(x, y)
+                    val amount = share.amountUnder(stronger, x, y)
                     if (amount == 0f) continue
                     between.at((x + 0.5f) / cell - left, (y + 0.5f) / cell - top)
                     val total = between.of(weight)
@@ -639,6 +657,7 @@ private fun blurWindow(
     val covered = tile.coveredBox(window.read)
     if (covered.isEmpty) return emptyList()
     val pixels = image.read(covered)
+    val averaged = tile.shares.filter { it.effect !in passes }
     val blurred =
         tile.shares.indices
             .reversed()
@@ -650,6 +669,7 @@ private fun blurWindow(
                     covered,
                     tile,
                     share,
+                    averaged,
                     window,
                     pass,
                     strongest = i == 0,
@@ -663,13 +683,14 @@ private fun blurWindow(
 /**
  * Blurs the pixels of [window] that [share] shows in, or null when it shows in none or was written in place. [pixels]
  * are the ones of [covered], all the window reads. Only the box round those the share shows in, and what the blur reaches
- * round it, is worked on.
+ * round it, is worked on. The [later] shares are drawn over it.
  */
 private fun blurShare(
     pixels: Pixels,
     covered: PixelRect,
     tile: CoverageTile,
     share: CoverageShare,
+    later: List<CoverageShare>,
     window: BlurWindow,
     pass: BlurPass,
     strongest: Boolean,
@@ -716,9 +737,9 @@ private fun blurShare(
         var i = 0
         for (y in target.top until target.bottom) {
             for (x in target.left until target.right) {
-                val amount = share.amount(x, y)
-                if (amount == 0f) continue
+                if (share.amount(x, y) == 0f) continue
                 val slot = if (indexes == null) covered.indexOf(x, y) else i++
+                val amount = share.amountUnder(later, x, y)
                 if (cell == 1) between.at((y - top) * width + x - left) else between.at((x + 0.5f) / cell - left, (y + 0.5f) / cell - top)
                 val total = between.of(weight)
                 if (total <= 0f) continue

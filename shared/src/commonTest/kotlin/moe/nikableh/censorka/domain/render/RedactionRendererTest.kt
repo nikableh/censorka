@@ -24,7 +24,9 @@ import moe.nikableh.censorka.domain.geometry.stroke
 import moe.nikableh.censorka.platform.AppDispatchers
 import okio.IOException
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -302,9 +304,15 @@ class RedactionRendererTest {
                 val areaAlone = source.copy().also { render(document(area to style), it, RenderMode.Export, source) }
                 val both = source.copy().also { render(document(stroke to style, area to style), it, RenderMode.Export, source) }
 
-                // A blur samples what it touches, so it may differ as far from the area as the stroke's own blur reaches,
-                // and its box passes are cut at the edge of a buffer of another size, which moves edge pixels by up to 4 levels on noise
-                val reach = if (style is RedactionStyle.Blur) blurReach(RedactionStrength.blurSigma(stroke, 0.6f)) else 0
+                // A blur samples what it touches, so it may differ as far from the area as the stroke's own blur reaches, and
+                // the area's blur fades out over two of its sigmas. Its box passes are cut at the edge of a buffer of another size, which moves edge pixels by up to 4 levels on noise
+                val reach =
+                    if (style is RedactionStyle.Blur) {
+                        val fade = ceil(RedactionStrength.blurSigma(area, 0.6f) * 2).toInt()
+                        max(blurReach(RedactionStrength.blurSigma(stroke, 0.6f)), fade)
+                    } else {
+                        0
+                    }
                 for (y in 118 until 138) {
                     for (x in 20 until 120 - reach) {
                         assertTrue(

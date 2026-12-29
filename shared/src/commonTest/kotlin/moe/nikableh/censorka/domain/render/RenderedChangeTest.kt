@@ -104,7 +104,8 @@ class RenderedChangeTest {
             // Drawn above the lower blur, so the upper one no longer joins it
             val split = group.addLayer(line(120f, RedactionStyle.Solid()), above = LayerId(1)).first
             assertSame("split", group, split)
-            assertSame("joined again", split, group)
+            // Where one blur fades into the other a pixel is the sum of two, each rounded on its own
+            assertSame("joined again", split, group, levels = 2)
         }
 
     @Test
@@ -346,6 +347,7 @@ class RenderedChangeTest {
         from: Document,
         to: Document,
         within: PixelRect = PixelRect.of(size),
+        levels: Int = 1,
     ): Pixels {
         val shown = preview(from, noise)
         val made = assertNotNull(change(from, to, within), what)
@@ -359,7 +361,7 @@ class RenderedChangeTest {
         for (y in within.top until within.bottom) {
             for (x in within.left until within.right) {
                 val off = (0..16 step 8).maxOf { abs((shown[x, y] shr it and 0xFF) - (expected[x, y] shr it and 0xFF)) }
-                assertTrue(off <= 1, "$what is off by $off at $x, $y")
+                assertTrue(off <= levels, "$what is off by $off at $x, $y")
             }
         }
         return shown
