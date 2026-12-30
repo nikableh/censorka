@@ -45,6 +45,9 @@ PHONE = (1080, 2424, 420)
 PHONE_OVERLAYS = ["com.android.internal.emulation.pixel_9", "com.android.systemui.emulation.pixel_9"]
 CAMERA = (540, 71, 36)
 CORNER = 132
+# Android sets the clock 29 pixels nearer to its edge than the battery, which looks off beside a round corner
+CLOCK = (0, 40, 150, 102)
+CLOCK_SHIFT = 29
 PHONE_PICTURE = (1530, 2720)
 BACKGROUND = "#8F8CF7"
 
@@ -513,6 +516,8 @@ def in_phone(screen, random):
     picture.paste("#3A3B40", mask=mask(((right, 560, right + 11, 700), 4), ((right, 780, right + 11, 1040), 4)))
     picture.paste("#55565C", mask=mask(around(32)))
     picture.paste("#0B0B0D", mask=mask(around(26)))
+    screen = screen.copy()
+    screen.paste(screen.crop(CLOCK), (CLOCK[0] + CLOCK_SHIFT, CLOCK[1]))
     framed = Image.new("RGB", PHONE_PICTURE)
     framed.paste(screen, (left, top))
     picture.paste(framed, mask=mask(around(0)))
